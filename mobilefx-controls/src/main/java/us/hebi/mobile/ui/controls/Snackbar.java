@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * A short message about something that just happened, with at most one action, that goes away by
+ * A short message about something that just happened, with at most one action and a close icon, that goes away by
  * itself. Material's snackbar at the bottom on Android, fading in while it grows from 80 %; on iOS a
  * banner that slides down from the top, as iOS has no snackbar. A swipe dismisses it, a finger on it holds
  * it until it lifts. A new one on the same root waits until the one showing has gone, after any that wait
@@ -53,7 +53,7 @@ public class Snackbar extends StackPane {
      * How it went away, Compose's SnackbarResult
      */
     public enum Result {
-        /** It timed out, was swiped or hidden, or another one sent it away */
+        /** It timed out, was swiped, dismissed or hidden, or another one sent it away */
         DISMISSED,
         /** Its action was tapped and has run */
         ACTION_PERFORMED
@@ -119,7 +119,27 @@ public class Snackbar extends StackPane {
                 close(Result.ACTION_PERFORMED, action);
             }
         });
-        bar.getChildren().add(button);
+        // the dismiss action stays at the end
+        bar.getChildren().add(dismiss == null ? bar.getChildren().size() : bar.getChildren().indexOf(dismiss), button);
+        return this;
+    }
+
+    /**
+     * A close icon at the end, after the action, as Compose's Snackbar(withDismissAction = true): a tap closes the
+     * snackbar and reports {@link Result#DISMISSED}, e.g. for one of an indefinite duration. In UIKit's close button
+     * on iOS.
+     */
+    public Snackbar dismissAction() {
+        if (dismiss == null) {
+            dismiss = new IconButton(Icons.CLOSE, () -> {
+                if (isShowing()) {
+                    hide();
+                }
+            });
+            dismiss.getStyleClass().add("dismiss");
+            dismiss.setAccessibleText("Dismiss");
+            bar.getChildren().add(dismiss);
+        }
         return this;
     }
 
@@ -385,6 +405,7 @@ public class Snackbar extends StackPane {
 
     private final Label message = new Label();
     private final HBox bar = new HBox();
+    private IconButton dismiss;
     private final ObjectProperty<Duration> duration = new SimpleObjectProperty<>(this, "duration", Duration.seconds(4));
     // FX thread only: the pending timeout, held while a finger is on the bar
     private final Delay timeout = new Delay(this::hide);

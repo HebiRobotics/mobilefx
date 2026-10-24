@@ -201,6 +201,9 @@ public class Motion {
     static final double SCROLL_DECAY_MIN = 100;
     // a banner in and out from the top edge, not measured
     static final Spring BANNER = new Spring(0.40, 0.85);
+    // UITabBar's capsule to the minimized one of iOS 26 and back, not measured, under Reduce Motion without the overshoot
+    static final Spring TAB_BAR_MINIMIZE = new Spring(0.40, 0.85);
+    static final Spring TAB_BAR_MINIMIZE_REDUCED = new Spring(0.40, 1.0);
     // UISearchController's presentation and dismissal: the field, the page under it, the large title and the bar
     // buttons on one spring, measured on the iPhone 14 Pro, iOS 27 at 30 fps as about 200 ms to the target with a
     // 1.5 % overshoot and settled after about 480 ms, here a response and damping from that, not a fit

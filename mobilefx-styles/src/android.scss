@@ -287,7 +287,12 @@
   $color-bg: -color-neutral-emphasis-plus,
   $color-fg: -color-bg-default,
   $color-action: -color-accent-muted,
-  $elevation: none
+  $elevation: none,
+  // Compose's close icon of 24 dp in the message's color, its IconButton of 40 dp as high as the action here
+  $dismiss-size: 38px,
+  $dismiss-icon-size: 24px,
+  $color-dismiss-bg: transparent,
+  $color-dismiss-fg: -color-bg-default
 );
 @use "mobile/chip" with (
   $height: 32px,

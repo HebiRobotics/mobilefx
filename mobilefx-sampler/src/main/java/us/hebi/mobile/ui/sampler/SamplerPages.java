@@ -329,6 +329,8 @@ public class SamplerPages {
                         "Actions in the bar: a popover below it on iOS, a sheet on Android",
                         "Back with an action sheet open closes the sheet first",
                         "A tap on the selected tab goes back to its first page",
+                        "Scroll the second tab: each section's header pins at the top until the next pushes it up",
+                        "Minimize the tab bar and scroll the second tab: iOS shrinks it to one tab, Android hides it",
                         "Close, or back on the first tab, leaves the demo"),
                 new SamplerPage(NAVIGATION, "Bars", "Large title, bottom app bar and FAB", SamplerPages::bars,
                         "Scroll the large title up into the bar",
@@ -713,9 +715,19 @@ public class SamplerPages {
         return column(
                 section("ComboBox"), combo, editable, tall,
                 section("ChoiceBox"), choice,
-                section("Spinner"), new Spinner<Integer>(0, 10, 3), new Spinner<Integer>(0, 10, 10), editableSpinner,
+                section("Spinner"), stepperRow("Quantity", new Spinner<>(0, 10, 3)),
+                stepperRow("At the maximum", new Spinner<>(0, 10, 10)), stepperRow("Typed", editableSpinner),
+                new Spinner<Integer>(0, 10, 3),
                 section("WheelPicker"), wheels(),
                 section("ColorGrid"), colors());
+    }
+
+    // a form's row with the stepper at its trailing edge
+    private static ListItem stepperRow(String title, Spinner<Integer> spinner) {
+        var row = new ListItem(false);
+        row.setTitle(title);
+        row.getTrailing().add(spinner);
+        return row;
     }
 
     private static Region dateAndTime() {
@@ -884,6 +896,9 @@ public class SamplerPages {
         }
         var scroll = new ScrollPane(lines);
         scroll.setPrefHeight(112);
+        var fullPage = new Label("Sticky headers on a full page: the Shell demo's Second tab");
+        fullPage.getStyleClass().addAll("text-caption", "text-muted");
+        fullPage.setWrapText(true);
         // wider than a phone, for the bar of a sideways scroll
         var strip = new HBox(8);
         for (int i = 1; i <= 12; i++) {
@@ -892,7 +907,7 @@ public class SamplerPages {
         var sideways = new ScrollPane(strip);
         // with room for the desktop's bar below the buttons, which would scroll them up and down
         sideways.setPrefHeight(64);
-        return column(section("ListView"), list, section("ScrollPane"), scroll, section("ScrollPane, sideways"), sideways);
+        return column(section("ListView"), list, section("ScrollPane"), scroll, fullPage, section("ScrollPane, sideways"), sideways);
     }
 
     // A fling of more than a second on a phone. As tall as the shells' pages, or as the viewport of the sampler's
@@ -1237,7 +1252,8 @@ public class SamplerPages {
         return content;
     }
 
-    // the look of the sheets and the snackbar without their overlays, so the snapshots show them
+    // the look of the sheets and the snackbar, also with its dismiss action, without their overlays, so the snapshots
+    // show them
     private static Region sheets() {
         var sheet = new BottomSheet("BottomSheet")
                 .section("Actions")
@@ -1256,7 +1272,9 @@ public class SamplerPages {
                 }, ActionSheet.Style.DESTRUCTIVE);
         var snackbar = new Snackbar("Arm deleted").action("Undo", () -> {
         });
-        var content = new VBox(16, sheet, actions, snackbar);
+        var dismissible = new Snackbar("Log saved").action("View", () -> {
+        }).dismissAction();
+        var content = new VBox(16, sheet, actions, snackbar, dismissible);
         content.getStyleClass().add("page");
         return content;
     }
@@ -1265,13 +1283,24 @@ public class SamplerPages {
     // from the left edge leaves, the row before it opens an action sheet without a source and the button in its bar
     // one from the button. As an app's, its overlays show on the root of the window.
     private static Shell shell() {
-        var shell = sampleShell(true, false);
+        var shell = sampleShell(true, false, sectionedPage("Second"));
         var first = (SamplePage) shell.getCurrentPage();
         var centered = listItem("Action sheet without a source", null, ListItem.Accessory.NONE);
         centered.gestures().onTap(() -> actionSheet().showCentered(shell));
         var push = listItem("Push a page", null, ListItem.Accessory.DISCLOSURE);
         push.gestures().onTap(() -> shell.push(new SamplePage("Pushed")));
-        first.content.getChildren().addAll(centered, push);
+        var minimize = new ListItem(false);
+        minimize.setTitle("Minimize the tab bar on scroll");
+        var minimizes = new Switch();
+        minimizes.selectedProperty().bindBidirectional(shell.tabBarMinimizesOnScrollProperty());
+        minimize.getTrailing().add(minimizes);
+        var label = new ListItem(false);
+        label.setTitle("Show only the selected tab's label");
+        var selectedOnly = new Switch();
+        selectedOnly.setSelected(!shell.isAlwaysShowTabLabels());
+        selectedOnly.selectedProperty().addListener((observable, was, is) -> shell.setAlwaysShowTabLabels(!is));
+        label.getTrailing().add(selectedOnly);
+        first.content.getChildren().addAll(centered, push, minimize, label);
         var actions = new Button("Actions");
         actions.getStyleClass().add("flat");
         actions.setOnAction(event -> actionSheet().show(actions));
@@ -1379,12 +1408,16 @@ public class SamplerPages {
 
     // badges: a dot on the first tab and a count on the second, drawer: a menu button that opens a navigation drawer
     private static Shell sampleShell(boolean badges, boolean drawer) {
+        return sampleShell(badges, drawer, new SamplePage("Second"));
+    }
+
+    private static Shell sampleShell(boolean badges, boolean drawer, Page second) {
         var first = new SamplePage("First");
         first.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
         var shell = new Shell();
         var firstTab = shell.addTab("First", Icons.CHECK, first);
-        var secondTab = shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        var secondTab = shell.addTab("Second", Icons.REFRESH, second);
         if (badges) {
             firstTab.setBadge("");
             secondTab.setBadge("3");
@@ -1399,6 +1432,24 @@ public class SamplerPages {
             shell.setDrawer(menu);
         }
         return shell;
+    }
+
+    // A plain list in sections whose headers pin at the top while their rows scroll under them, as UITableView's plain
+    // style and Compose's stickyHeader
+    private static SamplePage sectionedPage(String title) {
+        var page = new SamplePage(title, 0);
+        for (String section : new String[]{"Actuators", "I/O boards", "Grippers", "Cameras"}) {
+            var header = new ListSection(section);
+            header.setSticky(true);
+            page.content.getChildren().add(header);
+            for (int i = 1; i <= 6; i++) {
+                var row = new ListItem();
+                row.setTitle(section + " " + i);
+                row.setSubtitle("A row under a pinned header");
+                page.content.getChildren().add(row);
+            }
+        }
+        return page;
     }
 
     // The bars of a shell, a tab each over its tab bar: UINavigationBar's large title on iOS and Material 3's large

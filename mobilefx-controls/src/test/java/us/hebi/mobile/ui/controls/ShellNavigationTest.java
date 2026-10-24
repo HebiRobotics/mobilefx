@@ -243,6 +243,42 @@ public class ShellNavigationTest {
         }
     }
 
+    // NavigationBarItem(alwaysShowLabel = false): the selected tab's label alone, the others' icons in the middle of the
+    // item, which a select swaps. UITabBar keeps its labels.
+    @TestFx
+    public void onlyTheSelectedTabsLabel() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+                boolean android = platform == MobileOs.ANDROID;
+                var shell = phone(platform, 393, 852, new Insets(59, 0, 34, 0));
+                shell.setAlwaysShowTabLabels(false);
+                MobileRoot.of(shell).layout();
+                var one = (Region) shell.lookup("#tab-one");
+                var two = (Region) shell.lookup("#tab-two");
+                assertEquals(1, one.lookup(".label").getOpacity(), platform + " selected");
+                assertEquals(android ? 0 : 1, two.lookup(".label").getOpacity(), platform.toString());
+                if (android) {
+                    assertEquals(inScene(two).getMinY() + (two.snappedTopInset() + two.getHeight() - two.snappedBottomInset()) / 2,
+                            inScene(two.lookup(".pill")).getCenterY(), 0.5, "in the middle of the bar");
+                    assertTrue(inScene(one.lookup(".pill")).getCenterY() < inScene(one).getCenterY() - 5, "above its label");
+                }
+
+                fire(two);
+                MobileRoot.of(shell).applyCss();
+                MobileRoot.of(shell).layout();
+                assertEquals(android ? 0 : 1, one.lookup(".label").getOpacity(), platform + " after the select");
+                assertEquals(1, two.lookup(".label").getOpacity(), platform + " after the select");
+                assertEquals(inScene(one.lookup(".pill")).getCenterY(), inScene(two.lookup(".pill")).getCenterY()
+                        + (android ? inScene(two.lookup(".label")).getHeight() / 2 : 0), 1, platform.toString());
+
+                shell.setAlwaysShowTabLabels(true);
+                MobileRoot.of(shell).layout();
+                assertEquals(1, one.lookup(".label").getOpacity(), platform + " all again");
+                assertEquals(inScene(one.lookup(".pill")).getCenterY(), inScene(two.lookup(".pill")).getCenterY(), platform + " all again");
+            }
+        });
+    }
+
     // A shell has no height before its first layout, which is no phone in landscape: the theme would fade
     // the bars from their landscape look into the portrait one at every start
     @TestFx

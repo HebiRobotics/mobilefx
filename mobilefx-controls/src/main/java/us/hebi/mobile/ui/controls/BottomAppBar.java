@@ -1,7 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
-import javafx.animation.Interpolator;
-import javafx.animation.Transition;
+import javafx.animation.Animation;
 import javafx.beans.DefaultProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -15,7 +14,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
-import javafx.util.Duration;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -53,7 +51,7 @@ public class BottomAppBar extends StackPane {
         getChildren().add(items);
         actions.addListener((ListChangeListener<Node>) change -> rebuild());
         scrollBehavior.addListener(obs -> {
-            setHeightOffset(heightOffset);
+            exit.clamp();
             settleWith();
         });
     }
@@ -96,7 +94,7 @@ public class BottomAppBar extends StackPane {
         if (this.spread != spread) {
             this.spread = spread;
             rebuild();
-            setHeightOffset(heightOffset);
+            exit.clamp();
         }
     }
 
@@ -108,83 +106,26 @@ public class BottomAppBar extends StackPane {
 
     // The page's ScrollPane that EXIT_ALWAYS follows, once, from the shell
     void exitWith(ScrollPane scroll) {
-        if (exitScroll != null) {
+        if (exit.getScroll() != null) {
             return;
         }
-        exitScroll = scroll;
-        scrollOffset = Scrolling.getOffset(scroll);
-        scroll.vvalueProperty().addListener(obs -> {
-            // the content takes the bar along again
-            barFling.stop();
-            barSnap.stop();
-            double down = Scrolling.getOffset(scroll) - scrollOffset;
-            scrollOffset += down;
-            setHeightOffset(heightOffset - down);
-        });
-        // a new range moves the pixels without a scroll
-        scroll.viewportBoundsProperty().addListener(obs -> scrollOffset = Scrolling.getOffset(scroll));
+        exit.follow(scroll);
         settleWith();
     }
 
     private void settleWith() {
-        if (exitScroll != null && getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS) {
-            Scrolling.install(exitScroll).onBarSettle(this::settle);
+        if (exit.getScroll() != null && getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS) {
+            Scrolling.install(exit.getScroll()).onBarSettle(this::settle);
         }
     }
 
-    // Compose's settleAppBarBottom once the page is done: the bar alone goes on with the speed that a fling had left
-    // where the page's end stopped it, on Android's fling spline, and snaps from where that ends
     void settle(double velocity) {
-        if (!isPartWay()) {
-            return;
-        }
-        double way = -Motion.SCROLL_SPLINE.distance(velocity);
-        if (Math.abs(velocity) <= 1 || way == 0) {
-            snapBar();
-        } else if (!Motion.isOn(this)) {
-            setHeightOffset(heightOffset + way);
-            snapBar();
-        } else {
-            barFling.start(way);
-        }
-    }
-
-    // the bar to its nearer end on BottomAppBarDefaults.snapAnimationSpec, the scheme's fast spatial spring, which the
-    // Views scheme takes from the standard one
-    private void snapBar() {
-        if (!isPartWay()) {
-            return;
-        }
-        double to = -heightOffset / getHeight() < SNAP_FRACTION ? 0 : -getHeight();
-        if (!Motion.isOn(this)) {
-            setHeightOffset(to);
-            return;
-        }
-        var scheme = exitScroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getScheme() : MobileTheme.AndroidMotion.STANDARD;
-        var spring = Motion.Token.FAST_SPATIAL.spring(scheme == MobileTheme.AndroidMotion.VIEWS
-                ? MobileTheme.AndroidMotion.STANDARD : scheme, this);
-        barSnap.set(heightOffset);
-        barSnap.animateTo(spring, to, 0);
-    }
-
-    // Material's EXIT_ALWAYS bar between 1 % and all of it hidden, which Compose's settleAppBarBottom settles
-    private boolean isPartWay() {
-        return exits() && -heightOffset >= SETTLE_FRACTION * getHeight() && heightOffset > -getHeight();
-    }
-
-    // [px] between minus the bar's whole height, the safe area's padding with it, and 0, as Compose's
-    // BottomAppBarState.heightOffset, whose limit is the bar's measured height
-    private void setHeightOffset(double offset) {
-        boolean follows = exits() && exitScroll != null && exitScroll.getSkin() instanceof ScrollingScrollPaneSkin;
-        double clamped = follows ? Math.min(0, Math.max(offset, -getHeight())) : 0;
-        if (clamped != heightOffset) {
-            heightOffset = clamped;
-            applyHeightOffset();
-        }
+        exit.settle(velocity);
     }
 
     // the bar goes down off the screen, its FAB along, and the page shows on in the room it left
     private void applyHeightOffset() {
+        double heightOffset = exit.getHeightOffset();
         for (Node child : getChildren()) {
             child.setTranslateY(-heightOffset);
         }
@@ -199,15 +140,15 @@ public class BottomAppBar extends StackPane {
     }
 
     double getHeightOffset() {
-        return heightOffset;
+        return exit.getHeightOffset();
     }
 
     // within the bar's new height
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
-        setHeightOffset(heightOffset);
-        if (heightOffset != 0) {
+        exit.clamp();
+        if (exit.getHeightOffset() != 0) {
             applyHeightOffset();
         }
     }
@@ -228,43 +169,6 @@ public class BottomAppBar extends StackPane {
         items.getChildren().setAll(children);
     }
 
-    // The bar alone along a way on Android's fling spline, until the way is over or the bar stops at an end, then it
-    // snaps, as TopAppBar's
-    final class BarFling extends Transition {
-
-        BarFling() {
-            setInterpolator(Interpolator.LINEAR);
-        }
-
-        /**
-         * @param way [px] for the bar's offset, negative hides
-         */
-        void start(double way) {
-            this.way = way;
-            done = 0;
-            setCycleDuration(Duration.seconds(Motion.SCROLL_SPLINE.seconds(way)));
-            playFromStart();
-        }
-
-        @Override
-        protected void interpolate(double fraction) {
-            double at = Motion.SCROLL_SPLINE.position(way, fraction * getCycleDuration().toSeconds());
-            double before = heightOffset;
-            setHeightOffset(heightOffset + at - done);
-            // as Compose's, which cancels once the bar takes half a pixel less than the step
-            boolean stopped = Math.abs(at - done - (heightOffset - before)) > 0.5;
-            done = at;
-            if (stopped || fraction >= 1) {
-                stop();
-                snapBar();
-            }
-        }
-
-        private double way;
-        private double done;
-
-    }
-
     private static Region space() {
         var space = new Region();
         space.setPickOnBounds(false);
@@ -277,20 +181,10 @@ public class BottomAppBar extends StackPane {
     private FloatingActionButton fab;
     private boolean spread;
     private final ObjectProperty<ScrollBehavior> scrollBehavior = new SimpleObjectProperty<>(this, "scrollBehavior", ScrollBehavior.PINNED);
-    private ScrollPane exitScroll;
-    // [px] of exitScroll, as of the last change
-    private double scrollOffset;
-    private double heightOffset;
+    private final ExitAlways exit = new ExitAlways(this, this::exits, this::applyHeightOffset);
     private final Rectangle barClip = new Rectangle();
     // package-private for the tests, see settle
-    final BarFling barFling = new BarFling();
-    final SpringTransition barSnap = new SpringTransition(SNAP_PRECISION, this::setHeightOffset);
-
-    // of the bar hidden from which it hides at rest, Compose's collapsedFraction
-    private static final double SNAP_FRACTION = 0.5;
-    // of the bar hidden below which it counts as shown, Compose's collapsedFraction
-    private static final double SETTLE_FRACTION = 0.01;
-    // [px]
-    private static final double SNAP_PRECISION = 0.5;
+    final Animation barFling = exit.fling;
+    final SpringTransition barSnap = exit.snap;
 
 }

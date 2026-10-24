@@ -9,11 +9,15 @@ import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.ObjectBinding;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
@@ -92,6 +96,7 @@ public class Shell extends StackPane {
         getStyleClass().add("shell");
         pages.getStyleClass().add("pages");
         chrome = new Chrome(this, pages);
+        tabBarMinimize = new TabBarMinimize(this, chrome);
         getChildren().add(chrome.getFrame());
         // a page that cannot shrink above the keyboard keeps its top bar in place, the keyboard covers its end
         setAlignment(chrome.getFrame(), Pos.TOP_CENTER);
@@ -126,7 +131,12 @@ public class Shell extends StackPane {
         compact.bind(Bindings.createBooleanBinding(() -> getHeight() > 0 && getHeight() < COMPACT_HEIGHT, heightProperty()));
         appliedSafeArea.addListener((obs, old, insets) -> applyChrome());
         // the FAB or its action in a bar, as the stylesheet's platform
-        motion.addListener(obs -> applyChrome());
+        motion.addListener(obs -> {
+            applyChrome();
+            showTabLabels(false);
+        });
+        alwaysShowTabLabels.addListener(obs -> showTabLabels(false));
+        tabBarMinimizesOnScroll.addListener(obs -> applyChrome());
         heightProperty().addListener(obs -> applyKeyboard());
         parentProperty().addListener(obs -> findRoot());
         widthProperty().addListener(obs -> widthClass.set(getWidth() >= EXPANDED_WIDTH ? WidthClass.EXPANDED
@@ -256,6 +266,9 @@ public class Shell extends StackPane {
         var tab = new Tab(name, icon, root);
         // tapping the tab that is already showing goes back to its root, as on both platforms
         Gestures.install(tab.button).onTap(() -> {
+            if (tabBarMinimize.expand()) {
+                return;
+            }
             if (tab == current) {
                 popToRoot();
             } else {
@@ -444,6 +457,46 @@ public class Shell extends StackPane {
         return safeArea;
     }
 
+    /**
+     * Whether every tab shows its label, as NavigationBarItem's alwaysShowLabel: false shows only the selected tab's,
+     * the others' icons in the middle. True by default. Material's bar and rail only, UITabBar always shows its labels.
+     */
+    public BooleanProperty alwaysShowTabLabelsProperty() {
+        return alwaysShowTabLabels;
+    }
+
+    public boolean isAlwaysShowTabLabels() {
+        return alwaysShowTabLabels.get();
+    }
+
+    public void setAlwaysShowTabLabels(boolean value) {
+        alwaysShowTabLabels.set(value);
+    }
+
+    /**
+     * UITabBarController's tabBarMinimizeBehavior = .onScrollDown on iOS: scrolling the page down shrinks the tab bar's
+     * capsule to the selected tab's icon at the leading edge, scrolling up, the page's top or a tap on it brings the
+     * whole bar back. On Android, whose NavigationBar has no scroll behavior, it borrows BottomAppBar's exitAlways
+     * ({@link BottomAppBar.ScrollBehavior#EXIT_ALWAYS}, HideBottomViewOnScrollBehavior in Views): the navigation bar
+     * hides with the finger and floats over the end of the page. False by default. Only for a page whose content is a
+     * ScrollPane with the theme's skin, also in a PullToRefresh's area; the bar of an iPhone in landscape stays.
+     */
+    public BooleanProperty tabBarMinimizesOnScrollProperty() {
+        return tabBarMinimizesOnScroll;
+    }
+
+    public boolean isTabBarMinimizesOnScroll() {
+        return tabBarMinimizesOnScroll.get();
+    }
+
+    public void setTabBarMinimizesOnScroll(boolean value) {
+        tabBarMinimizesOnScroll.set(value);
+    }
+
+    List<Tab> getTabs() {
+        return tabs;
+    }
+
     // the app's, else the system's, null for none
     Insets getAppliedSafeArea() {
         return appliedSafeArea.get();
@@ -579,6 +632,7 @@ public class Shell extends StackPane {
             throw new IllegalArgumentException("not a tab of this shell: " + (tab == null ? null : tab.name));
         }
         closeOverlays();
+        tabBarMinimize.expand();
         if (tab.stack.isEmpty()) {
             var root = Objects.requireNonNull(tab.root.apply(tab), () -> "no root page for tab " + tab.name);
             if (drawer != null) {
@@ -593,6 +647,7 @@ public class Shell extends StackPane {
         current = tab;
         tab.button.pseudoClassStateChanged(SELECTED, true);
         tab.button.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
+        showTabLabels(true);
         show(tab.stack.peek(), Move.FADE);
         selectedTab.set(tab);
     }
@@ -1192,12 +1247,27 @@ public class Shell extends StackPane {
         }
     }
 
+    // NavigationBarItem's: the label fades on DefaultEffects, icon and indicator move on FastSpatial
+    private void showTabLabels(boolean animate) {
+        boolean all = alwaysShowTabLabels.get() || !isMaterial();
+        boolean moves = animate && Motion.isOn(this);
+        var alpha = moves ? Motion.Token.DEFAULT_EFFECTS.spring(scheme.get(), this) : null;
+        var size = moves ? Motion.Token.FAST_SPATIAL.spring(scheme.get(), this) : null;
+        for (Tab tab : tabs) {
+            tab.showLabel(all || tab == current, moves, alpha, size);
+        }
+    }
+
     private void applyChrome() {
         var page = getCurrentPage();
         if (page == null) {
             return;
         }
         chrome.apply(page);
+        var pane = bottomPane(page);
+        boolean bar = isMaterial() ? widthClass.get() == WidthClass.COMPACT : !compact.get();
+        tabBarMinimize.follow(isTabBarMinimizesOnScroll() && bar && pane.getBottomBar() == null
+                && scroller(pane.getScroller()) instanceof ScrollPane scroll ? scroll : null);
         for (var sheet : sheets) {
             sheet.pad();
         }
@@ -1432,7 +1502,7 @@ public class Shell extends StackPane {
         private Tab(String name, Icon icon, Function<Tab, Page> root) {
             this.name = name;
             this.root = root;
-            var iconNode = icon.create();
+            iconNode = icon.create();
             pill = new StackPane(iconNode) {
                 @Override
                 protected void layoutChildren() {
@@ -1443,9 +1513,26 @@ public class Shell extends StackPane {
                 }
             };
             pill.getStyleClass().add("pill");
-            var label = new Label(name);
+            label = new Label(name);
             label.getStyleClass().add(TextRole.TAB.getStyleClass());
             button = new VBox(pill, label) {
+                // a hidden label's icon in the middle of the item, from where it sits above the label, and in a minimized
+                // tab bar the selected icon in the middle and the rest faded
+                @Override
+                protected void layoutChildren() {
+                    super.layoutChildren();
+                    double shift = (1 - labelSize.get()) * (label.getHeight() + getSpacing()) / 2;
+                    double middle = minimizedSelected ? minimized * (getHeight() / 2 - pill.getLayoutY() - pill.getHeight() / 2) : 0;
+                    pill.setTranslateY(shift + middle);
+                    label.setTranslateY(shift);
+                    double shown = Math.max(0, Math.min(1, 1 - minimized));
+                    label.setOpacity(labelAlpha.get() * shown);
+                    iconNode.setOpacity(minimizedSelected ? 1 : shown);
+                    if (badge != null) {
+                        badge.setOpacity(minimizedSelected ? 1 : shown);
+                    }
+                }
+
                 @Override
                 public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
                     if (attribute == AccessibleAttribute.SELECTED) {
@@ -1465,6 +1552,8 @@ public class Shell extends StackPane {
             button.setId("tab-" + name.toLowerCase());
             button.setAccessibleRole(AccessibleRole.TAB_ITEM);
             button.setAccessibleText(name);
+            labelAlpha.addListener(obs -> button.requestLayout());
+            labelSize.addListener(obs -> button.requestLayout());
         }
 
         public String getName() {
@@ -1484,12 +1573,49 @@ public class Shell extends StackPane {
             button.setAccessibleText(IconButton.withBadge(name, value));
         }
 
+        // see TabBarMinimize, the others out of reach while it minimizes and gone once it has
+        void minimize(double progress, boolean selected) {
+            minimized = progress;
+            minimizedSelected = selected;
+            button.setMouseTransparent(!selected && progress > 0);
+            button.setVisible(selected || progress < 1);
+            button.requestLayout();
+        }
+
+        // On the scheme's springs, the Views scheme on Compose's tween of 100 ms from before the springs (from memory)
+        void showLabel(boolean shown, boolean moves, Spring alpha, Spring size) {
+            double target = shown ? 1 : 0;
+            labelMotion.stop();
+            if (!moves) {
+                labelAlpha.set(target);
+                labelSize.set(target);
+                return;
+            }
+            if (labelAlpha.get() == target && labelSize.get() == target) {
+                return;
+            }
+            labelMotion.getKeyFrames().setAll(
+                    new KeyFrame(alpha != null ? Motion.duration(alpha) : Motion.SHORT,
+                            new KeyValue(labelAlpha, target, Motion.curve(alpha, Motion.STANDARD))),
+                    new KeyFrame(size != null ? Motion.duration(size) : Motion.SHORT,
+                            new KeyValue(labelSize, target, Motion.curve(size, Motion.STANDARD))));
+            labelMotion.playFromStart();
+        }
+
         final String name;
         final Function<Tab, Page> root;
         // empty until the first select creates the root
         final Deque<Page> stack = new ArrayDeque<>();
         final VBox button;
         private final StackPane pill;
+        private final Node iconNode;
+        private final Label label;
+        // 1 for a label that shows and its icon above it, 0 for a hidden one and its icon in the middle
+        private final DoubleProperty labelAlpha = new SimpleDoubleProperty(1);
+        private final DoubleProperty labelSize = new SimpleDoubleProperty(1);
+        private final Timeline labelMotion = new Timeline();
+        private double minimized;
+        private boolean minimizedSelected;
         private Label badge;
 
     }
@@ -1510,6 +1636,9 @@ public class Shell extends StackPane {
     private final ChangeListener<Object> barsChanged = this::onBarsChanged;
     private final InvalidationListener behaviorChanged = obs -> applyChrome();
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>();
+    private final BooleanProperty alwaysShowTabLabels = new SimpleBooleanProperty(this, "alwaysShowTabLabels", true);
+    private final BooleanProperty tabBarMinimizesOnScroll = new SimpleBooleanProperty(this, "tabBarMinimizesOnScroll");
+    private final TabBarMinimize tabBarMinimize;
     private final ObjectBinding<Insets> appliedSafeArea = Bindings.createObjectBinding(
             () -> safeArea.get() != null ? safeArea.get() : MobileTheme.systemSafeArea().get(), safeArea, MobileTheme.systemSafeArea());
     // the root's own listener asks for the pulse

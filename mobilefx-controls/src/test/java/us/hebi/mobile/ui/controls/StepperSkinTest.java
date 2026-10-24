@@ -14,6 +14,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.ArrayList;
@@ -26,7 +28,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Spinners have both buttons at the end, disabled at a bound and taken by the minimum target: iOS's are
  * steppers, Android's keep the outlined field. A finger steps them like UIStepper on iOS and as SpinnerSkin
  * does on Android, on the skin's clock, which is the test's, and leaves the focus where it is. They ask for
- * the keys of their values.
+ * the keys of their values. iOS's keep their preferred width, Android's fill the width, and the value is as wide
+ * as its longest bound.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -136,6 +139,86 @@ public class StepperSkinTest {
                     assertEquals(94, buttons.getWidth(), "under both buttons");
                     assertTrue(buttons.getBackground().getFills().getFirst().getRadii().isUniform());
                 }
+            }
+        });
+    }
+
+    // UIStepper is an accessory beside its value, a Compose form's outlined field fills its width
+    @TestFx
+    public void prefWidthOnIosFullWidthOnAndroid() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var stepper = new Spinner<Integer>(0, 10, 3);
+            var scene = layOut(new VBox(stepper), MobileOs.IOS);
+            assertEquals(stepper.prefWidth(-1), stepper.getWidth(), "iOS");
+            assertTrue(stepper.getWidth() < scene.getWidth(), "iOS is " + stepper.getWidth() + " wide");
+            var field = new Spinner<Integer>(0, 10, 3);
+            scene = layOut(new VBox(field), MobileOs.ANDROID);
+            assertEquals(scene.getWidth(), field.getWidth(), "Android");
+        });
+    }
+
+    @TestFx
+    public void iosAtTheTrailingEdgeOfARow() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var spinner = new Spinner<Integer>(0, 10, 3);
+            var row = new ListItem(false);
+            row.setTitle("Quantity");
+            row.getTrailing().add(spinner);
+            layOut(new VBox(row), MobileOs.IOS);
+            assertEquals(spinner.prefWidth(-1), spinner.getWidth());
+            double end = row.sceneToLocal(spinner.localToScene(spinner.getLayoutBounds())).getMaxX();
+            assertEquals(row.getWidth() - row.getPadding().getRight(), end, 0.5);
+        });
+    }
+
+    // measured on MotionRef, Android's buttons are inside the field
+    @TestFx
+    public void iosGapIs8() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var spinner = new Spinner<Integer>(0, 10, 3);
+            layOut(spinner, MobileOs.IOS);
+            var editor = spinner.getEditor();
+            var decrement = (Region) spinner.lookup(".decrement-arrow-button");
+            assertEquals(8, decrement.getLayoutX() - (editor.getLayoutX() + editor.getWidth()));
+        });
+    }
+
+    @TestFx
+    public void valueAsWideAsItsLongestBound() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var tens = new Spinner<Integer>(0, 10, 3);
+                var hundreds = new Spinner<Integer>(0, 100, 3);
+                var tenThousands = new Spinner<Integer>(0, 10000, 3);
+                layOut(new VBox(tens, hundreds, tenThousands), platform);
+                assertTrue(tens.prefWidth(-1) < hundreds.prefWidth(-1), platform + " 0-10 under 0-100");
+                assertTrue(hundreds.prefWidth(-1) < tenThousands.prefWidth(-1), platform + " 0-100 under 0-10000");
+                ((SpinnerValueFactory.IntegerSpinnerValueFactory) tens.getValueFactory()).setMax(10000);
+                assertEquals(tenThousands.prefWidth(-1), tens.prefWidth(-1), platform + " after its maximum grew");
+                var whole = new Spinner<Double>(0, 10, 3, 1);
+                var halves = new Spinner<Double>(0, 10, 3, 0.5);
+                layOut(new VBox(whole, halves), platform);
+                assertTrue(whole.prefWidth(-1) < halves.prefWidth(-1), platform + " room for 9.5");
+                var millimeters = new Spinner<Integer>(0, 100, 3);
+                millimeters.getValueFactory().setConverter(new StringConverter<>() {
+                    @Override
+                    public String toString(Integer value) {
+                        return value + " mm";
+                    }
+
+                    @Override
+                    public Integer fromString(String text) {
+                        return Integer.valueOf(text.replace("mm", "").trim());
+                    }
+                });
+                layOut(new VBox(millimeters), platform);
+                var editor = millimeters.getEditor();
+                var text = new Text("100 mm");
+                text.setFont(editor.getFont());
+                assertTrue(hundreds.prefWidth(-1) < millimeters.prefWidth(-1), platform + " 0-100 under 0-100 mm");
+                // beside the caret's 1 px on either side
+                assertTrue(editor.getWidth() - editor.snappedLeftInset() - 2 - editor.snappedRightInset() >= text.getLayoutBounds().getWidth(),
+                        platform + " room for 100 mm");
             }
         });
     }
@@ -376,8 +459,8 @@ public class StepperSkinTest {
         });
     }
 
-    private static Scene layOut(Spinner<?> spinner, MobileOs platform) {
-        var root = new StackPane(spinner);
+    private static Scene layOut(Node content, MobileOs platform) {
+        var root = new StackPane(content);
         var scene = new Scene(root, 300, 200);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         root.applyCss();

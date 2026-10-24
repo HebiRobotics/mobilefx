@@ -5894,6 +5894,9 @@ Text {
   -fx-background-radius: 10px;
 }
 
+.spinner {
+  -mobile-value-gap: 8px;
+}
 .spinner, .spinner:focused, .spinner:contains-focus, .spinner:focused:contains-focus {
   -fx-background-color: transparent;
   -fx-border-color: transparent;
@@ -7717,6 +7720,25 @@ Text {
 }
 
 .snackbar > .bar > .action:active {
+  -fx-background-color: -color-bg-pressed;
+}
+.snackbar > .bar > .dismiss {
+  -fx-min-width: 30px;
+  -fx-max-width: 30px;
+  -fx-min-height: 30px;
+  -fx-max-height: 30px;
+  -fx-background-color: -color-bg-inset;
+}
+.snackbar > .bar > .dismiss > .icon {
+  -fx-min-width: 14px;
+  -fx-pref-width: 14px;
+  -fx-max-width: 14px;
+  -fx-min-height: 14px;
+  -fx-pref-height: 14px;
+  -fx-max-height: 14px;
+  -fx-border-color: -color-fg-subtle;
+}
+.snackbar > .bar > .dismiss:active {
   -fx-background-color: -color-bg-pressed;
 }
 

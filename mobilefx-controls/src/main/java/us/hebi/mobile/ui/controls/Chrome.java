@@ -2,9 +2,12 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
+import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.css.StyleOrigin;
 import javafx.css.StyleableProperty;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -20,7 +23,9 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -81,6 +86,15 @@ class Chrome {
         edgeFade.setPrefHeight(inset > 0 ? getFloatingHeight() + EDGE_FADE_REACH : 0);
     }
 
+    Region getTabBar() {
+        return tabBar;
+    }
+
+    // see TabBarMinimize
+    void minimizeTabBar(double progress, Node selected) {
+        tabBar.minimize(progress, selected);
+    }
+
     void addTab(Node button) {
         tabButtons.add(button);
         (railShown ? railItems : tabBar).getChildren().add(button);
@@ -108,7 +122,8 @@ class Chrome {
         if (bottomBar != null) {
             bottomBar.arrange(!material);
         }
-        boolean floats = !material && !compact || bottomBar != null && bottomBar.exits();
+        boolean floats = !material && !compact || bottomBar != null && bottomBar.exits()
+                || bottomBar == null && material && shell.isTabBarMinimizesOnScroll();
         var slot = floats ? floating : frame;
         var other = floats ? frame : floating;
         if (slot.getBottom() != bottom) {
@@ -148,7 +163,7 @@ class Chrome {
                 bottomVisible ? 0 : insets.getBottom(), insets.getLeft()));
         // UIKit's bars float over the home indicator where the stylesheet puts them, the tab bar except in landscape.
         // Android's navigation bar holds buttons there, so on an Android phone they float above it.
-        padForSafeArea(tabBar, none || floats ? null : new Insets(0, 0, insets.getBottom(), 0));
+        padForSafeArea(tabBar, none || floats && !material ? null : new Insets(0, 0, insets.getBottom(), 0));
         BorderPane.setMargin(bottom, none || !floats || material || !Motion.ANDROID ? null : new Insets(0, 0, insets.getBottom(), 0));
         if (bottomBar != null) {
             padForSafeArea(bottomBar, none || !material ? null : new Insets(0, 0, insets.getBottom(), 0));
@@ -269,6 +284,106 @@ class Chrome {
         SafeArea.of(node).set(inset, 0);
     }
 
+    // UITabBar's capsule, which TabBarMinimize shrinks from the whole bar to the selected tab at the leading edge, as wide
+    // as it is high in the margins of its fill. The tabs keep where they were in the whole bar, the selected one moves
+    // and narrows to a circle in the minimized capsule.
+    private static final class TabBar extends HBox {
+
+        TabBar() {
+            // tabs added, removed or moved to the rail
+            getChildren().addListener((ListChangeListener<Node>) change -> whole.clear());
+        }
+
+        void minimize(double progress, Node selected) {
+            this.progress = progress;
+            this.selected = selected;
+            requestLayout();
+            if (getParent() != null) {
+                getParent().requestLayout();
+            }
+        }
+
+        @Override
+        protected double computeMinWidth(double height) {
+            return progress > 0 ? Math.min(super.computeMinWidth(height), computeMaxWidth(height)) : super.computeMinWidth(height);
+        }
+
+        @Override
+        protected double computeMaxWidth(double height) {
+            if (progress > 0 && getParent() instanceof Region) {
+                double whole = wholeWidth();
+                var fill = fill();
+                double minimized = getHeight() + fill.getLeft() + fill.getRight() - fill.getTop() - fill.getBottom();
+                return Math.max(0, whole - progress * (whole - minimized));
+            }
+            return super.computeMaxWidth(height);
+        }
+
+        @Override
+        protected void layoutChildren() {
+            if (progress == 0 || whole.isEmpty() || wholeWidth() != capturedWidth) {
+                // a minimized bar lays the tabs out at the whole bar's width once, e.g. after a rotation
+                double width = getWidth();
+                capturedWidth = wholeWidth();
+                if (progress > 0) {
+                    resize(capturedWidth, getHeight());
+                }
+                super.layoutChildren();
+                whole.clear();
+                for (Node child : getManagedChildren()) {
+                    whole.put(child, new BoundingBox(child.getLayoutX(), child.getLayoutY(),
+                            child.getLayoutBounds().getWidth(), child.getLayoutBounds().getHeight()));
+                }
+                if (progress == 0) {
+                    return;
+                }
+                resize(width, getHeight());
+            }
+            var fill = fill();
+            double side = getHeight() - fill.getTop() - fill.getBottom();
+            for (Node child : getManagedChildren()) {
+                var at = whole.get(child);
+                if (at == null) {
+                    continue;
+                }
+                if (child != selected) {
+                    child.resizeRelocate(at.getMinX(), at.getMinY(), at.getWidth(), at.getHeight());
+                    continue;
+                }
+                // its capsule, wider than the tab by the overlap, as a circle in the capsule's inset
+                double gap = at.getMinY() - fill.getTop();
+                double overlap = child instanceof Region region && region.getBackground() != null
+                        && !region.getBackground().getFills().isEmpty()
+                        ? -region.getBackground().getFills().getLast().getInsets().getLeft() : 0;
+                double x = fill.getLeft() + gap + overlap;
+                double width = side - 2 * gap - 2 * overlap;
+                child.resizeRelocate(at.getMinX() + progress * (x - at.getMinX()), at.getMinY(),
+                        Math.max(0, at.getWidth() + progress * (width - at.getWidth())), at.getHeight());
+            }
+        }
+
+        // [px] the parent's content width, which the whole bar fills
+        private double wholeWidth() {
+            return getParent() instanceof Region parent
+                    ? parent.getWidth() - parent.snappedLeftInset() - parent.snappedRightInset() : getWidth();
+        }
+
+        // the insets of the topmost fill, the capsule's
+        private Insets fill() {
+            var background = getBackground();
+            return background == null || background.getFills().isEmpty() ? Insets.EMPTY
+                    : background.getFills().getLast().getInsets();
+        }
+
+        private double progress;
+        private Node selected;
+        // where the tabs are in the whole bar
+        private final Map<Node, Bounds> whole = new IdentityHashMap<>();
+        // [px] the whole width they were laid out at
+        private double capturedWidth;
+
+    }
+
     // A node's safe area, kept apart from the stylesheet's padding, which follows the platform and states such as
     // :compact. :safe-area takes off the :ios rules that stand in for the iPhone 14 Pro's safe area. Each time CSS
     // sets the padding, which is before the layout pass, it is taken as the stylesheet's and the safe area goes back
@@ -348,7 +463,7 @@ class Chrome {
     private ScrollingVirtualFlow<?> edgeFlow;
     // the current page's top bar's, which the shell puts under it
     private Region topEdgeFade;
-    private final HBox tabBar = new HBox();
+    private final TabBar tabBar = new TabBar();
     // takes the tab buttons from the tab bar while it shows
     private final VBox rail = new VBox();
     private final StackPane railFab = new StackPane();

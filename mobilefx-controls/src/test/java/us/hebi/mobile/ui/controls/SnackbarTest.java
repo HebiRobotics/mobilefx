@@ -340,6 +340,50 @@ public class SnackbarTest {
         }
     }
 
+    // Compose's Snackbar(withDismissAction = true): the close at the end, also before an action added after it, whose
+    // tap reports DISMISSED without the action
+    @TestFx
+    public void dismissActionReportsDismissed() throws Exception {
+        for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
+            var host = host(level, MobileTheme.AndroidMotion.STANDARD);
+            var events = new ArrayList<String>();
+            var snackbar = snackbar("Deleted", Duration.INDEFINITE).dismissAction().action("Undo", () -> events.add("undo"));
+            snackbar.show(host, result -> events.add(result.name()));
+            FxPlatform.finishTransitions();
+            var dismiss = snackbar.lookup(".dismiss");
+            assertSame(dismiss, ((Region) snackbar.lookup(".bar")).getChildrenUnmodifiable().getLast(), level.name());
+            dismiss.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(List.of("DISMISSED"), events, level.name());
+            FxPlatform.finishTransitions();
+            assertTrue(shown(host).isEmpty(), level.name());
+        }
+    }
+
+    // the banner and the bar keep their height of one line with it
+    @TestFx
+    public void dismissActionKeepsTheHeight() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var host = new MobileRoot();
+                var scene = new Scene(host, 393, 600);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+                var plain = new Snackbar("Saved").action("View", () -> {
+                });
+                plain.show(host);
+                host.layout();
+                double height = plain.lookup(".bar").getLayoutBounds().getHeight();
+                plain.hide();
+                var closing = new Snackbar("Saved").action("View", () -> {
+                }).dismissAction();
+                closing.show(host);
+                host.layout();
+                assertEquals(height, closing.lookup(".bar").getLayoutBounds().getHeight(), platform.name());
+                closing.hide();
+            });
+        }
+    }
+
     // the one showing sent away and the one waiting dropped, Views' SnackbarManager
     @TestFx
     public void replacedIsDismissed() throws Exception {

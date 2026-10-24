@@ -579,6 +579,9 @@ $badge-offset-y: 9px !default;
   // UIStepper: minus and plus in the label color on the gray fill, 94 x 32 pt with a separator, the value as
   // plain text before it unless it can be typed, dimmed at a bound, without a focus ring
   .spinner {
+    // the stepper 8 pt after the value, measured on MotionRef
+    -mobile-value-gap: 8px;
+
     &, &:focused, &:contains-focus, &:focused:contains-focus {
       -fx-background-color: transparent;
       -fx-border-color: transparent;
@@ -897,6 +900,11 @@ $badge-offset-y: 9px !default;
   // Material 3 has no stepper: both arrow buttons as minimum targets at the end of the outlined field, on its
   // surface like a trailing icon
   .spinner {
+    // fillMaxWidth like a form's OutlinedTextField; its standalone MinWidth 280 is not taken, as it would not fit
+    // a ListItem's trailing slot
+    -fx-max-width: infinity;
+    -mobile-value-gap: 0;
+
     &:focused {
       -fx-background-color: -color-accent-emphasis, -color-bg-default;
       -fx-background-insets: 0, 2px;
