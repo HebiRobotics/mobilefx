@@ -787,6 +787,8 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 // compositions, and every state it leaves behind goes back to the image. It has no size, JavaFX draws the text.
 @interface MobileFxTextInput : UIView <UITextInput>
 @property (nonatomic) int kind;
+@property (nonatomic) int accessory; // 1 for the bar with Done over the keyboard
+@property (nonatomic) int multiLine; // 1 for a TextArea, whose return key is a new line
 @property (nonatomic) int version; // of the node's state from the image that the edits are made on
 - (void)take:(NSString *)state selection:(NSRange)selection;
 @end
@@ -796,6 +798,7 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
     NSRange selected;
     NSRange marked; // NSNotFound without marked text
     UITextInputStringTokenizer *wordsAndLines;
+    UIToolbar *bar;
 }
 
 @synthesize inputDelegate;
@@ -811,6 +814,26 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 
 - (BOOL)canBecomeFirstResponder {
     return self.kind != TEXT_NONE;
+}
+
+- (UIView *)inputAccessoryView {
+    if (!self.accessory) {
+        return nil;
+    }
+    if (bar == nil) {
+        // UIKit stretches an accessory to the keyboard's width
+        bar = [[UIToolbar alloc] initWithFrame:CGRectZero];
+        UIBarButtonItem *done = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone
+                                                                              target:self action:@selector(done:)];
+        bar.items = @[[UIBarButtonItem flexibleSpaceItem], done];
+        [bar sizeToFit];
+    }
+    return bar;
+}
+
+// The keyboard goes, the focus stays in JavaFX and a tap on the node brings the keyboard back
+- (void)done:(UIBarButtonItem *)item {
+    [self resignFirstResponder];
 }
 
 // What the node has now, where nothing is marked
@@ -857,10 +880,14 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
     return text.length > 0;
 }
 
-// JavaFX takes a new line as the key, which is the action of a text field
+// JavaFX takes a new line as the key, which is the action of a text field. Return on a single-line node then puts
+// the keyboard down as Done does, and the focus stays
 - (void)insertText:(NSString *)inserted {
     if ([inserted isEqualToString:@"\n"]) {
         mobile_jfx_text_key(mobile_platform_thread(), KEY_ENTER);
+        if (!self.multiLine) {
+            [self resignFirstResponder];
+        }
         return;
     }
     [self replace:marked.location != NSNotFound ? marked : selected with:inserted];
@@ -1117,15 +1144,19 @@ void mobile_jfx_text_state(int version, const unichar *chars, int length, int se
     [input take:state selection:NSMakeRange(from, MIN(selectionEnd, length) - from)];
 }
 
-void mobile_jfx_text_input(int kind) {
+// The return key of a multi-line node is UIKit's new line already
+void mobile_jfx_text_input(int kind, int accessory, int multiLine) {
     MobileFxTextInput *input = editor();
     if (kind == TEXT_NONE) {
         [input resignFirstResponder];
         input.kind = kind;
+        input.accessory = accessory;
         return;
     }
-    BOOL sameKeyboard = input.kind == kind;
+    BOOL sameKeyboard = input.kind == kind && input.accessory == accessory;
     input.kind = kind;
+    input.accessory = accessory;
+    input.multiLine = multiLine;
     if (!input.isFirstResponder) {
         [input becomeFirstResponder];
     } else if (!sameKeyboard) {

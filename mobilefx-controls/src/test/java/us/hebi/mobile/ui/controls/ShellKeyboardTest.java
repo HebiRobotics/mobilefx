@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.event.Event;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -7,6 +8,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -21,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The keyboard keeps a focused field in a side sheet, also one focused while it is up, a popover's bubble and its compact sheet above it, the
- * side sheet at full height, and its hiding restores the layout. Android pans a page that cannot scroll.
+ * side sheet at full height, and its hiding restores the layout. Android pans a page that cannot scroll, and its Done keeps the focus.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -492,6 +495,20 @@ public class ShellKeyboardTest {
         try (var in = ShellKeyboardTest.class.getResourceAsStream("keyboard-pulses.txt")) {
             assertEquals(new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n"), lifts.toString());
         }
+    }
+
+    // Return or Done, which the host sends as Enter after it put the keyboard down
+    @TestFx
+    public void enterKeepsTheFocus() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, PHONE_WIDTH);
+            var field = new TextField("Field");
+            ((StackPane) shell.getCurrentPage().getContent()).getChildren().add(field);
+            layOut(shell);
+            field.requestFocus();
+            Event.fireEvent(field, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ENTER, false, false, false, false));
+            assertSame(field, shell.getScene().getFocusOwner());
+        });
     }
 
     // a focused field that the keyboard covers, on a page of each kind

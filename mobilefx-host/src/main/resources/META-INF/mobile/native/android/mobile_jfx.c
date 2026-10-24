@@ -66,8 +66,18 @@ void mobile_jfx_observe(void) {
 }
 
 // TextInput in the image calls these directly, on the FX thread
-void mobile_jfx_text_input(int kind) {
-    callActivity("textInput", "(I)V", kind);
+// Android has no bar over the keyboard
+void mobile_jfx_text_input(int kind, int accessory, int multiLine) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return;
+    }
+    jmethodID id = activityMethod(env, "textInput", "(IZ)V");
+    if (id != NULL) {
+        (*env)->CallStaticVoidMethod(env, activityClass, id, kind, multiLine ? JNI_TRUE : JNI_FALSE);
+    }
+    mobile_platform_detach_dalvik(env, attached);
 }
 
 void mobile_jfx_text_show(void) {

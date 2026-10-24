@@ -216,8 +216,8 @@ public class SearchViewTest {
         FxPlatform.runAndWait(() -> {
             tap(bar.getEditor());
             Event.fireEvent(bar.getEditor(), new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ENTER, false, false, false, false));
-            // the keyboard goes with the focus, the results stay
-            assertNotSame(bar.getEditor(), shell.getScene().getFocusOwner());
+            // the host puts the keyboard down, the focus and the results stay
+            assertSame(bar.getEditor(), shell.getScene().getFocusOwner());
             assertTrue(bar.isExpanded());
             assertNotNull(view(shell.getScene()));
         });

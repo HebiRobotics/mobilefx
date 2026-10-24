@@ -24,6 +24,10 @@ $type-ios: (
   tab: 10px, // the tab bar
   title: 17px, // the navigation bar, semibold
   display: 22px, // Title 2
+  title-3: 20px, // Title 3
+  callout: 16px, // Callout
+  caption-2: 11px, // Caption 2
+  emphasis: 17px, // Headline, semibold
   large-title: 34px, // Large Title, the navigation bar's large title
   wheel: 21px, // UIPickerView's rows, measured on iOS 27
   headline: 28px, // Title 1
@@ -47,11 +51,26 @@ $type-android: (
   tab: 12px, // Label Medium of the navigation bar
   title: 22px, // Title Large of the top app bar, regular
   display: 24px, // Headline Small
+  title-3: 16px, // Title Medium, medium
+  callout: 14px, // Body Medium
+  caption-2: 11px, // Label Small
+  emphasis: 16px, // Title Medium, medium
   large-title: 28px, // Headline Medium, the large top app bar's title
   wheel: 24px, // Headline Small as display
   headline: 32px, // Headline Large, the date picker dialog's date
   time: 57px, // Display Large, the time picker dialog's hour and minute
   time-input: 45px, // Display Medium, its text fields
+);
+
+// the roles that are not regular, as TextRole has them; on iOS 500 picks SF Medium and 600 the bold face,
+// measured on iOS 27 (scratch/parity/ios/v1r1, Typography)
+$weight-ios: (
+  emphasis: semibold,
+);
+
+$weight-android: (
+  title-3: medium,
+  emphasis: medium,
 );
 
 @function size($role) {
@@ -71,9 +90,17 @@ $type-android: (
   -fx-font-weight: $medium-font-weight;
 }
 
-// every role once, also those no rule here uses, for an app's own text
+// every role once, also those no rule here uses, for an app's own text, with the weight of one that is not regular
 @each $role, $size in if(platform.$platform == android, $type-android, $type-ios) {
   .type-#{$role} {
     -fx-font-size: $size;
+    $weight: map.get(if(platform.$platform == android, $weight-android, $weight-ios), $role);
+    @if $weight == medium and platform.$platform == android {
+      @include medium;
+    } @else if $weight == medium {
+      -fx-font-weight: 500;
+    } @else if $weight == semibold {
+      -fx-font-weight: bold;
+    }
   }
 }

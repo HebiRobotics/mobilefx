@@ -381,6 +381,15 @@ public class PhotoViewer extends Region implements Overlay {
         // a press catches a moving photo where it is and is no tap, as in a UIScrollView
         caught = settle.getStatus() == Animation.Status.RUNNING || glide.getStatus() == Animation.Status.RUNNING;
         stopMotion();
+        // the photo nearest to where the pager was caught becomes the base, so the drag can go on past it, unless the
+        // photo it leaves is still zoomed, which would jump to its fit
+        int nearest = (int) Math.round(state[POSITION]);
+        if (caught && nearest != base && !isZoomed()) {
+            double at = state[POSITION];
+            rebase(nearest);
+            state[POSITION] = at;
+            place();
+        }
         long now = nanoTime.getAsLong();
         pressX = event.getX();
         pressY = event.getY();
@@ -442,6 +451,10 @@ public class PhotoViewer extends Region implements Overlay {
         if (was == Mode.NONE) {
             if (!caught) {
                 tapped(event.getX(), event.getY(), now);
+            } else if (state[DRAG_X] != 0 || state[DRAG_Y] != 0) {
+                releaseDrag(0);
+            } else {
+                releasePan(0, 0);
             }
             return;
         }

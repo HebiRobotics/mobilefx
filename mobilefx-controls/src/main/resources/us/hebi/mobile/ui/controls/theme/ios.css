@@ -159,6 +159,23 @@ Text {
   -fx-font-size: 22px;
 }
 
+.type-title-3 {
+  -fx-font-size: 20px;
+}
+
+.type-callout {
+  -fx-font-size: 16px;
+}
+
+.type-caption-2 {
+  -fx-font-size: 11px;
+}
+
+.type-emphasis {
+  -fx-font-size: 17px;
+  -fx-font-weight: bold;
+}
+
 .type-large-title {
   -fx-font-size: 34px;
 }

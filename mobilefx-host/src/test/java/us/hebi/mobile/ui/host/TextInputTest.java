@@ -2,12 +2,15 @@ package us.hebi.mobile.ui.host;
 
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Group;
 import javafx.scene.input.InputMethodHighlight;
 import javafx.scene.input.InputMethodTextRun;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.MobileTheme.Keys;
 
+import java.util.EnumSet;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,7 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Which clicks bring back the keyboard of the focused node: a still tap on it or inside it, not the end of
  * a scroll over it or a tap beside it. Android's back ahead of the keyboard ends a selection. iOS's inline
- * prediction is the composed text after the caret, without an underline.
+ * prediction is the composed text after the caret, without an underline. iOS's bar with Done is over the pads
+ * without a return key unless the node says otherwise. A text area keeps Android's return key for a new line.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -89,6 +93,36 @@ public class TextInputTest {
         assertRuns(List.of(new InputMethodTextRun("help", InputMethodHighlight.UNSELECTED_RAW)), ControlText.runs("help", 4));
         assertRuns(List.of(new InputMethodTextRun("hel", InputMethodHighlight.UNSELECTED_RAW), new InputMethodTextRun("p", null)),
                 ControlText.runs("help", 3));
+    }
+
+    @Test
+    public void doneBarOverThePadsWithoutReturnKey() {
+        var withBar = EnumSet.of(Keys.NUMBER, Keys.DECIMAL, Keys.PHONE, Keys.ONE_TIME_CODE);
+        for (Keys type : Keys.values()) {
+            assertEquals(withBar.contains(type), TextInput.hasAccessory(field, type), type.name());
+        }
+    }
+
+    @Test
+    public void nodeSetsTheDoneBar() {
+        MobileTheme.setKeyboardAccessory(field, true);
+        assertTrue(TextInput.hasAccessory(field, Keys.TEXT), "opted in");
+        assertFalse(TextInput.hasAccessory(field, Keys.NONE), "no keyboard");
+        MobileTheme.setKeyboardAccessory(field, false);
+        assertFalse(TextInput.hasAccessory(field, Keys.NUMBER), "opted out");
+        MobileTheme.setKeyboardAccessory(field, null);
+        assertTrue(TextInput.hasAccessory(field, Keys.NUMBER), "the default again");
+        assertNull(MobileTheme.getKeyboardAccessory(field));
+    }
+
+    @Test
+    public void textAreaIsMultiLine() {
+        assertFalse(TextInput.isMultiLine(field));
+        assertFalse(TextInput.isMultiLine(null), "no node");
+        field.setAccessibleRole(AccessibleRole.TEXT_FIELD);
+        assertFalse(TextInput.isMultiLine(field), "a text field");
+        field.setAccessibleRole(AccessibleRole.TEXT_AREA);
+        assertTrue(TextInput.isMultiLine(field), "a text area");
     }
 
     private static void assertRuns(List<InputMethodTextRun> expected, List<InputMethodTextRun> actual) {

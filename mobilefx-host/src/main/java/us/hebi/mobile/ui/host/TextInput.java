@@ -28,6 +28,7 @@ import org.graalvm.nativeimage.c.type.CDoublePointer;
 import org.graalvm.nativeimage.c.type.CShortPointer;
 import org.graalvm.word.PointerBase;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.MobileTheme.Keys;
 
 /**
@@ -91,7 +92,7 @@ final class TextInput {
                     textShow0();
                 } else {
                     asked = true;
-                    textInput0(typeOf(node).ordinal());
+                    textInput(typeOf(node));
                 }
             }
         });
@@ -108,7 +109,7 @@ final class TextInput {
             }
         } else if (owner == node) {
             asked = false;
-            textInput0(Keys.NONE.ordinal());
+            textInput(Keys.NONE);
         }
     }
 
@@ -155,13 +156,13 @@ final class TextInput {
         read();
         send();
         asked = ask;
-        textInput0((ask ? typeOf(node) : Keys.NONE).ordinal());
+        textInput(ask ? typeOf(node) : Keys.NONE);
     }
 
     private static void disconnect() {
         if (node != null) {
             release();
-            textInput0(Keys.NONE.ordinal());
+            textInput(Keys.NONE);
         }
     }
 
@@ -180,6 +181,27 @@ final class TextInput {
     private static Keys typeOf(Node owner) {
         return owner.getProperties().get(Keys.class) instanceof Keys set ? set
                 : owner.getAccessibleRole() == AccessibleRole.PASSWORD_FIELD ? Keys.PASSWORD : Keys.TEXT;
+    }
+
+    private static void textInput(Keys type) {
+        textInput0(type.ordinal(), hasAccessory(node, type) ? 1 : 0, isMultiLine(node) ? 1 : 0);
+    }
+
+    // A text area, whose return key starts a new line instead of Android's Done
+    static boolean isMultiLine(Node owner) {
+        return owner != null && owner.getAccessibleRole() == AccessibleRole.TEXT_AREA;
+    }
+
+    // iOS's bar with Done, by default for the pads without a return key
+    static boolean hasAccessory(Node owner, Keys type) {
+        if (type == Keys.NONE) {
+            return false;
+        }
+        Boolean set = MobileTheme.getKeyboardAccessory(owner);
+        return set != null ? set : switch (type) {
+            case NUMBER, DECIMAL, PHONE, ONE_TIME_CODE -> true;
+            default -> false;
+        };
     }
 
     /* The node's side */
@@ -457,8 +479,9 @@ final class TextInput {
 
     // ================== NATIVE SECTION ==================
 
-    // Starts the keyboard of that Keys on the state sent before, NONE hides it
-    private static void textInput0(int type) {
+    // Starts the keyboard of that Keys on the state sent before, NONE hides it. 1 for iOS's bar with Done over it,
+    // 1 for a multi-line node
+    private static void textInput0(int type, int accessory, int multiLine) {
         MobilePlatform.missingNative();
     }
 
@@ -492,7 +515,7 @@ final class TextInputSubstitutions {
 
     @Substitute
     @CFunction("mobile_jfx_text_input")
-    private static native void textInput0(int type);
+    private static native void textInput0(int type, int accessory, int multiLine);
 
     @Substitute
     @CFunction("mobile_jfx_text_show")

@@ -8,8 +8,8 @@ import java.util.Objects;
 /**
  * The role a text plays, with its size at the platform's default text size as in the themes' _type.scss
  * (iOS Dynamic Type at Large, Material 3's sp as px). The controls give their text the role's style class
- * "type-&lt;role&gt;", which {@link FontScaleSheet} sizes for the system's text size. The class sets the size
- * only, the color and weight come from the control's own rules.
+ * "type-&lt;role&gt;", which {@link FontScaleSheet} sizes for the system's text size. The class sets the size,
+ * and the weight of a role that is not regular; the color and other weights come from the control's own rules.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -41,6 +41,14 @@ public enum TextRole {
     TITLE(17, 22),
     /** Title 2 on iOS, Headline Small on Android, e.g. the title of an empty state */
     DISPLAY(22, 24),
+    /** Title 3 on iOS, Title Medium on Android in medium, as EMPHASIS there */
+    TITLE_3(20, 16, Weight.REGULAR, Weight.MEDIUM),
+    /** Callout on iOS, Body Medium on Android */
+    CALLOUT(16, 14),
+    /** Caption 2 on iOS, Label Small on Android */
+    CAPTION_2(11, 11),
+    /** Headline on iOS in semibold, Title Medium on Android in medium */
+    EMPHASIS(17, 16, Weight.SEMIBOLD, Weight.MEDIUM),
     LARGE_TITLE(34, 28),
     /** The rows of a wheel picker */
     WHEEL(21, 24),
@@ -52,8 +60,14 @@ public enum TextRole {
     TIME_INPUT(45, 45);
 
     TextRole(int iosPx, int androidPx) {
+        this(iosPx, androidPx, Weight.REGULAR, Weight.REGULAR);
+    }
+
+    TextRole(int iosPx, int androidPx, Weight iosWeight, Weight androidWeight) {
         this.iosPx = iosPx;
         this.androidPx = androidPx;
+        this.iosWeight = iosWeight;
+        this.androidWeight = androidWeight;
         this.styleClass = "type-" + name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
@@ -81,6 +95,14 @@ public enum TextRole {
         };
     }
 
+    Weight weight(MobileOs platform) {
+        return switch (platform) {
+            case IOS -> iosWeight;
+            case ANDROID -> androidWeight;
+            case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
+        };
+    }
+
     /**
      * The style class "type-&lt;role&gt;", e.g. type-large-title
      */
@@ -90,6 +112,13 @@ public enum TextRole {
 
     private final int iosPx;
     private final int androidPx;
+    private final Weight iosWeight;
+    private final Weight androidWeight;
     private final String styleClass;
+
+    /** The weight of the role's text as _type.scss writes it, regular leaves it to the control */
+    enum Weight {
+        REGULAR, MEDIUM, SEMIBOLD
+    }
 
 }

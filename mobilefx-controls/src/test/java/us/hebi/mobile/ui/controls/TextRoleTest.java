@@ -37,6 +37,9 @@ public class TextRoleTest {
                                 .findFirst()
                                 .orElseThrow(() -> new AssertionError(platform + ": no TextRole for " + selector));
                         assertEquals(role.basePx(platform) + "px", rule.fontSize, platform + ": " + rule);
+                        if (rule.selectors.size() == 1) {
+                            assertEquals(weightCss(platform, role.weight(platform)), rule.fontWeight, platform + ": " + rule);
+                        }
                         seen.add(role);
                     }
                 }
@@ -118,6 +121,15 @@ public class TextRoleTest {
         assertEquals(List.of(), problems);
     }
 
+    // The family and weight that _type.scss's emitter writes for a weight, Roboto Medium a family of its own
+    private static String weightCss(MobileOs platform, TextRole.Weight weight) {
+        return switch (weight) {
+            case REGULAR -> null;
+            case MEDIUM -> platform == MobileOs.ANDROID ? "\"Roboto Medium\" normal" : "500";
+            case SEMIBOLD -> "bold";
+        };
+    }
+
     // The style rules of the platform's stylesheet, also those under a media query
     private static List<Rule> rules(MobileOs platform) throws IOException {
         String name = platform == MobileOs.IOS ? "theme/ios.css" : "theme/android.css";
@@ -133,22 +145,32 @@ public class TextRoleTest {
                     .map(selector -> selector.trim().replaceAll("\\s+", " "))
                     .toList();
             String fontSize = null;
+            String fontFamily = null;
+            String fontWeight = null;
             for (String declaration : matcher.group(2).split(";")) {
                 var parts = declaration.split(":", 2);
-                if (parts.length == 2 && parts[0].trim().equals("-fx-font-size")) {
-                    fontSize = parts[1].trim();
+                if (parts.length == 2) {
+                    switch (parts[0].trim()) {
+                        case "-fx-font-size" -> fontSize = parts[1].trim();
+                        case "-fx-font-family" -> fontFamily = parts[1].trim();
+                        case "-fx-font-weight" -> fontWeight = parts[1].trim();
+                    }
                 }
             }
-            rules.add(new Rule(selectors, fontSize));
+            if (fontFamily != null) {
+                fontWeight = fontFamily + " " + fontWeight;
+            }
+            rules.add(new Rule(selectors, fontSize, fontWeight));
         }
         return rules;
     }
 
     private static final class Rule {
 
-        Rule(List<String> selectors, String fontSize) {
+        Rule(List<String> selectors, String fontSize, String fontWeight) {
             this.selectors = selectors;
             this.fontSize = fontSize;
+            this.fontWeight = fontWeight;
         }
 
         @Override
@@ -159,6 +181,8 @@ public class TextRoleTest {
         final List<String> selectors;
         // null without one
         final String fontSize;
+        // the family before the weight if the rule has one, null without either
+        final String fontWeight;
 
     }
 

@@ -552,6 +552,27 @@ public final class MobileTheme {
     }
 
     /**
+     * A bar over a node's software keyboard with Done, which puts the keyboard down and leaves the focus where it
+     * is. On iOS only, Android's keyboards have their action key. Null for the default: the bar for the keys
+     * without a return key, {@link Keys#NUMBER}, {@link Keys#DECIMAL}, {@link Keys#PHONE} and
+     * {@link Keys#ONE_TIME_CODE}. Takes effect from the next time the node has the focus.
+     */
+    public static void setKeyboardAccessory(Node node, Boolean accessory) {
+        if (accessory != null) {
+            node.getProperties().put(KEYBOARD_ACCESSORY, accessory);
+        } else {
+            node.getProperties().remove(KEYBOARD_ACCESSORY);
+        }
+    }
+
+    /**
+     * The bar over a node's keyboard as set, null for the default
+     */
+    public static Boolean getKeyboardAccessory(Node node) {
+        return node.getProperties().get(KEYBOARD_ACCESSORY) instanceof Boolean set ? set : null;
+    }
+
+    /**
      * The focus for a node with the software keyboard left down until a tap on the node. With Android's
      * motion a sheet, a side sheet and a dialog hand the focus back that way when they close, as Android
      * leaves the keyboard down under a dismissed sheet (MobileFxPlatform.focusWithoutKeyboard of
@@ -786,6 +807,7 @@ public final class MobileTheme {
     private static LongSupplier systemFrameNanos;
     private static BiConsumer<Node, Keys> systemKeyboard;
     private static Consumer<Node> systemFocusWithoutKeyboard;
+    private static final Object KEYBOARD_ACCESSORY = new Object(); // in a node's properties
     private static BiFunction<FormatStyle, FormatStyle, String> systemDateTimePatterns;
     private static Consumer<Haptic> systemHaptics;
     private static final InvalidationListener systemListener = obs -> followScheme();

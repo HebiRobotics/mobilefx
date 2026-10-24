@@ -33,11 +33,12 @@ final class FxTextInput {
         this.activity = activity;
     }
 
-    void textInput(final int kind) {
+    void textInput(final int kind, final boolean multiLine) {
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 textKind = kind;
+                textMultiLine = multiLine;
                 backEndsSelection();
                 offerAutofill();
                 InputMethodManager keyboards = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -102,6 +103,13 @@ final class FxTextInput {
         attributes.inputType = inputType(textKind);
         // no editor of the keyboard's own over the app in landscape
         attributes.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN;
+        // the action most apps have, Compose's default: Done on one line, a return key for a new line on more
+        if (!textMultiLine) {
+            attributes.imeOptions |= EditorInfo.IME_ACTION_DONE;
+        } else if ((attributes.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
+            attributes.inputType |= InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+            attributes.imeOptions |= EditorInfo.IME_FLAG_NO_ENTER_ACTION;
+        }
         attributes.initialSelStart = Selection.getSelectionStart(text);
         attributes.initialSelEnd = Selection.getSelectionEnd(text);
         // the keyboard suggests from the words around the caret before it asks for them, a long text only near the caret
@@ -300,6 +308,18 @@ final class FxTextInput {
             return edited(super.commitText(committed, newCursorPosition));
         }
 
+        // Done sends the key as before, then the keyboard goes, the focus stays in JavaFX and a tap on the node
+        // brings the keyboard back
+        @Override
+        public boolean performEditorAction(int action) {
+            boolean sent = super.performEditorAction(action);
+            if (action == EditorInfo.IME_ACTION_DONE) {
+                ((InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE))
+                        .hideSoftInputFromWindow(activity.view.getWindowToken(), 0);
+            }
+            return sent;
+        }
+
         @Override
         public boolean commitCompletion(CompletionInfo completion) {
             return edited(super.commitCompletion(completion));
@@ -354,6 +374,7 @@ final class FxTextInput {
     // UI thread only: the editor, the node's state it is based on and what the image knows of it
     static final Editable text = Editable.Factory.getInstance().newEditable("");
     static int textKind;
+    private static boolean textMultiLine;
     private static int textVersion;
     private static String sentText = "";
     private static int sentSelectionStart;

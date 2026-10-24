@@ -37,7 +37,6 @@ import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -217,9 +216,6 @@ public class Shell extends StackPane {
         if (event.getCode() == KeyCode.ESCAPE) {
             back();
             event.consume();
-        } else if (event.getCode() == KeyCode.ENTER && event.getTarget() instanceof TextField) {
-            // return or done on the phone's keyboard, which the mobile skins hide only when the field loses the focus
-            requestFocus();
         }
     }
 

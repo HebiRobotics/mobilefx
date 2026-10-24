@@ -159,6 +159,26 @@ Text {
   -fx-font-size: 24px;
 }
 
+.type-title-3 {
+  -fx-font-size: 16px;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+}
+
+.type-callout {
+  -fx-font-size: 14px;
+}
+
+.type-caption-2 {
+  -fx-font-size: 11px;
+}
+
+.type-emphasis {
+  -fx-font-size: 16px;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+}
+
 .type-large-title {
   -fx-font-size: 28px;
 }

@@ -14,8 +14,7 @@ import java.math.BigDecimal;
 
 /**
  * The type scale of the current platform, each step in the {@link TextRole} of its size with the size and weight
- * that the text resolved to. The steps that no role has are left out (Title 3, Headline, Callout and Caption 2 of
- * iOS, Display Small and Title Medium of Material), and a role sets the size only, not the step's weight.
+ * that the text resolved to. Material's Display Small has no role, and line height is not modeled.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -27,24 +26,30 @@ final class TypographyPage {
                 step("Large Title", TextRole.LARGE_TITLE),
                 step("Title 1", TextRole.HEADLINE),
                 step("Title 2", TextRole.DISPLAY),
+                step("Title 3", TextRole.TITLE_3),
+                step("Headline", TextRole.EMPHASIS),
                 step("Body", TextRole.BODY),
+                step("Callout", TextRole.CALLOUT),
                 step("Subheadline", TextRole.SECONDARY),
                 step("Footnote", TextRole.SMALL),
-                step("Caption 1", TextRole.CAPTION));
+                step("Caption 1", TextRole.CAPTION),
+                step("Caption 2", TextRole.CAPTION_2));
         var android = scale(MobileOs.ANDROID,
                 step("Display Large", TextRole.TIME),
                 step("Display Medium", TextRole.TIME_INPUT),
+                note("Display Small is not modeled"),
                 step("Headline Large", TextRole.HEADLINE),
                 step("Headline Medium", TextRole.LARGE_TITLE),
                 step("Headline Small", TextRole.DISPLAY),
                 step("Title Large", TextRole.TITLE),
+                step("Title Medium", TextRole.EMPHASIS),
                 step("Title Small", TextRole.SECTION),
                 step("Body Large", TextRole.BODY),
                 step("Body Medium", TextRole.SECONDARY),
                 step("Body Small", TextRole.SMALL),
                 step("Label Large", TextRole.LABEL),
                 step("Label Medium", TextRole.TAB),
-                step("Label Small", TextRole.BADGE));
+                step("Label Small", TextRole.CAPTION_2));
         var page = new VBox(ios, android);
         page.getStyleClass().add("page");
         return page;
@@ -68,6 +73,12 @@ final class TypographyPage {
         size.textProperty().bind(Bindings.createStringBinding(() -> px(sample.getFont().getSize())
                 + " px, " + sample.getFont().getStyle() + ", " + role.getStyleClass(), sample.fontProperty()));
         return new VBox(2, sample, size);
+    }
+
+    private static Node note(String text) {
+        var note = new Label(text);
+        note.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
+        return note;
     }
 
     // to a tenth, which the system's text size leaves on a scaled size

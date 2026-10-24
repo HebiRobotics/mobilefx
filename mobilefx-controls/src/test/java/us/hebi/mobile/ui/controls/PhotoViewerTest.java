@@ -256,6 +256,73 @@ public class PhotoViewerTest {
         });
     }
 
+    // a second swipe that catches the pager on its way to the next photo goes on to the one after
+    @Test
+    public void swipeThatCatchesThePagerGoesOn() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var viewer = shown(platform);
+            FxPlatform.runAndWait(() -> {
+                long[] nanos = {0};
+                viewer.nanoTime = () -> nanos[0];
+                drag(viewer, nanos, 300, 426, -250, 0);
+                release(viewer, nanos);
+                drag(viewer, nanos, 380, 426, -500, 0);
+                release(viewer, nanos);
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getIndex() == viewer.getPosition()));
+            FxPlatform.runAndWait(() -> assertEquals(2, viewer.getIndex(), platform + " at " + viewer.getPosition()));
+        }
+    }
+
+    // a zoomed photo that the pager leaves stays zoomed when a press catches the pager past the middle
+    @Test
+    public void catchKeepsAZoomedPhotoZoomed() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var viewer = shown(platform);
+            long[] nanos = {0};
+            FxPlatform.runAndWait(() -> {
+                viewer.nanoTime = () -> nanos[0];
+                doubleTap(viewer, nanos, 196.5, 426);
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getScale() > 2.8));
+            FxPlatform.runAndWait(() -> {
+                drag(viewer, nanos, 300, 426, -650, 0);
+                release(viewer, nanos);
+                assertTrue(viewer.getPosition() > 0.5, platform + " past the middle: " + viewer.getPosition());
+                fire(viewer, MouseEvent.MOUSE_PRESSED, 300, 426);
+                assertTrue(viewer.getScale() > 2, platform + " still zoomed: " + viewer.getScale());
+                fire(viewer, MouseEvent.MOUSE_RELEASED, 300, 426);
+            });
+        }
+    }
+
+    // a tap that catches the pager or the spring back of a drag down lets it settle again
+    @Test
+    public void tapThatCatchesASettleLetsItSettle() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var paged = shown(platform);
+            FxPlatform.runAndWait(() -> {
+                long[] nanos = {0};
+                paged.nanoTime = () -> nanos[0];
+                drag(paged, nanos, 300, 426, -250, 0);
+                release(paged, nanos);
+                tap(paged, 300, 426);
+                assertNotEquals(Math.rint(paged.getPosition()), paged.getPosition(), platform + " caught between two photos");
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> paged.getPosition() == Math.rint(paged.getPosition())));
+            var dragged = shown(platform);
+            FxPlatform.runAndWait(() -> {
+                long[] nanos = {0};
+                dragged.nanoTime = () -> nanos[0];
+                drag(dragged, nanos, 196.5, 300, 0, 60);
+                release(dragged, nanos);
+                tap(dragged, 196.5, 300);
+                assertEquals(60, dragged.getDragY(), 1E-9, platform + " caught on its way back");
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> dragged.getDragY() == 0));
+        }
+    }
+
     @TestFx
     public void dragDownClosesOrSpringsBack() {
         FxPlatform.runAndWait(() -> {
