@@ -4,17 +4,17 @@
 @use "../settings/config" as cfg;
 @use "../settings/icons";
 
-$color-cell-bg:                  -color-list-cell !default;
+$color-cell-bg:                  -color-surface !default;
 $color-cell-fg:                  -color-on-surface !default;
 $color-cell-bg-selected:         if(cfg.$darkMode, -color-base-6, -color-base-1) !default;
 $color-cell-fg-selected:         -color-on-surface !default;
 $color-cell-bg-selected-focused: $color-cell-bg-selected !default;
 $color-cell-fg-selected-focused: $color-cell-fg-selected !default;
-$color-cell-bg-odd:              -color-bg-subtle      !default;
-$color-cell-border:              -color-border-default !default;
+$color-cell-bg-odd:              -color-surface-container-low      !default;
+$color-cell-border:              -color-outline !default;
 $color-disclosure:               -color-on-surface-variant       !default;
 
-$color-header-bg: -color-bg-subtle  !default;
+$color-header-bg: -color-surface-container-low  !default;
 $color-header-fg: -color-on-surface !default;
 
 $color-resize-line:  -color-primary !default;

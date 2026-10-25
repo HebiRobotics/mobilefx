@@ -67,7 +67,7 @@ $dial-min-size: 200px !default;
   -fx-pref-height: $field-height;
   -fx-padding: $field-padding;
   -fx-spacing: $field-icon-gap;
-  -fx-background-color: -color-border-default, -color-list-cell;
+  -fx-background-color: -color-outline, -color-list-cell;
   -fx-background-insets: 0, 1px;
   -fx-background-radius: $field-radius, $field-radius - 1px;
 
@@ -264,13 +264,13 @@ $dial-min-size: 200px !default;
 
   .field-column:error {
     > .time-field, > .time-field:focused {
-      -fx-background-color: -color-danger-fg, -color-time-selector-bg;
+      -fx-background-color: -color-error, -color-time-selector-bg;
       -fx-background-insets: 0, $time-field-focus-width;
-      -fx-text-fill: -color-danger-fg;
+      -fx-text-fill: -color-error;
     }
 
     > .supporting {
-      -fx-text-fill: -color-danger-fg;
+      -fx-text-fill: -color-error;
     }
   }
 

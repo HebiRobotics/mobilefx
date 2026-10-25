@@ -6,21 +6,21 @@
 @use "../settings/icons";
 
 $color-bg:              -color-list-cell      !default;
-$color-border:          -color-border-default  !default;
+$color-border:          -color-outline  !default;
 $color-month-year-bg:   -color-list-cell      !default;
 $color-month-year-fg:   -color-on-surface      !default;
 $color-day-bg:          -color-list-cell      !default;
-$color-day-bg-hover:    -color-bg-subtle       !default;
+$color-day-bg-hover:    -color-surface-container-low       !default;
 $color-day-bg-selected: -color-primary !default;
 $color-day-fg:          -color-on-surface      !default;
 $color-day-fg-hover:    -color-on-surface      !default;
 $color-day-fg-selected: -color-on-primary     !default;
-$color-week-bg:         -color-bg-subtle       !default;
+$color-week-bg:         -color-surface-container-low       !default;
 $color-week-fg:         -color-on-surface-variant        !default;
 $color-today-bg:        -color-primary-container   !default;
 $color-today-fg:        -color-primary       !default;
-$color-other-month-fg:  -color-fg-subtle       !default;
-$color-chrono-fg:       -color-success-fg      !default;
+$color-other-month-fg:  -color-outline       !default;
+$color-chrono-fg:       -color-success      !default;
 $color-icon:            -color-on-surface-variant        !default;
 
 $content-padding-x: 8px !default;

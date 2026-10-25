@@ -1,0 +1,20 @@
+/* chart-fx's looked-up colors as the roles and tints of the mobilefx themes, opt-in: an app adds it to the scene's
+   stylesheets. */
+.chart {
+  -color-chart-background: -color-surface;
+  -color-chart-text: -color-on-surface;
+  -color-chart-grid: -color-outline-variant;
+  -color-chart-accent: -color-primary;
+  -color-chart-panel: -color-surface-container;
+}
+
+.chart, .renderer {
+  -color-dataset-1: -color-tint-1;
+  -color-dataset-2: -color-tint-2;
+  -color-dataset-3: -color-tint-3;
+  -color-dataset-4: -color-tint-4;
+  -color-dataset-5: -color-tint-5;
+  -color-dataset-6: -color-tint-6;
+  -color-dataset-7: -color-tint-7;
+  -color-dataset-8: -color-tint-8;
+}

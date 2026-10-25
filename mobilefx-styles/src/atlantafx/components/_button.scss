@@ -6,9 +6,9 @@
 @use "../settings/utils";
 
 // ordinary
-$color-bg:                     -color-bg-subtle  !default;
+$color-bg:                     -color-surface-container-low  !default;
 $color-fg:                     -color-on-surface !default;
-$color-border:                 -color-border-default !default;
+$color-border:                 -color-outline !default;
 
 $color-bg-hover:               if(cfg.$darkMode, -color-base-6, -color-base-1) !default;
 $color-fg-hover:               -color-button-fg     !default;
@@ -18,7 +18,7 @@ $color-bg-focused:             -color-button-bg       !default;
 $color-fg-focused:             -color-button-fg       !default;
 $color-border-focused:         -color-primary !default;
 
-$color-bg-pressed:             -color-bg-subtle !default;
+$color-bg-pressed:             -color-surface-container-low !default;
 $color-fg-pressed:             -color-button-fg !default;
 $color-border-pressed:         transparent      !default;
 
@@ -75,25 +75,25 @@ $color-danger-border-pressed:  transparent            !default;
 
 // flat
 $color-flat-fg:                -color-on-surface !default;
-$color-flat-bg-hover:          -color-bg-subtle  !default;
+$color-flat-bg-hover:          -color-surface-container-low  !default;
 
 $color-flat-accent-fg:         -color-primary     !default;
 $color-flat-accent-bg-hover:   -color-primary-container !default;
 
-$color-flat-success-fg:        -color-success-fg     !default;
+$color-flat-success-fg:        -color-success     !default;
 $color-flat-success-bg-hover:  -color-success-subtle !default;
 
-$color-flat-danger-fg:         -color-danger-fg      !default;
+$color-flat-danger-fg:         -color-error      !default;
 $color-flat-danger-bg-hover:   -color-danger-subtle  !default;
 
 // outlined
 $color-accent-outlined-fg:        -color-primary        !default;
 $color-accent-outlined-bg-hover:  $color-accent-bg-hover  !default;
 
-$color-success-outlined-fg:       -color-success-fg       !default;
+$color-success-outlined-fg:       -color-success       !default;
 $color-success-outlined-bg-hover: $color-success-bg-hover !default;
 
-$color-danger-outlined-fg:        -color-danger-fg        !default;
+$color-danger-outlined-fg:        -color-error        !default;
 $color-danger-outlined-bg-hover:  $color-danger-bg-hover  !default;
 
 // opacity level for hover effect
@@ -227,7 +227,7 @@ $color-shadow: -color-shadow !default;
   -color-button-border-pressed: $color-accent-border-pressed;
 
   &.button-outlined {
-    -color-button-bg:       -color-list-cell;
+    -color-button-bg:       -color-surface;
     -color-button-fg:       $color-accent-outlined-fg;
     -color-button-bg-hover: $color-accent-outlined-bg-hover;
     -color-button-fg-hover: -color-on-primary;
@@ -258,7 +258,7 @@ $color-shadow: -color-shadow !default;
   -color-button-border-pressed: $color-success-border-pressed;
 
   &.button-outlined {
-    -color-button-bg:       -color-list-cell;
+    -color-button-bg:       -color-surface;
     -color-button-fg:       $color-success-outlined-fg;
     -color-button-bg-hover: $color-success-outlined-bg-hover;
     -color-button-fg-hover: -color-on-primary;
@@ -289,7 +289,7 @@ $color-shadow: -color-shadow !default;
   -color-button-border-pressed: $color-danger-border-pressed;
 
   &.button-outlined {
-    -color-button-bg:       -color-list-cell;
+    -color-button-bg:       -color-surface;
     -color-button-fg:       $color-danger-outlined-fg;
     -color-button-bg-hover: $color-danger-outlined-bg-hover;
     -color-button-fg-hover: -color-on-primary;
@@ -363,7 +363,7 @@ $color-shadow: -color-shadow !default;
   }
 
   &.button-outlined {
-    -color-button-bg:       -color-list-cell;
+    -color-button-bg:       -color-surface;
     -color-button-fg:       $color-fg;
     -color-button-bg-hover: $color-bg-hover;
     -color-button-fg-hover: $color-fg-hover;

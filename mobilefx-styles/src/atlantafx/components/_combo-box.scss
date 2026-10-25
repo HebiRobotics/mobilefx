@@ -28,7 +28,7 @@ $use-alt-icon:           false !default;
 }
 
 @mixin _combo-box-base() {
-  -fx-background-color: -color-border-default, -color-list-cell;
+  -fx-background-color: -color-outline, -color-list-cell;
   -fx-background-insets: 0, cfg.$border-width;
   -fx-background-radius: cfg.$border-radius, cfg.$inner-border-radius;
   -fx-text-fill: -color-on-surface;
@@ -108,13 +108,13 @@ $use-alt-icon:           false !default;
 
   &:success {
     >.arrow-button>.arrow {
-      -fx-background-color: -color-success-fg;
+      -fx-background-color: -color-success;
     }
   }
 
   &:danger {
     >.arrow-button>.arrow {
-      -fx-background-color: -color-danger-fg;
+      -fx-background-color: -color-error;
     }
   }
 
@@ -137,11 +137,11 @@ $use-alt-icon:           false !default;
   }
 
   &:success>.list-cell {
-    -fx-text-fill: -color-success-fg;
+    -fx-text-fill: -color-success;
   }
 
   &:danger>.list-cell {
-    -fx-text-fill: -color-danger-fg;
+    -fx-text-fill: -color-error;
   }
 
   &.small {
@@ -171,7 +171,7 @@ $use-alt-icon:           false !default;
 
 .combo-box-popup {
   >.list-view {
-    -fx-background-color: -color-border-default, $color-list-bg;
+    -fx-background-color: -color-outline, $color-list-bg;
     -fx-background-insets: 0, 1;
     -fx-border-radius: cfg.$border-radius, cfg.$inner-border-radius;
     -fx-background-radius: cfg.$border-radius, cfg.$inner-border-radius;
@@ -254,21 +254,21 @@ $use-alt-icon:           false !default;
 
   &:success {
     >.label {
-      -fx-text-fill: -color-success-fg;
+      -fx-text-fill: -color-success;
     }
 
     >.open-button>.arrow {
-      -fx-background-color: -color-success-fg;
+      -fx-background-color: -color-success;
     }
   }
 
   &:danger {
     >.label {
-      -fx-text-fill: -color-danger-fg;
+      -fx-text-fill: -color-error;
     }
 
     >.open-button>.arrow {
-      -fx-background-color: -color-danger-fg;
+      -fx-background-color: -color-error;
     }
   }
 

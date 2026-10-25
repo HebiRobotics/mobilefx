@@ -1,0 +1,22 @@
+/* Modena's looked-up colors as the roles of the mobilefx themes, for a library styled against Modena, best effort and
+   opt-in: an app adds it to the scene's stylesheets. Modena's derived shades follow these. */
+.root {
+  -fx-base: -color-surface-container-highest;
+  -fx-background: -color-surface;
+  -fx-control-inner-background: -color-surface;
+  -fx-text-base-color: -color-on-surface;
+  -fx-text-background-color: -color-on-surface;
+  -fx-text-inner-color: -color-on-surface;
+  -fx-mark-color: -color-on-surface;
+  -fx-accent: -color-primary;
+  -fx-default-button: -color-primary;
+  -fx-focus-color: -color-primary;
+  -fx-faint-focus-color: transparent;
+  -fx-selection-bar: -color-primary;
+  -fx-selection-bar-non-focused: -color-secondary-container;
+  -fx-selection-bar-text: -color-on-primary;
+  -fx-outer-border: -color-outline-variant;
+  -fx-box-border: -color-outline-variant;
+  -fx-text-box-border: -color-text-field-border;
+  -fx-shadow-highlight-color: transparent;
+}

@@ -1,17 +1,10 @@
-// The parts of the color tokens that are the same on both platforms: what AtlantaFX picks with $darkMode at compile
-// time, as tokens that _atlantafx.scss hands to the components, the press overlay of the controls, and the tints in
-// the order of a chart's series
+// The parts of the color tokens that are the same on both platforms: the press overlay of the controls, by mode, and
+// the tints in the order of a chart's series
 $mode-light: (
-  bg-hover: -color-base-1,
-  bg-hover-raised: -color-base-1,
-  bg-selected: -color-base-2,
   pressed: rgba(0, 0, 0, 0.08),
 );
 
 $mode-dark: (
-  bg-hover: -color-base-6,
-  bg-hover-raised: -color-base-7,
-  bg-selected: -color-base-6,
   pressed: rgba(255, 255, 255, 0.10),
 );
 

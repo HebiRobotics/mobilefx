@@ -134,7 +134,7 @@
   $group-radius: 26px,
   $group-row-bg: -color-list-cell,
   $group-spacing: 24px,
-  $group-header-color: -color-fg-subtle,
+  $group-header-color: -color-on-surface-variant,
   $group-header-gap: 10px,
   $grouped-bg: -color-list-grouped-background
 );
@@ -234,8 +234,8 @@
   $text-medium: true,
   // the field at the top of the 54 pt bar, the bar's color over the status bar
   $view-padding: 0 0 10px 0,
-  $view-bg: -color-list-cell,
-  $results-bg: -color-list-cell,
+  $view-bg: -color-surface,
+  $results-bg: -color-surface,
   // UINavigationItem's stacked search bar, the field 10 pt below the 52 pt large title and 10 pt above the page
   $slot-padding: 10px 16px 10px 16px
 );
@@ -445,7 +445,7 @@
 // iOS has no photo viewer, iOS Photos': its bars on the system background, the photos on black without them
 @use "mobile/photo-viewer" with (
   $page-spacing: 20px,
-  $bg: -color-list-cell,
+  $bg: -color-surface,
   $immersive-bg: #000000,
   $bar-fg: -color-on-surface,
   $bar-height: 44px,
@@ -465,8 +465,8 @@
   $thumb-size: 60px,
   $color-base: -color-joystick-fill,
   $color-base-active: -color-joystick-fill-active,
-  $color-ring: -color-border-default,
-  $color-thumb: -color-neutral-emphasis
+  $color-ring: -color-outline,
+  $color-thumb: -color-on-surface-variant
 );
 // SwiftUI's redacted(reason: .placeholder): still fills, not measured
 @use "mobile/skeleton" with (
@@ -484,7 +484,7 @@
   $small-role: caption,
   $medium-role: body,
   $large-role: display,
-  $color-bg: -color-neutral-emphasis,
+  $color-bg: -color-on-surface-variant,
   $color-fg: #ffffff
 );
 // UIKit has no code field, the boxes of Apple's two-factor sign-in: gray fills without an outline, not measured

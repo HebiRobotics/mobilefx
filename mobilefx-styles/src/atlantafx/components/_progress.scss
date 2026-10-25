@@ -8,10 +8,10 @@
 //  ProgressBar                                                              //
 ///////////////////////////////////////////////////////////////////////////////
 
-$color-bar-track: -color-bg-subtle       !default;
+$color-bar-track: -color-surface-container-low       !default;
 $color-bar-fill:  -color-primary !default;
 
-$color-ring-indicator-track: -color-bg-subtle !default;
+$color-ring-indicator-track: -color-surface-container-low !default;
 $color-ring-indicator-fill:  -color-primary !default;
 
 $size: (
@@ -77,7 +77,7 @@ $size: (
 
   >.determinate-indicator {
     >.indicator {
-      -fx-background-color: -color-border-default, -color-list-cell;
+      -fx-background-color: -color-outline, -color-list-cell;
       -fx-background-insets: 0, 1;
     }
 

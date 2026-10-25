@@ -5,28 +5,28 @@
 @use "../settings/effects";
 @use "../settings/icons";
 
-$color-bg:        -color-list-cell     !default;
+$color-bg:        -color-surface     !default;
 $color-fg:        -color-on-surface     !default;
-$color-border:    -color-border-default !default;
+$color-border:    -color-outline !default;
 $color-separator: -color-border-subtle  !default;
 
 // horizontal tabs (tb = top+bottom)
-$color-tb-bg-hover:     -color-bg-subtle      !default;
+$color-tb-bg-hover:     -color-surface-container-low      !default;
 $color-tb-fg-hover:     -color-on-surface     !default;
-$color-tb-border-hover: -color-border-default !default;
+$color-tb-border-hover: -color-outline !default;
 
-$color-tb-bg-selected:     -color-list-cell      !default;
+$color-tb-bg-selected:     -color-surface      !default;
 $color-tb-fg-selected:     -color-on-surface      !default;
 $color-tb-border-selected: -color-primary !default;
 
 // vertical tabs (lr = left+right)
-$color-lr-bg-hover:     -color-bg-subtle      !default;
+$color-lr-bg-hover:     -color-surface-container-low      !default;
 $color-lr-fg-hover:     -color-on-surface     !default;
-$color-lr-border-hover: -color-border-default !default;
+$color-lr-border-hover: -color-outline !default;
 
 $color-lr-bg-selected:     if(cfg.$darkMode, -color-base-7, -color-base-1) !default;
 $color-lr-fg-selected:     -color-on-surface     !default;
-$color-lr-border-selected: -color-border-default !default;
+$color-lr-border-selected: -color-outline !default;
 
 $tab-padding-x:       0.6em !default;
 $tab-padding-x-dense: 0.3em !default;
@@ -46,14 +46,14 @@ $tab-lr-label-padding-y-dense: 0.15em !default;
 $header-border-width: 2px !default;
 
 // floating tabs
-$color-float-header-area: -color-bg-inset  !default;
+$color-float-header-area: -color-surface-container-highest  !default;
 
-$color-float-bg:     -color-bg-inset       !default;
-$color-float-border: -color-border-default !default;
+$color-float-bg:     -color-surface-container-highest       !default;
+$color-float-border: -color-outline !default;
 
-$color-float-bg-selected:     -color-list-cell     !default;
+$color-float-bg-selected:     -color-surface     !default;
 $color-float-fg-selected:     -color-on-surface     !default;
-$color-float-border-selected: -color-border-default !default;
+$color-float-border-selected: -color-outline !default;
 
 $tab-float-label-padding-x:       0.6em !default;
 $tab-float-label-padding-x-dense: 0.4em !default;
@@ -65,12 +65,12 @@ $tab-float-spacing:         3px   !default;
 $tab-float-width:           150px !default;
 
 // classic tabs
-$color-classic-bg:      -color-bg-subtle    !default;
-$color-classic-border:  -color-border-muted !default;
+$color-classic-bg:      -color-surface-container-low    !default;
+$color-classic-border:  -color-outline-variant !default;
 
-$color-classic-bg-selected:     -color-list-cell   !default;
+$color-classic-bg-selected:     -color-surface   !default;
 $color-classic-fg-selected:     -color-on-surface   !default;
-$color-classic-border-selected: -color-border-muted !default;
+$color-classic-border-selected: -color-outline-variant !default;
 
 $header-classic-padding-x:   5px !default;
 $header-classic-padding-y:   5px !default;

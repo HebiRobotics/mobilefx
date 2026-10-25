@@ -10,10 +10,10 @@
 //  MenuBar                                                                  //
 ///////////////////////////////////////////////////////////////////////////////
 
-$color-menubar-bg:        -color-bg-subtle !default;
+$color-menubar-bg:        -color-surface-container-low !default;
 $color-menubar-bg-hover:  if(cfg.$darkMode, -color-base-6, -color-base-1) !default;
 
-$color-menuitem-bg:       -color-list-cell !default;
+$color-menuitem-bg:       -color-surface-container !default;
 $color-menuitem-bg-hover: if(cfg.$darkMode, -color-base-7, -color-base-1) !default;
 $color-menuitem-fg:       -color-on-surface !default;
 $color-menuitem-fg-hover: -color-on-surface !default;
@@ -24,7 +24,7 @@ $menu-button-padding-y:   cfg.$menu-padding-y - math.div(cfg.$menubar-padding-y,
 
 .menu-bar {
 
-  -fx-background-color: -color-border-muted, $color-menubar-bg;
+  -fx-background-color: -color-outline-variant, $color-menubar-bg;
   -fx-background-insets: 0 0 0 0, 0 0 1 0;
   -fx-background-radius: 0;
   -fx-padding: 0;
@@ -198,7 +198,7 @@ $menu-button-padding-y:   cfg.$menu-padding-y - math.div(cfg.$menubar-padding-y,
 ///////////////////////////////////////////////////////////////////////////////
 
 .context-menu {
-  -fx-background-color: -color-border-muted, $color-menuitem-bg;
+  -fx-background-color: -color-outline-variant, $color-menuitem-bg;
   -fx-background-insets: 0, 1;
   -fx-padding: cfg.$popup-padding-y cfg.$popup-padding-x cfg.$popup-padding-y cfg.$popup-padding-x;
   -fx-background-radius: cfg.$border-radius, cfg.$inner-border-radius;
@@ -220,7 +220,7 @@ $menu-button-padding-y:   cfg.$menu-padding-y - math.div(cfg.$menubar-padding-y,
     -fx-padding: $separator-padding 0 $separator-padding 0;
 
     .line {
-      -fx-border-color: -color-border-muted transparent transparent transparent;
+      -fx-border-color: -color-outline-variant transparent transparent transparent;
       -fx-border-insets: cfg.$border-width 0.5em 0 0.5em;
     }
   }

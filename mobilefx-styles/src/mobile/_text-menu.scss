@@ -16,16 +16,11 @@ $hairline: 0.5px !default;
 $role: secondary !default;
 $shadow-radius: 16px !default;
 $shadow-offset-y: 4px !default;
-// UIKit's dark bar by default
-$color-bg: -color-base-8 !default;
+// UIKit's white items by default
 $color-fg: #ffffff !default;
-$color-pressed: -color-base-7 !default;
 
 .text-menu {
-  -color-text-menu-bg: $color-bg;
   -color-text-menu-fg: $color-fg;
-  -color-text-menu-pressed: $color-pressed;
-  -color-text-menu-hairline: -color-base-6;
   -fx-background-color: -color-text-menu-bg;
   -fx-background-radius: $radius;
   -fx-effect: dropshadow(gaussian, -color-shadow, $shadow-radius, 0, 0, $shadow-offset-y);

@@ -16,8 +16,8 @@ $track-pad: 6px !default;
 $ring-width: 1px !default;
 $color-base: -color-secondary-container !default;
 $color-base-active: -color-joystick-fill-active !default;
-$color-ring: -color-border-default !default;
-$color-thumb: -color-neutral-emphasis !default;
+$color-ring: -color-outline !default;
+$color-thumb: -color-on-surface-variant !default;
 
 @mixin square($size) {
   -fx-min-width: $size;

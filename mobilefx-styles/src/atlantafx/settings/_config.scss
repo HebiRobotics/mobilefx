@@ -65,7 +65,7 @@ $menu-padding-y:      6px !default;
 $separators: ("small": 0.25em, "medium": 0.75em, "large": 1.5em) !default;
 
 // scroll bars
-$scrollbar-color-track: -color-border-subtle !default;
+$scrollbar-color-track: -color-surface-container-highest !default;
 $scrollbar-color-thumb: -color-on-surface-variant !default;
 $scrollbar-opacity-inactive: 0.5 !default;
 $scrollbar-opacity-disabled: 0.25 !default;

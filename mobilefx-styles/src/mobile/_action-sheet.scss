@@ -56,7 +56,7 @@ $action-padding-x: 24px !default;
   }
 
   .destructive {
-    -fx-text-fill: -color-danger-fg;
+    -fx-text-fill: -color-error;
   }
 }
 
@@ -89,7 +89,7 @@ $action-padding-x: 24px !default;
     }
 
     .destructive {
-      -fx-text-fill: -color-danger-fg;
+      -fx-text-fill: -color-error;
     }
   }
 

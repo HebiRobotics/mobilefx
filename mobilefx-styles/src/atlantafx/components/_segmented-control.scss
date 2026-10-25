@@ -3,14 +3,14 @@
 /*! @module:segmented-control:start */
 @use "../settings/config" as cfg;
 
-$color-bg:       -color-bg-subtle      !default;
+$color-bg:       -color-surface-container-low      !default;
 $color-fg:       -color-on-surface-variant       !default;
-$color-border:   -color-border-default !default;
+$color-border:   -color-outline !default;
 
 $color-fg-hover:        -color-on-surface     !default;
-$color-bg-selected:     -color-list-cell     !default;
+$color-bg-selected:     -color-surface     !default;
 $color-fg-selected:     -color-on-surface     !default;
-$color-border-selected: -color-border-muted   !default;
+$color-border-selected: -color-outline-variant   !default;
 
 $background-padding-x:  5px !default;
 $background-padding-y:  5px !default;

@@ -151,7 +151,7 @@ $list-grip-width: 44px !default;
 $list-grip-lines-width: if($ios, 17px, 16px) !default;
 $list-grip-lines-height: if($ios, 11px, 6px) !default;
 $list-grip-lines-insets: if($ios, (0 0 9.5px 0, 4.75px 0 4.75px 0, 9.5px 0 0 0), (0 0 4px 0, 4px 0 0 0)) !default;
-$list-grip-color: if($ios, (-color-fg-subtle, -color-fg-subtle, -color-fg-subtle), (-color-on-surface-variant, -color-on-surface-variant)) !default;
+$list-grip-color: if($ios, (-color-outline, -color-outline, -color-outline), (-color-on-surface-variant, -color-on-surface-variant)) !default;
 $list-lifted-shadow: dropshadow(gaussian, -color-shadow, if($ios, 16, 12), 0, 0, if($ios, 2, 4)) !default;
 // the bar of a scroller: its thumb's breadth, the thumb's distance from the scroller's edge and from its two
 // ends, and the fill of the gutter behind it
@@ -476,7 +476,7 @@ $badge-offset-y: 9px !default;
   }
 
   .check-box > .box, .check-box > .box:hover {
-    -fx-background-color: -color-base-3, -color-list-cell;
+    -fx-background-color: -color-outline, -color-surface;
     -fx-background-radius: shape.$radius-full;
     -fx-padding: 4px;
   }
@@ -637,7 +637,7 @@ $badge-offset-y: 9px !default;
     // the separator after the target's border
     > .increment-arrow-button {
       -fx-background-radius: 0 $spinner-radius $spinner-radius 0;
-      -fx-border-color: transparent, -color-border-default;
+      -fx-border-color: transparent, -color-outline-variant;
       -fx-border-width: $spinner-target-padding 0, 0 0 0 1px;
       -fx-border-insets: -$spinner-target-padding 0, $spinner-separator-inset 0;
 
@@ -801,7 +801,7 @@ $badge-offset-y: 9px !default;
       -fx-background-radius: shape.$radius-full;
 
       > .label {
-        -fx-text-fill: -color-list-cell;
+        -fx-text-fill: -color-inverse-on-surface;
         @include type(label);
       }
     }
@@ -915,7 +915,7 @@ $badge-offset-y: 9px !default;
     -mobile-value-gap: 0;
 
     &:focused {
-      -fx-background-color: -color-primary, -color-list-cell;
+      -fx-background-color: -color-primary, -color-surface;
       -fx-background-insets: 0, 2px;
     }
 
@@ -948,7 +948,7 @@ $badge-offset-y: 9px !default;
   // an 18 dp box with a 2 dp outline, filled with the primary when checked. Every state has the state layer,
   // the outline and the fill, which a transition fades one by one as on the switch
   .check-box > .box, .check-box > .box:hover {
-    -fx-background-color: transparent, -color-on-surface-variant, -color-list-cell;
+    -fx-background-color: transparent, -color-on-surface-variant, -color-surface;
     -fx-background-insets: 0, 0, 2px;
     -fx-background-radius: 2px, 2px, 0;
     -fx-padding: 3px;
@@ -960,7 +960,7 @@ $badge-offset-y: 9px !default;
 
   // the state layer around a pressed box, behind its fills
   .check-box:armed > .box, .check-box:armed > .box:hover {
-    -fx-background-color: -color-pressed, -color-on-surface-variant, -color-list-cell;
+    -fx-background-color: -color-pressed, -color-on-surface-variant, -color-surface;
     -fx-background-insets: math.div(20px - $state-layer-size, 2), 0, 2px;
     -fx-background-radius: shape.$radius-full, 2px, 0;
   }
@@ -972,7 +972,7 @@ $badge-offset-y: 9px !default;
   // A 20 dp ring, in the primary with a 10 dp dot when selected. The dot waits as large as the ring's
   // inside, where it shows first when selected and then shrinks to its size.
   .radio-button > .radio, .radio-button > .radio:hover {
-    -fx-background-color: -color-on-surface-variant, -color-list-cell;
+    -fx-background-color: -color-on-surface-variant, -color-surface;
     -fx-background-insets: 0, 2px;
     -fx-padding: 4px;
 
@@ -985,7 +985,7 @@ $badge-offset-y: 9px !default;
   }
 
   .radio-button:selected > .radio {
-    -fx-background-color: -color-primary, -color-list-cell;
+    -fx-background-color: -color-primary, -color-surface;
 
     > .dot {
       -fx-background-color: -color-primary;
@@ -998,13 +998,13 @@ $badge-offset-y: 9px !default;
 
   // the state layer around a pressed ring
   .radio-button:armed > .radio, .radio-button:armed > .radio:hover {
-    -fx-background-color: -color-pressed, -color-on-surface-variant, -color-list-cell;
+    -fx-background-color: -color-pressed, -color-on-surface-variant, -color-surface;
     -fx-background-insets: math.div(22px - $state-layer-size, 2), 0, 2px;
     -fx-background-radius: shape.$radius-full;
   }
 
   .radio-button:selected:armed > .radio {
-    -fx-background-color: -color-pressed, -color-primary, -color-list-cell;
+    -fx-background-color: -color-pressed, -color-primary, -color-surface;
   }
 }
 
@@ -1160,7 +1160,7 @@ $badge-offset-y: 9px !default;
 /* Shell: page frame, tab bar, sheet overlay */
 
 .shell .frame {
-  -fx-background-color: -color-list-cell;
+  -fx-background-color: -color-surface;
 }
 
 // opaque, so a page sliding over another covers it
@@ -1172,7 +1172,7 @@ $badge-offset-y: 9px !default;
 .list-detail-divider {
   -fx-min-width: 1px;
   -fx-pref-width: 1px;
-  -fx-background-color: -color-border-default;
+  -fx-background-color: -color-outline-variant;
 }
 
 $top-app-bar-padding: 0 4px !default;
@@ -1206,7 +1206,7 @@ $ios-safe-area-bottom: 34px !default;
 .tab-bar {
   -fx-background-color: -color-list-cell;
   @if $tab-bar-hairline {
-    -fx-border-color: -color-border-default transparent transparent transparent;
+    -fx-border-color: -color-outline-variant transparent transparent transparent;
   }
   -fx-padding: $tab-bar-padding;
 }
@@ -1262,7 +1262,7 @@ $ios-safe-area-bottom: 34px !default;
   // its outline under the fill, and the selected item in a capsule around icon and label in place of the pill.
   // The home indicator lies under it, so Shell leaves this padding as it is.
   .tab-bar {
-    -fx-background-color: -color-border-default, -color-surface-container;
+    -fx-background-color: -color-outline-variant, -color-surface-container;
     -fx-background-insets: (-$tab-capsule-outline-width) $tab-capsule-outline-margin $tab-capsule-outline-margin $tab-capsule-outline-margin,
         0 $tab-capsule-margin $tab-capsule-margin $tab-capsule-margin;
     -fx-background-radius: shape.$radius-full;
@@ -1304,7 +1304,7 @@ $ios-safe-area-bottom: 34px !default;
   // UIKit's scroll edge effect of iOS 26 behind a bar that floats over the end of the page, without its blur: the
   // page's background from clear to nearly opaque at the bottom, while the content runs on under the bar
   .shell .edge-fade {
-    -fx-background-color: linear-gradient(to bottom, -color-bg-fade, -color-surface);
+    -fx-background-color: linear-gradient(to bottom, -color-edge-fade, -color-surface);
     -fx-opacity: 0;
   }
 
@@ -1314,13 +1314,13 @@ $ios-safe-area-bottom: 34px !default;
 
   // over a grouped page, as the bar above it
   .shell .edge-fade:grouped {
-    -fx-background-color: linear-gradient(to bottom, -color-bg-subtle-fade, -color-list-grouped-background);
+    -fx-background-color: linear-gradient(to bottom, -color-edge-fade-grouped, -color-list-grouped-background);
   }
 
   // the same below the top bar, from the bar's background at its edge to clear, while the content runs on above the
   // viewport
   .shell .top-edge-fade {
-    -fx-background-color: linear-gradient(to bottom, -color-surface, -color-bg-fade);
+    -fx-background-color: linear-gradient(to bottom, -color-surface, -color-edge-fade);
     -fx-opacity: 0;
   }
 
@@ -1329,7 +1329,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   .shell .top-edge-fade:grouped {
-    -fx-background-color: linear-gradient(to bottom, -color-list-grouped-background, -color-bg-subtle-fade);
+    -fx-background-color: linear-gradient(to bottom, -color-list-grouped-background, -color-edge-fade-grouped);
   }
 }
 
@@ -1561,12 +1561,12 @@ $ios-safe-area-bottom: 34px !default;
 
   // secondary and onSecondary
   &.tonal:selected {
-    -color-icon-button-bg: -color-neutral-emphasis;
-    -color-icon-button-fg: -color-on-primary;
+    -color-icon-button-bg: -color-on-surface-variant;
+    -color-icon-button-fg: -color-inverse-on-surface;
   }
 
   &.outlined {
-    -fx-border-color: -color-border-muted;
+    -fx-border-color: -color-outline-variant;
     -fx-border-width: 1px;
     -fx-border-insets: $button-inset;
     -fx-border-radius: shape.$radius-full;
@@ -1576,7 +1576,7 @@ $ios-safe-area-bottom: 34px !default;
   &.outlined:selected {
     -fx-border-color: transparent;
     -color-icon-button-bg: -color-inverse-surface;
-    -color-icon-button-fg: -color-list-cell;
+    -color-icon-button-fg: -color-inverse-on-surface;
   }
 }
 
@@ -1596,7 +1596,7 @@ $ios-safe-area-bottom: 34px !default;
 // IconButton and Shell lay a badge out at the icon's corner, the translate moves it from there and mirrors with the
 // layout under RTL
 .badge-dot, .badge-count {
-  -fx-background-color: -color-danger-fg;
+  -fx-background-color: -color-error;
   -fx-background-radius: shape.$radius-full;
 }
 
@@ -1611,7 +1611,7 @@ $ios-safe-area-bottom: 34px !default;
   -fx-min-height: $badge-height;
   -fx-padding: 0 $badge-padding-x;
   -fx-alignment: center;
-  -fx-text-fill: -color-on-primary;
+  -fx-text-fill: -color-on-error;
   -fx-font-family: $badge-font-family;
   -fx-font-weight: $badge-font-weight;
   -fx-translate-x: $badge-offset-x;
@@ -1640,7 +1640,7 @@ $ios-safe-area-bottom: 34px !default;
   @if $list-separator-width > 0 {
     > .virtual-flow > .clipped-container > .sheet > .list-cell:filled, > .list-cell.lifted {
       -fx-padding: 0;
-      -fx-border-color: transparent transparent -color-list-separator transparent;
+      -fx-border-color: transparent transparent -color-outline-variant transparent;
       -fx-border-width: 0 0 $list-separator-width 0;
       -fx-border-insets: 0 $list-separator-inset;
     }
@@ -1709,7 +1709,7 @@ $ios-safe-area-bottom: 34px !default;
     -fx-padding: 0;
 
     .thumb {
-      -fx-background-color: -color-border-default;
+      -fx-background-color: -color-outline-variant;
       -fx-background-radius: 2px;
     }
 
@@ -1750,7 +1750,7 @@ $ios-safe-area-bottom: 34px !default;
       }
     }
   } @else {
-    -fx-background-color: -color-list-cell;
+    -fx-background-color: -color-surface-container-high;
     -fx-background-radius: 20px;
     -fx-effect: $refresh-shadow;
 
@@ -1765,7 +1765,7 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 .list-area {
-  -fx-background-color: -color-list-cell;
+  -fx-background-color: -color-surface;
 }
 
 .tag {
@@ -1776,45 +1776,45 @@ $ios-safe-area-bottom: 34px !default;
   @include type(badge);
 
   &.ok {
-    -fx-text-fill: -color-success-fg;
-    -fx-background-color: derive(-color-success-fg, 85%);
+    -fx-text-fill: -color-success;
+    -fx-background-color: derive(-color-success, 85%);
   }
 
   &.warning {
-    -fx-text-fill: -color-warning-fg;
-    -fx-background-color: derive(-color-warning-fg, 85%);
+    -fx-text-fill: -color-warning;
+    -fx-background-color: derive(-color-warning, 85%);
   }
 
   &.error {
-    -fx-text-fill: -color-danger-fg;
-    -fx-background-color: derive(-color-danger-fg, 85%);
+    -fx-text-fill: -color-error;
+    -fx-background-color: derive(-color-error, 85%);
   }
 
   &.muted {
     -fx-text-fill: -color-on-surface-variant;
-    -fx-background-color: -color-bg-inset;
+    -fx-background-color: -color-surface-container-highest;
   }
 }
 
 @media (prefers-color-scheme: dark) {
   .tag {
     &.ok {
-      -fx-background-color: derive(-color-success-fg, -70%);
+      -fx-background-color: derive(-color-success, -70%);
     }
 
     &.warning {
-      -fx-background-color: derive(-color-warning-fg, -70%);
+      -fx-background-color: derive(-color-warning, -70%);
     }
 
     &.error {
-      -fx-background-color: derive(-color-danger-fg, -70%);
+      -fx-background-color: derive(-color-error, -70%);
     }
   }
 }
 
 // behind a row that a finger drags aside, e.g. Share and Delete at the trailing edge
 .swipe-actions {
-  -fx-background-color: -color-bg-inset;
+  -fx-background-color: -color-surface-container-highest;
 }
 
 .swipe-action {
@@ -1833,7 +1833,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   &.destructive {
-    -fx-background-color: -color-danger-fg;
+    -fx-background-color: -color-error;
 
     .label {
       -fx-text-fill: -color-on-error;
@@ -1844,7 +1844,7 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     &:active {
-      -fx-background-color: derive(-color-danger-fg, -15%);
+      -fx-background-color: derive(-color-error, -15%);
     }
   }
 }
@@ -1872,7 +1872,7 @@ $ios-safe-area-bottom: 34px !default;
     @include type(body);
 
     &:invalid {
-      -fx-background-color: -color-danger-fg, if($ios, -color-surface, -color-list-cell);
+      -fx-background-color: -color-error, -color-surface;
 
       @if $ios {
         @include field-box($border-width: $field-box-invalid-border-width);
@@ -1881,7 +1881,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   .problem {
-    -fx-text-fill: -color-danger-fg;
+    -fx-text-fill: -color-error;
     @include type(small);
   }
 
@@ -1924,7 +1924,7 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     &:slots {
-      -fx-background-color: -color-text-field-border, if($ios, -color-surface, -color-list-cell);
+      -fx-background-color: -color-text-field-border, -color-surface;
       @if $ios {
         @include field-box();
       } @else {
@@ -1941,7 +1941,7 @@ $ios-safe-area-bottom: 34px !default;
 
     @if not $ios {
       &:slots:focus-within {
-        -fx-background-color: -color-primary, -color-list-cell;
+        -fx-background-color: -color-primary, -color-surface;
         -fx-background-insets: 0, 2px;
       }
 
@@ -1955,7 +1955,7 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     &:slots:invalid {
-      -fx-background-color: -color-danger-fg, if($ios, -color-surface, -color-list-cell);
+      -fx-background-color: -color-error, -color-surface;
 
       @if $ios {
         @include field-box($border-width: $field-box-invalid-border-width);
@@ -2087,7 +2087,8 @@ $ios-safe-area-bottom: 34px !default;
 /* Bottom sheet */
 
 .bottom-sheet {
-  -fx-background-color: -color-list-cell;
+  // Material's surfaceContainerLow, on iOS the grouped cell's white and #1c1c1e as before, UIKit's sheet is not measured
+  -fx-background-color: if($ios, -color-list-cell, -color-surface-container-low);
   -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius 0 0;
   -fx-padding: $bottom-sheet-padding;
 
@@ -2096,7 +2097,7 @@ $ios-safe-area-bottom: 34px !default;
     -fx-max-width: 36px;
     -fx-min-height: 4px;
     -fx-max-height: 4px;
-    -fx-background-color: -color-border-default;
+    -fx-background-color: -color-outline;
     -fx-background-radius: 2px;
   }
 
@@ -2156,11 +2157,11 @@ $ios-safe-area-bottom: 34px !default;
 
     &.destructive {
       .label, .hint {
-        -fx-text-fill: -color-danger-fg;
+        -fx-text-fill: -color-error;
       }
 
       .icon {
-        -fx-border-color: -color-danger-fg;
+        -fx-border-color: -color-error;
       }
     }
 
@@ -2194,7 +2195,7 @@ $ios-safe-area-bottom: 34px !default;
   -fx-alignment: center;
   -fx-spacing: 10px;
   -fx-padding: 32px;
-  -fx-background-color: -color-list-cell;
+  -fx-background-color: -color-surface;
 
   .icon {
     -fx-scale-x: 2;

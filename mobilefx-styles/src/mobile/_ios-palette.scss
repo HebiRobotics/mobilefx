@@ -21,7 +21,7 @@ $light: map.merge((
   on-secondary-container: -color-on-surface,
   inverse-surface: #48484a,
   inverse-on-surface: #ffffff,
-  inverse-primary: derive(-color-primary, 55%),
+  inverse-primary: -color-primary,
   // systemRed, systemGreen and systemOrange, resolved on the iPhone, iOS 27, white on them as on UIKit's filled buttons
   error: #ff383c,
   on-error: #ffffff,
@@ -40,46 +40,28 @@ $light: map.merge((
   card-elevated: #ffffff, // tertiarySystemBackground, resolved on the iPhone, iOS 27
   switch-on: #34c759, // systemGreen, which UISwitch's onTintColor does not follow the tint for, resolved on the iPhone, iOS 27
   switch-track: rgba(60, 60, 67, 0.298), // tertiaryLabel, UISwitch's off track, resolved on the iPhone, iOS 27
+  slider-track: rgba(120, 120, 128, 0.2), // systemFill, UISlider's maximum track, resolved on the iPhone, iOS 27
   joystick-fill: -color-secondary-container, // the joystick's base, tertiarySystemFill
   joystick-fill-active: rgba(118, 118, 128, 0.2), // a held joystick's base, one step over tertiarySystemFill, not measured
   segment-border-disabled: transparent, // UISegmentedControl has no outline
   segment-fg-disabled: rgba(60, 60, 67, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
   menu-separator: #ebebeb, // UIMenu's group line, measured about 8 % darker than its card on iOS 27
+  list-cell-selected: #d1d1d6, // systemGray4, UITableViewCell's highlight, resolved on the iPhone, iOS 27
+  // UIKit's edit menu, a dark bar in both appearances
+  text-menu-bg: #3a3a3c,
+  text-menu-pressed: #48484a,
+  text-menu-hairline: #636366,
 
-  // AtlantaFX's names where a role would change the look, and its internals
-  fg-subtle: #8e8e93, // systemGray, resolved on the iPhone, iOS 27
-  border-default: #e7e7e8, // opaqueSeparator, resolved on the iPhone, iOS 27
-  border-muted: #d1d1d6,
-  border-subtle: #e5e5ea,
-  bg-subtle: -color-list-grouped-background,
-  bg-inset: #e9e9ee,
-  list-separator: -color-outline-variant,
-  bg-fade: rgba(255, 255, 255, 0), // the surface, clear, where the fade under a floating bar starts
-  bg-subtle-fade: rgba(242, 242, 247, 0), // the grouped background, clear, the same over a grouped page
-  neutral-emphasis: #636366,
-  neutral-fg: -color-on-surface-variant,
-  // the accessible variants for text are ours, not UIKit colors
-  success-fg: #008932,
-  warning-fg: #c55300,
-  danger-fg: #e9152d,
-  // the grays are UIKit's systemGray6 to systemGray, then the dark variants of systemGray2 to systemGray5, resolved on the iPhone, iOS 27
-  base-0: #f2f2f7, // systemGray6
-  base-1: #e5e5ea,
-  base-2: #d1d1d6,
-  base-3: #c7c7cc,
-  base-4: #aeaeb2,
-  base-5: #8e8e93, // systemGray
-  base-6: #636366,
-  base-7: #48484a,
-  base-8: #3a3a3c,
-  base-9: #2c2c2e,
+  // the edge fades under the bars, not for apps
+  edge-fade: rgba(255, 255, 255, 0), // the surface, clear, where the fade under a floating bar starts
+  edge-fade-grouped: rgba(242, 242, 247, 0), // the grouped background, clear, the same over a grouped page
 ), palette.$tints);
 
 $dark: (
   surface: #000000, // systemBackground, resolved on the iPhone, iOS 27
   on-surface: #ffffff, // label, resolved on the iPhone, iOS 27
   on-surface-variant: rgba(235, 235, 245, 0.6), // secondaryLabel, resolved on the iPhone, iOS 27
-  surface-container-low: #000000, // systemGroupedBackground as the side sheet's, secondarySystemBackground is #1c1c1e
+  surface-container-low: #1c1c1e, // secondarySystemBackground, resolved on the iPhone, iOS 27
   surface-container: #2c2c2e,
   surface-container-high: #2c2c2e,
   surface-container-highest: #2c2c2e, // tertiarySystemBackground on the #1c1c1e page, resolved on the iPhone, iOS 27
@@ -90,7 +72,6 @@ $dark: (
   secondary-container: rgba(118, 118, 128, 0.24), // tertiarySystemFill, resolved on the iPhone, iOS 27
   inverse-surface: #aeaeb2,
   inverse-on-surface: #1c1c1e,
-  inverse-primary: derive(-color-primary, -45%),
   error: #ff4245,
   success: #30d158, // systemGreen, resolved on the iPhone, iOS 27
   warning: #ff9230,
@@ -105,31 +86,18 @@ $dark: (
   card-elevated: #2c2c2e, // tertiarySystemBackground, resolved on the iPhone, iOS 27
   switch-on: #30d158, // systemGreen, resolved on the iPhone, iOS 27
   switch-track: rgba(235, 235, 245, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
+  // not systemFill (.36) in dark: the alpha fitted to UISlider's maximum track measured on black and on #1c1c1e
+  slider-track: rgba(120, 120, 128, 0.22),
   joystick-fill-active: rgba(118, 118, 128, 0.36),
   segment-fg-disabled: rgba(235, 235, 245, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
   menu-separator: #38383a, // not measured, the light one's contrast to the card, lighter as the dark lines are
+  list-cell-selected: #3a3a3c, // systemGray4, resolved on the iPhone, iOS 27
+  text-menu-bg: #2c2c2e,
+  text-menu-pressed: #3a3a3c,
+  text-menu-hairline: #48484a,
 
-  fg-subtle: #8e8e93, // systemGray, resolved on the iPhone, iOS 27
-  border-default: #2a2a2c, // opaqueSeparator, resolved on the iPhone, iOS 27
-  border-muted: #3a3a3c,
-  border-subtle: #2c2c2e,
-  bg-inset: #2c2c2e,
-  bg-fade: rgba(0, 0, 0, 0),
-  bg-subtle-fade: rgba(0, 0, 0, 0),
-  neutral-emphasis: #8e8e93,
-  success-fg: #30d158, // systemGreen, resolved on the iPhone, iOS 27
-  warning-fg: #ff9230,
-  danger-fg: #ff4245,
-  base-0: #f2f2f7,
-  base-1: #e5e5ea,
-  base-2: #d1d1d6,
-  base-3: #aeaeb2,
-  base-4: #8e8e93,
-  base-5: #636366, // systemGray2
-  base-6: #48484a,
-  base-7: #3a3a3c,
-  base-8: #2c2c2e,
-  base-9: #1c1c1e, // systemGray6
+  edge-fade: rgba(0, 0, 0, 0),
+  edge-fade-grouped: rgba(0, 0, 0, 0),
 );
 
 // Avatar's "by-name" tones in both schemes: white initials on the Increase Contrast variants of systemRed, Orange,

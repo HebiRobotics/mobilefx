@@ -72,7 +72,7 @@ $year-role: body !default;
   > .weekday {
     -fx-pref-height: $weekday-height;
     -fx-alignment: center;
-    -fx-text-fill: -color-fg-subtle;
+    -fx-text-fill: -color-outline;
     @include type($weekday-role);
   }
 

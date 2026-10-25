@@ -12,7 +12,7 @@ $shimmer-width: 160px !default;
 // accompanist's shimmerHighlightColor, the surface at 75 %
 $shimmer-opacity: 0.75 !default;
 $color-bg: -color-secondary-container !default;
-$color-shimmer: -color-list-cell !default;
+$color-shimmer: -color-surface !default;
 
 .skeleton {
   -color-skeleton-bg: $color-bg;

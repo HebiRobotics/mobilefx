@@ -13,7 +13,7 @@ $item-outline-width: 0 !default;
 .bottom-app-bar {
   -color-bottom-app-bar-bg: -color-surface-container;
   -fx-background-color: -color-bottom-app-bar-bg;
-  -fx-border-color: -color-border-default transparent transparent transparent;
+  -fx-border-color: -color-outline-variant transparent transparent transparent;
   -fx-border-width: $border-width 0 0 0;
 
   > .items {
@@ -35,11 +35,11 @@ $item-outline-width: 0 !default;
       -fx-min-height: $item-size;
       -fx-max-width: $item-size;
       -fx-max-height: $item-size;
-      -fx-background-color: -color-border-default, -color-bottom-app-bar-bg, transparent;
+      -fx-background-color: -color-outline-variant, -color-bottom-app-bar-bg, transparent;
       -fx-background-insets: -$item-outline-width, 0, 0;
 
       &:active {
-        -fx-background-color: -color-border-default, -color-bottom-app-bar-bg, -color-pressed;
+        -fx-background-color: -color-outline-variant, -color-bottom-app-bar-bg, -color-pressed;
       }
 
       // a capsule around an icon with a title

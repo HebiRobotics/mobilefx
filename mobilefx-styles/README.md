@@ -2,7 +2,7 @@
 
 The SCSS of the iOS and Android themes of mobilefx-controls. `src/ios.scss` and `src/android.scss` compile into `ios.css` and `android.css` in `mobilefx-controls/src/main/resources/us/hebi/mobile/ui/controls/theme`, which are committed and must not be edited by hand. Each holds light and dark: the light color tokens on `.root`, the dark ones under `@media (prefers-color-scheme: dark)`, so the scene's color scheme picks one at run time.
 
-`src/atlantafx` is `styles/src` of AtlantaFX (MIT, see `src/atlantafx/LICENSE`) at commit 016bcce88a309058ddd1e334761772fd460a0f04 of github.com/ennerf/atlantafx (branch native-metadata, its styles are those of mkpaz/atlantafx before the modular theme loading of da8ab50), unchanged. Its components are used as they are, `src/mobile` replaces its compile-time palettes and `$darkMode` choices with tokens and adds the touch sizes, fonts and the controls of mobilefx-controls. The style classes an app picks, such as `card`, `outlined` or `fab`, are listed with their controls in [mobilefx-controls/README.md](../mobilefx-controls/README.md).
+`src/atlantafx` is `styles/src` of AtlantaFX (MIT, see `src/atlantafx/LICENSE`) at commit 016bcce88a309058ddd1e334761772fd460a0f04 of github.com/ennerf/atlantafx (branch native-metadata, its styles are those of mkpaz/atlantafx before the modular theme loading of da8ab50), unchanged but for its color names, which read the roles below. Its components are used as they are, `src/mobile` replaces its compile-time palettes and `$darkMode` choices with tokens and adds the touch sizes, fonts and the controls of mobilefx-controls. The style classes an app picks, such as `card`, `outlined` or `fab`, are listed with their controls in [mobilefx-controls/README.md](../mobilefx-controls/README.md).
 
 ```
 mvn generate-resources -pl mobilefx-styles
@@ -10,29 +10,82 @@ mvn generate-resources -pl mobilefx-styles
 
 ## Theming
 
-The colors are AtlantaFX's looked-up colors and follow its naming, so a library or an app stylesheet written for AtlantaFX works unchanged: global roles like `-color-fg-default`, `-color-bg-subtle`, `-color-border-default` or `-color-danger-fg`, and component colors like `-color-button-bg`. Both themes define all of them, in light and dark. The [CSS reference](../mobilefx-controls/docs/css-reference.md) lists every token and where the themes declare it, and the library's `-mobile-` properties.
+The colors are looked-up colors named after Material 3's color roles, the same names on both platforms. On Android each holds the role of the same name from Material 3's baseline scheme. On iOS it holds the UIKit system color that plays that part, so a screen written against the roles looks like a UIKit screen there without asking which platform it runs on. Both themes define every token in light and dark. The [CSS reference](../mobilefx-controls/docs/css-reference.md) lists every token and where the themes declare it, and the library's `-mobile-` properties.
 
-What AtlantaFX has no role for joins the same namespace. `-color-accent` is the seed of the accent, and the accent scale and roles (`-color-accent-fg`, `-color-accent-emphasis`, ...) derive from it on iOS. On Android the containers (`-color-accent-subtle`, `-color-accent-muted`, `-color-fg-on-accent-subtle`) are Material 3's baseline values and do not follow the seed. `-color-bg-pressed` is the overlay of a pressed row or button, `-color-bg-hover`, `-color-bg-hover-raised` and `-color-bg-selected` are what AtlantaFX's components get for hover and a neutral selection, `-color-scrim` is the dim behind sheets and dialogs, `-color-switch-track` the track of a switch that is off and `-color-switch-on` the track of one that is on: systemGreen on iOS, as UISwitch keeps it whatever the tint, the accent on Android. `-color-neutral-muted` is the fill under plain buttons. A new control names its own colors `-color-<control>-<part>`.
+| Role | What it is for | On iOS |
+|---|---|---|
+| `-color-surface` | the page | systemBackground |
+| `-color-on-surface` | text and icons on the page and on any container | label |
+| `-color-on-surface-variant` | secondary text, the line under a title | secondaryLabel |
+| `-color-surface-container-low` | a side sheet, a surface behind the page's content | secondarySystemBackground |
+| `-color-surface-container` | menus, popovers, the bottom bar | tertiarySystemBackground |
+| `-color-surface-container-high` | dialogs and the date picker on Android | tertiarySystemBackground |
+| `-color-surface-container-highest` | a filled card, the clock dial of the time picker | tertiarySystemGroupedBackground |
+| `-color-outline` | tertiary text, the outline of fields and shapes | tertiaryLabel |
+| `-color-outline-variant` | dividers and separators | separator |
+| `-color-primary` | the accent: filled buttons, flat buttons and links, selection, the caret | the tint, systemBlue by default |
+| `-color-on-primary` | the label or mark on a primary fill | white, black on a light tint |
+| `-color-primary-container` | a tinted fill: the floating action button, a selected tab's pill, the selected item of a side sheet | the tint, lightened (not measured) |
+| `-color-on-primary-container` | text on a tinted fill | the tint |
+| `-color-secondary-container` | gray buttons, chips, the track of a segmented control, selected rows | tertiarySystemFill, translucent |
+| `-color-on-secondary-container` | text on it | label |
+| `-color-inverse-surface` | snackbars and tooltips | a dark gray, ours, as iOS has neither |
+| `-color-inverse-on-surface` | text on them | white, near black in dark |
+| `-color-inverse-primary` | the action of a snackbar | the tint |
+| `-color-error` | destructive actions and errors | systemRed |
+| `-color-on-error` | the label on an error fill | white |
+| `-color-success` | success, ours as Material 3 has no such role | systemGreen |
+| `-color-on-success` | the label on a success fill | white |
+| `-color-warning` | warnings, ours as well | systemOrange |
+| `-color-on-warning` | the label on a warning fill | white |
+| `-color-scrim` | the dim behind sheets and dialogs | UIKit's dim under a sheet |
+| `-color-shadow` | the color of shadows | a light gray, black in dark |
 
-Branding is one line in the app's stylesheet:
+Material 3's other roles are not defined: `-color-surface-dim`, `-color-surface-bright`, `-color-surface-container-lowest`, `-color-surface-tint`, `-color-secondary`, `-color-on-secondary`, the tertiary roles, `-color-error-container` and `-color-on-error-container`. No control of the library uses them. An app that needs one defines it in its own stylesheet, for both platforms and in dark.
 
-```css
-.root { -color-accent: #E96E38; }
+iOS has two neutral tones for containers where Material has five, so its ladder is flat: low and highest are the gray #f2f2f7 and container and high the white in light, and in dark low is #1c1c1e and the others #2c2c2e. A container on a container therefore does not always step on iOS. A raised card on a grouped page is `-color-card-elevated`, on a plain page `-color-surface-container-highest`, both as UIKit draws them. `-color-secondary-container` is translucent on iOS, as tertiarySystemFill is, so two of them stacked are darker there and not on Android. Use it for one fill on a surface, not for nesting.
+
+Where iOS has a color of its own for a control that no role carries, the controls read a token named `-color-<control>-<part>`, which holds a role on Android. These are the ones an app may read for screens of its own:
+
+| Token | What it is | On iOS | On Android |
+|---|---|---|---|
+| `-color-list-grouped-background` | the page behind grouped lists | systemGroupedBackground | surface |
+| `-color-list-cell` | a cell of a list, a group's row on a grouped page | secondarySystemGroupedBackground | surface |
+| `-color-list-cell-selected` | a selected or highlighted row | systemGray4 | secondaryContainer |
+| `-color-card-elevated` | a raised card | tertiarySystemBackground | surfaceContainerLow |
+| `-color-hyperlink-text` | a link in text | link, which is not the tint | primary |
+| `-color-text-field-border` | the border of a text field | UITextField's border | outline |
+| `-color-text-field-placeholder` | a field's prompt text | placeholderText | onSurfaceVariant |
+| `-color-switch-on` | the track of a switch that is on | systemGreen, whatever the tint | primary |
+| `-color-switch-track` | the track of a switch that is off | tertiaryLabel | surfaceContainerHighest |
+| `-color-slider-track` | the track of a slider past the thumb | systemFill | surfaceContainerHighest |
+| `-color-menu-separator` | the line between groups of a menu | UIMenu's group line | outlineVariant |
+
+The other tokens of the CSS reference belong to the controls that declare them and may change.
+
+The tints are a set of named hues for content that needs color by category, such as tags, icons or the series of a chart: `-color-tint-red`, `-orange`, `-yellow`, `-green`, `-mint`, `-teal`, `-cyan`, `-blue`, `-indigo`, `-purple`, `-pink`, `-brown` and `-gray`. On iOS they are the system tints, systemRed and so on. Android has no such set, so the Android theme takes the same hues at Material's tones 40 in light and 80 in dark. `-color-tint-1` to `-color-tint-8` name eight of them in the order of a chart's series: blue, red, green, orange, purple, teal, pink and brown.
+
+Branding is one call:
+
+```java
+MobileTheme.setAccent(Color.web("#E96E38"));
 ```
 
-The accent has three tokens. `-color-accent` fills: buttons, Android's switches, the slider, a selected tab's pill. `-color-accent-fg` draws text and strokes in the accent: links, flat buttons, a selected tab's label, check marks. It follows `-color-accent` unless the app sets it, which a light accent needs for readable text. `-color-fg-on-accent` is the label, icon or mark on an accent fill: a filled button's text, a selected chip, the mark in a checked box, the selected day. It is AtlantaFX's `-color-fg-emphasis` (its fg-onEmphasis), so an app with a light accent sets it next to `-color-accent`. Text on success and danger fills is `-color-fg-on-success` and `-color-fg-on-danger`. HEBI's Field Orange is about 3:1 on white, short of the 4.5:1 for text, so its text takes a darker orange in the light scheme and the accent itself in the dark one; its fills keep white labels as iOS's own tints do:
+On Android it derives a Material 3 scheme from the seed, the primary palette at the seed's own chroma as Material's fidelity scheme keeps a brand color, the others as the tonal spot scheme of Android's dynamic color, and sets every role of the table that Material derives, the neutrals included, so the stock purple tint goes with it. On iOS it sets `-color-primary` to the seed, as UIKit's tint, and `-color-on-primary` to white as on UIKit's filled buttons, black only on a tint where white falls below 3:1. The system's grays stay. `setAccent(light, dark)` takes a second seed for the dark scheme, as an AccentColor asset with a dark variant, and `accentDarkProperty()` is that seed alone. `null` brings the stock colors back. Its tokens come in a scene stylesheet before the app's own, so an app's rule for a token still wins.
+
+On iOS the seed is used as given, for text as well as for fills, as UIKit uses the tint. A light seed such as a yellow is hard to read as text on the white page, and HEBI's Field Orange reaches only about 3:1 on white. An app with a light brand color passes a darker seed for light through `setAccent(light, dark)` or sets `-color-primary` itself.
+
+Any role can also be set in the app's stylesheet, dark under the media query and per platform under `.root:ios` or `.root:android` where the app truly has two palettes:
 
 ```css
-.root { -color-accent: #E96E38; -color-accent-fg: #B5501F; }
+.root { -color-primary: #E96E38; }
 
 @media (prefers-color-scheme: dark) {
-    .root { -color-accent-fg: #E96E38; }
+    .root { -color-primary: #F08A5D; }
 }
 ```
 
-`MobileTheme.setAccent(color)` of mobilefx-controls does this from code and goes further on Android: it derives a Material 3 scheme from the seed, the primary palette at the seed's own chroma as Material's fidelity scheme keeps a brand color, the others as the tonal spot scheme of Android's dynamic color, and sets `-color-accent` to its primary, `-color-fg-on-accent` to onPrimary, `-color-accent-subtle` to primaryContainer, `-color-fg-on-accent-subtle` to onPrimaryContainer, `-color-accent-muted` to inversePrimary, `-color-neutral-muted` to secondaryContainer, `-color-fg-on-neutral-muted` to onSecondaryContainer, `-color-neutral-fg` to secondary, and the surfaces, outlines and `-color-base-*` scale to the seed's neutral palettes, so the stock purple tint goes with it. On iOS it sets only `-color-accent` to the seed, `-color-accent-fg` to the seed darkened until it reaches 4.5:1 on the gray page (the seed itself in dark where it reaches that on a cell), and `-color-fg-on-accent` to white as on UIKit's filled buttons, black only on a tint where white falls below 3:1. Its tokens come in a scene stylesheet before the app's own, so an app's rule for a token still wins. The CSS line above keeps the stock neutrals and takes the color exactly as given. On Android it recolors the accent only and the container roles keep the baseline purple tones, so `setAccent` is the way to change the accent there, as it sets every role exactly.
-
-On iOS `-color-bg-default` is the white of a grouped cell and `-color-bg-subtle` the gray page behind it, where AtlantaFX's `-color-bg-default` is the page itself, so a component written for AtlantaFX that paints its background with it stands out white on an iOS page.
+This takes the color exactly as given and sets nothing else, so on Android the containers keep the baseline purple tones and `setAccent` is the way to change the accent there.
 
 Light or dark is the scene's color scheme, which `MobileTheme` sets from the system or from the app's choice, and the dark tokens follow it. The root of each scene carries `:ios` or `:android`, so an app's rule can differ by platform, e.g. `.root:ios .my-header { ... }`.
 
@@ -44,11 +97,11 @@ Sizes, radii, paddings and border widths are not tokens, as JavaFX looks up colo
 
 ## Styling your own screens
 
-An app styles its own screens with the same vocabulary on both platforms: the `-color-*` tokens above, the type roles of `TextRole` and a handful of style classes. Each theme renders them the way its platform does, so a screen written once looks native on both and never needs to ask which platform it runs on.
+An app styles its own screens with the same vocabulary on both platforms: the roles and tokens above, the type roles of `TextRole` and a handful of style classes. Each theme renders them the way its platform does, so a screen written once looks native on both and never needs to ask which platform it runs on.
 
-A page is a region with the style class `page`, which paints `-color-bg-default`: white on iOS, Material's surface on Android. A page that holds `ListGroup`s also takes `grouped`, which turns the iOS page into the gray of a grouped table (`-color-bg-subtle`) so its white groups stand out, as in Settings. Android has no such page and leaves `grouped` alone. Free content such as a form or a detail view is a plain `page`, a page of grouped lists is `page grouped`.
+A page is a region with the style class `page`, which paints `-color-surface`: white on iOS, Material's surface on Android. A page that holds `ListGroup`s also takes `grouped`, which turns the iOS page into the gray of a grouped table (`-color-list-grouped-background`) so its white groups stand out, as in Settings. Android has no such page, its grouped background is the surface. Free content such as a form or a detail view is a plain `page`, a page of grouped lists is `page grouped`.
 
-A `card` on a VBox or any region is a rounded surface for related content. On Android it is Material's filled card (`-color-card-bg`, surfaceContainerHighest). On iOS it is the secondary system background on a white page and the white of a grouped cell on a `grouped` page. The variant `outlined` is Material's outlined card, on the page's own color with an outline, and `elevated` lifts the card with a shadow. Inside a card the controls keep their usual look.
+A `card` on a VBox or any region is a rounded surface for related content. It paints `-color-surface-container-highest`: Material's filled card on Android, the gray of tertiarySystemGroupedBackground on a white iOS page. On a `grouped` page it takes a grouped cell's white (`-color-list-cell`) on iOS. The variant `outlined` is Material's outlined card, on the cell color with an outline, and `elevated` lifts the card on `-color-card-elevated` with a shadow. Inside a card the controls keep their usual look.
 
 ```java
 var page = new VBox(16, header, card);
@@ -58,7 +111,7 @@ card.getStyleClass().addAll("card", "elevated");
 
 Text takes a role, never a font size. `TextRole.apply(label, TextRole.SECONDARY)` or the style class `type-secondary` gives the size each platform uses for that role and follows the system's text size. The roles an app usually needs are `BODY` for running text, `SECONDARY` for the line under a title, `SECTION` for the header above a group, `CAPTION` for small notes, `TITLE_3` for a heading inside a card, `EMPHASIS` for a line that stands out and `DISPLAY` for the title of an empty state. Only `EMPHASIS` and `TITLE_3` carry a weight, semibold or medium as each platform has it. There is no shared word for other weights yet, so the text page of the sampler sets them per platform. AtlantaFX's size classes `title-1` to `title-4`, `text-caption` and `text-small` are not sized for either platform and will go in a later major release. Its color classes `text-muted`, `text-subtle`, `accent`, `success` and `danger` stay and are the way to tint a text.
 
-Colors come from the tokens. `-color-fg-default`, `-color-fg-muted` and `-color-fg-subtle` are the three levels of text, `-color-border-default` and `-color-border-muted` the lines, `-color-danger-fg` and `-color-success-fg` status text. An app that paints its own surface takes `-color-bg-default` for one that sits on the page and `-color-bg-subtle` for one behind it. The values differ by platform and scheme, the meaning does not.
+Colors come from the roles. `-color-on-surface`, `-color-on-surface-variant` and `-color-outline` are the three levels of text, `-color-outline-variant` the lines, `-color-error`, `-color-success` and `-color-warning` status text and fills. An app that paints its own surface takes `-color-surface-container-highest` for a card on a plain page, `-color-card-elevated` for one on a grouped page and `-color-surface-container-low` for one behind the page's content. The values differ by platform and scheme, the meaning does not.
 
 Spacing is the same on both platforms: 16 px from the page's edges and between unrelated blocks, 8 px between related items. These are plain numbers, as JavaFX looks up colors only.
 
@@ -72,6 +125,16 @@ Corners follow each platform's shape scale. They are not tokens either, so an ap
 | large | 18 px | 28 px |
 | full | 999 px | 999 px |
 
-The accent has two paths, described under Theming. The CSS line on `.root` takes the color as given, keeps the stock neutrals and on Android the baseline containers, which suits an app that wants its color on the controls and nothing more. `MobileTheme.setAccent(color)` also derives the readable text tone on iOS and the whole Material scheme on Android, neutrals included, which suits an app that wants its color to carry through the surfaces as Android's dynamic color does.
+The accent is one call to `MobileTheme.setAccent(color)`, described under Theming, which sets the tint on iOS and the whole Material scheme on Android, neutrals included, as Android's dynamic color does.
 
 The root carries `:ios` or `:android`, and `:dark` in the dark scheme. An app uses them for idioms only, where the two platforms draw a thing differently rather than in other colors, such as the sampler's catalog tiles: a white glyph on a rounded square of a system color as in iOS's Settings, Material's leading icon in a circle of secondaryContainer on Android. A color or size that differs by platform belongs in the tokens and roles above, which the themes already set per platform.
+
+## Third-party libraries
+
+A library written for JavaFX's own Modena theme reads Modena's looked-up colors, such as `-fx-base`, `-fx-background` or `-fx-accent`, which the mobilefx themes do not define. `theme/third-party/modena-compat.css` next to the themes defines them from the roles, the page as `-fx-background`, the accent as `-fx-accent` and `-fx-focus-color`, the lines as `-fx-outer-border`, so such a library takes the platform's colors in light and dark. It is best effort and opt-in: Modena derives its shades from these with `derive()`, which assumes Modena's gray ramp and may look off on the black page of iOS.
+
+`theme/third-party/chart-fx.css` gives chart-fx the theme's colors: the chart's background, text, grid, accent and panel as `-color-surface`, `-color-on-surface`, `-color-outline-variant`, `-color-primary` and `-color-surface-container`, and its eight dataset colors as `-color-tint-1` to `-color-tint-8`. The five chart colors take effect with a chart-fx that reads them. It is opt-in too, and like the Modena file an app adds it to the scene's stylesheets:
+
+```java
+scene.getStylesheets().add(MobileTheme.class.getResource("theme/third-party/chart-fx.css").toExternalForm());
+```

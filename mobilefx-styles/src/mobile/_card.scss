@@ -25,7 +25,7 @@ $grouped-bg: null !default;
 
   &.outlined {
     -fx-background-color: -color-list-cell;
-    -fx-border-color: -color-border-muted;
+    -fx-border-color: -color-outline-variant;
     -fx-border-width: $border-width;
     -fx-border-radius: $radius;
   }

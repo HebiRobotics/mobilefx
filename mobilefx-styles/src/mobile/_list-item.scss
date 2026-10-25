@@ -32,7 +32,7 @@ $header-role: body !default;
 // of a sticky header pinned at the top of a scrolled pane, over the rows
 $header-pinned-bg: -color-surface !default;
 // UITableViewCell's systemGray4 highlight by default, also for the press
-$color-bg-selected: -color-base-2 !default;
+$color-bg-selected: -color-list-cell-selected !default;
 // ListGroup, rows inset from the sides with rounded outer corners: the inset, the corners at the group's top and
 // bottom and between rows, the gap between rows, the rows' fill and the air between one group and the next header
 $group-inset: 16px !default;
@@ -104,7 +104,7 @@ $index-padding-y: 1px !default;
 
     &.disclosure .icon {
       -fx-translate-x: $disclosure-shift;
-      -fx-border-color: -color-fg-subtle;
+      -fx-border-color: -color-outline;
       -fx-border-width: $accessory-stroke-width;
     }
 
@@ -117,7 +117,7 @@ $index-padding-y: 1px !default;
 
   > .divider {
     -fx-pref-height: $divider-width;
-    -fx-background-color: -color-list-separator;
+    -fx-background-color: -color-outline-variant;
     -fx-background-insets: $divider-insets;
     @if not $ios {
       visibility: hidden;
@@ -151,13 +151,7 @@ $index-padding-y: 1px !default;
   }
 }
 
-@if $ios {
-  @media (prefers-color-scheme: dark) {
-    .list-item {
-      -color-list-item-bg-selected: -color-base-7;
-    }
-  }
-} @else {
+@if not $ios {
   .dividers .list-item > .divider, .list-item.dividers > .divider {
     visibility: visible;
   }

@@ -29,7 +29,7 @@ $group-separator: 8px !default;
 // the line's distance from the card's sides
 $group-inset: 0 !default;
 // the lines' color, false for the palette's own -color-menu-separator
-$separator: -color-border-muted !default;
+$separator: -color-outline-variant !default;
 // the selected item's fill, none for UIMenu's checkmark
 $color-selected: transparent !default;
 // the column of the check and radio marks, in front of the rows' text on iOS and at the rows' end on Android: the

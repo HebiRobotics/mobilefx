@@ -4,15 +4,15 @@
 @use "../settings/config" as cfg;
 @use "../settings/icons";
 
-$color-button-bg:    -color-bg-subtle  !default;
+$color-button-bg:    -color-surface-container-low  !default;
 $color-button-fg:    -color-on-surface !default;
 $color-button-hover: if(cfg.$darkMode, -color-base-6, -color-base-2) !default;
 $icon-padding-x:     0.25em !default;
 
 .spinner {
-  -fx-background-color: -color-list-cell;
+  -fx-background-color: -color-surface;
   -fx-background-radius: cfg.$border-radius;
-  -fx-border-color:  -color-border-default;
+  -fx-border-color:  -color-outline;
   -fx-border-radius: cfg.$border-radius;
   -fx-border-width:  cfg.$border-width;
 

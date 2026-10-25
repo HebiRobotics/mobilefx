@@ -13,7 +13,7 @@ $max-dots: 7 !default;
 $capsule-fade: 200ms !default;
 
 .page-indicator {
-  -color-page-indicator-dot: -color-fg-subtle;
+  -color-page-indicator-dot: -color-outline;
   -color-page-indicator-current: -color-on-surface;
   -color-page-indicator-capsule: -color-secondary-container;
   -mobile-max-dots: $max-dots;

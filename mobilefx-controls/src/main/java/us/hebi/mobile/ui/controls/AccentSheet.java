@@ -57,11 +57,6 @@ final class AccentSheet {
         tokens.put("on-primary-container", hex(p.tone(dark ? 90 : 10)));
         tokens.put("secondary-container", hex(s.tone(dark ? 30 : 90)));
         tokens.put("on-secondary-container", hex(s.tone(dark ? 90 : 10)));
-        tokens.put("neutral-fg", hex(s.tone(dark ? 80 : 40))); // secondary
-        int[] base = dark ? new int[]{95, 90, 80, 70, 60, 40, 30, 22, 17, 12} : new int[]{95, 90, 80, 70, 60, 50, 40, 30, 20, 10};
-        for (int i = 0; i < base.length; i++) {
-            tokens.put("base-" + i, hex(n.tone(base[i])));
-        }
         tokens.put("on-surface", hex(n.tone(dark ? 90 : 10)));
         tokens.put("on-surface-variant", hex(nv.tone(dark ? 80 : 30)));
         tokens.put("outline", hex(nv.tone(dark ? 60 : 50)));
@@ -75,7 +70,7 @@ final class AccentSheet {
             tokens.put("shadow", hex(nv.tone(80)));
         }
         tokens.put("inverse-surface", hex(n.tone(dark ? 90 : 20)));
-        tokens.put("neutral-emphasis", hex(dark ? nv.tone(60) : n.tone(40)));
+        tokens.put("inverse-on-surface", hex(n.tone(dark ? 20 : 95)));
         int onSurface = n.tone(dark ? 90 : 10);
         tokens.put("joystick-fill", rgba(onSurface, dark ? 0.16 : 0.12));
         tokens.put("joystick-fill-active", rgba(onSurface, dark ? 0.24 : 0.16));

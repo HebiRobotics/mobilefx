@@ -17,9 +17,9 @@ $large-long-font-size: 20px !default;
 $font-weight: bold !default;
 $group-overlap: 8px !default;
 $group-ring: 2px !default;
-$color-bg: -color-neutral-emphasis !default;
+$color-bg: -color-on-surface-variant !default;
 $color-fg: -color-on-primary !default;
-$color-ring: -color-list-cell !default;
+$color-ring: -color-surface !default;
 
 @mixin size($size) {
   -fx-min-width: $size;

@@ -32,6 +32,8 @@
                     <args>
                         <arg>${scss.inputDir}/ios.scss:${css.outputDir}/ios.css</arg>
                         <arg>${scss.inputDir}/android.scss:${css.outputDir}/android.css</arg>
+                        <arg>${scss.inputDir}/third-party/modena-compat.css:${css.outputDir}/third-party/modena-compat.css</arg>
+                        <arg>${scss.inputDir}/third-party/chart-fx.css:${css.outputDir}/third-party/chart-fx.css</arg>
                         <arg>--load-path=${scss.inputDir}/atlantafx</arg>
                         <arg>--no-source-map</arg>
                         <!-- AtlantaFX's own deprecation warnings, ours still show -->

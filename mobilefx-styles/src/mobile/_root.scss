@@ -21,7 +21,7 @@ $font-family: "System" !default;
   @include tokens($light, palette.$mode-light);
 
   // default props inherited by all nodes
-  -fx-background-color: -color-list-cell;
+  -fx-background-color: -color-surface;
   -fx-font-family: $font-family;
 
   // these are needed for Popup

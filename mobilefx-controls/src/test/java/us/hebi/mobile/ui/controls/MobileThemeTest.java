@@ -472,6 +472,46 @@ public class MobileThemeTest {
         }
     }
 
+    // a dark seed makes the dark scheme and leaves the light one to the light seed, one seed makes both
+    @TestFx
+    public void accentDarkSeedsTheDarkScheme() throws Exception {
+        var accentProbe = new Region();
+        accentProbe.setStyle("-fx-background-color: -color-primary;");
+        FxPlatform.showScene(() -> new Scene(new VBox(accentProbe)), 300, 200);
+        var light = Color.web("#E96E38");
+        var dark = Color.web("#3a7bd5");
+        try {
+            for (var platform : List.of(MobileOs.ANDROID, MobileOs.IOS)) {
+                FxPlatform.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    MobileTheme.setAccent(light, dark);
+                    MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT);
+                });
+                FxPlatform.waitForEvents();
+                assertEquals(primary(platform, false, light), fill(accentProbe), platform + " light from the light seed");
+                FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+                FxPlatform.waitForEvents();
+                assertEquals(primary(platform, true, dark), fill(accentProbe), platform + " dark from the dark seed");
+
+                FxPlatform.runAndWait(() -> MobileTheme.setAccent(light, null));
+                FxPlatform.waitForEvents();
+                assertEquals(primary(platform, true, light), fill(accentProbe), platform + " dark from the one seed");
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setAccent(null, null);
+                MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
+                MobileTheme.setPlatform(MobileOs.IOS);
+            });
+        }
+    }
+
+    private static Color primary(MobileOs platform, boolean dark, Color seed) {
+        int argb = 0xff000000 | (int) Math.round(seed.getRed() * 255) << 16 | (int) Math.round(seed.getGreen() * 255) << 8
+                | (int) Math.round(seed.getBlue() * 255);
+        return Color.web(AccentSheet.tokens(platform, dark, argb).get("primary"));
+    }
+
     private static Color fill(Region region) {
         return FxPlatform.runAndWait(() -> (Color) region.getBackground().getFills().get(0).getFill());
     }

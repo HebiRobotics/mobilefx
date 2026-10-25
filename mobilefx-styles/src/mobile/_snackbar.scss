@@ -24,8 +24,8 @@ $elevation: dropshadow(gaussian, -color-shadow, 16, 0, 0, 4) !default;
 // (UIButton.ButtonType.close, about 30 pt, from memory), which keeps the banner's height
 $dismiss-size: 30px !default;
 $dismiss-icon-size: 14px !default;
-$color-dismiss-bg: -color-bg-inset !default;
-$color-dismiss-fg: -color-fg-subtle !default;
+$color-dismiss-bg: -color-secondary-container !default;
+$color-dismiss-fg: -color-outline !default;
 
 .snackbar {
   -color-snackbar-bg: $color-bg;

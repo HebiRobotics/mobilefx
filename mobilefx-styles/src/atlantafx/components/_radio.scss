@@ -3,9 +3,9 @@
 /*! @module:radio:start */
 @use "../settings/config" as cfg;
 
-$color-bg:              -color-list-cell      !default;
+$color-bg:              -color-surface      !default;
 $color-bg-selected:     -color-primary !default;
-$color-border:          -color-border-default  !default;
+$color-border:          -color-outline  !default;
 $color-border-selected: -color-primary !default;
 
 $color-dot:                    transparent !default;
@@ -20,7 +20,7 @@ $dot-width-selected:  1px !default;
 .radio-button {
 
   // applied to label
-  -fx-background-color: -color-list-cell;
+  -fx-background-color: -color-surface;
   -fx-text-fill: -color-on-surface;
   -fx-label-padding: 0 cfg.$checkbox-label-padding 0 cfg.$graphic-gap;
   -fx-alignment: CENTER-LEFT;
@@ -43,7 +43,7 @@ $dot-width-selected:  1px !default;
     }
 
     &:hover {
-      -fx-background-color: -color-on-surface-variant, -color-bg-subtle;
+      -fx-background-color: -color-on-surface-variant, -color-surface-container-low;
     }
   }
 

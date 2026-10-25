@@ -12,8 +12,8 @@ $border-width: 1px !default;
 $current-border-width: 2px !default;
 $caret-width: 2px !default;
 $caret-height: 28px !default;
-$color-bg: -color-list-cell !default;
-$color-border: -color-border-default !default;
+$color-bg: -color-surface !default;
+$color-border: -color-outline !default;
 
 .one-time-code-field {
   -color-code-box-bg: $color-bg;
@@ -44,7 +44,7 @@ $color-border: -color-border-default !default;
   }
 
   &:invalid > .boxes > .box {
-    -fx-background-color: -color-danger-fg, -color-code-box-bg;
+    -fx-background-color: -color-error, -color-code-box-bg;
   }
 
   > .caret {

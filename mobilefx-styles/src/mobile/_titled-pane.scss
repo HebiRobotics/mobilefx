@@ -58,7 +58,7 @@ $divider-width: 1px !default;
   -fx-skin: "us.hebi.mobile.ui.controls.DisclosureAccordionSkin";
 
   > .titled-pane {
-    -fx-border-color: -color-border-muted;
+    -fx-border-color: -color-outline-variant;
     -fx-border-width: 0 0 $divider-width 0;
   }
 }

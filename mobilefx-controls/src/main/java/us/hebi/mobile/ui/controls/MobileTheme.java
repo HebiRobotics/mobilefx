@@ -48,7 +48,8 @@ import java.util.function.Supplier;
  * :motion-reduced, :motion-cross-fade or :motion-off on its root, which {@link Motion} and the stylesheets'
  * transitions follow, as they follow Android's motion scheme ({@link #androidMotionProperty()}), and the
  * root of each scene gets :ios or :android and :dark ({@link #darkProperty()}) for the app's own stylesheets.
- * A seed color ({@link #accentProperty()}) restyles the accent, on Android also the neutrals that Material tints.
+ * A seed color ({@link #accentProperty()}, for dark {@link #accentDarkProperty()}) restyles the accent, on Android also
+ * the neutrals that Material tints.
  * A long press shows a node's tooltip on its root, a finger held past iOS's long press still acts when it lifts ({@link TouchHold}),
  * and on iOS a button also acts at a lift close to it ({@link LiftBand}).
  * Everything switches live, on the FX thread. The Android theme brings its Roboto along, also for
@@ -57,7 +58,7 @@ import java.util.function.Supplier;
  * @author Florian Enner
  * @since 11 Oct 2026
  */
-@Reachable(condition = Object.class, resources = {"theme/ios.css", "theme/android.css", "theme/fonts/*.ttf"})
+@Reachable(condition = Object.class, resources = {"theme/ios.css", "theme/android.css", "theme/third-party/*.css", "theme/fonts/*.ttf"})
 public final class MobileTheme {
 
     public enum Appearance {
@@ -134,6 +135,7 @@ public final class MobileTheme {
         animations.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         androidMotion.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         accent.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
+        accentDark.addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         // for the level of SYSTEM without a source, as on the desktop
         Platform.getPreferences().reducedMotionProperty().addListener(obs -> Window.getWindows().forEach(MobileTheme::follow));
         Window.getWindows().addListener((ListChangeListener<Window>) change -> {
@@ -388,6 +390,29 @@ public final class MobileTheme {
     }
 
     /**
+     * The accent's seed in dark, as an AccentColor asset with a dark variant, null for the seed of {@link #accentProperty()}
+     */
+    public static ObjectProperty<Color> accentDarkProperty() {
+        return accentDark;
+    }
+
+    public static Color getAccentDark() {
+        return accentDark.get();
+    }
+
+    public static void setAccentDark(Color value) {
+        accentDark.set(value);
+    }
+
+    /**
+     * One seed for light and one for dark, a null dark takes the light one in both
+     */
+    public static void setAccent(Color light, Color dark) {
+        accent.set(light);
+        accentDark.set(dark);
+    }
+
+    /**
      * The system's reduced motion for {@link Animations#SYSTEM} where JavaFX's platform preferences
      * do not have it, which the iOS and Android ports of glass do not report either
      * (MobileFx.reducedMotionProperty() of mobilefx-host). Takes effect at once.
@@ -592,7 +617,8 @@ public final class MobileTheme {
         scene.getPreferences().setReducedMotion(reducedMotion());
         // first, so the app's own stylesheets win over them. A popup's scene has its owner's (PopupWindow) already.
         putSheet(scene, FontScaleSheet.class, FontScaleSheet.of(platform.get(), systemFontScale));
-        putSheet(scene, AccentSheet.class, accent.get() == null ? null : AccentSheet.of(platform.get(), dark.get(), accent.get()));
+        var seed = dark.get() && accentDark.get() != null ? accentDark.get() : accent.get();
+        putSheet(scene, AccentSheet.class, seed == null ? null : AccentSheet.of(platform.get(), dark.get(), seed));
         var root = scene.getRoot();
         if (root != null) {
             root.pseudoClassStateChanged(IOS, platform.get() == MobileOs.IOS);
@@ -730,6 +756,7 @@ public final class MobileTheme {
         }
     };
     private static final ObjectProperty<Color> accent = new SimpleObjectProperty<>();
+    private static final ObjectProperty<Color> accentDark = new SimpleObjectProperty<>();
     private static ObservableBooleanValue systemDark;
     private static Consumer<Appearance> systemAppearance;
     private static ObservableBooleanValue systemReducedMotion;

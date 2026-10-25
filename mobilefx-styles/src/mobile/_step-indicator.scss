@@ -11,7 +11,7 @@ $line-gap: 8px !default;
 $name-padding: 8px 4px 0 4px !default;
 $current-font-weight: bold !default;
 $color-upcoming: -color-secondary-container !default;
-$color-line: -color-border-default !default;
+$color-line: -color-outline !default;
 
 .step-indicator {
   -color-step-upcoming: $color-upcoming;

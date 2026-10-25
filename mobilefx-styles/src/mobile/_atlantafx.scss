@@ -16,9 +16,6 @@
 //   success-emphasis -> success                          fg-placeholder -> text-field-placeholder
 //   fg-on-success -> on-success                          link -> hyperlink-text
 //   warning-emphasis -> warning                          light, dark -> #ffffff, #000000
-// AtlantaFX's names whose value differs from the role's on one platform stay until the role takes over: fg-subtle,
-// border-default, border-muted, border-subtle, bg-subtle, bg-inset, list-separator, danger-fg, success-fg, warning-fg,
-// neutral-emphasis, neutral-fg, bg-fade, bg-subtle-fade, bg-hover, bg-hover-raised, bg-selected and base-0 to base-9.
 @use "platform";
 
 $ios: platform.$ios;
@@ -29,7 +26,7 @@ $segment-bg: -color-secondary-container !default;
 $segment-border: transparent !default;
 $segment-bg-selected: -color-surface-container !default;
 $slider-thumb: #ffffff !default;
-$slider-thumb-outline: -color-border-muted !default;
+$slider-thumb-outline: -color-outline-variant !default;
 $slider-thumb-sizes: ("small-h": 9px, "small-w": 9px, "medium-h": 13px, "medium-w": 13px, "large-h": 13px, "large-w": 13px) !default;
 $slider-thumb-outline-width: 0.5px !default;
 $slider-thumb-shadow: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6px, 0, 0, 2) !default;
@@ -79,13 +76,14 @@ $tab-fg-selected: -color-on-surface !default;
 // UIKit's pull-down buttons mark the menu with chevron.up.chevron.down in the tint
 @forward "components/combo-box" as combo-box-* with (
   $color-arrow-button-fg: $combo-box-arrow-fg,
-  $color-list-bg-hover: -color-bg-hover-raised,
-  $color-list-bg-selected: -color-bg-selected,
+  $color-list-bg-hover: -color-pressed,
+  $color-list-bg-selected: -color-secondary-container,
   $use-alt-icon: $ios
 );
 
 @forward "components/data" as data-* with (
-  $color-cell-bg-selected: -color-bg-hover
+  $color-cell-bg-selected: -color-list-cell-selected,
+  $color-cell-border: -color-outline-variant
 );
 // no desktop icon in an Alert, a TextInputDialog or a ChoiceDialog, an app's own graphic stays
 @forward "components/dialog" as dialog-* with (
@@ -102,8 +100,8 @@ $tab-fg-selected: -color-on-surface !default;
 );
 
 @forward "components/menu" as menu-* with (
-  $color-menubar-bg-hover: -color-bg-hover,
-  $color-menuitem-bg-hover: -color-bg-hover-raised
+  $color-menubar-bg-hover: -color-pressed,
+  $color-menuitem-bg-hover: -color-pressed
 );
 
 // UISegmentedControl's gray track and white indicator, Material's outline and tonal indicator
@@ -129,19 +127,21 @@ $tab-fg-selected: -color-on-surface !default;
 );
 
 @forward "components/spinner" as spinner-* with (
-  $color-button-hover: -color-bg-selected
+  $color-button-hover: -color-secondary-container
 );
 
 // Material 3's primary tabs with the selected label in the accent on Android, a segmented control on
 // iOS (_tab-pane.scss). No hover, the indicator of IndicatorTabPaneSkin marks the selected tab.
 @forward "components/tab-pane" as tab-pane-* with (
   $color-fg: $tab-fg,
+  $color-border: -color-outline-variant,
+  $color-separator: -color-surface-container-highest,
   $color-tb-bg-hover: transparent,
   $color-tb-border-hover: transparent,
   $color-tb-bg-selected: transparent,
   $color-tb-border-selected: transparent,
   $color-tb-fg-selected: $tab-fg-selected,
-  $color-lr-bg-selected: -color-bg-hover-raised
+  $color-lr-bg-selected: -color-pressed
 );
 
 @forward "components/toggle-button" as toggle-button-* with (

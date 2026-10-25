@@ -20,7 +20,7 @@ $light: map.merge((
   secondary-container: #e8def8, // under tonal buttons
   on-secondary-container: #1d192b,
   inverse-surface: #322f35,
-  inverse-on-surface: -color-surface, // inverseOnSurface is #f5eff7
+  inverse-on-surface: #f5eff7,
   inverse-primary: #d0bcff,
   error: #b3261e,
   on-error: #ffffff,
@@ -34,45 +34,28 @@ $light: map.merge((
   pressed: rgba(29, 27, 32, 0.1), // onSurface at PressedStateLayerOpacity
 
   text-field-border: -color-outline,
-  text-field-placeholder: -color-outline,
+  text-field-placeholder: -color-on-surface-variant,
   hyperlink-text: -color-primary,
-  list-grouped-background: -color-surface-container-low,
+  list-grouped-background: -color-surface,
   list-cell: -color-surface,
   card-elevated: -color-surface-container-low, // the elevated card
   switch-on: -color-primary, // the track when checked
   switch-track: -color-surface-container-highest, // the switch's off track
+  slider-track: -color-surface-container-highest, // the inactive track
   joystick-fill: rgba(29, 27, 32, 0.12), // onSurface at a state layer's alpha, translucent on a card, not measured
   joystick-fill-active: rgba(29, 27, 32, 0.16),
   segment-border-disabled: rgba(121, 116, 126, 0.12), // outline at DisabledOutlineOpacity
   segment-fg-disabled: rgba(29, 27, 32, 0.38), // onSurface at DisabledLabelTextOpacity
   menu-separator: -color-outline-variant, // as the menus declare it, not measured
+  list-cell-selected: -color-secondary-container,
+  // the floating text selection toolbar
+  text-menu-bg: -color-surface-container,
+  text-menu-pressed: -color-pressed,
+  text-menu-hairline: #605d64,
 
-  // AtlantaFX's names where a role would change the look on iOS, and its internals
-  fg-subtle: -color-outline,
-  border-default: -color-outline,
-  border-muted: -color-outline-variant,
-  border-subtle: -color-surface-container-highest,
-  bg-subtle: -color-surface-container-low,
-  bg-inset: -color-surface-container-high,
-  list-separator: -color-outline,
-  bg-fade: rgba(254, 247, 255, 0), // the surface, clear, as iOS's fade under a floating bar
-  bg-subtle-fade: rgba(247, 242, 250, 0), // the container low, clear
-  neutral-emphasis: #605d64,
-  neutral-fg: #625b71, // secondary
-  success-fg: #146c2e,
-  warning-fg: #7d5700,
-  danger-fg: -color-error,
-  // the neutral tonal palette from tone 95 down to 10
-  base-0: #f5eff7,
-  base-1: #e6e0e9,
-  base-2: #cac5cd,
-  base-3: #aea9b1,
-  base-4: #938f96,
-  base-5: #79767d,
-  base-6: #605d64,
-  base-7: #48464c,
-  base-8: #322f35,
-  base-9: #1d1b20,
+  // the edge fades under the bars, not for apps
+  edge-fade: rgba(254, 247, 255, 0), // the surface, clear, as iOS's fade under a floating bar
+  edge-fade-grouped: rgba(254, 247, 255, 0), // the grouped page's surface, clear
 ), palette.$tints);
 
 $dark: (
@@ -92,6 +75,7 @@ $dark: (
   secondary-container: #4a4458,
   on-secondary-container: #e8def8,
   inverse-surface: #e6e0e9,
+  inverse-on-surface: #322f35,
   inverse-primary: #6750a4,
   error: #f2b8b5,
   on-error: #601410,
@@ -106,23 +90,10 @@ $dark: (
   joystick-fill-active: rgba(230, 224, 233, 0.24),
   segment-border-disabled: rgba(147, 143, 153, 0.12),
   segment-fg-disabled: rgba(230, 224, 233, 0.38),
+  text-menu-hairline: #48464c,
 
-  bg-fade: rgba(20, 18, 24, 0),
-  bg-subtle-fade: rgba(29, 27, 32, 0),
-  neutral-emphasis: #938f99,
-  neutral-fg: #ccc2dc,
-  success-fg: #6dd58c,
-  warning-fg: #f9bc4c,
-  base-0: #f5eff7,
-  base-1: #e6e0e9,
-  base-2: #cac5cd,
-  base-3: #aea9b1,
-  base-4: #938f96,
-  base-5: #605d64,
-  base-6: #48464c,
-  base-7: #36343b,
-  base-8: #2b2930,
-  base-9: #211f26,
+  edge-fade: rgba(20, 18, 24, 0),
+  edge-fade-grouped: rgba(20, 18, 24, 0),
 );
 
 // Avatar's "by-name" tones: containers of eight hues with their on-container initials, tones 90 on 10 light and

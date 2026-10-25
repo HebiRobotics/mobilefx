@@ -3,27 +3,27 @@
 /*! @module:text-input:start */
 @use "../settings/config" as cfg;
 
-$color-bg: -color-list-cell !default;
+$color-bg: -color-surface !default;
 $color-fg: -color-on-surface !default;
-$color-border: -color-border-default !default;
+$color-border: -color-outline !default;
 
-$color-bg-focused: -color-list-cell !default;
+$color-bg-focused: -color-surface !default;
 $color-border-focused: -color-primary !default;
 
-$color-bg-readonly:  -color-bg-subtle  !default;
+$color-bg-readonly:  -color-surface-container-low  !default;
 $color-bg-highlight: -color-primary-container !default;
 $color-fg-highlight: -color-on-surface !default;
 
-$color-bg-success: -color-list-cell !default;
-$color-fg-success: -color-success-fg !default;
+$color-bg-success: -color-surface !default;
+$color-fg-success: -color-success !default;
 $color-border-success: -color-success !default;
 
-$color-bg-danger: -color-list-cell !default;
-$color-fg-danger: -color-danger-fg !default;
+$color-bg-danger: -color-surface !default;
+$color-fg-danger: -color-error !default;
 $color-border-danger: -color-error !default;
 
 // not exposed as looked-up color variables
-$color-fg-placeholder: -color-fg-subtle !default;
+$color-fg-placeholder: -color-outline !default;
 $color-fg-password: -color-on-surface-variant !default;
 
 .text-input {

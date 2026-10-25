@@ -6,7 +6,7 @@ $ring-width: 2px !default;
 $outline-width: 1px !default;
 
 .color-grid > .outline {
-  -fx-border-color: -color-border-default;
+  -fx-border-color: -color-outline;
   -fx-border-width: $outline-width;
   -fx-border-insets: -$outline-width;
 }
@@ -16,7 +16,7 @@ $outline-width: 1px !default;
   -fx-pref-height: $swatch-size;
 
   &:selected {
-    -fx-border-color: -color-list-cell, -color-on-surface;
+    -fx-border-color: -color-surface, -color-on-surface;
     -fx-border-width: $ring-width, $ring-width;
     -fx-border-insets: $ring-width, 0;
   }

@@ -102,7 +102,7 @@
   // NavigationBarTokens and NavigationRailColorTokens: secondaryContainer under onSecondaryContainer, the label in secondary
   $tab-pill-bg-selected: -color-secondary-container,
   $tab-icon-selected: -color-on-secondary-container,
-  $tab-label-selected: -color-neutral-fg,
+  $tab-label-selected: -color-on-surface-variant,
   // Compose's Badge (BadgeTokens v0_103): a dot of 6 dp, a count 16 dp tall with 4 dp beside its text, BadgedBox's
   // BadgeOffset of 6 dp and BadgeWithContentHorizontalOffset 12 dp, BadgeWithContentVerticalOffset 14 dp
   $badge-dot-size: 6px,
@@ -206,9 +206,7 @@
   $role: button,
   $shadow-radius: 8px,
   $shadow-offset-y: 2px,
-  $color-bg: -color-surface-container,
-  $color-fg: -color-on-surface,
-  $color-pressed: -color-pressed
+  $color-fg: -color-on-surface
 );
 @use "mobile/segmented-control" with (
   $height: 40px,
@@ -258,6 +256,8 @@
   $clear-size: 48px,
   $clear-overlap: 12px,
   $cancel-gap: 12px,
+  // SearchBarTokens.ContainerColor (from memory)
+  $bar-bg: -color-surface-container-high,
   // Compose's SearchBarVerticalPadding around the field of the full screen search bar, its container
   // SearchViewTokens.ContainerColor (surfaceContainerHigh)
   $view-padding: 8px 0 8px 0,
@@ -325,7 +325,6 @@
   $value-indicator-width: 48px,
   $value-indicator-height: 44px,
   $value-indicator-padding-x: 16px,
-  $color-track: -color-secondary-container,
   $color-thumb: -color-primary,
   $color-thumb-border: -color-primary
 );
@@ -528,7 +527,7 @@
   $gap: 8px,
   $radius: 4px,
   $caret-height: 28px,
-  $color-bg: -color-list-cell,
+  $color-bg: -color-surface,
   $color-border: -color-outline
 );
 // M3 has no stepper, Material 2's: 24 dp circles, a 1 dp connector, the labels under the circles

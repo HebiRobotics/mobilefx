@@ -109,7 +109,7 @@ $separator-width:    0.75px !default;
   }
 
   &.button-outlined {
-    -color-button-bg:       -color-list-cell;
+    -color-button-bg:       -color-surface;
     -color-button-fg:       button.$color-fg;
     -color-button-bg-hover: button.$color-bg-hover;
     -color-button-fg-hover: button.$color-fg-hover;

@@ -26,9 +26,9 @@ $value-indicator-width: 48px !default;
 $value-indicator-height: 44px !default;
 $value-indicator-padding-x: 16px !default;
 // UISlider's white thumb with a border by default, Material's handle is in the primary color
-$color-track: -color-border-muted !default;
+$color-track: -color-slider-track !default;
 $color-thumb: #ffffff !default;
-$color-thumb-border: -color-border-muted !default;
+$color-thumb-border: -color-outline-variant !default;
 
 .range-slider {
   -color-range-slider-track: $color-track;
@@ -92,7 +92,7 @@ $color-thumb-border: -color-border-muted !default;
     -fx-background-radius: shape.$radius-full;
 
     > .label {
-      -fx-text-fill: -color-list-cell;
+      -fx-text-fill: -color-inverse-on-surface;
       @include type(label);
     }
   }

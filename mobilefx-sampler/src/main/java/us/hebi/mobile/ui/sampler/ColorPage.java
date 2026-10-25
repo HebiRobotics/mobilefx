@@ -1,18 +1,29 @@
 package us.hebi.mobile.ui.sampler;
 
 import javafx.beans.binding.Bindings;
+import javafx.css.CssParser;
+import javafx.css.Declaration;
+import javafx.css.Rule;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import us.hebi.mobile.ui.controls.ListGroup;
 import us.hebi.mobile.ui.controls.ListItem;
+import us.hebi.mobile.ui.controls.MobileTheme;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URI;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
- * The themes' color tokens as swatches, each looked up by its name, so they follow the platform and the appearance
- * as they change, with the color they resolved to
+ * The color tokens on the root of the platform's stylesheet as swatches, grouped as the roles, the controls' tokens and
+ * the tints, each looked up by its name, so they follow the appearance as it changes, with the color they resolved to
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -20,25 +31,57 @@ import java.util.Locale;
 final class ColorPage {
 
     static Region create() {
-        var page = new VBox(
-                group("Primary", "primary", "on-primary", "primary-container", "on-primary-container", "inverse-primary"),
-                group("Surface", "surface", "on-surface", "on-surface-variant", "inverse-surface", "inverse-on-surface"),
-                group("Containers", "surface-container-low", "surface-container", "surface-container-high",
-                        "surface-container-highest", "secondary-container", "on-secondary-container"),
-                group("Outline", "outline", "outline-variant"),
-                group("Status", "error", "on-error", "success", "on-success", "warning", "on-warning"),
-                group("Tints", "tint-red", "tint-orange", "tint-yellow", "tint-green", "tint-mint", "tint-teal", "tint-cyan",
-                        "tint-blue", "tint-indigo", "tint-purple", "tint-pink", "tint-brown", "tint-gray"));
+        var groups = new LinkedHashMap<String, ListGroup>();
+        for (String header : GROUPS) {
+            groups.put(header, new ListGroup(header));
+        }
+        for (String token : rootTokens()) {
+            groups.get(group(token.substring("-color-".length()))).getRows().add(swatch(token));
+        }
+        groups.values().removeIf(group -> group.getRows().isEmpty());
+        var page = new VBox(groups.values().toArray(Node[]::new));
         page.getStyleClass().addAll("page", "grouped");
         return page;
     }
 
-    private static ListGroup group(String header, String... tokens) {
-        var group = new ListGroup(header);
-        for (String token : tokens) {
-            group.getRows().add(swatch("-color-" + token));
+    // the -color- declarations on .root, light and dark, in the stylesheet's order
+    private static Set<String> rootTokens() {
+        var tokens = new LinkedHashSet<String>();
+        try {
+            var url = URI.create(MobileTheme.getStylesheet(MobileTheme.getPlatform())).toURL();
+            for (Rule rule : new CssParser().parse(url).getRules()) {
+                if (rule.getSelectors().stream().anyMatch(selector -> selector.toString().equals("*.root"))) {
+                    rule.getDeclarations().stream().map(Declaration::getProperty)
+                            .filter(property -> property.startsWith("-color-")).forEach(tokens::add);
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
-        return group;
+        return tokens;
+    }
+
+    private static String group(String name) {
+        if (name.startsWith("tint-")) {
+            return "Tints";
+        } else if (!ROLE.matcher(name).matches()) {
+            return "Controls";
+        } else if (name.startsWith("surface")) {
+            return "Surface";
+        } else if (name.startsWith("on-")) {
+            return "On colors";
+        } else if (name.startsWith("primary")) {
+            return "Primary";
+        } else if (name.startsWith("secondary")) {
+            return "Secondary";
+        } else if (name.startsWith("inverse")) {
+            return "Inverse";
+        } else if (name.startsWith("error") || name.startsWith("success") || name.startsWith("warning")) {
+            return "Status";
+        } else if (name.startsWith("outline")) {
+            return "Outline";
+        }
+        return "Scrim and shadow";
     }
 
     private static ListItem swatch(String token) {
@@ -69,5 +112,10 @@ final class ColorPage {
 
     private ColorPage() {
     }
+
+    private static final Pattern ROLE = Pattern.compile(
+            "(on-)?(surface|primary|secondary|tertiary|inverse|error|success|warning|outline|scrim|shadow)(-.+)?");
+    private static final String[] GROUPS = {"Surface", "On colors", "Primary", "Secondary", "Inverse", "Status", "Outline",
+            "Scrim and shadow", "Controls", "Tints"};
 
 }

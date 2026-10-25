@@ -24,19 +24,19 @@ Text {
   -fx-fill: -color-primary;
 }
 .text.success {
-  -fx-fill: -color-success-fg;
+  -fx-fill: -color-success;
 }
 .text.warning {
-  -fx-fill: -color-warning-fg;
+  -fx-fill: -color-warning;
 }
 .text.danger {
-  -fx-fill: -color-danger-fg;
+  -fx-fill: -color-error;
 }
 .text-muted {
   -fx-fill: -color-on-surface-variant;
 }
 .text-subtle {
-  -fx-fill: -color-fg-subtle;
+  -fx-fill: -color-outline;
 }
 .text-on-emphasis {
   -fx-fill: -color-on-primary;

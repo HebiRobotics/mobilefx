@@ -26,7 +26,8 @@ $cancel-gap: 12px !default;
 $cancel-size: 44px !default;
 // above and below the field in the expanded view, below the status bar
 $view-padding: 8px 0 8px 0 !default;
-$view-bg: -color-bg-inset !default;
+$view-bg: -color-surface-container-highest !default;
+$bar-bg: -color-surface-container-highest !default;
 // UIKit's results controller covers the page, Compose's content lies on the container
 $results-bg: transparent !default;
 $divider-width: 1px !default;
@@ -41,7 +42,7 @@ $scopes-padding: 0 !default;
 $scopes-spacing: 8px !default;
 
 .search-bar, .search-view {
-  -color-search-bar-bg: -color-bg-inset;
+  -color-search-bar-bg: $bar-bg;
   -color-search-view-bg: $view-bg;
 }
 
@@ -149,7 +150,7 @@ $scopes-spacing: 8px !default;
 
   > .divider {
     -fx-pref-height: $divider-width;
-    -fx-background-color: -color-border-default;
+    -fx-background-color: -color-outline-variant;
   }
 
   > .scopes {

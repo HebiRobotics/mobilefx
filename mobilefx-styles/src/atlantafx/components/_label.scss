@@ -18,7 +18,7 @@
   &.center-pill,
   &.right-pill {
     -fx-padding: cfg.$padding-y cfg.$padding-x cfg.$padding-y cfg.$padding-x;
-    -fx-background-color: -color-border-default, -color-bg-subtle;
+    -fx-background-color: -color-outline, -color-surface-container-low;
     -fx-background-insets: 0, cfg.$border-width;
   }
 
@@ -44,29 +44,29 @@
   }
 
   &.success {
-    -fx-text-fill: -color-success-fg;
+    -fx-text-fill: -color-success;
 
     #{cfg.$font-icon-selector} {
-      -fx-icon-color: -color-success-fg;
-      -fx-fill: -color-success-fg;
+      -fx-icon-color: -color-success;
+      -fx-fill: -color-success;
     }
   }
 
   &.warning {
-    -fx-text-fill: -color-warning-fg;
+    -fx-text-fill: -color-warning;
 
     #{cfg.$font-icon-selector} {
-      -fx-icon-color: -color-warning-fg;
-      -fx-fill: -color-warning-fg;
+      -fx-icon-color: -color-warning;
+      -fx-fill: -color-warning;
     }
   }
 
   &.danger {
-    -fx-text-fill: -color-danger-fg;
+    -fx-text-fill: -color-error;
 
     #{cfg.$font-icon-selector} {
-      -fx-icon-color: -color-danger-fg;
-      -fx-fill: -color-danger-fg;
+      -fx-icon-color: -color-error;
+      -fx-fill: -color-error;
     }
   }
 
@@ -80,11 +80,11 @@
   }
 
   &.text-subtle {
-    -fx-text-fill: -color-fg-subtle;
+    -fx-text-fill: -color-outline;
 
     #{cfg.$font-icon-selector} {
-      -fx-icon-color: -color-fg-subtle;
-      -fx-fill: -color-fg-subtle;
+      -fx-icon-color: -color-outline;
+      -fx-fill: -color-outline;
     }
   }
 
@@ -110,8 +110,8 @@
     -fx-text-fill: -color-success;
 
     #{cfg.$font-icon-selector} {
-      -fx-icon-color: -color-success-fg;
-      -fx-fill: -color-success-fg;
+      -fx-icon-color: -color-success;
+      -fx-fill: -color-success;
     }
   }
 
@@ -119,8 +119,8 @@
     -fx-text-fill: -color-warning;
 
     #{cfg.$font-icon-selector} {
-      -fx-icon-color: -color-warning-fg;
-      -fx-fill: -color-warning-fg;
+      -fx-icon-color: -color-warning;
+      -fx-fill: -color-warning;
     }
   }
 
@@ -128,8 +128,8 @@
     -fx-text-fill: -color-error;
 
     #{cfg.$font-icon-selector} {
-      -fx-icon-color: -color-danger-fg;
-      -fx-fill: -color-danger-fg;
+      -fx-icon-color: -color-error;
+      -fx-fill: -color-error;
     }
   }
 }
