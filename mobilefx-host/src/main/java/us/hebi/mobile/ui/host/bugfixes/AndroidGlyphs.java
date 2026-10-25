@@ -39,6 +39,15 @@ final class AndroidGlyphs implements GlyphSource {
         }
     }
 
+    @Override
+    public void renderGlyph(int font, int glyph, float sizePx, float[] matrix, int flags, int[] box, byte[] into) {
+        try (PinnedObject pinnedMatrix = matrix == null ? null : PinnedObject.create(matrix);
+             PinnedObject pinnedInto = PinnedObject.create(into)) {
+            renderGlyph0(font, glyph, sizePx, address(pinnedMatrix), flags, box[0], box[1], box[2], box[3],
+                    pinnedInto.addressOfArrayElement(0), into.length);
+        }
+    }
+
     private static PointerBase address(PinnedObject array) {
         return array == null ? WordFactory.nullPointer() : array.addressOfArrayElement(0);
     }
@@ -51,5 +60,9 @@ final class AndroidGlyphs implements GlyphSource {
     @CFunction("mobile_jfx_glyph_render")
     private static native void render0(PointerBase chars, int length, float sizePx, PointerBase matrix, int flags,
                                        PointerBase into, int size);
+
+    @CFunction("mobile_jfx_glyph_render_id")
+    private static native void renderGlyph0(int font, int glyph, float sizePx, PointerBase matrix, int flags, int left,
+                                            int top, int width, int height, PointerBase into, int size);
 
 }

@@ -1,7 +1,8 @@
 package us.hebi.mobile.ui.host.bugfixes;
 
 /**
- * Measures and draws text through the system's own fonts, which AndroidFallbackFont asks once per code point and size.
+ * Measures and draws text through the system's own fonts, which AndroidFallbackFont asks once per code point and size,
+ * and draws the glyphs that a Shaper placed in them once per glyph and size.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -25,5 +26,11 @@ interface GlyphSource {
      * else one byte of coverage per pixel.
      */
     void render(String text, float sizePx, float[] matrix, int flags, byte[] into);
+
+    /**
+     * Draws a glyph id of a Shaper's font handle into an image of the box's left, top, width and height in px, y down
+     * from the glyph's origin, as render does. COLOR is the only flag.
+     */
+    void renderGlyph(int font, int glyph, float sizePx, float[] matrix, int flags, int[] box, byte[] into);
 
 }

@@ -239,6 +239,72 @@ void mobile_jfx_glyph_render(const jchar *chars, int length, float sizePx, const
     mobile_platform_detach_dalvik(env, attached);
 }
 
+// A glyph id of a font of FxShaper's, from the render thread
+void mobile_jfx_glyph_render_id(int font, int glyph, float sizePx, const float *matrix, int flags, int left, int top,
+                                int width, int height, jbyte *into, int size) {
+    int attached;
+    jmethodID id;
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxGlyphs", &glyphsClass,
+            "renderGlyph", "(IIF[FIIIII[B)V", &id, &attached);
+    if (env == NULL) {
+        return;
+    }
+    jfloatArray values = NULL;
+    if (matrix != NULL) {
+        values = (*env)->NewFloatArray(env, 4);
+        if (values != NULL) {
+            (*env)->SetFloatArrayRegion(env, values, 0, 4, matrix);
+        }
+    }
+    jbyteArray image = (*env)->NewByteArray(env, size);
+    if ((matrix == NULL || values != NULL) && image != NULL) {
+        (*env)->CallStaticVoidMethod(env, glyphsClass, id, font, glyph, sizePx, values, flags, left, top, width, height,
+                                     image);
+        if (!(*env)->ExceptionCheck(env)) {
+            (*env)->GetByteArrayRegion(env, image, 0, size, into);
+        }
+    }
+    (*env)->DeleteLocalRef(env, values);
+    (*env)->DeleteLocalRef(env, image);
+    mobile_platform_detach_dalvik(env, attached);
+}
+
+static jclass shaperClass; // FxShaper
+
+// AndroidShaper in the image calls this directly, from the FX thread. The glyph count, -1 below Android 12 or on a
+// failure. ints and floats are filled only when the glyphs fit: fonts, glyph ids and clusters, then x, y and the advance
+int mobile_jfx_shape(const jchar *chars, int length, int rtl, const jchar *file, int fileLength, float size, int style,
+                     int *ints, int intCount, float *floats, int floatCount) {
+    int attached;
+    jmethodID id;
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxShaper", &shaperClass,
+            "shape", "(Ljava/lang/String;ZLjava/lang/String;FI[I[F)I", &id, &attached);
+    if (env == NULL) {
+        return -1;
+    }
+    int count = -1;
+    jstring text = (*env)->NewString(env, chars, length);
+    jstring fontFile = file == NULL ? NULL : (*env)->NewString(env, file, fileLength);
+    jintArray intArray = (*env)->NewIntArray(env, intCount);
+    jfloatArray floatArray = (*env)->NewFloatArray(env, floatCount);
+    if (text != NULL && (file == NULL || fontFile != NULL) && intArray != NULL && floatArray != NULL) {
+        count = (*env)->CallStaticIntMethod(env, shaperClass, id, text, rtl ? JNI_TRUE : JNI_FALSE, fontFile, size,
+                                            style, intArray, floatArray);
+        if ((*env)->ExceptionCheck(env)) {
+            count = -1;
+        } else if (count >= 0 && 3 * count <= intCount && 2 * count + 1 <= floatCount) {
+            (*env)->GetIntArrayRegion(env, intArray, 0, 3 * count, ints);
+            (*env)->GetFloatArrayRegion(env, floatArray, 0, 2 * count + 1, floats);
+        }
+    }
+    (*env)->DeleteLocalRef(env, text);
+    (*env)->DeleteLocalRef(env, fontFile);
+    (*env)->DeleteLocalRef(env, intArray);
+    (*env)->DeleteLocalRef(env, floatArray);
+    mobile_platform_detach_dalvik(env, attached);
+    return count;
+}
+
 JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeReader(JNIEnv *env, jclass type, jboolean on) {
     mobile_jfx_reader(mobile_platform_thread(), on);
 }

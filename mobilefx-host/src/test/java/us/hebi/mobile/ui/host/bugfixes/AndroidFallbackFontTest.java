@@ -16,7 +16,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Android is asked once per code point whether it has a glyph, once per code point and size for its metrics and once
  * per strike and glyph for its image, whatever layout and rendering ask again. Joiners, selectors and tags are blank
- * without asking. Emoji are color glyphs in BGRA, drawn at the screen's scale.
+ * without asking. Emoji are color glyphs in BGRA at the user size, which Prism scales with the screen, all others are
+ * drawn at the screen's scale. Glyphs of a shaped run are drawn by id once per glyph and size, cropped to their
+ * pixels.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -79,6 +81,23 @@ public class AndroidFallbackFontTest {
     }
 
     @Test
+    public void imagesOutliveTheirStrikes() {
+        double cos = Math.cos(0.5), sin = Math.sin(0.5);
+        var scaled = new Affine2D(3, 0, 0, 3, 0, 0);
+        var rotated = new Affine2D(cos, sin, -sin, cos, 0, 0);
+        for (var transform : new BaseTransform[]{scaled, rotated}) {
+            for (int i = 0; i < 3; i++) {
+                var strike = font.getStrike(17, transform);
+                strike.getGlyph(GRINNING).getPixelData(0);
+                strike.getGlyph(MIDDLE).getPixelData(0);
+                strike.clearDesc();
+            }
+        }
+        assertEquals(3, source.renders, "the emoji at 17 px, the mask at 51 px and rotated");
+        assertEquals(3, source.measures);
+    }
+
+    @Test
     public void scaledStrikeDrawsAtTheScreensSize() {
         var strike = font.getStrike(17, new Affine2D(3, 0, 0, 3, 0, 0));
         Glyph glyph = strike.getGlyph(MIDDLE);
@@ -93,6 +112,26 @@ public class AndroidFallbackFontTest {
     }
 
     @Test
+    public void colorGlyphsAreInUserSpace() {
+        var strike = font.getStrike(16, new Affine2D(3, 0, 0, 3, 0, 0));
+        Glyph emoji = strike.getGlyph(GRINNING);
+        emoji.getPixelData(0);
+        assertEquals(List.of(16f), source.renderSizes, "not the screen's 48");
+        assertEquals(4 * 18, emoji.getWidth(), "bytes");
+        assertEquals(18, emoji.getHeight());
+        assertEquals(-1, emoji.getOriginX());
+        assertEquals(-16, emoji.getOriginY());
+        assertEquals(font.getAdvance(GRINNING, 16), emoji.getPixelXAdvance());
+        assertEquals(font.getAdvance(GRINNING, 16), emoji.getAdvance());
+
+        double cos = Math.cos(0.5), sin = Math.sin(0.5);
+        font.getStrike(20, new Affine2D(3 * cos, 3 * sin, -3 * sin, 3 * cos, 0, 0))
+                .getGlyph(GRINNING).getPixelData(0);
+        assertNull(source.matrix, "rotated by the graphics");
+        assertEquals(List.of(16f, 20f), source.renderSizes);
+    }
+
+    @Test
     public void colorIsBgra() {
         var strike = font.getStrike(17, BaseTransform.IDENTITY_TRANSFORM);
         byte[] emoji = strike.getGlyph(GRINNING).getPixelData(0);
@@ -101,8 +140,61 @@ public class AndroidFallbackFontTest {
         assertArrayEquals(new byte[]{10, 20, 30, 40}, Arrays.copyOf(mask, 4), "as drawn");
     }
 
+    @Test
+    public void shapedGlyphsDrawOncePerGlyphAndSize() {
+        int mark = font.handleOf(THAI_FONT, MARK, false);
+        assertEquals(mark, font.handleOf(THAI_FONT, MARK, false));
+        for (int i = 0; i < 3; i++) {
+            var strike = font.getStrike(17, new Affine2D(3, 0, 0, 3, 0, 0));
+            for (int j = 0; j < 3; j++) {
+                strike.getGlyph(mark).getPixelData(0);
+            }
+            strike.clearDesc();
+        }
+        assertEquals(1, source.glyphRenders);
+        assertEquals(List.of(51f), source.renderSizes, "at the screen's scale");
+
+        font.getStrike(20, BaseTransform.IDENTITY_TRANSFORM).getGlyph(mark).getPixelData(0);
+        assertEquals(2, source.glyphRenders, "another size");
+        assertEquals(0, source.measures, "measured by drawing");
+    }
+
+    @Test
+    public void shapedMarkIsCroppedLeftOfAndAboveItsOrigin() {
+        Glyph glyph = font.getStrike(17, BaseTransform.IDENTITY_TRANSFORM).getGlyph(font.handleOf(THAI_FONT, MARK, false));
+        byte[] image = glyph.getPixelData(0);
+        assertArrayEquals(new int[]{-17, -34, 68, 51}, source.box, "4 by 3 em around the origin");
+        assertEquals(-3, glyph.getOriginX());
+        assertEquals(-12, glyph.getOriginY());
+        assertEquals(3, glyph.getWidth());
+        assertEquals(4, glyph.getHeight());
+        assertEquals(3 * 4, image.length, "cropped to the drawn pixels");
+        for (byte pixel : image) {
+            assertEquals(7, pixel);
+        }
+        assertEquals(0, glyph.getAdvance(), "the run's");
+    }
+
+    @Test
+    public void shapedColorGlyphsAreBgraInUserSpace() {
+        int family = font.handleOf(EMOJI_FONT, FAMILY, true);
+        assertTrue(font.isColorGlyph(family));
+        assertFalse(font.isColorGlyph(font.handleOf(EMOJI_FONT, FAMILY, false)), "the same glyph as a mask");
+
+        Glyph glyph = font.getStrike(16, new Affine2D(3, 0, 0, 3, 0, 0)).getGlyph(family);
+        byte[] image = glyph.getPixelData(0);
+        assertEquals(List.of(16f), source.renderSizes, "not the screen's 48");
+        assertEquals(List.of(GlyphSource.COLOR), source.flags);
+        assertEquals(4 * 16, glyph.getWidth(), "bytes");
+        assertEquals(16, glyph.getHeight());
+        assertEquals(0, glyph.getOriginX());
+        assertEquals(-15, glyph.getOriginY());
+        assertArrayEquals(new byte[]{30, 20, 10, 40}, Arrays.copyOf(image, 4));
+    }
+
     // Glyphs for everything but Thai: an advance of 3/4 the size, an image of the size plus a pixel each way.
-    // Images repeat R, G, B, A = 10, 20, 30, 40
+    // Images repeat R, G, B, A = 10, 20, 30, 40. Shaped glyphs: a mark of 3 by 4 px of 7 left of and above its
+    // origin, anything else a color glyph of the size, its bottom row on the baseline
     private static final class CountingSource implements GlyphSource {
 
         @Override
@@ -129,8 +221,30 @@ public class AndroidFallbackFontTest {
             }
         }
 
+        @Override
+        public void renderGlyph(int font, int glyph, float sizePx, float[] matrix, int flags, int[] box, byte[] into) {
+            glyphRenders++;
+            renderSizes.add(sizePx);
+            this.box = box.clone();
+            this.flags.add(flags);
+            int pixel = (flags & GlyphSource.COLOR) != 0 ? 4 : 1;
+            int size = Math.round(sizePx);
+            int left = glyph == MARK ? -3 : 0, top = glyph == MARK ? -12 : 1 - size;
+            int right = glyph == MARK ? 0 : size, bottom = glyph == MARK ? -8 : 1;
+            for (int y = top; y < bottom; y++) {
+                for (int x = left; x < right; x++) {
+                    int at = ((y - box[1]) * box[2] + x - box[0]) * pixel;
+                    for (int b = 0; b < pixel; b++) {
+                        into[at + b] = (byte) (pixel == 1 ? 7 : 10 * (b + 1));
+                    }
+                }
+            }
+        }
+
         int measures;
         int renders;
+        int glyphRenders;
+        int[] box;
         float[] matrix;
         final List<Float> renderSizes = new ArrayList<>();
         final List<Integer> flags = new ArrayList<>();
@@ -146,6 +260,10 @@ public class AndroidFallbackFontTest {
     private static final int GRINNING = 0x1F600;
     private static final int MIDDLE = 0x4E2D;
     private static final int THAI = 0x0E01;
+    private static final int THAI_FONT = 2;
+    private static final int EMOJI_FONT = 5;
+    private static final int MARK = 101;
+    private static final int FAMILY = 2000;
 
     private final CountingSource source = new CountingSource();
     private final AndroidFallbackFont font = new AndroidFallbackFont(regular(), source);

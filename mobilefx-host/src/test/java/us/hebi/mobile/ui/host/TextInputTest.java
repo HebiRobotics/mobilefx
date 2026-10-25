@@ -1,19 +1,23 @@
 package us.hebi.mobile.ui.host;
 
+import javafx.event.Event;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Group;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.input.InputMethodHighlight;
 import javafx.scene.input.InputMethodTextRun;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.ui.controls.FormField;
 import us.hebi.mobile.ui.controls.InputTraits;
 import us.hebi.mobile.ui.controls.InputTraits.Capitalization;
 import us.hebi.mobile.ui.controls.InputTraits.ContentType;
@@ -207,6 +211,53 @@ public class TextInputTest {
                 name.getScene().getWindow().hide();
             });
         }
+    }
+
+    // A form's fields take the focus on a tap only, Next still moves to the next one and not past them to a button
+    @Test
+    public void nextMovesToFieldsThatTabSkips() throws Exception {
+        ControlTextTest.startToolkit();
+        var keyboards = new ArrayList<Integer>();
+        var name = ControlTextTest.fx(() -> new FormField("Name", ""));
+        var email = ControlTextTest.fx(() -> new FormField("Email", ""));
+        var password = ControlTextTest.fx(FormField::secure);
+        var below = ControlTextTest.fx(() -> new Button("Below"));
+        InputTraits.setReturnKey(name.getField(), ReturnKey.NEXT);
+        InputTraits.setKeyboard(email.getField(), Keys.EMAIL);
+        InputTraits.setReturnKey(email.getField(), ReturnKey.NEXT);
+        InputTraits.setReturnKey(password.getField(), ReturnKey.DONE);
+        ControlTextTest.run(() -> {
+            var scene = new Scene(new VBox(name, email, password, below), 300, 400);
+            TextInput.watch(scene);
+            var stage = new Stage();
+            stage.setScene(scene);
+            stage.show();
+            TextInput.jvmKeyboard = keyboards::add;
+            name.getField().requestFocus();
+        });
+        try {
+            settle();
+            androidNext(name.getField());
+            assertSame(email.getField(), ControlTextTest.fx(() -> below.getScene().getFocusOwner()));
+            androidNext(email.getField());
+            assertSame(password.getField(), ControlTextTest.fx(() -> below.getScene().getFocusOwner()));
+            assertEquals(List.of(TextInput.code(Keys.TEXT), TextInput.code(Keys.EMAIL), TextInput.code(Keys.PASSWORD)), keyboards);
+        } finally {
+            ControlTextTest.run(() -> {
+                TextInput.jvmKeyboard = null;
+                below.getScene().getWindow().hide();
+            });
+        }
+    }
+
+    // as FxActivity sends the Enter of BaseInputConnection.performEditorAction: pressed, a new line typed, released
+    private static void androidNext(TextField field) {
+        ControlTextTest.run(() -> {
+            Event.fireEvent(field, new KeyEvent(field, field, KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false));
+            Event.fireEvent(field, new KeyEvent(field, field, KeyEvent.KEY_TYPED, "\n", "", KeyCode.UNDEFINED, false, false, false, false));
+            Event.fireEvent(field, new KeyEvent(field, field, KeyEvent.KEY_RELEASED, "", "", KeyCode.ENTER, false, false, false, false));
+        });
+        settle();
     }
 
     // as iOS's host sends Return

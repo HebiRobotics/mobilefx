@@ -11,8 +11,8 @@ import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.TraversalDirection;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
@@ -108,11 +108,39 @@ final class TextInput {
             if (event.getCode() == KeyCode.ENTER && from != null && from == scene.getFocusOwner() && returnKeyOf(from) == ReturnKey.NEXT) {
                 Platform.runLater(() -> {
                     if (scene.getFocusOwner() == from) {
-                        from.requestFocusTraversal(TraversalDirection.NEXT);
+                        // on the last field Next does nothing, as on both platforms
+                        Node next = nextText(scene.getRoot(), from, new boolean[1]);
+                        if (next != null) {
+                            next.requestFocus();
+                        }
                     }
                 });
             }
         });
+    }
+
+    // The next node in the scene that takes text, also one that Tab skips like a FormField's field, which takes the
+    // focus on a tap only
+    private static Node nextText(Node at, Node from, boolean[] passed) {
+        if (at == from) {
+            passed[0] = true;
+            return null;
+        }
+        if (!at.isVisible() || at.isDisabled()) {
+            return null;
+        }
+        if (textOf(at) != null) {
+            return passed[0] ? at : null;
+        }
+        if (at instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                Node next = nextText(child, from, passed);
+                if (next != null) {
+                    return next;
+                }
+            }
+        }
+        return null;
     }
 
     // The focus for the node with the keyboard down until a tap on the node asks for it. For the node that has the
