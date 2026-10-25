@@ -26,8 +26,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * The code points that the app's font lacks, drawn with Android's own fonts through the system's fallback chain
  * (CJK, emoji, Samsung's emoji font). It is the only slot after the primary font of a composite, so the primary
  * always wins and this sees only its misses. A glyph code is its code point. Emoji are color glyphs, which Prism
- * draws as a texture of their own in user space, all others go through the glyph cache's mask in device space like
- * the primary's glyphs.
+ * draws as a texture of their own in user space, drawn at the screen's scale for AndroidColorGlyphScale to draw back
+ * down; all others go through the glyph cache's mask in device space like the primary's glyphs.
  * <p>
  * Each code point is looked up once, its advance and bounds measured once per size, and each glyph drawn once per
  * size and kept across strikes, the last 512 of them, so a glyph that was on screen costs no call into Android. Line
@@ -185,6 +185,7 @@ final class AndroidFallbackFont implements FontResource {
                 this.transform = BaseTransform.IDENTITY_TRANSFORM;
                 sizePx = size;
                 matrix = null;
+                colorScale = 1;
             } else {
                 double mxx = transform.getMxx(), mxy = transform.getMxy();
                 double myx = transform.getMyx(), myy = transform.getMyy();
@@ -192,6 +193,7 @@ final class AndroidFallbackFont implements FontResource {
                 boolean uniform = mxy == 0 && myx == 0 && mxx == myy && mxx > 0;
                 sizePx = uniform ? (float) (size * mxx) : size;
                 matrix = uniform ? null : new float[]{(float) mxx, (float) mxy, (float) myx, (float) myy};
+                colorScale = uniform ? (float) mxx : 1;
             }
         }
 
@@ -269,11 +271,17 @@ final class AndroidFallbackFont implements FontResource {
         final float size;
         final float sizePx;
         final float[] matrix;
+        final float colorScale;
         private final BaseTransform transform;
         private final int aaMode;
         private final FontStrikeDesc desc;
         private final Map<Integer, Glyph> glyphs = new HashMap<>();
 
+    }
+
+    // A color glyph's image px per user unit, 1 for another font's strike
+    static float colorScale(FontStrike strike) {
+        return strike instanceof Strike fallback ? fallback.colorScale : 1;
     }
 
     // Measured and drawn on first use and kept, so the glyph cache and color texture ask nothing of Android again
@@ -283,9 +291,8 @@ final class AndroidFallbackFont implements FontResource {
             this.strike = strike;
             this.code = code;
             color = isColorGlyph(code);
-            // Prism draws a color glyph's image through the graphics transform, so it is in user space: origin and
-            // size are drawTexture()'s user coordinates (javafx.graphics com/sun/prism/Graphics.java:252 in jfx 27)
-            sizePx = color ? strike.size : strike.sizePx;
+            // A color glyph's image is at the screen's scale under a uniform one, at the user size under any other
+            sizePx = color && strike.matrix != null ? strike.size : strike.sizePx;
             matrix = color ? null : strike.matrix;
         }
 

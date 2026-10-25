@@ -10,7 +10,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The style class center-aligned as Compose's CenterAlignedTopAppBar: the title in the middle of the bar, not of the
+ * The style class center-aligned as Compose's CenterAlignedTopAppBar: the title and its text in the middle of the bar, not of the
  * room between a navigation button and two actions; iOS centers it anyway
  *
  * @author Florian Enner
@@ -54,6 +54,26 @@ public class TopAppBarCenteredTest {
                     }
                 }
             }
+        });
+    }
+
+    @TestFx
+    public void titleOnTheBarsCenterWithOneAction() {
+        FxPlatform.runAndWait(() -> {
+            var bar = new TopAppBar("Centered");
+            bar.getStyleClass().add("center-aligned");
+            bar.setNavigation(new IconButton(Icons.CLOSE, () -> {
+            }));
+            bar.getActions().setAll(new IconButton(Icons.CHECK, () -> {
+            }));
+            var root = new VBox(bar);
+            new Scene(root, 360, 700).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            root.applyCss();
+            root.layout();
+            var title = (Region) bar.lookup(".title");
+            assertEquals(360 / 2.0, title.getBoundsInParent().getCenterX(), 0.5, "the title");
+            var text = title.lookup(".text");
+            assertEquals(360 / 2.0, bar.sceneToLocal(text.localToScene(text.getBoundsInLocal())).getCenterX(), 0.5, "its text");
         });
     }
 

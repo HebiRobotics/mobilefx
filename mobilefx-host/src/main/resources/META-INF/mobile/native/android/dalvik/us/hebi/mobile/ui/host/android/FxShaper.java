@@ -63,7 +63,9 @@ final class FxShaper {
             floats[2 * i + 1] = glyphs.getGlyphY(i);
         }
         floats[2 * count] = advance;
-        Log.v(TAG, "shaped " + chars.length + " chars into " + count + " glyphs");
+        // with AndroidShapedLayout's key for its runs and the thread, which tell why a run is shaped again
+        Log.v(TAG, "shaped " + chars.length + " chars into " + count + " glyphs, " + rtl + " " + size + " " + style
+                + " " + fontFile + " " + text + " on " + Thread.currentThread().getName());
         return count;
     }
 

@@ -6,6 +6,7 @@ import javafx.animation.Interpolator;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.Platform.ANDROID;
@@ -14,6 +15,8 @@ import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.ui.controls.MobileRoot;
+import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.host.MobileFx.Keyboard;
 
 /**
@@ -112,6 +115,19 @@ final class HostBridge {
         } else {
             Platform.runLater(() -> sample(phase, nanos, x, y));
         }
+    }
+
+    // A tap on iOS's status bar, which UIKit hands to the hidden scroll view of mobile_jfx.m
+    @CEntryPoint(name = "mobile_jfx_scroll_to_top")
+    static void scrollToTop(IsolateThread thread) {
+        Platform.runLater(() -> {
+            for (Window window : Window.getWindows()) {
+                if (window.getScene() != null && window.getScene().getRoot() instanceof MobileRoot root
+                        && root.lookup(".shell") instanceof Shell shell) {
+                    shell.scrollToTop();
+                }
+            }
+        });
     }
 
     private static void sample(int phase, long nanos, double x, double y) {

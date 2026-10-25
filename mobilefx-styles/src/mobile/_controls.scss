@@ -1,5 +1,6 @@
 // The mobile layer over AtlantaFX: touch sizes and shapes of the stock controls, the controls of
 // mobilefx-controls and their transitions
+@use "sass:list";
 @use "sass:math";
 @use "settings/config" as cfg;
 @use "settings/icons";
@@ -1517,6 +1518,8 @@ $ios-safe-area-bottom: 34px !default;
   // it changes nothing
   &.center-aligned > .title {
     -fx-alignment: center;
+    // the start inset on both sides, Material's sits only before a title at the start
+    -fx-padding: 0 list.nth($bar-title-padding, -1);
   }
 
   @if $ios {

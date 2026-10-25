@@ -21,6 +21,7 @@
 void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
 void mobile_jfx_touch(void *thread, int phase, long long nanos, double x, double y);
+void mobile_jfx_scroll_to_top(void *thread);
 
 // Glass's, which makes JavaFX read the screens again
 extern void *jEnv;
@@ -696,6 +697,60 @@ static void watchTouches(UIWindow *window) {
     [window addGestureRecognizer:touchWatcher];
 }
 
+/* Scroll to top */
+
+// UIKit scrolls to the top on a tap on the status bar only where exactly one scroll view on screen has scrollsToTop,
+// and asks its delegate only while its content is not at the top (UIScrollView.scrollsToTop). Glass's views are
+// scroll views and give it up. A scroll view of no height at the top of glass's window, with an offset that it never
+// leaves, asks the shell instead and stays where it is, as Flutter's FlutterViewController does
+@interface MobileFxStatusBarTaps : NSObject <UIScrollViewDelegate>
+@end
+
+@implementation MobileFxStatusBarTaps
+
+- (BOOL)scrollViewShouldScrollToTop:(UIScrollView *)scrollView {
+    mobile_jfx_scroll_to_top(mobile_platform_thread());
+    return NO;
+}
+
+@end
+
+static IMP glassDidMoveToWindow;
+
+static void movedWithoutScrollToTop(UIScrollView *view, SEL _cmd) {
+    ((void (*)(id, SEL)) glassDidMoveToWindow)(view, _cmd);
+    view.scrollsToTop = NO;
+}
+
+__attribute__((constructor)) static void glassViewsLeaveScrollToTop(void) {
+    Class view = objc_getClass("GlassViewGL");
+    Method moved = class_getInstanceMethod(view, @selector(didMoveToWindow));
+    if (view == nil || moved == NULL) {
+        return;
+    }
+    glassDidMoveToWindow = method_getImplementation(moved);
+    class_replaceMethod(view, @selector(didMoveToWindow), (IMP) movedWithoutScrollToTop, method_getTypeEncoding(moved));
+}
+
+static UIScrollView *statusBarTaps;
+static MobileFxStatusBarTaps *statusBarDelegate; // the scroll view's delegate is weak
+
+static void watchStatusBar(UIWindow *window) {
+    if (![window isKindOfClass:objc_getClass("GlassMainWindow")] || statusBarTaps.window == window) {
+        return;
+    }
+    if (statusBarTaps == nil) {
+        statusBarDelegate = [[MobileFxStatusBarTaps alloc] init];
+        statusBarTaps = [[UIScrollView alloc] init];
+        statusBarTaps.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+        statusBarTaps.contentSize = CGSizeMake(2, 2);
+        statusBarTaps.delegate = statusBarDelegate;
+    }
+    statusBarTaps.frame = CGRectMake(0, 0, window.bounds.size.width, 0);
+    statusBarTaps.contentOffset = CGPointMake(2, 2);
+    [window addSubview:statusBarTaps];
+}
+
 // HostBridge in the image calls this directly, on the thread that first used it
 void mobile_jfx_observe(void) {
     if (!NSThread.isMainThread) {
@@ -714,6 +769,7 @@ void mobile_jfx_observe(void) {
         [NSNotificationCenter.defaultCenter addObserverForName:shown object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
             watchTouches(notification.object);
+            watchStatusBar(notification.object);
         }];
     }
     [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
@@ -721,6 +777,7 @@ void mobile_jfx_observe(void) {
         repaintGlassViews(glassWindow());
     }];
     watchTouches(glassWindow());
+    watchStatusBar(glassWindow());
     watchSafeArea();
     sendSafeArea(YES);
 }

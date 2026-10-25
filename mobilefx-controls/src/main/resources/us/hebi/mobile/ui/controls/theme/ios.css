@@ -4137,6 +4137,7 @@ Text {
 
 .top-app-bar.center-aligned > .title {
   -fx-alignment: center;
+  -fx-padding: 0 8px;
 }
 .top-app-bar:grouped {
   -fx-background-color: -color-list-grouped-background;

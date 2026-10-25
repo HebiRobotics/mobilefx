@@ -4101,6 +4101,7 @@ Text {
 
 .top-app-bar.center-aligned > .title {
   -fx-alignment: center;
+  -fx-padding: 0 12px;
 }
 .top-app-bar:scrolled {
   -fx-background-color: -color-surface-container;

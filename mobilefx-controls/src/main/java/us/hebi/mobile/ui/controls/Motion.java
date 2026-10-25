@@ -190,6 +190,8 @@ public class Motion {
     static final Spring BOUNCE = new Spring(0.186, 1.92);
     // a half-collapsed large title to the nearer end, not measured
     static final Spring TITLE_SNAP = new Spring(0.40, 1.0);
+    // UIScrollView back to its top on a tap on the status bar, not measured
+    static final Spring SCROLL_TO_TOP = new Spring(0.40, 1.0);
     // UIScrollView past the edge and back after a fling into it, from the speed at the edge: measured on iOS 27 as
     // 0.033 s times that speed past the edge at about 90 ms, with an rms of 0.3 to 0.9 pt
     static final Spring ABSORB = new Spring(0.57, 1.0);

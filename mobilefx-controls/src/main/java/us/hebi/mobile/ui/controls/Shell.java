@@ -420,6 +420,22 @@ public class Shell extends StackPane {
         show(current.stack.peek(), move);
     }
 
+    /**
+     * Springs the current page back to its top, as UIKit does on a tap on the status bar. Not under a sheet or beside
+     * another pane, where UIKit would see more than one scroll view and do nothing
+     */
+    public void scrollToTop() {
+        var page = getCurrentPage();
+        if (page == null || isSheetShowing() || panes(page).size() > 1) {
+            return;
+        }
+        var scroller = scroller(panes(page).getFirst().getScroller());
+        var scrolls = scroller instanceof ListView<?> ? scroller.lookup(".virtual-flow") : scroller;
+        if (scrolls != null && scrolls.getProperties().get(Scrolling.class) instanceof Scrolling scrolling) {
+            scrolling.scrollToTop();
+        }
+    }
+
     // a detail that leaves the stack leaves its list-detail page without one
     private void pop() {
         var page = current.stack.pop();

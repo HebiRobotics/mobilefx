@@ -16,9 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Android is asked once per code point whether it has a glyph, once per code point and size for its metrics and once
  * per strike and glyph for its image, whatever layout and rendering ask again. Joiners, selectors and tags are blank
- * without asking. Emoji are color glyphs in BGRA at the user size, which Prism scales with the screen, all others are
- * drawn at the screen's scale. Glyphs of a shaped run are drawn by id once per glyph and size, cropped to their
- * pixels.
+ * without asking. All glyphs are drawn at the screen's scale, emoji as color glyphs in BGRA whose user-space box stays
+ * the user size's. Glyphs of a shaped run are drawn by id once per glyph and size, cropped to their pixels.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -93,8 +92,8 @@ public class AndroidFallbackFontTest {
                 strike.clearDesc();
             }
         }
-        assertEquals(3, source.renders, "the emoji at 17 px, the mask at 51 px and rotated");
-        assertEquals(3, source.measures);
+        assertEquals(4, source.renders, "both at 51 px, the emoji at 17 px and the mask rotated");
+        assertEquals(4, source.measures);
     }
 
     @Test
@@ -112,23 +111,42 @@ public class AndroidFallbackFontTest {
     }
 
     @Test
-    public void colorGlyphsAreInUserSpace() {
+    public void colorGlyphsAreAtTheScreensScale() {
         var strike = font.getStrike(16, new Affine2D(3, 0, 0, 3, 0, 0));
         Glyph emoji = strike.getGlyph(GRINNING);
         emoji.getPixelData(0);
-        assertEquals(List.of(16f), source.renderSizes, "not the screen's 48");
-        assertEquals(4 * 18, emoji.getWidth(), "bytes");
-        assertEquals(18, emoji.getHeight());
+        assertEquals(List.of(48f), source.renderSizes);
+        assertEquals(4 * 50, emoji.getWidth(), "bytes");
+        assertEquals(50, emoji.getHeight());
         assertEquals(-1, emoji.getOriginX());
-        assertEquals(-16, emoji.getOriginY());
-        assertEquals(font.getAdvance(GRINNING, 16), emoji.getPixelXAdvance());
-        assertEquals(font.getAdvance(GRINNING, 16), emoji.getAdvance());
+        assertEquals(-48, emoji.getOriginY());
+        assertEquals(36, emoji.getPixelXAdvance());
+        assertEquals(12, emoji.getAdvance(), "user space");
 
         double cos = Math.cos(0.5), sin = Math.sin(0.5);
         font.getStrike(20, new Affine2D(3 * cos, 3 * sin, -3 * sin, 3 * cos, 0, 0))
                 .getGlyph(GRINNING).getPixelData(0);
         assertNull(source.matrix, "rotated by the graphics");
-        assertEquals(List.of(16f, 20f), source.renderSizes);
+        assertEquals(List.of(48f, 20f), source.renderSizes, "at the user size");
+    }
+
+    @Test
+    public void colorGlyphsKeepTheirUserSpaceBox() {
+        var scaled = font.getStrike(16, new Affine2D(3, 0, 0, 3, 0, 0));
+        var user = font.getStrike(16, BaseTransform.IDENTITY_TRANSFORM);
+        Glyph emoji = scaled.getGlyph(GRINNING);
+        Glyph plain = user.getGlyph(GRINNING);
+        assertEquals(3, AndroidFallbackFont.colorScale(scaled));
+        assertEquals(1, AndroidFallbackFont.colorScale(user));
+        assertEquals(plain.getBBox(), emoji.getBBox());
+        assertEquals(plain.getAdvance(), emoji.getAdvance());
+
+        // Drawn by AndroidColorGlyphScale at its px over the scale: the user size's image less a pixel of padding each side
+        float scale = AndroidFallbackFont.colorScale(scaled);
+        assertEquals(plain.getOriginX(), emoji.getOriginX() / scale, 1);
+        assertEquals(plain.getOriginY(), emoji.getOriginY() / scale, 1);
+        assertEquals(plain.getWidth() / 4 - 2, (emoji.getWidth() / 4 - 2) / scale);
+        assertEquals(plain.getHeight() - 2, (emoji.getHeight() - 2) / scale);
     }
 
     @Test
@@ -176,19 +194,19 @@ public class AndroidFallbackFontTest {
     }
 
     @Test
-    public void shapedColorGlyphsAreBgraInUserSpace() {
+    public void shapedColorGlyphsAreBgraAtTheScreensScale() {
         int family = font.handleOf(EMOJI_FONT, FAMILY, true);
         assertTrue(font.isColorGlyph(family));
         assertFalse(font.isColorGlyph(font.handleOf(EMOJI_FONT, FAMILY, false)), "the same glyph as a mask");
 
         Glyph glyph = font.getStrike(16, new Affine2D(3, 0, 0, 3, 0, 0)).getGlyph(family);
         byte[] image = glyph.getPixelData(0);
-        assertEquals(List.of(16f), source.renderSizes, "not the screen's 48");
+        assertEquals(List.of(48f), source.renderSizes);
         assertEquals(List.of(GlyphSource.COLOR), source.flags);
-        assertEquals(4 * 16, glyph.getWidth(), "bytes");
-        assertEquals(16, glyph.getHeight());
+        assertEquals(4 * 48, glyph.getWidth(), "bytes");
+        assertEquals(48, glyph.getHeight());
         assertEquals(0, glyph.getOriginX());
-        assertEquals(-15, glyph.getOriginY());
+        assertEquals(-47, glyph.getOriginY());
         assertArrayEquals(new byte[]{30, 20, 10, 40}, Arrays.copyOf(image, 4));
     }
 

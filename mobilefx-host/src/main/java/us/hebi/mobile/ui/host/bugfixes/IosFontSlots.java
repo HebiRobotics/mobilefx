@@ -8,10 +8,17 @@ import com.sun.javafx.font.CompositeStrike;
 import com.sun.javafx.font.FontResource;
 import com.sun.javafx.font.FontStrike;
 import com.sun.javafx.font.PGFont;
+import com.sun.javafx.font.PrismFontFactory;
 import com.sun.javafx.text.TextRun;
 import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CFunction;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Bold System text on iOS is drawn with the semibold face. CTGlyphLayout.getFontSlot() (javafx.graphics
@@ -19,9 +26,19 @@ import org.graalvm.nativeimage.c.function.CFunction;
  * display name, and CoreText names the weighted members from IosFontWeights differently ("System Font Bold"), so
  * the lookup by name (FallbackResource.java:221) lands on the emphasized System font, SF Semibold on iOS.
  * <p>
- * This keeps the base slot for runs whose font is the line's own font, without a lookup by name. Not reported
- * upstream yet. This only fixes native images, JVM runs keep the bug.
- * TODO: delete once jfx compares the run's font itself upstream, or once IosFontWeights goes
+ * <p>
+ * CJK and bold Thai draw as Latin letters, and emoji sequences as large black letters. CoreText falls back to fonts
+ * named by an instance of a variable font (".PingFang UI Text SC Regular Text", ".ThonburiUI Regular Bold"), which
+ * PrismFontFactory.findFontIndex() (PrismFontFactory.java:273-296) finds in no face of the font's file, so
+ * CTFactory.createFontFile() (coretext/CTFactory.java:56) returns null and the run's glyph ids stay in slot 0, drawn
+ * with SF. ".Apple Color Emoji UI" is found by name instead, as a font without the run's CTFont, which
+ * CTFontFile.getFontRef() (coretext/CTFontFile.java:265-268) replaces with the system UI font as for any "." name.
+ * <p>
+ * This keeps the base slot for runs whose font is the line's own font, without a lookup by name. A fallback font whose
+ * name starts with "." is made from the run's CTFont, with face 0 when no face has its name, and its slot is kept by
+ * name per composite font. Not reported upstream yet. This only fixes native images, JVM runs keep the bugs.
+ * TODO: delete once jfx compares the run's font itself and keeps fallback fonts by their CTFont upstream, or the first
+ * part once IosFontWeights goes
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -33,10 +50,46 @@ public final class IosFontSlots {
     static final class Target_CTGlyphLayout {
 
         @Alias
-        private native long createCTLine(long fontRef, char[] chars, boolean rtl, int start, int length);
+        Target_CTGlyphLayout() {
+        }
 
         @Alias
-        private native int getFontSlot(long runRef, CompositeFontResource fr, String name, int slot);
+        private native long createCTLine(long fontRef, char[] chars, boolean rtl, int start, int length);
+
+        @Substitute
+        private int getFontSlot(long runRef, CompositeFontResource fr, String name, int slot) {
+            long runAttrs = Target_OS.CTRunGetAttributes(runRef);
+            if (runAttrs == 0) return -1;
+            long actualFont = Target_OS.CFDictionaryGetValue(runAttrs, Target_OS.kCTFontAttributeName());
+            if (actualFont == 0) return -1;
+            String fontName = Target_OS.CTFontCopyAttributeDisplayName(actualFont);
+            if (fontName == null) return -1;
+            if (!fontName.equalsIgnoreCase(name)) {
+                if (fr == null) return -1;
+                if (fontName.endsWith(" Regular Regular")) {
+                    fontName = fontName.replaceFirst(" Regular Regular", " Regular");
+                }
+                slot = FallbackSlots.get(fr, fontName);
+                if (slot == -1 && !fontName.startsWith(".")) {
+                    slot = fr.getSlotForFont(fontName);
+                }
+                if (slot == -1) {
+                    try {
+                        Target_CTFactory factory = (Target_CTFactory) (Object) PrismFontFactory.getFontFactory();
+                        long newRef = Target_OS.CTFontCreateCopyWithAttributes(actualFont, 0, null, 0);
+                        Target_OS.CFRetain(newRef);
+                        Target_CTFontFile newFont = factory.createFontFile(fontName, newRef);
+                        if (newFont != null) {
+                            slot = fr.addSlotFont((FontResource) (Object) newFont);
+                            FallbackSlots.put(fr, fontName, slot);
+                        }
+                    } catch (Exception e) {
+                        // as upstream, the run stays in slot 0
+                    }
+                }
+            }
+            return slot;
+        }
 
         @Substitute
         public void layout(TextRun run, PGFont font, FontStrike strike, char[] text) {
@@ -88,6 +141,53 @@ public final class IosFontSlots {
     }
 
     @Platforms(Platform.IOS.class)
+    @TargetClass(className = "com.sun.javafx.font.coretext.CTFactory")
+    static final class Target_CTFactory {
+
+        @Substitute
+        Target_CTFontFile createFontFile(String name, long fontRef) throws Exception {
+            String filename = Target_OS.CTFontCopyURLAttribute(fontRef);
+            int fIndex = ((PrismFontFactory) (Object) this).findFontIndex(name, filename);
+            Target_CTFontFile font = new Target_CTFontFile(name, filename, Math.max(fIndex, 0), fontRef);
+            if (fIndex == -1) {
+                ((Target_PrismFontFile) (Object) font).fullName = name;
+            }
+            // storeInMap (PrismFontFactory.java:400), whose alias IosFonts in jfx-static-feature already holds
+            ((Target_PrismFontFactory) (Object) this).fontResourceMap.put(name.toLowerCase(), (FontResource) (Object) font);
+            return font;
+        }
+
+    }
+
+    @Platforms(Platform.IOS.class)
+    @TargetClass(className = "com.sun.javafx.font.PrismFontFactory")
+    static final class Target_PrismFontFactory {
+
+        @Alias
+        HashMap<String, FontResource> fontResourceMap;
+
+    }
+
+    @Platforms(Platform.IOS.class)
+    @TargetClass(className = "com.sun.javafx.font.coretext.CTFontFile")
+    static final class Target_CTFontFile {
+
+        @Alias
+        Target_CTFontFile(String name, String filename, int fIndex, long fontRef) {
+        }
+
+    }
+
+    @Platforms(Platform.IOS.class)
+    @TargetClass(className = "com.sun.javafx.font.PrismFontFile")
+    static final class Target_PrismFontFile {
+
+        @Alias
+        protected String fullName;
+
+    }
+
+    @Platforms(Platform.IOS.class)
     @TargetClass(className = "com.sun.javafx.text.GlyphLayout")
     static final class Target_GlyphLayout {
 
@@ -114,6 +214,19 @@ public final class IosFontSlots {
 
         @Alias
         static native void CFRelease(long cf);
+
+        @Alias
+        static native void CFRetain(long cf);
+
+        @Alias
+        static native String CTFontCopyAttributeDisplayName(long font);
+
+        @Alias
+        static native String CTFontCopyURLAttribute(long font);
+
+        @Alias
+        static native long CTFontCreateCopyWithAttributes(long font, double size,
+                IosGlyphBounds.Target_CGAffineTransform matrix, long attributes);
 
         @Alias
         static native long CTLineGetGlyphRuns(long line);
@@ -153,6 +266,28 @@ public final class IosFontSlots {
         private static native byte equal(long cf1, long cf2);
 
         private CoreFoundation() {
+        }
+
+    }
+
+    // The slots of the fallback fonts made from a run's CTFont, by name per composite font, as looking a "." name up
+    // again finds the font without its CTFont
+    static final class FallbackSlots {
+
+        static int get(CompositeFontResource composite, String name) {
+            Map<String, Integer> byName = slots.get(composite);
+            Integer slot = byName == null ? null : byName.get(name);
+            return slot == null ? -1 : slot;
+        }
+
+        static void put(CompositeFontResource composite, String name, int slot) {
+            slots.computeIfAbsent(composite, key -> new ConcurrentHashMap<>()).put(name, slot);
+        }
+
+        private static final Map<CompositeFontResource, Map<String, Integer>> slots =
+                Collections.synchronizedMap(new WeakHashMap<>());
+
+        private FallbackSlots() {
         }
 
     }

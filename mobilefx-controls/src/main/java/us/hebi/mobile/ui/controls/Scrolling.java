@@ -259,6 +259,7 @@ public class Scrolling {
         this.target = target;
         finger = new DragVelocity(horizontal ? Orientation.HORIZONTAL : Orientation.VERTICAL);
         settle = new SpringTransition(BOUNCE_PRECISION, offset -> target.move(offset - target.offset()));
+        toTop.setOnFinished(event -> toTopDone());
         scroll.getProperties().put(Scrolling.class, this);
         if (scroll instanceof Control control) {
             control.skinProperty().addListener(hideBarNow);
@@ -285,6 +286,7 @@ public class Scrolling {
         fling.stop();
         bounce.stop();
         settle.stop();
+        toTop.stop();
         hideBar.stop();
         barFade.stop();
         if (overscrolled != null) {
@@ -316,12 +318,46 @@ public class Scrolling {
         fling.stop();
         bounce.stop();
         settle.stop();
+        toTop.stop();
         start = Double.NaN;
         stopResampling();
         dragging = false;
         past = 0;
         if (overscroll != 0) {
             showOverscroll(0);
+        }
+    }
+
+    /**
+     * Springs the content back to its top from wherever it is or goes, e.g. on a tap on iOS's status bar
+     */
+    void scrollToTop() {
+        stop();
+        // a list's own offset stays 0, its cells sit in the viewport's coordinates
+        double offset = scroll instanceof ScrollingVirtualFlow<?> flow ? flow.getScrolled() : target.offset();
+        if (horizontal || offset <= 0) {
+            return;
+        }
+        showBar();
+        if (!Motion.isOn(scroll)) {
+            target.move(-offset);
+            toTopDone();
+            return;
+        }
+        aboveTop = offset;
+        toTop.set(offset);
+        toTop.animateTo(Motion.SCROLL_TO_TOP, 0, 0);
+    }
+
+    private void towardTop(double above) {
+        target.move(above - aboveTop);
+        aboveTop = above;
+    }
+
+    // a list's estimate may be short of its top
+    private void toTopDone() {
+        if (scroll instanceof ScrollingVirtualFlow<?> flow) {
+            flow.setPosition(0);
         }
     }
 
@@ -359,6 +395,7 @@ public class Scrolling {
         // the finger catches a bounce where it is
         bounce.stop();
         settle.stop();
+        toTop.stop();
         followTheme();
         past = android ? overscroll : rubberBandOvershoot(overscroll, viewport());
         start = along(event);
@@ -735,7 +772,8 @@ public class Scrolling {
 
     private boolean isMoving() {
         return fling.running || bounce.getStatus() == Animation.Status.RUNNING
-                || settle.getStatus() == Animation.Status.RUNNING || overscroll != 0;
+                || settle.getStatus() == Animation.Status.RUNNING || toTop.getStatus() == Animation.Status.RUNNING
+                || overscroll != 0;
     }
 
     // a nested one that cannot move passes the drag up, like a UIScrollView in a scrolling one
@@ -1526,6 +1564,9 @@ public class Scrolling {
     final SpringTransition bounce = new SpringTransition(BOUNCE_PRECISION, this::bounced);
     // to where the content rests, see onRest, package-private for the tests
     final SpringTransition settle;
+    // [px] the content still has to go to its top, see scrollToTop
+    private final SpringTransition toTop = new SpringTransition(BOUNCE_PRECISION, this::towardTop);
+    private double aboveTop;
     private final Translate shift = new Translate();
     private final Scale stretch = new Scale();
     private final FadeTransition barFade = new FadeTransition();

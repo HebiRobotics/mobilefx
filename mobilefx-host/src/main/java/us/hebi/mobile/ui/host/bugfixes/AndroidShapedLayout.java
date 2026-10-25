@@ -5,17 +5,10 @@ import com.sun.javafx.font.CompositeFontResource;
 import com.sun.javafx.font.FontResource;
 import com.sun.javafx.font.FontStrike;
 import com.sun.javafx.font.PGFont;
-import com.sun.javafx.scene.text.TextLayout;
-import com.sun.javafx.scene.text.TextSpan;
-import com.sun.javafx.text.GlyphLayout;
 import com.sun.javafx.text.GlyphLayoutManager;
-import com.sun.javafx.text.PrismTextLayout;
 import com.sun.javafx.text.TextRun;
 
-import java.text.BreakIterator;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -26,8 +19,8 @@ import java.util.Map;
  * glyphs alone gets them, any other draws all its glyphs as masks. Below Android 12, which has no shaper, a run is
  * laid out per code point as simple text is, its letters unjoined, in visual order.
  * <p>
- * An emoji sequence (a family, a skin tone, a flag, a keycap) becomes a complex run of its own, which the shaper
- * makes one glyph of, instead of a run per emoji.
+ * An emoji sequence (a family, a skin tone, a flag, a keycap) becomes a complex run of its own (EmojiSequenceLayout),
+ * which the shaper makes one glyph of, instead of a run per emoji.
  * <p>
  * Prism keeps no shaped complex runs (PrismTextLayout.java:1233-1239 in jfx 27 drops its LayoutCache for them) and
  * shapes them again on every layout pass, so the last runs the shaper made are kept here for all instances, by what it
@@ -36,7 +29,7 @@ import java.util.Map;
  * @author Florian Enner
  * @since 25 Oct 2026
  */
-final class AndroidShapedLayout extends GlyphLayout {
+final class AndroidShapedLayout extends EmojiSequenceLayout {
 
     AndroidShapedLayout(Shaper shaper) {
         this.shaper = shaper;
@@ -81,128 +74,6 @@ final class AndroidShapedLayout extends GlyphLayout {
         synchronized (shapedRuns) {
             shapedRuns.clear();
         }
-    }
-
-    // GlyphLayout.breakRuns() (javafx.graphics com/sun/javafx/text/GlyphLayout.java:222-240, 326-333 in jfx 27) gives
-    // every emoji a simple run of its own and leaves joiners, selectors and keycaps in the text's runs, so a sequence
-    // drew as its parts
-    @Override
-    public int breakRuns(PrismTextLayout layout, char[] chars, int flags) {
-        List<int[]> sequences = emojiSequences(chars);
-        if (sequences.isEmpty()) {
-            return super.breakRuns(layout, chars, flags);
-        }
-        RecordedRuns recorded = new RecordedRuns(layout);
-        flags = super.breakRuns(recorded, chars, flags);
-        sequences.removeIf(sequence -> !isInOneRun(recorded.runs, sequence));
-        int next = 0;
-        for (TextRun run : recorded.runs) {
-            int start = run.getStart();
-            int end = start + run.getLength();
-            int at = start;
-            while (next < sequences.size() && sequences.get(next)[0] < end) {
-                int[] sequence = sequences.get(next);
-                if (sequence[0] > at) {
-                    layout.addTextRun(part(run, at, sequence[0], run.isComplex()));
-                }
-                if (sequence[0] >= start) {
-                    layout.addTextRun(part(run, sequence[0], sequence[1], true));
-                    flags |= TextLayout.FLAGS_HAS_COMPLEX;
-                }
-                at = Math.max(at, sequence[1]);
-                if (sequence[1] > end) {
-                    break;
-                }
-                next++;
-            }
-            if (at == start) {
-                layout.addTextRun(run);
-            } else if (at < end) {
-                layout.addTextRun(part(run, at, end, run.isComplex()));
-            }
-        }
-        return flags;
-    }
-
-    // Start and end of each grapheme of several code points with an emoji, a regional indicator or a keycap
-    private static List<int[]> emojiSequences(char[] chars) {
-        List<int[]> sequences = new ArrayList<>();
-        if (!hasEmoji(chars, 0, chars.length)) {
-            return sequences;
-        }
-        BreakIterator graphemes = BreakIterator.getCharacterInstance();
-        graphemes.setText(new String(chars));
-        for (int start = graphemes.first(), end = graphemes.next(); end != BreakIterator.DONE;
-             start = end, end = graphemes.next()) {
-            if (Character.codePointCount(chars, start, end - start) > 1 && hasEmoji(chars, start, end)) {
-                sequences.add(new int[]{start, end});
-            }
-        }
-        return sequences;
-    }
-
-    private static boolean hasEmoji(char[] chars, int start, int end) {
-        for (int i = start; i < end; ) {
-            int codePoint = Character.codePointAt(chars, i, end);
-            if (Character.isExtendedPictographic(codePoint) || codePoint == 0x20E3
-                    || (codePoint >= 0x1F1E6 && codePoint <= 0x1F1FF)) {
-                return true;
-            }
-            i += Character.charCount(codePoint);
-        }
-        return false;
-    }
-
-    // Not across a span or a change of direction
-    private static boolean isInOneRun(List<TextRun> runs, int[] sequence) {
-        TextRun first = null;
-        for (TextRun run : runs) {
-            if (run.getStart() < sequence[1] && run.getStart() + run.getLength() > sequence[0]) {
-                if (first == null) {
-                    first = run;
-                } else if (run.getLevel() != first.getLevel() || run.getTextSpan() != first.getTextSpan()) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    private static TextRun part(TextRun run, int start, int end, boolean complex) {
-        return new TextRun(start, end - start, run.getLevel(), complex, 0, run.getTextSpan(), 0, false);
-    }
-
-    // The runs that GlyphLayout.breakRuns() makes for the layout
-    private static final class RecordedRuns extends PrismTextLayout {
-
-        RecordedRuns(PrismTextLayout layout) {
-            super(0);
-            this.layout = layout;
-        }
-
-        @Override
-        public TextSpan[] getTextSpans() {
-            return layout.getTextSpans();
-        }
-
-        @Override
-        public PGFont getFont() {
-            return layout.getFont();
-        }
-
-        @Override
-        public int getDirection() {
-            return layout.getDirection();
-        }
-
-        @Override
-        public void addTextRun(TextRun run) {
-            runs.add(run);
-        }
-
-        private final PrismTextLayout layout;
-        private final List<TextRun> runs = new ArrayList<>();
-
     }
 
     private static void place(TextRun run, ShapedRun shaped, FontResource resource) {

@@ -4,6 +4,7 @@ import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.Interpolator;
 import javafx.application.Application;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
@@ -619,6 +620,9 @@ public class PhoneCheckPagesTest {
                             name + " menu above the selected text");
                     // the S20's page ends in the area's end handle
                     var page = sceneBounds(control.getScene().lookup(".scroll-pane"));
+                    // picked and kept from the controls, since an iOS tap beside the knob ends the selection
+                    EventHandler<MouseEvent> kept = Event::consume;
+                    control.getScene().addEventFilter(MouseEvent.ANY, kept);
                     for (Node target : targets) {
                         var inScene = target.localToScene(target.getBoundsInLocal());
                         for (double x = inScene.getMinX() + 1; x < inScene.getMaxX(); x += 6) {
@@ -630,6 +634,7 @@ public class PhoneCheckPagesTest {
                             }
                         }
                     }
+                    control.getScene().removeEventFilter(MouseEvent.ANY, kept);
                     control.getScene().removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
                 });
             }
