@@ -88,6 +88,7 @@ import us.hebi.mobile.ui.controls.ListGroup;
 import us.hebi.mobile.ui.controls.ListItem;
 import us.hebi.mobile.ui.controls.ListReorder;
 import us.hebi.mobile.ui.controls.ListSection;
+import us.hebi.mobile.ui.controls.MenuChip;
 import us.hebi.mobile.ui.controls.Menus;
 import us.hebi.mobile.ui.controls.MobileRoot;
 import us.hebi.mobile.ui.controls.NavigationDrawer;
@@ -440,6 +441,10 @@ public class SamplerPages {
         danger.getStyleClass().add("danger");
         var flat = new Button("Flat");
         flat.getStyleClass().add("flat");
+        var tonal = new Button("Tonal");
+        tonal.getStyleClass().add("tonal");
+        var elevated = new Button("Elevated");
+        elevated.getStyleClass().add("elevated");
         var disabled = new Button("Disabled");
         disabled.setDisable(true);
         var toggle = new ToggleButton("Toggle");
@@ -462,7 +467,7 @@ public class SamplerPages {
             }
         }
         return column(
-                section("Button"), flow(new Button("Button"), defaultButton, accent, success, danger, flat, disabled),
+                section("Button"), flow(new Button("Button"), defaultButton, accent, success, danger, flat, disabled, tonal, elevated),
                 section("ToggleButton, MenuButton, SplitMenuButton"), flow(toggle, new ToggleButton("Off"), menu, split),
                 section("Hyperlink"), flow(new Hyperlink("A link"), visited(new Hyperlink("Visited"))),
                 section("IconButton toggles"), flow(iconToggles.toArray(Node[]::new)),
@@ -587,6 +592,19 @@ public class SamplerPages {
                     && input.getText().equals(text))));
         }
         tokens.getChildren().add(new AssistChip(Icons.ADD, "Add module", () -> {}));
+        // Compose's elevated chips on Android, the same capsules on iOS
+        var elevated = new FlowPane(8, 8, chip("Elevated", true), chip("Elevated", false), new AssistChip(Icons.ADD, "Elevated", () -> {}));
+        elevated.getChildren().forEach(chip -> chip.getStyleClass().add("elevated"));
+        // Compose's filter chip with a drop-down menu, its text the chosen size
+        var size = new MenuChip("Any size");
+        for (String text : List.of("Small", "Medium", "Large")) {
+            var item = new CheckMenuItem(text);
+            item.setOnAction(event -> {
+                size.getItems().stream().filter(other -> other != item).forEach(other -> ((CheckMenuItem) other).setSelected(false));
+                size.setText(item.isSelected() ? text : "Any size");
+            });
+            size.getItems().add(item);
+        }
         return column(
                 section("CheckBox"), new CheckBox("Unchecked"), checked, indeterminate,
                 section("RadioButton"), first, second,
@@ -594,7 +612,9 @@ public class SamplerPages {
                 section("Switch"), flow(new Switch(), on),
                 section("SegmentedControl"), segments, ends, views,
                 section("FilterChip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)),
-                section("InputChip and AssistChip"), tokens);
+                section("InputChip and AssistChip"), tokens,
+                section("Elevated chips"), elevated,
+                section("MenuChip"), flow(size));
     }
 
     private static Region values() {
@@ -1277,9 +1297,20 @@ public class SamplerPages {
         back.setOnAction(event -> steps.setCurrentStep(Math.max(0, steps.getCurrentStep() - 1)));
         var next = new Button("Next");
         next.setOnAction(event -> steps.setCurrentStep(Math.min(steps.getSteps().size(), steps.getCurrentStep() + 1)));
+        // Compose's filled TextField on Android, iOS's one field; last, so the rows above stay where they are
+        var filledName = new TextField("Ada Lovelace");
+        filledName.setPromptText("Name");
+        var filledEmail = new TextField();
+        filledEmail.setPromptText("Email");
+        var filledPassword = new PasswordField();
+        filledPassword.setPromptText("Password");
+        for (TextField filled : List.of(filledName, filledEmail, filledPassword)) {
+            filled.getStyleClass().add("filled");
+        }
         var content = new VBox(16, column(section("FormField"), new FormField("Name", "Arm"), field,
                 section("IconButton"), icon), empty,
-                column(section("StepIndicator, with and without names"), steps, flow(back, next), new StepIndicator(5)));
+                column(section("StepIndicator, with and without names"), steps, flow(back, next), new StepIndicator(5)),
+                column(section("TextField, filled"), filledName, filledEmail, filledPassword));
         content.getStyleClass().add("page");
         return content;
     }

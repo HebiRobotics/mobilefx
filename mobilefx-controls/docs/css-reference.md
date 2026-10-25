@@ -21,7 +21,7 @@ The library's own CSS properties, 34 of them, and the classes that take them.
 | `-mobile-line-radius` | `4.0` | no | Skeleton |
 | `-mobile-max-dots` | `7` | no | PageIndicatorSkin |
 | `-mobile-motion` | `ios` | yes | CalendarViewSkin, CaretTextAreaSkin, CaretTextFieldSkin, CarouselSkin, DisclosureTitledPaneSkin, DropDownChoiceBoxSkin, IndicatorTabPaneSkin, MaterialTextFieldSkin, MobileRoot, ModalSheet, MotionSkin, PhotoViewer, RangeSliderSkin, SceneDialog, ScrollingComboBoxSkin, ScrollingScrollPaneSkin, ScrollingVirtualFlow, SearchBarSkin, SearchView, Shell, SideSheet, Snackbar, StepperSkin, SwipeRow, TouchMenuButtonSkin, WheelPickerSkin |
-| `-mobile-motion-scheme` | `standard` | yes | CalendarViewSkin, CarouselSkin, DisclosureTitledPaneSkin, IndicatorTabPaneSkin, MaterialProgressBarSkin, MaterialProgressIndicatorSkin, MaterialTextFieldSkin, ModalSheet, MotionSkin, PhotoViewer, RangeSliderSkin, SceneMenu, ScrollingScrollPaneSkin, SearchView, Shell, SideSheet, Snackbar, WheelPickerSkin |
+| `-mobile-motion-scheme` | `standard` | yes | CalendarViewSkin, CarouselSkin, DisclosureTitledPaneSkin, FloatingActionButton, IndicatorTabPaneSkin, MaterialProgressBarSkin, MaterialProgressIndicatorSkin, MaterialTextFieldSkin, ModalSheet, MotionSkin, PhotoViewer, RangeSliderSkin, SceneMenu, ScrollingScrollPaneSkin, SearchView, Shell, SideSheet, Snackbar, WheelPickerSkin |
 | `-mobile-page-spacing` | `20.0` | no | PhotoViewer |
 | `-mobile-placeholder-fill` | `0x808080ff` | no | Skeleton |
 | `-mobile-selected-scale` | `1.0` | no | WheelPickerSkin |

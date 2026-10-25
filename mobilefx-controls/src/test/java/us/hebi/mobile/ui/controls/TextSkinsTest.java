@@ -458,6 +458,50 @@ public class TextSkinsTest {
         });
     }
 
+    // Compose's filled TextField: as tall as the outlined field without the overhang, the label floated inside the
+    // container 16 dp below its top without a background, resting in its middle, the text under the floated label,
+    // and the indicator line wider while focused. iOS ignores the class.
+    @TestFx
+    public void androidFilledFieldHasItsLabelInside() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var filled = new TextField("Ada");
+            filled.setPromptText("Name");
+            var empty = new TextField();
+            empty.setPromptText("Name");
+            var password = new PasswordField();
+            password.setPromptText("Password");
+            for (TextField field : new TextField[]{filled, empty, password}) {
+                field.getStyleClass().add("filled");
+            }
+            layOut(MobileOs.ANDROID, filled, empty, password);
+            var label = (Label) filled.lookup(".floating-label");
+            assertEquals(56, filled.getHeight());
+            assertEquals(56, password.getHeight());
+            assertEquals(16, label.getBoundsInParent().getCenterY(), 0.5, "the floated label inside the container");
+            assertNull(label.getBackground(), "no cutout to cover");
+            var resting = (Label) empty.lookup(".floating-label");
+            assertEquals(28, resting.getBoundsInParent().getCenterY(), 0.5, "at rest in the middle");
+            assertTrue(filled.getPadding().getTop() > filled.getPadding().getBottom(), "the text under the label");
+
+            var ios = new TextField("Ada");
+            ios.setPromptText("Name");
+            ios.getStyleClass().add("filled");
+            var plain = new TextField("Ada");
+            layOut(MobileOs.IOS, ios, plain);
+            assertEquals(plain.getHeight(), ios.getHeight(), "UITextField has one form");
+            assertEquals(plain.getBackground(), ios.getBackground());
+        });
+        var field = showFloating(MobileTheme.AndroidMotion.STANDARD, MobileTheme.Animations.OFF);
+        FxPlatform.runAndWait(() -> {
+            field.getStyleClass().add("filled");
+            field.applyCss();
+            assertEquals(1, field.getBackground().getFills().get(1).getInsets().getBottom(), "the indicator line");
+            field.requestFocus();
+            field.applyCss();
+            assertEquals(2, field.getBackground().getFills().get(1).getInsets().getBottom(), "wider while focused");
+        });
+    }
+
     // Material's outlined field, which the pickers have around their text and buttons
     @TestFx
     public void androidFieldsAreAsTallAsTheTextField() throws Exception {

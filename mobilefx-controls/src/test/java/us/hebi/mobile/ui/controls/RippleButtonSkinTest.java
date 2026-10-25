@@ -12,6 +12,7 @@ import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.skin.ButtonSkin;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.CornerRadii;
@@ -51,6 +52,32 @@ public class RippleButtonSkinTest {
             var ios = new Button("iOS");
             layOut(new StackPane(ios), MobileOs.IOS);
             assertEquals(ButtonSkin.class, ios.getSkin().getClass());
+        });
+    }
+
+    @TestFx
+    public void elevatedIsCachedWithItsShadow() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var elevated = new Button("Elevated");
+            elevated.getStyleClass().add("elevated");
+            var tonal = new Button("Tonal");
+            tonal.getStyleClass().add("tonal");
+            var cached = new Button("Cached");
+            cached.getStyleClass().add("elevated");
+            cached.setCache(true);
+            var root = new StackPane(new VBox(elevated, tonal, cached));
+            layOut(root, MobileOs.ANDROID);
+            assertInstanceOf(DropShadow.class, elevated.getEffect());
+            assertTrue(elevated.isCache(), "elevated");
+            assertNull(tonal.getEffect());
+            assertFalse(tonal.isCache(), "tonal");
+
+            elevated.getStyleClass().remove("elevated");
+            cached.getStyleClass().remove("elevated");
+            root.applyCss();
+            assertNull(elevated.getEffect());
+            assertFalse(elevated.isCache(), "no longer elevated");
+            assertTrue(cached.isCache(), "cached by the app");
         });
     }
 

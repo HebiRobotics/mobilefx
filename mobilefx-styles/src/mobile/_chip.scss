@@ -2,7 +2,11 @@
 // with a check while selected; a capsule on iOS, gray and in the tint while selected. 32 px tall in the
 // middle of the touch target. The colors are -color-chip-bg, -color-chip-fg and -color-chip-border,
 // each with a -selected variant, and -color-chip-icon. AssistChip and InputChip are Buttons with the
-// class, Material 3's assist and input chips: an icon before the text, a close button after it.
+// class, Material 3's assist and input chips: an icon before the text, a close button after it. The style class
+// elevated is Compose's elevated chips on Android, a fill without the outline over a shadow, iOS ignores it. MenuChip
+// is a MenuButton with the classes chip and menu, a filter chip with its menu's arrow at the end.
+@use "sass:math";
+@use "settings/icons";
 @use "type" as *;
 @use "shape";
 
@@ -28,9 +32,20 @@ $color-bg: -color-secondary-container !default;
 $color-border: transparent !default;
 $color-bg-selected: -color-primary !default;
 $color-fg-selected: -color-on-primary !default;
+// a menu chip's arrow after the text and the space after it, UIButton's pop-up indicator 4 pt after its title by
+// default; the icon's size on Android, where the arrow is ArrowDropDown's triangle, 10 x 5 of the icon's 24
+$menu-gap: 4px !default;
+$menu-padding-end: $padding-x !default;
+$menu-icon-size: 18px !default;
+// iOS's chevron.up.chevron.down as tall as UIButton's pop-up indicator (14.7 pt measured, the glyph inside it not:
+// provisional, see native-gaps-to-measure.md), as wide as Material's unfold_more is at that height
+$menu-arrow-height: 14.7px !default;
+// the style class elevated, flat by default
+$color-bg-elevated: -color-surface-container-low !default;
+$elevation: none !default;
 $inset: ($target - $height) * 0.5;
 
-.toggle-button.chip, .button.chip {
+.toggle-button.chip, .button.chip, .menu-button.chip {
   -color-chip-bg: $color-bg;
   -color-chip-fg: -color-on-surface;
   -color-chip-border: $color-border;
@@ -82,6 +97,21 @@ $inset: ($target - $height) * 0.5;
   }
 }
 
+@if $elevation != none {
+  .toggle-button.chip.elevated, .button.chip.elevated, .menu-button.chip.elevated {
+    -color-chip-bg: $color-bg-elevated;
+    -color-chip-border: transparent;
+
+    &, &:hover, &:focused, &:armed, &:selected, &:selected:focused {
+      -fx-effect: $elevation;
+    }
+
+    &:disabled {
+      -fx-effect: none;
+    }
+  }
+}
+
 @if not $ios {
   .toggle-button.chip:selected {
     -fx-content-display: left;
@@ -118,6 +148,42 @@ $inset: ($target - $height) * 0.5;
       -fx-scale-x: $icon-scale;
       -fx-scale-y: $icon-scale;
       -fx-border-color: -color-chip-fg;
+    }
+  }
+}
+
+// the label in the chip's colors, the arrow at the end: chevron.up.chevron.down as a pop-up button's on iOS, which
+// the pull-down buttons hide
+.menu-button.chip {
+  -color-button-fg: -color-chip-fg;
+  -fx-padding: 0 $menu-padding-end 0 $padding-x;
+
+  &:selected {
+    -color-button-fg: -color-chip-fg-selected;
+  }
+
+  > .label {
+    -fx-padding: 0;
+  }
+
+  > .arrow-button {
+    visibility: visible;
+
+    @if $ios {
+      -fx-pref-width: -1;
+      -fx-padding: 0 0 0 $menu-gap;
+
+      > .arrow {
+        @include icons.get("unfold-more");
+        -fx-padding: math.div($menu-arrow-height, 2) math.div($menu-arrow-height * 9.17, 36);
+      }
+    } @else {
+      -fx-padding: 0 math.div($menu-icon-size * 7, 24) 0 ($menu-gap + math.div($menu-icon-size * 7, 24));
+
+      > .arrow {
+        -fx-scale-shape: true;
+        -fx-padding: math.div($menu-icon-size * 2.5, 24) math.div($menu-icon-size * 5, 24);
+      }
     }
   }
 }

@@ -47,6 +47,8 @@
   $tab-fg: -color-on-surface-variant,
   $tab-fg-selected: -color-primary
 );
+// Material 3's elevation level 1 (ElevationTokens.Level1, 1 dp) of the elevated card, button and chips
+$elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
 @use "mobile/controls" with (
   $bar-height: 64px,
   $bar-title-padding: 0 0 0 12px,
@@ -54,6 +56,13 @@
   $button-height: 40px,
   $button-radius: 20px,
   $button-padding-x: 24px,
+  // FilledTonalButtonTokens: ContainerColor SecondaryContainer, LabelTextColor OnSecondaryContainer; ElevatedButtonTokens:
+  // ContainerColor SurfaceContainerLow, LabelTextColor Primary, ContainerElevation Level1 (androidx-main 53bc2d6, 2026-10-24)
+  $button-tonal-bg: -color-secondary-container,
+  $button-tonal-fg: -color-on-secondary-container,
+  $button-elevated-bg: -color-surface-container-low,
+  $button-elevated-fg: -color-primary,
+  $button-elevation: $elevation-level1,
   // MaterialSwitch's 52 x 32 dp track, the 28 dp thumb is the pressed handle's size
   $switch-track-width: 52px,
   $switch-track-height: 32px,
@@ -91,6 +100,13 @@
   $outlined-field-height: 56px,
   // Compose's topPaddingForLabelCutout: half of bodySmall's 16 dp line height above the outline inside the field
   $label-overhang: 8px,
+  // FilledTextFieldTokens: ContainerShape CornerExtraSmallTop (4 dp), ActiveIndicatorHeight 1 dp,
+  // FocusActiveIndicatorHeight 2 dp; the floated label's top at TextFieldWithLabelVerticalPadding 8 dp (TextField.kt,
+  // TextFieldImpl.kt labelEndY) with Body Small's 16 dp line, the text under it (androidx-main 53bc2d6)
+  $filled-field-radius: 4px,
+  $filled-field-indicator: 1px,
+  $filled-field-indicator-focused: 2px,
+  $filled-field-label-y: 16px,
   // Material 3 has no stepper: two minimum targets at the end of the outlined field
   $spinner-button-width: 48px,
   $spinner-button-height: 46px,
@@ -313,7 +329,17 @@
   $color-bg: transparent,
   $color-border: -color-outline-variant,
   $color-bg-selected: -color-secondary-container,
-  $color-fg-selected: -color-on-surface
+  $color-fg-selected: -color-on-surface,
+  // Compose's ElevatedAssistChip, ElevatedFilterChip and ElevatedSuggestionChip: AssistChipTokens and
+  // SuggestionChipTokens.ElevatedContainerColor, FilterChipTokens.ElevatedUnselectedContainerColor SurfaceContainerLow
+  // (selected SecondaryContainer as the outlined one), ElevatedContainerElevation Level1 (androidx-main 53bc2d6)
+  $color-bg-elevated: -color-surface-container-low,
+  $elevation: $elevation-level1,
+  // MenuChip: FilterChip's trailing ArrowDropDown of FilterChipTokens.IconSize 18 dp, Chip.kt's HorizontalElementsPadding
+  // 8 dp before it and FilterChipDefaults.ContentPadding 8 dp after it
+  $menu-gap: 8px,
+  $menu-padding-end: 8px,
+  $menu-icon-size: 18px
 );
 @use "mobile/range-slider" with (
   $track-size: 16px,
@@ -451,13 +477,12 @@
   $color-item-bg-selected: -color-secondary-container,
   $color-item-fg-selected: -color-on-secondary-container
 );
-// Material 3's elevation level 1
 @use "mobile/card" with (
   $radius: shape.$radius-medium,
   $padding: 16px,
   $spacing: 8px,
   $border-width: 1px,
-  $elevation: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1)
+  $elevation: $elevation-level1
 );
 // Material 3's carousel, items of the extra-large shape (28 dp)
 @use "mobile/carousel" with (

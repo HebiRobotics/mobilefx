@@ -232,7 +232,7 @@ extended.setText("00:42");
 
 ### Button and ToggleButton
 
-Plain `Button` and `ToggleButton` take the theme's touch size and shapes, and AtlantaFX's variants `accent`, `success`, `danger` and `flat` as style classes. On Android they get `RippleButtonSkin` and `RippleToggleButtonSkin`, which play Android's touch ripple from the touch point, on iOS a press dims them. `CheckBox`, `RadioButton`, `MenuButton`, `SplitMenuButton` and `Hyperlink` are themed the same way, a hyperlink on Android as an underlined text in the accent since Material 3 has no links. On iOS a `RadioButton` gets `CheckmarkRadioButtonSkin` and is a row of a list with a single choice: as wide as its parent lets it, the text at the start and a checkmark at the end of the selected one. On iOS a `Button`, `ToggleButton`, `CheckBox`, `RadioButton` or `Hyperlink` that the finger slid off keeps its pressed look and still acts when the finger lifts within about 70 pt of it, as a UIControl does, unless a scroll or another gesture took that touch. On Android it lets go at its own edge.
+Plain `Button` and `ToggleButton` take the theme's touch size and shapes, and AtlantaFX's variants `accent`, `success`, `danger` and `flat` as style classes. `tonal` and `elevated` are Compose's filled tonal and elevated buttons on Android, the second with a shadow while the button caches itself, and UIKit's tinted and gray buttons on iOS. On Android they get `RippleButtonSkin` and `RippleToggleButtonSkin`, which play Android's touch ripple from the touch point, on iOS a press dims them. `CheckBox`, `RadioButton`, `MenuButton`, `SplitMenuButton` and `Hyperlink` are themed the same way, a hyperlink on Android as an underlined text in the accent since Material 3 has no links. On iOS a `RadioButton` gets `CheckmarkRadioButtonSkin` and is a row of a list with a single choice: as wide as its parent lets it, the text at the start and a checkmark at the end of the selected one. On iOS a `Button`, `ToggleButton`, `CheckBox`, `RadioButton` or `Hyperlink` that the finger slid off keeps its pressed look and still acts when the finger lifts within about 70 pt of it, as a UIControl does, unless a scroll or another gesture took that touch. On Android it lets go at its own edge.
 
 ### IconButton
 
@@ -426,13 +426,14 @@ views.getSegments().get(0).setSelected(true);
 
 ### Chips
 
-`FilterChip` is a compact on and off filter, a `ToggleButton` with the style class `chip`: Material 3's filter chip on Android with a check in front while selected, a capsule on iOS, gray and in the tint while selected. `InputChip` is an entered value with a close button after the text, e.g. a recipient or a tag, Material 3's input chip on Android and a token like a mail recipient on iOS. `AssistChip` is a suggested action with an icon before the text, Material 3's outlined assist chip on Android and a plain capsule button on iOS. The last two are buttons with the style classes `chip` and `input` or `assist`.
+`FilterChip` is a compact on and off filter, a `ToggleButton` with the style class `chip`: Material 3's filter chip on Android with a check in front while selected, a capsule on iOS, gray and in the tint while selected. `InputChip` is an entered value with a close button after the text, e.g. a recipient or a tag, Material 3's input chip on Android and a token like a mail recipient on iOS. `AssistChip` is a suggested action with an icon before the text, Material 3's outlined assist chip on Android and a plain capsule button on iOS. The last two are buttons with the style classes `chip` and `input` or `assist`. Without an icon an `AssistChip` is Material 3's suggestion chip. `MenuChip` is a filter of several values, a `MenuButton` with the style classes `chip` and `menu`: Compose's filter chip with a drop-down arrow on Android, a pop-up capsule button with its chevrons on iOS. The app sets its text to the chosen value, and it shows selected while one of its `CheckMenuItem`s is. The style class `elevated` lifts any chip on Android with a fill and a shadow, as Compose's elevated chips, and changes nothing on iOS.
 
 ```java
 var grippers = new FilterChip("Grippers");
 grippers.setSelected(true);
 var tag = new InputChip("Arm", () -> removeTag("Arm"));
 var add = new AssistChip(Icons.ADD, "Add module", this::addModule);
+var size = new MenuChip("Any size", new CheckMenuItem("Small"), new CheckMenuItem("Large"));
 ```
 
 ## Pickers

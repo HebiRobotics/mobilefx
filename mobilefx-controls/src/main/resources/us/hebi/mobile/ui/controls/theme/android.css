@@ -3589,6 +3589,20 @@ Text {
   -fx-underline: false;
 }
 
+.button.tonal {
+  -color-button-bg: -color-secondary-container;
+  -color-button-fg: -color-on-secondary-container;
+}
+
+.button.elevated {
+  -color-button-bg: -color-surface-container-low;
+  -color-button-fg: -color-primary;
+  -fx-effect: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
+}
+.button.elevated:disabled {
+  -fx-effect: none;
+}
+
 .button {
   -fx-skin: "us.hebi.mobile.ui.controls.RippleButtonSkin";
 }
@@ -3757,6 +3771,21 @@ Text {
   -fx-background-insets: 8px 0 0 0, 10px 2px 2px;
 }
 
+.text-field.filled, .text-field.filled:labeled, .password-field.filled, .password-field.filled:labeled {
+  -fx-background-color: -color-on-surface-variant, -color-surface-container-highest;
+  -fx-background-insets: 0, 0 0 1px 0;
+  -fx-background-radius: 4px 4px 0 0;
+}
+.text-field.filled:focused, .text-field.filled:labeled:focused, .password-field.filled:focused, .password-field.filled:labeled:focused {
+  -fx-background-color: -color-primary, -color-surface-container-highest;
+  -fx-background-insets: 0, 0 0 2px 0;
+}
+.text-field.filled:labeled, .password-field.filled:labeled {
+  -mobile-label-overhang: 16px;
+  -fx-min-height: 56px;
+  -fx-padding: 26px 16px 10px 16px;
+}
+
 .spinner {
   -fx-max-width: infinity;
   -mobile-value-gap: 0;
@@ -3919,6 +3948,11 @@ Text {
 }
 .text-field:focused > .floating-label, .password-field:focused > .floating-label {
   -fx-text-fill: -color-primary;
+}
+
+.text-field.filled > .floating-label, .password-field.filled > .floating-label {
+  -fx-background-color: null;
+  -fx-padding: 0;
 }
 
 .combo-box-base > .text-field, .combo-box-base > .text-field:focused, .spinner > .text-field, .spinner > .text-field:focused {
@@ -5670,7 +5704,8 @@ Text {
   -fx-background-color: -color-pressed;
 }
 
-.toggle-button.chip, .button.chip {
+/*! @module:button:start */
+.toggle-button.chip, .button.chip, .menu-button.chip {
   -color-chip-bg: transparent;
   -color-chip-fg: -color-on-surface;
   -color-chip-border: -color-outline-variant;
@@ -5683,11 +5718,11 @@ Text {
   -fx-graphic-text-gap: 8px;
   -fx-content-display: text-only;
 }
-.toggle-button.chip, .button.chip, .type-chip {
+.toggle-button.chip, .button.chip, .menu-button.chip, .type-chip {
   -fx-font-size: 14px;
 }
 
-.toggle-button.chip, .toggle-button.chip:hover, .toggle-button.chip:focused, .toggle-button.chip:armed, .toggle-button.chip:selected, .toggle-button.chip:selected:focused, .button.chip, .button.chip:hover, .button.chip:focused, .button.chip:armed, .button.chip:selected, .button.chip:selected:focused {
+.toggle-button.chip, .toggle-button.chip:hover, .toggle-button.chip:focused, .toggle-button.chip:armed, .toggle-button.chip:selected, .toggle-button.chip:selected:focused, .button.chip, .button.chip:hover, .button.chip:focused, .button.chip:armed, .button.chip:selected, .button.chip:selected:focused, .menu-button.chip, .menu-button.chip:hover, .menu-button.chip:focused, .menu-button.chip:armed, .menu-button.chip:selected, .menu-button.chip:selected:focused {
   -fx-background-color: -color-chip-bg;
   -fx-background-insets: 8px 0;
   -fx-background-radius: 8px;
@@ -5698,25 +5733,36 @@ Text {
   -fx-opacity: 1;
   -fx-text-fill: -color-chip-fg;
 }
-.toggle-button.chip:selected, .toggle-button.chip:selected:focused, .button.chip:selected, .button.chip:selected:focused {
+.toggle-button.chip:selected, .toggle-button.chip:selected:focused, .button.chip:selected, .button.chip:selected:focused, .menu-button.chip:selected, .menu-button.chip:selected:focused {
   -fx-background-color: -color-chip-bg-selected;
   -fx-border-color: -color-chip-border-selected;
   -fx-text-fill: -color-chip-fg-selected;
 }
-.toggle-button.chip:armed, .button.chip:armed {
+.toggle-button.chip:armed, .button.chip:armed, .menu-button.chip:armed {
   -fx-background-color: -color-chip-bg, -color-pressed;
   -fx-background-insets: 8px 0;
 }
-.toggle-button.chip:selected:armed, .button.chip:selected:armed {
+.toggle-button.chip:selected:armed, .button.chip:selected:armed, .menu-button.chip:selected:armed {
   -fx-background-color: -color-chip-bg-selected, -color-pressed;
 }
-.toggle-button.chip:disabled, .button.chip:disabled {
+.toggle-button.chip:disabled, .button.chip:disabled, .menu-button.chip:disabled {
   -fx-opacity: 0.4;
 }
-.toggle-button.chip > .check, .button.chip > .check {
+.toggle-button.chip > .check, .button.chip > .check, .menu-button.chip > .check {
   -fx-scale-x: 0.75;
   -fx-scale-y: 0.75;
   -fx-border-color: -color-chip-fg-selected;
+}
+
+.toggle-button.chip.elevated, .button.chip.elevated, .menu-button.chip.elevated {
+  -color-chip-bg: -color-surface-container-low;
+  -color-chip-border: transparent;
+}
+.toggle-button.chip.elevated, .toggle-button.chip.elevated:hover, .toggle-button.chip.elevated:focused, .toggle-button.chip.elevated:armed, .toggle-button.chip.elevated:selected, .toggle-button.chip.elevated:selected:focused, .button.chip.elevated, .button.chip.elevated:hover, .button.chip.elevated:focused, .button.chip.elevated:armed, .button.chip.elevated:selected, .button.chip.elevated:selected:focused, .menu-button.chip.elevated, .menu-button.chip.elevated:hover, .menu-button.chip.elevated:focused, .menu-button.chip.elevated:armed, .menu-button.chip.elevated:selected, .menu-button.chip.elevated:selected:focused {
+  -fx-effect: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
+}
+.toggle-button.chip.elevated:disabled, .button.chip.elevated:disabled, .menu-button.chip.elevated:disabled {
+  -fx-effect: none;
 }
 
 .toggle-button.chip:selected {
@@ -5751,6 +5797,25 @@ Text {
   -fx-scale-x: 0.75;
   -fx-scale-y: 0.75;
   -fx-border-color: -color-chip-fg;
+}
+
+.menu-button.chip {
+  -color-button-fg: -color-chip-fg;
+  -fx-padding: 0 8px 0 16px;
+}
+.menu-button.chip:selected {
+  -color-button-fg: -color-chip-fg-selected;
+}
+.menu-button.chip > .label {
+  -fx-padding: 0;
+}
+.menu-button.chip > .arrow-button {
+  visibility: visible;
+  -fx-padding: 0 5.25px 0 13.25px;
+}
+.menu-button.chip > .arrow-button > .arrow {
+  -fx-scale-shape: true;
+  -fx-padding: 1.875px 3.75px;
 }
 
 .range-slider {

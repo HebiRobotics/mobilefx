@@ -778,6 +778,31 @@ public class TextTouchTest {
         }
     }
 
+    // UIKit's handle targets reach over the next word, where a tap beside the knob ends the selection as anywhere on
+    // the text
+    @TestFx
+    public void iosTapOnAHandlesTargetPlacesTheCaret() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var scene = showInRoot(MobileOs.IOS, FxPlatform.runAndWait(() -> new VBox(16, field)));
+        long[] nanos = clock(field);
+        // {from the start of the character at, px, caret}
+        int[][] taps = {{1, 0, 0}, {2, 6, 3}};
+        for (int[] tap : taps) {
+            nanos[0] += LATER_TAP_NANOS;
+            select(field, 4, 12);
+            Point2D point = at(field, tap[0]).add(tap[1], 0);
+            var target = FxPlatform.runAndWait(() -> shownHandle(scene, "start").lookup(".target"));
+            assertTrue(FxPlatform.runAndWait(() -> target.localToScene(target.getBoundsInLocal()).contains(point)), "on the start's handle");
+            FxPlatform.runAndWait(() -> {
+                touch(scene, MouseEvent.MOUSE_PRESSED, point);
+                touch(scene, MouseEvent.MOUSE_RELEASED, point);
+            });
+            FxPlatform.waitForEvents();
+            assertEquals(new IndexRange(tap[2], tap[2]), FxPlatform.runAndWait(field::getSelection), tap[1] + " px into the character at " + tap[0]);
+            assertTrue(menuItems().isEmpty(), "no menu");
+        }
+    }
+
     @TestFx
     public void handlesDragTheEnds() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

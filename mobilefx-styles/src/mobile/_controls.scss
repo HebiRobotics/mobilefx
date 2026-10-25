@@ -19,6 +19,13 @@ $button-height: 34px !default;
 $button-radius: shape.$radius-full !default;
 $button-padding-x: 14px !default;
 $button-inset: math.div($min-target - $button-height, 2);
+// the buttons of the style classes tonal and elevated, iOS's tinted and gray buttons by default: the tint lightened
+// under the tint, the gray fill under the tint, without a shadow
+$button-tonal-bg: -color-primary-container !default;
+$button-tonal-fg: -color-on-primary-container !default;
+$button-elevated-bg: -color-secondary-container !default;
+$button-elevated-fg: -color-primary !default;
+$button-elevation: none !default;
 // behind a selected icon button of the standard look, which Compose leaves without a container
 $icon-button-selected-bg: transparent !default;
 // the durations of Motion.java
@@ -121,6 +128,12 @@ $outlined-field-height: 56px !default;
 // the DatePicker's field at least TextFieldDefaults.MinWidth, as the TimePicker's ($field-min-width of _time-dial)
 $date-field-min-width: 280px !default;
 $label-overhang: 0 !default;
+// Material's filled text field (the style class filled): its container's top corners, the indicator line under it
+// unfocused and focused, and where the floated label's middle lies below the top
+$filled-field-radius: 4px !default;
+$filled-field-indicator: 1px !default;
+$filled-field-indicator-focused: 2px !default;
+$filled-field-label-y: 16px !default;
 // its label's and outline's color and the outline's width as the focus comes or goes, where no motion scheme sets them
 $outlined-field-fade: 150ms !default;
 // an arrow button of a spinner, which a finger takes by the minimum target's height around it
@@ -397,6 +410,23 @@ $badge-offset-y: 9px !default;
 // AtlantaFX underlines a flat button under the pointer, a touch leaves :hover on it
 .button.flat:hover {
   -fx-underline: false;
+}
+
+// Compose's FilledTonalButton and ElevatedButton as the style classes tonal and elevated beside accent (filled),
+// button-outlined and flat, UIButton.Configuration's tinted and gray on iOS
+.button.tonal {
+  -color-button-bg: $button-tonal-bg;
+  -color-button-fg: $button-tonal-fg;
+}
+
+.button.elevated {
+  -color-button-bg: $button-elevated-bg;
+  -color-button-fg: $button-elevated-fg;
+  -fx-effect: $button-elevation;
+
+  &:disabled {
+    -fx-effect: none;
+  }
 }
 
 @if $ios {
@@ -906,6 +936,29 @@ $badge-offset-y: 9px !default;
     }
   }
 
+  // Compose's TextField as the style class filled (FilledTextFieldTokens): surfaceContainerHighest over an
+  // onSurfaceVariant indicator line at the bottom, the line in the primary and wider while focused, the label inside
+  // without a background of its own and the text under the floated label. iOS's UITextField has one form and ignores
+  // the class.
+  .text-field.filled, .password-field.filled {
+    &, &:labeled {
+      -fx-background-color: -color-on-surface-variant, -color-surface-container-highest;
+      -fx-background-insets: 0, 0 0 $filled-field-indicator 0;
+      -fx-background-radius: $filled-field-radius $filled-field-radius 0 0;
+    }
+
+    &:focused, &:labeled:focused {
+      -fx-background-color: -color-primary, -color-surface-container-highest;
+      -fx-background-insets: 0, 0 0 $filled-field-indicator-focused 0;
+    }
+
+    &:labeled {
+      -mobile-label-overhang: $filled-field-label-y;
+      -fx-min-height: $outlined-field-height;
+      -fx-padding: (cfg.$padding-y + $filled-field-label-y) cfg.$padding-x cfg.$padding-y cfg.$padding-x;
+    }
+  }
+
   // Material 3 has no stepper: both arrow buttons as minimum targets at the end of the outlined field, on its
   // surface like a trailing icon
   .spinner {
@@ -1137,6 +1190,13 @@ $badge-offset-y: 9px !default;
 
     &:focused > .floating-label {
       -fx-text-fill: -color-primary;
+    }
+  }
+
+  .text-field.filled, .password-field.filled {
+    > .floating-label {
+      -fx-background-color: #{"null"};
+      -fx-padding: 0;
     }
   }
 

@@ -21,6 +21,8 @@ public class FilterChip extends ToggleButton {
         var check = Icons.CHECK.create();
         check.getStyleClass().add("check");
         setGraphic(check);
+        // cached while the theme gives it a shadow (elevated), as the card
+        effectProperty().addListener((obs, old, value) -> setCache(value != null));
     }
 
     public FilterChip(String text) {

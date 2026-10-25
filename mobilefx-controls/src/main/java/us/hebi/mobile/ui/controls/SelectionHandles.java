@@ -327,6 +327,17 @@ final class SelectionHandles {
         return handle.origin.add(0, handle.lineHeight / 2);
     }
 
+    /**
+     * Whether the finger is on the handle's knob or stem as drawn, not only on its target
+     *
+     * @param local the finger in the control's coordinates
+     */
+    boolean isOnDrawn(Kind kind, Point2D local) {
+        placeIfDirty();
+        Handle handle = handle(kind);
+        return handle.parts != null && handle.isOnDrawn(local);
+    }
+
     private Handle handle(Kind kind) {
         return kind == Kind.START ? start : kind == Kind.END ? end : insertion;
     }
@@ -458,6 +469,11 @@ final class SelectionHandles {
         Point2D knobCenter() {
             var knobBounds = parts.knob.getBoundsInParent();
             return origin.add(knobBounds.getCenterX(), knobBounds.getCenterY());
+        }
+
+        boolean isOnDrawn(Point2D local) {
+            Point2D at = local.subtract(origin);
+            return parts.knob.getBoundsInParent().contains(at) || parts.stem.getBoundsInParent().contains(at);
         }
 
         boolean isOnTarget(Point2D local) {

@@ -462,7 +462,8 @@ final class TextTouch {
         wordEnd = control.getSelection().getEnd();
     }
 
-    // the finger's lift, a handle that it only tapped toggles the menu, Android's insertion handle shows it only then
+    // the finger's lift, a handle whose knob or stem it only tapped toggles the menu, Android's insertion handle shows
+    // it only then
     private void lifted() {
         var was = mode;
         stop();
@@ -475,6 +476,15 @@ final class TextTouch {
             lastTapNanos = nanoTime.getAsLong();
             selectParagraph(index(control.sceneToLocal(start)));
             showMenu();
+        } else if (was == Mode.HANDLE && !moved && !isMaterial() && dragged != SelectionHandles.Kind.INSERTION
+                && !handles.isOnDrawn(dragged, control.sceneToLocal(start))) {
+            // UIKit's handle targets reach over the text beside them, where a tap beside the knob and stem is the
+            // text's: it ends the selection and may start a double tap (not measured)
+            taps = 1;
+            lastTap = start;
+            lastTapNanos = nanoTime.getAsLong();
+            Point2D at = control.sceneToLocal(start);
+            control.positionCaret(byFinger && !(control instanceof PasswordField) ? wordEdge(at) : index(at));
         } else if (was == Mode.HANDLE && dragged == SelectionHandles.Kind.INSERTION) {
             insertionTimeout.start(INSERTION_SHOWN);
             if (!moved && !menuWasShowing) {

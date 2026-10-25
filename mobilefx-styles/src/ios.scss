@@ -35,6 +35,12 @@
   $button-height: 34px,
   $button-radius: shape.$radius-full,
   $button-padding-x: 14px,
+  // the style classes tonal and elevated as UIButton.Configuration's tinted and gray: the tint lightened under the
+  // tint (provisional, see native-gaps-to-measure.md), and the default gray button's tertiarySystemFill under the tint
+  $button-tonal-bg: -color-primary-container,
+  $button-tonal-fg: -color-on-primary-container,
+  $button-elevated-bg: -color-secondary-container,
+  $button-elevated-fg: -color-primary,
   // UISwitch's classic 51 x 31 pt with a 27 pt knob
   $switch-track-width: 51px,
   $switch-track-height: 31px,

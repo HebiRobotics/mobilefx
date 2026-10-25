@@ -8,6 +8,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ContentDisplay;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -97,6 +98,34 @@ public class FilterChipTest {
                 tap(chip, chip.getWidth() / 2);
                 assertEquals(2, actions.get(), platform.name());
                 assertFalse(chip.getPseudoClassStates().contains(PseudoClass.getPseudoClass("selected")), "a tap does not select it");
+            });
+        }
+    }
+
+    @TestFx
+    public void elevatedOnAndroid() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var filter = new FilterChip("Arms");
+                var assist = new AssistChip(Icons.ADD, "Add", () -> {
+                });
+                for (Node chip : new Node[]{filter, assist}) {
+                    chip.getStyleClass().add("elevated");
+                    layOut(chip, platform);
+                    if (platform == MobileOs.ANDROID) {
+                        assertInstanceOf(DropShadow.class, chip.getEffect(), chip.getClass().getSimpleName());
+                        assertTrue(chip.isCache(), chip.getClass().getSimpleName());
+                    } else {
+                        assertNull(chip.getEffect(), "iOS ignores it");
+                    }
+                }
+                filter.setSelected(true);
+                filter.getParent().applyCss();
+                assertEquals(platform == MobileOs.ANDROID, filter.getEffect() != null, "selected " + platform);
+                filter.getStyleClass().remove("elevated");
+                filter.getParent().applyCss();
+                assertNull(filter.getEffect(), platform.name());
+                assertFalse(filter.isCache(), platform.name());
             });
         }
     }

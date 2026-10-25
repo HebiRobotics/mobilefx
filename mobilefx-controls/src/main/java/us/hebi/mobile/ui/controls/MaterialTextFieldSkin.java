@@ -29,6 +29,8 @@ import java.util.List;
  * inside its bounds, -mobile-label-overhang above the outline, as Compose's topPaddingForLabelCutout.
  * -mobile-label-float-x is where the floated label's text starts in the field's parent, for a field whose outline
  * the parent draws: Compose slides the label from after a leading icon to the outline's start padding.
+ * With the style class "filled" it is Compose's filled TextField: the label floats inside the container,
+ * -mobile-label-overhang below its top, and rests in its middle.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -74,9 +76,11 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
         super.layoutChildren(x, y, width, height);
         double labelWidth = snapSizeX(Math.min(label.prefWidth(-1), width + label.snappedLeftInset() + label.snappedRightInset()));
         double labelHeight = snapSizeY(label.prefHeight(-1));
-        // the text where the field's text starts, the background's padding before it
-        label.resizeRelocate(snapPositionX(x - label.snappedLeftInset()), snapPositionY(y + (height - labelHeight) / 2),
-                labelWidth, labelHeight);
+        // the text where the field's text starts, the background's padding before it; at rest on the text's line, in
+        // the middle of a filled field (style class "filled"), whose text lies under the floated label, as Compose's TextField
+        var field = getSkinnable();
+        double restY = field.getStyleClass().contains("filled") ? (field.getHeight() - labelHeight) / 2 : y + (height - labelHeight) / 2;
+        label.resizeRelocate(snapPositionX(x - label.snappedLeftInset()), snapPositionY(restY), labelWidth, labelHeight);
         showLabel();
     }
 
