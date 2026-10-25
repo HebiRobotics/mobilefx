@@ -916,6 +916,36 @@ public class SceneDialogTest {
         }
     }
 
+    // UIAlertController's preferredAction is the Button the app made default, not the ButtonData's
+    @TestFx
+    public void appsDefaultButtonTakesTheFocus() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var host = FxPlatform.runAndWait(() -> new MobileRoot());
+            var scene = FxPlatform.showScene(() -> {
+                var created = new Scene(host);
+                created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                return created;
+            }, 393, 700);
+            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var pane = new DialogPane();
+                pane.setHeaderText("Discard changes?");
+                pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+                var ok = (Button) pane.lookupButton(ButtonType.OK);
+                var cancel = (Button) pane.lookupButton(ButtonType.CANCEL);
+                ok.setDefaultButton(false);
+                cancel.setDefaultButton(true);
+                shown(new SceneDialog(pane), host);
+                assertSame(cancel, scene.getFocusOwner(), platform.name());
+                assertEquals(List.of(cancel), pane.lookupAll(".button").stream()
+                        .filter(button -> button.getPseudoClassStates().stream()
+                                .anyMatch(state -> state.getPseudoClassName().equals("default")))
+                        .toList(), platform + " :default");
+            });
+        }
+    }
+
     // a dialog that the app keeps for its next show does not keep the page's node with it
     @TestFx
     public void closedDialogForgetsTheNodeThatHadTheFocus() throws Exception {

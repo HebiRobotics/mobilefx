@@ -1,7 +1,8 @@
 // ListItem: UITableViewCell on iOS, with a systemGray4 highlight that fades out after the release, the
 // separator inset to the text and the trailing chevron of a row that navigates; Material 3's list item
 // on Android, with the ripple, no chevron and no dividers unless an ancestor or the row has the style
-// class dividers. Heights by lines: one, two (a subtitle) or three (a line below it).
+// class dividers. Heights by lines: one, two (a subtitle or an overline) or three (both, or a line below the
+// subtitle). The overline ("overline") is a small muted line above the title.
 @use "type" as *;
 @use "controls";
 
@@ -18,6 +19,9 @@ $spacing: 12px !default;
 $text-spacing: 1px !default;
 $trailing-spacing: 6px !default;
 $title-font-weight: bold !default;
+// the overline in Caption 2, in the medium weight where true; iOS has no overline cell, its size and weight are
+// provisional, see native-gaps-to-measure.md
+$overline-medium: false !default;
 $divider-width: 0.5px !default;
 // of the divider's fill, e.g. 0 16px 0 0 to end it before the trailing edge
 $divider-insets: null !default;
@@ -76,6 +80,14 @@ $index-padding-y: 1px !default;
   .title {
     -fx-font-weight: $title-font-weight;
     @include type(body);
+  }
+
+  .overline {
+    -fx-text-fill: -color-on-surface-variant;
+    @if $overline-medium {
+      @include medium;
+    }
+    @include type(caption-2);
   }
 
   .subtitle {

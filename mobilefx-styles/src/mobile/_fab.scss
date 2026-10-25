@@ -1,8 +1,9 @@
 // FloatingActionButton, a Button with the class fab: Material 3's FAB, a rounded square in the primary
 // container with a level 3 shadow, the ripple of RippleButtonSkin on Android. The sizes small, medium, large
 // and extended (icon and label) are style classes, the small one sits in the touch target. Material 3
-// Expressive deprecates small and adds medium. In a bottom app bar it lies flat. The colors are -color-fab-bg
-// and -color-fab-fg.
+// Expressive deprecates small and adds medium. An extended one that its expandedProperty collapses shows the
+// icon alone and is :collapsed on the way, its label cut off at the end. In a bottom app bar it lies flat.
+// The colors are -color-fab-bg and -color-fab-fg.
 @use "sass:math";
 @use "platform";
 
@@ -35,6 +36,7 @@ $elevation: none !default;
   -fx-pref-height: $size;
   -fx-padding: 0;
   -fx-effect: $elevation;
+  -fx-content-display: graphic-only;
 
   &, &:hover, &:focused, &:armed {
     -fx-background-insets: 0;
@@ -94,6 +96,13 @@ $elevation: none !default;
     -fx-pref-width: -1;
     -fx-padding: $extended-padding;
     -fx-graphic-text-gap: $extended-gap;
+    -fx-content-display: left;
+
+    &:collapsed {
+      -fx-min-width: $size;
+      -fx-alignment: center-left;
+      -fx-text-overrun: clip;
+    }
   }
 }
 

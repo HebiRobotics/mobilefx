@@ -4121,6 +4121,9 @@ Text {
   -fx-font-size: 17px;
 }
 
+.top-app-bar.center-aligned > .title {
+  -fx-alignment: center;
+}
 .top-app-bar:grouped {
   -fx-background-color: -color-list-grouped-background;
 }
@@ -4758,6 +4761,13 @@ Text {
 }
 .list-item .title, .type-body {
   -fx-font-size: 17px;
+}
+
+.list-item .overline {
+  -fx-text-fill: -color-on-surface-variant;
+}
+.list-item .overline, .type-caption-2 {
+  -fx-font-size: 11px;
 }
 
 .list-item .subtitle {
@@ -5710,6 +5720,10 @@ Text {
   -mobile-tap-to-value: false;
 }
 
+.dialog-pane {
+  -fx-background-color: -color-surface-container;
+}
+
 .scene-dialog {
   -color-scene-dialog-bg: -color-surface-container;
   -fx-padding: 16px;
@@ -6308,6 +6322,7 @@ Text {
   -fx-pref-height: 56px;
   -fx-padding: 0;
   -fx-effect: dropshadow(gaussian, -color-shadow, 12, 0, 0, 4);
+  -fx-content-display: graphic-only;
 }
 .button.fab, .button.fab:hover, .button.fab:focused, .button.fab:armed {
   -fx-background-insets: 0;
@@ -6357,6 +6372,12 @@ Text {
   -fx-pref-width: -1;
   -fx-padding: 0 20px 0 16px;
   -fx-graphic-text-gap: 12px;
+  -fx-content-display: left;
+}
+.button.fab.extended:collapsed {
+  -fx-min-width: 56px;
+  -fx-alignment: center-left;
+  -fx-text-overrun: clip;
 }
 
 .bottom-app-bar .button.fab {

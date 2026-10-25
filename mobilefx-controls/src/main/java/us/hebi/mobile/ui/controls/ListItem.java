@@ -62,6 +62,7 @@ public class ListItem extends HBox {
 
     public ListItem(boolean tappable) {
         getStyleClass().add("list-item");
+        overline.getStyleClass().addAll("overline", TextRole.CAPTION_2.getStyleClass());
         title.getStyleClass().addAll("title", TextRole.BODY.getStyleClass());
         subtitle.getStyleClass().addAll("subtitle", TextRole.SECONDARY.getStyleClass());
         leading.getStyleClass().add("leading");
@@ -76,7 +77,9 @@ public class ListItem extends HBox {
         text.getStyleClass().add("text");
         text.setMinWidth(0);
         HBox.setHgrow(text, Priority.ALWAYS);
-        // an empty subtitle takes no line
+        // an empty overline or subtitle takes no line
+        overline.managedProperty().bind(overline.textProperty().isNotEmpty());
+        overline.textProperty().addListener(obs -> updateLines());
         subtitle.managedProperty().bind(subtitle.textProperty().isNotEmpty());
         subtitle.textProperty().addListener(obs -> updateLines());
         text.getChildren().addListener((InvalidationListener) obs -> updateLines());
@@ -133,6 +136,22 @@ public class ListItem extends HBox {
     }
 
     /**
+     * Compose's overlineContent, the small muted line above the title, which an empty one leaves out. iOS has no
+     * overline cell and shows the same line, a borrowed idiom.
+     */
+    public final StringProperty overlineProperty() {
+        return overline.textProperty();
+    }
+
+    public final String getOverline() {
+        return overline.getText();
+    }
+
+    public final void setOverline(String value) {
+        overline.setText(value);
+    }
+
+    /**
      * The muted line under the title, which an empty one leaves out
      */
     public final StringProperty subtitleProperty() {
@@ -156,6 +175,10 @@ public class ListItem extends HBox {
 
     public Label getSubtitleLabel() {
         return subtitle;
+    }
+
+    public Label getOverlineLabel() {
+        return overline;
     }
 
     /**
@@ -316,16 +339,21 @@ public class ListItem extends HBox {
     }
 
     private void updateLines() {
-        String supporting = subtitle.getText();
-        int lines = 1 + (supporting == null || supporting.isEmpty() ? 0 : 1) + (text.getChildren().size() > 2 ? 1 : 0);
+        int lines = 1 + (isEmpty(overline.getText()) ? 0 : 1) + (isEmpty(subtitle.getText()) ? 0 : 1)
+                + (text.getChildren().size() > 3 ? 1 : 0);
         pseudoClassStateChanged(TWO_LINE, lines == 2);
         pseudoClassStateChanged(THREE_LINE, lines == 3);
     }
 
+    private static boolean isEmpty(String value) {
+        return value == null || value.isEmpty();
+    }
+
     private final StackPane leading = new StackPane();
+    private final Label overline = new Label();
     private final Label title = new Label();
     private final Label subtitle = new Label();
-    private final VBox text = new VBox(title, subtitle);
+    private final VBox text = new VBox(overline, title, subtitle);
     private final HBox trailing = new HBox();
     private final StackPane accessory = new StackPane();
     private final Region divider = new Region();

@@ -13,6 +13,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -68,6 +69,26 @@ public class MaterialSliderSkinTest {
             slider.setValue(100);
             assertFalse(stop.isVisible(), "covered by the handle at the end");
             assertFalse(inactive.isVisible());
+        });
+    }
+
+    @TestFx
+    public void sharesTheRangeSlidersTrack() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var slider = new Slider(0, 100, 40);
+            var range = new RangeSlider(0, 100, 20, 80);
+            var root = new VBox(slider, range);
+            root.setStyle("-color-slider-track: #123456;");
+            var scene = new Scene(root, 300, 300);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            root.applyCss();
+            root.applyCss();
+            root.layout();
+            var rangeTrack = (Region) range.getChildrenUnmodifiable().stream()
+                    .filter(child -> child.getStyleClass().contains("inactive-track"))
+                    .findFirst().orElseThrow();
+            assertEquals(Color.web("#123456"), rangeTrack.getBackground().getFills().get(0).getFill());
+            assertEquals(Color.web("#123456"), part(slider, "inactive-track").getBackground().getFills().get(0).getFill());
         });
     }
 

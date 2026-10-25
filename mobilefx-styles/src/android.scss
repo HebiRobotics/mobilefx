@@ -132,6 +132,9 @@
   $padding-y: 8px,
   $spacing: 16px,
   $title-font-weight: normal,
+  // ListTokens.kt ItemOverlineFont LabelSmall (TypeScaleTokens.kt: 11 sp, WeightMedium), ItemOverlineColor
+  // OnSurfaceVariant
+  $overline-medium: true,
   $divider-width: 1px,
   $header-height: 48px,
   $header-role: section,
@@ -337,7 +340,7 @@
   $padding: 8px,
   $header-padding: 16px 24px 0 24px,
   $content-padding-top: 16px,
-  // DialogTokens and DatePickerModalTokens: surfaceContainerHigh
+  // DialogTokens.kt ContainerColor and DatePickerModalTokens: SurfaceContainerHigh, also a DialogPane outside a SceneDialog
   $color-bg: -color-surface-container-high
 );
 @use "mobile/wheel-picker" with (

@@ -718,7 +718,16 @@ public class SamplerPages {
         var toggle = briefly();
         toggle.selectedProperty().bindBidirectional(skeleton.loadingProperty());
         loading.setTrailing(toggle);
-        return column(section("Skeleton"), loading, skeleton);
+        // UIKit's search state, and its loading state while the switch is on
+        var search = EmptyState.search("Gripper");
+        var spinner = EmptyState.loading();
+        var state = new StackPane(search);
+        var searching = new ListItem(false);
+        searching.setTitle("Searching");
+        var again = briefly();
+        again.selectedProperty().addListener((obs, was, on) -> state.getChildren().setAll(on ? spinner : search));
+        searching.setTrailing(again);
+        return column(section("Skeleton"), loading, skeleton, section("EmptyState.loading() and search()"), searching, state);
     }
 
     private static Region pickers() {
@@ -991,9 +1000,10 @@ public class SamplerPages {
         longActions.setPrefHeight(300);
         SceneDialog.message(longActions, "Long actions", "Two that do not fit side by side.",
                 new ButtonType("Delete all downloaded files", ButtonBar.ButtonData.OK_DONE), ButtonType.CANCEL);
-        // text fields in the content, one group on iOS
+        // text fields in the content, one group on iOS, a login the system fills in
         var user = new TextField();
         user.setPromptText("User name");
+        InputTraits.setContentType(user, InputTraits.ContentType.USERNAME);
         var password = new PasswordField();
         password.setPromptText("Password");
         var fields = new VBox(user, password);
@@ -1107,6 +1117,13 @@ public class SamplerPages {
         bar.setNavigation(new Shell().backButton());
         bar.getActions().setAll(new IconButton(Icons.CHECK, () -> {
         }));
+        // Compose's CenterAlignedTopAppBar, iOS centers every title
+        var centered = new TopAppBar("Centered");
+        centered.getStyleClass().add("center-aligned");
+        centered.setNavigation(new IconButton(Icons.CLOSE, () -> {
+        }));
+        centered.getActions().setAll(new IconButton(Icons.CHECK, () -> {
+        }));
         var contextual = new TopAppBar("2 selected");
         contextual.setContextual(true);
         var row = new ListItem();
@@ -1139,7 +1156,7 @@ public class SamplerPages {
                 })
                 .leadingAction(Icons.CHECK, "Done", () -> {
                 });
-        var content = new VBox(bar, contextual, row, selected, setting, swipe);
+        var content = new VBox(bar, centered, contextual, row, selected, setting, swipe);
         content.getStyleClass().add("page");
         return content;
     }
@@ -1226,12 +1243,14 @@ public class SamplerPages {
         var module = listItem("Module", "Two lines with a detail button", ListItem.Accessory.DETAIL);
         var update = listItem("Update", "Three lines, a progress bar below", ListItem.Accessory.DISCLOSURE);
         update.addLine(new ProgressBar(0.4));
+        var firmware = listItem("Firmware", "Three lines, an overline above", ListItem.Accessory.DISCLOSURE);
+        firmware.setOverline("Overline");
         var dividers = new VBox(listItem("First", "With dividers", ListItem.Accessory.NONE),
                 listItem("Second", "The style class dividers", ListItem.Accessory.NONE));
         dividers.getStyleClass().add("dividers");
         var content = new VBox(new ListSection("DISCLOSURE, the separator under the text"), wifi, bluetooth,
                 new ListSection("CHECKMARK and NONE"), arm, gripper,
-                new ListSection("DETAIL and three lines"), module, update,
+                new ListSection("DETAIL and three lines"), module, update, firmware,
                 new ListSection("Dividers on Android"), dividers);
         content.getStyleClass().add("page");
         return content;
@@ -1471,8 +1490,8 @@ public class SamplerPages {
 
     // The bars of a shell, a tab each over its tab bar: UINavigationBar's large title on iOS and Material 3's large
     // top app bar on Android, then the bottom app bar on a pushed page, a toolbar on iOS with the FAB's action as its
-    // last button; on the tab the extended FAB alone, over Android's tab bar and as a titled item in iOS's top bar
-    // after the overflow menu.
+    // last button; on the tab the extended FAB alone, over Android's tab bar, where it collapses to its icon as the
+    // rows scroll, and as a titled item in iOS's top bar after the overflow menu.
     // The last tab's bar scrolls away on Android (enterAlways), and so does the pushed page's bottom app bar
     // (exitAlways).
     private static Shell bars() {
@@ -1487,14 +1506,16 @@ public class SamplerPages {
         toolbar.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
         var shell = new Shell();
-        var recordings = new SamplePage("Recordings");
-        recordings.setFab(new FloatingActionButton(Icons.ADD, "Record", () -> {
-        }));
+        var recordings = new SamplePage("Recordings", 20);
+        var record = new FloatingActionButton(Icons.ADD, "Record", () -> {
+        });
+        record.setCollapsesOnScroll(true);
+        recordings.setFab(record);
         recordings.getTopAppBar().getOverflowItems().addAll(new CheckMenuItem("Camera"), new CheckMenuItem("Microphone"),
                 new MenuItem("Export all"));
         var push = listItem("With a bottom app bar", null, ListItem.Accessory.DISCLOSURE);
         push.gestures().onTap(() -> shell.push(toolbar));
-        recordings.content.getChildren().add(push);
+        recordings.content.getChildren().addFirst(push);
         var modules = new ScrollPage("Modules", TopAppBar.TitleSize.LARGE);
         var updates = new IconButton(Icons.REFRESH, () -> {
         });

@@ -4,6 +4,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -25,8 +26,9 @@ public class EmptyState extends VBox {
         textLabel.setWrapText(true);
         getChildren().addAll(titleLabel, textLabel);
         icon.addListener((obs, old, value) -> {
-            if (old != null) {
-                getChildren().remove(0);
+            // the old icon or loading()'s spinner
+            if (getChildren().getFirst() != titleLabel) {
+                getChildren().removeFirst();
             }
             if (value != null) {
                 getChildren().add(0, value.create());
@@ -39,6 +41,28 @@ public class EmptyState extends VBox {
         setIcon(icon);
         setTitle(title);
         setText(text);
+    }
+
+    /**
+     * UIContentUnavailableConfiguration.loading(): a spinner over the words for loading, which turns while it
+     * shows, so the app swaps it for its content when that arrives
+     */
+    public static EmptyState loading() {
+        var state = new EmptyState();
+        state.setTitle(Strings.get("empty-state.loading"));
+        state.getChildren().addFirst(new ProgressIndicator());
+        return state;
+    }
+
+    /**
+     * UIContentUnavailableConfiguration.search(): the search glyph over no results for the query, or over no
+     * results without one, and a hint to search again
+     */
+    public static EmptyState search(String query) {
+        String title = query == null || query.isEmpty()
+                ? Strings.get("empty-state.search.title")
+                : Strings.format("empty-state.search.query", query);
+        return new EmptyState(Icons.SEARCH, title, Strings.get("empty-state.search.text"));
     }
 
     public final ObjectProperty<Icon> iconProperty() {

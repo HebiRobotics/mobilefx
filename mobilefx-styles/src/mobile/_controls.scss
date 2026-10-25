@@ -772,7 +772,7 @@ $badge-offset-y: 9px !default;
     }
 
     > .inactive-track {
-      -fx-background-color: -color-secondary-container;
+      -fx-background-color: -color-slider-track;
     }
 
     > .stop {
@@ -1451,6 +1451,12 @@ $ios-safe-area-bottom: 34px !default;
       -fx-alignment: center-left;
     }
     @include type(title);
+  }
+
+  // Compose's CenterAlignedTopAppBar: the style class center-aligned centers the title on the bar as on iOS, where
+  // it changes nothing
+  &.center-aligned > .title {
+    -fx-alignment: center;
   }
 
   @if $ios {

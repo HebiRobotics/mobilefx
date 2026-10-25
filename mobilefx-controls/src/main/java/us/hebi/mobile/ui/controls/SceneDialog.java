@@ -50,7 +50,9 @@ import java.util.function.Consumer;
  * null without one, and on Android also a tap on the scrim, both unless it is not cancelable. It takes
  * the focus, on iOS with its first text field, which goes back to the node that had it before the show, or to
  * the root without one. On Android one without a text field leaves the focus and the keyboard with a text
- * field that has it. The node ("scene-dialog") fills the root's dialog layer, the scrim ("scrim") lies under the pane. An app's own
+ * field that has it. UIAlertController's preferredAction is the pane's default button:
+ * {@link Button#setDefaultButton} on {@code lookupButton(type)}, and false on the one its ButtonData made default.
+ * The node ("scene-dialog") fills the root's dialog layer, the scrim ("scrim") lies under the pane. An app's own
  * Dialog or Alert shows in one through {@link #show(Dialog, Node, Consumer)} and closes by its own rules.
  * It finds its root from the node given to show, so a service made before the first scene keeps no target and
  * passes a node of the scene when it shows one.
@@ -532,12 +534,18 @@ public class SceneDialog extends StackPane {
     }
 
     private Button defaultButton() {
+        Button byData = null;
         for (ButtonType type : pane.getButtonTypes()) {
-            if (type.getButtonData().isDefaultButton() && pane.lookupButton(type) instanceof Button button) {
-                return button;
+            if (pane.lookupButton(type) instanceof Button button) {
+                if (button.isDefaultButton()) {
+                    return button;
+                }
+                if (byData == null && type.getButtonData().isDefaultButton()) {
+                    byData = button;
+                }
             }
         }
-        return null;
+        return byData;
     }
 
     private static FadeTransition fade(Node node, double from, double to, Duration duration) {

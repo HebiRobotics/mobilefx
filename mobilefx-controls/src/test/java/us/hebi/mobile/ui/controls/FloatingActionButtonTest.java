@@ -8,10 +8,13 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.List;
@@ -72,6 +75,87 @@ public class FloatingActionButtonTest {
             assertNotNull(regular.getEffect(), "elevation");
             assertTrue(regular.isCache(), "the shadow drawn once");
         });
+    }
+
+    // Compose's ExtendedFloatingActionButton with expanded false, the icon alone at the regular size, the width moving
+    // between them
+    @TestFx
+    public void collapsesToTheIcon() throws Exception {
+        var fab = FxPlatform.runAndWait(() -> new FloatingActionButton(Icons.ADD, "Record", () -> {
+        }));
+        FxPlatform.showScene(() -> {
+            var scene = new Scene(new StackPane(fab), 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(false);
+            return scene;
+        }, 393, 700);
+        FxPlatform.runAndWait(() -> {
+            FxPlatform.finishTransitions();
+            double extended = fab.getWidth();
+            assertTrue(extended > 56);
+            assertTrue(fab.isExpanded());
+
+            fab.setExpanded(false);
+            FxPlatform.advance(Duration.millis(50));
+            assertTrue(fab.getWidth() < extended && fab.getWidth() > 56, "on the way: " + fab.getWidth());
+            assertTrue(fab.getStyleClass().contains("extended"), "the label still fading");
+            FxPlatform.finishTransitions();
+            assertFalse(fab.getStyleClass().contains("extended"));
+            assertEquals(56, fab.getWidth());
+            assertEquals(56, fab.getHeight());
+            assertEquals(ContentDisplay.GRAPHIC_ONLY, fab.getContentDisplay());
+            assertEquals("Record", text(fab), "the label still said");
+
+            fab.setExpanded(true);
+            assertTrue(fab.getStyleClass().contains("extended"), "at once");
+            FxPlatform.advance(Duration.millis(30));
+            assertTrue(fab.getWidth() > 56 && fab.getWidth() < extended, "on the way: " + fab.getWidth());
+            FxPlatform.finishTransitions();
+            assertEquals(extended, fab.getWidth());
+            assertEquals(1, fab.lookup(".text").getOpacity());
+            assertFalse(fab.getPseudoClassStates().contains(javafx.css.PseudoClass.getPseudoClass("collapsed")));
+        });
+    }
+
+    // Compose's sample, expanded while the list shows its first item, here while the page's ScrollPane is at its top
+    @TestFx
+    public void collapsesOnScrollOnAndroid() {
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            FxPlatform.runAndWait(() -> {
+                var rows = new Region();
+                rows.setPrefHeight(2000);
+                var scroll = new ScrollPane(rows);
+                var page = new Page("Recordings", scroll);
+                var fab = new FloatingActionButton(Icons.ADD, "Record", () -> {
+                });
+                page.setFab(fab);
+                var shell = shell(page, platform);
+                scroll.setVvalue(0.5);
+                assertTrue(fab.isExpanded(), platform + " off by default");
+                scroll.setVvalue(0);
+
+                fab.setCollapsesOnScroll(true);
+                scroll.setVvalue(0.5);
+                boolean android = platform == MobileOs.ANDROID;
+                assertEquals(!android, fab.isExpanded(), platform.name());
+                MobileRoot.of(shell).applyCss();
+                MobileRoot.of(shell).layout();
+                assertEquals(!android, fab.getStyleClass().contains("extended"), platform.name());
+                if (android) {
+                    assertEquals(56, fab.getWidth());
+                    assertEquals(393 - 16, inShell(fab).getMaxX(), "at the end still");
+                }
+                scroll.setVvalue(0);
+                assertTrue(fab.isExpanded(), platform + " back at the top");
+
+                // the app's own again
+                scroll.setVvalue(0.5);
+                fab.setCollapsesOnScroll(false);
+                fab.setExpanded(true);
+                scroll.setVvalue(0.6);
+                assertTrue(fab.isExpanded(), platform.name());
+            });
+        }
     }
 
     @TestFx

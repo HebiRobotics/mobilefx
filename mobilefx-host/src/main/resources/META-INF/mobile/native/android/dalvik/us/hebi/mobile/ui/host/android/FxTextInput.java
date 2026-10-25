@@ -1,13 +1,16 @@
 package us.hebi.mobile.ui.host.android;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.os.Build;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.Selection;
 import android.util.Log;
+import android.util.SparseArray;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewStructure;
 import android.view.autofill.AutofillManager;
 import android.view.autofill.AutofillValue;
 import android.view.inputmethod.BaseInputConnection;
@@ -18,12 +21,17 @@ import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * FxActivity's side of TextInput in the image: the editor that the software keyboard works on for the
- * node that takes text, which outlives a recreated activity, and the keyboard and autofill it asks for.
+ * node that takes text, which outlives a recreated activity, and the keyboard it asks for. The fields of
+ * its form, which AutofillForm in the image sends, are virtual views of the surface for the autofill service.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -43,7 +51,6 @@ final class FxTextInput {
                 textReturnKey = returnKey;
                 textAutocorrect = autocorrect;
                 textCapitalization = capitalization;
-                textContentType = contentType;
                 textMultiLine = multiLine;
                 backEndsSelection();
                 offerAutofill();
@@ -80,6 +87,7 @@ final class FxTextInput {
                 if (!kept) {
                     text.replace(0, text.length(), state);
                     BaseInputConnection.removeComposingSpans(text);
+                    autofillChanged();
                 }
                 Selection.setSelection(text, Math.min(selectionStart, text.length()), Math.min(selectionEnd, text.length()));
                 sentText = state;
@@ -139,22 +147,66 @@ final class FxTextInput {
         return connection;
     }
 
-    // Autofill only for a node with a content type, nothing else of the app is offered or saved
-    int getAutofillType() {
-        return autofilled() ? View.AUTOFILL_TYPE_TEXT : View.AUTOFILL_TYPE_NONE;
+    // AutofillForm in the image, from its FX thread: the fields of the node's form, before its state and keyboard
+    void autofillForm(final String encoded) {
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                List<FormField> taken = new ArrayList<FormField>();
+                for (String line : encoded.split("\n")) {
+                    String[] fields = line.split("\t", 8);
+                    if (fields.length == 8 && autofillHint(Integer.parseInt(fields[1])) != null) {
+                        taken.add(new FormField(fields));
+                    }
+                }
+                form = taken;
+            }
+        });
     }
 
-    AutofillValue getAutofillValue() {
-        return autofilled() ? AutofillValue.forText(text.toString()) : null;
+    // AutofillForm in the image, from its FX thread: the form was submitted or went, the service may offer to save it
+    void autofillCommit() {
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                AutofillManager autofill = activity.getSystemService(AutofillManager.class);
+                if (autofill != null) {
+                    autofill.commit();
+                }
+            }
+        });
     }
 
-    void autofill(AutofillValue value) {
-        if (autofilled() && value.isText()) {
-            text.replace(0, text.length(), value.getTextValue());
-            BaseInputConnection.removeComposingSpans(text);
-            Selection.setSelection(text, text.length());
-            sendText();
-            ((InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE)).restartInput(activity.view);
+    // Autofill only for the fields of a form, nothing else of the app is offered or saved. Their texts go to the
+    // service as an EditText's do, a password's too, marked as the user's
+    void onProvideAutofillVirtualStructure(ViewStructure structure) {
+        int index = structure.addChildCount(form.size());
+        for (FormField field : form) {
+            ViewStructure child = structure.newChild(index++);
+            Rect bounds = inView(field);
+            child.setAutofillId(structure.getAutofillId(), field.id);
+            child.setAutofillHints(new String[]{autofillHint(field.contentType)});
+            child.setAutofillType(View.AUTOFILL_TYPE_TEXT);
+            child.setAutofillValue(AutofillValue.forText(field.value));
+            child.setDataIsSensitive(true);
+            child.setClassName(EditText.class.getName());
+            child.setInputType(field.contentType == CONTENT_PASSWORD || field.contentType == CONTENT_NEW_PASSWORD
+                    ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD : InputType.TYPE_CLASS_TEXT);
+            child.setDimens(bounds.left, bounds.top, 0, 0, bounds.width(), bounds.height());
+            child.setVisibility(View.VISIBLE);
+            child.setEnabled(true);
+            child.setFocusable(true);
+            child.setFocused(field.focused);
+        }
+    }
+
+    // The service's values, which the image puts into the fields of those ids
+    void autofill(SparseArray<AutofillValue> values) {
+        for (int i = 0; i < values.size(); i++) {
+            AutofillValue value = values.valueAt(i);
+            if (value.isText() && field(values.keyAt(i)) != null) {
+                FxActivity.nativeAutofilled(values.keyAt(i), value.getTextValue().toString());
+            }
         }
     }
 
@@ -227,30 +279,72 @@ final class FxTextInput {
         sentSelectionEnd = selectionEnd;
         sentComposingStart = composingStart;
         sentComposingEnd = composingEnd;
+        autofillChanged();
         FxActivity.nativeTextEdited(textVersion, state, Math.min(selectionStart, selectionEnd), Math.max(selectionStart, selectionEnd),
                 Math.min(composingStart, composingEnd), Math.max(composingStart, composingEnd));
         tellKeyboard((InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE));
         backEndsSelection();
     }
 
-    // What the autofill service has for the node's content type, e.g. the code from a message for a one-time code or
-    // the phone number from the contact card. The view keeps the focus from field to field, so it enters and leaves
-    // autofill itself
+    // What the autofill service has for the node's form, e.g. a saved username and password together, the code from
+    // a message for a one-time code or the phone number from the contact card. The view keeps the focus from field to
+    // field, so it enters and leaves the fields itself
     private void offerAutofill() {
         AutofillManager autofill = activity.getSystemService(AutofillManager.class);
         if (autofill == null) {
             return;
         }
-        if (autofilled()) {
-            activity.view.setAutofillHints(autofillHint(textContentType));
-            autofill.notifyViewEntered(activity.view);
-        } else {
-            autofill.notifyViewExited(activity.view);
+        FormField field = textKind == TEXT_NONE ? null : focusedField();
+        if (entered != NO_FIELD && (field == null || field.id != entered)) {
+            autofill.notifyViewExited(activity.view, entered);
+        }
+        entered = field == null ? NO_FIELD : field.id;
+        if (field != null) {
+            int[] origin = new int[2];
+            activity.view.getLocationOnScreen(origin);
+            Rect bounds = inView(field);
+            bounds.offset(origin[0], origin[1]);
+            autofill.notifyViewEntered(activity.view, field.id, bounds);
         }
     }
 
-    private static boolean autofilled() {
-        return textKind != TEXT_NONE && autofillHint(textContentType) != null;
+    // What the user typed into the form's field, which the service saves at the end
+    private void autofillChanged() {
+        FormField field = focusedField();
+        String now = text.toString();
+        if (field == null || now.equals(field.value)) {
+            return;
+        }
+        field.value = now;
+        AutofillManager autofill = activity.getSystemService(AutofillManager.class);
+        if (autofill != null) {
+            autofill.notifyValueChanged(activity.view, field.id, AutofillValue.forText(now));
+        }
+    }
+
+    private static FormField focusedField() {
+        for (FormField field : form) {
+            if (field.focused) {
+                return field;
+            }
+        }
+        return null;
+    }
+
+    private static FormField field(int id) {
+        for (FormField field : form) {
+            if (field.id == id) {
+                return field;
+            }
+        }
+        return null;
+    }
+
+    // [view px]
+    private Rect inView(FormField field) {
+        float density = activity.density;
+        return new Rect(Math.round(field.x * density), Math.round(field.y * density),
+                Math.round((field.x + field.width) * density), Math.round((field.y + field.height) * density));
     }
 
     // View's hints, else androidx HintConstants'. None for a web address
@@ -446,6 +540,43 @@ final class FxTextInput {
 
     }
 
+    // A field of the form as AutofillForm in the image encodes it
+    private static final class FormField {
+
+        FormField(String[] fields) {
+            id = Integer.parseInt(fields[0]);
+            contentType = Integer.parseInt(fields[1]);
+            focused = fields[2].equals("1");
+            x = Float.parseFloat(fields[3]);
+            y = Float.parseFloat(fields[4]);
+            width = Float.parseFloat(fields[5]);
+            height = Float.parseFloat(fields[6]);
+            value = unescape(fields[7]);
+        }
+
+        private static String unescape(String escaped) {
+            StringBuilder out = new StringBuilder(escaped.length());
+            for (int i = 0; i < escaped.length(); i++) {
+                char c = escaped.charAt(i);
+                if (c == '\\' && i + 1 < escaped.length()) {
+                    c = escaped.charAt(++i) == 'n' ? '\n' : escaped.charAt(i);
+                }
+                out.append(c);
+            }
+            return out.toString();
+        }
+
+        final int id;
+        final int contentType;
+        final boolean focused;
+        final float x; // [screen px] of the image
+        final float y;
+        final float width;
+        final float height;
+        String value; // as the image sent it, then as the user typed it
+
+    }
+
     private final FxActivity activity;
 
     // UI thread only: the editor, the node's state it is based on and what the image knows of it
@@ -454,7 +585,6 @@ final class FxTextInput {
     private static int textReturnKey;
     private static boolean textAutocorrect;
     private static int textCapitalization;
-    private static int textContentType;
     private static boolean textMultiLine;
     private static int textVersion;
     private static String sentText = "";
@@ -465,8 +595,11 @@ final class FxTextInput {
     private static boolean extracting; // the keyboard asked to be kept told of the whole text
     private static int extractedToken;
     private OnBackInvokedCallback selectionBack; // while the editor has a selection, Android 13 and later
+    private static List<FormField> form = new ArrayList<FormField>(); // of the node, empty for one without a content type
+    private static int entered; // the field the autofill service was told of last, NO_FIELD for none
 
     private static final int SURROUNDING_CHARS = 1024; // each side of the selection, EditorInfo keeps no more for a long text
+    private static final int NO_FIELD = 0; // AutofillForm's ids start at 1
 
     // TextInput.code in the image
     static final int TEXT_NONE = 0;

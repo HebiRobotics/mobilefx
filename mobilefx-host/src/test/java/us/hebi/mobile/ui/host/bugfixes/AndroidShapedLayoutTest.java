@@ -8,6 +8,7 @@ import com.sun.javafx.font.PGFont;
 import com.sun.javafx.scene.text.TextLayout;
 import com.sun.javafx.text.PrismTextLayout;
 import com.sun.javafx.text.TextRun;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.InvocationHandler;
@@ -22,12 +23,17 @@ import static org.junit.jupiter.api.Assertions.*;
  * primary slot's, all others as codes of the fallback slot, one per font and glyph, in color only in a run of color
  * glyphs alone. Without a shaper a run is laid out per code point, right-to-left ones in visual order. An emoji
  * sequence is a complex run of its own. A run is shaped once per text, direction, font, size and style, of the last
- * 256.
+ * 256 of all instances.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
  */
 public class AndroidShapedLayoutTest {
+
+    @BeforeEach
+    public void forgetRuns() {
+        AndroidShapedLayout.forgetShapedRuns();
+    }
 
     @Test
     public void takesPositionsAndAdvance() {
@@ -128,6 +134,14 @@ public class AndroidShapedLayoutTest {
         bold = true;
         layOut("abc", 0);
         assertEquals(5, shaper.calls.size(), "another text, direction, size and style");
+    }
+
+    @Test
+    public void sharesTheRunsAcrossInstances() {
+        layOut("abc", 0);
+        TextRun run = new TextRun(0, 3, (byte) 0, true, 0, null, 0, false);
+        new AndroidShapedLayout(shaper).layout(run, null, strike, "abc".toCharArray());
+        assertEquals(1, shaper.calls.size(), "as GlyphLayoutManager makes one while its own is in use");
     }
 
     @Test

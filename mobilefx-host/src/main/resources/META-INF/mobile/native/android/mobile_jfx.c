@@ -24,8 +24,8 @@ void androidJfx_requestGlassToRedraw(void);
 int to_jfx_touch_action(int state);
 extern JNIEnv *javaEnv; // the image's env of the thread that delivers the events
 
-// Entry points of MobileFxLauncher.java, HostBridge.java, TextInput.java, AndroidVsync.java and ScreenReader.java,
-// whose header does not exist yet when this compiles
+// Entry points of MobileFxLauncher.java, HostBridge.java, TextInput.java, AutofillForm.java, AndroidVsync.java and
+// ScreenReader.java, whose header does not exist yet when this compiles
 int mobile_jfx_launch(void *thread, char *applicationClass);
 void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
@@ -34,6 +34,7 @@ void mobile_jfx_vsync(void *thread);
 void mobile_jfx_touch(void *thread, int phase, long long nanos, double x, double y);
 void mobile_jfx_text_edited(void *thread, int basedOn, const jchar *chars, int length,
                             int selectionStart, int selectionEnd, int composingStart, int composingEnd);
+void mobile_jfx_autofilled(void *thread, int id, const jchar *chars, int length);
 void mobile_jfx_reader(void *thread, int on);
 void mobile_jfx_reader_action(void *thread, int id, int action);
 
@@ -106,6 +107,26 @@ void mobile_jfx_text_state(int version, const jchar *chars, int length, int sele
         (*env)->DeleteLocalRef(env, text);
     }
     mobile_platform_detach_dalvik(env, attached);
+}
+
+// AutofillForm in the image calls these directly, on the FX thread
+void mobile_jfx_autofill_form(const jchar *chars, int length) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return;
+    }
+    jmethodID id = activityMethod(env, "autofillForm", "(Ljava/lang/String;)V");
+    jstring form = id == NULL ? NULL : (*env)->NewString(env, chars, length);
+    if (form != NULL) {
+        (*env)->CallStaticVoidMethod(env, activityClass, id, form);
+        (*env)->DeleteLocalRef(env, form);
+    }
+    mobile_platform_detach_dalvik(env, attached);
+}
+
+void mobile_jfx_autofill_commit(void) {
+    callActivity("autofillCommit", "()V", 0);
 }
 
 // AndroidVsync in the image calls this directly, from JavaFX's threads
@@ -372,6 +393,13 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeText
     mobile_jfx_text_edited(mobile_platform_thread(), basedOn, chars, (*env)->GetStringLength(env, text),
                            selectionStart, selectionEnd, composingStart, composingEnd);
     (*env)->ReleaseStringChars(env, text, chars);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeAutofilled(
+        JNIEnv *env, jclass type, jint id, jstring value) {
+    const jchar *chars = (*env)->GetStringChars(env, value, NULL);
+    mobile_jfx_autofilled(mobile_platform_thread(), id, chars, (*env)->GetStringLength(env, value));
+    (*env)->ReleaseStringChars(env, value, chars);
 }
 
 // Glass runs Java code of the image in these calls, on its own env of this thread

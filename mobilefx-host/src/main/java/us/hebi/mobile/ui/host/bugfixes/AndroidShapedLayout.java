@@ -30,7 +30,8 @@ import java.util.Map;
  * makes one glyph of, instead of a run per emoji.
  * <p>
  * Prism keeps no shaped complex runs (PrismTextLayout.java:1233-1239 in jfx 27 drops its LayoutCache for them) and
- * shapes them again on every layout pass, so the last runs the shaper made are kept here, by what it was given.
+ * shapes them again on every layout pass, so the last runs the shaper made are kept here for all instances, by what it
+ * was given.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -54,18 +55,32 @@ final class AndroidShapedLayout extends GlyphLayout {
         }
     }
 
-    // GlyphLayoutManager lends one instance to one layout at a time, so this needs no lock
+    // GlyphLayoutManager (javafx.graphics com/sun/javafx/text/GlyphLayoutManager.java:50-56 in jfx 27) makes a new
+    // instance while its reusable one is lent out, and the render thread lays out text too, so the runs are shared
+    // under a lock, which the shaper runs outside of
     private ShapedRun shape(char[] text, int start, int length, boolean rtl, String fontFile, float size, int style) {
         String key = rtl + " " + size + " " + style + " " + fontFile + " " + new String(text, start, length);
-        ShapedRun shaped = shapedRuns.get(key);
-        if (shaped == null) {
-            shaped = shaper.shape(text, start, length, rtl, fontFile, size, style);
-            if (shaped == null) {
-                shaped = UNSHAPED;
+        synchronized (shapedRuns) {
+            ShapedRun shaped = shapedRuns.get(key);
+            if (shaped != null) {
+                return shaped;
             }
+        }
+        ShapedRun shaped = shaper.shape(text, start, length, rtl, fontFile, size, style);
+        if (shaped == null) {
+            shaped = UNSHAPED;
+        }
+        synchronized (shapedRuns) {
             shapedRuns.put(key, shaped);
         }
         return shaped;
+    }
+
+    // for tests, which each start with none
+    static void forgetShapedRuns() {
+        synchronized (shapedRuns) {
+            shapedRuns.clear();
+        }
     }
 
     // GlyphLayout.breakRuns() (javafx.graphics com/sun/javafx/text/GlyphLayout.java:222-240, 326-333 in jfx 27) gives
@@ -273,7 +288,7 @@ final class AndroidShapedLayout extends GlyphLayout {
     private static final ShapedRun UNSHAPED = new ShapedRun(0);
 
     private final Shaper shaper;
-    private final Map<String, ShapedRun> shapedRuns = new LinkedHashMap<>(16, 0.75f, true) {
+    private static final Map<String, ShapedRun> shapedRuns = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, ShapedRun> eldest) {
             return size() > MAX_RUNS;

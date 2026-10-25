@@ -3636,7 +3636,7 @@ Text {
   -fx-background-color: -color-primary;
 }
 .slider > .inactive-track {
-  -fx-background-color: -color-secondary-container;
+  -fx-background-color: -color-slider-track;
 }
 .slider > .stop {
   -fx-min-width: 4px;
@@ -4065,6 +4065,9 @@ Text {
   -fx-font-size: 22px;
 }
 
+.top-app-bar.center-aligned > .title {
+  -fx-alignment: center;
+}
 .top-app-bar:scrolled {
   -fx-background-color: -color-surface-container;
 }
@@ -4823,6 +4826,15 @@ Text {
 }
 .list-item .title, .type-body {
   -fx-font-size: 16px;
+}
+
+.list-item .overline {
+  -fx-text-fill: -color-on-surface-variant;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+}
+.list-item .overline, .type-caption-2 {
+  -fx-font-size: 11px;
 }
 
 .list-item .subtitle {
@@ -5808,6 +5820,10 @@ Text {
   visibility: visible;
 }
 
+.dialog-pane {
+  -fx-background-color: -color-surface-container-high;
+}
+
 .scene-dialog {
   -color-scene-dialog-bg: -color-surface-container-high;
   -fx-padding: 24px;
@@ -6385,6 +6401,7 @@ Text {
   -fx-pref-height: 56px;
   -fx-padding: 0;
   -fx-effect: dropshadow(gaussian, -color-shadow, 12, 0, 0, 4);
+  -fx-content-display: graphic-only;
 }
 .button.fab, .button.fab:hover, .button.fab:focused, .button.fab:armed {
   -fx-background-insets: 0;
@@ -6434,6 +6451,12 @@ Text {
   -fx-pref-width: -1;
   -fx-padding: 0 20px 0 16px;
   -fx-graphic-text-gap: 12px;
+  -fx-content-display: left;
+}
+.button.fab.extended:collapsed {
+  -fx-min-width: 56px;
+  -fx-alignment: center-left;
+  -fx-text-overrun: clip;
 }
 
 .bottom-app-bar .button.fab {

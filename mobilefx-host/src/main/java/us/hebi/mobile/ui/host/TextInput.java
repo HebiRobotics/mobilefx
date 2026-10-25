@@ -105,16 +105,19 @@ final class TextInput {
         // after the action that Enter fires, unless that moved the focus itself
         scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             Node from = node;
-            if (event.getCode() == KeyCode.ENTER && from != null && from == scene.getFocusOwner() && returnKeyOf(from) == ReturnKey.NEXT) {
-                Platform.runLater(() -> {
-                    if (scene.getFocusOwner() == from) {
-                        // on the last field Next does nothing, as on both platforms
-                        Node next = nextText(scene.getRoot(), from, new boolean[1]);
-                        if (next != null) {
-                            next.requestFocus();
+            if (event.getCode() == KeyCode.ENTER && from != null && from == scene.getFocusOwner()) {
+                AutofillForm.entered(from);
+                if (returnKeyOf(from) == ReturnKey.NEXT) {
+                    Platform.runLater(() -> {
+                        if (scene.getFocusOwner() == from) {
+                            // on the last field Next does nothing, as on both platforms
+                            Node next = nextText(scene.getRoot(), from, new boolean[1]);
+                            if (next != null) {
+                                next.requestFocus();
+                            }
                         }
-                    }
-                });
+                    });
+                }
             }
         });
     }
@@ -173,7 +176,7 @@ final class TextInput {
     }
 
     // Null for a node that takes no text, which a text control that is read-only does not either
-    private static EditableText textOf(Node owner) {
+    static EditableText textOf(Node owner) {
         if (owner == null || typeOf(owner) == Keys.NONE) {
             return null;
         }
@@ -194,6 +197,7 @@ final class TextInput {
         node = owner;
         editable = text;
         editable.setOnChanged(TextInput::changed);
+        AutofillForm.offer(node);
         if (editable instanceof ControlText control) {
             boolean ios = MobilePlatform.isIos();
             control.setWritingTools(ios && typeOf(node) == Keys.TEXT && writingToolsAvailable0() != 0 ? TextInput::writingToolsShow0 : null);
@@ -223,7 +227,7 @@ final class TextInput {
         }
     }
 
-    private static Keys typeOf(Node owner) {
+    static Keys typeOf(Node owner) {
         Keys set = InputTraits.getKeyboard(owner);
         return set != null ? set : owner.getAccessibleRole() == AccessibleRole.PASSWORD_FIELD ? Keys.PASSWORD : Keys.TEXT;
     }

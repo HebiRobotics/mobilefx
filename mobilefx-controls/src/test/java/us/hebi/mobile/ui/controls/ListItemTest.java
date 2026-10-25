@@ -17,8 +17,10 @@ import javafx.scene.shape.Circle;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -59,6 +61,31 @@ public class ListItemTest {
                 two.getParent().applyCss();
                 two.getParent().layout();
                 assertEquals(one.getHeight(), two.getHeight(), 0.5, platform.name() + " an empty subtitle takes no line");
+            });
+        }
+    }
+
+    // Compose's overlineContent: overline and title two lines, with the subtitle three
+    @TestFx
+    public void overlineAddsALine() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var one = row("One", null);
+                var two = row("Two", null);
+                two.setOverline("Overline");
+                var three = row("Three", "A subtitle");
+                three.setOverline("Overline");
+                layOut(platform, one, two, three);
+                assertFalse(one.getOverlineLabel().isManaged(), platform + " no overline");
+                assertTrue(two.getOverlineLabel().isManaged(), platform.name());
+                assertTrue(two.getOverlineLabel().getBoundsInParent().getMaxY()
+                        <= two.getTitleLabel().getBoundsInParent().getMinY(), platform + " above the title");
+                assertEquals(Set.of(PseudoClass.getPseudoClass("two-line")), lines(two), platform.name());
+                assertEquals(Set.of(PseudoClass.getPseudoClass("three-line")), lines(three), platform.name());
+
+                two.setOverline("");
+                assertFalse(two.getOverlineLabel().isManaged(), platform + " an empty overline takes no line");
+                assertEquals(Set.of(), lines(two), platform.name());
             });
         }
     }
@@ -387,6 +414,12 @@ public class ListItemTest {
         root.applyCss();
         root.applyCss();
         root.layout();
+    }
+
+    private static Set<PseudoClass> lines(ListItem row) {
+        return row.getPseudoClassStates().stream()
+                .filter(state -> state.getPseudoClassName().endsWith("-line"))
+                .collect(Collectors.toSet());
     }
 
     private static Region accessory(ListItem row) {

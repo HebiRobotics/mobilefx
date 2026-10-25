@@ -16,6 +16,7 @@ import android.os.Looper;
 import android.text.Editable;
 import android.text.Selection;
 import android.util.Log;
+import android.util.SparseArray;
 import android.view.DisplayCutout;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
@@ -25,6 +26,7 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewStructure;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -224,6 +226,22 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         FxActivity activity = instance;
         if (activity != null) {
             activity.textInput.textState(version, state, selectionStart, selectionEnd);
+        }
+    }
+
+    // AutofillForm in the image, from its FX thread: the fields of the form of the node that takes text, one per line
+    static void autofillForm(String encoded) {
+        FxActivity activity = instance;
+        if (activity != null) {
+            activity.textInput.autofillForm(encoded);
+        }
+    }
+
+    // AutofillForm in the image, from its FX thread
+    static void autofillCommit() {
+        FxActivity activity = instance;
+        if (activity != null) {
+            activity.textInput.autofillCommit();
         }
     }
 
@@ -476,6 +494,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             super(FxActivity.this);
             setFocusable(true);
             setFocusableInTouchMode(true);
+            // for the fields of a form, the view itself has no value
+            setImportantForAutofill(IMPORTANT_FOR_AUTOFILL_YES);
         }
 
         @Override
@@ -537,18 +557,13 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
 
         @Override
-        public int getAutofillType() {
-            return textInput.getAutofillType();
+        public void onProvideAutofillVirtualStructure(ViewStructure structure, int flags) {
+            textInput.onProvideAutofillVirtualStructure(structure);
         }
 
         @Override
-        public AutofillValue getAutofillValue() {
-            return textInput.getAutofillValue();
-        }
-
-        @Override
-        public void autofill(AutofillValue value) {
-            textInput.autofill(value);
+        public void autofill(SparseArray<AutofillValue> values) {
+            textInput.autofill(values);
         }
 
     }
@@ -741,6 +756,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private static native void nativeKeyboard(double height, double seconds, double x1, double y1, double x2, double y2);
 
     static native void nativeTextBack();
+
+    // UTF-16, the autofill service's text for the field of that id in AutofillForm of the image
+    static native void nativeAutofilled(int id, String value);
 
     static native void nativeVsync();
 

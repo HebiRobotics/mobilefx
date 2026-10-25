@@ -2,24 +2,37 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
 import javafx.geometry.HPos;
 import javafx.geometry.VPos;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.ui.controls.motion.SpringTransition;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * FloatingActionButton as Material 3's FAB, on iOS, which has no FAB, the last button of the top bar: the main
  * action of a page, e.g. a new recording. A Button with the style class "fab" with the ripple of Android's buttons,
  * medium or large by {@link #sizeProperty()}, extended with a label, and small, which Material 3 Expressive
- * deprecates. On iOS a {@link Shell} shows the action in the top bar, with the text as its title after the icon.
+ * deprecates. The extended one collapses to the icon by {@link #expandedProperty()}, on Android also as the page
+ * scrolls by {@link #collapsesOnScrollProperty()}. On iOS a {@link Shell} shows the
+ * action in the top bar, with the text as its title after the icon.
  * A screen reader says the label, or the icon's text unless the app sets the accessible text. On a
  * {@link Page} the shell controls its visibility.
  *
@@ -49,13 +62,10 @@ public class FloatingActionButton extends Button {
                 getStyleClass().add(value.name().toLowerCase());
             }
         });
-        textProperty().addListener((obs, old, text) -> {
-            if (isEmpty(text)) {
-                getStyleClass().remove("extended");
-            } else if (!getStyleClass().contains("extended")) {
-                getStyleClass().add("extended");
-            }
-        });
+        textProperty().addListener(obs -> updateExtended());
+        collapsesOnScroll.addListener(obs -> followScroll());
+        width.set(1);
+        label.set(1);
         setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         setCache(true);
     }
@@ -89,6 +99,39 @@ public class FloatingActionButton extends Button {
         size.set(value);
     }
 
+    /**
+     * True by default, false shows the icon alone at the regular size, as Compose's ExtendedFloatingActionButton with
+     * expanded false. On iOS the bar item keeps its title.
+     */
+    public final BooleanProperty expandedProperty() {
+        return expanded;
+    }
+
+    public final boolean isExpanded() {
+        return expanded.get();
+    }
+
+    public final void setExpanded(boolean value) {
+        expanded.set(value);
+    }
+
+    /**
+     * False by default, true collapses it once the page's ScrollPane leaves its top and expands it back there, on
+     * Android, as Compose's sample with the list's first visible item. Leaves {@link #expandedProperty()} to the app
+     * while false. On iOS nothing.
+     */
+    public final BooleanProperty collapsesOnScrollProperty() {
+        return collapsesOnScroll;
+    }
+
+    public final boolean isCollapsesOnScroll() {
+        return collapsesOnScroll.get();
+    }
+
+    public final void setCollapsesOnScroll(boolean value) {
+        collapsesOnScroll.set(value);
+    }
+
     public final ObjectProperty<Icon> iconProperty() {
         return icon;
     }
@@ -101,12 +144,45 @@ public class FloatingActionButton extends Button {
         icon.set(value);
     }
 
+    // from the regular size to the label's width and back
+    @Override
+    protected double computePrefWidth(double height) {
+        double extended = super.computePrefWidth(height);
+        double progress = width.getValue();
+        if (progress >= 1) {
+            return extended;
+        }
+        double regular = prefHeight(-1);
+        return regular + (extended - regular) * progress;
+    }
+
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.TEXT && getAccessibleText() == null && isEmpty(getText()) && getIcon() != null) {
             return getIcon().getText();
         }
         return super.queryAccessibleAttribute(attribute, parameters);
+    }
+
+    // the page's scroller, from the shell as it builds the page's view
+    void collapseWith(ScrollPane scroll) {
+        if (collapseScroll != null) {
+            return;
+        }
+        collapseScroll = scroll;
+        scroll.vvalueProperty().addListener(obs -> followScroll());
+        followScroll();
+    }
+
+    void setMaterial(boolean material) {
+        this.material = material;
+        followScroll();
+    }
+
+    private void followScroll() {
+        if (material && isCollapsesOnScroll() && collapseScroll != null) {
+            setExpanded(Scrolling.getOffset(collapseScroll) <= 0);
+        }
     }
 
     // the same action as an icon button for the top bar or the toolbar on iOS, while the FAB has a text a bar item with
@@ -179,15 +255,83 @@ public class FloatingActionButton extends Button {
         return railButton;
     }
 
+    // Compose's extendedFabExpandAnimation and extendedFabCollapseAnimation (FloatingActionButton.kt, androidx-main):
+    // fadeIn(DefaultEffects) + expandHorizontally(FastSpatial), fadeOut(FastEffects) + shrinkHorizontally(DefaultSpatial)
+    // as springs of the scheme, the Views scheme with standard's (Views' own motion not measured)
+    private void animateExpanded() {
+        double target = isExpanded() ? 1 : 0;
+        var motion = scheme.get() == MobileTheme.AndroidMotion.VIEWS ? MobileTheme.AndroidMotion.STANDARD : scheme.get();
+        if (!Motion.isOn(this) || isEmpty(getText())) {
+            width.set(target);
+            label.set(target);
+        } else {
+            width.animateTo((isExpanded() ? Motion.Token.FAST_SPATIAL : Motion.Token.DEFAULT_SPATIAL).spring(motion, this), target);
+            label.animateTo((isExpanded() ? Motion.Token.DEFAULT_EFFECTS : Motion.Token.FAST_EFFECTS).spring(motion, this), target);
+        }
+        updateExtended();
+    }
+
+    // extended while it has a text and is expanded or on its way, :collapsed while narrower than its label
+    private void updateExtended() {
+        boolean extended = !isEmpty(getText()) && (isExpanded() || width.getValue() > 0);
+        if (!extended) {
+            getStyleClass().remove("extended");
+        } else if (!getStyleClass().contains("extended")) {
+            getStyleClass().add("extended");
+        }
+        pseudoClassStateChanged(COLLAPSED, !isExpanded() || width.getValue() < 1);
+    }
+
+    private void fadeLabel(double opacity) {
+        if (lookup(".text") instanceof Node text) {
+            text.setOpacity(opacity);
+        }
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
+        return CSS_META_DATA;
+    }
+
     private static boolean isEmpty(String text) {
         return text == null || text.isEmpty();
     }
 
     private final ObjectProperty<Icon> icon = new SimpleObjectProperty<>(this, "icon");
     private final ObjectProperty<Size> size = new SimpleObjectProperty<>(this, "size", Size.REGULAR);
+    private final BooleanProperty expanded = new SimpleBooleanProperty(this, "expanded", true) {
+        @Override
+        protected void invalidated() {
+            animateExpanded();
+        }
+    };
+    // 0 at the regular size, 1 at the label's width
+    private final SpringTransition width = new SpringTransition(PRECISION, value -> {
+        updateExtended();
+        requestLayout();
+    });
+    private final SpringTransition label = new SpringTransition(PRECISION, this::fadeLabel);
+    private final BooleanProperty collapsesOnScroll = new SimpleBooleanProperty(this, "collapsesOnScroll");
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private IconButton toolbarButton;
     private FloatingActionButton railButton;
+    private ScrollPane collapseScroll;
+    private boolean material;
 
     private static final PseudoClass TITLED = PseudoClass.getPseudoClass("titled");
+    private static final PseudoClass COLLAPSED = PseudoClass.getPseudoClass("collapsed");
+    private static final double PRECISION = 0.001;
+    private static final CssMetaData<FloatingActionButton, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(fab -> fab.scheme);
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(Button.getClassCssMetaData());
+        list.add(SCHEME);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

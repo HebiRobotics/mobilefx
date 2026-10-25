@@ -28,6 +28,11 @@ $field-padding-x: null !default;
 $field-content-padding-x: null !default;
 $color-bg: -color-surface-container !default;
 
+// every DialogPane, also one outside a SceneDialog (a Dialog's window, a pane in a page), in place of AtlantaFX's fill
+.dialog-pane {
+  -fx-background-color: $color-bg;
+}
+
 .scene-dialog {
   -color-scene-dialog-bg: $color-bg;
   -fx-padding: $margin;

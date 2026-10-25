@@ -1043,11 +1043,14 @@ public class Shell extends StackPane {
             return;
         }
         var content = page.getContent();
+        var fab = page.getFab();
         if (scroller(page.getScroller()) instanceof ScrollPane scroll) {
             page.getTopAppBar().collapseWith(scroll);
             page.getTopAppBar().enterWith(scroll);
+            if (fab != null) {
+                fab.collapseWith(scroll);
+            }
         }
-        var fab = page.getFab();
         var bottomBar = page.getBottomBar();
         if (bottomBar != null) {
             bottomBar.setFab(fab);
