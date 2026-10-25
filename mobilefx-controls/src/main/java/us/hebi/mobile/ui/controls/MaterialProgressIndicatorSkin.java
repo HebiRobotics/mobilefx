@@ -36,7 +36,8 @@ public class MaterialProgressIndicatorSkin extends SkinBase<ProgressIndicator> {
             arc.setType(ArcType.OPEN);
             arc.setManaged(false);
         }
-        getChildren().addAll(track, indicator);
+        // in place of the other theme's skin's parts, which Control leaves when the skin changes
+        getChildren().setAll(track, indicator);
         registerChangeListener(control.progressProperty(), obs -> place());
         loop = new ProgressLoop(control, Motion.CIRCULAR_INDETERMINATE, this::place);
         registerChangeListener(scheme, obs -> loop.setCycle(cycle()));

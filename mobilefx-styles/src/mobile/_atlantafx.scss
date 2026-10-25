@@ -1,5 +1,7 @@
 // AtlantaFX's components, configured for a platform. Their $darkMode choices become the mode tokens
 // of _palette.scss, so a single stylesheet serves light and dark.
+// Their desktop size classes stay out ($use-sizes in the platform's config): neither platform has a small or large
+// text field, combo or choice box, slider, progress bar or separator, and _controls.scss sizes the buttons alone.
 //
 // The components read Material 3's roles and our control tokens in place of AtlantaFX's names, renamed in the
 // partials where both themes keep the value:
@@ -27,7 +29,7 @@ $segment-border: transparent !default;
 $segment-bg-selected: -color-surface-container !default;
 $slider-thumb: #ffffff !default;
 $slider-thumb-outline: -color-outline-variant !default;
-$slider-thumb-sizes: ("small-h": 9px, "small-w": 9px, "medium-h": 13px, "medium-w": 13px, "large-h": 13px, "large-w": 13px) !default;
+$slider-thumb-sizes: ("medium-h": 13px, "medium-w": 13px) !default;
 $slider-thumb-outline-width: 0.5px !default;
 $slider-thumb-shadow: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6px, 0, 0, 2) !default;
 $tab-fg: -color-on-surface !default;
@@ -119,8 +121,6 @@ $tab-fg-selected: -color-on-surface !default;
 @forward "components/slider" as slider-* with (
   $color-thumb: $slider-thumb,
   $color-thumb-border: $slider-thumb-outline,
-  $color-thumb-large: $slider-thumb,
-  $color-thumb-large-border: $slider-thumb-outline,
   $thumb-size: $slider-thumb-sizes,
   $thumb-border-width: $slider-thumb-outline-width,
   $thumb-effect: $slider-thumb-shadow

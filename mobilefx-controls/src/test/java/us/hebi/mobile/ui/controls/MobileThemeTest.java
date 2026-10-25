@@ -7,16 +7,26 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.RadioButton;
+import javafx.scene.control.Slider;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.skin.ButtonSkin;
 import javafx.scene.control.skin.RadioButtonSkin;
 import javafx.scene.control.skin.ToggleButtonSkin;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -31,6 +41,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -353,23 +364,44 @@ public class MobileThemeTest {
         assertEquals(MobileOs.IOS, MobileTheme.getPlatform(), "the property checks as the setter");
     }
 
-    // a skin that only one theme names goes with the switch, as the stock skin in the other
+    // a skin that only one theme names goes with the switch, as the stock skin in the other, and leaves each control
+    // that the themes give two skins as a new one on the platform: as many parts, cached only where the new one is
     @TestFx
     public void platformSwapsTheSkins() throws Exception {
-        var button = new Button("button");
-        var toggle = new ToggleButton("toggle");
-        var radio = new RadioButton("radio");
+        List<Supplier<Node>> kinds = List.of(() -> new Button("button"), () -> new ToggleButton("toggle"),
+                () -> new RadioButton("radio"), MobileThemeTest::elevated, () -> new ProgressBar(0.5), ProgressBar::new,
+                () -> new ProgressIndicator(0.5), ProgressIndicator::new, Slider::new, TextField::new, PasswordField::new,
+                TimePicker::new, MobileThemeTest::dialogPane);
+        var swapped = FxPlatform.runAndWait(() -> kinds.stream().map(Supplier::get).toList());
+        var button = swapped.get(0);
+        var toggle = swapped.get(1);
+        var radio = swapped.get(2);
         FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
         try {
-            FxPlatform.showScene(() -> new Scene(new VBox(button, toggle, radio)), 300, 200);
+            var scene = FxPlatform.showScene(() -> new Scene(new VBox(new VBox(swapped.toArray(Node[]::new)))), 400, 800);
             FxPlatform.waitForEvents();
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
                 FxPlatform.waitForEvents();
                 boolean ios = platform == MobileOs.IOS;
-                assertEquals(ios ? ButtonSkin.class : RippleButtonSkin.class, FxPlatform.runAndWait(() -> button.getSkin().getClass()), platform.name());
-                assertEquals(ios ? ToggleButtonSkin.class : RippleToggleButtonSkin.class, FxPlatform.runAndWait(() -> toggle.getSkin().getClass()), platform.name());
-                assertEquals(ios ? CheckmarkRadioButtonSkin.class : RadioButtonSkin.class, FxPlatform.runAndWait(() -> radio.getSkin().getClass()), platform.name());
+                assertEquals(ios ? ButtonSkin.class : RippleButtonSkin.class, FxPlatform.runAndWait(() -> ((Button) button).getSkin().getClass()), platform.name());
+                assertEquals(ios ? ToggleButtonSkin.class : RippleToggleButtonSkin.class, FxPlatform.runAndWait(() -> ((ToggleButton) toggle).getSkin().getClass()), platform.name());
+                assertEquals(ios ? CheckmarkRadioButtonSkin.class : RadioButtonSkin.class, FxPlatform.runAndWait(() -> ((RadioButton) radio).getSkin().getClass()), platform.name());
+
+                var fresh = FxPlatform.runAndWait(() -> kinds.stream().map(Supplier::get).toList());
+                var page = (Pane) scene.getRoot();
+                FxPlatform.runAndWait(() -> page.getChildren().add(new VBox(fresh.toArray(Node[]::new))));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    for (int i = 0; i < kinds.size(); i++) {
+                        var was = parts(swapped.get(i));
+                        var now = parts(fresh.get(i));
+                        String at = platform + " " + was;
+                        assertEquals(now.getChildrenUnmodifiable().size(), was.getChildrenUnmodifiable().size(), at + " " + was.getChildrenUnmodifiable());
+                        assertEquals(now.isCache(), was.isCache(), at + " cached");
+                    }
+                    page.getChildren().removeLast();
+                });
             }
         } finally {
             FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
@@ -546,6 +578,24 @@ public class MobileThemeTest {
 
     private static double brightness(Labeled labeled) {
         return FxPlatform.runAndWait(() -> ((Color) labeled.getTextFill()).getBrightness());
+    }
+
+    // Material's raised button, which casts a shadow on Android only
+    private static Button elevated() {
+        var button = new Button("elevated");
+        button.getStyleClass().add("elevated");
+        return button;
+    }
+
+    private static DialogPane dialogPane() {
+        var pane = new DialogPane();
+        pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        return pane;
+    }
+
+    // the control whose parts a skin makes, the button bar of a dialog pane
+    private static Parent parts(Node node) {
+        return node instanceof DialogPane pane ? (Parent) pane.lookup(".button-bar") : (Parent) node;
     }
 
 }

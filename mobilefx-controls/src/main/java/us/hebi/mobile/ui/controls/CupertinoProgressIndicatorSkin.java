@@ -27,7 +27,8 @@ public class CupertinoProgressIndicatorSkin extends SkinBase<ProgressIndicator> 
             arc.setType(ArcType.OPEN);
             arc.setManaged(false);
         }
-        getChildren().addAll(track, indicator);
+        // in place of the other theme's skin's parts, which Control leaves when the skin changes
+        getChildren().setAll(track, indicator);
         for (int i = 0; i < spokes.length; i++) {
             spokes[i] = new Region();
             spokes[i].getStyleClass().add("spoke");

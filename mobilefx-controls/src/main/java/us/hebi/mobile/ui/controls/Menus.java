@@ -4,6 +4,8 @@ import javafx.scene.Node;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Control;
 import javafx.scene.control.MenuItem;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * The menus that the themes draw in the scene in place of a ContextMenu's window, UIMenu on iOS and Material 3's menu
@@ -12,6 +14,7 @@ import javafx.scene.control.MenuItem;
  * @author Florian Enner
  * @since 24 Oct 2026
  */
+@Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_PUBLIC_METHODS)
 public final class Menus {
 
     /**

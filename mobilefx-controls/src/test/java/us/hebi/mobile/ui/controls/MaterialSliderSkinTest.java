@@ -8,6 +8,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
+import javafx.scene.control.skin.SliderSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -42,6 +43,26 @@ public class MaterialSliderSkinTest {
             var ios = new Slider();
             layOut(ios, MobileOs.IOS);
             assertEquals(CupertinoSliderSkin.class, ios.getSkin().getClass());
+        });
+    }
+
+    // the sampler's switch of the platform at runtime, where the new skin comes before the old one goes: the slider
+    // still follows a finger itself, so the edge swipe back leaves it alone
+    @TestFx
+    public void swappedSkinsKeepTheDragMark() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var slider = new Slider();
+            layOut(slider, MobileOs.ANDROID);
+            var scene = slider.getScene();
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getRoot().applyCss();
+                scene.getRoot().layout();
+                assertEquals(platform == MobileOs.IOS ? CupertinoSliderSkin.class : MaterialSliderSkin.class, slider.getSkin().getClass());
+                assertTrue(Drag.isWithin(slider), platform.name());
+            }
+            slider.setSkin(new SliderSkin(slider));
+            assertFalse(Drag.isWithin(slider), "gone with the last of them");
         });
     }
 

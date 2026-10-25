@@ -10,7 +10,8 @@
   $padding-x: 14px,
   $padding-y: 10px,
   $border-radius: 10px,
-  $checkbox-mark-size: 0.85em
+  $checkbox-mark-size: 0.85em,
+  $use-sizes: false
 );
 
 @use "mobile/shape" with (

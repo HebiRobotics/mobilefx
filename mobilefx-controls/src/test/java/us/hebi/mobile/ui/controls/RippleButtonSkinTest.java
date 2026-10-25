@@ -65,7 +65,9 @@ public class RippleButtonSkinTest {
             var cached = new Button("Cached");
             cached.getStyleClass().add("elevated");
             cached.setCache(true);
-            var root = new StackPane(new VBox(elevated, tonal, cached));
+            var reskinned = new Button("Reskinned");
+            reskinned.getStyleClass().add("elevated");
+            var root = new StackPane(new VBox(elevated, tonal, cached, reskinned));
             layOut(root, MobileOs.ANDROID);
             assertInstanceOf(DropShadow.class, elevated.getEffect());
             assertTrue(elevated.isCache(), "elevated");
@@ -78,6 +80,14 @@ public class RippleButtonSkinTest {
             assertNull(elevated.getEffect());
             assertFalse(elevated.isCache(), "no longer elevated");
             assertTrue(cached.isCache(), "cached by the app");
+
+            // another skin, e.g. iOS's after the platform switched, gets the button as it was, the shadow still on
+            assertTrue(reskinned.isCache(), "elevated");
+            reskinned.setSkin(new ButtonSkin(reskinned));
+            assertInstanceOf(DropShadow.class, reskinned.getEffect());
+            assertFalse(reskinned.isCache(), "another skin");
+            cached.setSkin(new ButtonSkin(cached));
+            assertTrue(cached.isCache(), "still cached by the app");
         });
     }
 

@@ -36,8 +36,9 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         control.setButtonMinWidth(BUTTON_MIN_WIDTH);
         control.getButtons().addListener(buttonsChanged);
         hugLabels();
-        // ButtonBarSkin's row, whose 10 px between the buttons are set in Java, out of a user-agent stylesheet's reach
-        row = getChildren().get(0) instanceof HBox box ? box : null;
+        // ButtonBarSkin's row, whose 10 px between the buttons are set in Java, out of a user-agent stylesheet's reach.
+        // Its constructor adds it last, after what the other theme's skin may still have there.
+        row = getChildren().getLast() instanceof HBox box ? box : null;
         if (row != null) {
             row.setSpacing(BUTTON_SPACING);
         }

@@ -9,7 +9,8 @@
   $padding-x: 16px,
   $padding-y: 10px,
   $border-radius: 4px,
-  $checkbox-mark-size: 0.85em
+  $checkbox-mark-size: 0.85em,
+  $use-sizes: false
 );
 
 // Material 3's shape scale, our large is its extra large
@@ -41,7 +42,7 @@
   $segment-bg-selected: -color-secondary-container,
   $slider-thumb: -color-primary,
   $slider-thumb-outline: -color-primary,
-  $slider-thumb-sizes: ("small-h": 7px, "small-w": 7px, "medium-h": 9px, "medium-w": 9px, "large-h": 11px, "large-w": 11px),
+  $slider-thumb-sizes: ("medium-h": 9px, "medium-w": 9px),
   $slider-thumb-outline-width: 0,
   $slider-thumb-shadow: none,
   $tab-fg: -color-on-surface-variant,

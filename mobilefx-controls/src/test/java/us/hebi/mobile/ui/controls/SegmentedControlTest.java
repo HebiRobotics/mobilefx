@@ -12,6 +12,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.transform.Scale;
 import org.junit.jupiter.api.BeforeAll;
@@ -224,6 +225,30 @@ public class SegmentedControlTest {
                 assertFalse(check.isVisible(), "without a selection");
             });
         }
+    }
+
+    // Compose's SegmentedButton: the check 12 dp inside the widest segment, as its content padding, also after the
+    // theme came from iOS, whose stock skins of the segments made way for Android's
+    @TestFx
+    public void androidCheckInsideTheWidestSegment() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var single = new SegmentedControl("Day", "Week", "Month");
+            single.select(2);
+            var multiple = new SegmentedControl("Charts", "3D", "Video");
+            multiple.setSelectionMode(SelectionMode.MULTIPLE);
+            multiple.getSegments().get(0).setSelected(true);
+            var root = new VBox(single, multiple);
+            layOut(MobileOs.IOS, true, root);
+            root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            root.applyCss();
+            root.layout();
+            for (var control : List.of(single, multiple)) {
+                var segment = control.getSegments().get(control == single ? 2 : 0);
+                var check = control.lookupAll(".check").stream().filter(Node::isVisible).findFirst().orElseThrow();
+                assertEquals(12, check.getLayoutX() - segment.getLayoutX(), 0.5, segment.getText());
+                assertEquals(13, label(segment).getTranslateX(), segment.getText() + " aside");
+            }
+        });
     }
 
     // Compose's SegmentedButton dims a disabled segment's outline to 12 % and its label and check to 38 %, where a

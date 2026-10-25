@@ -67,6 +67,7 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
     @Override
     public void dispose() {
         getSkinnable().getButtons().removeListener(buttonsChanged);
+        getChildren().remove(container);
         super.dispose();
     }
 

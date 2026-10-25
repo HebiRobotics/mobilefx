@@ -1549,7 +1549,7 @@ public class SamplerPages {
     // The bars of a shell, a tab each over its tab bar: UINavigationBar's large title on iOS and Material 3's large
     // top app bar on Android, then the bottom app bar on a pushed page, a toolbar on iOS with the FAB's action as its
     // last button; on the tab the extended FAB alone, over Android's tab bar, where it collapses to its icon as the
-    // rows scroll, and as a titled item in iOS's top bar after the overflow menu.
+    // rows scroll, and as its icon alone in iOS's top bar after the overflow menu, the text as its accessible text.
     // The last tab's bar scrolls away on Android (enterAlways), and so does the pushed page's bottom app bar
     // (exitAlways).
     private static Shell bars() {

@@ -15,6 +15,7 @@ import javafx.geometry.VPos;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
@@ -32,7 +33,7 @@ import java.util.List;
  * medium or large by {@link #sizeProperty()}, extended with a label, and small, which Material 3 Expressive
  * deprecates. The extended one collapses to the icon by {@link #expandedProperty()}, on Android also as the page
  * scrolls by {@link #collapsesOnScrollProperty()}. On iOS a {@link Shell} shows the
- * action in the top bar, with the text as its title after the icon.
+ * action in the top bar as the icon alone, and in a bottom app bar with the text as its title after the icon.
  * A screen reader says the label, or the icon's text unless the app sets the accessible text. On a
  * {@link Page} the shell controls its visibility.
  *
@@ -101,7 +102,7 @@ public class FloatingActionButton extends Button {
 
     /**
      * True by default, false shows the icon alone at the regular size, as Compose's ExtendedFloatingActionButton with
-     * expanded false. On iOS the bar item keeps its title.
+     * expanded false. On iOS the bottom app bar's item keeps its title.
      */
     public final BooleanProperty expandedProperty() {
         return expanded;
@@ -186,7 +187,7 @@ public class FloatingActionButton extends Button {
     }
 
     // the same action as an icon button for the top bar or the toolbar on iOS, while the FAB has a text a bar item with
-    // it as the title after the icon, as SwiftUI's toolbar Label with titleAndIcon
+    // it as the title after the icon, as SwiftUI's toolbar Label with titleAndIcon, except in the top bar
     IconButton toolbarButton() {
         if (toolbarButton == null) {
             var title = new Label();
@@ -198,7 +199,7 @@ public class FloatingActionButton extends Button {
             toolbarButton = new IconButton(null, this::fire) {
                 @Override
                 protected double computePrefWidth(double height) {
-                    if (!title.isManaged()) {
+                    if (!shows(title)) {
                         return super.computePrefWidth(height);
                     }
                     var icon = icon();
@@ -208,7 +209,7 @@ public class FloatingActionButton extends Button {
 
                 @Override
                 protected void layoutChildren() {
-                    if (!title.isManaged()) {
+                    if (!shows(title)) {
                         super.layoutChildren();
                         return;
                     }
@@ -231,8 +232,9 @@ public class FloatingActionButton extends Button {
             };
             toolbarButton.getChildren().add(title);
             toolbarButton.getStyleClass().add("fab-action");
-            InvalidationListener titled = obs -> toolbarButton.pseudoClassStateChanged(TITLED, title.isVisible());
+            InvalidationListener titled = obs -> toolbarButton.pseudoClassStateChanged(TITLED, shows(title));
             title.visibleProperty().addListener(titled);
+            title.contentDisplayProperty().addListener(titled);
             titled.invalidated(null);
             toolbarButton.iconProperty().bind(iconProperty());
             toolbarButton.disableProperty().bind(disableProperty());
@@ -242,6 +244,11 @@ public class FloatingActionButton extends Button {
             }, accessibleTextProperty(), textProperty(), iconProperty()));
         }
         return toolbarButton;
+    }
+
+    // a text the bar item shows after its icon, which the theme hides in iOS's top bar
+    private static boolean shows(Label title) {
+        return title.isManaged() && title.getContentDisplay() != ContentDisplay.GRAPHIC_ONLY;
     }
 
     // the same action as a FAB without a label, for the navigation rail on Android

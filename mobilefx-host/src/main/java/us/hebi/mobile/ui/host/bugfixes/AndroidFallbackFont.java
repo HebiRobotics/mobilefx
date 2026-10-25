@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.host.bugfixes;
 
 import com.sun.javafx.font.CharToGlyphMapper;
+import com.sun.javafx.font.CompositeStrike;
 import com.sun.javafx.font.FontResource;
 import com.sun.javafx.font.FontStrike;
 import com.sun.javafx.font.FontStrikeDesc;
@@ -279,8 +280,11 @@ final class AndroidFallbackFont implements FontResource {
 
     }
 
-    // A color glyph's image px per user unit, 1 for another font's strike
-    static float colorScale(FontStrike strike) {
+    // A color glyph's image px per user unit, 1 for another font's strike. Prism passes the text's composite strike
+    static float colorScale(FontStrike strike, int glyphCode) {
+        if (strike instanceof CompositeStrike composite) {
+            strike = composite.getStrikeSlot(composite.getStrikeSlotForGlyph(glyphCode));
+        }
         return strike instanceof Strike fallback ? fallback.colorScale : 1;
     }
 

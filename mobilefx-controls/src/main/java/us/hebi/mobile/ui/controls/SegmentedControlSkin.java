@@ -302,10 +302,10 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         return graphic != null && graphic.getParent() == segment ? graphic : null;
     }
 
-    // the segment's text, found once its skin made it
+    // the segment's text, found again once its skin made it, as the platform's theme swaps the segment's skin
     private Node label(ToggleButton segment) {
         var label = labels.get(segment);
-        if (label == null) {
+        if (label == null || label.getParent() != segment) {
             label = segment.lookup(".text");
             if (label != null) {
                 labels.put(segment, label);

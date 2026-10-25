@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.AccessibleAction;
@@ -409,43 +410,58 @@ public class FloatingActionButtonTest {
         });
     }
 
-    // a bar item with a title as UIKit shows one, e.g. Scope's running recording time, in the top bar and the toolbar
+    // a bar item with a title as UIKit shows one, e.g. Scope's running recording time, in the toolbar
     @TestFx
     public void textAsTheTitleOnIos() {
         FxPlatform.runAndWait(() -> {
-            var page = page();
             var bottom = page();
             bottom.setBottomBar(new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
             })));
-            for (var shown : new Page[]{page, bottom}) {
-                var shell = shell(shown, MobileOs.IOS);
-                var fab = shown.getFab();
-                var action = fab.toolbarButton();
-                var title = (Label) action.lookup(".title");
-                assertFalse(title.isVisible(), "an icon alone without a text");
-                double iconOnly = action.getWidth();
+            var shell = shell(bottom, MobileOs.IOS);
+            var fab = bottom.getFab();
+            var action = fab.toolbarButton();
+            var title = (Label) action.lookup(".title");
+            assertFalse(title.isVisible(), "an icon alone without a text");
+            double iconOnly = action.getWidth();
 
-                fab.setText("00:42");
-                MobileRoot.of(shell).applyCss();
-                MobileRoot.of(shell).layout();
-                assertTrue(title.isVisible());
-                assertEquals("00:42", title.getText());
-                var icon = action.lookup(".icon");
-                assertTrue(inShell(title).getMinX() >= inShell(icon).getMaxX(), "after the icon");
-                assertEquals(Insets.EMPTY, title.getPadding(), "not the top bar title's padding");
-                assertEquals("Regular", title.getFont().getStyle(), "not the top bar title's weight");
-                assertTrue(inShell(title).getMaxX() <= inShell(action).getMaxX(), "inside the capsule");
-                assertTrue(action.getWidth() > iconOnly);
+            fab.setText("00:42");
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).layout();
+            assertTrue(title.isVisible());
+            assertEquals("00:42", title.getText());
+            var icon = action.lookup(".icon");
+            assertTrue(inShell(title).getMinX() >= inShell(icon).getMaxX(), "after the icon");
+            assertTrue(inShell(title).getMaxX() <= inShell(action).getMaxX(), "inside the capsule");
+            assertTrue(action.getWidth() > iconOnly);
 
-                fab.setText("00:43");
-                assertEquals("00:43", title.getText());
-                assertEquals("00:43", text(action));
-                fab.setText("");
-                MobileRoot.of(shell).applyCss();
-                MobileRoot.of(shell).layout();
-                assertFalse(title.isVisible());
-                assertEquals(iconOnly, action.getWidth());
-            }
+            fab.setText("00:43");
+            assertEquals("00:43", title.getText());
+            assertEquals("00:43", text(action));
+            fab.setText("");
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).layout();
+            assertFalse(title.isVisible());
+            assertEquals(iconOnly, action.getWidth());
+        });
+    }
+
+    // the icon alone in the top bar, next to the overflow's symbol, the text as what a screen reader says
+    @TestFx
+    public void iconAloneInTheTopBarOnIos() {
+        FxPlatform.runAndWait(() -> {
+            var page = page();
+            var shell = shell(page, MobileOs.IOS);
+            var fab = page.getFab();
+            var action = fab.toolbarButton();
+            double iconOnly = action.getWidth();
+
+            fab.setText("Record");
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).layout();
+            assertSame(page.getTopAppBar().lookup(".actions"), action.getParent());
+            assertFalse(action.getPseudoClassStates().contains(PseudoClass.getPseudoClass("titled")), "no capsule");
+            assertEquals(iconOnly, action.getWidth());
+            assertEquals("Record", text(action));
         });
     }
 

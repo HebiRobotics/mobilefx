@@ -30,6 +30,9 @@ $inner-border-radius: math.max($border-radius - $border-width, 0) !default;
 
 $opacity-disabled: 0.4 !default;
 
+// the size classes small and large of buttons, fields, sliders, progress bars and separators
+$use-sizes: true !default;
+
 // javafx-controls doesn't have iconic fonts support,
 // this is just a variable that is used across the theme to style font icons
 $font-icon-selector: ".font-icon, .ikonli-font-icon";

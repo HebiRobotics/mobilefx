@@ -30,13 +30,15 @@ $line-width: cfg.$border-width   !default;
     }
   }
 
-  @each $size, $padding in cfg.$separators {
-    &.#{$size}:horizontal {
-      -fx-padding: $padding 0 $padding 0;
-    }
+  @if cfg.$use-sizes {
+    @each $size, $padding in cfg.$separators {
+      &.#{$size}:horizontal {
+        -fx-padding: $padding 0 $padding 0;
+      }
 
-    &.#{$size}:vertical {
-      -fx-padding: 0 $padding 0 $padding;
+      &.#{$size}:vertical {
+        -fx-padding: 0 $padding 0 $padding;
+      }
     }
   }
 }

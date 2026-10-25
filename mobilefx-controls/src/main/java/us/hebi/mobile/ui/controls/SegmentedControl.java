@@ -99,7 +99,8 @@ public class SegmentedControl extends Control {
     /**
      * Whether a tap only fires the segment's ActionEvent, which bubbles up through the control, and leaves nothing
      * selected, as UISegmentedControl's isMomentary. Compose's SegmentedButton has no such mode, Android does the same
-     * as a borrowed idiom. A screen reader gets each segment as a button, the selected index stays -1.
+     * as a borrowed idiom. A screen reader gets each segment as a button, the selected index stays -1. A momentary
+     * control ignores selectionMode.
      */
     public final BooleanProperty momentaryProperty() {
         return momentary;

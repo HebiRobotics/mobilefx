@@ -20,8 +20,9 @@ $button-height: 34px !default;
 $button-radius: shape.$radius-full !default;
 $button-padding-x: 14px !default;
 $button-inset: math.div($min-target - $button-height, 2);
-// the style classes small and large, SwiftUI's controlSize where the platforms have one: UIButton.Configuration's
-// small and large sizes, Compose's ExtraSmall and Medium buttons (Button.kt, ButtonXSmallTokens, ButtonMediumTokens)
+// the style classes small and large, SwiftUI's controlSize where the platforms have one: small = UIButton small (28 pt)
+// / Compose ExtraSmall (32 dp), default = UIButton medium (34 pt) / Compose Small (40 dp), large = UIButton large
+// (50 pt) / Compose Medium (56 dp) (Button.kt, ButtonXSmallTokens, ButtonMediumTokens), no mini, medium or extra large
 $button-height-small: 28px !default;
 $button-padding-x-small: 10px !default;
 $button-type-small: label !default;
@@ -363,6 +364,19 @@ $badge-offset-y: 9px !default;
   }
 }
 
+// a bar item on iOS draws no fill, the overflow button looks and presses as the icon buttons beside it
+@if $ios {
+  .top-app-bar .menu-button.button-icon, .bottom-app-bar .menu-button.button-icon {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+
+    &:armed, &:showing {
+      -fx-background-color: -color-pressed;
+      -fx-opacity: 1;
+    }
+  }
+}
+
 // AtlantaFX's desktop header band on the pane of a Dialog or an Alert, which neither platform's alert has
 .dialog-pane:header, .dialog-pane.information, .dialog-pane.warning, .dialog-pane.error {
   > .header-panel {
@@ -439,7 +453,7 @@ $badge-offset-y: 9px !default;
   }
 }
 
-// a smaller capsule inside the same target, a larger one that is its own target, in place of AtlantaFX's desktop sizes
+// a smaller capsule inside the same target, a larger one that is its own target
 .button.small, .toggle-button.small, .toggle-button.small:selected, .toggle-button.small:selected:focused {
   -fx-background-insets: math.div($min-target - $button-height-small, 2) 0;
   -fx-background-radius: shape.$radius-full;
@@ -1718,6 +1732,11 @@ $ios-safe-area-bottom: 34px !default;
     > .title {
       -fx-graphic-text-gap: 6px;
     }
+  }
+
+  // the icon alone in the top bar, as Apple's apps carry "+", the text stays the accessible text
+  .top-app-bar .icon-button.fab-action > .title {
+    -fx-content-display: graphic-only;
   }
 }
 

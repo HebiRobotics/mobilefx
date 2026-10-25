@@ -30,6 +30,8 @@ public class MaterialProgressBarSkin extends SkinBase<ProgressBar> {
 
     public MaterialProgressBarSkin(ProgressBar control) {
         super(control);
+        // in place of the other theme's skin's parts, which Control leaves when the skin changes
+        getChildren().clear();
         for (int i = 0; i < tracks.length; i++) {
             tracks[i] = part("track");
         }

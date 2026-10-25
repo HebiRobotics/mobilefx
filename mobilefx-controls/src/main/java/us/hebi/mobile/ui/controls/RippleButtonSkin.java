@@ -30,6 +30,9 @@ public class RippleButtonSkin extends ButtonSkin {
     public void dispose() {
         ripple.unfollow();
         getSkinnable().effectProperty().removeListener(elevation);
+        if (cachedShadow) {
+            getSkinnable().setCache(false);
+        }
         getChildren().remove(ripple);
         super.dispose();
     }

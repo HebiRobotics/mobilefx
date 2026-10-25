@@ -245,6 +245,47 @@ public class SceneDialogTest {
         }
     }
 
+    // the sampler's switch of the platform at runtime: each skin replaces the other's row, and Material's still hugs
+    // the labels at its own spacing
+    @TestFx
+    public void buttonBarSkinsReplaceEachOthersRow() throws Exception {
+        for (MobileOs first : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var dialog = SceneDialog.build("Save?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+                var host = new MobileRoot();
+                var scene = new Scene(host, 393, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(first));
+                scene.getPreferences().setReducedMotion(true);
+                dialog.show(host, result -> {
+                });
+                host.applyCss();
+                host.applyCss();
+                host.layout();
+
+                var pane = dialog.getDialogPane();
+                var bar = (ButtonBar) pane.lookup(".button-bar");
+                var ok = (Button) pane.lookupButton(ButtonType.OK);
+                var cancel = (Button) pane.lookupButton(ButtonType.CANCEL);
+                var second = first == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS;
+                for (MobileOs platform : new MobileOs[]{second, first, second}) {
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                    host.applyCss();
+                    host.layout();
+                    String at = first + " to " + platform;
+                    assertEquals(1, bar.getChildrenUnmodifiable().size(), at + " " + bar.getChildrenUnmodifiable());
+                    if (platform == MobileOs.ANDROID) {
+                        assertInstanceOf(MaterialButtonBarSkin.class, bar.getSkin(), at);
+                        assertEquals(cancel.prefWidth(-1), cancel.getWidth(), 1, at + " its label and padding");
+                        assertEquals(MaterialButtonBarSkin.BUTTON_SPACING, sceneX(ok) - sceneX(cancel) - cancel.getWidth(), at + " between them");
+                    } else {
+                        assertInstanceOf(CupertinoButtonBarSkin.class, bar.getSkin(), at);
+                        assertEquals(ok.getWidth(), cancel.getWidth(), at + " side by side");
+                    }
+                }
+            });
+        }
+    }
+
     // Compose's AlertDialog puts its buttons in a FlowRow: what does not fit side by side goes below, the confirming
     // button on top, each row at the trailing edge, the rows' 48 dp targets without a gap
     @TestFx
@@ -618,10 +659,8 @@ public class SceneDialogTest {
                 var shown = pane.lookup(".content").lookup(".text");
                 assertTrue(sceneX(title) > sceneX(pane), platform + " off the pane's edge");
                 assertEquals(sceneX(shown), sceneX(title), 0.5, platform + " title over the content's text");
-                if (platform == MobileOs.ANDROID) {
-                    assertEquals(24, sceneY(title) - sceneY(pane), 0.5, "the card's padding above the title");
-                    assertTrue(pane.getBackground().getFills().get(0).getRadii().getTopLeftHorizontalRadius() > 0, "the card's corners");
-                }
+                assertEquals(platform == MobileOs.ANDROID ? 24 : 22, sceneY(title) - sceneY(pane), 0.5, platform + " the card's padding above the title");
+                assertTrue(pane.getBackground().getFills().get(0).getRadii().getTopLeftHorizontalRadius() > 0, platform + " the card's corners");
             });
         }
     }

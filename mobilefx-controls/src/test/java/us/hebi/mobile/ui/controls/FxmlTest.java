@@ -321,6 +321,10 @@ public class FxmlTest {
         for (Class<?> values : InputTraits.class.getClasses()) {
             expected.add(values.getName());
         }
+        // <ListView ListReorder.reorderable="true"/> and the other static setters of a node
+        expected.add(ListReorder.class.getName());
+        expected.add(Menus.class.getName());
+        expected.add(SliderImages.class.getName());
         assertEquals(expected, registered);
     }
 

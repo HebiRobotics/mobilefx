@@ -46,7 +46,15 @@ public class Drag {
      * Tells {@link #isWithin} that the node follows a finger with handlers of its own, e.g. a slider's skin
      */
     public static void mark(Node node) {
-        node.getProperties().put(Drag.class, Boolean.TRUE);
+        mark(node, Boolean.TRUE);
+    }
+
+    /**
+     * As {@link #mark(Node)} by an owner, e.g. a skin, that takes the mark back with
+     * {@code getProperties().remove(Drag.class, owner)} and so leaves the mark of the skin after it
+     */
+    public static void mark(Node node, Object owner) {
+        node.getProperties().put(Drag.class, owner);
     }
 
     /**

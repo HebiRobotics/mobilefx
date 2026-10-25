@@ -23,7 +23,8 @@ public class CupertinoProgressBarSkin extends SkinBase<ProgressBar> {
         bar.getStyleClass().add("bar");
         track.setManaged(false);
         bar.setManaged(false);
-        getChildren().addAll(track, bar);
+        // in place of the other theme's skin's parts, which Control leaves when the skin changes
+        getChildren().setAll(track, bar);
         registerChangeListener(control.progressProperty(), obs -> place());
         loop = new ProgressLoop(control, Motion.PROGRESS_SLIDE, this::place);
     }

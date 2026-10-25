@@ -7,6 +7,8 @@ import javafx.scene.Node;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * Images at a Slider's ends as UISlider's minimumValueImage and maximumValueImage: a graphic before the track's
@@ -17,6 +19,7 @@ import javafx.scene.layout.StackPane;
  * @author Florian Enner
  * @since 25 Oct 2026
  */
+@Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_PUBLIC_METHODS)
 public final class SliderImages {
 
     /**

@@ -37,12 +37,13 @@ public final class AndroidColorGlyphScale {
         @Substitute
         void drawColorGlyph(GlyphList gl, FontStrike strike, float x, float y,
                             Color selectColor, int selectStart, int selectEnd) {
-            Glyph glyph = strike.getGlyph(gl.getGlyphCode(0));
+            int glyphCode = gl.getGlyphCode(0);
+            Glyph glyph = strike.getGlyph(glyphCode);
             if (glyph == null) {
                 return;
             }
             byte[] glyphImage = glyph.getPixelData(0);
-            float scale = AndroidFallbackFont.colorScale(strike);
+            float scale = AndroidFallbackFont.colorScale(strike, glyphCode);
             float ox = glyph.getOriginX() / scale;
             float oy = glyph.getOriginY() / scale;
             int height = glyph.getHeight();

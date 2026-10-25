@@ -1,6 +1,10 @@
 package us.hebi.mobile.ui.host.bugfixes;
 
+import com.sun.javafx.font.CompositeFontResource;
+import com.sun.javafx.font.CompositeStrike;
 import com.sun.javafx.font.FontResource;
+import com.sun.javafx.font.FontStrike;
+import com.sun.javafx.font.FontStrikeDesc;
 import com.sun.javafx.font.Glyph;
 import com.sun.javafx.geom.transform.Affine2D;
 import com.sun.javafx.geom.transform.BaseTransform;
@@ -131,18 +135,20 @@ public class AndroidFallbackFontTest {
     }
 
     @Test
-    public void colorGlyphsKeepTheirUserSpaceBox() {
-        var scaled = font.getStrike(16, new Affine2D(3, 0, 0, 3, 0, 0));
-        var user = font.getStrike(16, BaseTransform.IDENTITY_TRANSFORM);
-        Glyph emoji = scaled.getGlyph(GRINNING);
-        Glyph plain = user.getGlyph(GRINNING);
-        assertEquals(3, AndroidFallbackFont.colorScale(scaled));
-        assertEquals(1, AndroidFallbackFont.colorScale(user));
+    public void colorGlyphsKeepTheirUserSpaceBox() throws ReflectiveOperationException {
+        // Prism draws a color glyph with the text's composite strike and the glyph's code in its slot
+        var scaled = composite(16, new Affine2D(3, 0, 0, 3, 0, 0));
+        var user = composite(16, BaseTransform.IDENTITY_TRANSFORM);
+        int code = 1 << 24 | GRINNING;
+        Glyph emoji = scaled.getGlyph(code);
+        Glyph plain = user.getGlyph(code);
+        assertEquals(3, AndroidFallbackFont.colorScale(scaled, code));
+        assertEquals(1, AndroidFallbackFont.colorScale(user, code));
         assertEquals(plain.getBBox(), emoji.getBBox());
         assertEquals(plain.getAdvance(), emoji.getAdvance());
 
         // Drawn by AndroidColorGlyphScale at its px over the scale: the user size's image less a pixel of padding each side
-        float scale = AndroidFallbackFont.colorScale(scaled);
+        float scale = AndroidFallbackFont.colorScale(scaled, code);
         assertEquals(plain.getOriginX(), emoji.getOriginX() / scale, 1);
         assertEquals(plain.getOriginY(), emoji.getOriginY() / scale, 1);
         assertEquals(plain.getWidth() / 4 - 2, (emoji.getWidth() / 4 - 2) / scale);
@@ -267,6 +273,22 @@ public class AndroidFallbackFontTest {
         final List<Float> renderSizes = new ArrayList<>();
         final List<Integer> flags = new ArrayList<>();
 
+    }
+
+    // The app's font in slot 0 and this one in slot 1, like a composite with AndroidFontFallbacks' slot
+    private FontStrike composite(float size, BaseTransform transform) throws ReflectiveOperationException {
+        var resource = (CompositeFontResource) Proxy.newProxyInstance(CompositeFontResource.class.getClassLoader(),
+                new Class<?>[]{CompositeFontResource.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getNumSlots" -> 2;
+                    case "getSlotResource" -> (int) args[0] == 1 ? font : regular();
+                    default -> null;
+                });
+        var constructor = CompositeStrike.class.getDeclaredConstructor(CompositeFontResource.class, float.class,
+                BaseTransform.class, int.class, FontStrikeDesc.class);
+        constructor.setAccessible(true);
+        return constructor.newInstance(resource, size, transform, FontResource.AA_GREYSCALE,
+                new FontStrikeDesc(size, transform, FontResource.AA_GREYSCALE));
     }
 
     private static FontResource regular() {

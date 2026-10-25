@@ -44,9 +44,11 @@ $tick-minor-size: 3px !default;
   -color-slider-track-progress: $color-track-progress;
   -color-slider-tick:           $color-tick;
 
-  &.large {
-    -color-slider-thumb:        $color-thumb-large;
-    -color-slider-thumb-border: $color-thumb-large-border;
+  @if cfg.$use-sizes {
+    &.large {
+      -color-slider-thumb:        $color-thumb-large;
+      -color-slider-thumb-border: $color-thumb-large-border;
+    }
   }
 
   >.thumb {
@@ -95,28 +97,30 @@ $tick-minor-size: 3px !default;
     }
   }
 
-  &.small:horizontal {
-    >.thumb {
-      -fx-padding: map-get($thumb-size, "small-h") map-get($thumb-size, "small-w")
-                   map-get($thumb-size, "small-h") map-get($thumb-size, "small-w");
+  @if cfg.$use-sizes {
+    &.small:horizontal {
+      >.thumb {
+        -fx-padding: map-get($thumb-size, "small-h") map-get($thumb-size, "small-w")
+                     map-get($thumb-size, "small-h") map-get($thumb-size, "small-w");
+      }
+      >.track {
+        -fx-padding: map-get($thumb-size, "small-h") 0 map-get($thumb-size, "small-h") 0;
+        -fx-background-insets: 0, calc(map-get($thumb-size, "small-h") - map-get($track-size, "small")) 0
+                                  calc(map-get($thumb-size, "small-h") - map-get($track-size, "small")) 0;
+      }
     }
-    >.track {
-      -fx-padding: map-get($thumb-size, "small-h") 0 map-get($thumb-size, "small-h") 0;
-      -fx-background-insets: 0, calc(map-get($thumb-size, "small-h") - map-get($track-size, "small")) 0
-                                calc(map-get($thumb-size, "small-h") - map-get($track-size, "small")) 0;
-    }
-  }
 
-  &.large:horizontal {
-    >.thumb {
-      -fx-padding: map-get($thumb-size, "large-h") map-get($thumb-size, "large-w")
-                   map-get($thumb-size, "large-h") map-get($thumb-size, "large-w");
-      -fx-effect: $thumb-effect-large;
-    }
-    >.track {
-      -fx-padding: map-get($thumb-size, "large-h") 0 map-get($thumb-size, "large-h") 0;
-      -fx-background-insets: 0, calc(map-get($thumb-size, "large-h") - map-get($track-size, "large")) 0
-                                calc(map-get($thumb-size, "large-h") - map-get($track-size, "large")) 0;
+    &.large:horizontal {
+      >.thumb {
+        -fx-padding: map-get($thumb-size, "large-h") map-get($thumb-size, "large-w")
+                     map-get($thumb-size, "large-h") map-get($thumb-size, "large-w");
+        -fx-effect: $thumb-effect-large;
+      }
+      >.track {
+        -fx-padding: map-get($thumb-size, "large-h") 0 map-get($thumb-size, "large-h") 0;
+        -fx-background-insets: 0, calc(map-get($thumb-size, "large-h") - map-get($track-size, "large")) 0
+                                  calc(map-get($thumb-size, "large-h") - map-get($track-size, "large")) 0;
+      }
     }
   }
 
@@ -137,27 +141,29 @@ $tick-minor-size: 3px !default;
     }
   }
 
-  &.small:vertical {
-    >.thumb {
-      -fx-padding: map-get($thumb-size, "small-w") map-get($thumb-size, "small-h")
-                   map-get($thumb-size, "small-w") map-get($thumb-size, "small-h");
+  @if cfg.$use-sizes {
+    &.small:vertical {
+      >.thumb {
+        -fx-padding: map-get($thumb-size, "small-w") map-get($thumb-size, "small-h")
+                     map-get($thumb-size, "small-w") map-get($thumb-size, "small-h");
+      }
+      >.track {
+        -fx-padding: 0 map-get($thumb-size, "small-h") 0 map-get($thumb-size, "small-h");
+        -fx-background-insets: 0, 0 calc(map-get($thumb-size, "small-h") - map-get($track-size, "small"))
+                                  0 calc(map-get($thumb-size, "small-h") - map-get($track-size, "small"));
+      }
     }
-    >.track {
-      -fx-padding: 0 map-get($thumb-size, "small-h") 0 map-get($thumb-size, "small-h");
-      -fx-background-insets: 0, 0 calc(map-get($thumb-size, "small-h") - map-get($track-size, "small"))
-                                0 calc(map-get($thumb-size, "small-h") - map-get($track-size, "small"));
-    }
-  }
 
-  &.large:vertical {
-    >.thumb {
-      -fx-padding: map-get($thumb-size, "large-w") map-get($thumb-size, "large-h")
-                   map-get($thumb-size, "large-w") map-get($thumb-size, "large-h");
-    }
-    >.track {
-      -fx-padding: 0 map-get($thumb-size, "large-h") 0 map-get($thumb-size, "large-h");
-      -fx-background-insets: 0, 0 calc(map-get($thumb-size, "large-h") - map-get($track-size, "large"))
-                                0 calc(map-get($thumb-size, "large-h") - map-get($track-size, "large"));
+    &.large:vertical {
+      >.thumb {
+        -fx-padding: map-get($thumb-size, "large-w") map-get($thumb-size, "large-h")
+                     map-get($thumb-size, "large-w") map-get($thumb-size, "large-h");
+      }
+      >.track {
+        -fx-padding: 0 map-get($thumb-size, "large-h") 0 map-get($thumb-size, "large-h");
+        -fx-background-insets: 0, 0 calc(map-get($thumb-size, "large-h") - map-get($track-size, "large"))
+                                  0 calc(map-get($thumb-size, "large-h") - map-get($track-size, "large"));
+      }
     }
   }
 
@@ -179,19 +185,21 @@ $tick-minor-size: 3px !default;
       }
     }
 
-    &.small:horizontal {
-      >.progress {
-        -fx-padding: map-get($thumb-size, "small-h") 0 map-get($thumb-size, "small-h") 0;
-        -fx-background-insets: 0, calc(map-get($thumb-size, "small-h") - map-get($track-size, "small")) 0
-                                  calc(map-get($thumb-size, "small-h") - map-get($track-size, "small")) 0;
+    @if cfg.$use-sizes {
+      &.small:horizontal {
+        >.progress {
+          -fx-padding: map-get($thumb-size, "small-h") 0 map-get($thumb-size, "small-h") 0;
+          -fx-background-insets: 0, calc(map-get($thumb-size, "small-h") - map-get($track-size, "small")) 0
+                                    calc(map-get($thumb-size, "small-h") - map-get($track-size, "small")) 0;
+        }
       }
-    }
 
-    &.large:horizontal {
-      >.progress {
-        -fx-padding: map-get($thumb-size, "large-h") 0 map-get($thumb-size, "large-h") 0;
-        -fx-background-insets: 0, calc(map-get($thumb-size, "large-h") - map-get($track-size, "large")) 0
-                                  calc(map-get($thumb-size, "large-h") - map-get($track-size, "large")) 0;
+      &.large:horizontal {
+        >.progress {
+          -fx-padding: map-get($thumb-size, "large-h") 0 map-get($thumb-size, "large-h") 0;
+          -fx-background-insets: 0, calc(map-get($thumb-size, "large-h") - map-get($track-size, "large")) 0
+                                    calc(map-get($thumb-size, "large-h") - map-get($track-size, "large")) 0;
+        }
       }
     }
 
@@ -203,19 +211,21 @@ $tick-minor-size: 3px !default;
       }
     }
 
-    &.small:vertical {
-      >.progress {
-        -fx-padding: map-get($thumb-size, "small-h") 0 map-get($thumb-size, "small-h") 0;
-        -fx-background-insets: 0, 0 calc(map-get($thumb-size, "small-h") - map-get($track-size, "small"))
-                                  0 calc(map-get($thumb-size, "small-h") - map-get($track-size, "small"));
+    @if cfg.$use-sizes {
+      &.small:vertical {
+        >.progress {
+          -fx-padding: map-get($thumb-size, "small-h") 0 map-get($thumb-size, "small-h") 0;
+          -fx-background-insets: 0, 0 calc(map-get($thumb-size, "small-h") - map-get($track-size, "small"))
+                                    0 calc(map-get($thumb-size, "small-h") - map-get($track-size, "small"));
+        }
       }
-    }
 
-    &.large:vertical {
-      >.progress {
-        -fx-padding: 0 map-get($thumb-size, "large-h") 0 map-get($thumb-size, "large-h");
-        -fx-background-insets: 0, 0 calc(map-get($thumb-size, "large-h") - map-get($track-size, "large"))
-                                  0 calc(map-get($thumb-size, "large-h") - map-get($track-size, "large"));
+      &.large:vertical {
+        >.progress {
+          -fx-padding: 0 map-get($thumb-size, "large-h") 0 map-get($thumb-size, "large-h");
+          -fx-background-insets: 0, 0 calc(map-get($thumb-size, "large-h") - map-get($track-size, "large"))
+                                    0 calc(map-get($thumb-size, "large-h") - map-get($track-size, "large"));
+        }
       }
     }
   }

@@ -1,6 +1,5 @@
 // SceneDialog: a DialogPane over the scrim, UIAlertController's 320 pt alert of iOS 27 on iOS, Material 3's
 // basic dialog on Android, 280 to 560 dp wide with large corners. -color-scene-dialog-bg is the pane's fill.
-@use "platform";
 @use "shape";
 @use "type" as *;
 
@@ -97,13 +96,10 @@ $color-bg: -color-surface-container !default;
 }
 
 // every DialogPane, also one outside a SceneDialog (a Dialog's window, a pane in a page), in place of AtlantaFX's fill,
-// and on Android in the card's shape as Compose's AlertDialog
+// in the card's shape as Compose's AlertDialog and UIAlertController
 .dialog-pane {
   -fx-background-color: $color-bg;
-
-  @if not platform.$ios {
-    @include pane;
-  }
+  @include pane;
 }
 
 .scene-dialog {

@@ -43,21 +43,23 @@ $size: (
     -fx-padding: map-get($size, "medium");
   }
 
-  &.small {
-    >.bar {
-      -fx-padding: map-get($size, "small");
+  @if cfg.$use-sizes {
+    &.small {
+      >.bar {
+        -fx-padding: map-get($size, "small");
+      }
     }
-  }
 
-  &.medium {
-    >.bar {
-      -fx-padding: map-get($size, "medium");
+    &.medium {
+      >.bar {
+        -fx-padding: map-get($size, "medium");
+      }
     }
-  }
 
-  &.large {
-    >.bar {
-      -fx-padding: map-get($size, "large");
+    &.large {
+      >.bar {
+        -fx-padding: map-get($size, "large");
+      }
     }
   }
 

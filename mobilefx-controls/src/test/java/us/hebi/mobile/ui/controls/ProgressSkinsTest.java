@@ -54,6 +54,54 @@ public class ProgressSkinsTest {
         });
     }
 
+    // the sampler's switch of the platform at runtime: each skin replaces the other's parts, a known progress and an
+    // indeterminate one, also when that one turns on and off
+    @TestFx
+    public void indicatorSkinsReplaceEachOthersParts() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var known = new ProgressIndicator(0.6);
+            var indeterminate = new ProgressIndicator();
+            layOut(MobileOs.ANDROID, known, indeterminate);
+            var scene = known.getScene();
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID, MobileOs.IOS}) {
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getRoot().applyCss();
+                scene.getRoot().layout();
+                for (var control : List.of(known, indeterminate)) {
+                    int parts = platform == MobileOs.IOS ? 2 + 8 : 2;
+                    assertEquals(parts, control.getChildrenUnmodifiable().size(), platform + " " + parts(control));
+                }
+            }
+            indeterminate.setProgress(0.3);
+            indeterminate.layout();
+            assertEquals(0, visible(indeterminate, ".spoke").size(), "a ring");
+            indeterminate.setProgress(ProgressIndicator.INDETERMINATE_PROGRESS);
+            indeterminate.layout();
+            assertEquals(8, visible(indeterminate, ".spoke").size(), "the spokes");
+            assertFalse(arc(indeterminate, ".track").isVisible(), "no ring");
+        });
+    }
+
+    // the same for the bars, a known progress and an indeterminate one
+    @TestFx
+    public void barSkinsReplaceEachOthersParts() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var known = new ProgressBar(0.6);
+            var indeterminate = new ProgressBar();
+            layOut(MobileOs.ANDROID, known, indeterminate);
+            var scene = known.getScene();
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID, MobileOs.IOS}) {
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getRoot().applyCss();
+                scene.getRoot().layout();
+                for (var control : List.of(known, indeterminate)) {
+                    int parts = platform == MobileOs.IOS ? 2 : 3 + 2 + 1;
+                    assertEquals(parts, control.getChildrenUnmodifiable().size(), platform + " " + parts(control));
+                }
+            }
+        });
+    }
+
     @TestFx
     public void progressFillsTheBar() throws Exception {
         FxPlatform.runAndWait(() -> {
