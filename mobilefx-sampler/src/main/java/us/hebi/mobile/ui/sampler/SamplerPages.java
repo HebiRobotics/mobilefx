@@ -6,6 +6,7 @@ import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
+import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
@@ -78,6 +79,7 @@ import us.hebi.mobile.ui.controls.FilterChip;
 import us.hebi.mobile.ui.controls.FloatingActionButton;
 import us.hebi.mobile.ui.controls.FormField;
 import us.hebi.mobile.ui.controls.Gestures;
+import us.hebi.mobile.ui.controls.Icon;
 import us.hebi.mobile.ui.controls.IconButton;
 import us.hebi.mobile.ui.controls.Icons;
 import us.hebi.mobile.ui.controls.InputChip;
@@ -105,6 +107,7 @@ import us.hebi.mobile.ui.controls.Scrolling;
 import us.hebi.mobile.ui.controls.SearchBar;
 import us.hebi.mobile.ui.controls.SectionIndex;
 import us.hebi.mobile.ui.controls.SegmentedControl;
+import us.hebi.mobile.ui.controls.SliderImages;
 import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.controls.SideSheet;
 import us.hebi.mobile.ui.controls.Skeleton;
@@ -452,6 +455,12 @@ public class SamplerPages {
         var menu = new MenuButton("Menu", null, new MenuItem("One"), new MenuItem("Two"));
         var split = new SplitMenuButton(new MenuItem("One"), new MenuItem("Two"));
         split.setText("Split");
+        var small = new Button("Small");
+        small.getStyleClass().addAll("accent", "small");
+        var regular = new Button("Regular");
+        regular.getStyleClass().add("accent");
+        var large = new Button("Large");
+        large.getStyleClass().addAll("accent", "large");
         // off and on, in Compose's standard, filled, tonal and outlined looks
         var iconToggles = new ArrayList<Node>();
         for (String variant : new String[]{null, "filled", "tonal", "outlined"}) {
@@ -469,6 +478,7 @@ public class SamplerPages {
         return column(
                 section("Button"), flow(new Button("Button"), defaultButton, accent, success, danger, flat, disabled, tonal, elevated),
                 section("ToggleButton, MenuButton, SplitMenuButton"), flow(toggle, new ToggleButton("Off"), menu, split),
+                section("Sizes: small, regular, large"), flow(small, regular, large),
                 section("Hyperlink"), flow(new Hyperlink("A link"), visited(new Hyperlink("Visited"))),
                 section("IconButton toggles"), flow(iconToggles.toArray(Node[]::new)),
                 section("FloatingActionButton"),
@@ -586,6 +596,17 @@ public class SamplerPages {
         views.setSelectionMode(SelectionMode.MULTIPLE);
         views.getSegments().get(0).setSelected(true);
         views.getSegments().get(2).setDisable(true);
+        var modes = new SegmentedControl();
+        modes.getSegments().addAll(new ToggleButton("Calendar", Icons.CALENDAR.create()), new ToggleButton("Clock", Icons.SCHEDULE.create()));
+        modes.select(0);
+        var icons = new SegmentedControl(Icons.MENU, Icons.CALENDAR, Icons.SEARCH);
+        icons.select(0);
+        // a tap fires and nothing stays selected
+        var steps = new SegmentedControl("Back", "Home", "Next");
+        steps.setMomentary(true);
+        var tapped = new Label("Tap a segment");
+        tapped.getStyleClass().add("text-muted");
+        steps.addEventHandler(ActionEvent.ACTION, event -> tapped.setText(((ToggleButton) event.getTarget()).getText()));
         var tokens = new FlowPane(8, 8);
         for (String text : List.of("Arm", "Gripper")) {
             tokens.getChildren().add(new InputChip(text, () -> tokens.getChildren().removeIf(chip -> chip instanceof InputChip input
@@ -611,6 +632,8 @@ public class SamplerPages {
                 section("ToggleButton in a group"), flow(left, right),
                 section("Switch"), flow(new Switch(), on),
                 section("SegmentedControl"), segments, ends, views,
+                section("SegmentedControl with icons"), modes, icons,
+                section("SegmentedControl, momentary"), steps, tapped,
                 section("FilterChip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)),
                 section("InputChip and AssistChip"), tokens,
                 section("Elevated chips"), elevated,
@@ -623,6 +646,9 @@ public class SamplerPages {
         ticks.setShowTickMarks(true);
         ticks.setMajorTickUnit(25);
         ticks.setSnapToTicks(true);
+        var volume = new Slider(0, 100, 60);
+        SliderImages.setMinimumValueImage(volume, QUIET.create());
+        SliderImages.setMaximumValueImage(volume, LOUD.create());
         var range = new RangeSlider(0, 100, 20, 70);
         var bar = new ProgressBar(0.4);
         bar.setMaxWidth(Double.MAX_VALUE);
@@ -640,6 +666,7 @@ public class SamplerPages {
         indeterminate.setTrailing(running);
         return column(
                 section("Slider"), slider, ticks,
+                section("Slider with value images"), volume,
                 section("RangeSlider"), range,
                 section("ProgressBar"), bar, indeterminate, indeterminateBar,
                 section("ProgressIndicator"), flow(new ProgressIndicator(0.6), indeterminateIndicator));
@@ -1986,6 +2013,10 @@ public class SamplerPages {
     public static final double TABLET_WIDTH = 840;
     // of a page that ends near the bottom of either phone below the phone sampler's bar, without scrolling
     private static final double LOW_PAGE_HEIGHT = 640;
+    // a quiet and a loud speaker, the slider's value images
+    private static final Icon QUIET = Icon.ofPath("volume_quiet", "Quiet", "M4 9.5h3l4-3.5v12l-4-3.5H4z");
+    private static final Icon LOUD = Icon.ofPath("volume_loud", "Loud", "M4 9.5h3l4-3.5v12l-4-3.5H4zM14.5 9.5a3.5 3.5 0 0 1 0 5"
+            + "M17 7a7 7 0 0 1 0 10");
 
     /**
      * The id of the control whose popup the snapshot test opens

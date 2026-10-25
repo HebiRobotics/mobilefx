@@ -56,6 +56,14 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $button-height: 40px,
   $button-radius: 20px,
   $button-padding-x: 24px,
+  // Compose's ExtraSmall button (32 dp, ExtraSmallContentPadding 12 dp, Label Large) and Medium button (56 dp, 24 dp,
+  // Title Medium), androidx-main Button.kt read 2026-10-25
+  $button-height-small: 32px,
+  $button-padding-x-small: 12px,
+  $button-type-small: button,
+  $button-height-large: 56px,
+  $button-padding-x-large: 24px,
+  $button-type-large: title-3,
   // FilledTonalButtonTokens: ContainerColor SecondaryContainer, LabelTextColor OnSecondaryContainer; ElevatedButtonTokens:
   // ContainerColor SurfaceContainerLow, LabelTextColor Primary, ContainerElevation Level1 (androidx-main 53bc2d6, 2026-10-24)
   $button-tonal-bg: -color-secondary-container,

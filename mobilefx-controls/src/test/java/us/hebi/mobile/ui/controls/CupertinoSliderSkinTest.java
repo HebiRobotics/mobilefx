@@ -179,6 +179,46 @@ public class CupertinoSliderSkinTest {
         });
     }
 
+    @TestFx
+    public void imagesBesideTheTrack() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var plain = new Slider(0, 100, 0);
+            var slider = new Slider(0, 100, 0);
+            SliderImages.setMinimumValueImage(slider, Icons.CLOSE.create());
+            SliderImages.setMaximumValueImage(slider, Icons.ADD.create());
+            var root = new VBox(plain, slider);
+            var scene = new Scene(root, 300, 300);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            root.applyCss();
+            root.applyCss();
+            root.layout();
+            var track = part(slider, "track");
+            var minimum = part(slider, "minimum-value-image");
+            var maximum = part(slider, "maximum-value-image");
+            assertEquals(24 + 8, minimum.getWidth(), "the icon and the gap");
+            assertEquals(slider.snappedLeftInset(), minimum.getLayoutX());
+            assertTrue(minimum.getLayoutX() + minimum.getWidth() <= track.getLayoutX());
+            assertTrue(maximum.getLayoutX() >= track.getLayoutX() + track.getWidth());
+            assertEquals(slider.getWidth() - slider.snappedRightInset(), maximum.getLayoutX() + maximum.getWidth(), 0.5);
+            assertEquals(track.getLayoutY() + track.getHeight() / 2, minimum.getLayoutY() + minimum.getHeight() / 2, 0.5);
+            assertEquals(part(plain, "track").getWidth() - 2 * (24 + 8), track.getWidth(), 0.5);
+            var thumb = part(slider, "thumb");
+            assertTrue(thumb.getLayoutX() >= minimum.getLayoutX() + minimum.getWidth(), "the thumb stays on the track");
+
+            slider.setShowTickMarks(true);
+            root.applyCss();
+            root.layout();
+            assertNotNull(part(slider, "minimum-value-image"), "back after SliderSkin's rebuild");
+
+            SliderImages.setMinimumValueImage(slider, null);
+            SliderImages.setMaximumValueImage(slider, null);
+            root.layout();
+            assertNull(part(slider, "minimum-value-image"));
+            assertNull(part(slider, "maximum-value-image"));
+            assertEquals(part(plain, "track").getWidth(), part(slider, "track").getWidth(), 0.5);
+        });
+    }
+
     private static void layOut(Slider slider, boolean reducedMotion) {
         var root = new StackPane(slider);
         var scene = new Scene(root, 300, 300);

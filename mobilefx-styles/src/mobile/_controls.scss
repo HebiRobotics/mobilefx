@@ -20,6 +20,14 @@ $button-height: 34px !default;
 $button-radius: shape.$radius-full !default;
 $button-padding-x: 14px !default;
 $button-inset: math.div($min-target - $button-height, 2);
+// the style classes small and large, SwiftUI's controlSize where the platforms have one: UIButton.Configuration's
+// small and large sizes, Compose's ExtraSmall and Medium buttons (Button.kt, ButtonXSmallTokens, ButtonMediumTokens)
+$button-height-small: 28px !default;
+$button-padding-x-small: 10px !default;
+$button-type-small: label !default;
+$button-height-large: 50px !default;
+$button-padding-x-large: 20px !default;
+$button-type-large: button !default;
 // the buttons of the style classes tonal and elevated, iOS's tinted and gray buttons by default: the tint lightened
 // under the tint, the gray fill under the tint, without a shadow
 $button-tonal-bg: -color-primary-container !default;
@@ -66,6 +74,8 @@ $spatial-fast-expressive: 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96);
 $state-layer-size: 40px !default;
 // the slider's track, UISlider's as thick as AtlantaFX draws the stock slider's
 $slider-track-size: 8px !default;
+// between a SliderImages graphic and the track, UISlider's not measured, Compose has none
+$slider-image-gap: 8px !default;
 // Material's slider: the tracks' outer ends and their ends at the handle, the handle across the track and along
 // it, narrower while pressed, and the stop dot
 $slider-track-radius: 8px !default;
@@ -276,6 +286,31 @@ $badge-offset-y: 9px !default;
   -fx-min-width: $min-target;
 }
 
+// SliderImages beside the track's ends in the secondary color
+.slider > .minimum-value-image .icon, .slider > .maximum-value-image .icon {
+  -fx-border-color: -color-on-surface-variant;
+}
+
+.slider:horizontal {
+  > .minimum-value-image {
+    -fx-padding: 0 $slider-image-gap 0 0;
+  }
+
+  > .maximum-value-image {
+    -fx-padding: 0 0 0 $slider-image-gap;
+  }
+}
+
+.slider:vertical {
+  > .minimum-value-image {
+    -fx-padding: $slider-image-gap 0 0 0;
+  }
+
+  > .maximum-value-image {
+    -fx-padding: 0 0 $slider-image-gap 0;
+  }
+}
+
 .button, .toggle-button, .menu-button, .split-menu-button {
   @include type(button);
 }
@@ -401,6 +436,25 @@ $badge-offset-y: 9px !default;
       -fx-opacity: 0.6;
     }
   }
+}
+
+// a smaller capsule inside the same target, a larger one that is its own target, in place of AtlantaFX's desktop sizes
+.button.small, .toggle-button.small, .toggle-button.small:selected, .toggle-button.small:selected:focused {
+  -fx-background-insets: math.div($min-target - $button-height-small, 2) 0;
+  -fx-background-radius: shape.$radius-full;
+  -fx-padding: math.div($min-target - $button-height-small, 2) $button-padding-x-small;
+  @include type($button-type-small);
+}
+
+.button.large, .toggle-button.large, .toggle-button.large:selected, .toggle-button.large:selected:focused {
+  -fx-min-height: $button-height-large;
+  -fx-background-insets: 0;
+  -fx-background-radius: shape.$radius-full;
+  -fx-padding: 0 $button-padding-x-large;
+  @if not $ios {
+    @include medium;
+  }
+  @include type($button-type-large);
 }
 
 // a menu button's label and arrow carry AtlantaFX's padding inside the target

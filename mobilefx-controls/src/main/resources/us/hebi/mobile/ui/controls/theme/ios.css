@@ -3480,6 +3480,24 @@ Text {
   -fx-min-width: 44px;
 }
 
+.slider > .minimum-value-image .icon, .slider > .maximum-value-image .icon {
+  -fx-border-color: -color-on-surface-variant;
+}
+
+.slider:horizontal > .minimum-value-image {
+  -fx-padding: 0 8px 0 0;
+}
+.slider:horizontal > .maximum-value-image {
+  -fx-padding: 0 0 0 8px;
+}
+
+.slider:vertical > .minimum-value-image {
+  -fx-padding: 8px 0 0 0;
+}
+.slider:vertical > .maximum-value-image {
+  -fx-padding: 0 0 8px 0;
+}
+
 .button, .toggle-button, .menu-button, .split-menu-button, .type-button {
   -fx-font-size: 17px;
 }
@@ -3564,6 +3582,25 @@ Text {
 .split-menu-button:armed,
 .split-menu-button:showing {
   -fx-opacity: 0.6;
+}
+
+.button.small, .toggle-button.small, .toggle-button.small:selected, .toggle-button.small:selected:focused {
+  -fx-background-insets: 8px 0;
+  -fx-background-radius: 999px;
+  -fx-padding: 8px 10px;
+}
+.button.small, .toggle-button.small, .toggle-button.small:selected, .toggle-button.small:selected:focused, .type-label {
+  -fx-font-size: 15px;
+}
+
+.button.large, .toggle-button.large, .toggle-button.large:selected, .toggle-button.large:selected:focused {
+  -fx-min-height: 50px;
+  -fx-background-insets: 0;
+  -fx-background-radius: 999px;
+  -fx-padding: 0 20px;
+}
+.button.large, .toggle-button.large, .toggle-button.large:selected, .toggle-button.large:selected:focused, .type-button {
+  -fx-font-size: 17px;
 }
 
 .menu-button, .split-menu-button {
@@ -5243,6 +5280,18 @@ Text {
 }
 .segmented-control > .segment:selected, .segmented-control > .segment:selected:focused {
   -fx-text-fill: -color-segment-fg-selected;
+}
+.segmented-control > .segment .icon {
+  -fx-min-width: 18px;
+  -fx-min-height: 18px;
+  -fx-pref-width: 18px;
+  -fx-pref-height: 18px;
+  -fx-max-width: 18px;
+  -fx-max-height: 18px;
+  -fx-border-color: -color-segment-fg;
+}
+.segmented-control > .segment:selected .icon {
+  -fx-border-color: -color-segment-fg-selected;
 }
 .segmented-control > .segment:armed, .segmented-control > .segment:selected:armed {
   -fx-background-color: -color-pressed;

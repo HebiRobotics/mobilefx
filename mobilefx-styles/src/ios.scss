@@ -35,6 +35,13 @@
   $button-height: 34px,
   $button-radius: shape.$radius-full,
   $button-padding-x: 14px,
+  // UIButton.Configuration's small (28 pt, 15 pt label, 10 pt inset) and large (50.33 pt, 17 pt, 20 pt) sizes
+  $button-height-small: 28px,
+  $button-padding-x-small: 10px,
+  $button-type-small: label,
+  $button-height-large: 50px,
+  $button-padding-x-large: 20px,
+  $button-type-large: button,
   // the style classes tonal and elevated as UIButton.Configuration's tinted and gray: the tint lightened under the
   // tint (provisional, see native-gaps-to-measure.md), and the default gray button's tertiarySystemFill under the tint
   $button-tonal-bg: -color-primary-container,

@@ -21,6 +21,8 @@ $color-separator: -color-outline-variant !default;
 // Android's check before the selected label and the space between them
 $check-size: 18px !default;
 $check-gap: 8px !default;
+// a segment's icon, Compose's SegmentedButtonDefaults.IconSize, UISegmentedControl's not measured
+$icon-size: 18px !default;
 // Android's disabled segment: the outline, and the label and the check
 $color-border-disabled: -color-segment-border !default;
 $color-fg-disabled: -color-segment-fg !default;
@@ -63,6 +65,16 @@ $color-fg-disabled: -color-segment-fg !default;
 
     &:selected, &:selected:focused {
       -fx-text-fill: -color-segment-fg-selected;
+    }
+
+    // an icon in the label's color
+    .icon {
+      @include controls.icon-size($icon-size);
+      -fx-border-color: -color-segment-fg;
+    }
+
+    &:selected .icon {
+      -fx-border-color: -color-segment-fg-selected;
     }
 
     // a pressed segment dims

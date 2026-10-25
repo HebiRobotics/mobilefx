@@ -1,8 +1,10 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.beans.DefaultProperty;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
@@ -27,6 +29,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * each toggles on its own, Compose's MultiChoiceSegmentedButtonRow on Android and on iOS, which has no such
  * UISegmentedControl, one highlighted on its own as macOS NSSegmentedControl's selectAny tracking. A screen
  * reader then gets each as a toggle button, as UIButton's toggles and MaterialButtonToggleGroup's non-single mode.
+ * A segment's graphic is its icon, UISegmentedControl's image and the icon slot of Compose's SegmentedButton.
+ * A {@link #momentaryProperty() momentary} control keeps none selected, its segments are buttons.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -55,6 +59,18 @@ public class SegmentedControl extends Control {
         }
     }
 
+    /**
+     * Segments of icons alone, as UISegmentedControl's image segments, each read by a screen reader as its icon's text
+     */
+    public SegmentedControl(Icon... icons) {
+        this();
+        for (Icon icon : icons) {
+            var segment = new ToggleButton(null, icon.create());
+            segment.setAccessibleText(icon.getText());
+            segments.add(segment);
+        }
+    }
+
     public final ObservableList<ToggleButton> getSegments() {
         return segments;
     }
@@ -78,6 +94,23 @@ public class SegmentedControl extends Control {
 
     public final void setSelectionMode(SelectionMode mode) {
         selectionMode.set(mode);
+    }
+
+    /**
+     * Whether a tap only fires the segment's ActionEvent, which bubbles up through the control, and leaves nothing
+     * selected, as UISegmentedControl's isMomentary. Compose's SegmentedButton has no such mode, Android does the same
+     * as a borrowed idiom. A screen reader gets each segment as a button, the selected index stays -1.
+     */
+    public final BooleanProperty momentaryProperty() {
+        return momentary;
+    }
+
+    public final boolean isMomentary() {
+        return momentary.get();
+    }
+
+    public final void setMomentary(boolean value) {
+        momentary.set(value);
     }
 
     /**
@@ -149,8 +182,21 @@ public class SegmentedControl extends Control {
     }
 
     private void enter(ToggleButton segment) {
-        segment.setToggleGroup(isMultiple() ? null : toggleGroup);
-        segment.setAccessibleRole(isMultiple() ? AccessibleRole.TOGGLE_BUTTON : AccessibleRole.RADIO_BUTTON);
+        segment.setToggleGroup(inGroup() ? toggleGroup : null);
+        segment.setAccessibleRole(isMomentary() ? AccessibleRole.BUTTON : isMultiple() ? AccessibleRole.TOGGLE_BUTTON : AccessibleRole.RADIO_BUTTON);
+        if (isMomentary()) {
+            segment.setSelected(false);
+        }
+    }
+
+    private void onMomentaryChanged() {
+        segments.forEach(this::enter);
+        syncIndex();
+    }
+
+    // one selected at a time, which the group keeps
+    private boolean inGroup() {
+        return !isMultiple() && !isMomentary();
     }
 
     private boolean isMultiple() {
@@ -158,7 +204,7 @@ public class SegmentedControl extends Control {
     }
 
     private int selected() {
-        return isMultiple() ? firstSelected() : segments.indexOf(toggleGroup.getSelectedToggle());
+        return inGroup() ? segments.indexOf(toggleGroup.getSelectedToggle()) : firstSelected();
     }
 
     private int firstSelected() {
@@ -171,7 +217,7 @@ public class SegmentedControl extends Control {
     }
 
     private void selectIndex(int index) {
-        if (isMultiple()) {
+        if (!inGroup()) {
             if (index >= 0 && index < segments.size()) {
                 segments.get(index).setSelected(true);
                 syncIndex();
@@ -216,15 +262,23 @@ public class SegmentedControl extends Control {
             }
         }
     };
+    private final BooleanProperty momentary = new SimpleBooleanProperty(this, "momentary") {
+        @Override
+        protected void invalidated() {
+            onMomentaryChanged();
+        }
+    };
     private final ObjectProperty<SelectionMode> selectionMode = new SimpleObjectProperty<>(this, "selectionMode", SelectionMode.SINGLE) {
         @Override
         protected void invalidated() {
             onModeChanged();
         }
     };
-    // the lowest selected index, which no group reports with several
+    // the lowest selected index, which no group reports with several, and none of a momentary control's stays selected
     private final ChangeListener<Boolean> onSegmentSelected = (obs, old, selected) -> {
-        if (isMultiple()) {
+        if (isMomentary() && selected) {
+            ((BooleanProperty) obs).set(false);
+        } else if (!inGroup()) {
             syncIndex();
         }
     };
