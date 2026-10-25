@@ -10,7 +10,7 @@ mvn generate-resources -pl mobilefx-styles
 
 ## Theming
 
-The colors are looked-up colors named after Material 3's color roles, the same names on both platforms. On Android each holds the role of the same name from Material 3's baseline scheme. On iOS it holds the UIKit system color that plays that part, so a screen written against the roles looks like a UIKit screen there without asking which platform it runs on. Both themes define every token in light and dark. The [CSS reference](../mobilefx-controls/docs/css-reference.md) lists every token and where the themes declare it, and the library's `-mobile-` properties.
+The colors are looked-up colors named after Material 3's color roles, the same names on both platforms. On Android each holds the role of the same name from Material 3's baseline scheme. On iOS it holds the UIKit system color that plays that part, so a screen written against the roles looks like a UIKit screen there without asking which platform it runs on. Both themes define every token in light and dark. The [CSS reference](../mobilefx-controls/docs/css-reference.md) lists the tokens an app may read or set and where the themes declare them, and the library's `-mobile-` properties.
 
 | Role | What it is for | On iOS |
 |---|---|---|
@@ -40,6 +40,7 @@ The colors are looked-up colors named after Material 3's color roles, the same n
 | `-color-on-warning` | the label on a warning fill | white |
 | `-color-scrim` | the dim behind sheets and dialogs | UIKit's dim under a sheet |
 | `-color-shadow` | the color of shadows | a light gray, black in dark |
+| `-color-pressed` | the overlay on a control while it is pressed | black at 8 %, white at 10 % in dark, the same on Android |
 
 Material 3's other roles are not defined: `-color-surface-dim`, `-color-surface-bright`, `-color-surface-container-lowest`, `-color-surface-tint`, `-color-secondary`, `-color-on-secondary`, the tertiary roles, `-color-error-container` and `-color-on-error-container`. No control of the library uses them. An app that needs one defines it in its own stylesheet, for both platforms and in dark.
 
@@ -61,9 +62,9 @@ Where iOS has a color of its own for a control that no role carries, the control
 | `-color-slider-track` | the track of a slider past the thumb | systemFill | surfaceContainerHighest |
 | `-color-menu-separator` | the line between groups of a menu | UIMenu's group line | outlineVariant |
 
-The other tokens of the CSS reference belong to the controls that declare them and may change.
+The themes' other tokens belong to the controls that declare them and may change; the CSS reference does not list them.
 
-The tints are a set of named hues for content that needs color by category, such as tags, icons or the series of a chart: `-color-tint-red`, `-orange`, `-yellow`, `-green`, `-mint`, `-teal`, `-cyan`, `-blue`, `-indigo`, `-purple`, `-pink`, `-brown` and `-gray`. On iOS they are the system tints, systemRed and so on. Android has no such set, so the Android theme takes the same hues at Material's tones 40 in light and 80 in dark. `-color-tint-1` to `-color-tint-8` name eight of them in the order of a chart's series: blue, red, green, orange, purple, teal, pink and brown.
+The tints are a set of named hues for content that needs color by category, such as tags, icons or the series of a chart: `-color-tint-red`, `-orange`, `-yellow`, `-green`, `-mint`, `-teal`, `-cyan`, `-blue`, `-indigo`, `-purple`, `-pink`, `-brown` and `-gray`. On iOS they are the system tints, systemRed and so on. Android has no such set, so the Android theme takes the same hues at Material's tones 40 in light and 80 in dark.
 
 Branding is one call:
 

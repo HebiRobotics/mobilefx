@@ -17,7 +17,7 @@ import us.hebi.mobile.ui.controls.motion.SpringTransition;
  * Slider's own skin as a UISlider: only the thumb moves the value, a tap on the track does nothing. A
  * press on the track within half a touch target of the thumb grabs the thumb, which then follows the
  * finger from where it was grabbed. A value set by code or keys springs the thumb there. The track is
- * tinted from its minimum up to the thumb (style class "active-track"), {@link SliderImages} sit beside its ends.
+ * tinted from its minimum up to the thumb (style class "active-track").
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -32,7 +32,6 @@ public class CupertinoSliderSkin extends SliderSkin {
         active.setMouseTransparent(true);
         track = Skins.part(this, "track");
         thumb = Skins.part(this, "thumb");
-        images = new SliderImages(control, getChildren());
         addActiveTrack();
         getChildren().addListener(onChildren);
         track.addEventFilter(MouseEvent.ANY, onTrackMouse);
@@ -45,7 +44,6 @@ public class CupertinoSliderSkin extends SliderSkin {
 
     @Override
     public void dispose() {
-        images.dispose();
         getChildren().removeListener(onChildren);
         track.removeEventFilter(MouseEvent.ANY, onTrackMouse);
         getSkinnable().removeEventFilter(MouseEvent.ANY, onMouse);
@@ -64,36 +62,11 @@ public class CupertinoSliderSkin extends SliderSkin {
     protected void layoutChildren(double x, double y, double width, double height) {
         inLayout = true;
         try {
-            if (horizontal()) {
-                super.layoutChildren(x + images.before(), y, width - images.before() - images.after(), height);
-            } else {
-                super.layoutChildren(x, y + images.after(), width, height - images.before() - images.after());
-            }
+            super.layoutChildren(x, y, width, height);
         } finally {
             inLayout = false;
         }
-        images.place(track, x, y, width, height);
         placeActiveTrack();
-    }
-
-    @Override
-    protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return images.width(super.computeMinWidth(height, topInset, rightInset, bottomInset, leftInset), leftInset, rightInset);
-    }
-
-    @Override
-    protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return images.height(super.computeMinHeight(width, topInset, rightInset, bottomInset, leftInset), topInset, bottomInset);
-    }
-
-    @Override
-    protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return images.width(super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset), leftInset, rightInset);
-    }
-
-    @Override
-    protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return images.height(super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset), topInset, bottomInset);
     }
 
     // a layout places the thumb at once, a value springs it unless a finger holds it
@@ -142,7 +115,6 @@ public class CupertinoSliderSkin extends SliderSkin {
     private void childrenChanged() {
         if (getChildren().contains(track)) {
             addActiveTrack();
-            images.addTo();
         }
     }
 
@@ -198,7 +170,6 @@ public class CupertinoSliderSkin extends SliderSkin {
     private final Region track;
     private final Region thumb;
     private final Region active = new Region();
-    private final SliderImages images;
     // the thumb's position along the slider, layoutX or layoutY plus the translate
     private final SpringTransition motion = new SpringTransition(PRECISION, this::showThumb);
     private final EventHandler<MouseEvent> onTrackMouse = this::handleTrack;

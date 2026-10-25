@@ -76,8 +76,6 @@ $spatial-fast-expressive: 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96);
 $state-layer-size: 40px !default;
 // the slider's track, UISlider's as thick as AtlantaFX draws the stock slider's
 $slider-track-size: 8px !default;
-// between a SliderImages graphic and the track, UISlider's not measured, Compose has none
-$slider-image-gap: 8px !default;
 // Material's slider: the tracks' outer ends and their ends at the handle, the handle across the track and along
 // it, narrower while pressed, and the stop dot
 $slider-track-radius: 8px !default;
@@ -286,31 +284,6 @@ $badge-offset-y: 9px !default;
 
 .slider:vertical {
   -fx-min-width: $min-target;
-}
-
-// SliderImages beside the track's ends in the secondary color
-.slider > .minimum-value-image .icon, .slider > .maximum-value-image .icon {
-  -fx-border-color: -color-on-surface-variant;
-}
-
-.slider:horizontal {
-  > .minimum-value-image {
-    -fx-padding: 0 $slider-image-gap 0 0;
-  }
-
-  > .maximum-value-image {
-    -fx-padding: 0 0 0 $slider-image-gap;
-  }
-}
-
-.slider:vertical {
-  > .minimum-value-image {
-    -fx-padding: $slider-image-gap 0 0 0;
-  }
-
-  > .maximum-value-image {
-    -fx-padding: 0 0 $slider-image-gap 0;
-  }
 }
 
 .button, .toggle-button, .menu-button, .split-menu-button {

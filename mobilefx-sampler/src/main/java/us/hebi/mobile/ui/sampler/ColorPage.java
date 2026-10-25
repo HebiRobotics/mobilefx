@@ -1,29 +1,22 @@
 package us.hebi.mobile.ui.sampler;
 
 import javafx.beans.binding.Bindings;
-import javafx.css.CssParser;
-import javafx.css.Declaration;
-import javafx.css.Rule;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import us.hebi.mobile.ui.controls.ListGroup;
 import us.hebi.mobile.ui.controls.ListItem;
-import us.hebi.mobile.ui.controls.MobileTheme;
+import us.hebi.mobile.ui.controls.ThemeTokens;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.URI;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
-import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
- * The color tokens on the root of the platform's stylesheet as swatches, grouped as the roles, the controls' tokens and
- * the tints, each looked up by its name, so they follow the appearance as it changes, with the color they resolved to
+ * The theme's public color tokens as swatches ({@link ThemeTokens}), grouped as the roles, the platform's colors, the
+ * tints and the avatar's, each looked up by its name, so they follow the appearance as it changes, with the color they
+ * resolved to
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -35,38 +28,25 @@ final class ColorPage {
         for (String header : GROUPS) {
             groups.put(header, new ListGroup(header));
         }
-        for (String token : rootTokens()) {
+        for (String token : ThemeTokens.ROLES) {
             groups.get(group(token.substring("-color-".length()))).getRows().add(swatch(token));
         }
-        groups.values().removeIf(group -> group.getRows().isEmpty());
+        add(groups.get("Platform"), ThemeTokens.PLATFORM_COLORS);
+        add(groups.get("Tints"), ThemeTokens.TINTS);
+        add(groups.get("Avatar"), ThemeTokens.AVATAR_COLORS);
         var page = new VBox(groups.values().toArray(Node[]::new));
         page.getStyleClass().addAll("page", "grouped");
         return page;
     }
 
-    // the -color- declarations on .root, light and dark, in the stylesheet's order
-    private static Set<String> rootTokens() {
-        var tokens = new LinkedHashSet<String>();
-        try {
-            var url = URI.create(MobileTheme.getStylesheet(MobileTheme.getPlatform())).toURL();
-            for (Rule rule : new CssParser().parse(url).getRules()) {
-                if (rule.getSelectors().stream().anyMatch(selector -> selector.toString().equals("*.root"))) {
-                    rule.getDeclarations().stream().map(Declaration::getProperty)
-                            .filter(property -> property.startsWith("-color-")).forEach(tokens::add);
-                }
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+    private static void add(ListGroup group, List<String> tokens) {
+        for (String token : tokens) {
+            group.getRows().add(swatch(token));
         }
-        return tokens;
     }
 
     private static String group(String name) {
-        if (name.startsWith("tint-")) {
-            return "Tints";
-        } else if (!ROLE.matcher(name).matches()) {
-            return "Controls";
-        } else if (name.startsWith("surface")) {
+        if (name.startsWith("surface")) {
             return "Surface";
         } else if (name.startsWith("on-")) {
             return "On colors";
@@ -81,13 +61,17 @@ final class ColorPage {
         } else if (name.startsWith("outline")) {
             return "Outline";
         }
-        return "Scrim and shadow";
+        return "Scrim, shadow and pressed";
     }
 
     private static ListItem swatch(String token) {
         var swatch = new Region();
         swatch.setMinSize(28, 28);
         swatch.setMaxSize(28, 28);
+        if (ThemeTokens.AVATAR_COLORS.contains(token)) {
+            // declared on the avatar, the style below overrides its fill and shape
+            swatch.getStyleClass().add("avatar");
+        }
         // outlined, so a token as light as the row still shows
         swatch.setStyle("-fx-background-color: " + token + "; -fx-background-radius: 6px;"
                 + " -fx-border-color: -color-outline; -fx-border-radius: 6px;");
@@ -113,9 +97,7 @@ final class ColorPage {
     private ColorPage() {
     }
 
-    private static final Pattern ROLE = Pattern.compile(
-            "(on-)?(surface|primary|secondary|tertiary|inverse|error|success|warning|outline|scrim|shadow)(-.+)?");
     private static final String[] GROUPS = {"Surface", "On colors", "Primary", "Secondary", "Inverse", "Status", "Outline",
-            "Scrim and shadow", "Controls", "Tints"};
+            "Scrim, shadow and pressed", "Platform", "Tints", "Avatar"};
 
 }

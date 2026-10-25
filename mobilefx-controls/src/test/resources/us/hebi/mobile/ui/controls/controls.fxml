@@ -66,11 +66,6 @@
         <ToggleButton text="Month"/>
     </SegmentedControl>
     <Switch fx:id="switchButton" selected="true"/>
-    <StepIndicator fx:id="stepIndicator" currentStep="1">
-        <String fx:value="Account"/>
-        <String fx:value="Robot"/>
-        <String fx:value="Done"/>
-    </StepIndicator>
     <IconButton fx:id="iconButton" onAction="#refresh">
         <icon><Icons fx:constant="REFRESH"/></icon>
     </IconButton>

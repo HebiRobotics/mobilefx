@@ -48,6 +48,11 @@ final class ContextMenuLift {
         return preview;
     }
 
+    // whether it lifts the app's own preview rather than a picture of the control
+    boolean isCustom() {
+        return custom != null;
+    }
+
     /**
      * Blurs the content and the layers of the root below its menus, hides the control and shows its preview in its
      * place, from the size that the press shrank it to
@@ -114,13 +119,14 @@ final class ContextMenuLift {
 
     /**
      * Places the preview at rest over the control's place, the picture as large as the control and the app's own at
-     * its preferred size around the control's middle
+     * its preferred size around the control's middle, at most as wide as the menu's area
      *
      * @param source the control's bounds in the menu
+     * @param maxWidth [px] of the menu's area
      * @return where the lifted preview is without a shift
      */
-    Bounds layout(Bounds source) {
-        double width = custom == null ? source.getWidth() : preview.snapSizeX(preview.prefWidth(-1));
+    Bounds layout(Bounds source, double maxWidth) {
+        double width = custom == null ? source.getWidth() : preview.snapSizeX(Math.min(preview.prefWidth(-1), maxWidth));
         double height = custom == null ? source.getHeight() : preview.snapSizeY(preview.prefHeight(width));
         preview.resizeRelocate(source.getCenterX() - width / 2, source.getCenterY() - height / 2, width, height);
         if (custom != null && width > 0 && height > 0) {
@@ -133,9 +139,11 @@ final class ContextMenuLift {
     }
 
     /**
+     * @param shiftX [px] right the lifted preview moves to stay inside the menu's area
      * @param shift [px] down the lifted preview moves to make room for the menu
      */
-    void setShift(double shift) {
+    void setShift(double shiftX, double shift) {
+        this.shiftX = shiftX;
         this.shift = shift;
         update();
     }
@@ -160,6 +168,7 @@ final class ContextMenuLift {
         double scale = from + (to - from) * progress;
         preview.setScaleX(scale);
         preview.setScaleY(scale);
+        preview.setTranslateX(shiftX * progress);
         preview.setTranslateY(shift * progress);
     }
 
@@ -194,6 +203,7 @@ final class ContextMenuLift {
     private boolean returning;
     private double progress;
     // [px]
+    private double shiftX;
     private double shift;
 
     // the picture over the control, not measured

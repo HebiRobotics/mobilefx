@@ -380,7 +380,7 @@ wifi.setOnAction(event -> setWifi(wifi.isSelected()));
 
 ### Slider
 
-A plain `Slider`. On iOS it gets `CupertinoSliderSkin`, a UISlider where only the thumb moves the value, a tap on the track does nothing, a value set by code springs the thumb there and the track is tinted from its minimum up to the thumb. On Android it gets `MaterialSliderSkin`, Material 3's slider with the active track up to the handle, a gap on either side of it and a stop dot at the end. There a tap on the track jumps the value, and a slider that snaps to its ticks shows the value in a bubble over the pressed handle.
+A plain `Slider`. On iOS it gets `CupertinoSliderSkin`, a UISlider where only the thumb moves the value, a tap on the track does nothing, a value set by code springs the thumb there and the track is tinted from its minimum up to the thumb. On Android it gets `MaterialSliderSkin`, Material 3's slider with the active track up to the handle, a gap on either side of it and a stop dot at the end. There a tap on the track jumps the value, and a slider that snaps to its ticks shows the value in a bubble over the pressed handle. Icons at a slider's ends are an `HBox` with the icons beside the slider, as UISlider's value images were only decorative; the newer Control Center form with the icons inside the track is not part of the library.
 
 ### RangeSlider
 
@@ -588,15 +588,6 @@ skeleton.setLoading(true);
 load().thenRun(() -> Platform.runLater(() -> skeleton.setLoading(false)));
 ```
 
-### StepIndicator
-
-The steps of a wizard in a row, after the horizontal stepper of Material Design 1 and 2 with its labels under the circles, since neither Material 3 nor UIKit has one. Each step is a numbered circle, filled in the accent for the current step and with a check once it is done, joined to the next by a line, with an optional name under it. A screen reader says "Step 2 of 4" and the name.
-
-```java
-var steps = new StepIndicator("Account", "Robot", "Network", "Done");
-next.setOnAction(event -> steps.setCurrentStep(steps.getCurrentStep() + 1));
-```
-
 ### Tag
 
 A short status label in a tinted box, e.g. a temperature warning in a row. `Tag.Kind` is `OK`, `WARNING`, `ERROR` or `MUTED`. It looks the same on both platforms, in the medium weight of each one's text font.
@@ -643,7 +634,7 @@ The words the controls bring along, such as the cancel button of an action sheet
 
 ## FXML
 
-Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the pages of a `Pager`, the segments of a `SegmentedControl`, the avatars of an `AvatarGroup`, the names of a `StepIndicator`'s steps, the content of a `MobileRoot`, a `SideSheet`, a `Popover` or a `Skeleton`, the row of a `SwipeRow` and the pane of a `SceneDialog`. A button's action is `onAction` on the controller, as is a snackbar's with its `actionText`, an input chip's close `onClose`, a code field's `onComplete`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`. The keyboard of a field is set on the field as GridPane's constraints are, `<TextField InputTraits.keyboard="NUMBER"/>`, and so are a slider's value images (`SliderImages.minimumValueImage`), a list's reordering (`<ListView ListReorder.reorderable="true"/>`) and a control's menu preview (`Menus.preview`): `FXMLLoader` finds a static `setX(target, value)` on the JVM, and these classes carry the `MobileFxml` metadata it needs in a native image.
+Every control has a no-argument constructor and plain bean properties, so FXML and SceneBuilder build them like the stock controls. The child elements of a container go to its natural list or slot: the actions of a `TopAppBar` or a `BottomAppBar`, the items of a `Carousel` or a `WheelPicker`, the pages of a `Pager`, the segments of a `SegmentedControl`, the avatars of an `AvatarGroup`, the content of a `MobileRoot`, a `SideSheet`, a `Popover` or a `Skeleton`, the row of a `SwipeRow` and the pane of a `SceneDialog`. A button's action is `onAction` on the controller, as is a snackbar's with its `actionText`, an input chip's close `onClose`, a code field's `onComplete`, and an icon is an `fx:constant` of `Icons` or of an app's own icon enum, `<icon><Icons fx:constant="REFRESH"/></icon>`. The keyboard of a field is set on the field as GridPane's constraints are, `<TextField InputTraits.keyboard="NUMBER"/>`, and so are a list's reordering (`<ListView ListReorder.reorderable="true"/>`) and a control's menu preview (`Menus.preview`): `FXMLLoader` finds a static `setX(target, value)` on the JVM, and these classes carry the `MobileFxml` metadata it needs in a native image.
 
 Pages are code and page bodies are FXML: a `Page` loads its file once and its `getContent()` returns what `FXMLLoader` built, and the shell's tabs stay `addTab` calls. The overlays are declared in the file like any node and shown from the controller with their `show` methods, they never show where the file puts them.
 

@@ -574,5 +574,3 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $color-bg: -color-surface,
   $color-border: -color-outline
 );
-// M3 has no stepper, Material 2's: 24 dp circles, a 1 dp connector, the labels under the circles
-@use "mobile/step-indicator";

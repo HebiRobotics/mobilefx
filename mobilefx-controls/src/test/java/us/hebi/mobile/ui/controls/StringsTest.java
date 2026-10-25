@@ -45,9 +45,6 @@ public class StringsTest {
             for (String key : List.of("time.hour-suffix", "time.hour-24h-suffix", "time.minute-suffix")) {
                 assertTrue(String.format(words.getProperty(key), 17).contains("17"), language.getKey() + " " + key);
             }
-            String position = String.format(words.getProperty("step.position"), 2, 40);
-            int step = position.indexOf("2");
-            assertTrue(step >= 0 && step < position.indexOf("40"), language.getKey() + " the step before the total");
         }
     }
 

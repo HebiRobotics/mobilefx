@@ -25,8 +25,8 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * docs/css-reference.md is what the controls' CssMetaData and the compiled themes declare, rewritten with
- * -DupdateReference=true
+ * docs/css-reference.md is the public part of what the controls' CssMetaData and the compiled themes declare
+ * ({@link ThemeTokens}), rewritten with -DupdateReference=true
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -45,6 +45,44 @@ public class CssReferenceTest {
         assertEquals(generated, committed, "stale, rewrite with -DupdateReference=true");
     }
 
+    // a new token or property is public or internal, and a listed one still exists
+    @TestFx
+    public void everyTokenIsClassified() throws Exception {
+        var properties = new TreeSet<>(properties().keySet());
+        var rootColors = new TreeSet<String>();
+        var colors = new TreeSet<String>();
+        for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            for (Rule rule : new CssParser().parse(new URL(MobileTheme.getStylesheet(platform))).getRules()) {
+                boolean root = rule.getSelectors().stream().anyMatch(selector -> selector.toString().equals("*.root"));
+                for (var declaration : rule.getDeclarations()) {
+                    String name = declaration.getProperty();
+                    if (name.startsWith("-mobile-")) {
+                        properties.add(name);
+                    } else if (name.startsWith("-color-")) {
+                        colors.add(name);
+                        if (root) {
+                            rootColors.add(name);
+                        }
+                    }
+                }
+            }
+        }
+        for (String name : properties) {
+            assertTrue(ThemeTokens.PROPERTIES.contains(name) || ThemeTokens.INTERNAL_PROPERTIES.contains(name),
+                    name + " is in neither ThemeTokens.PROPERTIES nor ThemeTokens.INTERNAL_PROPERTIES");
+        }
+        for (String name : rootColors) {
+            assertTrue(publicColors().contains(name) || ThemeTokens.INTERNAL_ROOT_COLORS.contains(name),
+                    name + " is on the root but in neither the public colors of ThemeTokens nor ThemeTokens.INTERNAL_ROOT_COLORS");
+        }
+        var stale = new TreeSet<>(ThemeTokens.PROPERTIES);
+        stale.addAll(ThemeTokens.INTERNAL_PROPERTIES);
+        stale.removeAll(properties);
+        publicColors().stream().filter(name -> !colors.contains(name)).forEach(stale::add);
+        ThemeTokens.INTERNAL_ROOT_COLORS.stream().filter(name -> !rootColors.contains(name)).forEach(stale::add);
+        assertEquals(Set.of(), stale, "listed in ThemeTokens but not declared");
+    }
+
     private static String generate() throws Exception {
         var md = new StringBuilder();
         md.append("# CSS reference\n\n");
@@ -52,8 +90,9 @@ public class CssReferenceTest {
         md.append("Rewrite it with `-DupdateReference=true`.\n\n");
 
         var properties = properties();
+        properties.keySet().retainAll(ThemeTokens.PROPERTIES);
         md.append("## Properties\n\n");
-        md.append("The library's own CSS properties, ").append(properties.size()).append(" of them, and the classes that take them.\n\n");
+        md.append("The library's own CSS properties that an app may set, ").append(properties.size()).append(" of them, and the classes that take them.\n\n");
         md.append("| Property | Initial | Inherits | Classes |\n");
         md.append("|---|---|---|---|\n");
         for (var property : properties.values()) {
@@ -65,8 +104,11 @@ public class CssReferenceTest {
         var tokens = new TreeMap<String, Token>();
         collectTokens(MobileOs.IOS, tokens);
         collectTokens(MobileOs.ANDROID, tokens);
+        tokens.keySet().retainAll(publicColors());
         md.append("\n## Color tokens\n\n");
-        md.append("The looked-up colors the themes declare, where each theme declares one first, on the root or on the control that uses it.\n\n");
+        md.append("The looked-up colors of the themes that an app may read or set, ").append(tokens.size())
+                .append(" of them, where each theme declares one first, on the root or on the control that uses it. ")
+                .append("The themes' other tokens belong to the controls and may change.\n\n");
         md.append("| Token | Declared on | Themes |\n");
         md.append("|---|---|---|\n");
         for (var token : tokens.values()) {
@@ -74,6 +116,14 @@ public class CssReferenceTest {
                     .append("` | ").append(String.join(", ", token.themes)).append(" |\n");
         }
         return md.toString();
+    }
+
+    private static Set<String> publicColors() {
+        var colors = new TreeSet<>(ThemeTokens.ROLES);
+        colors.addAll(ThemeTokens.PLATFORM_COLORS);
+        colors.addAll(ThemeTokens.TINTS);
+        colors.addAll(ThemeTokens.AVATAR_COLORS);
+        return colors;
     }
 
     private static Map<String, Property> properties() throws Exception {

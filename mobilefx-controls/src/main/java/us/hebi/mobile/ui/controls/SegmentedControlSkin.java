@@ -39,8 +39,7 @@ import java.util.Map;
  * has the check on it, for Android's own disabled colors of the outline, the label and the check. With
  * {@link SelectionMode#MULTIPLE} (the control's style class "multiple") there is no indicator and no drag, each
  * selected segment has its own fill and on Android its own check, which comes and goes at once. A segment's icon gives
- * the check its place on Android, as Compose's SegmentedButtonDefaults.Icon crossfades the two. A momentary control has
- * no indicator, no check and no drag, a pressed segment looks pressed until the lift.
+ * the check its place on Android, as Compose's SegmentedButtonDefaults.Icon crossfades the two.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -72,8 +71,6 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         // the check's room comes and goes with the scheme
         registerChangeListener(motionSchemeProperty(), obs -> control.requestLayout());
         registerChangeListener(control.disabledProperty(), obs -> updateDimmed());
-        // no check and no drag for a momentary one
-        registerChangeListener(control.momentaryProperty(), obs -> control.requestLayout());
         registerChangeListener(control.selectionModeProperty(), obs -> {
             dissolve.stop();
             indicator.setOpacity(1);
@@ -333,8 +330,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     // the Views scheme as Views' MaterialButtonToggleGroup
     private double checkRoom() {
         var segments = getSkinnable().getSegments();
-        if (getMotion() != Motion.Scheme.ANDROID || getMotionScheme() == MobileTheme.AndroidMotion.VIEWS || segments.isEmpty()
-                || getSkinnable().isMomentary()) {
+        if (getMotion() != Motion.Scheme.ANDROID || getMotionScheme() == MobileTheme.AndroidMotion.VIEWS || segments.isEmpty()) {
             return 0;
         }
         return snapSizeX(check.prefWidth(-1)) + segments.get(0).getGraphicTextGap();
@@ -352,7 +348,7 @@ public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         tapped = true;
         grab = null;
         // the drag picks one, a tap toggles each of several
-        if (getMotion() == Motion.Scheme.IOS && !isMultiple() && !getSkinnable().isMomentary() && event.getButton() == MouseButton.PRIMARY
+        if (getMotion() == Motion.Scheme.IOS && !isMultiple() && event.getButton() == MouseButton.PRIMARY
                 && !getSkinnable().getSegments().isEmpty()) {
             grab = new Point2D(event.getSceneX(), event.getSceneY());
         }

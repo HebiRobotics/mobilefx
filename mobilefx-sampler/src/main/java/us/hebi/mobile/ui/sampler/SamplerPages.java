@@ -6,7 +6,6 @@ import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
-import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
@@ -79,7 +78,6 @@ import us.hebi.mobile.ui.controls.FilterChip;
 import us.hebi.mobile.ui.controls.FloatingActionButton;
 import us.hebi.mobile.ui.controls.FormField;
 import us.hebi.mobile.ui.controls.Gestures;
-import us.hebi.mobile.ui.controls.Icon;
 import us.hebi.mobile.ui.controls.IconButton;
 import us.hebi.mobile.ui.controls.Icons;
 import us.hebi.mobile.ui.controls.InputChip;
@@ -107,12 +105,10 @@ import us.hebi.mobile.ui.controls.Scrolling;
 import us.hebi.mobile.ui.controls.SearchBar;
 import us.hebi.mobile.ui.controls.SectionIndex;
 import us.hebi.mobile.ui.controls.SegmentedControl;
-import us.hebi.mobile.ui.controls.SliderImages;
 import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.controls.SideSheet;
 import us.hebi.mobile.ui.controls.Skeleton;
 import us.hebi.mobile.ui.controls.Snackbar;
-import us.hebi.mobile.ui.controls.StepIndicator;
 import us.hebi.mobile.ui.controls.SwipeRow;
 import us.hebi.mobile.ui.controls.Switch;
 import us.hebi.mobile.ui.controls.Tag;
@@ -313,7 +309,7 @@ public class SamplerPages {
                 new SamplerPage(FOUNDATIONS, "Color", "The color tokens of the theme", ColorPage::create),
                 new SamplerPage(FOUNDATIONS, "Icons", "Every glyph of Icons with its name", IconsPage::create),
                 new SamplerPage(CONTROLS, "Buttons", "Button, toggle, icon and floating buttons", SamplerPages::buttons),
-                new SamplerPage(CONTROLS, "Text input", "Text fields, form fields, masks, steps and empty state",
+                new SamplerPage(CONTROLS, "Text input", "Text fields, form fields, masks and empty state",
                         () -> refreshing(joined(new ListSection("Text input"), textInput(), new ListSection("Forms"), forms()))),
                 new SamplerPage(CONTROLS, "Selection", "Check box, radio, switch, segments and chips", SamplerPages::selection),
                 new SamplerPage(CONTROLS, "Values", "Sliders, progress bars, indicators and skeletons",
@@ -601,12 +597,6 @@ public class SamplerPages {
         modes.select(0);
         var icons = new SegmentedControl(Icons.MENU, Icons.CALENDAR, Icons.SEARCH);
         icons.select(0);
-        // a tap fires and nothing stays selected
-        var steps = new SegmentedControl("Back", "Home", "Next");
-        steps.setMomentary(true);
-        var tapped = new Label("Tap a segment");
-        tapped.getStyleClass().add("text-muted");
-        steps.addEventHandler(ActionEvent.ACTION, event -> tapped.setText(((ToggleButton) event.getTarget()).getText()));
         var tokens = new FlowPane(8, 8);
         for (String text : List.of("Arm", "Gripper")) {
             tokens.getChildren().add(new InputChip(text, () -> tokens.getChildren().removeIf(chip -> chip instanceof InputChip input
@@ -633,7 +623,6 @@ public class SamplerPages {
                 section("Switch"), flow(new Switch(), on),
                 section("SegmentedControl"), segments, ends, views,
                 section("SegmentedControl with icons"), modes, icons,
-                section("SegmentedControl, momentary"), steps, tapped,
                 section("FilterChip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)),
                 section("InputChip and AssistChip"), tokens,
                 section("Elevated chips"), elevated,
@@ -646,9 +635,6 @@ public class SamplerPages {
         ticks.setShowTickMarks(true);
         ticks.setMajorTickUnit(25);
         ticks.setSnapToTicks(true);
-        var volume = new Slider(0, 100, 60);
-        SliderImages.setMinimumValueImage(volume, QUIET.create());
-        SliderImages.setMaximumValueImage(volume, LOUD.create());
         var range = new RangeSlider(0, 100, 20, 70);
         var bar = new ProgressBar(0.4);
         bar.setMaxWidth(Double.MAX_VALUE);
@@ -666,7 +652,6 @@ public class SamplerPages {
         indeterminate.setTrailing(running);
         return column(
                 section("Slider"), slider, ticks,
-                section("Slider with value images"), volume,
                 section("RangeSlider"), range,
                 section("ProgressBar"), bar, indeterminate, indeterminateBar,
                 section("ProgressIndicator"), flow(new ProgressIndicator(0.6), indeterminateIndicator));
@@ -1317,13 +1302,6 @@ public class SamplerPages {
         var icon = new IconButton(Icons.REFRESH, () -> {
         });
         var empty = new EmptyState(Icons.REFRESH, "EmptyState", "Nothing to show yet, pull to refresh.");
-        // a wizard's steps with its buttons, after the empty state
-        var steps = new StepIndicator("Account", "Robot", "Network", "Done");
-        steps.setCurrentStep(1);
-        var back = new Button("Back");
-        back.setOnAction(event -> steps.setCurrentStep(Math.max(0, steps.getCurrentStep() - 1)));
-        var next = new Button("Next");
-        next.setOnAction(event -> steps.setCurrentStep(Math.min(steps.getSteps().size(), steps.getCurrentStep() + 1)));
         // Compose's filled TextField on Android, iOS's one field; last, so the rows above stay where they are
         var filledName = new TextField("Ada Lovelace");
         filledName.setPromptText("Name");
@@ -1336,7 +1314,6 @@ public class SamplerPages {
         }
         var content = new VBox(16, column(section("FormField"), new FormField("Name", "Arm"), field,
                 section("IconButton"), icon), empty,
-                column(section("StepIndicator, with and without names"), steps, flow(back, next), new StepIndicator(5)),
                 column(section("TextField, filled"), filledName, filledEmail, filledPassword));
         content.getStyleClass().add("page");
         return content;
@@ -2013,10 +1990,6 @@ public class SamplerPages {
     public static final double TABLET_WIDTH = 840;
     // of a page that ends near the bottom of either phone below the phone sampler's bar, without scrolling
     private static final double LOW_PAGE_HEIGHT = 640;
-    // a quiet and a loud speaker, the slider's value images
-    private static final Icon QUIET = Icon.ofPath("volume_quiet", "Quiet", "M4 9.5h3l4-3.5v12l-4-3.5H4z");
-    private static final Icon LOUD = Icon.ofPath("volume_loud", "Loud", "M4 9.5h3l4-3.5v12l-4-3.5H4zM14.5 9.5a3.5 3.5 0 0 1 0 5"
-            + "M17 7a7 7 0 0 1 0 10");
 
     /**
      * The id of the control whose popup the snapshot test opens

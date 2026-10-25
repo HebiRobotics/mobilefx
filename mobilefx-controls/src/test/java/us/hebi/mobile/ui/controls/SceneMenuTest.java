@@ -824,6 +824,38 @@ public class SceneMenuTest {
         }
     }
 
+    // The app's preview wider than the root on a control at its edge stays inside the root, as wide as it, and the
+    // menu below it
+    @TestFx
+    public void wideLiftedPreviewStaysInTheRoot() throws Exception {
+        var own = FxPlatform.runAndWait(() -> {
+            var created = new Region();
+            created.setPrefSize(420, 80);
+            return created;
+        });
+        var button = FxPlatform.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.IOS);
+            var created = new Button("Held");
+            created.setContextMenu(contextMenu(new ArrayList<>(), new ArrayList<>()));
+            Menus.setPreview(created, own);
+            return created;
+        });
+        var page = page(button, 8, 300);
+        var at = FxPlatform.runAndWait(() -> sceneCenter(button));
+        FxPlatform.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_PRESSED, at));
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu(page.root) != null));
+        FxPlatform.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_RELEASED, at));
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var lifted = page.root.sceneToLocal(bounds(preview(page.root)));
+            assertEquals(0, lifted.getMinX(), 1, "at the root's leading edge");
+            assertEquals(page.root.getWidth(), lifted.getWidth(), 1, "as wide as the root");
+            var card = cardBounds(page.root);
+            assertTrue(card.getMinY() > lifted.getMaxY(), "the menu below it");
+            assertTrue(card.getMinX() >= 7 && card.getMaxX() <= page.root.getWidth() - 7, "inside the root's margins");
+        });
+    }
+
     // With motion the control shrinks while the finger rests on iOS, and the preview springs back into its place
     // after the menu closes before the page drops its blur. Android's control stays as it is.
     @TestFx

@@ -84,8 +84,6 @@ public class FxmlTest {
             assertSame(controller.segmentedControl.getToggleGroup(), controller.segmentedControl.getSegments().get(2).getToggleGroup());
             assertTrue(controller.segmentedControl.getSegments().get(1).isSelected(), "the index from before its segments");
             assertTrue(controller.switchButton.isSelected());
-            assertEquals(List.of("Account", "Robot", "Done"), controller.stepIndicator.getSteps(), "the default property");
-            assertEquals(1, controller.stepIndicator.getCurrentStep());
             assertTrue(controller.timePicker.isUse24Hour());
             assertEquals(5, controller.timePicker.getMinuteStep());
             assertEquals(List.of("Small", "Medium", "Large"), controller.wheelPicker.getItems());
@@ -324,7 +322,6 @@ public class FxmlTest {
         // <ListView ListReorder.reorderable="true"/> and the other static setters of a node
         expected.add(ListReorder.class.getName());
         expected.add(Menus.class.getName());
-        expected.add(SliderImages.class.getName());
         assertEquals(expected, registered);
     }
 
@@ -389,7 +386,6 @@ public class FxmlTest {
         public SearchBar searchBar;
         public SegmentedControl segmentedControl;
         public Switch switchButton;
-        public StepIndicator stepIndicator;
         public TimePicker timePicker;
         public WheelDatePicker wheelDatePicker;
         public WheelPicker<String> wheelPicker;

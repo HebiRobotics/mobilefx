@@ -27,7 +27,6 @@ import java.util.List;
  * thumb there in 200 ms. A slider that snaps to its ticks has the value it will snap to in a bubble
  * ("value-indicator", :showing while pressed) over the handle, which the theme shows with the Views scheme as
  * Views' Slider and hides with the standard and expressive ones, as Compose's Slider has none by default.
- * {@link SliderImages} sit beside the track's ends, a borrowed idiom of UISlider's.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -49,7 +48,6 @@ public class MaterialSliderSkin extends SliderSkin {
         }
         track = Skins.part(this, "track");
         thumb = Skins.part(this, "thumb");
-        images = new SliderImages(control, getChildren());
         addParts();
         getChildren().addListener(onChildren);
         track.addEventFilter(MouseEvent.MOUSE_PRESSED, onTrackPress);
@@ -66,7 +64,6 @@ public class MaterialSliderSkin extends SliderSkin {
 
     @Override
     public void dispose() {
-        images.dispose();
         getChildren().removeListener(onChildren);
         track.removeEventFilter(MouseEvent.MOUSE_PRESSED, onTrackPress);
         getSkinnable().removeEventFilter(MouseEvent.ANY, onMouse);
@@ -80,33 +77,8 @@ public class MaterialSliderSkin extends SliderSkin {
 
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        if (horizontal()) {
-            super.layoutChildren(x + images.before(), y, width - images.before() - images.after(), height);
-        } else {
-            super.layoutChildren(x, y + images.after(), width, height - images.before() - images.after());
-        }
-        images.place(track, x, y, width, height);
+        super.layoutChildren(x, y, width, height);
         placeParts();
-    }
-
-    @Override
-    protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return images.width(super.computeMinWidth(height, topInset, rightInset, bottomInset, leftInset), leftInset, rightInset);
-    }
-
-    @Override
-    protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return images.height(super.computeMinHeight(width, topInset, rightInset, bottomInset, leftInset), topInset, bottomInset);
-    }
-
-    @Override
-    protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return images.width(super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset), leftInset, rightInset);
-    }
-
-    @Override
-    protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        return images.height(super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset), topInset, bottomInset);
     }
 
     private void placeParts() {
@@ -226,12 +198,7 @@ public class MaterialSliderSkin extends SliderSkin {
     private void childrenChanged() {
         if (getChildren().contains(track)) {
             addParts();
-            images.addTo();
         }
-    }
-
-    private boolean horizontal() {
-        return getSkinnable().getOrientation() == Orientation.HORIZONTAL;
     }
 
     private final Region track;
@@ -241,7 +208,6 @@ public class MaterialSliderSkin extends SliderSkin {
     private final Region stop = new Region();
     private final StackPane bubble = new StackPane();
     private final Label bubbleLabel = new Label();
-    private final SliderImages images;
     private final EventHandler<MouseEvent> onTrackPress = this::pressTrack;
     private final EventHandler<MouseEvent> onMouse = this::handleMouse;
     private final InvalidationListener onThumbMoved = obs -> placeParts();

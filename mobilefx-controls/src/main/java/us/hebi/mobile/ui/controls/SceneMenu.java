@@ -578,9 +578,12 @@ final class SceneMenu extends Region implements Overlay {
     }
 
     // Below the lifted preview where the menu fits, else above it, else on the side with more room with the preview
-    // moved away from it as far as the area lets it, at the preview's edge on its side of the area
+    // moved away from it as far as the area lets it, at the preview's edge on its side of the area. The preview
+    // of the app moves sideways into the area too, a picture stays over its control.
     private void placeLifted(Bounds source, Bounds area, double width, double height) {
-        var preview = lift.layout(source);
+        var preview = lift.layout(source, area.getWidth());
+        double shiftX = !lift.isCustom() ? 0
+                : Math.max(area.getMinX() - preview.getMinX(), Math.min(0, area.getMaxX() - preview.getMaxX()));
         double shift = Math.max(area.getMinY() - preview.getMinY(), Math.min(0, area.getMaxY() - preview.getMaxY()));
         double below = area.getMaxY() - preview.getMaxY() - shift - LIFT_GAP;
         double above = preview.getMinY() + shift - LIFT_GAP - area.getMinY();
@@ -591,8 +594,8 @@ final class SceneMenu extends Region implements Overlay {
             shift += down ? -move : move;
             room += move;
         }
-        lift.setShift(shift);
-        var box = new BoundingBox(preview.getMinX(), preview.getMinY() + shift, preview.getWidth(), preview.getHeight());
+        lift.setShift(shiftX, shift);
+        var box = new BoundingBox(preview.getMinX() + shiftX, preview.getMinY() + shift, preview.getWidth(), preview.getHeight());
         height = Math.max(Math.min(resized(height), Math.max(0, room)), card.minHeight(-1));
         boolean leading = box.getCenterX() < area.getMinX() + area.getWidth() / 2;
         double x = Math.max(area.getMinX() + TextMenu.MARGIN,

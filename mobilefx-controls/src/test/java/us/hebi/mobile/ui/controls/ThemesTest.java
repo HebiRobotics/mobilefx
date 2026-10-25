@@ -288,6 +288,6 @@ public class ThemesTest {
     private static final String PATH = "/us/hebi/mobile/ui/controls/theme/";
     private static final List<String> THEMES = List.of("ios.css", "android.css");
     private static final Pattern ROLE = Pattern.compile(
-            "-color-(on-)?(surface|primary|secondary|tertiary|inverse|error|success|warning|outline|scrim|shadow)(-.+)?");
+            "-color-(on-)?(surface|primary|secondary|tertiary|inverse|error|success|warning|outline|scrim|shadow|pressed)(-.+)?");
 
 }

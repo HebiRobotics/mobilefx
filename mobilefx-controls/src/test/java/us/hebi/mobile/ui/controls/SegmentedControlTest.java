@@ -1,6 +1,5 @@
 package us.hebi.mobile.ui.controls;
 
-import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.scene.Node;
@@ -468,82 +467,6 @@ public class SegmentedControlTest {
             assertNull(removed.getToggleGroup());
             assertFalse(removed.getStyleClass().contains("segment"));
         });
-    }
-
-    // UISegmentedControl's isMomentary: a tap fires and nothing stays selected, also not by the index
-    @TestFx
-    public void momentaryFiresAndKeepsNoneSelected() {
-        FxPlatform.runAndWait(() -> {
-            var control = new SegmentedControl("One", "Two", "Three");
-            control.select(1);
-            control.setMomentary(true);
-            var segments = control.getSegments();
-            assertEquals(-1, control.getSelectedIndex(), "cleared");
-            for (var segment : segments) {
-                assertFalse(segment.isSelected(), segment.getText());
-                assertNull(segment.getToggleGroup(), segment.getText());
-                assertEquals(AccessibleRole.BUTTON, segment.getAccessibleRole(), segment.getText());
-            }
-            var fired = new ArrayList<Object>();
-            segments.forEach(segment -> segment.setOnAction(event -> fired.add(event.getSource())));
-            var seen = new ArrayList<Integer>();
-            control.selectedIndexProperty().addListener((obs, old, index) -> seen.add(index.intValue()));
-            segments.get(2).fire();
-            segments.get(2).fire();
-            assertEquals(List.of(segments.get(2), segments.get(2)), fired, "each tap fires");
-            assertFalse(segments.get(2).isSelected());
-            control.setSelectedIndex(0);
-            control.select(1);
-            assertFalse(segments.get(0).isSelected());
-            assertFalse(segments.get(1).isSelected());
-            assertEquals(-1, control.getSelectedIndex());
-            assertEquals(List.of(), seen, "never an index");
-            var added = new ToggleButton("Four");
-            added.setSelected(true);
-            segments.add(added);
-            assertFalse(added.isSelected(), "an added one too");
-
-            control.setMomentary(false);
-            assertEquals(AccessibleRole.RADIO_BUTTON, segments.get(0).getAccessibleRole());
-            segments.get(2).fire();
-            assertEquals(2, control.getSelectedIndex(), "selects again");
-        });
-    }
-
-    // without the indicator, the check and the drag, a press as on any segment
-    @TestFx
-    public void momentaryInBothThemes() throws Exception {
-        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
-                var control = new SegmentedControl("One", "Two", "Three");
-                control.setMomentary(true);
-                layOut(platform, true, control);
-                var segments = control.getSegments();
-                var fired = new ArrayList<Object>();
-                control.addEventHandler(ActionEvent.ACTION, event -> fired.add(event.getTarget()));
-                double y = middleY(segments.get(0));
-                fire(segments.get(0), MouseEvent.MOUSE_PRESSED, middleX(segments.get(0)), y);
-                assertTrue(segments.get(0).isArmed(), platform.name());
-                // past the slop sideways, which on iOS would take the selection along
-                fire(segments.get(0), MouseEvent.MOUSE_DRAGGED, middleX(segments.get(1)), y);
-                assertTrue(segments.get(0).isArmed(), platform + " still the pressed one's");
-                fire(segments.get(0), MouseEvent.MOUSE_DRAGGED, middleX(segments.get(0)), y);
-                fire(segments.get(0), MouseEvent.MOUSE_RELEASED, middleX(segments.get(0)), y);
-                control.layout();
-                assertEquals(List.of(segments.get(0)), fired, platform.name());
-                assertEquals(-1, control.getSelectedIndex(), platform.name());
-                assertFalse(indicator(control).isVisible(), platform.name());
-                assertFalse(control.lookup(".check").isVisible(), platform.name());
-                for (var segment : segments) {
-                    assertEquals(0, label(segment).getTranslateX(), platform + " " + segment.getText());
-                }
-                if (platform == MobileOs.ANDROID) {
-                    double widest = segments.stream().mapToDouble(segment -> segment.prefWidth(-1)).max().orElseThrow();
-                    assertEquals(3 * Math.ceil(widest) + control.snappedLeftInset() + control.snappedRightInset(),
-                            control.prefWidth(-1), 0.5, "no room for a check");
-                }
-            });
-        }
     }
 
     @TestFx

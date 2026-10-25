@@ -513,5 +513,3 @@
   $color-bg: -color-secondary-container,
   $color-border: -color-secondary-container
 );
-// UIKit has no stepper of steps, Material 2's as on Android
-@use "mobile/step-indicator";
