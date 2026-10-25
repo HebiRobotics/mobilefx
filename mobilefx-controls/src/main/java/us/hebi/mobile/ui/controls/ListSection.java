@@ -2,13 +2,16 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.css.PseudoClass;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * The header of a section of rows, UITableView's section header and the header of Compose's lists, with the
- * style class list-header. A sticky one pins at the top of a scrolling pane until the next one pushes it up.
+ * style class list-header. A sticky one pins at the top of a scrolling pane until the next one pushes it up. As an
+ * item of a ListView its cell has the pseudo-class header.
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -30,6 +33,15 @@ public class ListSection extends Label {
                 getStyleClass().remove("sticky");
             }
         });
+        // as the cell takes it as its graphic, before the flow styles the cell
+        parentProperty().addListener((obs, old, parent) -> {
+            if (old instanceof ListCell<?>) {
+                old.pseudoClassStateChanged(HEADER, false);
+            }
+            if (parent instanceof ListCell<?>) {
+                parent.pseudoClassStateChanged(HEADER, true);
+            }
+        });
     }
 
     /**
@@ -48,5 +60,7 @@ public class ListSection extends Label {
     }
 
     private final BooleanProperty sticky = new SimpleBooleanProperty(this, "sticky");
+
+    private static final PseudoClass HEADER = PseudoClass.getPseudoClass("header");
 
 }

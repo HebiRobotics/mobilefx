@@ -350,6 +350,73 @@ public class SheetDetentsTest {
         });
     }
 
+    // UIKit's custom detents and Compose's peek height, ordered with the others by the height each has here
+    @TestFx
+    public void restsAtAFixedHeight() {
+        for (var kind : Kind.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(kind, content);
+                var bottomSheet = tallSheet().detents(Detent.LARGE, Detent.height(600), Detent.MEDIUM, Detent.height(200));
+                var sheet = ModalSheet.show(content, bottomSheet, null);
+                layOut(root);
+                var scroll = scroll(sheet);
+                assertEquals(Detent.height(200), bottomSheet.getSelectedDetent(), kind + " opens at the smallest");
+                assertEquals(200, HEIGHT - bounds(scroll).getMinY(), 0.5, kind + " shows that high");
+                bottomSheet.setSelectedDetent(Detent.height(600));
+                assertEquals(600, HEIGHT - bounds(scroll).getMinY(), 0.5, kind.name());
+                assertEquals(Detent.LARGE, sheet.largestDetent(), kind.name());
+
+                // a fling down from there goes to the next one down, the medium one below it, and BottomSheetBehavior's
+                // to its collapsed state, the smallest
+                var nanos = clock(scroll);
+                double y = drag(scroll, nanos, 300, 60, 30);
+                release(scroll, nanos, y, 0);
+                boolean views = kind == Kind.VIEWS;
+                assertEquals(views ? Detent.height(200) : Detent.MEDIUM, bottomSheet.getSelectedDetent(), kind.name());
+                assertEquals(views ? 200 : kind.medium, HEIGHT - bounds(scroll).getMinY(), 0.5, kind.name());
+            });
+        }
+    }
+
+    // one taller than the sheet shows all of it, where the whole sheet is the one that rests
+    @TestFx
+    public void fixedHeightAtMostTheWholeSheet() {
+        FxPlatform.runAndWait(() -> {
+            var content = new StackPane();
+            var root = root(Kind.IOS, content);
+            var bottomSheet = tallSheet().detents(Detent.height(2000), Detent.height(300));
+            var sheet = ModalSheet.show(content, bottomSheet, null);
+            layOut(root);
+            bottomSheet.setSelectedDetent(Detent.height(2000));
+            assertEquals(0, scroll(sheet).getTranslateY());
+            assertEquals(Detent.height(2000), sheet.largestDetent());
+            bottomSheet.detents(Detent.height(2000), Detent.LARGE);
+            assertEquals(Detent.LARGE, sheet.largestDetent(), "the larger of two as high");
+        });
+    }
+
+    @TestFx
+    public void detentsByHeight() {
+        assertEquals(Detent.height(120), Detent.height(120));
+        assertNotEquals(Detent.height(120), Detent.height(121));
+        assertEquals("height(120.0)", Detent.height(120).toString());
+        assertEquals("MEDIUM", Detent.MEDIUM.toString());
+        assertTrue(Double.isNaN(Detent.LARGE.getHeight()));
+        for (double invalid : new double[]{0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
+            assertThrows(IllegalArgumentException.class, () -> Detent.height(invalid), String.valueOf(invalid));
+        }
+        // on a screen of 800, MEDIUM at half and LARGE at all of it
+        var order = Detent.byHeight(detent -> detent == Detent.LARGE ? 800 : detent == Detent.MEDIUM ? 400 : detent.getHeight());
+        var detents = new java.util.ArrayList<>(List.of(Detent.LARGE, Detent.height(800), Detent.height(500), Detent.MEDIUM,
+                Detent.height(400), Detent.height(100)));
+        detents.sort(order);
+        assertEquals(List.of(Detent.height(100), Detent.height(400), Detent.MEDIUM, Detent.height(500), Detent.height(800),
+                Detent.LARGE), detents);
+        assertEquals(List.of(Detent.height(50), Detent.MEDIUM), FxPlatform.runAndWait(() -> new BottomSheet()
+                .detents(Detent.height(50), Detent.MEDIUM, Detent.height(50)).getDetents()), "each once");
+    }
+
     @TestFx
     public void needsADetent() {
         assertThrows(IllegalArgumentException.class, () -> FxPlatform.runAndWait(() -> new BottomSheet().detents()));

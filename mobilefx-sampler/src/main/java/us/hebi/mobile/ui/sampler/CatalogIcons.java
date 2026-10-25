@@ -30,30 +30,24 @@ final class CatalogIcons {
         return switch (page.getName()) {
             case "Typography" -> tile(TEXT, Tint.INDIGO);
             case "Color" -> tile(PALETTE, Tint.PINK);
-            case "Icons" -> tile(SHAPES, Tint.ORANGE);
+            case "Icons and emoji" -> tile(SHAPES, Tint.ORANGE);
             case "Buttons" -> tile(BUTTONS, Tint.BLUE);
             case "Text input" -> tile(TEXT_INPUT, Tint.GRAY);
-            case "Selection" -> tile(SELECTION, Tint.GREEN);
-            case "Values" -> tile(VALUES, Tint.ORANGE);
-            case "Joystick" -> tile(JOYSTICK, Tint.PURPLE);
-            case "Pickers" -> tile(PICKERS, Tint.INDIGO);
+            case "Selection and pickers" -> tile(SELECTION, Tint.GREEN);
+            case "Sliders and joysticks" -> tile(VALUES, Tint.ORANGE);
             case "Date and time" -> tile(Icons.SCHEDULE, Tint.ORANGE);
             case "Menus" -> tile(MENUS, Tint.BLUE);
             case "Lists" -> tile(LISTS, Tint.INDIGO);
-            case "List items" -> tile(LIST_ITEMS, Tint.GREEN);
+            case "Loading and empty states" -> tile(Icons.REFRESH, Tint.TEAL);
             case "Cards and sections" -> tile(CARDS, Tint.PURPLE);
-            case "Carousels and tabs" -> tile(CAROUSEL, Tint.PINK);
+            case "Carousels" -> tile(CAROUSEL, Tint.PINK);
+            case "Photos" -> tile(PHOTO, Tint.ORANGE);
             case "Shell" -> tile(SHELL, Tint.BLUE);
             case "Bars" -> tile(BARS, Tint.INDIGO);
-            case "Navigation drawer" -> tile(DRAWER, Tint.GREEN);
-            case "Wide shell" -> tile(WIDE_SHELL, Tint.ORANGE);
-            case "Search" -> tile(Icons.SEARCH, Tint.GRAY);
+            case "Drawer and rail" -> tile(DRAWER, Tint.GREEN);
             case "Overlays" -> tile(DIALOG, Tint.RED);
-            case "Sheet detents" -> tile(SHEET_DETENTS, Tint.INDIGO);
-            case "Side sheet" -> tile(SIDE_SHEET, Tint.TEAL);
+            case "Sheets and popovers" -> tile(SHEET_DETENTS, Tint.INDIGO);
             case "Stacked overlays" -> tile(LAYERS, Tint.PURPLE);
-            case "Popover" -> tile(POPOVER, Tint.ORANGE);
-            case "Photo viewer" -> tile(PHOTO, Tint.PINK);
             case "Open choice box" -> tile(MENUS, Tint.BLUE);
             case "Open menu button" -> tile(MENUS, Tint.INDIGO);
             case "Open combo box" -> tile(PICKERS, Tint.TEAL);
@@ -71,7 +65,7 @@ final class CatalogIcons {
             case "FXML" -> tile(FXML, Tint.PURPLE);
             default -> switch (page.getGroup()) {
                 case SamplerPages.CONTROLS -> tile(BUTTONS, Tint.BLUE);
-                case SamplerPages.LISTS -> tile(LISTS, Tint.INDIGO);
+                case SamplerPages.CONTENT -> tile(LISTS, Tint.INDIGO);
                 case SamplerPages.NAVIGATION -> tile(SHELL, Tint.BLUE);
                 case SamplerPages.OVERLAYS -> tile(DIALOG, Tint.RED);
                 default -> tile(Icons.CHECK, Tint.GRAY);
@@ -106,8 +100,6 @@ final class CatalogIcons {
     // two sliders
     private static final Icon VALUES = Icon.ofPath("values", "Values",
             "M4 8h6M14 8h6M12 10a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM4 16h1.5M9.5 16H20M7.5 18a2 2 0 1 1 0-4 2 2 0 0 1 0 4z");
-    private static final Icon JOYSTICK = Icon.ofPath("joystick", "Joystick",
-            "M12 10a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM12 10v6M7 16h10a2 2 0 0 1 0 4h-10a2 2 0 0 1 0-4z");
     // a wheel's selection band between the rows above and below it
     private static final Icon PICKERS = Icon.ofPath("pickers", "Pickers",
             "M5 9h14a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-2a2 2 0 0 1 2 -2zM7 5h10M7 19h10");
@@ -119,8 +111,6 @@ final class CatalogIcons {
     private static final Icon LISTS = Icon.ofPath("lists", "Lists",
             "M5 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM5 13a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM5 18a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"
                     + "M9 7h11M9 12h11M9 17h11");
-    private static final Icon LIST_ITEMS = Icon.ofPath("list_items", "List items",
-            "M6.5 10a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM11 8h9M6.5 18a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM11 16h9");
     // rows that go on below
     private static final Icon LONG_LIST = Icon.ofPath("long_list", "Long list",
             "M4 5h16M4 9h16M4 13h9M17 12v7M14.5 16.5l2.5 2.5 2.5-2.5");
@@ -143,13 +133,6 @@ final class CatalogIcons {
     private static final Icon DRAWER = Icon.ofPath("drawer", "Navigation drawer",
             "M5.5 4h13a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-11a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M9 4v16");
-    private static final Icon SIDE_SHEET = Icon.ofPath("side_sheet", "Side sheet",
-            "M5.5 4h13a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-11a2.5 2.5 0 0 1 2.5 -2.5z"
-                    + "M15 4v16");
-    // a tablet in landscape beside its navigation rail
-    private static final Icon WIDE_SHELL = Icon.ofPath("wide_shell", "Wide shell",
-            "M5 5h14a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1 -2.5 2.5h-14a2.5 2.5 0 0 1 -2.5 -2.5v-9a2.5 2.5 0 0 1 2.5 -2.5z"
-                    + "M7 5v14");
     // an alert over its two buttons
     private static final Icon DIALOG = Icon.ofPath("dialog", "Overlays",
             "M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3zM3 14h18M12 14v5");

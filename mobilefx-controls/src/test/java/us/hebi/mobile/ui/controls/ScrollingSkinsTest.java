@@ -26,6 +26,7 @@ import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import org.junit.jupiter.api.BeforeAll;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
@@ -616,6 +617,100 @@ public class ScrollingSkinsTest {
         });
     }
 
+    // The same for a ListView whose items are its headers and rows, also once the header's row is no longer a cell
+    @TestFx
+    public void stickyHeaderPinsAtTheTopOfAList() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                for (boolean sticky : new boolean[]{true, false}) {
+                    String where = platform + (sticky ? " sticky" : " not sticky");
+                    var items = FXCollections.<Node>observableArrayList();
+                    var headers = new ArrayList<Label>();
+                    for (String section : new String[]{"First", "Second", "Third", "Fourth"}) {
+                        var header = header(section, sticky);
+                        headers.add(header);
+                        items.add(header);
+                        for (int i = 1; i <= 15; i++) {
+                            items.add(new Label(section + " " + i));
+                        }
+                    }
+                    var list = new ListView<>(items);
+                    list.setPrefSize(300, 400);
+                    layOut(platform, list);
+                    var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+                    var first = headers.get(0);
+                    var second = headers.get(1);
+                    assertNull(pinned(list), where + " at rest");
+                    double textX = sceneX(first.lookup(".text"));
+                    double height = first.getHeight();
+                    assertTrue(height > 20, where + " header " + height + " px");
+                    assertEquals(height, cell(list, 0).getHeight(), 0.5, where + " the header's row");
+
+                    // the first header above the top
+                    flow.scrollPixels(100);
+                    if (!sticky) {
+                        assertNull(pinned(list), where);
+                        continue;
+                    }
+                    var copy = pinned(list);
+                    assertNotNull(copy, where);
+                    assertEquals("First", copy.getText(), where);
+                    assertEquals(flow.getLayoutY(), copy.getLayoutY(), 0.5, where + " at the top");
+                    assertEquals(height, copy.getHeight(), 0.5, where);
+                    assertEquals(((Region) flow.getSheet().getParent()).getWidth(), copy.getWidth(), 0.5, where);
+                    assertTrue(copy.isMouseTransparent(), where);
+                    list.applyCss();
+                    list.layout();
+                    assertEquals(textX, sceneX(copy.lookup(".text")), 0.5, where + " text");
+
+                    // the second 10 px below the top pushes it up
+                    flow.scrollPixels(500);
+                    assertEquals("First", copy.getText(), where);
+                    flow.scrollPixels(y(flow, cell(list, items.indexOf(second))) - 10);
+                    assertEquals("First", copy.getText(), where);
+                    assertEquals(flow.getLayoutY() - (height - 10), copy.getLayoutY(), 0.5, where + " pushed up");
+
+                    // and takes its place above the top
+                    flow.scrollPixels(20);
+                    assertEquals("Second", copy.getText(), where);
+                    assertEquals(flow.getLayoutY(), copy.getLayoutY(), 0.5, where);
+
+                    // far down, where the third's row is no longer a cell, and back up past the second's
+                    flow.scrollToTop(44);
+                    list.layout();
+                    assertNull(flow.getVisibleCell(items.indexOf(headers.get(2))), where + " a row no longer");
+                    assertEquals("Third", copy.getText(), where + " far down");
+                    assertEquals(flow.getLayoutY(), copy.getLayoutY(), 0.5, where);
+                    assertEquals(height, copy.getHeight(), 0.5, where);
+                    flow.scrollToTop(5);
+                    list.layout();
+                    assertEquals("First", copy.getText(), where + " back up");
+
+                    // the section of the top row all the way down, whichever cells the rows took
+                    flow.scrollToTop(0);
+                    list.layout();
+                    String[] sections = {"First", "Second", "Third", "Fourth"};
+                    while (flow.getPosition() < 1) {
+                        flow.scrollPixels(37);
+                        var top = flow.getFirstVisibleCell();
+                        int section = top.getIndex() / 16 - (top.getIndex() % 16 == 0 && y(flow, top) >= 0 ? 1 : 0);
+                        assertEquals(section < 0 ? null : sections[section], pinned(list) == null ? null : copy.getText(),
+                                where + " at row " + top.getIndex());
+                    }
+
+                    flow.scrollToTop(0);
+                    list.layout();
+                    assertNull(pinned(list), where + " back at rest");
+                }
+            }
+        });
+    }
+
+    // [px] from the top of the flow
+    private static double y(VirtualFlow<?> flow, Node node) {
+        return flow.sceneToLocal(node.localToScene(0, 0)).getY();
+    }
+
     private static Label header(String text, boolean sticky) {
         var header = new ListSection(text);
         header.setSticky(sticky);
@@ -634,7 +729,7 @@ public class ScrollingSkinsTest {
     }
 
     // the showing copy of a sticky header
-    private static Label pinned(ScrollPane scroll) {
+    private static Label pinned(Parent scroll) {
         return scroll.lookup(".list-header.pinned") instanceof Label copy && copy.isVisible() ? copy : null;
     }
 

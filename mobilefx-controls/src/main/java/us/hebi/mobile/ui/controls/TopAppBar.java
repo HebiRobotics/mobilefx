@@ -679,8 +679,8 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * A centered title (iOS) sits in the middle of the bar like UINavigationBar's, it moves aside or
-     * truncates only where the buttons would cover it
+     * A centered title (iOS) sits in the middle of the bar like UINavigationBar's. Where the buttons would cover it,
+     * iOS centers it between them and truncates it, Material moves it aside and truncates only what still does not fit.
      */
     @Override
     protected void layoutChildren() {
@@ -701,6 +701,9 @@ public class TopAppBar extends HBox {
         double width = Math.min(title.prefWidth(-1), right - left);
         double center = snappedLeftInset() + (getWidth() - snappedLeftInset() - snappedRightInset()) / 2;
         double x = Math.max(left, Math.min(center - width / 2, right - width));
+        if (!material && x != center - width / 2) {
+            x = left + (right - left - width) / 2;
+        }
         // A managed child that is moved off HBox's place asks the bar for its next layout (Node.layoutX),
         // which HBox then moves back: a layout on every pulse. A translation asks for none.
         title.resize(snapSizeX(width), title.getHeight());

@@ -190,8 +190,10 @@ public class Motion {
     static final Spring BOUNCE = new Spring(0.186, 1.92);
     // a half-collapsed large title to the nearer end, not measured
     static final Spring TITLE_SNAP = new Spring(0.40, 1.0);
-    // UIScrollView back to its top on a tap on the status bar, not measured
-    static final Spring SCROLL_TO_TOP = new Spring(0.40, 1.0);
+    // UIScrollView back to its top on a tap on the status bar, measured on iOS 27 at 120 Hz as an exponential from full
+    // speed at the start, the same with Reduce Motion: 50 % of 1613 pt in 75 ms, 90 % in 242 ms, 99 % in 500 ms, within
+    // 1 pt in 0.8 s. A time constant of 104 ms fits it with an rms of 5.5 pt.
+    static final Fling SCROLL_TO_TOP = Fling.decay(0.104, 10);
     // UIScrollView past the edge and back after a fling into it, from the speed at the edge: measured on iOS 27 as
     // 0.033 s times that speed past the edge at about 90 ms, with an rms of 0.3 to 0.9 pt
     static final Spring ABSORB = new Spring(0.57, 1.0);

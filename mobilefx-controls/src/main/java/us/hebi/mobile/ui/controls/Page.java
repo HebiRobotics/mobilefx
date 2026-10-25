@@ -21,6 +21,7 @@ public class Page {
     public Page(String title, Node content) {
         topAppBar = new TopAppBar(title);
         this.content = content;
+        bottomSheet.addListener((obs, old, sheet) -> ModalSheet.undock(old));
     }
 
     // for a subclass that returns its content itself
@@ -75,6 +76,24 @@ public class Page {
 
     public final void setBottomBar(BottomAppBar bottomBar) {
         this.bottomBar.set(bottomBar);
+    }
+
+    /**
+     * A standard bottom sheet docked on the page, as Compose's BottomSheetScaffold and UIKit's sheet with
+     * largestUndimmedDetentIdentifier: it shows with the page without a scrim and rests at its smallest detent as a
+     * peek, e.g. a {@link BottomSheet.Detent#height}, a drag moves it between its detents but never away, and the
+     * content behind it takes taps. Null for none, which takes one off.
+     */
+    public final ObjectProperty<BottomSheet> bottomSheetProperty() {
+        return bottomSheet;
+    }
+
+    public final BottomSheet getBottomSheet() {
+        return bottomSheet.get();
+    }
+
+    public final void setBottomSheet(BottomSheet bottomSheet) {
+        this.bottomSheet.set(bottomSheet);
     }
 
     /**
@@ -168,6 +187,7 @@ public class Page {
     private final Node content;
     private final ObjectProperty<FloatingActionButton> fab = new SimpleObjectProperty<>(this, "fab");
     private final ObjectProperty<BottomAppBar> bottomBar = new SimpleObjectProperty<>(this, "bottomBar");
+    private final ObjectProperty<BottomSheet> bottomSheet = new SimpleObjectProperty<>(this, "bottomSheet");
     private double contentInset;
     private double scrollerInset;
     private final DoubleProperty columnWidth = new SimpleDoubleProperty(this, "columnWidth", COLUMN_WIDTH);

@@ -124,14 +124,14 @@ public class Sampler implements MobileApplication {
             scroll.getStyleClass().add("grouped");
         }
         var detail = new Page(sample.getName(), refreshing(content, page, scroll));
-        detail.getTopAppBar().getActions().add(new IconButton(SWITCH_PLATFORM, () -> MobileTheme.setPlatform(
-                MobileTheme.getPlatform() == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS)));
         var appearance = new IconButton(SWITCH_TO_DARK, () -> MobileTheme.appearanceProperty().set(
                 MobileTheme.isDark() ? Appearance.LIGHT : Appearance.DARK));
         // the mode a tap goes to
         appearance.iconProperty().bind(Bindings.createObjectBinding(
                 () -> MobileTheme.isDark() ? SWITCH_TO_LIGHT : SWITCH_TO_DARK, MobileTheme.darkProperty()));
         detail.getTopAppBar().getActions().add(appearance);
+        detail.getTopAppBar().getActions().add(new IconButton(SWITCH_PLATFORM, () -> MobileTheme.setPlatform(
+                MobileTheme.getPlatform() == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS)));
         return detail;
     }
 

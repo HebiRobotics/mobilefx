@@ -11,7 +11,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The style class center-aligned as Compose's CenterAlignedTopAppBar: the title and its text in the middle of the bar, not of the
- * room between a navigation button and two actions; iOS centers it anyway
+ * room between a navigation button and two actions; iOS centers it anyway, and between the buttons where they would
+ * cover it
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -53,6 +54,33 @@ public class TopAppBarCenteredTest {
                         assertTrue(bounds.getCenterX() < 393 / 2.0 - 1, name + " at the start");
                     }
                 }
+            }
+        });
+    }
+
+    @TestFx
+    public void titleBetweenTheButtonsWhereTheyWouldCoverIt() {
+        FxPlatform.runAndWait(() -> {
+            for (var text : List.of("Browse", "Recently Deleted Items")) {
+                var bar = new TopAppBar(text);
+                bar.setNavigation(new IconButton(Icons.CHECK, () -> {
+                }));
+                bar.getActions().setAll(new IconButton(Icons.SEARCH, () -> {
+                }), new IconButton(Icons.REFRESH, () -> {
+                }), new IconButton(Icons.CLOSE, () -> {
+                }), new IconButton(Icons.CHECK, () -> {
+                }));
+                var root = new VBox(bar);
+                new Scene(root, 393, 700).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+                root.applyCss();
+                root.layout();
+                var title = (Region) bar.lookup(".title");
+                var bounds = title.getBoundsInParent();
+                double left = ((Region) bar.lookup(".navigation")).getBoundsInParent().getMaxX();
+                double right = ((Region) bar.lookup(".actions")).getBoundsInParent().getMinX();
+                assertTrue(393 / 2.0 + title.prefWidth(-1) / 2 > right, text + " would be covered on the bar's center");
+                assertEquals((left + right) / 2, bounds.getCenterX(), 0.5, text);
+                assertTrue(bounds.getMinX() >= left - 0.5 && bounds.getMaxX() <= right + 0.5, text + " between the buttons");
             }
         });
     }

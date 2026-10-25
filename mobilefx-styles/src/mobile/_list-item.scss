@@ -183,6 +183,15 @@ $index-padding-y: 1px !default;
       -fx-background-color: $header-pinned-bg;
     }
   }
+
+  // a ListSection that is an item of a ListView, the band in place of a row, without the row's padding and line
+  .list-view .list-cell:header,
+  .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:header {
+    -fx-cell-size: $header-height;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+    -fx-border-insets: 0;
+  }
 }
 
 // UITableView's inset-grouped section and Compose's segmented list items: the corners follow a row's place in the

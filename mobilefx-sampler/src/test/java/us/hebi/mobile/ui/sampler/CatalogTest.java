@@ -82,9 +82,17 @@ public class CatalogTest {
             var catalog = new Catalog("Components", SamplerPages.all());
             var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
             catalog.search.setText("DRAWER");
-            assertEquals(List.of("# Navigation", "Navigation drawer - Navigation drawer over a shell"), lines(matches), "by name");
+            assertEquals(List.of("# Navigation", "Drawer and rail - Navigation drawer, side sheet and navigation rail on a tablet"),
+                    lines(matches), "by name");
             catalog.search.setText("tab pane");
-            assertEquals(List.of("# Lists and content", "Carousels and tabs - Carousels, pager and tab pane"), lines(matches), "by what it shows");
+            assertEquals(List.of("# Controls", "Selection and pickers - Check box, radio, switch, segments, tab pane, chips, combo box, "
+                    + "choice box, spinners, wheels and colors"), lines(matches), "by what it shows");
+            catalog.search.setText("TabPane");
+            assertEquals(List.of("# Controls", "Selection and pickers - Check box, radio, switch, segments, tab pane, chips, combo box, "
+                    + "choice box, spinners, wheels and colors"), lines(matches), "by the class name without the space");
+            catalog.search.setText("EmptyState");
+            assertEquals(List.of("# Content", "Loading and empty states - Progress bars, indicators, skeletons and empty states"),
+                    lines(matches), "by the class name of a sample");
             catalog.search.setText("nothing like this");
             assertEquals(List.of(), lines(matches));
             assertInstanceOf(EmptyState.class, matches.getChildren().getFirst(), "none");
@@ -105,7 +113,8 @@ public class CatalogTest {
             assertTrue(Sampler.systemBack(root));
             assertFalse(catalog.search.isExpanded());
             assertEquals("drawer", catalog.search.getText());
-            assertEquals(List.of("# Navigation", "Navigation drawer - Navigation drawer over a shell"), lines(rows(catalog)));
+            assertEquals(List.of("# Navigation", "Drawer and rail - Navigation drawer, side sheet and navigation rail on a tablet"),
+                    lines(rows(catalog)));
             catalog.search.setText("");
             long components = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).count();
             assertEquals(components, items(rows(catalog)).size(), "all again once it is cleared");

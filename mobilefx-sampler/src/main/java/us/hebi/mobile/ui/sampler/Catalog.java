@@ -44,12 +44,13 @@ final class Catalog extends Page {
         scroll.getStyleClass().add("grouped");
     }
 
-    // by name and by what the page shows, a group's title only above a match, in the results and in the page's list,
-    // which keeps the query once back collapses the search as Compose's SearchBar does
+    // by name and by what the page shows, spaces aside, so a class name like TabPane finds "tab pane", a group's title
+    // only above a match, in the results and in the page's list, which keeps the query once back collapses the search
+    // as Compose's SearchBar does
     private void match() {
-        String query = search.getText().strip().toLowerCase(Locale.ROOT);
-        var found = pages.stream().filter(page -> page.getName().toLowerCase(Locale.ROOT).contains(query)
-                || page.getDescription().toLowerCase(Locale.ROOT).contains(query)).toList();
+        String query = search.getText().strip().toLowerCase(Locale.ROOT).replace(" ", "");
+        var found = pages.stream().filter(page -> (page.getName() + " " + page.getDescription())
+                .toLowerCase(Locale.ROOT).replace(" ", "").contains(query)).toList();
         for (VBox list : List.of(matches, rows)) {
             list.getChildren().clear();
             if (found.isEmpty()) {

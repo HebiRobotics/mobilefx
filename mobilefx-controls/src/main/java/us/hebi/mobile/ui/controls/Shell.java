@@ -421,7 +421,7 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Springs the current page back to its top, as UIKit does on a tap on the status bar. Not under a sheet or beside
+     * Scrolls the current page back to its top, as UIKit does on a tap on the status bar. Not under a sheet or beside
      * another pane, where UIKit would see more than one scroll view and do nothing
      */
     public void scrollToTop() {
@@ -878,9 +878,11 @@ public class Shell extends StackPane {
             if (on) {
                 pane.fabProperty().addListener(barsChanged);
                 pane.bottomBarProperty().addListener(barsChanged);
+                pane.bottomSheetProperty().addListener(barsChanged);
             } else {
                 pane.fabProperty().removeListener(barsChanged);
                 pane.bottomBarProperty().removeListener(barsChanged);
+                pane.bottomSheetProperty().removeListener(barsChanged);
             }
             listenToBehavior(pane.getBottomBar(), on);
         }
@@ -1076,11 +1078,19 @@ public class Shell extends StackPane {
         }
         boolean overContent = fab != null && bottomBar == null;
         page.getTopAppBar().setFabAction(overContent ? fab.toolbarButton() : null);
-        if (overContent) {
-            StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
-            StackPane.setMargin(fab, new Insets(Chrome.FAB_MARGIN));
-            var area = new StackPane(content, fab);
+        var sheet = page.getBottomSheet();
+        if (overContent || sheet != null) {
+            var area = new StackPane(content);
             area.setAlignment(Pos.TOP_LEFT);
+            if (overContent) {
+                StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
+                StackPane.setMargin(fab, new Insets(Chrome.FAB_MARGIN));
+                area.getChildren().add(fab);
+            }
+            // over the FAB, as the sheet comes up over the content
+            if (sheet != null) {
+                area.getChildren().add(ModalSheet.dock(area, sheet));
+            }
             content = area;
         }
         page.getTopAppBar().pseudoClassStateChanged(GROUPED, page.isGrouped());
@@ -1122,6 +1132,11 @@ public class Shell extends StackPane {
             scroller.requestLayout();
         } else {
             view.setPadding(new Insets(0, 0, page.getContentInset(), 0));
+        }
+        // a docked sheet rests above the floating bar, as content that does not scroll ends there
+        var dock = page.getBottomSheet() != null ? ModalSheet.of(page.getBottomSheet()) : null;
+        if (dock != null) {
+            dock.setPadding(new Insets(0, 0, scroller != null ? page.getContentInset() : 0, 0));
         }
     }
 

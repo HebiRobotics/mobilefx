@@ -114,6 +114,17 @@ public class SamplerPageSwitchTest {
         });
     }
 
+    // light and dark to the left of the platform's switch
+    @Test
+    public void theAppearanceSwitchComesBeforeThePlatformSwitch() {
+        FxPlatform.runAndWait(() -> {
+            var actions = Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions().stream()
+                    .map(action -> ((IconButton) action).getIcon().getText()).toList();
+            assertTrue(actions.get(0).startsWith("Switch to"), actions.toString());
+            assertEquals("Switch platform", actions.get(1), actions.toString());
+        });
+    }
+
     // a check under Settings, a component on its tab
     private static void open(String name) {
         var root = (MobileRoot) stage.getScene().getRoot();

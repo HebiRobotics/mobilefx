@@ -4756,6 +4756,14 @@ Text {
   -fx-background-color: -color-list-grouped-background;
 }
 
+.list-view .list-cell:header,
+.list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:header {
+  -fx-cell-size: 28px;
+  -fx-padding: 0;
+  -fx-border-width: 0;
+  -fx-border-insets: 0;
+}
+
 .list-group {
   -fx-padding: 0 16px 24px 16px;
 }

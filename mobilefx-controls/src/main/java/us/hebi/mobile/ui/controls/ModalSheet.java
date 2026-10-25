@@ -18,12 +18,14 @@ import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import us.hebi.mobile.ui.controls.motion.Spring;
 import us.hebi.mobile.ui.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.DoubleStream;
 
@@ -34,7 +36,8 @@ import java.util.stream.DoubleStream;
  * detents, as the platform moves its own (see {@link Motion}): a drag up below the largest detent moves the
  * sheet before its content scrolls, as UISheetPresentationController's prefersScrollingExpandsWhenScrolledToEdge
  * and the nested scrolling of Compose's ModalBottomSheet. The action sheet's card moves as the alert instead. It
- * takes the focus while it shows and stays a gap above the keyboard.
+ * takes the focus while it shows and stays a gap above the keyboard. A sheet {@link #dock}ed on a page has no scrim and
+ * does not close.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -69,7 +72,7 @@ class ModalSheet extends StackPane implements Overlay {
         if (focusBefore == null) {
             focusBefore = MobileRoot.focusOwner(host);
         }
-        var sheet = new ModalSheet(from, host, content, onClose);
+        var sheet = new ModalSheet(from, host, host, content, onClose);
         sheet.focusBefore = focusBefore;
         host.show(sheet);
         // styled as it joins, as MobileRoot.setContent does, and its motion style decides what it is, where and how it
@@ -81,6 +84,48 @@ class ModalSheet extends StackPane implements Overlay {
     }
 
     /**
+     * Docks the sheet at the bottom of a page's content, as Compose's BottomSheetScaffold and UIKit's sheet up to its
+     * largestUndimmedDetentIdentifier: without a scrim, so the content behind it takes taps, at its selected detent or
+     * its smallest, and a drag moves it between its detents but not away. One docked before goes and the new one rests
+     * where it did, e.g. in each new view of the page.
+     */
+    static ModalSheet dock(Region area, BottomSheet content) {
+        if (content.getProperties().get(ModalSheet.class) instanceof ModalSheet previous) {
+            previous.handOver();
+        }
+        var sheet = new ModalSheet(content, null, area, content, null);
+        content.getProperties().put(ModalSheet.class, sheet);
+        sheet.setPickOnBounds(false);
+        // what lies below its peek ends where the content does, above a floating bar
+        sheet.setClip(new Rectangle());
+        StackPane.setAlignment(sheet.scroll, Pos.BOTTOM_CENTER);
+        // on iOS's spring until its first layout tells it the platform it is styled for
+        sheet.progress = new SpringTransition(PRECISION, sheet::place);
+        sheet.progress.set(1);
+        Chrome.padForSafeArea(content, Insets.EMPTY);
+        var chosen = content.getSelectedDetent();
+        sheet.restAt(chosen != null && sheet.detents().contains(chosen) ? chosen : sheet.smallestDetent());
+        sheet.shownChanged();
+        return sheet;
+    }
+
+    /**
+     * Takes the sheet off the page it was docked on, and the app hears that it has gone
+     */
+    static void undock(BottomSheet content) {
+        if (content != null && content.getProperties().remove(ModalSheet.class) instanceof ModalSheet sheet) {
+            sheet.closed();
+            if (sheet.list != null) {
+                sheet.list.removePull(sheet.pull);
+            }
+            var shown = SheetContent.of(content);
+            if (shown != null) {
+                shown.removed();
+            }
+        }
+    }
+
+    /**
      * The sheet that shows the node, null when it is in none
      */
     static ModalSheet of(Node node) {
@@ -88,13 +133,19 @@ class ModalSheet extends StackPane implements Overlay {
             if (parent instanceof ModalSheet sheet) {
                 return sheet;
             }
+            // a docked one, also before its scroll pane's skin holds the content
+            if (parent.hasProperties() && parent.getProperties().get(ModalSheet.class) instanceof ModalSheet sheet) {
+                return sheet;
+            }
         }
         return null;
     }
 
-    private ModalSheet(Node from, MobileRoot.LayerRegion host, Region content, Runnable onClose) {
+    private ModalSheet(Node from, MobileRoot.LayerRegion host, Region area, Region content, Runnable onClose) {
         this.from = from;
         this.host = host;
+        this.area = area;
+        docked = host == null;
         this.content = content;
         this.onClose = onClose;
         bottomSheet = content instanceof BottomSheet sheet ? sheet : null;
@@ -106,14 +157,14 @@ class ModalSheet extends StackPane implements Overlay {
             @Override
             protected double computePrefHeight(double width) {
                 // the skin asks the content without a width, which counts a wrapped message as one line
-                double contentWidth = Math.min(host.getWidth(), MAX_SHEET_WIDTH) - snappedLeftInset() - snappedRightInset();
+                double contentWidth = Math.min(area.getWidth(), MAX_SHEET_WIDTH) - snappedLeftInset() - snappedRightInset();
                 return snappedTopInset() + content.prefHeight(contentWidth) + snappedBottomInset();
             }
 
             @Override
             protected double computeMaxHeight(double width) {
                 // as tall as the sheet, a fixed maximum would stretch it and leave the sheet at its top
-                return Math.min(computePrefHeight(width), host.getHeight() * MAX_SHEET_HEIGHT);
+                return Math.min(computePrefHeight(width), area.getHeight() * MAX_SHEET_HEIGHT);
             }
         };
         scroll.getStyleClass().add("sheet-scroll");
@@ -150,7 +201,8 @@ class ModalSheet extends StackPane implements Overlay {
                     settle(down, 0, Motion.Token.DEFAULT_SPATIAL);
                     return;
                 }
-                moveTo(down);
+                // docked, it stops at its smallest
+                moveTo(docked ? Math.min(down, rest(smallestDetent())) : down);
             }
 
             @Override
@@ -165,12 +217,14 @@ class ModalSheet extends StackPane implements Overlay {
                 if (material && scheme.get() != MobileTheme.AndroidMotion.VIEWS) {
                     pixelsPerSecond = dampened(pixelsPerSecond, scroll.getHeight() - down);
                 }
-                double to = settles(material ? scheme.get() : null, rests(), material ? scroll.getHeight() : travel(), down, pixelsPerSecond);
-                if (to >= (material ? scroll.getHeight() : travel())) {
+                double hidden = material ? scroll.getHeight() : travel();
+                double to = settles(material ? scheme.get() : null, rests(), hidden, down, pixelsPerSecond);
+                if (to >= hidden && !docked) {
                     hide(pixelsPerSecond);
                 } else {
-                    // to the one the app selected while the finger held it, else where it was let go
-                    restAt(chosen != null ? chosen : detentAt(to));
+                    // to the one the app selected while the finger held it, else where it was let go, a docked one from
+                    // away back to its smallest
+                    restAt(chosen != null ? chosen : to >= hidden ? smallestDetent() : detentAt(to));
                     settle(down, pixelsPerSecond, Motion.Token.DEFAULT_SPATIAL);
                 }
             }
@@ -211,19 +265,28 @@ class ModalSheet extends StackPane implements Overlay {
             bottomSheet.selectedDetentProperty().addListener(selected);
         }
         scroll.heightProperty().addListener(resized);
-        host.heightProperty().addListener(new WeakInvalidationListener(resized));
+        area.heightProperty().addListener(new WeakInvalidationListener(resized));
         // the safe area that pad sets and the stylesheet's padding, which the scroll pane's skin styles in its CSS pass
         content.insetsProperty().addListener(obs -> {
-            if (showing) {
+            if (showing && !docked) {
                 setKeyboard(keyboard);
             }
         });
-        getChildren().addAll(scrim, scroll);
+        if (docked) {
+            getChildren().add(scroll);
+        } else {
+            getChildren().addAll(scrim, scroll);
+        }
     }
 
+    /**
+     * Closes the sheet, not a docked one
+     */
     @Override
     public void hide() {
-        hide(Double.NaN);
+        if (!docked) {
+            hide(Double.NaN);
+        }
     }
 
     /**
@@ -240,10 +303,12 @@ class ModalSheet extends StackPane implements Overlay {
     }
 
     // the drag handle's action for a screen reader, which expands the sheet below its largest detent as Compose's drag
-    // handle, else closes it
+    // handle, else closes it, or collapses a docked one to its smallest as BottomSheetScaffold's
     void grabbed() {
-        if (showing && bottomSheet != null && at != largestDetent()) {
+        if (showing && bottomSheet != null && !at.equals(largestDetent())) {
             bottomSheet.setSelectedDetent(largestDetent());
+        } else if (docked) {
+            bottomSheet.setSelectedDetent(smallestDetent());
         } else {
             hide();
         }
@@ -302,6 +367,22 @@ class ModalSheet extends StackPane implements Overlay {
         setPadding(new Insets(statusBar, 0, height <= 0 ? 0 : Math.max(0, height - sheetPadding + Shell.KEYBOARD_GAP), 0));
     }
 
+    // docked, it moves as the platform it is styled for, known from the CSS pass before its first layout, and its clip
+    // ends above its bottom padding
+    @Override
+    protected void layoutChildren() {
+        boolean android = style.get() == Motion.Scheme.ANDROID;
+        if (docked && android != material && motion == null && Double.isNaN(origin)) {
+            material = android;
+            placeShown();
+        }
+        if (getClip() instanceof Rectangle clip) {
+            clip.setWidth(getWidth());
+            clip.setHeight(getHeight() - snappedBottomInset());
+        }
+        super.layoutChildren();
+    }
+
     // jumps a running slide to its end
     void finishMotion() {
         if (motion != null) {
@@ -320,7 +401,7 @@ class ModalSheet extends StackPane implements Overlay {
         alert = content instanceof ActionSheet && !material;
         // at the selected detent, else the smallest, as UISheetPresentationController and Compose's show()
         var chosen = bottomSheet != null ? bottomSheet.getSelectedDetent() : null;
-        restAt(chosen != null && detents().contains(chosen) ? chosen : Collections.min(detents()));
+        restAt(chosen != null && detents().contains(chosen) ? chosen : smallestDetent());
         StackPane.setAlignment(scroll, alert ? Pos.CENTER : Pos.BOTTOM_CENTER);
         var root = MobileRoot.of(host);
         keyboard = root == null ? 0 : root.getKeyboard();
@@ -345,7 +426,7 @@ class ModalSheet extends StackPane implements Overlay {
             // cross-fade
             scrim.setOpacity(0);
             scroll.setOpacity(0);
-            scroll.setTranslateY(rest() + (Motion.isCrossFade(this) ? 0 : host.getHeight() * OPEN_SLIDE));
+            scroll.setTranslateY(rest() + (Motion.isCrossFade(this) ? 0 : area.getHeight() * OPEN_SLIDE));
             play(this::placeShown, new Timeline(
                     new KeyFrame(Motion.SHEET_OPEN, new KeyValue(scroll.translateYProperty(), rest(), Motion.ENTER),
                             new KeyValue(scroll.opacityProperty(), 1, Motion.ENTER)),
@@ -392,12 +473,12 @@ class ModalSheet extends StackPane implements Overlay {
             slide(scroll.getTranslateY(), sheetHeight(), dragged ? fingerPixelsPerSecond : 0, spring, 0, this::remove);
         } else if (dragged) {
             // the sheet settles out of the screen while the dialog's dim fades, as BottomSheetBehavior
-            var settle = Motion.settleDuration(scroll.getHeight() - scroll.getTranslateY(), fingerPixelsPerSecond, host.getWidth(), host.getHeight());
+            var settle = Motion.settleDuration(scroll.getHeight() - scroll.getTranslateY(), fingerPixelsPerSecond, area.getWidth(), area.getHeight());
             play(this::remove, new Timeline(
                     new KeyFrame(settle, new KeyValue(scroll.translateYProperty(), scroll.getHeight(), Motion.QUINTIC_OUT)),
                     scrimFrame(0, Motion.SCRIM_OUT)));
         } else {
-            double down = fades ? 0 : host.getHeight() * CLOSE_SLIDE;
+            double down = fades ? 0 : area.getHeight() * CLOSE_SLIDE;
             play(this::remove, new Timeline(
                     new KeyFrame(Motion.SHEET_CLOSE, new KeyValue(scroll.opacityProperty(), 0, Motion.SHEET_CLOSING),
                             new KeyValue(scroll.translateYProperty(), scroll.getTranslateY() + down, Motion.SHEET_CLOSING)),
@@ -426,6 +507,17 @@ class ModalSheet extends StackPane implements Overlay {
         onClose = null;
         if (closed != null) {
             closed.run();
+        }
+    }
+
+    // a new view of the page docked the content, which keeps its detent
+    private void handOver() {
+        handedOver = true;
+        showing = false;
+        finishMotion();
+        bottomSheet.selectedDetentProperty().removeListener(selected);
+        if (list != null) {
+            list.removePull(pull);
         }
     }
 
@@ -533,7 +625,7 @@ class ModalSheet extends StackPane implements Overlay {
     private void place(double progress) {
         double down = travel() - progress * way();
         scroll.setTranslateY(down);
-        double lowest = travel() - rest(Collections.min(detents()));
+        double lowest = travel() - rest(smallestDetent());
         scrim.setOpacity(lowest > 0 ? Math.max(0, Math.min(1, (travel() - down) / lowest)) : 1);
     }
 
@@ -547,7 +639,7 @@ class ModalSheet extends StackPane implements Overlay {
 
     // the screen's height until the first layout
     private double travel() {
-        return scroll.getHeight() > 0 ? scroll.getHeight() : host.getHeight();
+        return scroll.getHeight() > 0 ? scroll.getHeight() : area.getHeight();
     }
 
     // [px] from the detent to just below the screen, the progress of iOS's spring
@@ -583,7 +675,7 @@ class ModalSheet extends StackPane implements Overlay {
         if (down == to || !Motion.isOn(this)) {
             placeShown();
         } else if (spring == null) {
-            var settle = Motion.settleDuration(down - to, pixelsPerSecond, host.getWidth(), host.getHeight());
+            var settle = Motion.settleDuration(down - to, pixelsPerSecond, area.getWidth(), area.getHeight());
             play(this::placeShown, new Timeline(new KeyFrame(settle, new KeyValue(scroll.translateYProperty(), to, Motion.QUINTIC_OUT),
                     new KeyValue(scroll.opacityProperty(), 1, Motion.QUINTIC_OUT),
                     new KeyValue(scrim.opacityProperty(), 1, Motion.QUINTIC_OUT))));
@@ -660,7 +752,7 @@ class ModalSheet extends StackPane implements Overlay {
             pending = detent;
             return;
         }
-        if (detent == at) {
+        if (detent.equals(at)) {
             return;
         }
         double down = scroll.getTranslateY();
@@ -692,15 +784,19 @@ class ModalSheet extends StackPane implements Overlay {
         return bottomSheet != null && !bottomSheet.getDetents().isEmpty() ? bottomSheet.getDetents() : List.of(BottomSheet.Detent.LARGE);
     }
 
-    private BottomSheet.Detent largestDetent() {
-        return Collections.max(detents());
+    BottomSheet.Detent largestDetent() {
+        return Collections.max(detents(), byHeight);
+    }
+
+    private BottomSheet.Detent smallestDetent() {
+        return Collections.min(detents(), byHeight);
     }
 
     // the one that rests there, the larger of two at one height
     private BottomSheet.Detent detentAt(double rest) {
         BottomSheet.Detent found = null;
         for (var detent : detents()) {
-            if (rest(detent) == rest) {
+            if (rest(detent) == rest && (found == null || byHeight.compare(detent, found) > 0)) {
                 found = detent;
             }
         }
@@ -720,18 +816,21 @@ class ModalSheet extends StackPane implements Overlay {
      * @return [px] the sheet's translateY at the detent, 0 shows all of it
      */
     private double rest(BottomSheet.Detent detent) {
-        if (detent != BottomSheet.Detent.MEDIUM || alert) {
+        if (detent == BottomSheet.Detent.LARGE || alert) {
             return 0;
         }
         double height = sheetHeight();
-        double screen = host.getHeight();
+        if (detent != BottomSheet.Detent.MEDIUM) {
+            return Math.max(0, height - detent.getHeight());
+        }
+        double screen = area.getHeight();
         double medium;
         if (!material) {
             // UIKit's medium() "approximately half the height of the screen", not measured
             medium = screen / 2;
         } else if (scheme.get() == MobileTheme.AndroidMotion.VIEWS) {
             // BottomSheetBehavior's calculatePeekHeight with its default auto peek height
-            medium = Math.max(PEEK_HEIGHT_MIN, screen - host.getWidth() * 9 / 16);
+            medium = Math.max(PEEK_HEIGHT_MIN, screen - area.getWidth() * 9 / 16);
         } else {
             // Compose's calculatePartiallyExpandedOffset with its default isBottomSheetPartiallyExpandedDeterministicEnabled
             medium = Math.min(screen / 2, height / 2);
@@ -816,12 +915,17 @@ class ModalSheet extends StackPane implements Overlay {
     }
 
     private final Node from;
-    // the root's layer, whose size is the screen's
+    // the root's layer, null for a docked sheet
     private final MobileRoot.LayerRegion host;
+    // the layer, or the page's content that a docked sheet is on, whose size is the sheet's screen
+    private final Region area;
+    private final boolean docked;
     private final Region content;
     // the content when it is one, null otherwise, which rests only at LARGE
     private final BottomSheet bottomSheet;
     private final ChangeListener<BottomSheet.Detent> selected = (obs, old, detent) -> select(detent);
+    // the detents by the height each has here, the smallest first
+    private final Comparator<BottomSheet.Detent> byHeight = BottomSheet.Detent.byHeight(detent -> -rest(detent));
     private BottomSheet.Detent at = BottomSheet.Detent.LARGE;
     private final Region scrim = new Region();
     private final ScrollPane scroll;

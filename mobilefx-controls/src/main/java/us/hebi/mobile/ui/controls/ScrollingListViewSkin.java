@@ -18,7 +18,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * ListView's own skin whose cells a finger scrolls like a Shell page ({@link Scrolling}), and a tap
  * selects its cell even when the finger moved a little. As a {@link Page}'s content its rows show on under a
  * bar that floats over its end and the last one scrolls clear of the bar. Its rows reorder by a grip once the list
- * is reorderable ({@link ListReorder}).
+ * is reorderable ({@link ListReorder}). An item that is a sticky {@link ListSection} pins at its top, as in a plain
+ * UITableView and Compose's stickyHeader.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -34,6 +35,9 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
         control.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDrag);
         reorder = new ListReorder<>(control, getVirtualFlow(), getChildren(), this::scrolling);
+        // over the rows
+        getChildren().add(getChildren().indexOf(getVirtualFlow()) + 1, sticky.getNode());
+        flow().setOnCellsMoved(() -> sticky.update(getSkinnable().getItems(), flow()));
     }
 
     @Override
@@ -42,6 +46,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDrag);
         scrolling.uninstall();
         reorder.dispose();
+        flow().setOnCellsMoved(null);
         super.dispose();
     }
 
@@ -113,6 +118,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     private final EventHandler<MouseEvent> onDrag = this::dragged;
     private Scrolling scrolling;
     private final ListReorder<T> reorder;
+    private final StickyHeader sticky = new StickyHeader();
     private double pressX;
     private double pressY;
     private boolean jitter;

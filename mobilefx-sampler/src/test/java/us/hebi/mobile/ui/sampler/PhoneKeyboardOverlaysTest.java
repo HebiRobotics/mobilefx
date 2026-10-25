@@ -7,8 +7,10 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -211,7 +213,12 @@ public class PhoneKeyboardOverlaysTest {
     // a page that scrolls is lifted and scrolls its field above the keyboard, and UIKit moves nothing
     @TestFx
     public void scrollingPageAndIosDoNotPan() throws Exception {
-        var scrolling = new PhoneSampler(Phone.GALAXY_S20, "Bars");
+        var scrolling = new PhoneSampler(Phone.GALAXY_S20, "Shell");
+        FxPlatform.runAndWait(() -> {
+            scrolling.shell.lookupAll(".tab-bar .tab").stream().filter(tab -> "Large title".equals(((Label) tab.lookup(".label")).getText()))
+                    .findFirst().orElseThrow().executeAccessibleAction(AccessibleAction.FIRE);
+            FxPlatform.finishTransitions();
+        });
         var scrolled = scrolling.focus("Note");
         scrolling.showKeyboard();
         FxPlatform.runAndWait(() -> {

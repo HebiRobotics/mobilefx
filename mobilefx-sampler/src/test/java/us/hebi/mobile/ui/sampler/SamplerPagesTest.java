@@ -69,7 +69,7 @@ public class SamplerPagesTest {
             assertTrue(page.getGroup().equals(last) || groups.add(page.getGroup()), page + " apart from its group " + page.getGroup());
             last = page.getGroup();
         }
-        assertEquals(List.of("Foundations", "Controls", "Lists and content", "Navigation", "Overlays", "Miscellaneous", "Checks"), List.copyOf(groups));
+        assertEquals(List.of("Foundations", "Controls", "Content", "Navigation", "Overlays", "Checks"), List.copyOf(groups));
         assertEquals(SamplerPages.all().size(), SamplerPages.all().stream().map(SamplerPage::getName).distinct().count(), "a name once");
     }
 
@@ -103,7 +103,7 @@ public class SamplerPagesTest {
     @Test
     public void libraryRowsBackIsThePlatforms() {
         FxPlatform.runAndWait(() -> {
-            var rows = SamplerPages.all().stream().filter(page -> page.getName().equals("List items")).findFirst().orElseThrow();
+            var rows = SamplerPages.all().stream().filter(page -> page.getName().equals("Bars")).findFirst().orElseThrow();
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var content = rows.create();
                 new Scene(new StackPane(content)).setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -130,8 +130,8 @@ public class SamplerPagesTest {
                     assertTrue(SamplerPages.refreshes(content), page.getName());
                 }
             }
-            var forms = SamplerPages.all().stream().filter(page -> page.getName().equals("Text input")).findFirst().orElseThrow();
-            assertTrue(SamplerPages.refreshes(forms.create()), "Text input");
+            var lists = SamplerPages.all().stream().filter(page -> page.getName().equals("Lists")).findFirst().orElseThrow();
+            assertTrue(SamplerPages.refreshes(lists.create()), "Lists");
         });
     }
 
@@ -194,7 +194,7 @@ public class SamplerPagesTest {
     }
 
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
-    // display's rate with nothing to draw. Values' indeterminate progress turns and its skeleton shimmers, as
+    // display's rate with nothing to draw. The loading page's indeterminate progress turns and its skeleton shimmers, as
     // the platforms' do. All pages of a platform in one window first, page by page only to name the ones that pulse,
     // then each demo open over the sampler.
     @TestFx
@@ -245,7 +245,7 @@ public class SamplerPagesTest {
             var root = FxPlatform.runAndWait(() -> new MobileRoot());
             var scene = FxPlatform.showScene(() -> new Scene(root), 393, 852);
             FxPlatform.waitForEvents();
-            for (String name : List.of("Selection", "Values", "Joystick", "Pickers", "Date and time", "Popover")) {
+            for (String name : List.of("Selection and pickers", "Sliders and joysticks", "Loading and empty states", "Date and time", "Sheets and popovers")) {
                 var frames = new ArrayList<List<String>>();
                 var sample = SamplerPages.all().stream().filter(page -> page.getName().equals(name)).findFirst().orElseThrow();
                 var shown = new Node[1];
@@ -291,7 +291,7 @@ public class SamplerPagesTest {
         return lines;
     }
 
-    private static final Set<String> ANIMATED = Set.of("Values");
+    private static final Set<String> ANIMATED = Set.of("Loading and empty states");
 
     // past the pages' own motion when they show, then the pulses for 300 ms, about 18 with a running animation
     private static int pulsesAtRest(Scene scene) throws Exception {
@@ -347,15 +347,16 @@ public class SamplerPagesTest {
     private static final String[][] FORMER_PAGES = {
             {"Buttons", "Buttons", null},
             {"Text input", "Text input", null},
-            {"Selection", "Selection", null},
-            {"Values", "Values", null},
-            {"Joystick", "Joystick", null},
-            {"Placeholders", "Values", "Skeleton"},
-            {"Pickers", "Pickers", null},
+            {"Selection", "Selection and pickers", null},
+            {"Values", "Sliders and joysticks", "Slider"},
+            {"Values", "Loading and empty states", "ProgressBar"},
+            {"Joystick", "Sliders and joysticks", "Joystick"},
+            {"Placeholders", "Loading and empty states", "Skeleton"},
+            {"Pickers", "Selection and pickers", "Pickers"},
             {"Date and time", "Date and time", null},
             {"Calendar", "Date and time", "CalendarView, 2024 to 2028"},
             {"Cards", "Cards and sections", null},
-            {"Carousel", "Carousels and tabs", null},
+            {"Carousel", "Carousels", null},
             {"Open choice box", "Open choice box", null},
             {"Open menu button", "Open menu button", null},
             {"Open combo box", "Open combo box", null},
@@ -365,38 +366,40 @@ public class SamplerPagesTest {
             {"Context menu", "Menus", "ContextMenu of a control"},
             {"Lists", "Lists", null},
             {"Long list", "Long list", null},
-            {"Navigation", "Carousels and tabs", "TabPane"},
+            {"Navigation", "Selection and pickers", "TabPane"},
             {"Overlays", "Overlays", null},
             {"Stacked overlays", "Stacked overlays", null},
-            {"Library rows", "List items", "TopAppBar"},
-            {"List items", "List items", null},
+            {"Library rows", "Bars", "TopAppBar"},
+            {"Library rows", "Lists", "SwipeRow"},
+            {"List items", "Lists", "List items"},
             {"Sections", "Cards and sections", "TitledPane"},
-            {"Avatars", "List items", "Avatar, small, medium, large and a picture"},
-            // its sheets and its snackbar are on the Overlays page
+            {"Avatars", "Lists", "Avatar, small, medium, large and a picture"},
+            // its sheets and its snackbar are on the Overlays page, its empty state on the loading page
             {"Library forms", "Text input", "FormField"},
             {"Library forms", "Overlays", "BottomSheet"},
+            {"Library forms", "Loading and empty states", "EmptyState"},
             {"Shell", "Shell", null},
-            {"Navigation drawer", "Navigation drawer", null},
-            {"Side sheet", "Side sheet", null},
-            {"Bottom app bar", "Bars", "Bottom app bar"},
-            {"Large title", "Bars", "Large title"},
+            {"Navigation drawer", "Drawer and rail", null},
+            {"Side sheet", "Drawer and rail", "Side sheet"},
+            // the bottom app bar's and the search's pages are pushed from the large title's tab
+            {"Bottom app bar", "Shell", "Large title"},
+            {"Large title", "Shell", "Large title"},
             {"Medium title scrolled", "Medium title scrolled", null},
             {"Tab bar list", "Tab bar list", null},
             {"Text", "Text", null},
             {"Screen reader", "Screen reader", null},
             {"Keyboard pan", "Keyboard pan", null},
-            {"Popover", "Popover", null},
+            {"Popover", "Sheets and popovers", null},
             {"Popover compact", "Popover compact", null},
-            {"Photo viewer", "Photo viewer", null},
-            {"Sheet detents", "Sheet detents", null},
-            {"Wide shell", "Wide shell", null},
+            {"Photo viewer", "Photos", null},
+            {"Sheet detents", "Sheets and popovers", "Sheet with two detents"},
+            {"Wide shell", "Drawer and rail", null},
             {"Edit menu", "Edit menu", null},
-            {"Search", "Search", null},
+            {"Search", "Shell", "Large title"},
             {"Open search view", "Open search view", null},
             {"FXML", "FXML", null},
             // pages since the groups
             {"Typography", "Typography", null},
             {"Color", "Color", null},
-            {"Icons", "Icons", null}};
-
+            {"Icons", "Icons and emoji", null}};
 }

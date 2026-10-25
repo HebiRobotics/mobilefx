@@ -92,8 +92,8 @@ public class OverlaysPageTest {
     // the demos that open with an overlay show it on the window's root above the demo, not in its shell
     @Test
     public void demosShowTheirOverlaysOnTheRoot() {
-        String[][] pages = {{"Navigation drawer", ".navigation-drawer"}, {"Side sheet", ".side-sheet"},
-                {"Popover", ".scene-popover"}, {"Popover compact", ".overlay .popover-sheet"}, {"Sheet detents", ".overlay .bottom-sheet"}};
+        String[][] pages = {{"Drawer and rail", ".navigation-drawer"}, {"Sheets and popovers", ".scene-popover"},
+                {"Popover compact", ".overlay .popover-sheet"}};
         for (String[] page : pages) {
             FxPlatform.runAndWait(() -> {
                 var sample = SamplerPages.all().stream().filter(each -> each.getName().equals(page[0])).findFirst().orElseThrow();

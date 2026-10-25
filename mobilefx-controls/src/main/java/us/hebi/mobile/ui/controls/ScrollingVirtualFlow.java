@@ -30,7 +30,22 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         if (!bar.isVisible() && overflows()) {
             bar.setVisible(true);
         }
-        return super.scrollPixels(delta);
+        double moved = super.scrollPixels(delta);
+        cellsMoved();
+        return moved;
+    }
+
+    /**
+     * @param action after a layout or a scroll moved the cells
+     */
+    void setOnCellsMoved(Runnable action) {
+        onCellsMoved = action;
+    }
+
+    private void cellsMoved() {
+        if (onCellsMoved != null) {
+            onCellsMoved.run();
+        }
     }
 
     /**
@@ -49,6 +64,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         if (endInset > 0 || clip != null) {
             showBelowViewport();
         }
+        cellsMoved();
     }
 
     // VirtualFlow keeps cells for its viewport only and clips at its end, so the rows after its last one are cells of
@@ -150,6 +166,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     // in place of the clipped container's own, taller by the inset
     private Rectangle clip;
     private final List<T> below = new ArrayList<>();
+    private Runnable onCellsMoved;
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
 
     private static final CssMetaData<ScrollingVirtualFlow<?>, Motion.Scheme> MOTION = Motion.styleMetaData(flow -> flow.motion);

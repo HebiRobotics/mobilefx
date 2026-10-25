@@ -1,0 +1,283 @@
+package us.hebi.mobile.ui.controls;
+
+import com.sun.javafx.scene.SceneHelper;
+import javafx.event.Event;
+import javafx.event.EventHandler;
+import javafx.event.EventType;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.scene.AccessibleAction;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobile.ui.controls.BottomSheet.Detent;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A page's standard bottom sheet, as Compose's BottomSheetScaffold: it shows with the page at its peek without a scrim
+ * while the content behind it takes taps, a drag moves it between its detents and never away, it rests where it did
+ * when the page shows again, and a null takes it off
+ *
+ * @author Florian Enner
+ * @since 25 Oct 2026
+ */
+public class PageBottomSheetTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @TestFx
+    public void showsWithThePageAtItsPeek() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var page = new Page("Map", content);
+                var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
+                page.setBottomSheet(sheet);
+                var shell = phone(platform, page);
+                assertTrue(sheet.isShowing(), platform + " without a show");
+                assertEquals(Detent.height(PEEK), sheet.getSelectedDetent(), platform + " at its smallest");
+                var scroll = scroll(sheet);
+                assertEquals(PEEK, inScene(scroll.getParent().getParent()).getMaxY() - inScene(scroll).getMinY(), 0.5, platform + " peeks");
+                assertNull(shell.lookup(".scrim"), platform + " no scrim");
+                assertSame(content, pressed(shell, 200, 300), platform + " the content takes taps");
+                assertTrue(isIn(pressed(shell, 200, inScene(scroll).getMinY() + 40), sheet), platform + " the sheet its own");
+
+                // neither hide() nor the handle at its largest takes it away
+                sheet.hide();
+                assertTrue(sheet.isShowing(), platform.name());
+                sheet.setSelectedDetent(Detent.LARGE);
+                sheet.lookup(".grab").executeAccessibleAction(AccessibleAction.FIRE);
+                assertEquals(Detent.height(PEEK), sheet.getSelectedDetent(), platform + " collapses");
+                assertTrue(sheet.isShowing(), platform.name());
+            });
+        }
+    }
+
+    @TestFx
+    public void dragsBetweenItsDetentsButNotAway() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var page = new Page("Map", new StackPane());
+                var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
+                page.setBottomSheet(sheet);
+                var shell = phone(platform, page);
+                var scroll = scroll(sheet);
+                double peek = scroll.getTranslateY();
+                var nanos = clock(scroll);
+
+                // up most of the way, let go at rest
+                double y = drag(scroll, nanos, HEIGHT - 150, -(peek - 20), 10);
+                release(scroll, nanos, y, 400);
+                layOut(shell);
+                assertEquals(Detent.LARGE, sheet.getSelectedDetent(), platform.name());
+                assertEquals(0, scroll.getTranslateY(), 0.5, platform.name());
+
+                // a fling down goes back to the peek
+                y = drag(scroll, nanos, 300, 60, 30);
+                release(scroll, nanos, y, 0);
+                assertEquals(Detent.height(PEEK), sheet.getSelectedDetent(), platform.name());
+                assertEquals(peek, scroll.getTranslateY(), 0.5, platform.name());
+
+                // and one from there leaves it at the peek, which the finger cannot pull below
+                y = drag(scroll, nanos, HEIGHT - 150, 100, 30);
+                assertEquals(peek, scroll.getTranslateY(), 0.5, platform + " stops at its smallest");
+                release(scroll, nanos, y, 0);
+                assertTrue(sheet.isShowing(), platform + " stays");
+                assertEquals(Detent.height(PEEK), sheet.getSelectedDetent(), platform.name());
+                assertEquals(peek, scroll.getTranslateY(), 0.5, platform.name());
+            });
+        }
+    }
+
+    // a scroller runs on under UITabBar's capsule, the sheet rests and ends above it
+    @TestFx
+    public void restsAboveTheFloatingBar() {
+        FxPlatform.runAndWait(() -> {
+            var rows = new Region();
+            rows.setPrefHeight(2000);
+            var page = new Page("Map", new ScrollPane(rows));
+            var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
+            page.setBottomSheet(sheet);
+            var shell = phone(MobileOs.IOS, page);
+            double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
+            assertTrue(page.getContentInset() > 0, "under a floating bar");
+            var scroll = scroll(sheet);
+            assertEquals(PEEK, capsuleTop - inScene(scroll).getMinY(), 0.5, "peeks above the capsule");
+            var dock = ModalSheet.of(sheet);
+            assertEquals(capsuleTop, dock.localToScene(dock.getClip().getLayoutBounds()).getMaxY(), 0.5, "ends there");
+        });
+    }
+
+    // each show builds the page's view anew, which docks the sheet again
+    @TestFx
+    public void restsWhereItDidWhenThePageShowsAgain() {
+        FxPlatform.runAndWait(() -> {
+            var page = new Page("Map", new StackPane());
+            var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
+            page.setBottomSheet(sheet);
+            var two = new Page("Two", new StackPane());
+            var shell = new Shell();
+            var first = shell.addTab("One", Icons.CHECK, page);
+            var second = shell.addTab("Two", Icons.CHECK, two);
+            phone(MobileOs.ANDROID, shell);
+            sheet.setSelectedDetent(Detent.LARGE);
+            shell.select(second);
+            layOut(shell);
+            shell.select(first);
+            layOut(shell);
+            assertEquals(Detent.LARGE, sheet.getSelectedDetent());
+            assertEquals(0, scroll(sheet).getTranslateY(), 0.5);
+            assertTrue(sheet.isShowing());
+            sheet.setSelectedDetent(Detent.height(PEEK));
+            assertTrue(scroll(sheet).getTranslateY() > 0, "the new view's sheet follows the app");
+        });
+    }
+
+    @TestFx
+    public void nullTakesItOff() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var page = new Page("Map", new StackPane());
+                var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
+                var hidden = new int[1];
+                sheet.setOnHidden(event -> hidden[0]++);
+                page.setBottomSheet(sheet);
+                var shell = phone(platform, page);
+                page.setBottomSheet(null);
+                layOut(shell);
+                assertNull(shell.lookup(".bottom-sheet"), platform.name());
+                assertFalse(sheet.isShowing(), platform.name());
+                assertFalse(sheet.showingProperty().get(), platform.name());
+                assertEquals(1, hidden[0], platform.name());
+                assertNull(sheet.getSelectedDetent(), platform.name());
+                sheet.setSelectedDetent(Detent.LARGE);
+                assertEquals(Detent.LARGE, sheet.getSelectedDetent(), platform + " nothing moves it back");
+            });
+        }
+    }
+
+    private static BottomSheet tallSheet() {
+        var sheet = new BottomSheet("Places");
+        for (int i = 0; i < 40; i++) {
+            var row = new Region();
+            row.setPrefHeight(60);
+            row.setMinHeight(60);
+            sheet.getChildren().add(row);
+        }
+        return sheet;
+    }
+
+    // a tab per page on a phone's screen with its safe area, under reduced motion, so nothing bounces or slides
+    private static Shell phone(MobileOs platform, Page page) {
+        var shell = new Shell();
+        shell.addTab("One", Icons.CHECK, page);
+        return phone(platform, shell);
+    }
+
+    private static Shell phone(MobileOs platform, Shell shell) {
+        var scene = new Scene(new MobileRoot(shell), WIDTH, HEIGHT);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
+        for (int i = 0; i < 2; i++) {
+            layOut(shell);
+        }
+        return shell;
+    }
+
+    private static void layOut(Shell shell) {
+        FxPlatform.layoutPulse(shell.getScene());
+    }
+
+    private static ScrollPane scroll(BottomSheet sheet) {
+        return (ScrollPane) ModalSheet.of(sheet).lookup(".sheet-scroll");
+    }
+
+    private static Bounds inScene(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    private static long[] clock(ScrollPane scroll) {
+        var nanos = new long[]{1};
+        ((Scrolling) scroll.getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0];
+        return nanos;
+    }
+
+    /**
+     * Presses at the scene's y and drags by the pixels, past the touch slop first
+     *
+     * @param step [px] every 16 ms
+     * @return where the finger is
+     */
+    private static double drag(ScrollPane scroll, long[] nanos, double y, double pixels, double step) {
+        fire(scroll, MouseEvent.MOUSE_PRESSED, y);
+        y += Math.signum(pixels) * step;
+        fire(scroll, MouseEvent.MOUSE_DRAGGED, y);
+        return move(scroll, nanos, y, pixels, step);
+    }
+
+    private static double move(ScrollPane scroll, long[] nanos, double y, double pixels, double step) {
+        for (double left = Math.abs(pixels); left > 0; left -= step) {
+            nanos[0] += 16_000_000;
+            y += Math.signum(pixels) * Math.min(step, left);
+            fire(scroll, MouseEvent.MOUSE_DRAGGED, y);
+        }
+        return y;
+    }
+
+    /**
+     * Lets go after the pause, 0 for a fling with the drag's speed
+     */
+    private static void release(ScrollPane scroll, long[] nanos, double y, long pauseMillis) {
+        nanos[0] += pauseMillis * 1_000_000;
+        fire(scroll, MouseEvent.MOUSE_RELEASED, y);
+    }
+
+    // synthesized, as JavaFX makes them from touch
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
+        Event.fireEvent(target, new MouseEvent(type, 150, sceneY, 150, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    // the node that a tap at the scene's point goes to, picked by the scene as from a touch
+    private static Node pressed(Shell shell, double x, double y) {
+        var scene = shell.getScene();
+        var targets = new ArrayList<Node>();
+        EventHandler<MouseEvent> onPressed = event -> targets.add((Node) event.getTarget());
+        scene.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
+                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
+        }
+        scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        return targets.get(0);
+    }
+
+    private static boolean isIn(Node node, Node parent) {
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (at == parent) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // [px] of the peek, a fixed height
+    private static final double PEEK = 120;
+    private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+    private static final double WIDTH = 400;
+    private static final double HEIGHT = 800;
+
+}

@@ -17,8 +17,8 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A tap on iOS's status bar springs the current page's ScrollPane or ListView back to its top, at once with reduced
- * motion, and leaves a page under a sheet where it is
+ * A tap on iOS's status bar scrolls the current page's ScrollPane or ListView back to its top on UIScrollView's
+ * exponential, the same with Reduce Motion, at once with the animations off, and leaves a page under a sheet where it is
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -31,22 +31,27 @@ public class ShellScrollToTopTest {
     }
 
     @TestFx
-    public void springsThePageToItsTop() {
-        var scroll = scrollPane();
-        var shell = shell(scroll, false);
-        scrollTo(shell, scroll, 600);
-        shell.scrollToTop();
-        FxPlatform.advance(Duration.millis(100));
-        double during = Scrolling.getOffset(scroll);
-        assertTrue(during > 0 && during < 600, "on its way at " + during);
-        FxPlatform.finishTransitions();
-        assertEquals(0, Scrolling.getOffset(scroll), 0.5);
+    public void scrollsThePageToItsTop() {
+        for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.FULL, MobileTheme.Animations.REDUCED}) {
+            var scroll = scrollPane();
+            var shell = shell(scroll, level);
+            scrollTo(shell, scroll, 600);
+            shell.scrollToTop();
+            // a frame at a time: the way left falls as exp(-t / 104 ms), from full speed and without an overshoot
+            for (int frame = 1; frame <= 30; frame++) {
+                FxPlatform.advance(Duration.millis(16));
+                double ms = frame * 1000 / 60.0;
+                assertEquals(600 * Math.exp(-ms / 104.0), Scrolling.getOffset(scroll), 12, level + " at " + ms + " ms");
+            }
+            FxPlatform.advance(Duration.millis(300));
+            assertEquals(0, Scrolling.getOffset(scroll), 0.5, level + " at rest");
+        }
     }
 
     @TestFx
-    public void springsTheListToItsTop() {
+    public void scrollsTheListToItsTop() {
         var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList()));
-        var shell = shell(list, false);
+        var shell = shell(list, MobileTheme.Animations.FULL);
         list.scrollTo(60);
         shell.layout();
         var flow = (VirtualFlow<?>) list.lookup(".virtual-flow");
@@ -61,9 +66,9 @@ public class ShellScrollToTopTest {
     }
 
     @TestFx
-    public void jumpsWithReducedMotion() {
+    public void jumpsWithTheAnimationsOff() {
         var scroll = scrollPane();
-        var shell = shell(scroll, true);
+        var shell = shell(scroll, MobileTheme.Animations.OFF);
         scrollTo(shell, scroll, 600);
         shell.scrollToTop();
         assertEquals(0, Scrolling.getOffset(scroll), 0.5);
@@ -72,7 +77,7 @@ public class ShellScrollToTopTest {
     @TestFx
     public void notUnderASheet() {
         var scroll = scrollPane();
-        var shell = shell(scroll, false);
+        var shell = shell(scroll, MobileTheme.Animations.FULL);
         scrollTo(shell, scroll, 600);
         shell.showSheet(new StackPane());
         shell.scrollToTop();
@@ -92,13 +97,13 @@ public class ShellScrollToTopTest {
         return scroll;
     }
 
-    private static Shell shell(Node content, boolean reducedMotion) {
+    private static Shell shell(Node content, MobileTheme.Animations level) {
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, new Page("Rows", content));
         var root = new MobileRoot(shell);
         var scene = new Scene(root, 393, 700);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
-        scene.getPreferences().setReducedMotion(reducedMotion);
+        FxPlatform.setAnimations(scene, level);
         root.applyCss();
         root.layout();
         // the skin made in the first pass gets its -mobile-motion in the second

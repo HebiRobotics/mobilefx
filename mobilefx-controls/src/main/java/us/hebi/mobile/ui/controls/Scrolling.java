@@ -329,7 +329,7 @@ public class Scrolling {
     }
 
     /**
-     * Springs the content back to its top from wherever it is or goes, e.g. on a tap on iOS's status bar
+     * Scrolls the content back to its top from wherever it is or goes, e.g. on a tap on iOS's status bar
      */
     void scrollToTop() {
         stop();
@@ -345,8 +345,7 @@ public class Scrolling {
             return;
         }
         aboveTop = offset;
-        toTop.set(offset);
-        toTop.animateTo(Motion.SCROLL_TO_TOP, 0, 0);
+        toTop.start(offset);
     }
 
     private void towardTop(double above) {
@@ -1177,6 +1176,31 @@ public class Scrolling {
         return Math.max(0, content.getLayoutBounds().getWidth() - scroll.getViewportBounds().getWidth());
     }
 
+    // the way to the top on UIScrollView's curve, also with Reduce Motion
+    final class ToTop extends Transition {
+
+        ToTop() {
+            setInterpolator(Interpolator.LINEAR);
+        }
+
+        /**
+         * @param way [px] above the top at the start
+         */
+        void start(double way) {
+            this.way = way;
+            setCycleDuration(Duration.seconds(Motion.SCROLL_TO_TOP.seconds(way)));
+            playFromStart();
+        }
+
+        @Override
+        protected void interpolate(double fraction) {
+            towardTop(way - Motion.SCROLL_TO_TOP.position(way, fraction * getCycleDuration().toSeconds()));
+        }
+
+        private double way;
+
+    }
+
     /**
      * Takes the content along the way of the platform's fling, {@link Motion#SCROLL_DECAY} for
      * -mobile-motion ios and {@link Motion#SCROLL_SPLINE} for android, until the way is over or the
@@ -1565,7 +1589,7 @@ public class Scrolling {
     // to where the content rests, see onRest, package-private for the tests
     final SpringTransition settle;
     // [px] the content still has to go to its top, see scrollToTop
-    private final SpringTransition toTop = new SpringTransition(BOUNCE_PRECISION, this::towardTop);
+    private final ToTop toTop = new ToTop();
     private double aboveTop;
     private final Translate shift = new Translate();
     private final Scale stretch = new Scale();

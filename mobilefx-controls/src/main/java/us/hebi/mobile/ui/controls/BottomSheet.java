@@ -25,15 +25,17 @@ import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumSet;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.function.ToDoubleFunction;
 
 /**
  * BottomSheet as UISheetPresentationController's sheet and Material 3's modal bottom sheet: a sheet that slides
  * over the bottom of the screen, shown by {@link #show}. Holds grouped
  * actions (the selection's action sheet), a message with buttons (a confirmation) or a list that
  * scrolls below a fixed top (Add robot). It rests at its {@link #detents(Detent...)}, the whole sheet by default.
+ * {@link Page#setBottomSheet} docks it on a page instead, as the standard bottom sheet of Compose's BottomSheetScaffold.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -43,20 +45,75 @@ public class BottomSheet extends VBox {
 
     /**
      * A height where the sheet rests, UISheetPresentationController's detents and the anchors of Compose's
-     * ModalBottomSheet
+     * ModalBottomSheet. A sheet orders its detents by the height each has where it shows.
      */
-    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
-    public enum Detent {
+    public static final class Detent {
+
         /**
          * Part of the sheet: about half the screen on iOS (UIKit's medium()), with Compose's motion schemes half the
          * sheet and at most half the screen (PartiallyExpanded), with the Views scheme BottomSheetBehavior's peek
          * height. None where that shows the whole sheet.
          */
-        MEDIUM,
+        public static final Detent MEDIUM = new Detent("MEDIUM", Double.NaN);
+
         /**
          * The whole sheet, as tall as its content up to most of the screen (Compose's Expanded)
          */
-        LARGE
+        public static final Detent LARGE = new Detent("LARGE", Double.NaN);
+
+        /**
+         * [px] the sheet this high from its top edge, as UIKit's Detent.custom and the peek height of Compose's
+         * BottomSheetScaffold, at most the whole sheet
+         */
+        public static Detent height(double pixels) {
+            if (!(pixels > 0) || Double.isInfinite(pixels)) {
+                throw new IllegalArgumentException("A detent's height is positive and finite: " + pixels);
+            }
+            return new Detent(null, pixels);
+        }
+
+        private Detent(String name, double height) {
+            this.name = name;
+            this.height = height;
+        }
+
+        /**
+         * [px] of {@link #height(double)}, NaN for {@link #MEDIUM} and {@link #LARGE}
+         */
+        public double getHeight() {
+            return height;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            return this == obj || obj instanceof Detent other && name == null && other.name == null && height == other.height;
+        }
+
+        @Override
+        public int hashCode() {
+            return name != null ? name.hashCode() : Double.hashCode(height);
+        }
+
+        @Override
+        public String toString() {
+            return name != null ? name : "height(" + height + ")";
+        }
+
+        /**
+         * Ascending by the height each has where the sheet shows, and of detents as high LARGE above MEDIUM above a fixed
+         * one
+         */
+        static Comparator<Detent> byHeight(ToDoubleFunction<Detent> resolved) {
+            return Comparator.comparingDouble(resolved).thenComparingInt(Detent::rank).thenComparingDouble(Detent::getHeight);
+        }
+
+        private int rank() {
+            return this == LARGE ? 2 : this == MEDIUM ? 1 : 0;
+        }
+
+        private final String name;
+        private final double height;
+
     }
 
     public BottomSheet() {
@@ -76,7 +133,9 @@ public class BottomSheet extends VBox {
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
                 if (attribute == AccessibleAttribute.VALUE_STRING && MobileTheme.getPlatform() == MobileOs.IOS) {
-                    return Strings.get(getSelectedDetent() == Detent.MEDIUM ? "sheet.half.ios" : "sheet.full.ios");
+                    var detent = getSelectedDetent();
+                    boolean part = detent == Detent.MEDIUM || detent != null && detent != Detent.LARGE && !detent.equals(largestDetent());
+                    return Strings.get(part ? "sheet.half.ios" : "sheet.full.ios");
                 }
                 return super.queryAccessibleAttribute(attribute, parameters);
             }
@@ -97,7 +156,7 @@ public class BottomSheet extends VBox {
         grab.setAccessibleRole(AccessibleRole.BUTTON);
         grab.accessibleTextProperty().bind(Bindings.createStringBinding(
                 () -> Strings.get(MobileTheme.getPlatform() == MobileOs.IOS ? "sheet.grabber.ios"
-                        : getSelectedDetent() != null && getSelectedDetent() != largestDetent() ? "sheet.expand.android" : "sheet.close.android"),
+                        : getSelectedDetent() != null && !getSelectedDetent().equals(largestDetent()) ? "sheet.expand.android" : "sheet.close.android"),
                 selectedDetent, detents, MobileTheme.platformProperty()));
         selectedDetent.addListener(obs -> grab.notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE_STRING));
         titleLabel.getStyleClass().addAll("title", TextRole.TITLE.getStyleClass());
@@ -225,12 +284,13 @@ public class BottomSheet extends VBox {
         if (detents.length == 0) {
             throw new IllegalArgumentException("A sheet rests at one detent at least");
         }
-        this.detents.setAll(EnumSet.copyOf(Arrays.asList(detents)));
+        this.detents.setAll(new LinkedHashSet<>(List.of(detents)));
         return this;
     }
 
     /**
-     * The detents in ascending order, as {@link #detents(Detent...)} sets them. Empty rests at {@link Detent#LARGE}.
+     * The detents as {@link #detents(Detent...)} sets them, each once. The sheet orders them by their height where it
+     * shows. Empty rests at {@link Detent#LARGE}.
      */
     public final ObservableList<Detent> getDetents() {
         return detents;
@@ -261,6 +321,9 @@ public class BottomSheet extends VBox {
         Shell.showSheet(from, this, null);
     }
 
+    /**
+     * Closes it, not one docked on a page
+     */
     public void hide() {
         var sheet = ModalSheet.of(this);
         if (sheet != null) {
@@ -269,7 +332,7 @@ public class BottomSheet extends VBox {
     }
 
     /**
-     * False once it closes, also while it leaves
+     * False once it closes, also while it leaves. True while it is docked on a page.
      */
     public final boolean isShowing() {
         var sheet = ModalSheet.of(this);
@@ -308,8 +371,13 @@ public class BottomSheet extends VBox {
         }
     }
 
+    // the shown sheet's, which knows their heights, else the whole sheet's or the last one
     Detent largestDetent() {
-        return getDetents().isEmpty() ? Detent.LARGE : Collections.max(getDetents());
+        var sheet = ModalSheet.of(this);
+        if (sheet != null) {
+            return sheet.largestDetent();
+        }
+        return getDetents().isEmpty() || getDetents().contains(Detent.LARGE) ? Detent.LARGE : getDetents().getLast();
     }
 
     ScrollPane getScrollArea() {

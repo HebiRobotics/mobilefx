@@ -307,80 +307,82 @@ public class SamplerPages {
         var pages = new ArrayList<>(List.of(
                 new SamplerPage(FOUNDATIONS, "Typography", "The platform's type scale", TypographyPage::create),
                 new SamplerPage(FOUNDATIONS, "Color", "The color tokens of the theme", ColorPage::create),
-                new SamplerPage(FOUNDATIONS, "Icons", "Every glyph of Icons with its name", IconsPage::create),
+                new SamplerPage(FOUNDATIONS, "Icons and emoji", "Every glyph of Icons with its name, and emoji at text sizes",
+                        () -> joined(new ListSection("Icons"), IconsPage.create(), new ListSection("Emoji"), emoji())),
                 new SamplerPage(CONTROLS, "Buttons", "Button, toggle, icon and floating buttons", SamplerPages::buttons),
-                new SamplerPage(CONTROLS, "Text input", "Text fields, form fields, masks and empty state",
-                        () -> refreshing(joined(new ListSection("Text input"), textInput(), new ListSection("Forms"), forms()))),
-                new SamplerPage(CONTROLS, "Selection", "Check box, radio, switch, segments and chips", SamplerPages::selection),
-                new SamplerPage(CONTROLS, "Values", "Sliders, progress bars, indicators and skeletons",
-                        () -> joined(new ListSection("Values"), values(), new ListSection("Placeholders"), placeholders())),
-                new SamplerPage(CONTROLS, "Pickers", "Combo box, spinners, wheels and colors", SamplerPages::pickers),
+                new SamplerPage(CONTROLS, "Text input", "Text fields, search bar, form fields and masks",
+                        () -> joined(new ListSection("Text input"), textInput(), new ListSection("Forms"), forms())),
+                new SamplerPage(CONTROLS, "Selection and pickers",
+                        "Check box, radio, switch, segments, tab pane, chips, combo box, choice box, spinners, wheels and colors",
+                        () -> joined(new ListSection("Selection"), selection(), new ListSection("Pickers"), pickers())),
+                new SamplerPage(CONTROLS, "Sliders and joysticks", "Sliders, range slider, joysticks and a teleop view",
+                        () -> joined(new ListSection("Sliders"), sliders(), new ListSection("Joystick"), joysticks())),
                 new SamplerPage(CONTROLS, "Date and time", "Time pickers, wheel dates, a time dialog and calendar",
                         () -> joined(new ListSection("Date and time"), dateAndTime(), new ListSection("Calendar"), calendar())),
-                new SamplerPage(CONTROLS, "Menus", "Menu button, choice box, combo box and context menu",
+                new SamplerPage(CONTROLS, "Menus", "Menu button and context menu",
                         () -> joined(new ListSection("Menus"), menus(), new ListSection("Context menu"), contextMenu())),
-                new SamplerPage(LISTS, "Lists", "List view and scroll panes", () -> refreshing(lists())),
-                new SamplerPage(LISTS, "List items", "List items, avatars, top app bars, swipe row, reorder and section index",
-                        () -> joined(new ListSection("List items"), listItems(), new ListSection("Avatars"), avatars(),
-                                new ListSection("Library rows"), libraryRows(), new ListSection("Reorder and index"), reorderAndIndex())),
-                new SamplerPage(LISTS, "Cards and sections", "Cards, titled panes and an accordion",
+                new SamplerPage(CONTENT, "Lists", "List view, scroll panes, list items, tags, avatars, swipe row, reorder and section index",
+                        () -> refreshing(joined(sticky("ListView"), listView(), sticky("Scrolling"), scrolling(),
+                                sticky("List items"), listItems(), sticky("Tags in rows"), tagRows(),
+                                sticky("Avatars"), avatars(), sticky("Swipe and reorder"), swipeAndReorder(), sticky("Index"), sectionIndex()))),
+                new SamplerPage(CONTENT, "Loading and empty states", "Progress bars, indicators, skeletons and empty states",
+                        () -> joined(new ListSection("Progress"), progress(), new ListSection("Placeholders"), placeholders())),
+                new SamplerPage(CONTENT, "Cards and sections", "Cards, titled panes and an accordion",
                         () -> joined(new ListSection("Cards"), cards(), new ListSection("Sections"), sections())),
-                new SamplerPage(LISTS, "Carousels and tabs", "Carousels, pager and tab pane",
-                        () -> joined(new ListSection("Carousels"), carousels(), new ListSection("Tabs"), navigation())),
-                new SamplerPage(NAVIGATION, "Shell", "Tab bar, badges, action sheet, pushed page", SamplerPages::shell,
+                new SamplerPage(CONTENT, "Carousels", "Carousels, pager and page indicator", SamplerPages::carousels),
+                new SamplerPage(CONTENT, "Photos", "Thumbnails and a photo viewer", SamplerPages::photoViewer),
+                new SamplerPage(NAVIGATION, "Bars", "Top app bars: regular, center-aligned and contextual", SamplerPages::topAppBars),
+                new SamplerPage(NAVIGATION, "Shell",
+                        "Tab bar, badges, action sheet, pushed page, large title, bottom app bar, FAB and search bar", SamplerPages::shell,
                         "Push a page and go back by its button, the swipe from the left edge on iOS or back on Android",
                         "Actions in the bar: a popover below it on iOS, a sheet on Android",
                         "Back with an action sheet open closes the sheet first",
                         "A tap on the selected tab goes back to its first page",
                         "Scroll the second tab: each section's header pins at the top until the next pushes it up",
                         "Minimize the tab bar and scroll the second tab: iOS shrinks it to one tab, Android hides it",
-                        "Close, or back on the first tab, leaves the demo"),
-                new SamplerPage(NAVIGATION, "Bars", "Large title, bottom app bar and FAB", SamplerPages::bars,
                         "Scroll the large title up into the bar",
-                        "Push the page with a bottom app bar, whose FAB's action joins the toolbar on iOS",
                         "The extended FAB over Android's tab bar, a titled item in iOS's top bar",
-                        "Scroll the last tab: its bar leaves and comes back on Android (enter always)",
-                        "Focus Note at the end of a list, the keyboard lifts it"),
-                new SamplerPage(NAVIGATION, "Navigation drawer", "Navigation drawer over a shell", SamplerPages::navigationDrawer,
+                        "Focus Note at the end of the large title's list, the keyboard lifts it",
+                        "Push the page with a bottom app bar, whose FAB's action joins the toolbar on iOS",
+                        "Push the page whose bar enters always and scroll it: its bar leaves and comes back on Android",
+                        "Push the page with a search bar and tap it: a full screen search on Android, UISearchController on iOS",
+                        "Type to filter the modules, the scopes narrow them",
+                        "Back or Cancel ends the search before the page",
+                        "Close, or back on the first tab, leaves the demo"),
+                new SamplerPage(NAVIGATION, "Drawer and rail", "Navigation drawer, side sheet and navigation rail on a tablet",
+                        SamplerPages::drawerAndRail, TABLET_WIDTH,
                         "The drawer opens with the demo",
                         "Its menu button or a swipe from the start edge opens it again",
                         "A destination selects its tab",
-                        "Back closes the drawer before the demo"),
-                new SamplerPage(NAVIGATION, "Wide shell", "Navigation rail on a tablet, tab bar on a phone", SamplerPages::wideShell,
-                        TABLET_WIDTH,
+                        "Back closes the drawer before the demo",
+                        "The Side sheet row opens it from the end edge, a tap beside it or back closes it",
                         "On a tablet Android's tabs move to Material's rail with the FAB on top, iOS keeps its tab bar",
                         "On a phone the tab bar stays, a tablet in landscape shows the rail"),
-                new SamplerPage(NAVIGATION, "Search", "Search bar in the top app bar", SamplerPages::search,
-                        "Tap the search bar: a full screen search on Android, UISearchController on iOS",
-                        "Type to filter the modules, the scopes narrow them",
-                        "Back or Cancel ends the search before the demo"),
                 new SamplerPage(OVERLAYS, "Overlays", "Tooltip, dialogs, sheets and snackbar",
                         () -> joined(new ListSection("Overlays"), overlays(), new ListSection("Sheets"), sheets())),
-                new SamplerPage(OVERLAYS, "Sheet detents", "Bottom sheet with two detents", SamplerPages::sheetDetents,
-                        "The sheet opens at its medium detent with the demo",
-                        "Drag it up to the large detent, its list scrolls from there",
-                        "Back on Android goes down a detent first",
-                        "Drag it down to close, the row opens it again"),
-                new SamplerPage(OVERLAYS, "Side sheet", "Side sheet over a shell", SamplerPages::sideSheet,
-                        "The side sheet opens with the demo",
-                        "A tap beside it or back closes it, the row opens it again"),
-                new SamplerPage(OVERLAYS, "Stacked overlays", "Sheets, dialog and popover over each other", SamplerPages::stackedOverlays,
-                        "The sheet opens an alert and a snackbar over itself",
-                        "Focus a field in the sheet, the dialog or the side sheet: each stays above the keyboard",
-                        "Back closes the overlay that was shown last",
-                        "The popover is a sheet on a phone"),
-                new SamplerPage(OVERLAYS, "Popover", "Popover on a tablet, a sheet on a phone", SamplerPages::popover, TABLET_WIDTH,
+                new SamplerPage(OVERLAYS, "Sheets and popovers",
+                        "Popover on a tablet, a sheet on a phone, a bottom sheet with two detents and a standard sheet on the page",
+                        SamplerPages::sheetsAndPopovers, TABLET_WIDTH,
                         "The popover opens with the demo, pointing at Filters on a tablet, the arrow only on iOS",
                         "On a phone it is a bottom sheet",
-                        "Filters opens it again"),
-                new SamplerPage(OVERLAYS, "Photo viewer", "Thumbnails and a photo viewer", SamplerPages::photoViewer),
-                new SamplerPage(MISCELLANEOUS, "Joystick", "Joysticks and a teleop view", SamplerPages::joysticks),
+                        "Filters or the Popover row opens it again",
+                        "The Sheet with two detents row opens it at its medium detent",
+                        "Drag it up to the large detent, its list scrolls from there",
+                        "Back on Android goes down a detent first",
+                        "Drag it down to close, the row opens it again",
+                        "The standard sheet peeks at the bottom of the page without a scrim, and the rows above it take taps",
+                        "Drag it up to its medium and large detents and back down to its peek, it does not close"),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", SamplerPages::openChoiceBox),
                 new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", SamplerPages::openMenuButton),
                 new SamplerPage(CHECKS, "Open combo box", "Combo box with its list open", SamplerPages::openComboBox),
                 new SamplerPage(CHECKS, "Menus at the bottom", "Menus that open upward", SamplerPages::menusAtTheBottom),
                 new SamplerPage(CHECKS, "Long menus", "Menus with 40 items that scroll", SamplerPages::longMenus),
                 new SamplerPage(CHECKS, "Long list", "A list view of 200 rows", SamplerPages::longList),
+                new SamplerPage(CHECKS, "Stacked overlays", "Sheets, dialog and popover over each other", SamplerPages::stackedOverlays,
+                        "The sheet opens an alert and a snackbar over itself",
+                        "Focus a field in the sheet, the dialog or the side sheet: each stays above the keyboard",
+                        "Back closes the overlay that was shown last",
+                        "The popover is a sheet on a phone"),
                 new SamplerPage(CHECKS, "Keyboard pan", "Fields under the keyboard on a fixed page", SamplerPages::keyboardPan,
                         "Focus Note: Android pans the page up bars and all, iOS leaves it under the keyboard",
                         "Sheet and Dialog over the focused field give it the focus back, on Android without the keyboard"),
@@ -419,6 +421,13 @@ public class SamplerPages {
         var page = new VBox(sections);
         page.getStyleClass().add("page");
         return page;
+    }
+
+    // a header of a joined page that pins at the top of the sampler's scroll until the next one pushes it up
+    private static ListSection sticky(String text) {
+        var header = new ListSection(text);
+        header.setSticky(true);
+        return header;
     }
 
     /**
@@ -471,11 +480,14 @@ public class SamplerPages {
                 iconToggles.add(button);
             }
         }
+        var icon = new IconButton(Icons.REFRESH, () -> {
+        });
         return column(
                 section("Button"), flow(new Button("Button"), defaultButton, accent, success, danger, flat, disabled, tonal, elevated),
                 section("ToggleButton, MenuButton, SplitMenuButton"), flow(toggle, new ToggleButton("Off"), menu, split),
                 section("Sizes: small, regular, large"), flow(small, regular, large),
                 section("Hyperlink"), flow(new Hyperlink("A link"), visited(new Hyperlink("Visited"))),
+                section("IconButton"), flow(icon),
                 section("IconButton toggles"), flow(iconToggles.toArray(Node[]::new)),
                 section("FloatingActionButton"),
                 flow(fab(FloatingActionButton.Size.SMALL), fab(FloatingActionButton.Size.REGULAR), fab(FloatingActionButton.Size.MEDIUM),
@@ -597,6 +609,10 @@ public class SamplerPages {
         modes.select(0);
         var icons = new SegmentedControl(Icons.MENU, Icons.CALENDAR, Icons.SEARCH);
         icons.select(0);
+        var tabs = new TabPane(new Tab("First", new Label("The first tab")), new Tab("Second", new Label("The second tab")),
+                new Tab("Third"));
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        tabs.setPrefHeight(120);
         var tokens = new FlowPane(8, 8);
         for (String text : List.of("Arm", "Gripper")) {
             tokens.getChildren().add(new InputChip(text, () -> tokens.getChildren().removeIf(chip -> chip instanceof InputChip input
@@ -623,19 +639,24 @@ public class SamplerPages {
                 section("Switch"), flow(new Switch(), on),
                 section("SegmentedControl"), segments, ends, views,
                 section("SegmentedControl with icons"), modes, icons,
+                section("TabPane"), tabs,
                 section("FilterChip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)),
                 section("InputChip and AssistChip"), tokens,
                 section("Elevated chips"), elevated,
                 section("MenuChip"), flow(size));
     }
 
-    private static Region values() {
+    private static Region sliders() {
         var slider = new Slider(0, 100, 40);
         var ticks = new Slider(0, 100, 70);
         ticks.setShowTickMarks(true);
         ticks.setMajorTickUnit(25);
         ticks.setSnapToTicks(true);
         var range = new RangeSlider(0, 100, 20, 70);
+        return column(section("Slider"), slider, ticks, section("RangeSlider"), range);
+    }
+
+    private static Region progress() {
         var bar = new ProgressBar(0.4);
         bar.setMaxWidth(Double.MAX_VALUE);
         var indeterminateBar = new ProgressBar(0);
@@ -651,8 +672,6 @@ public class SamplerPages {
         indeterminate.setTitle("Indeterminate");
         indeterminate.setTrailing(running);
         return column(
-                section("Slider"), slider, ticks,
-                section("RangeSlider"), range,
                 section("ProgressBar"), bar, indeterminate, indeterminateBar,
                 section("ProgressIndicator"), flow(new ProgressIndicator(0.6), indeterminateIndicator));
     }
@@ -759,7 +778,9 @@ public class SamplerPages {
         var again = briefly();
         again.selectedProperty().addListener((obs, was, on) -> state.getChildren().setAll(on ? spinner : search));
         searching.setTrailing(again);
-        return column(section("Skeleton"), loading, skeleton, section("EmptyState.loading() and search()"), searching, state);
+        var empty = new EmptyState(Icons.REFRESH, "EmptyState", "Nothing to show yet.");
+        return column(section("Skeleton"), loading, skeleton, section("EmptyState.loading() and search()"), searching, state,
+                section("EmptyState"), empty);
     }
 
     private static Region pickers() {
@@ -858,18 +879,14 @@ public class SamplerPages {
                 section("Pager with a PageIndicator"), pager, new StackPane(new PageIndicator(pager)));
     }
 
-    // the three that open a menu, to tap, the button's with a submenu last
+    // a menu to tap, with a submenu last
     private static Region menus() {
         var disabled = new MenuItem("Disabled");
         disabled.setDisable(true);
         var sort = new Menu("Sort by", null, new MenuItem("Name"), new MenuItem("Date"), new MenuItem("Size"));
         var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Duplicate"),
                 new SeparatorMenuItem(), new MenuItem("Rename"), disabled, sort);
-        var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
-        choice.getSelectionModel().select(1);
-        var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry", "Date"));
-        combo.getSelectionModel().select(2);
-        return column(section("MenuButton"), menu, section("ChoiceBox"), choice, section("ComboBox"), combo);
+        return column(section("MenuButton"), menu);
     }
 
     // The snapshots show the popup of the node with the id open, which the sampler leaves to a tap
@@ -942,11 +959,15 @@ public class SamplerPages {
         return column(section("ContextMenu of a control"), held, previewed, section("ContextMenu, shown by the app"), shows);
     }
 
-    private static Region lists() {
+    private static Region listView() {
         var list = new ListView<>(FXCollections.observableArrayList("First", "Second", "Third", "Fourth", "Fifth"));
-        // short enough that the page fits a phone below the sampler's bar, a finger on the list or the lines does not scroll the page
+        // short enough that the strip below fits a phone below the sampler's bar, a finger on the list or the lines does not scroll the page
         list.setPrefHeight(152);
         list.getSelectionModel().select(1);
+        return column(list);
+    }
+
+    private static Region scrolling() {
         var lines = new VBox();
         for (int i = 1; i <= 20; i++) {
             if (i % 10 == 1) {
@@ -970,7 +991,20 @@ public class SamplerPages {
         var sideways = new ScrollPane(strip);
         // with room for the desktop's bar below the buttons, which would scroll them up and down
         sideways.setPrefHeight(64);
-        return column(section("ListView"), list, section("ScrollPane"), scroll, fullPage, section("ScrollPane, sideways"), sideways);
+        // a ListView whose headers pin at the top while their rows scroll under them, as UITableView's plain style and
+        // Compose's stickyHeader, also once their own rows are no longer cells
+        var sectioned = new ListView<Node>();
+        for (String section : new String[]{"Actuators", "I/O boards", "Grippers", "Cameras"}) {
+            var header = new ListSection(section);
+            header.setSticky(true);
+            sectioned.getItems().add(header);
+            for (int i = 1; i <= 6; i++) {
+                sectioned.getItems().add(new Label(section + " " + i));
+            }
+        }
+        sectioned.setPrefHeight(152);
+        return column(section("ScrollPane"), scroll, fullPage, section("ScrollPane, sideways"), sideways,
+                section("ListView in sections"), sectioned);
     }
 
     // A fling of more than a second on a phone. As tall as the shells' pages, or as the viewport of the sampler's
@@ -992,14 +1026,6 @@ public class SamplerPages {
             }
         });
         return list;
-    }
-
-    private static Region navigation() {
-        var tabs = new TabPane(new Tab("First", new Label("The first tab")), new Tab("Second", new Label("The second tab")),
-                new Tab("Third"));
-        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        tabs.setPrefHeight(120);
-        return column(section("TabPane"), tabs);
     }
 
     private static Region overlays() {
@@ -1144,7 +1170,7 @@ public class SamplerPages {
         return alert;
     }
 
-    private static Region libraryRows() {
+    private static Region topAppBars() {
         var bar = new TopAppBar("TopAppBar");
         bar.setNavigation(new Shell().backButton());
         bar.getActions().setAll(new IconButton(Icons.CHECK, () -> {
@@ -1158,6 +1184,12 @@ public class SamplerPages {
         }));
         var contextual = new TopAppBar("2 selected");
         contextual.setContextual(true);
+        var content = new VBox(bar, centered, contextual);
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    private static Region tagRows() {
         var row = new ListItem();
         row.setTitle("ListItem");
         row.setSubtitle("A subtitle under the title");
@@ -1173,6 +1205,14 @@ public class SamplerPages {
         var on = new Switch();
         on.setSelected(true);
         setting.setTrailing(on);
+        var content = new VBox(row, selected, setting);
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    // a row that swipes either way, and UITableView's reorder in its editing state, on Android the drag handle as a
+    // borrowed idiom
+    private static Region swipeAndReorder() {
         var swipeContent = new ListItem();
         swipeContent.setTitle("SwipeRow");
         swipeContent.setSubtitle("Drag it either way");
@@ -1188,14 +1228,6 @@ public class SamplerPages {
                 })
                 .leadingAction(Icons.CHECK, "Done", () -> {
                 });
-        var content = new VBox(bar, centered, contextual, row, selected, setting, swipe);
-        content.getStyleClass().add("page");
-        return content;
-    }
-
-    // UITableView's reorder in its editing state and its section index, on Android the drag handle and the strip as
-    // borrowed idioms
-    private static Region reorderAndIndex() {
         var list = new ListView<>(FXCollections.observableArrayList("Base", "Shoulder", "Elbow", "Wrist 1", "Wrist 2",
                 "Wrist 3", "Gripper", "Camera"));
         // four rows and a half, so a lifted one scrolls the rest in at the edge
@@ -1204,6 +1236,13 @@ public class SamplerPages {
         var reorder = new ToggleButton("Reorder");
         reorder.setSelected(true);
         reorder.selectedProperty().addListener((obs, old, on) -> ListReorder.setReorderable(list, on));
+        var content = new VBox(swipe, column(section("ListReorder, the grip lifts a row"), reorder, list));
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    // UITableView's section index, on Android the strip as a borrowed idiom
+    private static Region sectionIndex() {
         var sections = new ArrayList<ListSection>();
         var lines = new VBox();
         for (char letter = 'A'; letter <= 'H'; letter++) {
@@ -1220,8 +1259,7 @@ public class SamplerPages {
         var indexed = new StackPane(scroll, index);
         StackPane.setAlignment(index, Pos.CENTER_RIGHT);
         indexed.setPrefHeight(240);
-        return column(section("ListReorder, the grip lifts a row"), reorder, list,
-                section("SectionIndex, a tap or a drag jumps to a section"), indexed);
+        return column(section("SectionIndex, a tap or a drag jumps to a section"), indexed);
     }
 
     // TitledPane and Accordion as expandable sections
@@ -1299,9 +1337,6 @@ public class SamplerPages {
     private static Region forms() {
         var field = new FormField("Address", "10.0.0.");
         field.setProblem("Not an IP address");
-        var icon = new IconButton(Icons.REFRESH, () -> {
-        });
-        var empty = new EmptyState(Icons.REFRESH, "EmptyState", "Nothing to show yet, pull to refresh.");
         // Compose's filled TextField on Android, iOS's one field; last, so the rows above stay where they are
         var filledName = new TextField("Ada Lovelace");
         filledName.setPromptText("Name");
@@ -1312,11 +1347,8 @@ public class SamplerPages {
         for (TextField filled : List.of(filledName, filledEmail, filledPassword)) {
             filled.getStyleClass().add("filled");
         }
-        var content = new VBox(16, column(section("FormField"), new FormField("Name", "Arm"), field,
-                section("IconButton"), icon), empty,
-                column(section("TextField, filled"), filledName, filledEmail, filledPassword));
-        content.getStyleClass().add("page");
-        return content;
+        return column(section("FormField"), new FormField("Name", "Arm"), field,
+                section("TextField, filled"), filledName, filledEmail, filledPassword);
     }
 
     // the look of the sheets and the snackbar, also with its dismiss action, without their overlays, so the snapshots
@@ -1349,7 +1381,8 @@ public class SamplerPages {
 
     // The first page's FAB is the last action of the top bar on iOS. Its last row pushes a page, which iOS's swipe
     // from the left edge leaves, the row before it opens an action sheet without a source and the button in its bar
-    // one from the button. As an app's, its overlays show on the root of the window.
+    // one from the button. As an app's, its overlays show on the root of the window. Three tabs, as many as fit
+    // Material's rail with the FAB on a phone in landscape.
     private static Shell shell() {
         var shell = sampleShell(true, false, sectionedPage("Second"));
         var first = (SamplePage) shell.getCurrentPage();
@@ -1377,6 +1410,7 @@ public class SamplerPages {
         actions.getStyleClass().add("flat");
         actions.setOnAction(event -> actionSheet().show(actions));
         first.getTopAppBar().getActions().setAll(actions);
+        addBarsTab(shell);
         return shell;
     }
 
@@ -1388,20 +1422,17 @@ public class SamplerPages {
                 }, ActionStyle.DESTRUCTIVE);
     }
 
-    private static Shell navigationDrawer() {
+    // A navigation drawer, open for the snapshots, a row that opens a side sheet from the end edge, and on a tablet the
+    // tabs on Material's navigation rail with the FAB on top, iOS keeps its tab bar
+    private static Shell drawerAndRail() {
         var shell = sampleShell(false, true);
+        var open = listItem("Side sheet", null, ListItem.Accessory.NONE);
+        open.gestures().onTap(() -> filtersSheet().show(shell));
+        ((SamplePage) shell.getCurrentPage()).content.getChildren().add(open);
         return opening(shell, shell::showDrawer);
     }
 
-    // A sheet with a medium and a large detent, open at the medium one for the snapshots, and a row that opens it again
-    private static Shell sheetDetents() {
-        var shell = sampleShell(false, false);
-        var open = listItem("Sheet with two detents", null, ListItem.Accessory.NONE);
-        open.gestures().onTap(() -> detentSheet().show(shell));
-        ((SamplePage) shell.getCurrentPage()).content.getChildren().add(open);
-        return opening(shell, () -> detentSheet().show(shell));
-    }
-
+    // a sheet with a medium and a large detent, which opens at the medium one
     private static BottomSheet detentSheet() {
         var sheet = new BottomSheet("Modules").detents(BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
                 .message("Drag up for the whole list, which scrolls from there.");
@@ -1412,13 +1443,16 @@ public class SamplerPages {
         return sheet;
     }
 
-    // open for the snapshots, and a row that opens it again
-    private static Shell sideSheet() {
-        var shell = sampleShell(false, false);
-        var open = listItem("Side sheet", null, ListItem.Accessory.NONE);
-        open.gestures().onTap(() -> filtersSheet().show(shell));
-        ((SamplePage) shell.getCurrentPage()).content.getChildren().add(open);
-        return opening(shell, () -> filtersSheet().show(shell));
+    // a page's standard sheet, which peeks at the bottom of the page and drags up to a medium and a large detent
+    private static BottomSheet standardSheet() {
+        var sheet = new BottomSheet("Nearby modules").detents(BottomSheet.Detent.height(STANDARD_SHEET_PEEK),
+                        BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
+                .message("Stays on the page: drag it up for the list and back down to its peek.");
+        for (int i = 1; i <= 12; i++) {
+            sheet.action(Icons.CHECK, "Module " + i, null, () -> {
+            });
+        }
+        return sheet;
     }
 
     private static SideSheet filtersSheet() {
@@ -1473,11 +1507,6 @@ public class SamplerPages {
         return bar;
     }
 
-    // the tabs on Material's navigation rail with the FAB on top on a tablet, iOS keeps its tab bar
-    private static Shell wideShell() {
-        return sampleShell(false, false);
-    }
-
     // badges: a dot on the first tab and a count on the second, drawer: a menu button that opens a navigation drawer
     private static Shell sampleShell(boolean badges, boolean drawer) {
         return sampleShell(badges, drawer, new SamplePage("Second"));
@@ -1523,13 +1552,12 @@ public class SamplerPages {
         return page;
     }
 
-    // The bars of a shell, a tab each over its tab bar: UINavigationBar's large title on iOS and Material 3's large
-    // top app bar on Android, then the bottom app bar on a pushed page, a toolbar on iOS with the FAB's action as its
-    // last button; on the tab the extended FAB alone, over Android's tab bar, where it collapses to its icon as the
-    // rows scroll, and as its icon alone in iOS's top bar after the overflow menu, the text as its accessible text.
-    // The last tab's bar scrolls away on Android (enterAlways), and so does the pushed page's bottom app bar
-    // (exitAlways).
-    private static Shell bars() {
+    // The bars of a shell on a tab over its tab bar: UINavigationBar's large title on iOS and Material 3's large top app
+    // bar on Android, with rows that push the bottom app bar's page, a toolbar on iOS with the FAB's action as its last
+    // button, a page whose bar scrolls away on Android (enterAlways), as the bottom app bar does (exitAlways), and the
+    // search's page; on the tab the extended FAB, over Android's tab bar, where it collapses to its icon as the rows
+    // scroll, and as its icon alone in iOS's top bar after the overflow menu, the text as its accessible text.
+    private static void addBarsTab(Shell shell) {
         // enough rows to scroll under the bar
         var toolbar = new SamplePage("Bottom app bar", 30);
         var bottomBar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
@@ -1540,28 +1568,28 @@ public class SamplerPages {
         toolbar.setBottomBar(bottomBar);
         toolbar.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
-        var shell = new Shell();
-        var recordings = new SamplePage("Recordings", 20);
+        var modules = new ScrollPage("Modules", TopAppBar.TitleSize.LARGE);
         var record = new FloatingActionButton(Icons.ADD, "Record", () -> {
         });
         record.setCollapsesOnScroll(true);
-        recordings.setFab(record);
-        recordings.getTopAppBar().getOverflowItems().addAll(new CheckMenuItem("Camera"), new CheckMenuItem("Microphone"),
+        modules.setFab(record);
+        modules.getTopAppBar().getOverflowItems().addAll(new CheckMenuItem("Camera"), new CheckMenuItem("Microphone"),
                 new MenuItem("Export all"));
+        var entering = new ScrollPage("Enter always", TopAppBar.TitleSize.SMALL);
+        entering.getTopAppBar().setScrollBehavior(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
         var push = listItem("With a bottom app bar", null, ListItem.Accessory.DISCLOSURE);
         push.gestures().onTap(() -> shell.push(toolbar));
-        recordings.content.getChildren().addFirst(push);
-        var modules = new ScrollPage("Modules", TopAppBar.TitleSize.LARGE);
+        var pushEntering = listItem("With a bar that enters always", null, ListItem.Accessory.DISCLOSURE);
+        pushEntering.gestures().onTap(() -> shell.push(entering));
+        var search = new SearchPage();
+        var pushSearch = listItem("With a search bar", null, ListItem.Accessory.DISCLOSURE);
+        pushSearch.gestures().onTap(() -> shell.push(search));
+        modules.rows.getChildren().addAll(0, List.of(push, pushEntering, pushSearch));
         var updates = new IconButton(Icons.REFRESH, () -> {
         });
         updates.setBadge("12");
         modules.getTopAppBar().getActions().setAll(updates);
-        shell.addTab("Large title", Icons.CHECK, modules);
-        shell.addTab("Bottom app bar", Icons.REFRESH, recordings);
-        var entering = new ScrollPage("Modules", TopAppBar.TitleSize.SMALL);
-        entering.getTopAppBar().setScrollBehavior(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
-        shell.addTab("Enter always", Icons.SEARCH, entering);
-        return shell;
+        shell.addTab("Large title", Icons.CALENDAR, modules);
     }
 
     // scrolled past the title, which shows in the bar
@@ -1668,6 +1696,29 @@ public class SamplerPages {
         return column;
     }
 
+    // common emoji, families of zero width joiner sequences and flags of regional indicator pairs, each as a caption,
+    // as body text and as a large title
+    private static Region emoji() {
+        var common = new StringBuilder();
+        for (int i = 0; i < EMOJI.length; i += 3) {
+            common.appendCodePoint(EMOJI[i]).append(' ');
+        }
+        return column(section("Common emoji"), textSizes(common.toString().strip()),
+                section("Families, joined by zero width joiners"), textSizes("👨‍👩‍👧 👨‍👩‍👧‍👦"),
+                section("Flags"), textSizes("🇩🇪 🇺🇸 🇯🇵 🇨🇭 🇧🇷 🇺🇦"));
+    }
+
+    private static Node textSizes(String text) {
+        var sizes = new VBox(4);
+        for (TextRole role : new TextRole[]{TextRole.CAPTION, TextRole.BODY, TextRole.LARGE_TITLE}) {
+            var label = new Label(text);
+            label.getStyleClass().add(role.getStyleClass());
+            label.setWrapText(true);
+            sizes.getChildren().add(label);
+        }
+        return sizes;
+    }
+
     private static Page emojiPage(Runnable close) {
         var rows = new VBox();
         for (int i = 0; i < 40; i++) {
@@ -1753,17 +1804,18 @@ public class SamplerPages {
     }
 
     // pointing at the bar's button on a tablet, the arrow only on iOS
-    private static Shell popover() {
-        return popoverShell();
+    private static Shell sheetsAndPopovers() {
+        return popoverShell(true);
     }
 
     // in a bottom sheet on a phone
     private static Shell popoverCompact() {
-        return popoverShell();
+        return popoverShell(false);
     }
 
-    // the width class decides between the bubble and the sheet
-    private static Shell popoverShell() {
+    // the width class decides between the bubble and the sheet, rows: one that opens it again and one that opens a
+    // sheet with two detents
+    private static Shell popoverShell(boolean rows) {
         var shell = new Shell();
         var content = new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply"));
         content.setPadding(new Insets(16));
@@ -1773,16 +1825,17 @@ public class SamplerPages {
         filters.setOnAction(event -> popover.show(filters));
         var page = new SamplePage("Modules");
         page.getTopAppBar().getActions().setAll(filters);
+        if (rows) {
+            var again = listItem("Popover", null, ListItem.Accessory.NONE);
+            again.gestures().onTap(() -> popover.show(filters));
+            var detents = listItem("Sheet with two detents", null, ListItem.Accessory.NONE);
+            detents.gestures().onTap(() -> detentSheet().show(shell));
+            page.content.getChildren().addAll(again, detents);
+            page.setBottomSheet(standardSheet());
+        }
         shell.addTab("First", Icons.CHECK, page);
         shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
         return opening(shell, () -> popover.show(filters));
-    }
-
-    // A page of modules with a search bar in its app bar, whose results are the modules that match: Compose's
-    // AppBarWithSearch and full screen search view on Android, UISearchController stacked below the large title and
-    // over the lifted page once there is text on iOS
-    private static Shell search() {
-        return titleShell(new SearchPage());
     }
 
     // the search active with a query, which the snapshots show
@@ -1798,7 +1851,7 @@ public class SamplerPages {
         ScrollPage(String title, TopAppBar.TitleSize size) {
             super(title);
             getTopAppBar().setTitleSize(size);
-            var rows = new VBox();
+            rows = new VBox();
             for (int i = 1; i <= 20; i++) {
                 var row = new ListItem();
                 row.setTitle("Module " + i);
@@ -1820,10 +1873,14 @@ public class SamplerPages {
             return scroll;
         }
 
+        final VBox rows;
         final ScrollPane scroll;
 
     }
 
+    // A page of modules with a search bar in its app bar, whose results are the modules that match: Compose's
+    // AppBarWithSearch and full screen search view on Android, UISearchController stacked below the large title and
+    // over the lifted page once there is text on iOS
     private static class SearchPage extends Page {
 
         SearchPage() {
@@ -1978,10 +2035,9 @@ public class SamplerPages {
 
     static final String FOUNDATIONS = "Foundations";
     static final String CONTROLS = "Controls";
-    static final String LISTS = "Lists and content";
+    static final String CONTENT = "Content";
     static final String NAVIGATION = "Navigation";
     static final String OVERLAYS = "Overlays";
-    static final String MISCELLANEOUS = "Miscellaneous";
     static final String CHECKS = "Checks";
 
     // iPhone 14 Pro in points
@@ -1990,6 +2046,8 @@ public class SamplerPages {
     public static final double TABLET_WIDTH = 840;
     // of a page that ends near the bottom of either phone below the phone sampler's bar, without scrolling
     private static final double LOW_PAGE_HEIGHT = 640;
+    // [px] the standard sheet's peek, its handle and title
+    private static final double STANDARD_SHEET_PEEK = 96;
 
     /**
      * The id of the control whose popup the snapshot test opens
