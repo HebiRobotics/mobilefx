@@ -246,6 +246,7 @@ The looked-up colors the themes declare, where each theme declares one first, on
 | `-color-time-dial-bg` | `.scene-dialog.time-picker-dialog>.dialog-pane` | android, ios |
 | `-color-time-handle` | `.scene-dialog.time-picker-dialog>.dialog-pane` | android, ios |
 | `-color-time-on-handle` | `.scene-dialog.time-picker-dialog>.dialog-pane` | android, ios |
+| `-color-time-on-selected` | `.scene-dialog.time-picker-dialog>.dialog-pane` | android, ios |
 | `-color-time-period-bg` | `.scene-dialog.time-picker-dialog>.dialog-pane` | android, ios |
 | `-color-time-selected-bg` | `.scene-dialog.time-picker-dialog>.dialog-pane` | android, ios |
 | `-color-time-selector-bg` | `.scene-dialog.time-picker-dialog>.dialog-pane` | android, ios |

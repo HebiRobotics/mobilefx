@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.scene.control.ToggleButton;
+import javafx.scene.effect.Effect;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -21,13 +22,25 @@ public class FilterChip extends ToggleButton {
         var check = Icons.CHECK.create();
         check.getStyleClass().add("check");
         setGraphic(check);
-        // cached while the theme gives it a shadow (elevated), as the card
-        effectProperty().addListener((obs, old, value) -> setCache(value != null));
+        // cached while the theme gives it a shadow (elevated), as the card. A chip the app caches stays cached.
+        effectProperty().addListener((obs, old, value) -> cacheShadow(value));
     }
 
     public FilterChip(String text) {
         this();
         setText(text);
     }
+
+    private void cacheShadow(Effect effect) {
+        if (effect != null && !isCache()) {
+            setCache(true);
+            cachedShadow = true;
+        } else if (effect == null && cachedShadow) {
+            setCache(false);
+            cachedShadow = false;
+        }
+    }
+
+    private boolean cachedShadow;
 
 }

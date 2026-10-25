@@ -365,9 +365,11 @@
 // compact calendar
 @use "mobile/date-picker-dialog";
 // iOS has no time picker dialog either, Compose's TimePickerDialog for an app that shows one, the TimePicker keeps
-// UIDatePicker's wheels
+// UIDatePicker's wheels. The selected hour, minute and period sit on the tint's container as on a tinted button
 @use "mobile/time-dial" with (
-  $skin: "us.hebi.mobile.ui.controls.WheelTimePickerSkin"
+  $skin: "us.hebi.mobile.ui.controls.WheelTimePickerSkin",
+  $selected-bg: -color-primary-container,
+  $on-selected: -color-on-primary-container
 );
 // SwiftUI's DisclosureGroup in a list: a row of 44 pt with the tint's chevron at its end, right and then down,
 // separators of a hairline, from memory, not measured

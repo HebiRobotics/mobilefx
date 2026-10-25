@@ -3,6 +3,7 @@ package us.hebi.mobile.ui.controls;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.Node;
+import javafx.scene.effect.Effect;
 import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -24,8 +25,9 @@ public class Card extends VBox {
 
     public Card() {
         getStyleClass().add("card");
-        // cached while the theme gives it a shadow, which would otherwise render offscreen every frame in an uncached viewport
-        effectProperty().addListener((obs, old, value) -> setCache(value != null));
+        // cached while the theme gives it a shadow, which would otherwise render offscreen every frame in an uncached viewport.
+        // A card the app caches stays cached.
+        effectProperty().addListener((obs, old, value) -> cacheShadow(value));
     }
 
     public Card(Node... children) {
@@ -65,5 +67,17 @@ public class Card extends VBox {
             }
         }
     };
+
+    private void cacheShadow(Effect effect) {
+        if (effect != null && !isCache()) {
+            setCache(true);
+            cachedShadow = true;
+        } else if (effect == null && cachedShadow) {
+            setCache(false);
+            cachedShadow = false;
+        }
+    }
+
+    private boolean cachedShadow;
 
 }

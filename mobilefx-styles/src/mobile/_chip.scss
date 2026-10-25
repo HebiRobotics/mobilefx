@@ -3,8 +3,8 @@
 // middle of the touch target. The colors are -color-chip-bg, -color-chip-fg and -color-chip-border,
 // each with a -selected variant, and -color-chip-icon. AssistChip and InputChip are Buttons with the
 // class, Material 3's assist and input chips: an icon before the text, a close button after it. The style class
-// elevated is Compose's elevated chips on Android, a fill without the outline over a shadow, iOS ignores it. MenuChip
-// is a MenuButton with the classes chip and menu, a filter chip with its menu's arrow at the end.
+// elevated is Compose's elevated chips on Android, a fill without the outline over a shadow, iOS and InputChip ignore it. MenuChip
+// is a MenuButton with the classes chip and menu-chip, a filter chip with its menu's arrow at the end.
 @use "sass:math";
 @use "settings/icons";
 @use "type" as *;
@@ -30,6 +30,10 @@ $close-icon-size: 24px !default;
 // the gray capsule, in the tint while selected, by default
 $color-bg: -color-secondary-container !default;
 $color-border: transparent !default;
+// the label of an assist chip, of a filter or menu chip and of an input chip
+$color-fg: -color-on-surface !default;
+$color-fg-filter: $color-fg !default;
+$color-fg-input: $color-fg !default;
 $color-bg-selected: -color-primary !default;
 $color-fg-selected: -color-on-primary !default;
 // a menu chip's arrow after the text and the space after it, UIButton's pop-up indicator 4 pt after its title by
@@ -47,7 +51,7 @@ $inset: ($target - $height) * 0.5;
 
 .toggle-button.chip, .button.chip, .menu-button.chip {
   -color-chip-bg: $color-bg;
-  -color-chip-fg: -color-on-surface;
+  -color-chip-fg: $color-fg;
   -color-chip-border: $color-border;
   -color-chip-bg-selected: $color-bg-selected;
   -color-chip-fg-selected: $color-fg-selected;
@@ -97,6 +101,10 @@ $inset: ($target - $height) * 0.5;
   }
 }
 
+.toggle-button.chip, .menu-button.chip {
+  -color-chip-fg: $color-fg-filter;
+}
+
 @if $elevation != none {
   .toggle-button.chip.elevated, .button.chip.elevated, .menu-button.chip.elevated {
     -color-chip-bg: $color-bg-elevated;
@@ -107,6 +115,16 @@ $inset: ($target - $height) * 0.5;
     }
 
     &:disabled {
+      -fx-effect: none;
+    }
+  }
+
+  // Compose has no elevated input chip, so it stays outlined
+  .button.chip.input.elevated {
+    -color-chip-bg: $color-bg;
+    -color-chip-border: $color-border;
+
+    &, &:hover, &:focused, &:armed {
       -fx-effect: none;
     }
   }
@@ -133,6 +151,7 @@ $inset: ($target - $height) * 0.5;
 
 // the close fills the chip's end, pressed as a circle around its icon
 .button.chip.input {
+  -color-chip-fg: $color-fg-input;
   -fx-content-display: right;
   -fx-padding: 0 0 0 $padding-x;
   -fx-graphic-text-gap: 0;

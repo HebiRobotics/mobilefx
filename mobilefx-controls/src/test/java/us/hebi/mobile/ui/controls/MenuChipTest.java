@@ -36,7 +36,7 @@ public class MenuChipTest {
             FxPlatform.runAndWait(() -> {
                 var chip = new MenuChip("Size", new MenuItem("Small"), new MenuItem("Large"));
                 layOut(chip, platform);
-                assertEquals(List.of("menu-button", "chip", "menu", TextRole.CHIP.getStyleClass()), chip.getStyleClass());
+                assertEquals(List.of("menu-button", "chip", "menu-chip", TextRole.CHIP.getStyleClass()), chip.getStyleClass());
                 assertInstanceOf(TouchMenuButtonSkin.class, chip.getSkin(), platform.name());
                 assertEquals(platform == MobileOs.IOS ? 44 : 48, chip.getHeight(), platform.name());
                 var arrow = (Region) chip.lookup(".arrow-button");

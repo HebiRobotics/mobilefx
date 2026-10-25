@@ -618,6 +618,10 @@ public class SceneDialogTest {
                 var shown = pane.lookup(".content").lookup(".text");
                 assertTrue(sceneX(title) > sceneX(pane), platform + " off the pane's edge");
                 assertEquals(sceneX(shown), sceneX(title), 0.5, platform + " title over the content's text");
+                if (platform == MobileOs.ANDROID) {
+                    assertEquals(24, sceneY(title) - sceneY(pane), 0.5, "the card's padding above the title");
+                    assertTrue(pane.getBackground().getFills().get(0).getRadii().getTopLeftHorizontalRadius() > 0, "the card's corners");
+                }
             });
         }
     }

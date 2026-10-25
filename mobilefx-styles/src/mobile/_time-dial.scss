@@ -26,6 +26,9 @@ $period-width: 52px !default;
 $period-gap: 4px !default;
 $period-padding: 4px !default;
 $period-radius: 12px !default;
+// the selected hour, minute and period
+$selected-bg: -color-inverse-primary !default;
+$on-selected: -color-on-surface !default;
 // ClockDisplayBottomMargin and ClockFaceBottomMargin
 $display-gap: 36px !default;
 $dial-gap: 24px !default;
@@ -83,7 +86,8 @@ $dial-min-size: 200px !default;
 
 .scene-dialog.time-picker-dialog > .dialog-pane {
   -color-time-selector-bg: -color-surface-container-highest;
-  -color-time-selected-bg: -color-inverse-primary;
+  -color-time-selected-bg: $selected-bg;
+  -color-time-on-selected: $on-selected;
   -color-time-dial-bg: -color-surface-container-highest;
   -color-time-handle: -color-primary;
   -color-time-on-handle: -color-on-primary;
@@ -130,6 +134,7 @@ $dial-min-size: 200px !default;
 
     &:selected {
       -fx-background-color: -color-time-selected-bg;
+      -fx-text-fill: -color-time-on-selected;
     }
   }
 
@@ -167,7 +172,7 @@ $dial-min-size: 200px !default;
       &:selected {
         -fx-background-color: -color-time-selected-bg;
         -fx-background-radius: $period-radius;
-        -fx-text-fill: -color-on-surface;
+        -fx-text-fill: -color-time-on-selected;
         -fx-font-weight: bold;
       }
     }
@@ -249,6 +254,7 @@ $dial-min-size: 200px !default;
       -fx-background-color: -color-time-handle, -color-time-selected-bg;
       -fx-background-insets: 0, $time-field-focus-width;
       -fx-background-radius: $selector-radius, $selector-radius - $time-field-focus-width;
+      -fx-text-fill: -color-time-on-selected;
     }
   }
 

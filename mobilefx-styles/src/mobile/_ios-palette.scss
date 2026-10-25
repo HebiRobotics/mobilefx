@@ -15,7 +15,7 @@ $light: map.merge((
   outline-variant: rgba(60, 60, 67, 0.12), // separator, resolved on the iPhone, iOS 27
   primary: #0088ff, // systemBlue (tintColor), resolved on the iPhone, iOS 27
   on-primary: #ffffff,
-  primary-container: derive(-color-primary, 85%),
+  primary-container: #d1eaff, // UIButton.Configuration.tinted's fill, resolved on the iPhone, iOS 27
   on-primary-container: -color-primary,
   secondary-container: rgba(118, 118, 128, 0.12), // tertiarySystemFill, under gray buttons, resolved on the iPhone, iOS 27
   on-secondary-container: -color-on-surface,
@@ -68,7 +68,7 @@ $dark: (
   outline: rgba(235, 235, 245, 0.298),
   outline-variant: rgba(84, 84, 88, 0.5), // separator, resolved on the iPhone, iOS 27
   primary: #0091ff, // systemBlue (tintColor), resolved on the iPhone, iOS 27
-  primary-container: derive(-color-primary, -75%),
+  primary-container: #002440, // UIButton.Configuration.tinted's fill, resolved on the iPhone, iOS 27
   secondary-container: rgba(118, 118, 128, 0.24), // tertiarySystemFill, resolved on the iPhone, iOS 27
   inverse-surface: #aeaeb2,
   inverse-on-surface: #1c1c1e,

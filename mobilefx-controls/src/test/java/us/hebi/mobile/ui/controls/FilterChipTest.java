@@ -126,8 +126,32 @@ public class FilterChipTest {
                 filter.getParent().applyCss();
                 assertNull(filter.getEffect(), platform.name());
                 assertFalse(filter.isCache(), platform.name());
+
+                var cached = new FilterChip("Cached");
+                cached.setCache(true);
+                cached.getStyleClass().add("elevated");
+                layOut(cached, platform);
+                cached.getStyleClass().remove("elevated");
+                cached.getParent().applyCss();
+                assertTrue(cached.isCache(), "cached by the app " + platform);
             });
         }
+    }
+
+    @TestFx
+    public void inputChipIgnoresElevated() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var plain = new InputChip("Arm", () -> {
+            });
+            var elevated = new InputChip("Arm", () -> {
+            });
+            elevated.getStyleClass().add("elevated");
+            layOut(plain, MobileOs.ANDROID);
+            layOut(elevated, MobileOs.ANDROID);
+            assertNull(elevated.getEffect());
+            assertEquals(plain.getBackground(), elevated.getBackground(), "outlined as without it");
+            assertEquals(plain.getBorder(), elevated.getBorder(), "outlined as without it");
+        });
     }
 
     private static void layOut(Node chip, MobileOs platform) {

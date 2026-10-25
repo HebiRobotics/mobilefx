@@ -67,19 +67,30 @@ public class AccentSheetTest {
 
     // the seed fills and writes in both schemes as UIKit's tint, white on it unless it is too light
     @Test
-    public void iosTintsThePrimaryOnly() {
-        assertEquals(Map.of("primary", "#e96e38", "on-primary", "#ffffff"), AccentSheet.tokens(MobileOs.IOS, false, 0xffe96e38));
-        assertEquals(Map.of("primary", "#e96e38", "on-primary", "#ffffff"), AccentSheet.tokens(MobileOs.IOS, true, 0xffe96e38));
+    public void iosTintsThePrimaryAndItsContainer() {
+        assertEquals(Map.of("primary", "#e96e38", "on-primary", "#ffffff", "primary-container", "#fbe5db"), AccentSheet.tokens(MobileOs.IOS, false, 0xffe96e38));
+        assertEquals(Map.of("primary", "#e96e38", "on-primary", "#ffffff", "primary-container", "#3a1c0e"), AccentSheet.tokens(MobileOs.IOS, true, 0xffe96e38));
         assertEquals("#ffffff", AccentSheet.tokens(MobileOs.IOS, false, 0xff007aff).get("on-primary"), "systemBlue");
         assertEquals("#000000", AccentSheet.tokens(MobileOs.IOS, false, 0xffffcc00).get("on-primary"), "systemYellow");
     }
 
+    // the tinted fill measured on the iPhone 14 Pro, iOS 27, under the systemBlue seeds
+    @Test
+    public void iosContainerBlendsTheTintLikeUiKit() {
+        assertWithin(2, "#d1eaff", AccentSheet.tokens(MobileOs.IOS, false, 0xff0088ff).get("primary-container"));
+        assertWithin(2, "#002440", AccentSheet.tokens(MobileOs.IOS, true, 0xff0091ff).get("primary-container"));
+    }
+
     // the published baseline, within one step per channel of the older tool that rounded it
     private static void assertBaseline(String expected, String actual) {
+        assertWithin(1, expected, actual);
+    }
+
+    private static void assertWithin(int step, String expected, String actual) {
         int a = Integer.parseInt(expected.substring(1), 16);
         int b = Integer.parseInt(actual.substring(1), 16);
         for (int shift = 0; shift <= 16; shift += 8) {
-            assertTrue(Math.abs((a >> shift & 0xff) - (b >> shift & 0xff)) <= 1, expected + " vs " + actual);
+            assertTrue(Math.abs((a >> shift & 0xff) - (b >> shift & 0xff)) <= step, expected + " vs " + actual);
         }
     }
 

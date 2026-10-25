@@ -349,7 +349,7 @@ Text {
 /*! @module:button:start */
 .button {
   -color-button-bg: -color-secondary-container;
-  -color-button-fg: -color-on-surface;
+  -color-button-fg: -color-on-secondary-container;
   -color-button-border: transparent;
   -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
@@ -444,7 +444,7 @@ Text {
 }
 .button.button-outlined {
   -color-button-bg: -color-surface;
-  -color-button-fg: -color-on-surface;
+  -color-button-fg: -color-on-secondary-container;
   -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
 }
@@ -2097,7 +2097,7 @@ Text {
 /*! @module:toggle-button:start */
 .toggle-button {
   -color-button-bg: -color-secondary-container;
-  -color-button-fg: -color-on-surface;
+  -color-button-fg: -color-on-secondary-container;
   -color-button-border: transparent;
   -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
@@ -2557,7 +2557,7 @@ Text {
 .menu-button,
 .split-menu-button {
   -color-button-bg: -color-secondary-container;
-  -color-button-fg: -color-on-surface;
+  -color-button-fg: -color-on-secondary-container;
   -color-button-border: transparent;
   -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
@@ -2725,7 +2725,7 @@ Text {
 .menu-button.button-outlined,
 .split-menu-button.button-outlined {
   -color-button-bg: -color-surface;
-  -color-button-fg: -color-on-surface;
+  -color-button-fg: -color-on-secondary-container;
   -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
 }
@@ -3631,6 +3631,10 @@ Text {
 .button.tonal {
   -color-button-bg: -color-secondary-container;
   -color-button-fg: -color-on-secondary-container;
+}
+
+.button.button-outlined, .split-menu-button.button-outlined {
+  -color-button-fg: -color-on-surface-variant;
 }
 
 .button.elevated {
@@ -5762,7 +5766,7 @@ Text {
   -color-chip-fg: -color-on-surface;
   -color-chip-border: -color-outline-variant;
   -color-chip-bg-selected: -color-secondary-container;
-  -color-chip-fg-selected: -color-on-surface;
+  -color-chip-fg-selected: -color-on-secondary-container;
   -color-chip-border-selected: transparent;
   -fx-min-height: 48px;
   -fx-max-height: 48px;
@@ -5806,6 +5810,10 @@ Text {
   -fx-border-color: -color-chip-fg-selected;
 }
 
+.toggle-button.chip, .menu-button.chip {
+  -color-chip-fg: -color-on-surface-variant;
+}
+
 .toggle-button.chip.elevated, .button.chip.elevated, .menu-button.chip.elevated {
   -color-chip-bg: -color-surface-container-low;
   -color-chip-border: transparent;
@@ -5814,6 +5822,14 @@ Text {
   -fx-effect: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
 }
 .toggle-button.chip.elevated:disabled, .button.chip.elevated:disabled, .menu-button.chip.elevated:disabled {
+  -fx-effect: none;
+}
+
+.button.chip.input.elevated {
+  -color-chip-bg: transparent;
+  -color-chip-border: -color-outline-variant;
+}
+.button.chip.input.elevated, .button.chip.input.elevated:hover, .button.chip.input.elevated:focused, .button.chip.input.elevated:armed {
   -fx-effect: none;
 }
 
@@ -5834,6 +5850,7 @@ Text {
 }
 
 .button.chip.input {
+  -color-chip-fg: -color-on-surface-variant;
   -fx-content-display: right;
   -fx-padding: 0 0 0 16px;
   -fx-graphic-text-gap: 0;
@@ -5939,6 +5956,26 @@ Text {
 
 .dialog-pane {
   -fx-background-color: -color-surface-container-high;
+  -fx-background-radius: 28px;
+  -fx-padding: 8px 0;
+}
+.dialog-pane > .header-panel {
+  -fx-padding: 16px 24px 0 24px;
+}
+.dialog-pane > * > .graphic-container {
+  -fx-padding: 0 0 0 8px;
+}
+.dialog-pane:no-header > * > .graphic-container {
+  -fx-padding: 1em 0 0 24px;
+}
+.dialog-pane > .content {
+  -fx-padding: 16px 24px 0 24px;
+}
+.dialog-pane > .expandable-content {
+  -fx-padding: 1em 24px;
+}
+.dialog-pane > .button-bar {
+  -fx-padding: 0 8px;
 }
 
 .scene-dialog {
@@ -6225,6 +6262,7 @@ Text {
 .scene-dialog.time-picker-dialog > .dialog-pane {
   -color-time-selector-bg: -color-surface-container-highest;
   -color-time-selected-bg: -color-inverse-primary;
+  -color-time-on-selected: -color-on-surface;
   -color-time-dial-bg: -color-surface-container-highest;
   -color-time-handle: -color-primary;
   -color-time-on-handle: -color-on-primary;
@@ -6273,6 +6311,7 @@ Text {
 
 .scene-dialog.time-picker-dialog > .dialog-pane .selector:selected {
   -fx-background-color: -color-time-selected-bg;
+  -fx-text-fill: -color-time-on-selected;
 }
 .scene-dialog.time-picker-dialog > .dialog-pane .separator {
   -fx-min-width: 24px;
@@ -6314,7 +6353,7 @@ Text {
 .scene-dialog.time-picker-dialog > .dialog-pane .period > .half:selected {
   -fx-background-color: -color-time-selected-bg;
   -fx-background-radius: 12px;
-  -fx-text-fill: -color-on-surface;
+  -fx-text-fill: -color-time-on-selected;
   -fx-font-weight: bold;
 }
 .scene-dialog.time-picker-dialog > .dialog-pane .clock {
@@ -6387,6 +6426,7 @@ Text {
   -fx-background-color: -color-time-handle, -color-time-selected-bg;
   -fx-background-insets: 0, 2px;
   -fx-background-radius: 8px, 6px;
+  -fx-text-fill: -color-time-on-selected;
 }
 .scene-dialog.time-picker-dialog > .dialog-pane .field-column > .supporting {
   -fx-min-height: 39px;

@@ -34,7 +34,7 @@
 // Material's tonal button, outlined segmented buttons with a tonal indicator, the slider's knob and the tabs'
 // selected label in the primary
 @use "mobile/atlantafx" with (
-  $button-fg: -color-on-surface,
+  $button-fg: -color-on-secondary-container,
   $combo-box-arrow-fg: -color-on-surface-variant,
   $segment-bg: transparent,
   $segment-border: -color-outline,
@@ -70,6 +70,8 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $button-tonal-fg: -color-on-secondary-container,
   $button-elevated-bg: -color-surface-container-low,
   $button-elevated-fg: -color-primary,
+  // OutlinedButtonTokens.LabelTextColor OnSurfaceVariant (v0_11_0, androidx-main of 2026-10-25)
+  $button-outlined-fg: -color-on-surface-variant,
   $button-elevation: $elevation-level1,
   // MaterialSwitch's 52 x 32 dp track, the 28 dp thumb is the pressed handle's size
   $switch-track-width: 52px,
@@ -337,7 +339,12 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $color-bg: transparent,
   $color-border: -color-outline-variant,
   $color-bg-selected: -color-secondary-container,
-  $color-fg-selected: -color-on-surface,
+  $color-fg-selected: -color-on-secondary-container,
+  // AssistChipTokens.LabelTextColor OnSurface, FilterChipTokens.UnselectedLabelTextColor and
+  // InputChipTokens.UnselectedLabelTextColor OnSurfaceVariant, SelectedLabelTextColor OnSecondaryContainer (7_0_1)
+  $color-fg: -color-on-surface,
+  $color-fg-filter: -color-on-surface-variant,
+  $color-fg-input: -color-on-surface-variant,
   // Compose's ElevatedAssistChip, ElevatedFilterChip and ElevatedSuggestionChip: AssistChipTokens and
   // SuggestionChipTokens.ElevatedContainerColor, FilterChipTokens.ElevatedUnselectedContainerColor SurfaceContainerLow
   // (selected SecondaryContainer as the outlined one), ElevatedContainerElevation Level1 (androidx-main 53bc2d6)

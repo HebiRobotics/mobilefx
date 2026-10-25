@@ -179,7 +179,7 @@ Text {
   -color-outline-variant: rgba(60, 60, 67, 0.12);
   -color-primary: #0088ff;
   -color-on-primary: #ffffff;
-  -color-primary-container: derive(-color-primary, 85%);
+  -color-primary-container: #d1eaff;
   -color-on-primary-container: -color-primary;
   -color-secondary-container: rgba(118, 118, 128, 0.12);
   -color-on-secondary-container: -color-on-surface;
@@ -278,7 +278,7 @@ Text {
     -color-outline: rgba(235, 235, 245, 0.298);
     -color-outline-variant: rgba(84, 84, 88, 0.5);
     -color-primary: #0091ff;
-    -color-primary-container: derive(-color-primary, -75%);
+    -color-primary-container: #002440;
     -color-secondary-container: rgba(118, 118, 128, 0.24);
     -color-inverse-surface: #aeaeb2;
     -color-inverse-on-surface: #1c1c1e;
@@ -3616,6 +3616,10 @@ Text {
   -color-button-fg: -color-on-primary-container;
 }
 
+.button.button-outlined, .split-menu-button.button-outlined {
+  -color-button-fg: -color-primary;
+}
+
 .button.elevated {
   -color-button-bg: -color-secondary-container;
   -color-button-fg: -color-primary;
@@ -5689,6 +5693,10 @@ Text {
   -fx-border-color: -color-chip-fg-selected;
 }
 
+.toggle-button.chip, .menu-button.chip {
+  -color-chip-fg: -color-on-surface;
+}
+
 .button.chip {
   -color-chip-icon: -color-primary;
   -fx-content-display: left;
@@ -5701,6 +5709,7 @@ Text {
 }
 
 .button.chip.input {
+  -color-chip-fg: -color-on-surface;
   -fx-content-display: right;
   -fx-padding: 0 0 0 16px;
   -fx-graphic-text-gap: 0;
@@ -6116,7 +6125,8 @@ Text {
 
 .scene-dialog.time-picker-dialog > .dialog-pane {
   -color-time-selector-bg: -color-surface-container-highest;
-  -color-time-selected-bg: -color-inverse-primary;
+  -color-time-selected-bg: -color-primary-container;
+  -color-time-on-selected: -color-on-primary-container;
   -color-time-dial-bg: -color-surface-container-highest;
   -color-time-handle: -color-primary;
   -color-time-on-handle: -color-on-primary;
@@ -6164,6 +6174,7 @@ Text {
 
 .scene-dialog.time-picker-dialog > .dialog-pane .selector:selected {
   -fx-background-color: -color-time-selected-bg;
+  -fx-text-fill: -color-time-on-selected;
 }
 .scene-dialog.time-picker-dialog > .dialog-pane .separator {
   -fx-min-width: 24px;
@@ -6204,7 +6215,7 @@ Text {
 .scene-dialog.time-picker-dialog > .dialog-pane .period > .half:selected {
   -fx-background-color: -color-time-selected-bg;
   -fx-background-radius: 12px;
-  -fx-text-fill: -color-on-surface;
+  -fx-text-fill: -color-time-on-selected;
   -fx-font-weight: bold;
 }
 .scene-dialog.time-picker-dialog > .dialog-pane .clock {
@@ -6277,6 +6288,7 @@ Text {
   -fx-background-color: -color-time-handle, -color-time-selected-bg;
   -fx-background-insets: 0, 2px;
   -fx-background-radius: 8px, 6px;
+  -fx-text-fill: -color-time-on-selected;
 }
 .scene-dialog.time-picker-dialog > .dialog-pane .field-column > .supporting {
   -fx-min-height: 39px;

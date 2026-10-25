@@ -35,6 +35,7 @@ $button-tonal-fg: -color-on-primary-container !default;
 $button-elevated-bg: -color-secondary-container !default;
 $button-elevated-fg: -color-primary !default;
 $button-elevation: none !default;
+$button-outlined-fg: -color-primary !default;
 // behind a selected icon button of the standard look, which Compose leaves without a container
 $icon-button-selected-bg: transparent !default;
 // the durations of Motion.java
@@ -472,6 +473,10 @@ $badge-offset-y: 9px !default;
 .button.tonal {
   -color-button-bg: $button-tonal-bg;
   -color-button-fg: $button-tonal-fg;
+}
+
+.button.button-outlined, .split-menu-button.button-outlined {
+  -color-button-fg: $button-outlined-fg;
 }
 
 .button.elevated {

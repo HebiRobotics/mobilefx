@@ -79,6 +79,13 @@ public class CardTest {
                 assertNull(elevated.getEffect(), platform.name());
                 assertFalse(elevated.isCache(), platform + " no longer elevated");
                 assertTrue(outlined.isCache(), platform + " elevated by its style class");
+
+                var cached = new Card(Card.Kind.ELEVATED);
+                cached.setCache(true);
+                TimePickerTest.layOut(platform, cached);
+                cached.setKind(Card.Kind.FILLED);
+                FxPlatform.layoutPulse(cached.getScene());
+                assertTrue(cached.isCache(), "cached by the app " + platform);
             });
         }
     }

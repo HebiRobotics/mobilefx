@@ -35,7 +35,7 @@ final class AccentSheet {
     static Map<String, String> tokens(MobileOs platform, boolean dark, int seed) {
         return switch (platform) {
             case ANDROID -> android(dark, seed);
-            case IOS -> ios(seed);
+            case IOS -> ios(dark, seed);
             case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
         };
     }
@@ -78,12 +78,25 @@ final class AccentSheet {
     }
 
     // the seed fills and writes as UIKit's tint, which a light seed leaves hard to read as text
-    private static Map<String, String> ios(int seed) {
+    private static Map<String, String> ios(boolean dark, int seed) {
         var tokens = new LinkedHashMap<String, String>();
         tokens.put("primary", hex(seed));
         // white as on UIKit's filled buttons, black only on a tint too light for it
         tokens.put("on-primary", contrast(seed, WHITE) >= 3 ? hex(WHITE) : hex(BLACK));
+        // UIButton.Configuration.tinted's fill, measured on the iPhone as the tint at 18 % over white and 25 % over black
+        tokens.put("primary-container", hex(blend(seed, dark ? BLACK : WHITE, dark ? 0.25 : 0.18)));
         return tokens;
+    }
+
+    // the top over the bottom, opaque
+    private static int blend(int top, int bottom, double alpha) {
+        return ColorUtils.argbFromRgb(mix(ColorUtils.redFromArgb(top), ColorUtils.redFromArgb(bottom), alpha),
+                mix(ColorUtils.greenFromArgb(top), ColorUtils.greenFromArgb(bottom), alpha),
+                mix(ColorUtils.blueFromArgb(top), ColorUtils.blueFromArgb(bottom), alpha));
+    }
+
+    private static int mix(int top, int bottom, double alpha) {
+        return (int) Math.round(top * alpha + bottom * (1 - alpha));
     }
 
     // WCAG's ratio of the relative luminances

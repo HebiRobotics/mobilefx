@@ -14,7 +14,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * token with a close button ("close") after the text, e.g. a recipient or a tag. A Button with the style classes
  * "chip" and "input". The close is its own touch target at the chip's end and
  * a button "Remove" and the text for a screen reader, a tap on the rest of the chip is the button's
- * action.
+ * action. Compose has no elevated input chip, so the style class "elevated" of the other chips has no effect here.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
