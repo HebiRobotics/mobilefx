@@ -412,7 +412,7 @@ public class TextSkinsTest {
                     && ends(events, "-fx-background-color") && ends(events, "-fx-background-insets")));
             FxPlatform.runAndWait(() -> {
                 var label = (Label) field.lookup(".floating-label");
-                assertEquals(accentFg(field), label.getTextFill(), scheme + " in the primary");
+                assertEquals(accent(field), label.getTextFill(), scheme + " in the primary");
                 assertTrue(fills.stream().anyMatch(fill -> !fill.equals(unfocused) && !fill.equals(label.getTextFill())),
                         scheme + " through a color between " + fills);
                 assertEquals(outlineTop(field) + 2, field.getBackground().getFills().get(1).getInsets().getTop(), scheme + " the 2 dp outline");
@@ -427,7 +427,7 @@ public class TextSkinsTest {
             field.requestFocus();
             field.applyCss();
             var label = (Label) field.lookup(".floating-label");
-            assertEquals(accentFg(field), label.getTextFill());
+            assertEquals(accent(field), label.getTextFill());
             assertEquals(outlineTop(field) + 2, field.getBackground().getFills().get(1).getInsets().getTop());
         });
     }
@@ -678,21 +678,10 @@ public class TextSkinsTest {
         return field.getBackground().getFills().get(0).getInsets().getTop();
     }
 
-    // the theme's primary as text, the focused label's
-    private static Color accentFg(Control control) {
-        var probe = new Region();
-        probe.setStyle("-fx-background-color: -color-accent-fg;");
-        var parent = (VBox) control.getParent();
-        parent.getChildren().add(probe);
-        probe.applyCss();
-        parent.getChildren().remove(probe);
-        return (Color) probe.getBackground().getFills().get(0).getFill();
-    }
-
-    // the theme's -color-accent where the control is
+    // the theme's -color-primary where the control is
     private static Color accent(Control control) {
         var probe = new Region();
-        probe.setStyle("-fx-background-color: -color-accent;");
+        probe.setStyle("-fx-background-color: -color-primary;");
         var parent = (VBox) control.getParent();
         parent.getChildren().add(probe);
         probe.applyCss();

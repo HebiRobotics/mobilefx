@@ -4,9 +4,9 @@
 @use "../settings/config" as cfg;
 @use "button";
 
-$color-bg-selected:     -color-accent-emphasis  !default;
-$color-fg-selected:     -color-fg-emphasis      !default;
-$color-border-selected: -color-accent-emphasis  !default;
+$color-bg-selected:     -color-primary  !default;
+$color-fg-selected:     -color-on-primary      !default;
+$color-border-selected: -color-primary  !default;
 
 .toggle-button {
   @include button.base();

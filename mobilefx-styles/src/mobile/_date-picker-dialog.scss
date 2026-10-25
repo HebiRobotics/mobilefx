@@ -30,7 +30,7 @@ $buttons-padding: 0 6px 0 0 !default;
 
       > .title {
         -fx-padding: $title-padding;
-        -fx-text-fill: -color-fg-muted;
+        -fx-text-fill: -color-on-surface-variant;
         @include medium;
         @include type(label);
       }
@@ -39,7 +39,7 @@ $buttons-padding: 0 6px 0 0 !default;
         -fx-padding: $headline-padding;
 
         > .headline {
-          -fx-text-fill: -color-fg-muted;
+          -fx-text-fill: -color-on-surface-variant;
           @include type(headline);
         }
       }

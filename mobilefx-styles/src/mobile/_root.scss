@@ -21,7 +21,7 @@ $font-family: "System" !default;
   @include tokens($light, palette.$mode-light);
 
   // default props inherited by all nodes
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-list-cell;
   -fx-font-family: $font-family;
 
   // these are needed for Popup
@@ -44,8 +44,8 @@ $font-family: "System" !default;
 
 // font icons
 .ikonli-font-icon {
-  -fx-icon-color: -color-fg-default;
-  -fx-fill: -color-fg-default;
+  -fx-icon-color: -color-on-surface;
+  -fx-fill: -color-on-surface;
   -fx-icon-size: cfg.$icon-size;
 }
 

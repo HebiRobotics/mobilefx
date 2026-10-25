@@ -7,7 +7,7 @@ $title-height: 44px !default;
 $padding-x: 16px !default;
 $spacing: 16px !default;
 $title-role: body !default;
-$chevron-color: -color-accent-fg !default;
+$chevron-color: -color-primary !default;
 // of the chevron, which points to the end unturned
 $chevron-rotate: 0 !default;
 $chevron-rotate-expanded: 90 !default;
@@ -29,11 +29,11 @@ $divider-width: 1px !default;
     -fx-background-radius: 0;
 
     &:active {
-      -fx-background-color: -color-bg-pressed;
+      -fx-background-color: -color-pressed;
     }
 
     > .text {
-      -fx-text-fill: -color-fg-default;
+      -fx-text-fill: -color-on-surface;
       @include type($title-role);
     }
 

@@ -67,7 +67,7 @@ $color-fg-disabled: -color-segment-fg !default;
 
     // a pressed segment dims
     &:armed, &:selected:armed {
-      -fx-background-color: -color-bg-pressed;
+      -fx-background-color: -color-pressed;
     }
 
     // a disabled one shows no press
@@ -88,7 +88,7 @@ $color-fg-disabled: -color-segment-fg !default;
   // a white indicator with a soft shadow, the separators fade beside it
   .segmented-control {
     > .indicator {
-      -fx-effect: dropshadow(gaussian, -color-shadow-default, 8, 0, 0, 3);
+      -fx-effect: dropshadow(gaussian, -color-shadow, 8, 0, 0, 3);
     }
 
     > .separator:beside-selected {

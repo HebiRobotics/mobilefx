@@ -18,27 +18,16 @@
   -fx-border-color: white;
 }
 
-.root:ios .catalog-icon.blue { -fx-background-color: #0088ff; }
-.root:ios .catalog-icon.green { -fx-background-color: #34c759; }
-.root:ios .catalog-icon.orange { -fx-background-color: #ff8d28; }
-.root:ios .catalog-icon.red { -fx-background-color: #ff383c; }
-.root:ios .catalog-icon.purple { -fx-background-color: #cb30e0; }
-.root:ios .catalog-icon.pink { -fx-background-color: #ff2d55; }
-.root:ios .catalog-icon.teal { -fx-background-color: #00c3d0; }
-.root:ios .catalog-icon.indigo { -fx-background-color: #6155f5; }
-.root:ios .catalog-icon.cyan { -fx-background-color: #00c0e8; }
-.root:ios .catalog-icon.gray { -fx-background-color: #8e8e93; }
-
-.root:ios:dark .catalog-icon.blue { -fx-background-color: #0091ff; }
-.root:ios:dark .catalog-icon.green { -fx-background-color: #30d158; }
-.root:ios:dark .catalog-icon.orange { -fx-background-color: #ff9230; }
-.root:ios:dark .catalog-icon.red { -fx-background-color: #ff4245; }
-.root:ios:dark .catalog-icon.purple { -fx-background-color: #db34f2; }
-.root:ios:dark .catalog-icon.pink { -fx-background-color: #ff375f; }
-.root:ios:dark .catalog-icon.teal { -fx-background-color: #00d2e0; }
-.root:ios:dark .catalog-icon.indigo { -fx-background-color: #6d7cff; }
-.root:ios:dark .catalog-icon.cyan { -fx-background-color: #3cd3fe; }
-.root:ios:dark .catalog-icon.gray { -fx-background-color: #8e8e93; }
+.root:ios .catalog-icon.blue { -fx-background-color: -color-tint-blue; }
+.root:ios .catalog-icon.green { -fx-background-color: -color-tint-green; }
+.root:ios .catalog-icon.orange { -fx-background-color: -color-tint-orange; }
+.root:ios .catalog-icon.red { -fx-background-color: -color-tint-red; }
+.root:ios .catalog-icon.purple { -fx-background-color: -color-tint-purple; }
+.root:ios .catalog-icon.pink { -fx-background-color: -color-tint-pink; }
+.root:ios .catalog-icon.teal { -fx-background-color: -color-tint-teal; }
+.root:ios .catalog-icon.indigo { -fx-background-color: -color-tint-indigo; }
+.root:ios .catalog-icon.cyan { -fx-background-color: -color-tint-cyan; }
+.root:ios .catalog-icon.gray { -fx-background-color: -color-tint-gray; }
 
 .root:android .catalog-icon {
   -fx-min-width: 40px;
@@ -46,8 +35,8 @@
   -fx-max-width: 40px;
   -fx-max-height: 40px;
   -fx-background-radius: 20px;
-  -fx-background-color: -color-neutral-muted;
+  -fx-background-color: -color-secondary-container;
 }
 .root:android .catalog-icon > .icon {
-  -fx-border-color: -color-fg-default;
+  -fx-border-color: -color-on-surface;
 }

@@ -3,15 +3,15 @@
 /*! @module:radio:start */
 @use "../settings/config" as cfg;
 
-$color-bg:              -color-bg-default      !default;
-$color-bg-selected:     -color-accent-emphasis !default;
+$color-bg:              -color-list-cell      !default;
+$color-bg-selected:     -color-primary !default;
 $color-border:          -color-border-default  !default;
-$color-border-selected: -color-accent-emphasis !default;
+$color-border-selected: -color-primary !default;
 
 $color-dot:                    transparent !default;
-$color-dot-selected:           -color-fg-emphasis !default;
+$color-dot-selected:           -color-on-primary !default;
 $color-dot-border:             transparent !default;
-$color-dot-border-selected:    -color-accent-emphasis !default;
+$color-dot-border-selected:    -color-primary !default;
 
 $border-width:        1.5px !default;
 $dot-width:           1px !default;
@@ -20,8 +20,8 @@ $dot-width-selected:  1px !default;
 .radio-button {
 
   // applied to label
-  -fx-background-color: -color-bg-default;
-  -fx-text-fill: -color-fg-default;
+  -fx-background-color: -color-list-cell;
+  -fx-text-fill: -color-on-surface;
   -fx-label-padding: 0 cfg.$checkbox-label-padding 0 cfg.$graphic-gap;
   -fx-alignment: CENTER-LEFT;
 
@@ -43,7 +43,7 @@ $dot-width-selected:  1px !default;
     }
 
     &:hover {
-      -fx-background-color: -color-fg-muted, -color-bg-subtle;
+      -fx-background-color: -color-on-surface-variant, -color-bg-subtle;
     }
   }
 
@@ -67,7 +67,7 @@ $dot-width-selected:  1px !default;
   }
 
   &:show-mnemonics>.mnemonic-underline {
-    -fx-stroke: -color-fg-muted;
+    -fx-stroke: -color-on-surface-variant;
   }
 }
 /*! @module:radio:end */

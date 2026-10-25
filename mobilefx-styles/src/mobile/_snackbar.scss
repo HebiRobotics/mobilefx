@@ -16,10 +16,10 @@ $radius: shape.$radius-large !default;
 $action-padding: 10px 8px !default;
 $action-radius: 8px !default;
 // the banner's light card with its shadow by default
-$color-bg: -color-bg-overlay !default;
-$color-fg: -color-fg-default !default;
-$color-action: -color-accent-fg !default;
-$elevation: dropshadow(gaussian, -color-shadow-default, 16, 0, 0, 4) !default;
+$color-bg: -color-surface-container !default;
+$color-fg: -color-on-surface !default;
+$color-action: -color-primary !default;
+$elevation: dropshadow(gaussian, -color-shadow, 16, 0, 0, 4) !default;
 // the dismiss action at the end and its glyph: by default the xmark in a gray circle of UIKit's close button
 // (UIButton.ButtonType.close, about 30 pt, from memory), which keeps the banner's height
 $dismiss-size: 30px !default;
@@ -55,7 +55,7 @@ $color-dismiss-fg: -color-fg-subtle !default;
       @include type(label);
 
       &:active {
-        -fx-background-color: -color-bg-pressed;
+        -fx-background-color: -color-pressed;
       }
     }
 
@@ -77,7 +77,7 @@ $color-dismiss-fg: -color-fg-subtle !default;
       }
 
       &:active {
-        -fx-background-color: -color-bg-pressed;
+        -fx-background-color: -color-pressed;
       }
     }
   }

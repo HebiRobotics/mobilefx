@@ -1,6 +1,6 @@
-// The style class card on a VBox or any region: its content on -color-card-bg with the radius of the
+// The style class card on a VBox or any region: its content on -color-surface-container-highest with the radius of the
 // shape scale, Material 3's filled card on Android and a grouped surface on iOS. The variants outlined
-// (Material's outlined card) and elevated (on -color-card-bg-elevated with a shadow).
+// (Material's outlined card) and elevated (on -color-card-elevated with a shadow).
 @use "shape";
 
 $radius: shape.$radius-medium !default;
@@ -8,7 +8,7 @@ $padding: 16px !default;
 $spacing: 8px !default;
 $border-width: 1px !default;
 $elevation: none !default;
-// a plain card on a page with the style class grouped, which a theme without it leaves on -color-card-bg
+// a plain card on a page with the style class grouped, which a theme without it leaves on -color-surface-container-highest
 $grouped-bg: null !default;
 
 @if $grouped-bg {
@@ -18,20 +18,20 @@ $grouped-bg: null !default;
 }
 
 .card {
-  -fx-background-color: -color-card-bg;
+  -fx-background-color: -color-surface-container-highest;
   -fx-background-radius: $radius;
   -fx-padding: $padding;
   -fx-spacing: $spacing;
 
   &.outlined {
-    -fx-background-color: -color-bg-default;
+    -fx-background-color: -color-list-cell;
     -fx-border-color: -color-border-muted;
     -fx-border-width: $border-width;
     -fx-border-radius: $radius;
   }
 
   &.elevated {
-    -fx-background-color: -color-card-bg-elevated;
+    -fx-background-color: -color-card-elevated;
     -fx-effect: $elevation;
   }
 }

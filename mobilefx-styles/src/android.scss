@@ -1,6 +1,6 @@
 /* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 // Android: Material 3's baseline scheme and Roboto, 48 dp targets. Light by default, dark under
-// prefers-color-scheme, the accent is the one token -color-accent.
+// prefers-color-scheme, the accent is the one token -color-primary.
 @use "mobile/android-palette" as palette;
 @use "mobile/platform" with ($platform: android, $min-target: 48px);
 
@@ -20,7 +20,7 @@
   $radius-large: 28px
 );
 
-// before the type roles, so a type-<role> wins over AtlantaFX's size classes
+// AtlantaFX's defaults of the text nodes and its text colors, before the type roles
 @use "general/text";
 @use "mobile/type" with (
   $medium-font-family: "Roboto Medium",
@@ -31,22 +31,21 @@
   $dark: palette.$dark,
   $font-family: "Roboto"
 );
-@use "general/extras";
 // Material's tonal button, outlined segmented buttons with a tonal indicator, the slider's knob and the tabs'
 // selected label in the primary
 @use "mobile/atlantafx" with (
-  $button-fg: -color-fg-default,
-  $combo-box-arrow-fg: -color-fg-muted,
+  $button-fg: -color-on-surface,
+  $combo-box-arrow-fg: -color-on-surface-variant,
   $segment-bg: transparent,
-  $segment-border: -color-border-default,
-  $segment-bg-selected: -color-neutral-muted,
-  $slider-thumb: -color-accent-emphasis,
-  $slider-thumb-outline: -color-accent-emphasis,
+  $segment-border: -color-outline,
+  $segment-bg-selected: -color-secondary-container,
+  $slider-thumb: -color-primary,
+  $slider-thumb-outline: -color-primary,
   $slider-thumb-sizes: ("small-h": 7px, "small-w": 7px, "medium-h": 9px, "medium-w": 9px, "large-h": 11px, "large-w": 11px),
   $slider-thumb-outline-width: 0,
   $slider-thumb-shadow: none,
-  $tab-fg: -color-fg-muted,
-  $tab-fg-selected: -color-accent-fg
+  $tab-fg: -color-on-surface-variant,
+  $tab-fg-selected: -color-primary
 );
 @use "mobile/controls" with (
   $bar-height: 64px,
@@ -101,8 +100,8 @@
   $tab-pill-padding: 4px 16px,
   $tab-pill-width: 56px,
   // NavigationBarTokens and NavigationRailColorTokens: secondaryContainer under onSecondaryContainer, the label in secondary
-  $tab-pill-bg-selected: -color-neutral-muted,
-  $tab-icon-selected: -color-fg-on-neutral-muted,
+  $tab-pill-bg-selected: -color-secondary-container,
+  $tab-icon-selected: -color-on-secondary-container,
   $tab-label-selected: -color-neutral-fg,
   // Compose's Badge (BadgeTokens v0_103): a dot of 6 dp, a count 16 dp tall with 4 dp beside its text, BadgedBox's
   // BadgeOffset of 6 dp and BadgeWithContentHorizontalOffset 12 dp, BadgeWithContentVerticalOffset 14 dp
@@ -137,7 +136,7 @@
   $header-height: 48px,
   $header-role: section,
   // ListTokens.ItemSelectedContainerColor, secondaryContainer
-  $color-bg-selected: -color-neutral-muted,
+  $color-bg-selected: -color-secondary-container,
   // ListItemDefaults.segmentedShapes of androidx-main: 16 dp from the sides, 2 dp between rows, 4 dp corners and
   // 16 dp outer ones, on surfaceContainer. The subheader as much above its text as below, at the rows' text.
   // CornerLarge all round while pressed or selected (ListItemDefaults.shapes, ListTokens.ItemPressedContainerExpressiveShape
@@ -146,7 +145,7 @@
   $group-radius: 16px,
   $group-inner-radius: 4px,
   $group-gap: 2px,
-  $group-row-bg: -color-bg-overlay,
+  $group-row-bg: -color-surface-container,
   $group-pressed-radius: 16px,
   $group-spacing: 16px,
   $group-header-gap: 16px
@@ -172,18 +171,18 @@
   $shadow-offset-y: 2px,
   $box-width: widest,
   // the selected item of a ChoiceBox's or ComboBox's menu in a container color
-  $color-selected: -color-neutral-muted,
+  $color-selected: -color-secondary-container,
   // Compose's DropdownMenuGroupLabel (androidx-main eeb1531, 2026-10-15): Label Large in the group's content
   // color (onSurface), 32 dp tall, the text centered and at the rows' start
   $title-role: label,
-  $title-color: -color-fg-default,
+  $title-color: -color-on-surface,
   // Views' PopupMenu's submenu (not measured): AppCompat's arrow_drop_right at a row's end, and in place a header
   // row of 48 dp, arrow_back at the rows' 16 dp and the title in Label Large 12 dp after it
   $submenu-arrow: "arrow-right",
   $submenu-arrow-size: 24px,
   $header-role: label,
   $header-font-family: "Roboto Medium",
-  $header-glyph-color: -color-fg-default,
+  $header-glyph-color: -color-on-surface,
   $header-glyph-gap: 12px
 );
 // android.widget.Magnifier on a Samsung S20 (Android 13): 100 x 48 dp, its lower edge 19 dp above the line's
@@ -207,9 +206,9 @@
   $role: button,
   $shadow-radius: 8px,
   $shadow-offset-y: 2px,
-  $color-bg: -color-bg-overlay,
-  $color-fg: -color-fg-default,
-  $color-pressed: -color-bg-pressed
+  $color-bg: -color-surface-container,
+  $color-fg: -color-on-surface,
+  $color-pressed: -color-pressed
 );
 @use "mobile/segmented-control" with (
   $height: 40px,
@@ -243,7 +242,7 @@
   $scrollable-min-width: 90px,
   $secondary-indicator-height: 3px,
   $color-track: transparent,
-  $color-indicator: -color-accent
+  $color-indicator: -color-primary
 );
 @use "mobile/tooltip" with (
   $radius: 4px,
@@ -262,7 +261,7 @@
   // Compose's SearchBarVerticalPadding around the field of the full screen search bar, its container
   // SearchViewTokens.ContainerColor (surfaceContainerHigh)
   $view-padding: 8px 0 8px 0,
-  $view-bg: -color-bg-inset,
+  $view-bg: -color-surface-container-high,
   // AppBarWithSearch's 4 dp above and below the field in the 64 dp row (AppBarWithSearchVerticalPadding), 8 dp from
   // the edge with the bar's 4 dp, and SearchBarAsTopBarPadding's 8 dp beside the navigation icon and the actions
   $bar-padding-y: 4px,
@@ -289,15 +288,15 @@
   $action-padding: 10px 8px,
   $action-radius: shape.$radius-full,
   // a dark bar of inverse colors, flat
-  $color-bg: -color-neutral-emphasis-plus,
-  $color-fg: -color-bg-default,
-  $color-action: -color-accent-muted,
+  $color-bg: -color-inverse-surface,
+  $color-fg: -color-inverse-on-surface,
+  $color-action: -color-inverse-primary,
   $elevation: none,
   // Compose's close icon of 24 dp in the message's color, its IconButton of 40 dp as high as the action here
   $dismiss-size: 38px,
   $dismiss-icon-size: 24px,
   $color-dismiss-bg: #{"null"},
-  $color-dismiss-fg: -color-bg-default
+  $color-dismiss-fg: -color-inverse-on-surface
 );
 @use "mobile/chip" with (
   $height: 32px,
@@ -309,9 +308,9 @@
   $check-padding: 8px,
   // outlined, tonal while selected
   $color-bg: transparent,
-  $color-border: -color-border-muted,
-  $color-bg-selected: -color-neutral-muted,
-  $color-fg-selected: -color-fg-default
+  $color-border: -color-outline-variant,
+  $color-bg-selected: -color-secondary-container,
+  $color-fg-selected: -color-on-surface
 );
 @use "mobile/range-slider" with (
   $track-size: 16px,
@@ -326,9 +325,9 @@
   $value-indicator-width: 48px,
   $value-indicator-height: 44px,
   $value-indicator-padding-x: 16px,
-  $color-track: -color-neutral-muted,
-  $color-thumb: -color-accent,
-  $color-thumb-border: -color-accent
+  $color-track: -color-secondary-container,
+  $color-thumb: -color-primary,
+  $color-thumb-border: -color-primary
 );
 @use "mobile/scene-dialog" with (
   $radius: shape.$radius-large,
@@ -340,7 +339,7 @@
   $header-padding: 16px 24px 0 24px,
   $content-padding-top: 16px,
   // DialogTokens and DatePickerModalTokens: surfaceContainerHigh
-  $color-bg: -color-bg-inset
+  $color-bg: -color-surface-container-high
 );
 @use "mobile/wheel-picker" with (
   $item-height: 32px,
@@ -370,7 +369,7 @@
   $today-border-width: 1px,
   $padding: 0 12px,
   $popup-padding: 8px,
-  $nav-color: -color-fg-muted,
+  $nav-color: -color-on-surface-variant,
   $chevron-rotate: 90,
   $chevron-rotate-expanded: 270,
   $year-picker: grid,
@@ -392,7 +391,7 @@
   $title-height: 56px,
   $padding-x: 16px,
   $title-role: body,
-  $chevron-color: -color-fg-muted,
+  $chevron-color: -color-on-surface-variant,
   $chevron-rotate: 90,
   $chevron-rotate-expanded: 270,
   $divider-width: 1px
@@ -403,7 +402,7 @@
   $radius: 16px,
   $radius-medium: shape.$radius-medium-increased,
   $radius-large: shape.$radius-large,
-  $elevation: dropshadow(gaussian, -color-shadow-default, 12, 0, 0, 4)
+  $elevation: dropshadow(gaussian, -color-shadow, 12, 0, 0, 4)
 );
 @use "mobile/bottom-app-bar" with (
   $height: 80px,
@@ -447,8 +446,8 @@
   $item-padding: 0 24px 0 16px,
   $item-radius: shape.$radius-full,
   // NavigationDrawerTokens: secondaryContainer under onSecondaryContainer
-  $color-item-bg-selected: -color-neutral-muted,
-  $color-item-fg-selected: -color-fg-on-neutral-muted
+  $color-item-bg-selected: -color-secondary-container,
+  $color-item-fg-selected: -color-on-secondary-container
 );
 // Material 3's elevation level 1
 @use "mobile/card" with (
@@ -456,7 +455,7 @@
   $padding: 16px,
   $spacing: 8px,
   $border-width: 1px,
-  $elevation: dropshadow(gaussian, -color-shadow-default, 3, 0, 0, 1)
+  $elevation: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1)
 );
 // Material 3's carousel, items of the extra-large shape (28 dp)
 @use "mobile/carousel" with (
@@ -477,9 +476,9 @@
 // Android has no photo viewer, Google Photos': on black in both schemes with light bar items, the top app bar's 64 dp
 @use "mobile/photo-viewer" with (
   $page-spacing: 16px,
-  $bg: -color-dark,
-  $immersive-bg: -color-dark,
-  $bar-fg: -color-light,
+  $bg: #000000,
+  $immersive-bg: #000000,
+  $bar-fg: #ffffff,
   $bar-height: 64px,
   $bar-padding-x: 4px
 );
@@ -498,8 +497,8 @@
   $thumb-size: 60px,
   $color-base: -color-joystick-fill,
   $color-base-active: -color-joystick-fill-active,
-  $color-ring: -color-border-default,
-  $color-thumb: -color-accent
+  $color-ring: -color-outline,
+  $color-thumb: -color-primary
 );
 // Compose has no placeholder, accompanist's with its shimmer on the switch's off track (surfaceContainerHighest), not
 // measured
@@ -519,8 +518,8 @@
   $small-role: caption,
   $medium-role: body,
   $large-role: display,
-  $color-bg: -color-accent-subtle,
-  $color-fg: -color-fg-on-accent-subtle
+  $color-bg: -color-primary-container,
+  $color-fg: -color-on-primary-container
 );
 // Compose has no code field, a row of Material 3's outlined text fields: 4 dp corners, the 48 dp target, not measured
 @use "mobile/one-time-code-field" with (
@@ -529,8 +528,8 @@
   $gap: 8px,
   $radius: 4px,
   $caret-height: 28px,
-  $color-bg: -color-bg-default,
-  $color-border: -color-border-default
+  $color-bg: -color-list-cell,
+  $color-border: -color-outline
 );
 // M3 has no stepper, Material 2's: 24 dp circles, a 1 dp connector, the labels under the circles
 @use "mobile/step-indicator";

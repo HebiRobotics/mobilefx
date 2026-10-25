@@ -41,7 +41,7 @@ $icon-size-larger: 24px !default;
 
 // elevation (level : radius)
 $elevation: (1: 2px, 2: 8px, 3: 16px, 4: 20px) !default;
-$elevation-color:       -color-shadow-default  !default;
+$elevation-color:       -color-shadow  !default;
 $elevation-interactive: map-get($elevation, 2) !default;
 
 // check box, radio button
@@ -66,6 +66,6 @@ $separators: ("small": 0.25em, "medium": 0.75em, "large": 1.5em) !default;
 
 // scroll bars
 $scrollbar-color-track: -color-border-subtle !default;
-$scrollbar-color-thumb: -color-fg-muted !default;
+$scrollbar-color-thumb: -color-on-surface-variant !default;
 $scrollbar-opacity-inactive: 0.5 !default;
 $scrollbar-opacity-disabled: 0.25 !default;

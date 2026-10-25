@@ -432,9 +432,9 @@ public class MobileThemeTest {
     @TestFx
     public void accentRestylesLive() throws Exception {
         var accentProbe = new Region();
-        accentProbe.setStyle("-fx-background-color: -color-accent;");
+        accentProbe.setStyle("-fx-background-color: -color-primary;");
         var neutralProbe = new Region();
-        neutralProbe.setStyle("-fx-background-color: -color-bg-default;");
+        neutralProbe.setStyle("-fx-background-color: -color-surface;");
         var scene = FxPlatform.showScene(() -> new Scene(new VBox(accentProbe, neutralProbe)), 300, 200);
         try {
             for (var platform : List.of(MobileOs.ANDROID, MobileOs.IOS)) {

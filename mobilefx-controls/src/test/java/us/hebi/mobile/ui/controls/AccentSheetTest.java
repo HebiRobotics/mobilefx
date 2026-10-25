@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The tokens of a seed: Android's secondary and neutral roles against the vectors of material-color-utilities'
  * SchemeTonalSpotTests.swift (commit dd62982dfdefdfc9232ce8d76e122fb1c6d188ae), its primary roles against Material
- * 3's baseline scheme, iOS's tint and its readable text
+ * 3's baseline scheme, iOS's tint and the label on it
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -20,64 +20,58 @@ public class AccentSheetTest {
     public void androidLightFromHighChromaColor() {
         var tokens = AccentSheet.tokens(MobileOs.ANDROID, false, 0xfffa2bec);
         assertRoles(tokens, Map.of(
-                "neutral-muted", "#f8daee", // secondaryContainer
-                "bg-default", "#fff7f9", // surface
-                "fg-default", "#201a1e", // onSurface
-                "fg-muted", "#4e444b", // onSurfaceVariant
-                "border-default", "#80747b", // outline
-                "border-muted", "#d2c2cb")); // outlineVariant
-        assertEquals("#362e33", tokens.get("neutral-emphasis-plus"), "inverseSurface");
+                "secondary-container", "#f8daee",
+                "surface", "#fff7f9",
+                "on-surface", "#201a1e",
+                "on-surface-variant", "#4e444b",
+                "outline", "#80747b",
+                "outline-variant", "#d2c2cb"));
+        assertEquals("#362e33", tokens.get("inverse-surface"));
     }
 
     @Test
     public void androidDarkFromHighChromaColor() {
         var tokens = AccentSheet.tokens(MobileOs.ANDROID, true, 0xfffa2bec);
         assertRoles(tokens, Map.of(
-                "neutral-muted", "#554050",
-                "bg-default", "#181216",
-                "fg-default", "#ecdfe5",
-                "fg-muted", "#d2c2cb",
-                "border-default", "#9a8d95",
-                "border-muted", "#4e444b"));
-        assertEquals("#ecdfe5", tokens.get("neutral-emphasis-plus"), "inverseSurface");
+                "secondary-container", "#554050",
+                "surface", "#181216",
+                "on-surface", "#ecdfe5",
+                "on-surface-variant", "#d2c2cb",
+                "outline", "#9a8d95",
+                "outline-variant", "#4e444b"));
+        assertEquals("#ecdfe5", tokens.get("inverse-surface"));
     }
 
     // the primary roles of Material 3's baseline scheme, which keeps the seed's chroma too
     @Test
     public void androidFromBaselineSeed() {
         var light = AccentSheet.tokens(MobileOs.ANDROID, false, 0xff6750a4);
-        assertEquals("#6750a4", light.get("accent"));
-        assertEquals("#ffffff", light.get("fg-on-accent"));
-        assertBaseline("#eaddff", light.get("accent-subtle"));
-        assertBaseline("#21005d", light.get("fg-on-accent-subtle"));
+        assertEquals("#6750a4", light.get("primary"));
+        assertEquals("#ffffff", light.get("on-primary"));
+        assertBaseline("#eaddff", light.get("primary-container"));
+        assertBaseline("#21005d", light.get("on-primary-container"));
         assertBaseline("#625b71", light.get("neutral-fg"));
-        assertBaseline("#1d192b", light.get("fg-on-neutral-muted"));
-        assertEquals("#fdf7ff", light.get("bg-default"));
-        assertEquals("#1d1b20", light.get("fg-default"));
+        assertBaseline("#1d192b", light.get("on-secondary-container"));
+        assertEquals("#fdf7ff", light.get("surface"));
+        assertEquals("#1d1b20", light.get("on-surface"));
         var dark = AccentSheet.tokens(MobileOs.ANDROID, true, 0xff6750a4);
-        assertBaseline("#d0bcff", dark.get("accent"));
-        assertBaseline("#381e72", dark.get("fg-on-accent"));
-        assertBaseline("#4f378b", dark.get("accent-subtle"));
-        assertBaseline("#eaddff", dark.get("fg-on-accent-subtle"));
+        assertBaseline("#d0bcff", dark.get("primary"));
+        assertBaseline("#381e72", dark.get("on-primary"));
+        assertBaseline("#4f378b", dark.get("primary-container"));
+        assertBaseline("#eaddff", dark.get("on-primary-container"));
         assertBaseline("#ccc2dc", dark.get("neutral-fg"));
-        assertBaseline("#e8def8", dark.get("fg-on-neutral-muted"));
-        assertEquals("#141218", dark.get("bg-default"));
-        assertEquals("#e6e0e9", dark.get("fg-default"));
+        assertBaseline("#e8def8", dark.get("on-secondary-container"));
+        assertEquals("#141218", dark.get("surface"));
+        assertEquals("#e6e0e9", dark.get("on-surface"));
     }
 
-    // the seed fills, the text darkens to 4.5:1 on the gray page, and on the dark cell the seed reaches it
+    // the seed fills and writes in both schemes as UIKit's tint, white on it unless it is too light
     @Test
-    public void iosTintsTheAccentOnly() {
-        var light = AccentSheet.tokens(MobileOs.IOS, false, 0xffe96e38);
-        assertEquals(Map.of("accent", "#e96e38", "accent-fg", light.get("accent-fg"), "fg-on-accent", "#ffffff"), light);
-        int text = Integer.parseInt(light.get("accent-fg").substring(1), 16) | 0xff000000;
-        assertTrue(AccentSheet.contrast(text, 0xfff2f2f7) >= 4.5, light.get("accent-fg"));
-        assertTrue(AccentSheet.contrast(text, 0xfff2f2f7) < 4.7, light.get("accent-fg") + " only as dark as it needs");
-
-        var dark = AccentSheet.tokens(MobileOs.IOS, true, 0xffe96e38);
-        assertEquals(Map.of("accent", "#e96e38", "accent-fg", "#e96e38", "fg-on-accent", "#ffffff"), dark);
-        assertEquals("#ffffff", AccentSheet.tokens(MobileOs.IOS, false, 0xff007aff).get("fg-on-accent"), "systemBlue");
-        assertEquals("#000000", AccentSheet.tokens(MobileOs.IOS, false, 0xffffcc00).get("fg-on-accent"), "systemYellow");
+    public void iosTintsThePrimaryOnly() {
+        assertEquals(Map.of("primary", "#e96e38", "on-primary", "#ffffff"), AccentSheet.tokens(MobileOs.IOS, false, 0xffe96e38));
+        assertEquals(Map.of("primary", "#e96e38", "on-primary", "#ffffff"), AccentSheet.tokens(MobileOs.IOS, true, 0xffe96e38));
+        assertEquals("#ffffff", AccentSheet.tokens(MobileOs.IOS, false, 0xff007aff).get("on-primary"), "systemBlue");
+        assertEquals("#000000", AccentSheet.tokens(MobileOs.IOS, false, 0xffffcc00).get("on-primary"), "systemYellow");
     }
 
     // the published baseline, within one step per channel of the older tool that rounded it

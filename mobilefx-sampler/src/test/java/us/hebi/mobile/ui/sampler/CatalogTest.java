@@ -83,8 +83,8 @@ public class CatalogTest {
             var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
             catalog.search.setText("DRAWER");
             assertEquals(List.of("# Navigation", "Navigation drawer - Navigation drawer over a shell"), lines(matches), "by name");
-            catalog.search.setText("pagination");
-            assertEquals(List.of("# Lists and content", "Carousels and tabs - Carousels, pager, tab pane and pagination"), lines(matches), "by what it shows");
+            catalog.search.setText("tab pane");
+            assertEquals(List.of("# Lists and content", "Carousels and tabs - Carousels, pager and tab pane"), lines(matches), "by what it shows");
             catalog.search.setText("nothing like this");
             assertEquals(List.of(), lines(matches));
             assertInstanceOf(EmptyState.class, matches.getChildren().getFirst(), "none");

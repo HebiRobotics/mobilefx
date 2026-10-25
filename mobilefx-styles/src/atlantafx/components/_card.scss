@@ -4,7 +4,7 @@
 @use "../settings/config" as cfg;
 @use "../settings/effects";
 
-$color-bg:     -color-bg-default !default;
+$color-bg:     -color-list-cell !default;
 $color-border: -color-border-default !default;
 $padding-x:    0.75em !default;
 $padding-y:    1em    !default;

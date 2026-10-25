@@ -25,11 +25,11 @@ $item-padding: 0 24px 0 16px !default;
 $item-spacing: 12px !default;
 $item-radius: shape.$radius-full !default;
 // the selected item's pill and its label and icon
-$color-item-bg-selected: -color-accent-subtle !default;
-$color-item-fg-selected: -color-accent-fg !default;
+$color-item-bg-selected: -color-primary-container !default;
+$color-item-fg-selected: -color-primary !default;
 
 .side-sheet {
-  -color-side-sheet-bg: -color-bg-subtle;
+  -color-side-sheet-bg: -color-surface-container-low;
   -fx-padding: 0 0 0 $scrim-width;
 
   > .scrim {
@@ -72,7 +72,7 @@ $color-item-fg-selected: -color-accent-fg !default;
     -fx-padding: $drawer-padding;
 
     > .headline {
-      -fx-text-fill: -color-fg-muted;
+      -fx-text-fill: -color-on-surface-variant;
       -fx-min-height: $headline-height;
       -fx-padding: $headline-padding;
       @include type(section);
@@ -87,12 +87,12 @@ $color-item-fg-selected: -color-accent-fg !default;
       -fx-background-radius: $item-radius;
 
       .label {
-        -fx-text-fill: -color-fg-muted;
+        -fx-text-fill: -color-on-surface-variant;
         @include type(label);
       }
 
       .icon {
-        -fx-border-color: -color-fg-muted;
+        -fx-border-color: -color-on-surface-variant;
       }
 
       &:selected {
@@ -108,7 +108,7 @@ $color-item-fg-selected: -color-accent-fg !default;
       }
 
       &:active {
-        -fx-background-color: -color-bg-pressed;
+        -fx-background-color: -color-pressed;
       }
     }
   }

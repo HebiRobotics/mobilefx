@@ -14,20 +14,20 @@ $shadow-radius: 8px !default;
 $shadow-offset-y: 2px !default;
 
 .text-magnifier {
-  -color-text-magnifier-bg: -color-bg-default;
+  -color-text-magnifier-bg: -color-list-cell;
   -fx-background-color: -color-text-magnifier-bg;
   -fx-background-radius: $radius;
-  -fx-effect: dropshadow(gaussian, -color-shadow-default, $shadow-radius, 0, 0, $shadow-offset-y);
+  -fx-effect: dropshadow(gaussian, -color-shadow, $shadow-radius, 0, 0, $shadow-offset-y);
   -fx-pref-width: $width;
   -fx-pref-height: $height;
   -fx-translate-y: -$gap;
 
   .highlight {
-    -fx-fill: -color-accent;
+    -fx-fill: -color-primary;
     -fx-opacity: $highlight-opacity;
   }
 
   .caret {
-    -fx-stroke: -color-accent;
+    -fx-stroke: -color-primary;
   }
 }

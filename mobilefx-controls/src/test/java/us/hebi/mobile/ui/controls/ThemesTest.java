@@ -86,13 +86,17 @@ public class ThemesTest {
         assertEquals(skinned.get(0), skinned.get(1));
     }
 
-    // an app's stylesheet reads the same tokens on both platforms, a token of one theme only is a lookup warning on the other
+    // an app's stylesheet reads the same tokens on both platforms, a token of one theme only is a lookup warning on the
+    // other, and only the root's reach every node
     @TestFx
     public void bothThemesDeclareTheSameTokens() throws Exception {
         var declared = new ArrayList<Set<String>>();
         for (String name : THEMES) {
             var tokens = new TreeSet<String>();
             for (Rule rule : new CssParser().parse(ThemesTest.class.getResource(PATH + name)).getRules()) {
+                if (rule.getSelectors().stream().noneMatch(selector -> selector.toString().equals("*.root"))) {
+                    continue;
+                }
                 rule.getDeclarations().stream().map(declaration -> declaration.getProperty())
                         .filter(property -> property.startsWith("-color-")).forEach(tokens::add);
             }
@@ -222,9 +226,9 @@ public class ThemesTest {
         }
     }
 
-    // the label on an accent fill follows -color-fg-on-accent, a danger fill keeps -color-fg-on-danger
+    // the label on a primary fill follows -color-on-primary, a danger fill keeps -color-on-error
     @TestFx
-    public void fgOnAccentReachesAccentFillsOnly() {
+    public void onPrimaryReachesPrimaryFillsOnly() {
         for (String name : THEMES) {
             FxPlatform.runAndWait(() -> {
                 var accent = new Button("Save");
@@ -232,7 +236,7 @@ public class ThemesTest {
                 var danger = new Button("Delete");
                 danger.getStyleClass().add("danger");
                 var root = new VBox(accent, danger);
-                root.setStyle("-color-fg-on-accent: red;");
+                root.setStyle("-color-on-primary: red;");
                 new Scene(root).setUserAgentStylesheet(ThemesTest.class.getResource(PATH + name).toExternalForm());
                 root.applyCss();
                 assertEquals(Color.RED, textFill(accent), name + " default button");

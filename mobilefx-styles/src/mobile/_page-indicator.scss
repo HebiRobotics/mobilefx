@@ -14,8 +14,8 @@ $capsule-fade: 200ms !default;
 
 .page-indicator {
   -color-page-indicator-dot: -color-fg-subtle;
-  -color-page-indicator-current: -color-fg-default;
-  -color-page-indicator-capsule: -color-neutral-muted;
+  -color-page-indicator-current: -color-on-surface;
+  -color-page-indicator-capsule: -color-secondary-container;
   -mobile-max-dots: $max-dots;
   -fx-min-height: $height;
   -fx-pref-height: $height;

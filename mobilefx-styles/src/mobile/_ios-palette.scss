@@ -1,22 +1,67 @@
-// iOS system colors for AtlantaFX's tokens, after its Cupertino themes: the tints and grays of the current HIG (iOS 26
-// and later), the labels, fills and separators UIKit's dynamic colors
+// iOS: Material 3's roles as UIKit's system colors, the tints and grays of the current HIG (iOS 26 and later), the
+// labels, fills and separators UIKit's dynamic colors. The primary is the tint and its other roles derive from it.
 @use "sass:map";
 @use "palette";
 
-$light: map.merge(map.merge(map.merge(map.merge((
-  dark: #000000,
-  light: #ffffff,
-  accent: #0088ff, // systemBlue (tintColor), resolved on the iPhone, iOS 27
+$light: map.merge((
+  surface: #ffffff, // systemBackground, a plain page, resolved on the iPhone, iOS 27
+  on-surface: #000000, // label, resolved on the iPhone, iOS 27
+  on-surface-variant: rgba(60, 60, 67, 0.6), // secondaryLabel, resolved on the iPhone, iOS 27
+  surface-container-low: #f2f2f7, // secondarySystemBackground
+  surface-container: #ffffff, // tertiarySystemBackground: menus, popovers, the bottom bar
+  surface-container-high: #ffffff, // tertiarySystemBackground, iOS has no fourth level
+  surface-container-highest: #f2f2f7, // a card on the white page, resolved on the iPhone, iOS 27
+  outline: rgba(60, 60, 67, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
+  outline-variant: rgba(60, 60, 67, 0.12), // separator, resolved on the iPhone, iOS 27
+  primary: #0088ff, // systemBlue (tintColor), resolved on the iPhone, iOS 27
+  on-primary: #ffffff,
+  primary-container: derive(-color-primary, 85%),
+  on-primary-container: -color-primary,
+  secondary-container: rgba(118, 118, 128, 0.12), // tertiarySystemFill, under gray buttons, resolved on the iPhone, iOS 27
+  on-secondary-container: -color-on-surface,
+  inverse-surface: #48484a,
+  inverse-on-surface: #ffffff,
+  inverse-primary: derive(-color-primary, 55%),
+  // systemRed, systemGreen and systemOrange, resolved on the iPhone, iOS 27, white on them as on UIKit's filled buttons
+  error: #ff383c,
+  on-error: #ffffff,
+  success: #34c759,
+  on-success: #ffffff,
+  warning: #ff8d28,
+  on-warning: #ffffff,
   scrim: rgba(0, 0, 0, 0.2), // UIKit's dim under a sheet
-  switch-track: rgba(60, 60, 67, 0.298), // tertiaryLabel, UISwitch's off track, resolved on the iPhone, iOS 27
+  shadow: #d1d1d6,
+
+  text-field-border: #cccccc, // UITextField roundedRect border, measured on the iPhone, iOS 27
+  text-field-placeholder: rgba(60, 60, 67, 0.298), // placeholderText, resolved on the iPhone, iOS 27
+  hyperlink-text: #007aff, // link, which is not the tint, resolved on the iPhone, iOS 27
+  list-grouped-background: #f2f2f7, // systemGroupedBackground, resolved on the iPhone, iOS 27
+  list-cell: #ffffff, // secondarySystemGroupedBackground, resolved on the iPhone, iOS 27
+  card-elevated: #ffffff, // tertiarySystemBackground, resolved on the iPhone, iOS 27
   switch-on: #34c759, // systemGreen, which UISwitch's onTintColor does not follow the tint for, resolved on the iPhone, iOS 27
-  joystick-fill: -color-neutral-muted, // the joystick's base, tertiarySystemFill (see neutral-muted)
+  switch-track: rgba(60, 60, 67, 0.298), // tertiaryLabel, UISwitch's off track, resolved on the iPhone, iOS 27
+  joystick-fill: -color-secondary-container, // the joystick's base, tertiarySystemFill
   joystick-fill-active: rgba(118, 118, 128, 0.2), // a held joystick's base, one step over tertiarySystemFill, not measured
   segment-border-disabled: transparent, // UISegmentedControl has no outline
   segment-fg-disabled: rgba(60, 60, 67, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
-  card-bg: #f2f2f7, // secondarySystemBackground, a card on the white page, resolved on the iPhone, iOS 27
-  card-bg-elevated: #ffffff, // tertiarySystemBackground, resolved on the iPhone, iOS 27
   menu-separator: #ebebeb, // UIMenu's group line, measured about 8 % darker than its card on iOS 27
+
+  // AtlantaFX's names where a role would change the look, and its internals
+  fg-subtle: #8e8e93, // systemGray, resolved on the iPhone, iOS 27
+  border-default: #e7e7e8, // opaqueSeparator, resolved on the iPhone, iOS 27
+  border-muted: #d1d1d6,
+  border-subtle: #e5e5ea,
+  bg-subtle: -color-list-grouped-background,
+  bg-inset: #e9e9ee,
+  list-separator: -color-outline-variant,
+  bg-fade: rgba(255, 255, 255, 0), // the surface, clear, where the fade under a floating bar starts
+  bg-subtle-fade: rgba(242, 242, 247, 0), // the grouped background, clear, the same over a grouped page
+  neutral-emphasis: #636366,
+  neutral-fg: -color-on-surface-variant,
+  // the accessible variants for text are ours, not UIKit colors
+  success-fg: #008932,
+  warning-fg: #c55300,
+  danger-fg: #e9152d,
   // the grays are UIKit's systemGray6 to systemGray, then the dark variants of systemGray2 to systemGray5, resolved on the iPhone, iOS 27
   base-0: #f2f2f7, // systemGray6
   base-1: #e5e5ea,
@@ -28,64 +73,53 @@ $light: map.merge(map.merge(map.merge(map.merge((
   base-7: #48484a,
   base-8: #3a3a3c,
   base-9: #2c2c2e,
+), palette.$tints);
 
-  fg-default: #000000, // label, resolved on the iPhone, iOS 27
-  fg-muted: rgba(60, 60, 67, 0.6), // secondaryLabel, resolved on the iPhone, iOS 27
-  fg-subtle: #8e8e93, // systemGray, resolved on the iPhone, iOS 27
-  fg-placeholder: rgba(60, 60, 67, 0.298), // placeholderText, resolved on the iPhone, iOS 27
-  fg-emphasis: #ffffff,
-  bg-default: #ffffff, // secondarySystemGroupedBackground, resolved on the iPhone, iOS 27
-  bg-page: #ffffff, // systemBackground, a plain page, resolved on the iPhone, iOS 27
-  link: #007aff, // link, which is not the tint, resolved on the iPhone, iOS 27
-  list-separator: rgba(60, 60, 67, 0.12), // separator, resolved on the iPhone, iOS 27
-  bg-fade: rgba(255, 255, 255, 0), // bg-page, clear, where the fade under a floating bar starts
-  bg-subtle-fade: rgba(242, 242, 247, 0), // bg-subtle, clear, the same over a grouped page
-  bg-overlay: #ffffff,
-  bg-subtle: #f2f2f7, // systemGroupedBackground, resolved on the iPhone, iOS 27
-  bg-inset: #e9e9ee,
-  border-default: #e7e7e8, // opaqueSeparator, resolved on the iPhone, iOS 27
-  field-border: #cccccc, // UITextField roundedRect border, measured on the iPhone, iOS 27
-  border-muted: #d1d1d6,
-  border-subtle: #e5e5ea,
-  shadow-default: #d1d1d6,
-  neutral-emphasis-plus: #48484a,
-  neutral-emphasis: #636366,
-  neutral-muted: rgba(118, 118, 128, 0.12), // tertiarySystemFill, under gray buttons, resolved on the iPhone, iOS 27
-  neutral-subtle: #f3f3f4,
-  // Material's roles mapped to the nearest iOS value: the tint on a tinted fill, text on a gray fill, white on the
-  // status fills as on UIKit's filled buttons
-  fg-on-accent-subtle: -color-accent-fg,
-  neutral-fg: -color-fg-muted,
-  fg-on-neutral-muted: -color-fg-default,
-  fg-on-success: #ffffff,
-  fg-on-danger: #ffffff,
-
-  // the accessible variants for text are ours, not UIKit colors. The emphasis tints are systemGreen, systemOrange and
-  // systemRed, resolved on the iPhone, iOS 27
-  success-fg: #008932,
-  success-emphasis: #34c759,
-  success-muted: #aee9bd,
-  success-subtle: #e6f8ea,
-  warning-fg: #c55300,
-  warning-emphasis: #ff8d28,
-  warning-muted: #ffd1a9,
-  warning-subtle: #fff4e9,
-  danger-fg: #e9152d,
-  danger-emphasis: #ff383c,
-  danger-muted: #ffafb1,
-  danger-subtle: #ffebeb,
-), palette.$accent-scale), palette.$accent-light), palette.$status-scale), palette.$charts);
-
-$dark: map.merge((
-  accent: #0091ff, // systemBlue (tintColor), resolved on the iPhone, iOS 27
+$dark: (
+  surface: #000000, // systemBackground, resolved on the iPhone, iOS 27
+  on-surface: #ffffff, // label, resolved on the iPhone, iOS 27
+  on-surface-variant: rgba(235, 235, 245, 0.6), // secondaryLabel, resolved on the iPhone, iOS 27
+  surface-container-low: #000000, // systemGroupedBackground as the side sheet's, secondarySystemBackground is #1c1c1e
+  surface-container: #2c2c2e,
+  surface-container-high: #2c2c2e,
+  surface-container-highest: #2c2c2e, // tertiarySystemBackground on the #1c1c1e page, resolved on the iPhone, iOS 27
+  outline: rgba(235, 235, 245, 0.298),
+  outline-variant: rgba(84, 84, 88, 0.5), // separator, resolved on the iPhone, iOS 27
+  primary: #0091ff, // systemBlue (tintColor), resolved on the iPhone, iOS 27
+  primary-container: derive(-color-primary, -75%),
+  secondary-container: rgba(118, 118, 128, 0.24), // tertiarySystemFill, resolved on the iPhone, iOS 27
+  inverse-surface: #aeaeb2,
+  inverse-on-surface: #1c1c1e,
+  inverse-primary: derive(-color-primary, -45%),
+  error: #ff4245,
+  success: #30d158, // systemGreen, resolved on the iPhone, iOS 27
+  warning: #ff9230,
   scrim: rgba(0, 0, 0, 0.55),
-  switch-track: rgba(235, 235, 245, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
+  shadow: #000000,
+
+  text-field-border: #333333, // UITextField roundedRect border, measured on the iPhone, iOS 27
+  text-field-placeholder: rgba(235, 235, 245, 0.298), // placeholderText, resolved on the iPhone, iOS 27
+  hyperlink-text: #0984ff, // link, resolved on the iPhone, iOS 27
+  list-grouped-background: #000000, // systemGroupedBackground, resolved on the iPhone, iOS 27
+  list-cell: #1c1c1e, // secondarySystemGroupedBackground, resolved on the iPhone, iOS 27
+  card-elevated: #2c2c2e, // tertiarySystemBackground, resolved on the iPhone, iOS 27
   switch-on: #30d158, // systemGreen, resolved on the iPhone, iOS 27
+  switch-track: rgba(235, 235, 245, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
   joystick-fill-active: rgba(118, 118, 128, 0.36),
   segment-fg-disabled: rgba(235, 235, 245, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
-  card-bg: #2c2c2e, // tertiarySystemBackground on the #1c1c1e page, resolved on the iPhone, iOS 27
-  card-bg-elevated: #2c2c2e, // tertiarySystemBackground, resolved on the iPhone, iOS 27
   menu-separator: #38383a, // not measured, the light one's contrast to the card, lighter as the dark lines are
+
+  fg-subtle: #8e8e93, // systemGray, resolved on the iPhone, iOS 27
+  border-default: #2a2a2c, // opaqueSeparator, resolved on the iPhone, iOS 27
+  border-muted: #3a3a3c,
+  border-subtle: #2c2c2e,
+  bg-inset: #2c2c2e,
+  bg-fade: rgba(0, 0, 0, 0),
+  bg-subtle-fade: rgba(0, 0, 0, 0),
+  neutral-emphasis: #8e8e93,
+  success-fg: #30d158, // systemGreen, resolved on the iPhone, iOS 27
+  warning-fg: #ff9230,
+  danger-fg: #ff4245,
   base-0: #f2f2f7,
   base-1: #e5e5ea,
   base-2: #d1d1d6,
@@ -96,46 +130,18 @@ $dark: map.merge((
   base-7: #3a3a3c,
   base-8: #2c2c2e,
   base-9: #1c1c1e, // systemGray6
-
-  fg-default: #ffffff, // label, resolved on the iPhone, iOS 27
-  fg-muted: rgba(235, 235, 245, 0.6), // secondaryLabel, resolved on the iPhone, iOS 27
-  fg-subtle: #8e8e93, // systemGray, resolved on the iPhone, iOS 27
-  fg-placeholder: rgba(235, 235, 245, 0.298), // placeholderText, resolved on the iPhone, iOS 27
-  bg-default: #1c1c1e, // secondarySystemGroupedBackground, resolved on the iPhone, iOS 27
-  bg-page: #000000, // systemBackground, resolved on the iPhone, iOS 27
-  link: #0984ff, // link, resolved on the iPhone, iOS 27
-  list-separator: rgba(84, 84, 88, 0.5), // separator, resolved on the iPhone, iOS 27
-  bg-fade: rgba(0, 0, 0, 0),
-  bg-subtle-fade: rgba(0, 0, 0, 0),
-  bg-overlay: #2c2c2e,
-  bg-subtle: #000000, // systemGroupedBackground, resolved on the iPhone, iOS 27
-  bg-inset: #2c2c2e,
-  border-default: #2a2a2c, // opaqueSeparator, resolved on the iPhone, iOS 27
-  field-border: #333333, // UITextField roundedRect border, measured on the iPhone, iOS 27
-  border-muted: #3a3a3c,
-  border-subtle: #2c2c2e,
-  shadow-default: #000000,
-  neutral-emphasis-plus: #aeaeb2,
-  neutral-emphasis: #8e8e93,
-  neutral-muted: rgba(118, 118, 128, 0.24), // tertiarySystemFill, resolved on the iPhone, iOS 27
-  neutral-subtle: rgba(99, 99, 102, 0.1),
-
-  success-fg: #30d158, // systemGreen, resolved on the iPhone, iOS 27
-  success-emphasis: #30d158,
-  success-muted: rgba(48, 209, 88, 0.4),
-  success-subtle: rgba(48, 209, 88, 0.15),
-  warning-fg: #ff9230,
-  warning-emphasis: #ff9230,
-  warning-muted: rgba(255, 146, 48, 0.4),
-  warning-subtle: rgba(255, 146, 48, 0.15),
-  danger-fg: #ff4245,
-  danger-emphasis: #ff4245,
-  danger-muted: rgba(255, 66, 69, 0.4),
-  danger-subtle: rgba(255, 66, 69, 0.15),
-), palette.$accent-dark);
+);
 
 // Avatar's "by-name" tones in both schemes: white initials on the Increase Contrast variants of systemRed, Orange,
 // Green, Teal, Blue, Indigo, Purple and Pink
 @each $i, $tone in (1: #e9152d, 2: #c55300, 3: #008932, 4: #008198, 5: #1e6ef4, 6: #564ade, 7: #b02fc2, 8: #e7124d) {
   $light: map.merge($light, (avatar-#{$i}: $tone, avatar-#{$i}-fg: #ffffff));
+}
+
+// The system tints, resolved on the iPhone, iOS 27
+@each $name, $tint, $dark-tint in (red #ff383c #ff4245, orange #ff8d28 #ff9230, yellow #ffcc00 #ffd600,
+    green #34c759 #30d158, mint #00c8b3 #00dac3, teal #00c3d0 #00d2e0, cyan #00c0e8 #3cd3fe, blue #0088ff #0091ff,
+    indigo #6155f5 #6d7cff, purple #cb30e0 #db34f2, pink #ff2d55 #ff375f, brown #ac7f5e #b78a66, gray #8e8e93 #8e8e93) {
+  $light: map.merge($light, (tint-#{$name}: $tint));
+  $dark: map.merge($dark, (tint-#{$name}: $dark-tint));
 }

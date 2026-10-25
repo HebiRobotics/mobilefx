@@ -10,7 +10,7 @@ $line-width: 1px !default;
 $line-gap: 8px !default;
 $name-padding: 8px 4px 0 4px !default;
 $current-font-weight: bold !default;
-$color-upcoming: -color-neutral-muted !default;
+$color-upcoming: -color-secondary-container !default;
 $color-line: -color-border-default !default;
 
 .step-indicator {
@@ -28,20 +28,20 @@ $color-line: -color-border-default !default;
     -fx-background-radius: shape.$radius-full;
 
     > .number {
-      -fx-text-fill: -color-fg-muted;
+      -fx-text-fill: -color-on-surface-variant;
     }
 
     > .icon {
       -fx-scale-x: $icon-scale;
       -fx-scale-y: $icon-scale;
-      -fx-border-color: -color-fg-on-accent;
+      -fx-border-color: -color-on-primary;
     }
 
     &:current, &:done {
-      -fx-background-color: -color-accent;
+      -fx-background-color: -color-primary;
 
       > .number {
-        -fx-text-fill: -color-fg-on-accent;
+        -fx-text-fill: -color-on-primary;
       }
     }
   }
@@ -54,7 +54,7 @@ $color-line: -color-border-default !default;
     -fx-background-insets: 0 $line-gap;
 
     &:done {
-      -fx-background-color: -color-accent;
+      -fx-background-color: -color-primary;
     }
   }
 
@@ -62,15 +62,15 @@ $color-line: -color-border-default !default;
     -fx-padding: $name-padding;
     -fx-alignment: top-center;
     -fx-text-alignment: center;
-    -fx-text-fill: -color-fg-muted;
+    -fx-text-fill: -color-on-surface-variant;
 
     &:current {
-      -fx-text-fill: -color-fg-default;
+      -fx-text-fill: -color-on-surface;
       -fx-font-weight: $current-font-weight;
     }
 
     &:done {
-      -fx-text-fill: -color-fg-default;
+      -fx-text-fill: -color-on-surface;
     }
   }
 }

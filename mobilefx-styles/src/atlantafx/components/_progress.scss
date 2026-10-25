@@ -9,10 +9,10 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 $color-bar-track: -color-bg-subtle       !default;
-$color-bar-fill:  -color-accent-emphasis !default;
+$color-bar-fill:  -color-primary !default;
 
 $color-ring-indicator-track: -color-bg-subtle !default;
-$color-ring-indicator-fill:  -color-accent-emphasis !default;
+$color-ring-indicator-fill:  -color-primary !default;
 
 $size: (
   "small":  2px,
@@ -77,24 +77,24 @@ $size: (
 
   >.determinate-indicator {
     >.indicator {
-      -fx-background-color: -color-border-default, -color-bg-default;
+      -fx-background-color: -color-border-default, -color-list-cell;
       -fx-background-insets: 0, 1;
     }
 
     >.progress {
-      -fx-background-color: -color-accent-emphasis;
+      -fx-background-color: -color-primary;
       -fx-padding: 0.6em; // limits tick size
     }
 
     >.tick {
-      -fx-background-color: -color-fg-emphasis;
+      -fx-background-color: -color-on-primary;
       -fx-background-insets: 0;
       @include icons.get("check");
     }
 
     >.percentage {
       -fx-font-size: cfg.$font-small;
-      -fx-fill: -color-fg-default;
+      -fx-fill: -color-on-surface;
     }
 
     &:disabled {
@@ -115,7 +115,7 @@ $size: (
     }
 
     .segment {
-      -fx-background-color: -color-accent-emphasis;
+      -fx-background-color: -color-primary;
     }
 
     .segment0 {
@@ -198,7 +198,7 @@ $size: (
       }
 
       >.ring {
-        -fx-stroke: linear-gradient(-color-bg-default, -color-progress-indicator-fill);
+        -fx-stroke: linear-gradient(-color-list-cell, -color-progress-indicator-fill);
         -fx-stroke-width: 2px;
       }
     }

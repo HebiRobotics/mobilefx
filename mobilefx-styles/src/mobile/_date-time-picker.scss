@@ -12,7 +12,7 @@ $band-inset: 0 !default;
 }
 
 .time-picker, .wheel-date-picker, .calendar-view {
-  -color-wheel-picker-selection: -color-neutral-muted;
+  -color-wheel-picker-selection: -color-secondary-container;
 
   > .selection {
     -fx-pref-height: wheel-picker.$band-height;

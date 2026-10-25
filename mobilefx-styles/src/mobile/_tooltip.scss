@@ -7,8 +7,8 @@ $radius: 4px !default;
 $padding: 4px 8px !default;
 
 .tooltip {
-  -color-tooltip-bg: -color-neutral-emphasis-plus;
-  -color-tooltip-fg: -color-bg-default;
+  -color-tooltip-bg: -color-inverse-surface;
+  -color-tooltip-fg: -color-inverse-on-surface;
   -fx-background-color: -color-tooltip-bg;
   -fx-background-insets: 0;
   -fx-background-radius: $radius;

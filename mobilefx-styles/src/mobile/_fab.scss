@@ -24,8 +24,8 @@ $extended-gap: 12px !default;
 $elevation: none !default;
 
 .button.fab {
-  -color-fab-bg: -color-accent-subtle;
-  -color-fab-fg: -color-fg-on-accent-subtle;
+  -color-fab-bg: -color-primary-container;
+  -color-fab-fg: -color-on-primary-container;
   -color-button-bg: -color-fab-bg;
   -color-button-fg: -color-fab-fg;
   -color-button-border: -color-fab-bg;

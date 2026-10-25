@@ -13,10 +13,10 @@
 $color-menubar-bg:        -color-bg-subtle !default;
 $color-menubar-bg-hover:  if(cfg.$darkMode, -color-base-6, -color-base-1) !default;
 
-$color-menuitem-bg:       -color-bg-default !default;
+$color-menuitem-bg:       -color-list-cell !default;
 $color-menuitem-bg-hover: if(cfg.$darkMode, -color-base-7, -color-base-1) !default;
-$color-menuitem-fg:       -color-fg-default !default;
-$color-menuitem-fg-hover: -color-fg-default !default;
+$color-menuitem-fg:       -color-on-surface !default;
+$color-menuitem-fg-hover: -color-on-surface !default;
 
 $separator-padding:       map-get(cfg.$separators, "small") !default;
 $menu-button-padding-x:   cfg.$menu-padding-x - math.div(cfg.$menubar-padding-x, 2) !default;
@@ -42,7 +42,7 @@ $menu-button-padding-y:   cfg.$menu-padding-y - math.div(cfg.$menubar-padding-y,
       // reset padding of menu buttons when in menu bar
       >.label {
         -fx-padding: 0;
-        -fx-text-fill: -color-fg-default;
+        -fx-text-fill: -color-on-surface;
       }
 
       // hide the down arrow for a menu placed in a menubar
@@ -75,7 +75,7 @@ $menu-button-padding-y:   cfg.$menu-padding-y - math.div(cfg.$menubar-padding-y,
   >.right-container {
     >.arrow {
       @include icons.get("chevron-right", false);
-      -fx-background-color: -color-fg-muted;
+      -fx-background-color: -color-on-surface-variant;
     }
   }
 
@@ -92,13 +92,13 @@ $menu-button-padding-y:   cfg.$menu-padding-y - math.div(cfg.$menubar-padding-y,
 // vertical (scroll) arrows appear if menu height exceeds container size
 .menu-up-arrow {
   @include icons.get("arrow-drop-up", true);
-  -fx-background-color: -color-fg-muted;
+  -fx-background-color: -color-on-surface-variant;
   -fx-padding: 3px 4px 3px 4px;
 }
 
 .menu-down-arrow {
   @include icons.get("arrow-drop-down", true);
-  -fx-background-color: -color-fg-muted;
+  -fx-background-color: -color-on-surface-variant;
   -fx-padding: 3px 4px 3px 4px;
 }
 
@@ -118,7 +118,7 @@ $menu-button-padding-y:   cfg.$menu-padding-y - math.div(cfg.$menubar-padding-y,
   // affects both menu and hotkey labels text
   >.label {
     -fx-padding: 0 1em 0 0;
-    -fx-text-fill: -color-fg-default;
+    -fx-text-fill: -color-on-surface;
   }
 
   // left container is for checkbox and radio icons
@@ -157,7 +157,7 @@ $menu-button-padding-y:   cfg.$menu-padding-y - math.div(cfg.$menubar-padding-y,
 .radio-menu-item:checked>.left-container>.radio,
 .check-menu-item:checked>.left-container>.check {
   @include icons.get("check", true);
-  -fx-background-color: -color-fg-muted;
+  -fx-background-color: -color-on-surface-variant;
   -fx-min-height: cfg.$checkbox-mark-size;
   -fx-min-width:  cfg.$checkbox-mark-size;
   -fx-max-height: cfg.$checkbox-mark-size;
@@ -180,12 +180,12 @@ $menu-button-padding-y:   cfg.$menu-padding-y - math.div(cfg.$menubar-padding-y,
     -fx-background-color: transparent;
 
     >.label {
-      -fx-text-fill: -color-fg-muted;
+      -fx-text-fill: -color-on-surface-variant;
     }
   }
 
   >.label {
-    -fx-text-fill: -color-fg-muted;
+    -fx-text-fill: -color-on-surface-variant;
 
     >.text {
       -fx-font-weight: bold;
@@ -202,7 +202,7 @@ $menu-button-padding-y:   cfg.$menu-padding-y - math.div(cfg.$menubar-padding-y,
   -fx-background-insets: 0, 1;
   -fx-padding: cfg.$popup-padding-y cfg.$popup-padding-x cfg.$popup-padding-y cfg.$popup-padding-x;
   -fx-background-radius: cfg.$border-radius, cfg.$inner-border-radius;
-  @include effects.shadow(-color-shadow-default, cfg.$popup-shadow-radius, cfg.$popup-shadow-spread);
+  @include effects.shadow(-color-shadow, cfg.$popup-shadow-radius, cfg.$popup-shadow-spread);
 
   // no idea what's that thing and how to trigger its appearance
   >.scroll-arrow {
@@ -234,6 +234,6 @@ $menu-button-padding-y:   cfg.$menu-padding-y - math.div(cfg.$menubar-padding-y,
 .menu:show-mnemonics>.mnemonic-underline,
 .menu-bar:show-mnemonics>.mnemonic-underline,
 .menu-item>.label:show-mnemonics>.mnemonic-underline {
-  -fx-stroke: -color-fg-default;
+  -fx-stroke: -color-on-surface;
 }
 /*! @module:menu:end */

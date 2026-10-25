@@ -24,15 +24,15 @@ $close-width: 34px !default;
 $icon-scale: 0.75 !default;
 $close-icon-size: 24px !default;
 // the gray capsule, in the tint while selected, by default
-$color-bg: -color-neutral-muted !default;
+$color-bg: -color-secondary-container !default;
 $color-border: transparent !default;
-$color-bg-selected: -color-accent !default;
-$color-fg-selected: -color-fg-on-accent !default;
+$color-bg-selected: -color-primary !default;
+$color-fg-selected: -color-on-primary !default;
 $inset: ($target - $height) * 0.5;
 
 .toggle-button.chip, .button.chip {
   -color-chip-bg: $color-bg;
-  -color-chip-fg: -color-fg-default;
+  -color-chip-fg: -color-on-surface;
   -color-chip-border: $color-border;
   -color-chip-bg-selected: $color-bg-selected;
   -color-chip-fg-selected: $color-fg-selected;
@@ -63,12 +63,12 @@ $inset: ($target - $height) * 0.5;
   }
 
   &:armed {
-    -fx-background-color: -color-chip-bg, -color-bg-pressed;
+    -fx-background-color: -color-chip-bg, -color-pressed;
     -fx-background-insets: $inset 0;
   }
 
   &:selected:armed {
-    -fx-background-color: -color-chip-bg-selected, -color-bg-pressed;
+    -fx-background-color: -color-chip-bg-selected, -color-pressed;
   }
 
   &:disabled {
@@ -90,7 +90,7 @@ $inset: ($target - $height) * 0.5;
 }
 
 .button.chip {
-  -color-chip-icon: -color-accent;
+  -color-chip-icon: -color-primary;
   -fx-content-display: left;
   -fx-padding: 0 $padding-x 0 $icon-padding;
 

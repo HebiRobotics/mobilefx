@@ -4,12 +4,12 @@
 @use "../settings/config" as cfg;
 
 $color-bg:       -color-bg-subtle      !default;
-$color-fg:       -color-fg-muted       !default;
+$color-fg:       -color-on-surface-variant       !default;
 $color-border:   -color-border-default !default;
 
-$color-fg-hover:        -color-fg-default     !default;
-$color-bg-selected:     -color-bg-default     !default;
-$color-fg-selected:     -color-fg-default     !default;
+$color-fg-hover:        -color-on-surface     !default;
+$color-bg-selected:     -color-list-cell     !default;
+$color-fg-selected:     -color-on-surface     !default;
 $color-border-selected: -color-border-muted   !default;
 
 $background-padding-x:  5px !default;

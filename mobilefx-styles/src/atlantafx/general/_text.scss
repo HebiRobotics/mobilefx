@@ -16,37 +16,12 @@
 
 // default text color
 Text {
-  -fx-fill: -color-fg-default;
-}
-
-// font size
-.title-1 {
-  -fx-font-size: cfg.$font-title-1;
-  -fx-font-weight: bolder;
-}
-.title-2 {
-  -fx-font-size: cfg.$font-title-2;
-  -fx-font-weight: bolder;
-}
-.title-3 {
-  -fx-font-size: cfg.$font-title-3;
-  -fx-font-weight: bolder;
-}
-.title-4 {
-  -fx-font-size: cfg.$font-title-4;
-  -fx-font-weight: normal;
-}
-.text-caption {
-  -fx-font-size: 1em;
-  -fx-font-weight: bold;
-}
-.text-small {
-  -fx-font-size: cfg.$font-small;
+  -fx-fill: -color-on-surface;
 }
 
 // text color
 .text.accent {
-  -fx-fill: -color-accent-fg;
+  -fx-fill: -color-primary;
 }
 .text.success {
   -fx-fill: -color-success-fg;
@@ -58,13 +33,13 @@ Text {
   -fx-fill: -color-danger-fg;
 }
 .text-muted {
-  -fx-fill: -color-fg-muted;
+  -fx-fill: -color-on-surface-variant;
 }
 .text-subtle {
   -fx-fill: -color-fg-subtle;
 }
 .text-on-emphasis {
-  -fx-fill: -color-fg-emphasis;
+  -fx-fill: -color-on-primary;
 }
 
 // font weight

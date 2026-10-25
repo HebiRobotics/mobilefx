@@ -12,7 +12,7 @@ import java.util.Map;
  * The color tokens of an accent seed, as a stylesheet in a data: URI that {@link MobileTheme} adds to each scene.
  * Android takes Material 3's tonal spot scheme of the seed, the tones of the roles as material-color-utilities'
  * ColorSpec2021 has them at standard contrast, where its contrast curves leave them as they are. iOS tints only
- * the accent and keeps the system's neutrals.
+ * the primary and keeps the system's neutrals.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -35,7 +35,7 @@ final class AccentSheet {
     static Map<String, String> tokens(MobileOs platform, boolean dark, int seed) {
         return switch (platform) {
             case ANDROID -> android(dark, seed);
-            case IOS -> ios(dark, seed);
+            case IOS -> ios(seed);
             case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
         };
     }
@@ -50,68 +50,45 @@ final class AccentSheet {
         var n = TonalPalette.fromHueAndChroma(hue, 6);
         var nv = TonalPalette.fromHueAndChroma(hue, 8);
         var tokens = new LinkedHashMap<String, String>();
-        tokens.put("accent", hex(p.tone(dark ? 80 : 40))); // primary
-        tokens.put("fg-on-accent", hex(p.tone(dark ? 20 : 100))); // onPrimary
-        tokens.put("accent-subtle", hex(p.tone(dark ? 30 : 90))); // primaryContainer
-        tokens.put("accent-muted", hex(p.tone(dark ? 40 : 80))); // inversePrimary
-        tokens.put("fg-on-accent-subtle", hex(p.tone(dark ? 90 : 10))); // onPrimaryContainer
-        tokens.put("neutral-muted", hex(s.tone(dark ? 30 : 90))); // secondaryContainer
-        tokens.put("fg-on-neutral-muted", hex(s.tone(dark ? 90 : 10))); // onSecondaryContainer
+        tokens.put("primary", hex(p.tone(dark ? 80 : 40)));
+        tokens.put("on-primary", hex(p.tone(dark ? 20 : 100)));
+        tokens.put("primary-container", hex(p.tone(dark ? 30 : 90)));
+        tokens.put("inverse-primary", hex(p.tone(dark ? 40 : 80)));
+        tokens.put("on-primary-container", hex(p.tone(dark ? 90 : 10)));
+        tokens.put("secondary-container", hex(s.tone(dark ? 30 : 90)));
+        tokens.put("on-secondary-container", hex(s.tone(dark ? 90 : 10)));
         tokens.put("neutral-fg", hex(s.tone(dark ? 80 : 40))); // secondary
         int[] base = dark ? new int[]{95, 90, 80, 70, 60, 40, 30, 22, 17, 12} : new int[]{95, 90, 80, 70, 60, 50, 40, 30, 20, 10};
         for (int i = 0; i < base.length; i++) {
             tokens.put("base-" + i, hex(n.tone(base[i])));
         }
-        tokens.put("fg-default", hex(n.tone(dark ? 90 : 10))); // onSurface
-        tokens.put("fg-muted", hex(nv.tone(dark ? 80 : 30))); // onSurfaceVariant
-        tokens.put("fg-subtle", hex(nv.tone(dark ? 60 : 50))); // outline
-        tokens.put("bg-default", hex(n.tone(dark ? 6 : 98))); // surface
-        tokens.put("bg-overlay", hex(n.tone(dark ? 12 : 94))); // surfaceContainer
-        tokens.put("bg-subtle", hex(n.tone(dark ? 10 : 96))); // surfaceContainerLow
-        tokens.put("bg-inset", hex(n.tone(dark ? 17 : 92))); // surfaceContainerHigh
-        tokens.put("card-bg", hex(n.tone(dark ? 22 : 90))); // surfaceContainerHighest
-        tokens.put("card-bg-elevated", hex(n.tone(dark ? 10 : 96)));
-        tokens.put("switch-track", hex(n.tone(dark ? 22 : 90)));
-        tokens.put("border-default", hex(nv.tone(dark ? 60 : 50))); // outline
-        tokens.put("border-muted", hex(nv.tone(dark ? 30 : 80))); // outlineVariant
-        tokens.put("border-subtle", hex(n.tone(dark ? 22 : 90)));
+        tokens.put("on-surface", hex(n.tone(dark ? 90 : 10)));
+        tokens.put("on-surface-variant", hex(nv.tone(dark ? 80 : 30)));
+        tokens.put("outline", hex(nv.tone(dark ? 60 : 50)));
+        tokens.put("outline-variant", hex(nv.tone(dark ? 30 : 80)));
+        tokens.put("surface", hex(n.tone(dark ? 6 : 98)));
+        tokens.put("surface-container-low", hex(n.tone(dark ? 10 : 96)));
+        tokens.put("surface-container", hex(n.tone(dark ? 12 : 94)));
+        tokens.put("surface-container-high", hex(n.tone(dark ? 17 : 92)));
+        tokens.put("surface-container-highest", hex(n.tone(dark ? 22 : 90)));
         if (!dark) {
-            tokens.put("shadow-default", hex(nv.tone(80)));
+            tokens.put("shadow", hex(nv.tone(80)));
         }
-        tokens.put("neutral-emphasis-plus", hex(n.tone(dark ? 90 : 20))); // inverseSurface
+        tokens.put("inverse-surface", hex(n.tone(dark ? 90 : 20)));
         tokens.put("neutral-emphasis", hex(dark ? nv.tone(60) : n.tone(40)));
-        tokens.put("neutral-subtle", hex(n.tone(dark ? 22 : 94)));
         int onSurface = n.tone(dark ? 90 : 10);
         tokens.put("joystick-fill", rgba(onSurface, dark ? 0.16 : 0.12));
         tokens.put("joystick-fill-active", rgba(onSurface, dark ? 0.24 : 0.16));
         return tokens;
     }
 
-    // the seed fills, its text reaches 4.5:1 on the light gray page and on the dark cell, the darker and the lighter
-    // of each scheme's backgrounds (_ios-palette.scss)
-    private static Map<String, String> ios(boolean dark, int seed) {
+    // the seed fills and writes as UIKit's tint, which a light seed leaves hard to read as text
+    private static Map<String, String> ios(int seed) {
         var tokens = new LinkedHashMap<String, String>();
-        tokens.put("accent", hex(seed));
-        tokens.put("accent-fg", hex(readable(seed, dark ? 0xff1c1c1e : 0xfff2f2f7)));
+        tokens.put("primary", hex(seed));
         // white as on UIKit's filled buttons, black only on a tint too light for it
-        tokens.put("fg-on-accent", contrast(seed, WHITE) >= 3 ? hex(WHITE) : hex(BLACK));
+        tokens.put("on-primary", contrast(seed, WHITE) >= 3 ? hex(WHITE) : hex(BLACK));
         return tokens;
-    }
-
-    // the seed, else its hue and chroma at the nearest tone away from the background that reaches 4.5:1
-    static int readable(int seed, int background) {
-        if (contrast(seed, background) >= 4.5) {
-            return seed;
-        }
-        var hct = Hct.fromInt(seed);
-        double step = ColorUtils.lstarFromArgb(background) < 50 ? 0.5 : -0.5;
-        for (double tone = hct.getTone(); tone >= 0 && tone <= 100; tone += step) {
-            int argb = Hct.from(hct.getHue(), hct.getChroma(), tone).toInt();
-            if (contrast(argb, background) >= 4.5) {
-                return argb;
-            }
-        }
-        return step > 0 ? WHITE : BLACK;
     }
 
     // WCAG's ratio of the relative luminances

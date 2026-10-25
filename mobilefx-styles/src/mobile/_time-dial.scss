@@ -67,27 +67,27 @@ $dial-min-size: 200px !default;
   -fx-pref-height: $field-height;
   -fx-padding: $field-padding;
   -fx-spacing: $field-icon-gap;
-  -fx-background-color: -color-border-default, -color-bg-default;
+  -fx-background-color: -color-border-default, -color-list-cell;
   -fx-background-insets: 0, 1px;
   -fx-background-radius: $field-radius, $field-radius - 1px;
 
   > .text {
-    -fx-text-fill: -color-fg-default;
+    -fx-text-fill: -color-on-surface;
     @include type(body);
   }
 
   > .icon {
-    -fx-border-color: -color-fg-muted;
+    -fx-border-color: -color-on-surface-variant;
   }
 }
 
 .scene-dialog.time-picker-dialog > .dialog-pane {
-  -color-time-selector-bg: -color-card-bg;
-  -color-time-selected-bg: -color-accent-muted;
-  -color-time-dial-bg: -color-card-bg;
-  -color-time-handle: -color-accent-emphasis;
-  -color-time-on-handle: -color-fg-on-accent;
-  -color-time-period-bg: -color-bg-default;
+  -color-time-selector-bg: -color-surface-container-highest;
+  -color-time-selected-bg: -color-inverse-primary;
+  -color-time-dial-bg: -color-surface-container-highest;
+  -color-time-handle: -color-primary;
+  -color-time-on-handle: -color-on-primary;
+  -color-time-period-bg: -color-list-cell;
   // as wide as its content, which differs between the clocks and the modes
   -fx-min-width: -1;
   -fx-pref-width: -1;
@@ -99,7 +99,7 @@ $dial-min-size: 200px !default;
   }
 
   > .time-header > .title, .side > .title {
-    -fx-text-fill: -color-fg-muted;
+    -fx-text-fill: -color-on-surface-variant;
     @include medium;
     @include type(caption);
   }
@@ -125,7 +125,7 @@ $dial-min-size: 200px !default;
     -fx-background-insets: 0;
     -fx-background-radius: $selector-radius;
     -fx-border-width: 0;
-    -fx-text-fill: -color-fg-default;
+    -fx-text-fill: -color-on-surface;
     @include type(time);
 
     &:selected {
@@ -139,7 +139,7 @@ $dial-min-size: 200px !default;
     -fx-min-height: $selector-height;
     -fx-alignment: center;
     -fx-padding: 0 0 8px 0;
-    -fx-text-fill: -color-fg-default;
+    -fx-text-fill: -color-on-surface;
     @include type(time);
   }
 
@@ -160,14 +160,14 @@ $dial-min-size: 200px !default;
       -fx-background-insets: 0;
       -fx-background-radius: 999px;
       -fx-border-width: 0;
-      -fx-text-fill: -color-fg-muted;
+      -fx-text-fill: -color-on-surface-variant;
       @include medium;
       @include type(label);
 
       &:selected {
         -fx-background-color: -color-time-selected-bg;
         -fx-background-radius: $period-radius;
-        -fx-text-fill: -color-fg-default;
+        -fx-text-fill: -color-on-surface;
         -fx-font-weight: bold;
       }
     }
@@ -190,7 +190,7 @@ $dial-min-size: 200px !default;
     .number {
       -fx-min-width: $number-size;
       -fx-min-height: $number-size;
-      -fx-text-fill: -color-fg-default;
+      -fx-text-fill: -color-on-surface;
       @include type(body);
     }
 
@@ -242,7 +242,7 @@ $dial-min-size: 200px !default;
     -fx-background-color: -color-time-selector-bg;
     -fx-background-insets: 0;
     -fx-background-radius: $selector-radius;
-    -fx-text-fill: -color-fg-default;
+    -fx-text-fill: -color-on-surface;
     @include type(time-input);
 
     &:focused {
@@ -258,7 +258,7 @@ $dial-min-size: 200px !default;
     -fx-padding: $support-padding;
     -fx-alignment: top-left;
     -fx-wrap-text: true;
-    -fx-text-fill: -color-fg-muted;
+    -fx-text-fill: -color-on-surface-variant;
     @include type(caption);
   }
 

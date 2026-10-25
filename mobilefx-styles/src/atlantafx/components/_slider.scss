@@ -4,13 +4,13 @@
 @use "../settings/config" as cfg;
 @use "sass:math";
 
-$color-thumb:              if(cfg.$darkMode, -color-fg-default, -color-accent-emphasis) !default;
+$color-thumb:              if(cfg.$darkMode, -color-on-surface, -color-primary) !default;
 $color-thumb-border:       $color-thumb !default;
-$color-thumb-large:        if(cfg.$darkMode, $color-thumb, -color-fg-emphasis) !default;
-$color-thumb-large-border: if(cfg.$darkMode, $color-thumb, -color-accent-emphasis) !default;
+$color-thumb-large:        if(cfg.$darkMode, $color-thumb, -color-on-primary) !default;
+$color-thumb-large-border: if(cfg.$darkMode, $color-thumb, -color-primary) !default;
 $color-track:              -color-border-muted    !default;
-$color-track-progress:     -color-accent-emphasis !default;
-$color-tick:               -color-fg-muted        !default;
+$color-track-progress:     -color-primary !default;
+$color-tick:               -color-on-surface-variant        !default;
 
 $thumb-size: (
   "small-h" : 8px,

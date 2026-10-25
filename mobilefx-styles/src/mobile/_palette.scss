@@ -1,71 +1,27 @@
-// The parts of the color tokens that are the same on both platforms. The accent is one token,
-// -color-accent, and every other accent color derives from it, so an app restyles all of them with
-// .root { -color-accent: ...; } in its own stylesheet. The label on an accent fill is -color-fg-on-accent,
-// AtlantaFX's fg-onEmphasis until an app with a light accent sets it.
-@use "sass:color";
-@use "sass:map";
-
-$accent-scale: (
-  accent-0: derive(-color-accent, 80%),
-  accent-1: derive(-color-accent, 60%),
-  accent-2: derive(-color-accent, 40%),
-  accent-3: derive(-color-accent, 25%),
-  accent-4: derive(-color-accent, 12%),
-  accent-5: -color-accent,
-  accent-6: derive(-color-accent, -12%),
-  accent-7: derive(-color-accent, -25%),
-  accent-8: derive(-color-accent, -40%),
-  accent-9: derive(-color-accent, -55%),
-);
-
-$accent-light: (
-  accent-fg: -color-accent,
-  accent-emphasis: -color-accent,
-  accent-muted: derive(-color-accent, 55%),
-  accent-subtle: derive(-color-accent, 85%),
-  fg-on-accent: -color-fg-emphasis,
-);
-
-$accent-dark: (
-  accent-fg: -color-accent,
-  accent-emphasis: -color-accent,
-  accent-muted: derive(-color-accent, -45%),
-  accent-subtle: derive(-color-accent, -75%),
-  fg-on-accent: -color-fg-emphasis,
-);
-
-// AtlantaFX's defaults
-$charts: ();
-@each $i, $chart in (1: #f3622d, 2: #fba71b, 3: #57b757, 4: #41a9c9, 5: #4258c9, 6: #9a42c8, 7: #c84164, 8: #888888) {
-  $charts: map.merge($charts, (
-    chart-#{$i}: $chart,
-    chart-#{$i}-alpha70: color.change($chart, $alpha: 0.7),
-    chart-#{$i}-alpha20: color.change($chart, $alpha: 0.2),
-  ));
-}
-
-// The status scales of AtlantaFX's Cupertino Light, used by both platforms
-$status-scale: (
-  success-0: #c7f0cd, success-1: #a5e7af, success-2: #83de91, success-3: #62d573, success-4: #40cc55,
-  success-5: #1ec337, success-6: #1aa62f, success-7: #158927, success-8: #116b1e, success-9: #0c4e16,
-  warning-0: #ffe5bf, warning-1: #ffd599, warning-2: #ffc573, warning-3: #ffb54d, warning-4: #ffa526,
-  warning-5: #ff9500, warning-6: #d97f00, warning-7: #b36800, warning-8: #8c5200, warning-9: #663c00,
-  danger-0: #ffcecb, danger-1: #ffb1ac, danger-2: #ff938d, danger-3: #ff766e, danger-4: #ff584f,
-  danger-5: #ff3b30, danger-6: #d93229, danger-7: #b32922, danger-8: #8c201a, danger-9: #661813,
-);
-
-// What AtlantaFX picks with $darkMode at compile time, as tokens that _atlantafx.scss hands to the components,
-// and the press overlay of the controls
+// The parts of the color tokens that are the same on both platforms: what AtlantaFX picks with $darkMode at compile
+// time, as tokens that _atlantafx.scss hands to the components, the press overlay of the controls, and the tints in
+// the order of a chart's series
 $mode-light: (
   bg-hover: -color-base-1,
   bg-hover-raised: -color-base-1,
   bg-selected: -color-base-2,
-  bg-pressed: rgba(0, 0, 0, 0.08),
+  pressed: rgba(0, 0, 0, 0.08),
 );
 
 $mode-dark: (
   bg-hover: -color-base-6,
   bg-hover-raised: -color-base-7,
   bg-selected: -color-base-6,
-  bg-pressed: rgba(255, 255, 255, 0.10),
+  pressed: rgba(255, 255, 255, 0.10),
+);
+
+$tints: (
+  tint-1: -color-tint-blue,
+  tint-2: -color-tint-red,
+  tint-3: -color-tint-green,
+  tint-4: -color-tint-orange,
+  tint-5: -color-tint-purple,
+  tint-6: -color-tint-teal,
+  tint-7: -color-tint-pink,
+  tint-8: -color-tint-brown,
 );

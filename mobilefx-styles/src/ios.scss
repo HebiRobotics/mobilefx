@@ -1,6 +1,6 @@
 /* generated from mobilefx-styles/src/ios.scss by the build, do not edit */
 // iOS: UIKit's system colors and SF (JavaFX's System font), 44 pt targets. Light by default, dark under
-// prefers-color-scheme, the accent is the one token -color-accent.
+// prefers-color-scheme, the accent is the one token -color-primary.
 @use "sass:math";
 @use "mobile/ios-palette" as palette;
 @use "mobile/platform" with ($platform: ios);
@@ -19,7 +19,7 @@
   $radius-large: 18px
 );
 
-// before the type roles, so a type-<role> wins over AtlantaFX's size classes
+// AtlantaFX's defaults of the text nodes and its text colors, before the type roles
 @use "general/text";
 @use "mobile/type";
 @use "mobile/root" with (
@@ -27,7 +27,6 @@
   $dark: palette.$dark,
   $font-family: "System"
 );
-@use "general/extras";
 @use "mobile/atlantafx";
 @use "mobile/controls" with (
   $bar-height: 44px,
@@ -113,7 +112,7 @@
   $badge-offset-x: -9px,
   $badge-offset-y: 9px,
   // UIKit has no stock look for a selected icon button, ours is the tab bar's selected item
-  $icon-button-selected-bg: -color-accent-subtle
+  $icon-button-selected-bg: -color-primary-container
 );
 // UITableViewCell of iOS 27, 53 pt and 69.33 pt with a subtitle, a third line not measured. The title in the
 // regular weight, the 1 pt separator ends at the trailing margin. A plain list's section header is a 28 pt band.
@@ -128,16 +127,16 @@
   $divider-width: 1px,
   $divider-insets: 0 16px 0 0,
   $header-height: 28px,
-  $header-pinned-bg: -color-bg-subtle,
+  $header-pinned-bg: -color-list-grouped-background,
   // iOS 26 Settings' inset-grouped sections, community-measured: 16 pt from the sides, 26 pt outer corners, the header
   // 17 pt semibold in secondaryLabel 16 pt in from the group and 10 pt above it, on systemGroupedBackground
   $group-inset: 16px,
   $group-radius: 26px,
-  $group-row-bg: -color-bg-default,
+  $group-row-bg: -color-list-cell,
   $group-spacing: 24px,
   $group-header-color: -color-fg-subtle,
   $group-header-gap: 10px,
-  $grouped-bg: -color-bg-subtle
+  $grouped-bg: -color-list-grouped-background
 );
 // UIMenu of iOS 27: a 1 pt line inset 24.5 pt between groups, 10 pt of air each side, in the palette's
 // -color-menu-separator, titles 13 pt semibold, cap 14 pt below the card top. A checkmark of about 10 pt at 23 pt
@@ -235,8 +234,8 @@
   $text-medium: true,
   // the field at the top of the 54 pt bar, the bar's color over the status bar
   $view-padding: 0 0 10px 0,
-  $view-bg: -color-bg-default,
-  $results-bg: -color-bg-default,
+  $view-bg: -color-list-cell,
+  $results-bg: -color-list-cell,
   // UINavigationItem's stacked search bar, the field 10 pt below the 52 pt large title and 10 pt above the page
   $slot-padding: 10px 16px 10px 16px
 );
@@ -345,7 +344,7 @@
   $today-border-width: 0,
   $padding: 0 8px,
   $popup-padding: 8px,
-  $nav-color: -color-accent-fg,
+  $nav-color: -color-primary,
   $chevron-rotate: 0,
   $chevron-rotate-expanded: 90
 );
@@ -363,7 +362,7 @@
   $title-height: 44px,
   $padding-x: 16px,
   $title-role: body,
-  $chevron-color: -color-accent-fg,
+  $chevron-color: -color-primary,
   $chevron-rotate: 0,
   $chevron-rotate-expanded: 90,
   $divider-width: math.div(1px, 3)
@@ -373,7 +372,7 @@
   $radius-small: 12px,
   $radius: 16px,
   $radius-large: 28px,
-  $elevation: dropshadow(gaussian, -color-shadow-default, 12, 0, 0, 4)
+  $elevation: dropshadow(gaussian, -color-shadow, 12, 0, 0, 4)
 );
 // UIToolbar of iOS 27 on an iPhone 14 Pro: discs of 48 pt with a rim of two pixels at 3x, the first and the
 // last 28 pt from the sides, all 28 pt above the bottom. The row is as high as the 49 pt bar over the 34 pt
@@ -424,9 +423,9 @@
   $padding: 16px,
   $spacing: 8px,
   $border-width: 1px,
-  $elevation: dropshadow(gaussian, -color-shadow-default, 8, 0, 0, 2),
+  $elevation: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2),
   // a grouped cell's white on the gray page, where the card's own gray would vanish
-  $grouped-bg: -color-bg-default
+  $grouped-bg: -color-list-cell
 );
 // iOS has no carousel, Material 3's with the radius of the shape scale
 @use "mobile/carousel" with (
@@ -446,9 +445,9 @@
 // iOS has no photo viewer, iOS Photos': its bars on the system background, the photos on black without them
 @use "mobile/photo-viewer" with (
   $page-spacing: 20px,
-  $bg: -color-bg-default,
-  $immersive-bg: -color-dark,
-  $bar-fg: -color-fg-default,
+  $bg: -color-list-cell,
+  $immersive-bg: #000000,
+  $bar-fg: -color-on-surface,
   $bar-height: 44px,
   $bar-padding-x: 4px
 );
@@ -475,7 +474,7 @@
   $line-inset: 3px,
   $line-radius: 4px,
   $image-radius: shape.$radius-small,
-  $color-bg: -color-neutral-muted
+  $color-bg: -color-secondary-container
 );
 // the iOS Contacts monogram: a gray disc with white initials (Contacts draws a gray gradient), sizes not measured
 @use "mobile/avatar" with (
@@ -486,7 +485,7 @@
   $medium-role: body,
   $large-role: display,
   $color-bg: -color-neutral-emphasis,
-  $color-fg: -color-fg-emphasis
+  $color-fg: #ffffff
 );
 // UIKit has no code field, the boxes of Apple's two-factor sign-in: gray fills without an outline, not measured
 @use "mobile/one-time-code-field" with (
@@ -495,8 +494,8 @@
   $gap: 8px,
   $radius: shape.$radius-medium,
   $caret-height: 28px,
-  $color-bg: -color-neutral-muted,
-  $color-border: -color-neutral-muted
+  $color-bg: -color-secondary-container,
+  $color-border: -color-secondary-container
 );
 // UIKit has no stepper of steps, Material 2's as on Android
 @use "mobile/step-indicator";

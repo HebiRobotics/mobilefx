@@ -9,7 +9,7 @@ $spacing: 8px !default;
 $radius: shape.$radius-large !default;
 
 .carousel {
-  -color-carousel-item-bg: -color-neutral-muted;
+  -color-carousel-item-bg: -color-secondary-container;
   -mobile-item-spacing: $spacing;
   -mobile-small-item-width: $small-item-width;
 

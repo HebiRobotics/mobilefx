@@ -5,23 +5,23 @@
 @use "../settings/effects";
 @use "../settings/icons";
 
-$color-bg:              -color-bg-default      !default;
+$color-bg:              -color-list-cell      !default;
 $color-border:          -color-border-default  !default;
-$color-month-year-bg:   -color-bg-default      !default;
-$color-month-year-fg:   -color-fg-default      !default;
-$color-day-bg:          -color-bg-default      !default;
+$color-month-year-bg:   -color-list-cell      !default;
+$color-month-year-fg:   -color-on-surface      !default;
+$color-day-bg:          -color-list-cell      !default;
 $color-day-bg-hover:    -color-bg-subtle       !default;
-$color-day-bg-selected: -color-accent-emphasis !default;
-$color-day-fg:          -color-fg-default      !default;
-$color-day-fg-hover:    -color-fg-default      !default;
-$color-day-fg-selected: -color-fg-emphasis     !default;
+$color-day-bg-selected: -color-primary !default;
+$color-day-fg:          -color-on-surface      !default;
+$color-day-fg-hover:    -color-on-surface      !default;
+$color-day-fg-selected: -color-on-primary     !default;
 $color-week-bg:         -color-bg-subtle       !default;
-$color-week-fg:         -color-fg-muted        !default;
-$color-today-bg:        -color-accent-subtle   !default;
-$color-today-fg:        -color-accent-fg       !default;
+$color-week-fg:         -color-on-surface-variant        !default;
+$color-today-bg:        -color-primary-container   !default;
+$color-today-fg:        -color-primary       !default;
 $color-other-month-fg:  -color-fg-subtle       !default;
 $color-chrono-fg:       -color-success-fg      !default;
-$color-icon:            -color-fg-muted        !default;
+$color-icon:            -color-on-surface-variant        !default;
 
 $content-padding-x: 8px !default;
 $content-padding-y: 8px !default;
@@ -83,7 +83,7 @@ $chrono-cell-padding: 0.083333em $cell-padding-x 0.083333em 0.333333em !default;
 }
 
 .combo-box-popup>.date-picker-popup {
-  @include effects.shadow(-color-shadow-default, cfg.$popup-shadow-radius, cfg.$popup-shadow-spread);
+  @include effects.shadow(-color-shadow, cfg.$popup-shadow-radius, cfg.$popup-shadow-spread);
   -fx-background-radius: cfg.$border-radius, cfg.$inner-border-radius;
 }
 

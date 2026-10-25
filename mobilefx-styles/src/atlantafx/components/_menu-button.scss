@@ -6,8 +6,8 @@
 @use "button";
 @use "menu";
 
-$color-split-arrow-bg: -color-neutral-emphasis-plus !default;
-$color-split-arrow-fg: -color-fg-emphasis !default;
+$color-split-arrow-bg: -color-inverse-surface !default;
+$color-split-arrow-fg: -color-on-primary !default;
 $color-split-arrow-opacity: 0.75 !default;
 
 $arrow-button-width: 0.5em  !default;
@@ -109,7 +109,7 @@ $separator-width:    0.75px !default;
   }
 
   &.button-outlined {
-    -color-button-bg:       -color-bg-default;
+    -color-button-bg:       -color-list-cell;
     -color-button-fg:       button.$color-fg;
     -color-button-bg-hover: button.$color-bg-hover;
     -color-button-fg-hover: button.$color-fg-hover;
@@ -196,7 +196,7 @@ $separator-width:    0.75px !default;
   &.success:hover,
   &.danger:hover {
     >.arrow-button {
-      -fx-background-color: -color-fg-emphasis;
+      -fx-background-color: -color-on-primary;
 
       >.arrow {
         -fx-background-color: -color-button-bg-hover;
@@ -207,7 +207,7 @@ $separator-width:    0.75px !default;
   &.button-outlined:hover,
   &.button-outlined:focused {
     >.arrow-button {
-      -color-button-fg: -color-fg-default;
+      -color-button-fg: -color-on-surface;
     }
 
     &:default,
@@ -215,7 +215,7 @@ $separator-width:    0.75px !default;
     &.success,
     &.danger {
       >.arrow-button {
-        -color-button-fg: -color-fg-emphasis;
+        -color-button-fg: -color-on-primary;
       }
     }
   }

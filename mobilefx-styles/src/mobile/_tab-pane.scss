@@ -88,7 +88,7 @@ $color-indicator: segment.$color-bg-selected !default;
 @if $ios {
   .tab-pane > .tab-header-area {
     > .indicator {
-      -fx-effect: dropshadow(gaussian, -color-shadow-default, $indicator-shadow-radius, 0, 0, $indicator-shadow-offset-y);
+      -fx-effect: dropshadow(gaussian, -color-shadow, $indicator-shadow-radius, 0, 0, $indicator-shadow-offset-y);
     }
 
     > .ripple {
@@ -97,7 +97,7 @@ $color-indicator: segment.$color-bg-selected !default;
 
     > .headers-region > .tab {
       &:pressed {
-        -fx-background-color: -color-bg-pressed;
+        -fx-background-color: -color-pressed;
         -fx-background-insets: $inset;
         -fx-background-radius: $radius - $inset;
       }
@@ -116,7 +116,7 @@ $color-indicator: segment.$color-bg-selected !default;
   // the selected label in the text's color, the indicator square under the whole tab
   .tab-pane.secondary {
     -mobile-tab-indicator: underline;
-    -color-tab-fg-selected: -color-fg-default;
+    -color-tab-fg-selected: -color-on-surface;
 
     > .tab-header-area > .indicator {
       -fx-pref-height: $secondary-indicator-height;
@@ -134,7 +134,7 @@ $color-indicator: segment.$color-bg-selected !default;
     }
 
     > .wave {
-      -fx-fill: -color-fg-default;
+      -fx-fill: -color-on-surface;
     }
   }
 }

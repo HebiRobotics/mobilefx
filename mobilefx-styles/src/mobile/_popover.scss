@@ -14,7 +14,7 @@ $shadow-radius: 32px !default;
 $shadow-offset-y: 8px !default;
 
 .scene-popover {
-  -color-popover-bg: -color-bg-overlay;
+  -color-popover-bg: -color-surface-container;
   -fx-padding: $margin;
 
   > .scrim {
@@ -22,7 +22,7 @@ $shadow-offset-y: 8px !default;
   }
 
   > .frame {
-    -fx-effect: dropshadow(gaussian, -color-shadow-default, $shadow-radius, 0, 0, $shadow-offset-y);
+    -fx-effect: dropshadow(gaussian, -color-shadow, $shadow-radius, 0, 0, $shadow-offset-y);
   }
 
   > .frame > .bubble {

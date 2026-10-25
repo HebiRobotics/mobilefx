@@ -25,7 +25,7 @@ $selected-font-weight: bold !default;
 $today-border-width: 0 !default;
 $padding: 0 !default;
 $popup-padding: 8px !default;
-$nav-color: -color-accent-fg !default;
+$nav-color: -color-primary !default;
 // of the title's chevron, and while the month and year wheels show
 $chevron-rotate: 0 !default;
 $chevron-rotate-expanded: 90 !default;
@@ -48,7 +48,7 @@ $year-role: body !default;
     -fx-pref-height: $header-height;
     -fx-padding: $title-padding;
     -fx-graphic-text-gap: 4px;
-    -fx-text-fill: -color-fg-default;
+    -fx-text-fill: -color-on-surface;
     -fx-font-weight: $title-font-weight;
     @include type($title-role);
 
@@ -80,7 +80,7 @@ $year-role: body !default;
     -fx-pref-width: $target;
     -fx-pref-height: $target;
     -fx-alignment: center;
-    -fx-text-fill: -color-fg-default;
+    -fx-text-fill: -color-on-surface;
     -fx-background-insets: ($target - $day-size) * 0.5;
     -fx-background-radius: shape.$radius-full;
     -fx-border-insets: ($target - $day-size) * 0.5;
@@ -88,23 +88,23 @@ $year-role: body !default;
     @include type($day-role);
 
     &:active {
-      -fx-background-color: -color-bg-pressed;
+      -fx-background-color: -color-pressed;
     }
 
     &:today {
-      -fx-text-fill: -color-accent-fg;
-      -fx-border-color: -color-accent-fg;
+      -fx-text-fill: -color-primary;
+      -fx-border-color: -color-primary;
       -fx-border-width: $today-border-width;
     }
 
     &:keyboard-focus {
-      -fx-border-color: -color-accent-muted;
+      -fx-border-color: -color-inverse-primary;
       -fx-border-width: 2px;
     }
 
     &:selected {
-      -fx-background-color: -color-accent-emphasis;
-      -fx-text-fill: -color-fg-on-accent;
+      -fx-background-color: -color-primary;
+      -fx-text-fill: -color-on-primary;
       -fx-font-weight: $selected-font-weight;
     }
 
@@ -120,7 +120,7 @@ $year-role: body !default;
       -fx-pref-width: $year-width;
       -fx-pref-height: $year-row-height;
       -fx-alignment: center;
-      -fx-text-fill: -color-fg-muted;
+      -fx-text-fill: -color-on-surface-variant;
       -fx-background-insets: ($year-row-height - $year-height) * 0.5 0;
       -fx-background-radius: shape.$radius-full;
       -fx-border-insets: ($year-row-height - $year-height) * 0.5 0;
@@ -128,18 +128,18 @@ $year-role: body !default;
       @include type($year-role);
 
       &:active {
-        -fx-background-color: -color-bg-pressed;
+        -fx-background-color: -color-pressed;
       }
 
       &:today {
-        -fx-text-fill: -color-accent-fg;
-        -fx-border-color: -color-accent-fg;
+        -fx-text-fill: -color-primary;
+        -fx-border-color: -color-primary;
         -fx-border-width: $today-border-width;
       }
 
       &:selected {
-        -fx-background-color: -color-accent-emphasis;
-        -fx-text-fill: -color-fg-on-accent;
+        -fx-background-color: -color-primary;
+        -fx-text-fill: -color-on-primary;
         -fx-font-weight: $selected-font-weight;
       }
     }

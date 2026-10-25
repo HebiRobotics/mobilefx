@@ -12,7 +12,7 @@ $border-width: 1px !default;
 $current-border-width: 2px !default;
 $caret-width: 2px !default;
 $caret-height: 28px !default;
-$color-bg: -color-bg-default !default;
+$color-bg: -color-list-cell !default;
 $color-border: -color-border-default !default;
 
 .one-time-code-field {
@@ -30,13 +30,13 @@ $color-border: -color-border-default !default;
       -fx-pref-height: $box-height;
       -fx-max-height: $box-height;
       -fx-alignment: center;
-      -fx-text-fill: -color-fg-default;
+      -fx-text-fill: -color-on-surface;
       -fx-background-color: -color-code-box-border, -color-code-box-bg;
       -fx-background-insets: 0, $border-width;
       -fx-background-radius: $radius, max(0px, $radius - $border-width);
 
       &:current {
-        -fx-background-color: -color-accent, -color-code-box-bg;
+        -fx-background-color: -color-primary, -color-code-box-bg;
         -fx-background-insets: 0, $current-border-width;
         -fx-background-radius: $radius, max(0px, $radius - $current-border-width);
       }
@@ -54,7 +54,7 @@ $color-border: -color-border-default !default;
     -fx-min-height: $caret-height;
     -fx-pref-height: $caret-height;
     -fx-max-height: $caret-height;
-    -fx-background-color: -color-accent;
+    -fx-background-color: -color-primary;
   }
 
   > .text-field {

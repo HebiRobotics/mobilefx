@@ -5,9 +5,9 @@
 @use "controls";
 
 $page-spacing: 20px !default;
-$bg: -color-bg-default !default;
-$immersive-bg: -color-dark !default;
-$bar-fg: -color-fg-default !default;
+$bg: -color-list-cell !default;
+$immersive-bg: #000000 !default;
+$bar-fg: -color-on-surface !default;
 $bar-height: 44px !default;
 $bar-padding-x: 4px !default;
 // the background's fade with the bar, not measured

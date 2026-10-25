@@ -69,7 +69,7 @@ $scopes-spacing: 8px !default;
     }
 
     > .leading > .search-icon, > .clear .icon {
-      -fx-border-color: -color-fg-muted;
+      -fx-border-color: -color-on-surface-variant;
     }
 
     > .text-field {
@@ -84,7 +84,7 @@ $scopes-spacing: 8px !default;
       &, &:focused {
         -fx-background-color: transparent;
         -fx-border-color: transparent;
-        -fx-prompt-text-fill: -color-fg-muted;
+        -fx-prompt-text-fill: -color-on-surface-variant;
       }
     }
 
@@ -170,7 +170,7 @@ $scopes-spacing: 8px !default;
   // UISearchTextField's clear button: an x cut out of a filled 17 pt circle in its 20 pt button, measured on the
   // iPhone 14 Pro, iOS 27
   .search-row > .field > .clear {
-    -fx-background-color: -color-fg-default;
+    -fx-background-color: -color-on-surface;
     -fx-background-radius: shape.$radius-full;
     -fx-background-insets: ($clear-size - $clear-circle) * 0.5;
 

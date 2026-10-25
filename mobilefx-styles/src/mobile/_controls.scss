@@ -151,8 +151,8 @@ $list-grip-width: 44px !default;
 $list-grip-lines-width: if($ios, 17px, 16px) !default;
 $list-grip-lines-height: if($ios, 11px, 6px) !default;
 $list-grip-lines-insets: if($ios, (0 0 9.5px 0, 4.75px 0 4.75px 0, 9.5px 0 0 0), (0 0 4px 0, 4px 0 0 0)) !default;
-$list-grip-color: if($ios, (-color-fg-subtle, -color-fg-subtle, -color-fg-subtle), (-color-fg-muted, -color-fg-muted)) !default;
-$list-lifted-shadow: dropshadow(gaussian, -color-shadow-default, if($ios, 16, 12), 0, 0, if($ios, 2, 4)) !default;
+$list-grip-color: if($ios, (-color-fg-subtle, -color-fg-subtle, -color-fg-subtle), (-color-on-surface-variant, -color-on-surface-variant)) !default;
+$list-lifted-shadow: dropshadow(gaussian, -color-shadow, if($ios, 16, 12), 0, 0, if($ios, 2, 4)) !default;
 // the bar of a scroller: its thumb's breadth, the thumb's distance from the scroller's edge and from its two
 // ends, and the fill of the gutter behind it
 $scroll-bar-width: 8px !default;
@@ -171,9 +171,9 @@ $tab-item-spacing: 2px !default;
 $tab-pill-padding: 4px 18px !default;
 $tab-pill-width: 64px !default;
 // the selected tab's pill, icon and label
-$tab-pill-bg-selected: -color-accent-subtle !default;
-$tab-icon-selected: -color-accent-fg !default;
-$tab-label-selected: -color-accent-fg !default;
+$tab-pill-bg-selected: -color-primary-container !default;
+$tab-icon-selected: -color-primary !default;
+$tab-label-selected: -color-primary !default;
 // over the page underneath an iOS slide
 $page-dim: rgba(0, 0, 0, 0.1) !default;
 // a tab's label and the selected tab's, the rail's too: Medium, also selected, as Material 3 Expressive's
@@ -298,7 +298,7 @@ $badge-offset-y: 9px !default;
     -fx-background-radius: shape.$radius-full;
 
     &:armed, &:showing {
-      -fx-background-color: -color-bg-pressed;
+      -fx-background-color: -color-pressed;
     }
   }
 
@@ -476,20 +476,20 @@ $badge-offset-y: 9px !default;
   }
 
   .check-box > .box, .check-box > .box:hover {
-    -fx-background-color: -color-base-3, -color-bg-default;
+    -fx-background-color: -color-base-3, -color-list-cell;
     -fx-background-radius: shape.$radius-full;
     -fx-padding: 4px;
   }
 
   .check-box:indeterminate > .box, .check-box:selected > .box {
-    -fx-background-color: -color-accent;
+    -fx-background-color: -color-primary;
   }
 
   // nor a radio button, a single choice is a checkmark in the tint at the trailing edge of the selected row
   // (CheckmarkRadioButtonSkin), which is as wide as its parent lets it
   .radio-button {
     -fx-skin: "us.hebi.mobile.ui.controls.CheckmarkRadioButtonSkin";
-    -fx-background-color: -color-bg-page;
+    -fx-background-color: -color-surface;
     -fx-max-width: infinity;
     -fx-label-padding: 0 10px 0 0;
   }
@@ -511,25 +511,25 @@ $badge-offset-y: 9px !default;
   }
 
   .radio-button:selected > .radio > .dot {
-    -fx-background-color: -color-accent;
+    -fx-background-color: -color-primary;
   }
 
   // a pull-down button like the gray buttons, an editable one is a text field
   .combo-box, .choice-box {
     &, &:focused, &:hover, &:showing {
-      -fx-background-color: -color-neutral-muted;
+      -fx-background-color: -color-secondary-container;
       -fx-background-insets: $button-inset 0;
       -fx-background-radius: $button-radius;
     }
 
     > .list-cell, > .label {
-      -fx-text-fill: -color-accent-fg;
+      -fx-text-fill: -color-primary;
     }
   }
 
   .combo-box:editable {
     &, &:focused, &:hover, &:showing {
-      -fx-background-color: -color-field-border, -color-bg-page;
+      -fx-background-color: -color-text-field-border, -color-surface;
       @include field-box();
     }
   }
@@ -540,18 +540,18 @@ $badge-offset-y: 9px !default;
     -mobile-width: selected;
 
     &, &:focused, &:hover, &:showing {
-      -fx-background-color: -color-neutral-muted;
+      -fx-background-color: -color-secondary-container;
       -fx-background-insets: math.div($min-target - $date-picker-height, 2) 0;
       -fx-background-radius: $date-picker-radius;
     }
 
     > .text-field {
       -fx-padding: 0 ($date-picker-padding-x - 1px);
-      -fx-text-fill: -color-fg-default;
+      -fx-text-fill: -color-on-surface;
     }
 
     &:showing > .text-field {
-      -fx-text-fill: -color-accent-fg;
+      -fx-text-fill: -color-primary;
     }
 
     > .arrow-button {
@@ -601,7 +601,7 @@ $badge-offset-y: 9px !default;
 
     // the gray fill under both buttons in one, StepperSkin's arrow-buttons
     > .arrow-buttons {
-      -fx-background-color: -color-neutral-muted;
+      -fx-background-color: -color-secondary-container;
       -fx-background-radius: $spinner-radius;
     }
 
@@ -613,7 +613,7 @@ $badge-offset-y: 9px !default;
 
       // the fill a second time over it, darker while pressed
       &:pressed {
-        -fx-background-color: -color-neutral-muted;
+        -fx-background-color: -color-secondary-container;
       }
 
       // StepperSkin disables the button at its bound, the glyph at tertiaryLabel's 30 %
@@ -630,7 +630,7 @@ $badge-offset-y: 9px !default;
       -fx-background-radius: $spinner-radius 0 0 $spinner-radius;
 
       > .decrement-arrow {
-        -fx-background-color: -color-fg-default;
+        -fx-background-color: -color-on-surface;
       }
     }
 
@@ -642,7 +642,7 @@ $badge-offset-y: 9px !default;
       -fx-border-insets: -$spinner-target-padding 0, $spinner-separator-inset 0;
 
       > .increment-arrow {
-        -fx-background-color: -color-fg-default;
+        -fx-background-color: -color-on-surface;
       }
     }
   }
@@ -650,7 +650,7 @@ $badge-offset-y: 9px !default;
   // the spinner's own outline, which is not drawn, is around the field
   .spinner:editable > .text-field {
     &, &:focused {
-      -fx-background-color: -color-field-border, -color-bg-page;
+      -fx-background-color: -color-text-field-border, -color-surface;
       @include field-box($field-box-inset - cfg.$border-width);
       -fx-padding: 0 $field-box-text-padding;
     }
@@ -679,7 +679,7 @@ $badge-offset-y: 9px !default;
           -fx-min-height: 8px;
           -fx-max-height: 8px;
           -fx-padding: 0;
-          -fx-background-color: -color-fg-default;
+          -fx-background-color: -color-on-surface;
           -fx-background-insets: 0;
           -fx-background-radius: shape.$radius-full;
           -fx-opacity: 0.3;
@@ -694,16 +694,16 @@ $badge-offset-y: 9px !default;
 
   // UITextField's rounded rect without a focus ring, the placeholder stays until the first character
   .text-input {
-    -color-input-border: -color-field-border;
-    -color-input-border-focused: -color-field-border;
+    -color-input-border: -color-text-field-border;
+    -color-input-border-focused: -color-text-field-border;
     -fx-background-radius: $text-area-radius, $text-area-radius - cfg.$border-width;
   }
 
   // a field's rect inside its target, a TextArea is its own box. The field is filled as the page, measured on the
   // iPhone, iOS 27
   .text-field {
-    -color-input-bg: -color-bg-page;
-    -color-input-bg-focused: -color-bg-page;
+    -color-input-bg: -color-surface;
+    -color-input-bg-focused: -color-surface;
     @include field-box();
     -fx-padding: cfg.$padding-y $field-box-text-padding;
   }
@@ -768,11 +768,11 @@ $badge-offset-y: 9px !default;
     }
 
     > .active-track {
-      -fx-background-color: -color-accent;
+      -fx-background-color: -color-primary;
     }
 
     > .inactive-track {
-      -fx-background-color: -color-neutral-muted;
+      -fx-background-color: -color-secondary-container;
     }
 
     > .stop {
@@ -780,12 +780,12 @@ $badge-offset-y: 9px !default;
       -fx-max-width: $slider-stop-size;
       -fx-min-height: $slider-stop-size;
       -fx-max-height: $slider-stop-size;
-      -fx-background-color: -color-accent;
+      -fx-background-color: -color-primary;
       -fx-background-radius: $slider-stop-size * 0.5;
     }
 
     > .thumb {
-      -fx-background-color: -color-accent;
+      -fx-background-color: -color-primary;
       -fx-background-insets: 0;
       -fx-background-radius: $slider-thumb-radius;
       -fx-effect: null;
@@ -797,11 +797,11 @@ $badge-offset-y: 9px !default;
       -fx-min-width: $value-indicator-width;
       -fx-min-height: $value-indicator-height;
       -fx-padding: 0 $value-indicator-padding-x;
-      -fx-background-color: -color-neutral-emphasis-plus;
+      -fx-background-color: -color-inverse-surface;
       -fx-background-radius: shape.$radius-full;
 
       > .label {
-        -fx-text-fill: -color-bg-default;
+        -fx-text-fill: -color-list-cell;
         @include type(label);
       }
     }
@@ -858,7 +858,7 @@ $badge-offset-y: 9px !default;
   // a state layer while the menu is open or the button is pressed, until the menu buttons get the ripple
   .menu-button:showing, .menu-button:armed, .menu-button:focused:armed, .split-menu-button:showing,
   .split-menu-button:armed, .split-menu-button:focused:armed {
-    -fx-background-color: -color-button-bg, -color-bg-pressed;
+    -fx-background-color: -color-button-bg, -color-pressed;
   }
 
   .button.flat {
@@ -915,7 +915,7 @@ $badge-offset-y: 9px !default;
     -mobile-value-gap: 0;
 
     &:focused {
-      -fx-background-color: -color-accent-emphasis, -color-bg-default;
+      -fx-background-color: -color-primary, -color-list-cell;
       -fx-background-insets: 0, 2px;
     }
 
@@ -933,7 +933,7 @@ $badge-offset-y: 9px !default;
 
       // the state layer around the glyph while pressed
       &:pressed {
-        -fx-background-color: -color-bg-pressed;
+        -fx-background-color: -color-pressed;
         -fx-background-insets: math.div($spinner-button-height - $state-layer-size, 2) math.div($spinner-button-width - $state-layer-size, 2);
         -fx-background-radius: shape.$radius-full;
       }
@@ -948,31 +948,31 @@ $badge-offset-y: 9px !default;
   // an 18 dp box with a 2 dp outline, filled with the primary when checked. Every state has the state layer,
   // the outline and the fill, which a transition fades one by one as on the switch
   .check-box > .box, .check-box > .box:hover {
-    -fx-background-color: transparent, -color-fg-muted, -color-bg-default;
+    -fx-background-color: transparent, -color-on-surface-variant, -color-list-cell;
     -fx-background-insets: 0, 0, 2px;
     -fx-background-radius: 2px, 2px, 0;
     -fx-padding: 3px;
   }
 
   .check-box:indeterminate > .box, .check-box:selected > .box {
-    -fx-background-color: transparent, -color-accent, -color-accent;
+    -fx-background-color: transparent, -color-primary, -color-primary;
   }
 
   // the state layer around a pressed box, behind its fills
   .check-box:armed > .box, .check-box:armed > .box:hover {
-    -fx-background-color: -color-bg-pressed, -color-fg-muted, -color-bg-default;
+    -fx-background-color: -color-pressed, -color-on-surface-variant, -color-list-cell;
     -fx-background-insets: math.div(20px - $state-layer-size, 2), 0, 2px;
     -fx-background-radius: shape.$radius-full, 2px, 0;
   }
 
   .check-box:indeterminate:armed > .box, .check-box:selected:armed > .box {
-    -fx-background-color: -color-bg-pressed, -color-accent, -color-accent;
+    -fx-background-color: -color-pressed, -color-primary, -color-primary;
   }
 
   // A 20 dp ring, in the primary with a 10 dp dot when selected. The dot waits as large as the ring's
   // inside, where it shows first when selected and then shrinks to its size.
   .radio-button > .radio, .radio-button > .radio:hover {
-    -fx-background-color: -color-fg-muted, -color-bg-default;
+    -fx-background-color: -color-on-surface-variant, -color-list-cell;
     -fx-background-insets: 0, 2px;
     -fx-padding: 4px;
 
@@ -985,10 +985,10 @@ $badge-offset-y: 9px !default;
   }
 
   .radio-button:selected > .radio {
-    -fx-background-color: -color-accent, -color-bg-default;
+    -fx-background-color: -color-primary, -color-list-cell;
 
     > .dot {
-      -fx-background-color: -color-accent;
+      -fx-background-color: -color-primary;
       -fx-background-insets: 1px;
       -fx-opacity: 1;
       -fx-scale-x: 1;
@@ -998,19 +998,19 @@ $badge-offset-y: 9px !default;
 
   // the state layer around a pressed ring
   .radio-button:armed > .radio, .radio-button:armed > .radio:hover {
-    -fx-background-color: -color-bg-pressed, -color-fg-muted, -color-bg-default;
+    -fx-background-color: -color-pressed, -color-on-surface-variant, -color-list-cell;
     -fx-background-insets: math.div(22px - $state-layer-size, 2), 0, 2px;
     -fx-background-radius: shape.$radius-full;
   }
 
   .radio-button:selected:armed > .radio {
-    -fx-background-color: -color-bg-pressed, -color-accent, -color-bg-default;
+    -fx-background-color: -color-pressed, -color-primary, -color-list-cell;
   }
 }
 
 // UIKit keeps the placeholder until the first character, Material's hint without a label too
 .text-input, .text-input:focused {
-  -fx-prompt-text-fill: -color-fg-placeholder;
+  -fx-prompt-text-fill: -color-text-field-placeholder;
 }
 
 // the caret in the tint, on iOS with UIKit's blink, through the skins of Caret
@@ -1027,14 +1027,14 @@ $badge-offset-y: 9px !default;
 }
 
 .text-input .caret {
-  -fx-fill: -color-accent;
-  -fx-stroke: -color-accent;
+  -fx-fill: -color-primary;
+  -fx-stroke: -color-primary;
 }
 
 // the selected text keeps its color over the translucent tint, with the handles of SelectionHandles in the tint
 // instead of the caret: UIKit's lollipops, Material's teardrops
 .text-input {
-  -color-text-selection: -color-accent;
+  -color-text-selection: -color-primary;
   -fx-highlight-fill: -color-text-selection;
 
   .selection-highlight {
@@ -1044,7 +1044,7 @@ $badge-offset-y: 9px !default;
 
 // on the root's layer while they show, so not below their .text-input
 .text-handle {
-  -color-text-handle: -color-accent;
+  -color-text-handle: -color-primary;
 
   > .stem {
     -fx-background-color: -color-text-handle;
@@ -1130,19 +1130,19 @@ $badge-offset-y: 9px !default;
     }
 
     > .floating-label {
-      -fx-text-fill: -color-fg-muted;
+      -fx-text-fill: -color-on-surface-variant;
       -fx-background-color: -color-input-bg;
       -fx-padding: 0 4px;
     }
 
     &:focused > .floating-label {
-      -fx-text-fill: -color-accent-fg;
+      -fx-text-fill: -color-primary;
     }
   }
 
   .combo-box-base > .text-field, .spinner > .text-field {
     &, &:focused {
-      -fx-prompt-text-fill: -color-fg-subtle;
+      -fx-prompt-text-fill: -color-text-field-placeholder;
     }
   }
 }
@@ -1152,7 +1152,7 @@ $badge-offset-y: 9px !default;
 // the glyph is the region's shape, stroked as its border
 .icon {
   @include icon-size(24px);
-  -fx-border-color: -color-fg-default;
+  -fx-border-color: -color-on-surface;
   -fx-border-width: 1.8;
   -fx-border-style: solid centered line-join round line-cap round;
 }
@@ -1160,12 +1160,12 @@ $badge-offset-y: 9px !default;
 /* Shell: page frame, tab bar, sheet overlay */
 
 .shell .frame {
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-list-cell;
 }
 
 // opaque, so a page sliding over another covers it
 .page {
-  -fx-background-color: -color-bg-page;
+  -fx-background-color: -color-surface;
 }
 
 // between the list and the detail of a ListDetailPage
@@ -1204,7 +1204,7 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 .tab-bar {
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-list-cell;
   @if $tab-bar-hairline {
     -fx-border-color: -color-border-default transparent transparent transparent;
   }
@@ -1229,7 +1229,7 @@ $ios-safe-area-bottom: 34px !default;
   .label {
     -fx-font-family: $tab-label-font-family;
     -fx-font-weight: $tab-label-font-weight;
-    -fx-text-fill: -color-fg-muted;
+    -fx-text-fill: -color-on-surface-variant;
     @include type(tab);
   }
 
@@ -1249,11 +1249,11 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   &:active .pill {
-    -fx-background-color: -color-bg-pressed;
+    -fx-background-color: -color-pressed;
   }
 
   .icon {
-    -fx-border-color: -color-fg-muted;
+    -fx-border-color: -color-on-surface-variant;
   }
 }
 
@@ -1262,7 +1262,7 @@ $ios-safe-area-bottom: 34px !default;
   // its outline under the fill, and the selected item in a capsule around icon and label in place of the pill.
   // The home indicator lies under it, so Shell leaves this padding as it is.
   .tab-bar {
-    -fx-background-color: -color-border-default, -color-bg-overlay;
+    -fx-background-color: -color-border-default, -color-surface-container;
     -fx-background-insets: (-$tab-capsule-outline-width) $tab-capsule-outline-margin $tab-capsule-outline-margin $tab-capsule-outline-margin,
         0 $tab-capsule-margin $tab-capsule-margin $tab-capsule-margin;
     -fx-background-radius: shape.$radius-full;
@@ -1287,11 +1287,11 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     &:selected {
-      -fx-background-color: -color-accent-subtle;
+      -fx-background-color: -color-primary-container;
     }
 
     &:active {
-      -fx-background-color: -color-bg-pressed;
+      -fx-background-color: -color-pressed;
     }
 
     &:selected .pill, &:active .pill {
@@ -1304,7 +1304,7 @@ $ios-safe-area-bottom: 34px !default;
   // UIKit's scroll edge effect of iOS 26 behind a bar that floats over the end of the page, without its blur: the
   // page's background from clear to nearly opaque at the bottom, while the content runs on under the bar
   .shell .edge-fade {
-    -fx-background-color: linear-gradient(to bottom, -color-bg-fade, -color-bg-page);
+    -fx-background-color: linear-gradient(to bottom, -color-bg-fade, -color-surface);
     -fx-opacity: 0;
   }
 
@@ -1314,13 +1314,13 @@ $ios-safe-area-bottom: 34px !default;
 
   // over a grouped page, as the bar above it
   .shell .edge-fade:grouped {
-    -fx-background-color: linear-gradient(to bottom, -color-bg-subtle-fade, -color-bg-subtle);
+    -fx-background-color: linear-gradient(to bottom, -color-bg-subtle-fade, -color-list-grouped-background);
   }
 
   // the same below the top bar, from the bar's background at its edge to clear, while the content runs on above the
   // viewport
   .shell .top-edge-fade {
-    -fx-background-color: linear-gradient(to bottom, -color-bg-page, -color-bg-fade);
+    -fx-background-color: linear-gradient(to bottom, -color-surface, -color-bg-fade);
     -fx-opacity: 0;
   }
 
@@ -1329,7 +1329,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   .shell .top-edge-fade:grouped {
-    -fx-background-color: linear-gradient(to bottom, -color-bg-subtle, -color-bg-subtle-fade);
+    -fx-background-color: linear-gradient(to bottom, -color-list-grouped-background, -color-bg-subtle-fade);
   }
 }
 
@@ -1352,7 +1352,7 @@ $ios-safe-area-bottom: 34px !default;
   @if $ios {
     // from edge to edge with the pill as before, UITabBar's capsule of a phone in landscape is not measured
     .tab-bar {
-      -fx-background-color: -color-bg-default;
+      -fx-background-color: -color-list-cell;
       -fx-background-insets: 0;
       -fx-background-radius: 0;
       -fx-border-width: 1px;
@@ -1371,11 +1371,11 @@ $ios-safe-area-bottom: 34px !default;
       }
 
       &:selected .pill {
-        -fx-background-color: -color-accent-subtle;
+        -fx-background-color: -color-primary-container;
       }
 
       &:active .pill {
-        -fx-background-color: -color-bg-pressed;
+        -fx-background-color: -color-pressed;
       }
     }
   }
@@ -1390,7 +1390,7 @@ $ios-safe-area-bottom: 34px !default;
   -fx-min-width: $rail-width;
   -fx-pref-width: $rail-width;
   -fx-max-width: $rail-width;
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-list-cell;
 
   > .fab-slot {
     -fx-padding: $rail-padding-y 0 $rail-fab-gap 0;
@@ -1433,7 +1433,7 @@ $ios-safe-area-bottom: 34px !default;
 .top-app-bar {
   -fx-alignment: center-left;
   -fx-padding: $top-app-bar-padding;
-  -fx-background-color: -color-bg-page;
+  -fx-background-color: -color-surface;
 
   // a min height on the bar itself would replace its padding, which carries the safe area
   > .title {
@@ -1456,19 +1456,19 @@ $ios-safe-area-bottom: 34px !default;
   @if $ios {
     // UINavigationBar takes a grouped page's background, as in Settings, also while the page scrolls under it
     &:grouped {
-      -fx-background-color: -color-bg-subtle;
+      -fx-background-color: -color-list-grouped-background;
     }
   }
 
   @if not $ios {
     // Material's container color while the page is scrolled under the bar, surfaceContainer
     &:scrolled {
-      -fx-background-color: -color-bg-overlay;
+      -fx-background-color: -color-surface-container;
     }
 
     // the same over the medium and large bars, which TopAppBar fades in as their title collapses
     > .scrolled-container {
-      -fx-background-color: -color-bg-overlay;
+      -fx-background-color: -color-surface-container;
     }
 
     &:contextual > .scrolled-container {
@@ -1477,15 +1477,15 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   &:contextual {
-    -fx-background-color: -color-accent-emphasis;
+    -fx-background-color: -color-primary;
 
     > .title {
-      -fx-text-fill: -color-fg-on-accent;
+      -fx-text-fill: -color-on-primary;
     }
 
     > .navigation, > .actions {
       .icon {
-        -fx-border-color: -color-fg-on-accent;
+        -fx-border-color: -color-on-primary;
       }
     }
   }
@@ -1507,8 +1507,8 @@ $ios-safe-area-bottom: 34px !default;
   -fx-background-radius: shape.$radius-full;
 
   &:active {
-    -fx-background-color: -color-bg-pressed;
-    -color-icon-button-pressed: -color-bg-pressed;
+    -fx-background-color: -color-pressed;
+    -color-icon-button-pressed: -color-pressed;
   }
 
   &:disabled {
@@ -1521,7 +1521,7 @@ $ios-safe-area-bottom: 34px !default;
 // Android, UIButton's 34 pt on iOS. A press lies over the container.
 .icon-button {
   -color-icon-button-bg: transparent;
-  -color-icon-button-fg: -color-fg-muted;
+  -color-icon-button-fg: -color-on-surface-variant;
   -color-icon-button-pressed: transparent;
 
   &:selected, &.filled, &.tonal, &.outlined {
@@ -1533,7 +1533,7 @@ $ios-safe-area-bottom: 34px !default;
     -color-icon-button-bg: $icon-button-selected-bg;
 
     .icon {
-      -fx-border-color: -color-accent-fg;
+      -fx-border-color: -color-primary;
     }
   }
 
@@ -1544,25 +1544,25 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   &.filled, &.filled:toggle:selected {
-    -color-icon-button-bg: -color-accent-emphasis;
-    -color-icon-button-fg: -color-fg-on-accent;
+    -color-icon-button-bg: -color-primary;
+    -color-icon-button-fg: -color-on-primary;
   }
 
   // FilledIconToggleButton's unselected container, surfaceContainer
   &.filled:toggle {
-    -color-icon-button-bg: -color-bg-overlay;
-    -color-icon-button-fg: -color-fg-muted;
+    -color-icon-button-bg: -color-surface-container;
+    -color-icon-button-fg: -color-on-surface-variant;
   }
 
   &.tonal {
-    -color-icon-button-bg: -color-neutral-muted;
-    -color-icon-button-fg: -color-fg-default;
+    -color-icon-button-bg: -color-secondary-container;
+    -color-icon-button-fg: -color-on-surface;
   }
 
   // secondary and onSecondary
   &.tonal:selected {
     -color-icon-button-bg: -color-neutral-emphasis;
-    -color-icon-button-fg: -color-fg-emphasis;
+    -color-icon-button-fg: -color-on-primary;
   }
 
   &.outlined {
@@ -1575,8 +1575,8 @@ $ios-safe-area-bottom: 34px !default;
   // inverseSurface without the outline
   &.outlined:selected {
     -fx-border-color: transparent;
-    -color-icon-button-bg: -color-neutral-emphasis-plus;
-    -color-icon-button-fg: -color-bg-default;
+    -color-icon-button-bg: -color-inverse-surface;
+    -color-icon-button-fg: -color-list-cell;
   }
 }
 
@@ -1611,7 +1611,7 @@ $ios-safe-area-bottom: 34px !default;
   -fx-min-height: $badge-height;
   -fx-padding: 0 $badge-padding-x;
   -fx-alignment: center;
-  -fx-text-fill: -color-fg-emphasis;
+  -fx-text-fill: -color-on-primary;
   -fx-font-family: $badge-font-family;
   -fx-font-weight: $badge-font-weight;
   -fx-translate-x: $badge-offset-x;
@@ -1629,7 +1629,7 @@ $ios-safe-area-bottom: 34px !default;
 .list-view {
   -fx-skin: "us.hebi.mobile.ui.controls.ScrollingListViewSkin";
   -fx-border-width: $list-border-width;
-  -color-cell-bg: -color-bg-page;
+  -color-cell-bg: -color-surface;
 
   .list-cell {
     -fx-cell-size: $list-cell-height;
@@ -1750,22 +1750,22 @@ $ios-safe-area-bottom: 34px !default;
       }
     }
   } @else {
-    -fx-background-color: -color-bg-default;
+    -fx-background-color: -color-list-cell;
     -fx-background-radius: 20px;
     -fx-effect: $refresh-shadow;
 
     .icon {
-      -fx-border-color: -color-fg-muted;
+      -fx-border-color: -color-on-surface-variant;
     }
 
     &:armed .icon {
-      -fx-border-color: -color-accent-fg;
+      -fx-border-color: -color-primary;
     }
   }
 }
 
 .list-area {
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-list-cell;
 }
 
 .tag {
@@ -1791,7 +1791,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   &.muted {
-    -fx-text-fill: -color-fg-muted;
+    -fx-text-fill: -color-on-surface-variant;
     -fx-background-color: -color-bg-inset;
   }
 }
@@ -1821,7 +1821,7 @@ $ios-safe-area-bottom: 34px !default;
   -fx-alignment: center;
   -fx-spacing: 2px;
   -fx-min-width: 76px;
-  -fx-background-color: -color-neutral-muted;
+  -fx-background-color: -color-secondary-container;
 
   .label {
     @include medium;
@@ -1829,18 +1829,18 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   &:active {
-    -fx-background-color: derive(-color-neutral-muted, -10%);
+    -fx-background-color: derive(-color-secondary-container, -10%);
   }
 
   &.destructive {
     -fx-background-color: -color-danger-fg;
 
     .label {
-      -fx-text-fill: -color-fg-on-danger;
+      -fx-text-fill: -color-on-error;
     }
 
     .icon {
-      -fx-border-color: -color-fg-on-danger;
+      -fx-border-color: -color-on-error;
     }
 
     &:active {
@@ -1856,7 +1856,7 @@ $ios-safe-area-bottom: 34px !default;
 
   .name {
     -fx-font-weight: bold;
-    -fx-text-fill: -color-fg-muted;
+    -fx-text-fill: -color-on-surface-variant;
     @include type(small);
   }
 
@@ -1872,7 +1872,7 @@ $ios-safe-area-bottom: 34px !default;
     @include type(body);
 
     &:invalid {
-      -fx-background-color: -color-danger-fg, if($ios, -color-bg-page, -color-bg-default);
+      -fx-background-color: -color-danger-fg, if($ios, -color-surface, -color-list-cell);
 
       @if $ios {
         @include field-box($border-width: $field-box-invalid-border-width);
@@ -1891,7 +1891,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   .supporting, .counter {
-    -fx-text-fill: -color-fg-muted;
+    -fx-text-fill: -color-on-surface-variant;
     @include type(small);
   }
 
@@ -1904,7 +1904,7 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     > .prefix, > .suffix {
-      -fx-text-fill: -color-fg-muted;
+      -fx-text-fill: -color-on-surface-variant;
     }
 
     > .prefix {
@@ -1924,7 +1924,7 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     &:slots {
-      -fx-background-color: -color-field-border, if($ios, -color-bg-page, -color-bg-default);
+      -fx-background-color: -color-text-field-border, if($ios, -color-surface, -color-list-cell);
       @if $ios {
         @include field-box();
       } @else {
@@ -1941,7 +1941,7 @@ $ios-safe-area-bottom: 34px !default;
 
     @if not $ios {
       &:slots:focus-within {
-        -fx-background-color: -color-accent-emphasis, -color-bg-default;
+        -fx-background-color: -color-primary, -color-list-cell;
         -fx-background-insets: 0, 2px;
       }
 
@@ -1955,7 +1955,7 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     &:slots:invalid {
-      -fx-background-color: -color-danger-fg, if($ios, -color-bg-page, -color-bg-default);
+      -fx-background-color: -color-danger-fg, if($ios, -color-surface, -color-list-cell);
 
       @if $ios {
         @include field-box($border-width: $field-box-invalid-border-width);
@@ -2024,7 +2024,7 @@ $ios-safe-area-bottom: 34px !default;
       -fx-max-width: $switch-thumb-size;
       -fx-min-height: $switch-thumb-size;
       -fx-max-height: $switch-thumb-size;
-      -fx-background-color: -color-light;
+      -fx-background-color: #ffffff;
       -fx-background-radius: shape.$radius-full;
       -fx-effect: $switch-thumb-shadow;
     }
@@ -2049,11 +2049,11 @@ $ios-safe-area-bottom: 34px !default;
   // track with one fill when on started the way there in its outline's color all over
   .toggle-button.switch {
     > .track {
-      -fx-background-color: -color-border-default, -color-switch-track;
+      -fx-background-color: -color-outline, -color-switch-track;
       -fx-background-insets: 0, 2px;
 
       > .thumb {
-        -fx-background-color: transparent, -color-border-default;
+        -fx-background-color: transparent, -color-outline;
         -fx-effect: none;
         -fx-scale-x: 0.571;
         -fx-scale-y: 0.571;
@@ -2064,7 +2064,7 @@ $ios-safe-area-bottom: 34px !default;
       -fx-background-color: -color-switch-on, -color-switch-on;
 
       > .thumb {
-        -fx-background-color: transparent, -color-fg-on-accent;
+        -fx-background-color: transparent, -color-on-primary;
         -fx-scale-x: 0.857;
         -fx-scale-y: 0.857;
       }
@@ -2072,14 +2072,14 @@ $ios-safe-area-bottom: 34px !default;
 
     // a pressed thumb grows to its 28 dp inside the state layer
     &:armed > .track > .thumb, &:selected:armed > .track > .thumb {
-      -fx-background-color: -color-bg-pressed, -color-border-default;
+      -fx-background-color: -color-pressed, -color-outline;
       -fx-background-insets: math.div($switch-thumb-size - $state-layer-size, 2), 0;
       -fx-scale-x: 1;
       -fx-scale-y: 1;
     }
 
     &:selected:armed > .track > .thumb {
-      -fx-background-color: -color-bg-pressed, -color-fg-on-accent;
+      -fx-background-color: -color-pressed, -color-on-primary;
     }
   }
 }
@@ -2087,7 +2087,7 @@ $ios-safe-area-bottom: 34px !default;
 /* Bottom sheet */
 
 .bottom-sheet {
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-list-cell;
   -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius 0 0;
   -fx-padding: $bottom-sheet-padding;
 
@@ -2109,14 +2109,14 @@ $ios-safe-area-bottom: 34px !default;
 
   .section {
     @include medium;
-    -fx-text-fill: -color-fg-muted;
+    -fx-text-fill: -color-on-surface-variant;
     -fx-padding: 12px 20px 2px 20px;
     @include type(section);
   }
 
   .message {
     -fx-padding: 4px 20px 12px 20px;
-    -fx-text-fill: -color-fg-muted;
+    -fx-text-fill: -color-on-surface-variant;
   }
 
   .buttons {
@@ -2132,16 +2132,16 @@ $ios-safe-area-bottom: 34px !default;
     -fx-padding: 0 20px;
 
     .icon {
-      -fx-border-color: -color-fg-muted;
+      -fx-border-color: -color-on-surface-variant;
     }
 
     .hint {
-      -fx-text-fill: -color-fg-muted;
+      -fx-text-fill: -color-on-surface-variant;
       @include type(secondary);
     }
 
     &:active {
-      -fx-background-color: -color-bg-pressed;
+      -fx-background-color: -color-pressed;
     }
 
     // one of the values of a setting, the check marks the current one
@@ -2151,7 +2151,7 @@ $ios-safe-area-bottom: 34px !default;
 
     &.choice:selected .icon {
       visibility: visible;
-      -fx-border-color: -color-accent-fg;
+      -fx-border-color: -color-primary;
     }
 
     &.destructive {
@@ -2194,13 +2194,13 @@ $ios-safe-area-bottom: 34px !default;
   -fx-alignment: center;
   -fx-spacing: 10px;
   -fx-padding: 32px;
-  -fx-background-color: -color-bg-default;
+  -fx-background-color: -color-list-cell;
 
   .icon {
     -fx-scale-x: 2;
     -fx-scale-y: 2;
     -fx-translate-y: -8px;
-    -fx-border-color: -color-fg-muted;
+    -fx-border-color: -color-on-surface-variant;
   }
 
   .title {
@@ -2210,7 +2210,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   .text {
-    -fx-text-fill: -color-fg-muted;
+    -fx-text-fill: -color-on-surface-variant;
     -fx-text-alignment: center;
   }
 }

@@ -3,9 +3,9 @@
 /*! @module:hyperlink:start */
 @use "../settings/config"as cfg;
 
-$color-fg:         -color-link       !default;
-$color-fg-visited: -color-fg-default !default;
-$color-fg-armed:   -color-fg-default !default;
+$color-fg:         -color-hyperlink-text       !default;
+$color-fg-visited: -color-on-surface !default;
+$color-fg-armed:   -color-on-surface !default;
 
 .hyperlink {
 

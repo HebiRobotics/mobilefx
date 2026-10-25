@@ -1,20 +1,67 @@
-// Material 3's baseline scheme (material-components 1.13) for AtlantaFX's tokens
+// Android: Material 3's baseline scheme (material-components 1.13) and its roles; a CSS -color-primary recolors the
+// primary only, MobileTheme.setAccent sets the exact tones from the seed's palettes
 @use "sass:map";
 @use "palette";
 
-$light: map.merge(map.merge(map.merge(map.merge((
-  dark: #000000,
-  light: #ffffff,
-  accent: #6750a4, // primary
+$light: map.merge((
+  surface: #fef7ff,
+  on-surface: #1d1b20,
+  on-surface-variant: #49454f,
+  surface-container-low: #f7f2fa,
+  surface-container: #f3edf7, // menus
+  surface-container-high: #ece6f0,
+  surface-container-highest: #e6e0e9, // the filled card
+  outline: #79747e,
+  outline-variant: #cac4d0,
+  primary: #6750a4,
+  on-primary: #ffffff,
+  primary-container: #eaddff,
+  on-primary-container: #21005d,
+  secondary-container: #e8def8, // under tonal buttons
+  on-secondary-container: #1d192b,
+  inverse-surface: #322f35,
+  inverse-on-surface: -color-surface, // inverseOnSurface is #f5eff7
+  inverse-primary: #d0bcff,
+  error: #b3261e,
+  on-error: #ffffff,
+  // Material has no success or warning roles, these are green and yellow tones 40
+  success: #1e8e3e,
+  on-success: #ffffff,
+  warning: #f9a825,
+  on-warning: #ffffff,
   scrim: rgba(0, 0, 0, 0.32), // BottomSheetDialog's dim
-  switch-track: #e6e0e9, // surfaceContainerHighest, the switch's off track
-  switch-on: -color-accent, // primary, the track when checked
+  shadow: #cac4d0,
+  pressed: rgba(29, 27, 32, 0.1), // onSurface at PressedStateLayerOpacity
+
+  text-field-border: -color-outline,
+  text-field-placeholder: -color-outline,
+  hyperlink-text: -color-primary,
+  list-grouped-background: -color-surface-container-low,
+  list-cell: -color-surface,
+  card-elevated: -color-surface-container-low, // the elevated card
+  switch-on: -color-primary, // the track when checked
+  switch-track: -color-surface-container-highest, // the switch's off track
   joystick-fill: rgba(29, 27, 32, 0.12), // onSurface at a state layer's alpha, translucent on a card, not measured
   joystick-fill-active: rgba(29, 27, 32, 0.16),
   segment-border-disabled: rgba(121, 116, 126, 0.12), // outline at DisabledOutlineOpacity
   segment-fg-disabled: rgba(29, 27, 32, 0.38), // onSurface at DisabledLabelTextOpacity
-  card-bg: #e6e0e9, // surfaceContainerHighest, the filled card
-  card-bg-elevated: #f7f2fa, // surfaceContainerLow, the elevated card
+  menu-separator: -color-outline-variant, // as the menus declare it, not measured
+
+  // AtlantaFX's names where a role would change the look on iOS, and its internals
+  fg-subtle: -color-outline,
+  border-default: -color-outline,
+  border-muted: -color-outline-variant,
+  border-subtle: -color-surface-container-highest,
+  bg-subtle: -color-surface-container-low,
+  bg-inset: -color-surface-container-high,
+  list-separator: -color-outline,
+  bg-fade: rgba(254, 247, 255, 0), // the surface, clear, as iOS's fade under a floating bar
+  bg-subtle-fade: rgba(247, 242, 250, 0), // the container low, clear
+  neutral-emphasis: #605d64,
+  neutral-fg: #625b71, // secondary
+  success-fg: #146c2e,
+  warning-fg: #7d5700,
+  danger-fg: -color-error,
   // the neutral tonal palette from tone 95 down to 10
   base-0: #f5eff7,
   base-1: #e6e0e9,
@@ -26,61 +73,46 @@ $light: map.merge(map.merge(map.merge(map.merge((
   base-7: #48464c,
   base-8: #322f35,
   base-9: #1d1b20,
+), palette.$tints);
 
-  fg-default: #1d1b20, // onSurface
-  fg-muted: #49454f, // onSurfaceVariant
-  fg-subtle: #79747e, // outline
-  fg-placeholder: -color-fg-subtle,
-  fg-emphasis: #ffffff,
-  bg-default: #fef7ff, // surface
-  bg-page: -color-bg-default,
-  link: -color-accent-fg,
-  list-separator: -color-border-default,
-  bg-fade: rgba(254, 247, 255, 0), // bg-default, clear, as iOS's fade under a floating bar
-  bg-subtle-fade: rgba(247, 242, 250, 0), // bg-subtle, clear
-  bg-overlay: #f3edf7, // surfaceContainer, menus
-  bg-subtle: #f7f2fa, // surfaceContainerLow
-  bg-inset: #ece6f0, // surfaceContainerHigh
-  border-default: #79747e, // outline
-  field-border: -color-border-default, // outline
-  border-muted: #cac4d0, // outlineVariant
-  border-subtle: #e6e0e9,
-  shadow-default: #cac4d0,
-  neutral-emphasis-plus: #322f35, // inverseSurface
-  neutral-emphasis: #605d64,
-  neutral-muted: #e8def8, // secondaryContainer, under tonal buttons
-  neutral-subtle: #f3edf7,
-  neutral-fg: #625b71, // secondary
-  fg-on-neutral-muted: #1d192b, // onSecondaryContainer
-  fg-on-success: #ffffff,
-  fg-on-danger: #ffffff, // onError
-  bg-pressed: rgba(29, 27, 32, 0.1), // onSurface at PressedStateLayerOpacity
-
-  // Material has no success or warning roles, these are green and yellow tones 40 and 90
-  success-fg: #146c2e,
-  success-emphasis: #1e8e3e,
-  success-muted: #b7f1c3,
-  success-subtle: #e6f4ea,
-  warning-fg: #7d5700,
-  warning-emphasis: #f9a825,
-  warning-muted: #ffdf9e,
-  warning-subtle: #fff4e0,
-  danger-fg: #b3261e, // error
-  danger-emphasis: #b3261e,
-  danger-muted: #f9dedc, // errorContainer
-  danger-subtle: #fceeee,
-), palette.$accent-scale), palette.$accent-light), palette.$status-scale), palette.$charts);
-
-$dark: map.merge((
-  accent: #d0bcff,
+$dark: (
+  surface: #141218,
+  on-surface: #e6e0e9,
+  on-surface-variant: #cac4d0,
+  surface-container-low: #1d1b20,
+  surface-container: #211f26,
+  surface-container-high: #2b2930,
+  surface-container-highest: #36343b,
+  outline: #938f99,
+  outline-variant: #49454f,
+  primary: #d0bcff,
+  on-primary: #381e72,
+  primary-container: #4f378b,
+  on-primary-container: #eaddff,
+  secondary-container: #4a4458,
+  on-secondary-container: #e8def8,
+  inverse-surface: #e6e0e9,
+  inverse-primary: #6750a4,
+  error: #f2b8b5,
+  on-error: #601410,
+  success: #37be5f,
+  on-success: #002111, // tone 10 of the green palette
+  warning: #f9bc4c,
+  on-warning: #2a1800, // tone 10 of the warning's yellow, derived with Hct and TonalPalette
   scrim: rgba(0, 0, 0, 0.55),
-  switch-track: #36343b,
+  shadow: #000000,
+
   joystick-fill: rgba(230, 224, 233, 0.16),
   joystick-fill-active: rgba(230, 224, 233, 0.24),
   segment-border-disabled: rgba(147, 143, 153, 0.12),
   segment-fg-disabled: rgba(230, 224, 233, 0.38),
-  card-bg: #36343b,
-  card-bg-elevated: #1d1b20,
+
+  bg-fade: rgba(20, 18, 24, 0),
+  bg-subtle-fade: rgba(29, 27, 32, 0),
+  neutral-emphasis: #938f99,
+  neutral-fg: #ccc2dc,
+  success-fg: #6dd58c,
+  warning-fg: #f9bc4c,
   base-0: #f5eff7,
   base-1: #e6e0e9,
   base-2: #cac5cd,
@@ -91,61 +123,7 @@ $dark: map.merge((
   base-7: #36343b,
   base-8: #2b2930,
   base-9: #211f26,
-
-  fg-default: #e6e0e9,
-  fg-muted: #cac4d0,
-  fg-subtle: #938f99,
-  bg-default: #141218,
-  bg-page: -color-bg-default,
-  link: -color-accent-fg,
-  list-separator: -color-border-default,
-  bg-fade: rgba(20, 18, 24, 0),
-  bg-subtle-fade: rgba(29, 27, 32, 0),
-  bg-overlay: #211f26,
-  bg-subtle: #1d1b20,
-  bg-inset: #2b2930,
-  border-default: #938f99,
-  field-border: -color-border-default,
-  border-muted: #49454f,
-  border-subtle: #36343b,
-  shadow-default: #000000,
-  neutral-emphasis-plus: #e6e0e9,
-  neutral-emphasis: #938f99,
-  neutral-muted: #4a4458,
-  neutral-subtle: #36343b,
-  neutral-fg: #ccc2dc,
-  fg-on-neutral-muted: #e8def8,
-  fg-on-success: #002111, // tone 10 of the green palette below, no Material role
-  fg-on-danger: #601410,
-
-  success-fg: #6dd58c,
-  success-emphasis: #37be5f,
-  success-muted: rgba(109, 213, 140, 0.4),
-  success-subtle: #0f5223,
-  warning-fg: #f9bc4c,
-  warning-emphasis: #f9bc4c,
-  warning-muted: rgba(249, 188, 76, 0.4),
-  warning-subtle: #5c4200,
-  danger-fg: #f2b8b5,
-  danger-emphasis: #f2b8b5,
-  danger-muted: #8c1d18,
-  danger-subtle: #601410,
-), palette.$accent-dark);
-
-// The roles Material takes from the primary, as the baseline's literals (primaryContainer as accent-subtle,
-// inversePrimary as accent-muted, onPrimaryContainer, and the dark scheme's onPrimary as fg-emphasis); a CSS
-// -color-accent recolors the accent only, MobileTheme.setAccent sets the exact tones from the seed's palette.
-$light: map.merge($light, (
-  accent-subtle: #eaddff,
-  accent-muted: #d0bcff,
-  fg-on-accent-subtle: #21005d,
-));
-$dark: map.merge($dark, (
-  accent-subtle: #4f378b,
-  accent-muted: #6750a4,
-  fg-on-accent-subtle: #eaddff,
-  fg-emphasis: #381e72,
-));
+);
 
 // Avatar's "by-name" tones: containers of eight hues with their on-container initials, tones 90 on 10 light and
 // 30 on 90 dark of Material's tonal palettes (red, orange, yellow, green, teal, blue, purple, pink), not measured
@@ -154,4 +132,12 @@ $dark: map.merge($dark, (
     8 #ffd8e4 #31111d #633b48) {
   $light: map.merge($light, (avatar-#{$i}: $t90, avatar-#{$i}-fg: $t10));
   $dark: map.merge($dark, (avatar-#{$i}: $t30, avatar-#{$i}-fg: $t90));
+}
+
+// The iOS tints' hues at tones 40 and 80, derived with Hct and TonalPalette at the tint's chroma, not measured
+@each $name, $t40, $t80 in (red #c0001b #ffb3ad, orange #944b00 #ffb783, yellow #745b00 #f1c100,
+    green #006e28 #53e16f, mint #006b5f #39ddc7, teal #006970 #3ddae7, cyan #00677e #41d7ff, blue #005eb3 #a8c8ff,
+    indigo #5042e4 #c4c0ff, purple #a300b8 #fcaaff, pink #be0036 #ffb3b5, brown #7d5638 #f0bc97, gray #5d5e63 #c6c6cb) {
+  $light: map.merge($light, (tint-#{$name}: $t40));
+  $dark: map.merge($dark, (tint-#{$name}: $t80));
 }

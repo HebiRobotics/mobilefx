@@ -31,7 +31,6 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
-import javafx.scene.control.Pagination;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ProgressIndicator;
@@ -326,7 +325,7 @@ public class SamplerPages {
                                 new ListSection("Library rows"), libraryRows(), new ListSection("Reorder and index"), reorderAndIndex())),
                 new SamplerPage(LISTS, "Cards and sections", "Cards, titled panes and an accordion",
                         () -> joined(new ListSection("Cards"), cards(), new ListSection("Sections"), sections())),
-                new SamplerPage(LISTS, "Carousels and tabs", "Carousels, pager, tab pane and pagination",
+                new SamplerPage(LISTS, "Carousels and tabs", "Carousels, pager and tab pane",
                         () -> joined(new ListSection("Carousels"), carousels(), new ListSection("Tabs"), navigation())),
                 new SamplerPage(NAVIGATION, "Shell", "Tab bar, badges, action sheet, pushed page", SamplerPages::shell,
                         "Push a page and go back by its button, the swipe from the left edge on iOS or back on Android",
@@ -959,10 +958,7 @@ public class SamplerPages {
                 new Tab("Third"));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.setPrefHeight(120);
-        var pages = new Pagination(5, 1);
-        pages.setPageFactory(index -> new Label("Page " + (index + 1)));
-        pages.setPrefHeight(120);
-        return column(section("TabPane"), tabs, section("Pagination"), pages);
+        return column(section("TabPane"), tabs);
     }
 
     private static Region overlays() {

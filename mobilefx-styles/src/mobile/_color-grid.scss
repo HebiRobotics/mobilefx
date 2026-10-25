@@ -16,7 +16,7 @@ $outline-width: 1px !default;
   -fx-pref-height: $swatch-size;
 
   &:selected {
-    -fx-border-color: -color-bg-default, -color-fg-default;
+    -fx-border-color: -color-list-cell, -color-on-surface;
     -fx-border-width: $ring-width, $ring-width;
     -fx-border-insets: $ring-width, 0;
   }

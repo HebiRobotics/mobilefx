@@ -18,8 +18,8 @@ $font-weight: bold !default;
 $group-overlap: 8px !default;
 $group-ring: 2px !default;
 $color-bg: -color-neutral-emphasis !default;
-$color-fg: -color-fg-emphasis !default;
-$color-ring: -color-bg-default !default;
+$color-fg: -color-on-primary !default;
+$color-ring: -color-list-cell !default;
 
 @mixin size($size) {
   -fx-min-width: $size;

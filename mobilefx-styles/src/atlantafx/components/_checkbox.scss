@@ -4,27 +4,27 @@
 @use "../settings/config" as cfg;
 @use "../settings/icons";
 
-$color-box:                  -color-bg-default !default;
+$color-box:                  -color-list-cell !default;
 $color-box-hover:            -color-bg-subtle  !default;
-$color-box-selected:         -color-accent-emphasis !default;
-$color-box-indeterminate:    -color-bg-default !default;
+$color-box-selected:         -color-primary !default;
+$color-box-indeterminate:    -color-list-cell !default;
 
 $color-border:               -color-border-default  !default;
 $color-border-hover:         -color-fg-subtle       !default;
-$color-border-selected:      -color-accent-emphasis !default;
+$color-border-selected:      -color-primary !default;
 $color-border-indeterminate: -color-border-default  !default;
 
-$color-mark-selected:        -color-fg-emphasis !default;
+$color-mark-selected:        -color-on-primary !default;
 $color-mark-indeterminate:   -color-fg-subtle   !default;
 
 $border-width:        1.5px !default;
 // $border-color:        -color-border-default !default;
-// $indeterminate-color: -color-fg-muted !default;
+// $indeterminate-color: -color-on-surface-variant !default;
 
 .check-box {
 
   // applied to label
-  -fx-text-fill: -color-fg-default;
+  -fx-text-fill: -color-on-surface;
   -fx-label-padding: 0 cfg.$checkbox-label-padding 0 cfg.$graphic-gap;
   -fx-alignment: CENTER-LEFT;
 
@@ -79,7 +79,7 @@ $border-width:        1.5px !default;
   }
 
   &:show-mnemonics>.mnemonic-underline {
-    -fx-stroke: -color-fg-muted;
+    -fx-stroke: -color-on-surface-variant;
   }
 }
 /*! @module:checkbox:end */

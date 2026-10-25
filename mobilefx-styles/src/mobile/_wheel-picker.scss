@@ -15,7 +15,7 @@ $item-opacity: 1 !default;
 $selection-radius: shape.$radius-small !default;
 
 .wheel-picker {
-  -color-wheel-picker-selection: -color-neutral-muted;
+  -color-wheel-picker-selection: -color-secondary-container;
   -mobile-selected-scale: math.div($selected-font-size, size(wheel));
   -mobile-item-opacity: $item-opacity;
 
@@ -30,7 +30,7 @@ $selection-radius: shape.$radius-small !default;
     -fx-pref-height: $item-height;
     -fx-alignment: center;
     -fx-padding: 0 $padding-x;
-    -fx-text-fill: -color-fg-default;
+    -fx-text-fill: -color-on-surface;
     @include type(wheel);
   }
 }

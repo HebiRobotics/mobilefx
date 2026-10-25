@@ -4,14 +4,14 @@
 @use "../settings/config" as cfg;
 
 .label {
-  -fx-text-fill: -color-fg-default;
+  -fx-text-fill: -color-on-surface;
 
   &:disabled {
     -fx-opacity: cfg.$opacity-disabled;
   }
 
   &:show-mnemonics>.mnemonic-underline {
-    -fx-stroke: -color-fg-default;
+    -fx-stroke: -color-on-surface;
   }
 
   &.left-pill,
@@ -35,11 +35,11 @@
   }
 
   &.accent {
-    -fx-text-fill: -color-accent-fg;
+    -fx-text-fill: -color-primary;
 
     #{cfg.$font-icon-selector} {
-      -fx-icon-color: -color-accent-fg;
-      -fx-fill: -color-accent-fg;
+      -fx-icon-color: -color-primary;
+      -fx-fill: -color-primary;
     }
   }
 
@@ -71,11 +71,11 @@
   }
 
   &.text-muted {
-    -fx-text-fill: -color-fg-muted;
+    -fx-text-fill: -color-on-surface-variant;
 
     #{cfg.$font-icon-selector} {
-      -fx-icon-color: -color-fg-muted;
-      -fx-fill: -color-fg-muted;
+      -fx-icon-color: -color-on-surface-variant;
+      -fx-fill: -color-on-surface-variant;
     }
   }
 
@@ -89,25 +89,25 @@
   }
 
   &.text-on-emphasis {
-    -fx-text-fill: -color-fg-emphasis;
+    -fx-text-fill: -color-on-primary;
 
     #{cfg.$font-icon-selector} {
-      -fx-icon-color: -color-fg-emphasis;
-      -fx-fill: -color-fg-emphasis;
+      -fx-icon-color: -color-on-primary;
+      -fx-fill: -color-on-primary;
     }
   }
 
   &:accent {
-    -fx-text-fill: -color-accent-emphasis;
+    -fx-text-fill: -color-primary;
 
     #{cfg.$font-icon-selector} {
-      -fx-icon-color: -color-accent-fg;
-      -fx-fill: -color-accent-fg;
+      -fx-icon-color: -color-primary;
+      -fx-fill: -color-primary;
     }
   }
 
   &:success {
-    -fx-text-fill: -color-success-emphasis;
+    -fx-text-fill: -color-success;
 
     #{cfg.$font-icon-selector} {
       -fx-icon-color: -color-success-fg;
@@ -116,7 +116,7 @@
   }
 
   &:warning {
-    -fx-text-fill: -color-warning-emphasis;
+    -fx-text-fill: -color-warning;
 
     #{cfg.$font-icon-selector} {
       -fx-icon-color: -color-warning-fg;
@@ -125,7 +125,7 @@
   }
 
   &:danger {
-    -fx-text-fill: -color-danger-emphasis;
+    -fx-text-fill: -color-error;
 
     #{cfg.$font-icon-selector} {
       -fx-icon-color: -color-danger-fg;
