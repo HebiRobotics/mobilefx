@@ -4,6 +4,7 @@
 <?import javafx.scene.control.ButtonType?>
 <?import javafx.scene.control.DialogPane?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.util.Duration?>
@@ -104,6 +105,9 @@
     <FormField fx:id="formField" name="Address" text=" 10.0.0.2 ">
         <leadingIcon><Icons fx:constant="SEARCH"/></leadingIcon>
     </FormField>
+    <TextField fx:id="traitsField" InputTraits.keyboard="NUMBER" InputTraits.returnKey="NEXT"
+               InputTraits.autocorrect="false" InputTraits.capitalization="WORDS"
+               InputTraits.contentType="POSTAL_CODE" InputTraits.keyboardAccessory="false"/>
     <OneTimeCodeField fx:id="oneTimeCodeField" length="4" onComplete="#complete"/>
     <Snackbar fx:id="snackbar" message="Saved" actionText="Undo" onAction="#undo" dismissAction="true">
         <duration><Duration fx:value="10s"/></duration>

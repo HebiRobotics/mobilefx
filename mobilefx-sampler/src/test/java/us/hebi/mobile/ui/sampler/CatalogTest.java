@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.EmptyState;
 import us.hebi.mobile.ui.controls.FxPlatform;
+import us.hebi.mobile.ui.controls.IconButton;
 import us.hebi.mobile.ui.controls.ListDetailPage;
 import us.hebi.mobile.ui.controls.ListGroup;
 import us.hebi.mobile.ui.controls.ListItem;
@@ -90,6 +91,27 @@ public class CatalogTest {
         });
     }
 
+    // back collapses the search and keeps its query, as Compose's SearchBar, and the page's list keeps the filter (S20 round db7250fc)
+    @Test
+    public void backKeepsTheQueryAndItsFilter() throws Exception {
+        var root = startSampler(393, 852);
+        var catalog = (Catalog) split(root).getList();
+        FxPlatform.runAndWait(() -> {
+            catalog.search.setExpanded(true);
+            catalog.search.setText("drawer");
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertTrue(Sampler.systemBack(root));
+            assertFalse(catalog.search.isExpanded());
+            assertEquals("drawer", catalog.search.getText());
+            assertEquals(List.of("# Navigation", "Navigation drawer - Navigation drawer over a shell"), lines(rows(catalog)));
+            catalog.search.setText("");
+            long components = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).count();
+            assertEquals(components, items(rows(catalog)).size(), "all again once it is cleared");
+        });
+    }
+
     // iOS Settings' rounded square, Material's circle, switched with the platform, and the same in the search results
     @Test
     public void everyRowLeadsWithItsTileInThePlatformsLook() throws Exception {
@@ -155,6 +177,21 @@ public class CatalogTest {
         });
         FxPlatform.waitOut(Duration.seconds(1));
         FxPlatform.runAndWait(() -> assertNull(root.lookup(".full-screen-cover"), "gone after its exit"));
+    }
+
+    // the FAB's action in iOS's top bar shows something (iPhone round db7250fc)
+    @Test
+    public void theShellDemosAddShowsASnackbar() throws Exception {
+        var root = startSampler(393, 852);
+        open(split(root), "Shell");
+        var demo = openDemo(root);
+        FxPlatform.runAndWait(() -> {
+            var add = (IconButton) demo.getCurrentPage().getTopAppBar().lookup(".fab-action");
+            assertNull(root.lookup(".snackbar"));
+            add.fire();
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> assertNotNull(root.lookup(".snackbar")));
     }
 
     @Test

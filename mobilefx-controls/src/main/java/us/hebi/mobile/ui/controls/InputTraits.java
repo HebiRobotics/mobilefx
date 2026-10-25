@@ -1,21 +1,26 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.scene.Node;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * The software keyboard's settings of a node, after UIKit's UITextInputTraits: which keys it offers and whether iOS
- * shows a bar with Done over them. The host reads them each time the node gets the focus, so a change takes effect
- * from the next time.
+ * The software keyboard's settings of a node, after UIKit's UITextInputTraits: which keys it offers, its return key,
+ * corrections, capitalization, what the system fills in and whether iOS shows a bar with Done over them. The host reads them each time the node gets the focus, so a change takes effect
+ * from the next time. In FXML they are attributes of the node, as GridPane's, e.g.
+ * {@code <TextField InputTraits.keyboard="NUMBER"/>}.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
  */
+@Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_PUBLIC_METHODS)
 public final class InputTraits {
 
     /**
      * What a node's text is typed with, for a software keyboard that offers those keys. It is the keys the user
      * is offered, not a limit on what the node takes
      */
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Keys {
         /**
          * No software keyboard, for a node that the app has its own keys for
@@ -64,6 +69,62 @@ public final class InputTraits {
     }
 
     /**
+     * The return key of a node's keyboard, UIKit's UIReturnKeyType and Compose's ImeAction. Each sends Enter, which
+     * fires a text field's action, and puts the keyboard down, except {@link #NEXT}. A text area keeps its new line
+     */
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    public enum ReturnKey {
+        /**
+         * The platform's: return on iOS, Done on Android
+         */
+        DEFAULT,
+        DONE,
+        GO,
+        SEARCH,
+        SEND,
+        /**
+         * Moves the focus on to the next node after the action, with the keyboard up, as in a form
+         */
+        NEXT
+    }
+
+    /**
+     * What a node's keyboard starts in upper case, UIKit's UITextAutocapitalizationType and Compose's
+     * KeyboardCapitalization
+     */
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    public enum Capitalization {
+        NONE,
+        WORDS,
+        SENTENCES,
+        CHARACTERS
+    }
+
+    /**
+     * What a node's text is, for the system to offer it from the user's passwords, contact card and messages:
+     * UIKit's UITextContentType and Android's autofill hints. Android has no hint for a web address
+     */
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    public enum ContentType {
+        USERNAME,
+        PASSWORD,
+        /**
+         * A password the user makes up, for which iOS suggests a strong one
+         */
+        NEW_PASSWORD,
+        ONE_TIME_CODE,
+        EMAIL,
+        PHONE,
+        URL,
+        NAME,
+        GIVEN_NAME,
+        FAMILY_NAME,
+        STREET_ADDRESS,
+        POSTAL_CODE,
+        CREDIT_CARD_NUMBER
+    }
+
+    /**
      * The keys a node's text is typed with, null for the default: text, or the password keyboard for a password
      * field. A control whose text is a number, a date or a code sets its own, e.g. an editable Spinner, a DatePicker,
      * a OneTimeCodeField and a field with one of the InputMasks.
@@ -78,6 +139,72 @@ public final class InputTraits {
 
     public static Keys getKeyboard(Node node) {
         return node.getProperties().get(Keys.class) instanceof Keys set ? set : null;
+    }
+
+    /**
+     * The return key of a node's keyboard, null for the default. A SearchBar's field sets {@link ReturnKey#SEARCH}.
+     */
+    public static void setReturnKey(Node node, ReturnKey returnKey) {
+        if (returnKey != null) {
+            node.getProperties().put(ReturnKey.class, returnKey);
+        } else {
+            node.getProperties().remove(ReturnKey.class);
+        }
+    }
+
+    public static ReturnKey getReturnKey(Node node) {
+        return node.getProperties().get(ReturnKey.class) instanceof ReturnKey set ? set : null;
+    }
+
+    /**
+     * Whether a node's keyboard corrects and predicts words, UIKit's autocorrectionType and Compose's
+     * autoCorrectEnabled. Null for the default: on for {@link Keys#TEXT}, off for every other keys. Off also takes
+     * away iOS's spell checking, smart quotes and dashes and Android's suggestions.
+     */
+    public static void setAutocorrect(Node node, Boolean autocorrect) {
+        if (autocorrect != null) {
+            node.getProperties().put(AUTOCORRECT, autocorrect);
+        } else {
+            node.getProperties().remove(AUTOCORRECT);
+        }
+    }
+
+    public static Boolean getAutocorrect(Node node) {
+        return node.getProperties().get(AUTOCORRECT) instanceof Boolean set ? set : null;
+    }
+
+    /**
+     * What a node's keyboard starts in upper case, null for the default: {@link Capitalization#CHARACTERS} for
+     * {@link Keys#CHARACTERS}, and for {@link Keys#TEXT} the platform's, sentences on iOS and none on Android
+     * as Compose's. Android capitalizes the text keys only.
+     */
+    public static void setCapitalization(Node node, Capitalization capitalization) {
+        if (capitalization != null) {
+            node.getProperties().put(Capitalization.class, capitalization);
+        } else {
+            node.getProperties().remove(Capitalization.class);
+        }
+    }
+
+    public static Capitalization getCapitalization(Node node) {
+        return node.getProperties().get(Capitalization.class) instanceof Capitalization set ? set : null;
+    }
+
+    /**
+     * What a node's text is, null for the default: that of the keys {@link Keys#PASSWORD}, {@link Keys#PHONE},
+     * {@link Keys#EMAIL}, {@link Keys#URL} and {@link Keys#ONE_TIME_CODE}, none for the others. iOS offers saved
+     * passwords only to an app with the associated domains entitlement of its website.
+     */
+    public static void setContentType(Node node, ContentType contentType) {
+        if (contentType != null) {
+            node.getProperties().put(ContentType.class, contentType);
+        } else {
+            node.getProperties().remove(ContentType.class);
+        }
+    }
+
+    public static ContentType getContentType(Node node) {
+        return node.getProperties().get(ContentType.class) instanceof ContentType set ? set : null;
     }
 
     /**
@@ -102,5 +229,6 @@ public final class InputTraits {
     }
 
     private static final Object KEYBOARD_ACCESSORY = new Object(); // in a node's properties
+    private static final Object AUTOCORRECT = new Object();
 
 }

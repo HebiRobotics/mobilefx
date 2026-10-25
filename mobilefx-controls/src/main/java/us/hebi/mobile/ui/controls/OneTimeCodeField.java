@@ -58,6 +58,7 @@ public class OneTimeCodeField extends Region {
         field.focusedProperty().addListener(obs -> update());
         field.skinProperty().addListener(obs -> blinkWithTheField());
         InputTraits.setKeyboard(field, InputTraits.Keys.ONE_TIME_CODE);
+        InputTraits.setContentType(field, InputTraits.ContentType.ONE_TIME_CODE);
         getChildren().addAll(boxes, caret, field);
         layoutBoxes();
     }

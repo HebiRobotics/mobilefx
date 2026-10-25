@@ -28,8 +28,6 @@ final class Catalog extends Page {
     Catalog(String title, List<SamplerPage> pages) {
         super(title);
         this.pages = pages;
-        var rows = new VBox();
-        add(rows, pages);
         var results = new ScrollPane(matches);
         results.setFitToWidth(true);
         results.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
@@ -46,16 +44,19 @@ final class Catalog extends Page {
         scroll.getStyleClass().add("grouped");
     }
 
-    // by name and by what the page shows, a group's title only above a match
+    // by name and by what the page shows, a group's title only above a match, in the results and in the page's list,
+    // which keeps the query once back collapses the search as Compose's SearchBar does
     private void match() {
         String query = search.getText().strip().toLowerCase(Locale.ROOT);
         var found = pages.stream().filter(page -> page.getName().toLowerCase(Locale.ROOT).contains(query)
                 || page.getDescription().toLowerCase(Locale.ROOT).contains(query)).toList();
-        matches.getChildren().clear();
-        if (found.isEmpty()) {
-            matches.getChildren().add(new EmptyState(Icons.SEARCH, "No matches", "No page shows \"" + search.getText().strip() + "\""));
-        } else {
-            add(matches, found);
+        for (VBox list : List.of(matches, rows)) {
+            list.getChildren().clear();
+            if (found.isEmpty()) {
+                list.getChildren().add(new EmptyState(Icons.SEARCH, "No matches", "No page shows \"" + search.getText().strip() + "\""));
+            } else {
+                add(list, found);
+            }
         }
     }
 
@@ -97,6 +98,7 @@ final class Catalog extends Page {
 
     final SearchBar search = new SearchBar();
     private final VBox matches = new VBox();
+    private final VBox rows = new VBox();
     private final ScrollPane scroll;
     private final List<SamplerPage> pages;
     private Consumer<SamplerPage> onOpen = page -> {

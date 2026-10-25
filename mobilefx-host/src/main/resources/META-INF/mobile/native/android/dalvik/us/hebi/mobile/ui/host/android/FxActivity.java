@@ -202,10 +202,10 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     }
 
     // TextInput in the image, from its FX thread: a keyboard that starts on the state it sent before, or none
-    static void textInput(int kind, boolean multiLine) {
+    static void textInput(int kind, int returnKey, boolean autocorrect, int capitalization, int contentType, boolean multiLine) {
         FxActivity activity = instance;
         if (activity != null) {
-            activity.textInput.textInput(kind, multiLine);
+            activity.textInput.textInput(kind, returnKey, autocorrect, capitalization, contentType, multiLine);
         }
     }
 

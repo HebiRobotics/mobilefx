@@ -1,0 +1,55 @@
+package us.hebi.mobile.ui.host.bugfixes;
+
+import org.graalvm.nativeimage.Platform;
+import org.graalvm.nativeimage.Platforms;
+import org.graalvm.nativeimage.PinnedObject;
+import org.graalvm.nativeimage.c.function.CFunction;
+import org.graalvm.word.PointerBase;
+import org.graalvm.word.WordFactory;
+
+/**
+ * Android's fonts through FxGlyphs in Dalvik, one call each. There is no JVM test of this bridge, only the
+ * device check with the render log.
+ *
+ * @author Florian Enner
+ * @since 25 Oct 2026
+ */
+@Platforms(Platform.ANDROID.class)
+final class AndroidGlyphs implements GlyphSource {
+
+    @Override
+    public boolean measure(String text, float sizePx, float[] matrix, int flags, int[] out) {
+        char[] chars = text.toCharArray();
+        try (PinnedObject pinnedChars = PinnedObject.create(chars);
+             PinnedObject pinnedMatrix = matrix == null ? null : PinnedObject.create(matrix);
+             PinnedObject pinnedOut = PinnedObject.create(out)) {
+            return measure0(pinnedChars.addressOfArrayElement(0), chars.length, sizePx, address(pinnedMatrix),
+                    flags, pinnedOut.addressOfArrayElement(0)) != 0;
+        }
+    }
+
+    @Override
+    public void render(String text, float sizePx, float[] matrix, int flags, byte[] into) {
+        char[] chars = text.toCharArray();
+        try (PinnedObject pinnedChars = PinnedObject.create(chars);
+             PinnedObject pinnedMatrix = matrix == null ? null : PinnedObject.create(matrix);
+             PinnedObject pinnedInto = PinnedObject.create(into)) {
+            render0(pinnedChars.addressOfArrayElement(0), chars.length, sizePx, address(pinnedMatrix), flags,
+                    pinnedInto.addressOfArrayElement(0), into.length);
+        }
+    }
+
+    private static PointerBase address(PinnedObject array) {
+        return array == null ? WordFactory.nullPointer() : array.addressOfArrayElement(0);
+    }
+
+    // mobile_jfx.c
+    @CFunction("mobile_jfx_glyph_measure")
+    private static native int measure0(PointerBase chars, int length, float sizePx, PointerBase matrix, int flags,
+                                       PointerBase out);
+
+    @CFunction("mobile_jfx_glyph_render")
+    private static native void render0(PointerBase chars, int length, float sizePx, PointerBase matrix, int flags,
+                                       PointerBase into, int size);
+
+}

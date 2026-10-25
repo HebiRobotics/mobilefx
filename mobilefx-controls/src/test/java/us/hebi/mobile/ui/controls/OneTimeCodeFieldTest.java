@@ -120,6 +120,7 @@ public class OneTimeCodeFieldTest {
     public void asksForTheCodeKeyboard() {
         var code = FxPlatform.runAndWait(() -> new OneTimeCodeField());
         assertEquals(InputTraits.Keys.ONE_TIME_CODE, InputTraits.getKeyboard(code.getField()));
+        assertEquals(InputTraits.ContentType.ONE_TIME_CODE, InputTraits.getContentType(code.getField()));
     }
 
     @TestFx

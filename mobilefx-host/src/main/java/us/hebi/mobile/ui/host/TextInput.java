@@ -12,6 +12,7 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.TraversalDirection;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
@@ -29,7 +30,12 @@ import org.graalvm.nativeimage.c.type.CShortPointer;
 import org.graalvm.word.PointerBase;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.ui.controls.InputTraits;
+import us.hebi.mobile.ui.controls.InputTraits.Capitalization;
+import us.hebi.mobile.ui.controls.InputTraits.ContentType;
 import us.hebi.mobile.ui.controls.InputTraits.Keys;
+import us.hebi.mobile.ui.controls.InputTraits.ReturnKey;
+
+import java.util.function.IntConsumer;
 
 /**
  * Connects the system's software keyboard to the node that has the focus, the way a desktop
@@ -61,7 +67,7 @@ final class TextInput {
         }
     }
 
-    private static void watch(Scene scene) {
+    static void watch(Scene scene) {
         if (scene == null || scene.getProperties().putIfAbsent(TextInput.class, true) != null) {
             return;
         }
@@ -94,6 +100,17 @@ final class TextInput {
                     asked = true;
                     textInput(typeOf(node));
                 }
+            }
+        });
+        // after the action that Enter fires, unless that moved the focus itself
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            Node from = node;
+            if (event.getCode() == KeyCode.ENTER && from != null && from == scene.getFocusOwner() && returnKeyOf(from) == ReturnKey.NEXT) {
+                Platform.runLater(() -> {
+                    if (scene.getFocusOwner() == from) {
+                        from.requestFocusTraversal(TraversalDirection.NEXT);
+                    }
+                });
             }
         });
     }
@@ -184,7 +201,8 @@ final class TextInput {
     }
 
     private static void textInput(Keys type) {
-        textInput0(code(type), hasAccessory(node, type) ? 1 : 0, isMultiLine(node) ? 1 : 0);
+        textInput0(code(type), code(returnKeyOf(node)), autocorrects(node, type) ? 1 : 0, code(capitalizationOf(node, type, MobilePlatform.isIos())),
+                code(contentTypeOf(node, type)), hasAccessory(node, type) ? 1 : 0, isMultiLine(node) ? 1 : 0);
     }
 
     // The TEXT_ numbers of mobile_jfx.m and FxTextInput
@@ -202,6 +220,81 @@ final class TextInput {
             case DATE -> 9;
             case ONE_TIME_CODE -> 10;
             case CHARACTERS -> 11;
+        };
+    }
+
+    // The RETURN_ numbers of mobile_jfx.m and FxTextInput
+    static int code(ReturnKey returnKey) {
+        return switch (returnKey) {
+            case DEFAULT -> 0;
+            case DONE -> 1;
+            case GO -> 2;
+            case SEARCH -> 3;
+            case SEND -> 4;
+            case NEXT -> 5;
+        };
+    }
+
+    // A text area's is a new line
+    static ReturnKey returnKeyOf(Node owner) {
+        ReturnKey set = owner == null || isMultiLine(owner) ? null : InputTraits.getReturnKey(owner);
+        return set != null ? set : ReturnKey.DEFAULT;
+    }
+
+    static boolean autocorrects(Node owner, Keys type) {
+        Boolean set = owner == null ? null : InputTraits.getAutocorrect(owner);
+        return set != null ? set : type == Keys.TEXT;
+    }
+
+    // The CAPS_ numbers of mobile_jfx.m and FxTextInput
+    static int code(Capitalization capitalization) {
+        return switch (capitalization) {
+            case NONE -> 0;
+            case WORDS -> 1;
+            case SENTENCES -> 2;
+            case CHARACTERS -> 3;
+        };
+    }
+
+    // The platform's: UITextField's sentences, Compose's none
+    static Capitalization capitalizationOf(Node owner, Keys type, boolean ios) {
+        Capitalization set = owner == null ? null : InputTraits.getCapitalization(owner);
+        return set != null ? set : switch (type) {
+            case TEXT -> ios ? Capitalization.SENTENCES : Capitalization.NONE;
+            case CHARACTERS -> Capitalization.CHARACTERS;
+            default -> Capitalization.NONE;
+        };
+    }
+
+    // The CONTENT_ numbers of mobile_jfx.m and FxTextInput, 0 for none
+    static int code(ContentType contentType) {
+        return contentType == null ? 0 : switch (contentType) {
+            case USERNAME -> 1;
+            case PASSWORD -> 2;
+            case NEW_PASSWORD -> 3;
+            case ONE_TIME_CODE -> 4;
+            case EMAIL -> 5;
+            case PHONE -> 6;
+            case URL -> 7;
+            case NAME -> 8;
+            case GIVEN_NAME -> 9;
+            case FAMILY_NAME -> 10;
+            case STREET_ADDRESS -> 11;
+            case POSTAL_CODE -> 12;
+            case CREDIT_CARD_NUMBER -> 13;
+        };
+    }
+
+    // Null for none
+    static ContentType contentTypeOf(Node owner, Keys type) {
+        ContentType set = owner == null ? null : InputTraits.getContentType(owner);
+        return set != null ? set : switch (type) {
+            case PASSWORD -> ContentType.PASSWORD;
+            case PHONE -> ContentType.PHONE;
+            case EMAIL -> ContentType.EMAIL;
+            case URL -> ContentType.URL;
+            case ONE_TIME_CODE -> ContentType.ONE_TIME_CODE;
+            default -> null;
         };
     }
 
@@ -392,7 +485,11 @@ final class TextInput {
         return same > 0 && Character.isLowSurrogate(a.charAt(a.length() - same)) ? same - 1 : same;
     }
 
+    // Not on the JVM, which has no keyboard and cannot pin
     private static void send() {
+        if (!MobilePlatform.isAndroid() && !MobilePlatform.isIos()) {
+            return;
+        }
         char[] chars = text.toCharArray();
         try (PinnedObject pinned = PinnedObject.create(chars)) {
             textState0(++version, pinned.addressOfArrayElement(0), chars.length, start, end);
@@ -494,13 +591,17 @@ final class TextInput {
     private static boolean checking;
     private static double pressX; // [scene px] of the last press
     private static double pressY;
+    static IntConsumer jvmKeyboard; // told the Keys numbers that the JVM, which has no keyboard, is asked for, in tests
 
     // ================== NATIVE SECTION ==================
 
-    // Starts the keyboard of that Keys on the state sent before, NONE hides it. 1 for iOS's bar with Done over it,
-    // 1 for a multi-line node
-    private static void textInput0(int type, int accessory, int multiLine) {
+    // Starts the keyboard of that Keys on the state sent before, NONE hides it. The return key, 1 for corrections,
+    // the capitalization and the content type, 1 for iOS's bar with Done over it, 1 for a multi-line node
+    private static void textInput0(int keys, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
         MobilePlatform.missingNative();
+        if (jvmKeyboard != null) {
+            jvmKeyboard.accept(keys);
+        }
     }
 
     // Shows the keyboard again as it was
@@ -533,7 +634,7 @@ final class TextInputSubstitutions {
 
     @Substitute
     @CFunction("mobile_jfx_text_input")
-    private static native void textInput0(int type, int accessory, int multiLine);
+    private static native void textInput0(int keys, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine);
 
     @Substitute
     @CFunction("mobile_jfx_text_show")

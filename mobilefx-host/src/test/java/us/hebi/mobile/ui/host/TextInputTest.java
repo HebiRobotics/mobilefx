@@ -4,14 +4,28 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Group;
+import javafx.scene.Scene;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.input.InputMethodHighlight;
 import javafx.scene.input.InputMethodTextRun;
+import javafx.scene.input.KeyCode;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.ui.controls.InputTraits;
+import us.hebi.mobile.ui.controls.InputTraits.Capitalization;
+import us.hebi.mobile.ui.controls.InputTraits.ContentType;
 import us.hebi.mobile.ui.controls.InputTraits.Keys;
+import us.hebi.mobile.ui.controls.InputTraits.ReturnKey;
+import us.hebi.mobile.ui.controls.SearchBar;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -19,7 +33,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * Which clicks bring back the keyboard of the focused node: a still tap on it or inside it, not the end of
  * a scroll over it or a tap beside it. Android's back ahead of the keyboard ends a selection. iOS's inline
  * prediction is the composed text after the caret, without an underline. iOS's bar with Done is over the pads
- * without a return key unless the node says otherwise. A text area keeps Android's return key for a new line.
+ * without a return key unless the node says otherwise. A text area keeps Android's return key for a new line. Next
+ * moves the focus on to the next field with the keyboard up. Text is corrected and, on iOS, capitalized by sentence
+ * unless the node says otherwise. The keys of a password, phone number, email, web address and code tell the system
+ * what to fill in.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -121,6 +138,145 @@ public class TextInputTest {
         assertEquals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11), EnumSet.allOf(Keys.class).stream().map(TextInput::code).toList());
         assertEquals(3, TextInput.code(Keys.NUMBER));
         assertEquals(10, TextInput.code(Keys.ONE_TIME_CODE));
+    }
+
+    // the RETURN_ defines of mobile_jfx.m and FxTextInput's constants
+    @Test
+    public void returnKeysByTheHostsNumbers() {
+        assertEquals(List.of(0, 1, 2, 3, 4, 5), EnumSet.allOf(ReturnKey.class).stream().map(TextInput::code).toList());
+    }
+
+    @Test
+    public void nodeSetsTheReturnKey() {
+        assertEquals(ReturnKey.DEFAULT, TextInput.returnKeyOf(field));
+        assertEquals(ReturnKey.DEFAULT, TextInput.returnKeyOf(null), "no node");
+        InputTraits.setReturnKey(field, ReturnKey.NEXT);
+        assertEquals(ReturnKey.NEXT, TextInput.returnKeyOf(field));
+        field.setAccessibleRole(AccessibleRole.TEXT_AREA);
+        assertEquals(ReturnKey.DEFAULT, TextInput.returnKeyOf(field), "a text area's new line");
+        field.setAccessibleRole(AccessibleRole.TEXT_FIELD);
+        InputTraits.setReturnKey(field, null);
+        assertEquals(ReturnKey.DEFAULT, TextInput.returnKeyOf(field), "the default again");
+    }
+
+    @Test
+    public void searchBarHasTheSearchKey() throws Exception {
+        ControlTextTest.startToolkit();
+        assertEquals(ReturnKey.SEARCH, ControlTextTest.fx(() -> TextInput.returnKeyOf(new SearchBar().getEditor())));
+    }
+
+    // Next after the field's action, with the keyboard of each field and none in between, Done keeps the focus
+    @Test
+    public void nextMovesOnWithTheKeyboardUp() throws Exception {
+        ControlTextTest.startToolkit();
+        var keyboards = new ArrayList<Integer>();
+        var actions = new ArrayList<String>();
+        var name = ControlTextTest.fx(TextField::new);
+        var email = ControlTextTest.fx(TextField::new);
+        var password = ControlTextTest.fx(PasswordField::new);
+        var notes = ControlTextTest.fx(TextArea::new);
+        InputTraits.setReturnKey(name, ReturnKey.NEXT);
+        InputTraits.setKeyboard(email, Keys.EMAIL);
+        InputTraits.setReturnKey(email, ReturnKey.NEXT);
+        InputTraits.setReturnKey(password, ReturnKey.DONE);
+        name.setOnAction(event -> actions.add("name"));
+        email.setOnAction(event -> actions.add("email"));
+        password.setOnAction(event -> actions.add("password"));
+        ControlTextTest.run(() -> {
+            var scene = new Scene(new VBox(name, email, password, notes), 300, 400);
+            TextInput.watch(scene);
+            var stage = new Stage();
+            stage.setScene(scene);
+            stage.show();
+            TextInput.jvmKeyboard = keyboards::add;
+            name.requestFocus();
+        });
+        try {
+            settle();
+            enter(name);
+            assertSame(email, ControlTextTest.fx(() -> email.getScene().getFocusOwner()));
+            enter(email);
+            assertSame(password, ControlTextTest.fx(() -> password.getScene().getFocusOwner()));
+            enter(password);
+            assertSame(password, ControlTextTest.fx(() -> password.getScene().getFocusOwner()), "Done");
+            assertEquals(List.of("name", "email", "password"), actions, "the fields' actions first");
+            assertEquals(List.of(TextInput.code(Keys.TEXT), TextInput.code(Keys.EMAIL), TextInput.code(Keys.PASSWORD)), keyboards);
+        } finally {
+            ControlTextTest.run(() -> {
+                TextInput.jvmKeyboard = null;
+                name.getScene().getWindow().hide();
+            });
+        }
+    }
+
+    // as iOS's host sends Return
+    private static void enter(TextField field) {
+        ControlTextTest.run(() -> TextInput.press(field, KeyCode.ENTER));
+        settle();
+    }
+
+    // the focus listener's and the traversal's runLater
+    private static void settle() {
+        for (int i = 0; i < 3; i++) {
+            ControlTextTest.run(() -> {
+            });
+        }
+    }
+
+    @Test
+    public void correctionsForTextOnly() {
+        for (Keys type : Keys.values()) {
+            assertEquals(type == Keys.TEXT, TextInput.autocorrects(field, type), type.name());
+        }
+        assertTrue(TextInput.autocorrects(null, Keys.TEXT), "no node");
+        InputTraits.setAutocorrect(field, false);
+        assertFalse(TextInput.autocorrects(field, Keys.TEXT), "opted out");
+        InputTraits.setAutocorrect(field, true);
+        assertTrue(TextInput.autocorrects(field, Keys.EMAIL), "opted in");
+        InputTraits.setAutocorrect(field, null);
+        assertFalse(TextInput.autocorrects(field, Keys.EMAIL), "the default again");
+    }
+
+    // the CAPS_ defines of mobile_jfx.m and FxTextInput's constants
+    @Test
+    public void capitalizationsByTheHostsNumbers() {
+        assertEquals(List.of(0, 1, 2, 3), EnumSet.allOf(Capitalization.class).stream().map(TextInput::code).toList());
+    }
+
+    // UITextField's sentences, Compose's none
+    @Test
+    public void capitalizationOfThePlatform() {
+        for (Keys type : Keys.values()) {
+            var expected = type == Keys.CHARACTERS ? Capitalization.CHARACTERS : Capitalization.NONE;
+            assertEquals(type == Keys.TEXT ? Capitalization.SENTENCES : expected, TextInput.capitalizationOf(field, type, true), "iOS " + type);
+            assertEquals(expected, TextInput.capitalizationOf(field, type, false), "Android " + type);
+        }
+        InputTraits.setCapitalization(field, Capitalization.WORDS);
+        assertEquals(Capitalization.WORDS, TextInput.capitalizationOf(field, Keys.TEXT, true));
+        assertEquals(Capitalization.WORDS, TextInput.capitalizationOf(field, Keys.EMAIL, false));
+        InputTraits.setCapitalization(field, null);
+        assertEquals(Capitalization.NONE, TextInput.capitalizationOf(field, Keys.TEXT, false), "the default again");
+    }
+
+    // the CONTENT_ defines of mobile_jfx.m and FxTextInput's constants
+    @Test
+    public void contentTypesByTheHostsNumbers() {
+        assertEquals(List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13),
+                EnumSet.allOf(ContentType.class).stream().map(TextInput::code).toList());
+        assertEquals(0, TextInput.code((ContentType) null), "none");
+    }
+
+    @Test
+    public void keysImplyTheirContentType() {
+        var implied = new EnumMap<Keys, ContentType>(Map.of(Keys.PASSWORD, ContentType.PASSWORD, Keys.PHONE, ContentType.PHONE,
+                Keys.EMAIL, ContentType.EMAIL, Keys.URL, ContentType.URL, Keys.ONE_TIME_CODE, ContentType.ONE_TIME_CODE));
+        for (Keys type : Keys.values()) {
+            assertEquals(implied.get(type), TextInput.contentTypeOf(field, type), type.name());
+        }
+        InputTraits.setContentType(field, ContentType.USERNAME);
+        assertEquals(ContentType.USERNAME, TextInput.contentTypeOf(field, Keys.EMAIL), "the node's");
+        InputTraits.setContentType(field, null);
+        assertNull(TextInput.contentTypeOf(field, Keys.TEXT), "the default again");
     }
 
     @Test

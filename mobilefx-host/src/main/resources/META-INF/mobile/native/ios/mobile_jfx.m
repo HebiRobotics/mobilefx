@@ -746,6 +746,27 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 #define TEXT_DATE 9
 #define TEXT_ONE_TIME_CODE 10
 #define TEXT_CHARACTERS 11
+#define RETURN_DONE 1
+#define RETURN_GO 2
+#define RETURN_SEARCH 3
+#define RETURN_SEND 4
+#define RETURN_NEXT 5
+#define CAPS_WORDS 1
+#define CAPS_SENTENCES 2
+#define CAPS_CHARACTERS 3
+#define CONTENT_USERNAME 1
+#define CONTENT_PASSWORD 2
+#define CONTENT_NEW_PASSWORD 3
+#define CONTENT_ONE_TIME_CODE 4
+#define CONTENT_EMAIL 5
+#define CONTENT_PHONE 6
+#define CONTENT_URL 7
+#define CONTENT_NAME 8
+#define CONTENT_GIVEN_NAME 9
+#define CONTENT_FAMILY_NAME 10
+#define CONTENT_STREET_ADDRESS 11
+#define CONTENT_POSTAL_CODE 12
+#define CONTENT_CREDIT_CARD_NUMBER 13
 #define KEY_ENTER 1
 #define KEY_BACKSPACE 2
 
@@ -787,6 +808,10 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 // compositions, and every state it leaves behind goes back to the image. It has no size, JavaFX draws the text.
 @interface MobileFxTextInput : UIView <UITextInput>
 @property (nonatomic) int kind;
+@property (nonatomic) int returnKey;
+@property (nonatomic) int autocorrect; // 1 for corrections and predictions
+@property (nonatomic) int capitalization;
+@property (nonatomic) int contentType;
 @property (nonatomic) int accessory; // 1 for the bar with Done over the keyboard
 @property (nonatomic) int multiLine; // 1 for a TextArea, whose return key is a new line
 @property (nonatomic) int version; // of the node's state from the image that the edits are made on
@@ -881,11 +906,11 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 }
 
 // JavaFX takes a new line as the key, which is the action of a text field. Return on a single-line node then puts
-// the keyboard down as Done does, and the focus stays
+// the keyboard down as Done does, and the focus stays. After Next the image moves the focus with the keyboard up
 - (void)insertText:(NSString *)inserted {
     if ([inserted isEqualToString:@"\n"]) {
         mobile_jfx_text_key(mobile_platform_thread(), KEY_ENTER);
-        if (!self.multiLine) {
+        if (!self.multiLine && self.returnKey != RETURN_NEXT) {
             [self resignFirstResponder];
         }
         return;
@@ -1070,32 +1095,64 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
     }
 }
 
+- (UIReturnKeyType)returnKeyType {
+    switch (self.returnKey) {
+        case RETURN_DONE: return UIReturnKeyDone;
+        case RETURN_GO: return UIReturnKeyGo;
+        case RETURN_SEARCH: return UIReturnKeySearch;
+        case RETURN_SEND: return UIReturnKeySend;
+        case RETURN_NEXT: return UIReturnKeyNext;
+        default: return UIReturnKeyDefault;
+    }
+}
+
 - (UITextAutocorrectionType)autocorrectionType {
-    return self.kind == TEXT_TEXT ? UITextAutocorrectionTypeDefault : UITextAutocorrectionTypeNo;
+    return self.autocorrect ? UITextAutocorrectionTypeDefault : UITextAutocorrectionTypeNo;
+}
+
+- (UITextSpellCheckingType)spellCheckingType {
+    return self.autocorrect ? UITextSpellCheckingTypeDefault : UITextSpellCheckingTypeNo;
+}
+
+- (UITextSmartQuotesType)smartQuotesType {
+    return self.autocorrect ? UITextSmartQuotesTypeDefault : UITextSmartQuotesTypeNo;
+}
+
+- (UITextSmartDashesType)smartDashesType {
+    return self.autocorrect ? UITextSmartDashesTypeDefault : UITextSmartDashesTypeNo;
 }
 
 - (UITextAutocapitalizationType)autocapitalizationType {
-    switch (self.kind) {
-        case TEXT_TEXT: return UITextAutocapitalizationTypeSentences;
-        case TEXT_CHARACTERS: return UITextAutocapitalizationTypeAllCharacters;
+    switch (self.capitalization) {
+        case CAPS_WORDS: return UITextAutocapitalizationTypeWords;
+        case CAPS_SENTENCES: return UITextAutocapitalizationTypeSentences;
+        case CAPS_CHARACTERS: return UITextAutocapitalizationTypeAllCharacters;
         default: return UITextAutocapitalizationTypeNone;
     }
 }
 
 // What the system fills in from the user's passwords, contact card and messages
 - (UITextContentType)textContentType {
-    switch (self.kind) {
-        case TEXT_PASSWORD: return UITextContentTypePassword;
-        case TEXT_PHONE: return UITextContentTypeTelephoneNumber;
-        case TEXT_EMAIL: return UITextContentTypeEmailAddress;
-        case TEXT_URL: return UITextContentTypeURL;
-        case TEXT_ONE_TIME_CODE: return UITextContentTypeOneTimeCode;
+    switch (self.contentType) {
+        case CONTENT_USERNAME: return UITextContentTypeUsername;
+        case CONTENT_PASSWORD: return UITextContentTypePassword;
+        case CONTENT_NEW_PASSWORD: return UITextContentTypeNewPassword;
+        case CONTENT_ONE_TIME_CODE: return UITextContentTypeOneTimeCode;
+        case CONTENT_EMAIL: return UITextContentTypeEmailAddress;
+        case CONTENT_PHONE: return UITextContentTypeTelephoneNumber;
+        case CONTENT_URL: return UITextContentTypeURL;
+        case CONTENT_NAME: return UITextContentTypeName;
+        case CONTENT_GIVEN_NAME: return UITextContentTypeGivenName;
+        case CONTENT_FAMILY_NAME: return UITextContentTypeFamilyName;
+        case CONTENT_STREET_ADDRESS: return UITextContentTypeStreetAddressLine1;
+        case CONTENT_POSTAL_CODE: return UITextContentTypePostalCode;
+        case CONTENT_CREDIT_CARD_NUMBER: return UITextContentTypeCreditCardNumber;
         default: return nil;
     }
 }
 
 - (UITextInlinePredictionType)inlinePredictionType API_AVAILABLE(ios(17.0)) {
-    return self.kind == TEXT_TEXT ? UITextInlinePredictionTypeYes : UITextInlinePredictionTypeNo;
+    return self.kind == TEXT_TEXT && self.autocorrect ? UITextInlinePredictionTypeYes : UITextInlinePredictionTypeNo;
 }
 
 // The Writing Tools panel only, its result replaces the selection as plain text
@@ -1145,7 +1202,7 @@ void mobile_jfx_text_state(int version, const unichar *chars, int length, int se
 }
 
 // The return key of a multi-line node is UIKit's new line already
-void mobile_jfx_text_input(int kind, int accessory, int multiLine) {
+void mobile_jfx_text_input(int kind, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
     MobileFxTextInput *input = editor();
     if (kind == TEXT_NONE) {
         [input resignFirstResponder];
@@ -1153,8 +1210,13 @@ void mobile_jfx_text_input(int kind, int accessory, int multiLine) {
         input.accessory = accessory;
         return;
     }
-    BOOL sameKeyboard = input.kind == kind && input.accessory == accessory;
+    BOOL sameKeyboard = input.kind == kind && input.returnKey == returnKey && input.autocorrect == autocorrect
+            && input.capitalization == capitalization && input.contentType == contentType && input.accessory == accessory;
     input.kind = kind;
+    input.returnKey = returnKey;
+    input.autocorrect = autocorrect;
+    input.capitalization = capitalization;
+    input.contentType = contentType;
     input.accessory = accessory;
     input.multiLine = multiLine;
     if (!input.isFirstResponder) {

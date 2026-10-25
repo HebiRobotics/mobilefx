@@ -50,6 +50,8 @@ There is no web view, since JavaFX's web module is not built for the phones. `Mo
 
 The text does not follow the system's text size yet. The themes give every size in px, and following Dynamic Type or Android's font scale means scaling all of them.
 
+On Android, emoji and the characters that the app's font lacks, such as Chinese or Japanese, come from Android's own fonts one character at a time, so an emoji made of several, such as a family, a skin tone or a flag, shows its parts side by side. Scripts that join or reorder their letters, such as Arabic, Hebrew, Thai or Devanagari, are not drawn yet.
+
 `TableView` keeps JavaFX's own skin. On a phone it moves with the stock pan of a touch screen, without the fling, the bounce and the stretch that lists and scroll panes have.
 
 ## Android

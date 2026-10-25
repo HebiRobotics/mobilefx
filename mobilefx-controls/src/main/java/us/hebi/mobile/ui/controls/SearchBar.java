@@ -21,8 +21,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * SearchBar as UISearchController with the UISearchBar of iOS 27 and Compose Material 3's SearchBar with its
  * ExpandedFullScreenSearchBar: a field for a search query with a magnifying-glass icon in front and a clear button
  * behind the text, which expands into a search view over the {@link MobileRoot} while the search is active
- * ({@link SearchBarSkin}). The app reacts to the text, to Enter through the editor's action, and
- * to {@link #expandedProperty()} going back to false.
+ * ({@link SearchBarSkin}). The app reacts to the text, to Enter, the keyboard's Search key, through the editor's
+ * action, and to {@link #expandedProperty()} going back to false.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -35,6 +35,7 @@ public class SearchBar extends Control {
         setFocusTraversable(false);
         editor.getStyleClass().add(TextRole.BODY.getStyleClass());
         editor.setPromptText(Strings.get("search.prompt"));
+        InputTraits.setReturnKey(editor, InputTraits.ReturnKey.SEARCH);
     }
 
     public final TextField getEditor() {

@@ -12,6 +12,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.util.Duration;
@@ -196,6 +197,19 @@ public class FxmlTest {
     }
 
     @TestFx
+    public void fieldsTakeTheirInputTraits() {
+        var controller = FxPlatform.runAndWait(FxmlTest::load);
+        FxPlatform.runAndWait(() -> {
+            assertEquals(InputTraits.Keys.NUMBER, InputTraits.getKeyboard(controller.traitsField));
+            assertEquals(InputTraits.ReturnKey.NEXT, InputTraits.getReturnKey(controller.traitsField));
+            assertEquals(false, InputTraits.getAutocorrect(controller.traitsField));
+            assertEquals(InputTraits.Capitalization.WORDS, InputTraits.getCapitalization(controller.traitsField));
+            assertEquals(InputTraits.ContentType.POSTAL_CODE, InputTraits.getContentType(controller.traitsField));
+            assertEquals(false, InputTraits.getKeyboardAccessory(controller.traitsField));
+        });
+    }
+
+    @TestFx
     public void overlaysTakeTheirContent() {
         var controller = FxPlatform.runAndWait(FxmlTest::load);
         FxPlatform.runAndWait(() -> {
@@ -302,6 +316,11 @@ public class FxmlTest {
             }
         }
         expected.add(Icons.class.getName()); // <Icons fx:constant="..."/>
+        // <TextField InputTraits.keyboard="NUMBER"/>, through its static setters and the values of its enums
+        expected.add(InputTraits.class.getName());
+        for (Class<?> values : InputTraits.class.getClasses()) {
+            expected.add(values.getName());
+        }
         assertEquals(expected, registered);
     }
 
@@ -382,6 +401,7 @@ public class FxmlTest {
         public FilterChip chip;
         public EmptyState emptyState;
         public FormField formField;
+        public TextField traitsField;
         public OneTimeCodeField oneTimeCodeField;
         public Snackbar snackbar;
         public ActionSheet actionSheet;

@@ -67,15 +67,16 @@ void mobile_jfx_observe(void) {
 
 // TextInput in the image calls these directly, on the FX thread
 // Android has no bar over the keyboard
-void mobile_jfx_text_input(int kind, int accessory, int multiLine) {
+void mobile_jfx_text_input(int kind, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
     if (env == NULL) {
         return;
     }
-    jmethodID id = activityMethod(env, "textInput", "(IZ)V");
+    jmethodID id = activityMethod(env, "textInput", "(IIZIIZ)V");
     if (id != NULL) {
-        (*env)->CallStaticVoidMethod(env, activityClass, id, kind, multiLine ? JNI_TRUE : JNI_FALSE);
+        (*env)->CallStaticVoidMethod(env, activityClass, id, kind, returnKey, autocorrect ? JNI_TRUE : JNI_FALSE,
+                                     capitalization, contentType, multiLine ? JNI_TRUE : JNI_FALSE);
     }
     mobile_platform_detach_dalvik(env, attached);
 }
@@ -167,6 +168,74 @@ void mobile_jfx_reader_tree(const jchar *chars, int length) {
         (*env)->CallStaticVoidMethod(env, activityClass, id, tree);
         (*env)->DeleteLocalRef(env, tree);
     }
+    mobile_platform_detach_dalvik(env, attached);
+}
+
+static jclass glyphsClass; // FxGlyphs
+
+// The text and the matrix, NULL for none, as Dalvik arrays and strings. 0 if one could not be made
+static int glyphArguments(JNIEnv *env, const jchar *chars, int length, const float *matrix, jstring *text, jfloatArray *values) {
+    *text = (*env)->NewString(env, chars, length);
+    *values = NULL;
+    if (matrix != NULL) {
+        *values = (*env)->NewFloatArray(env, 4);
+        if (*values != NULL) {
+            (*env)->SetFloatArrayRegion(env, *values, 0, 4, matrix);
+        }
+    }
+    return *text != NULL && (matrix == NULL || *values != NULL);
+}
+
+// AndroidGlyphs in the image calls these directly, measure from the FX thread and render from the render thread.
+// out: advance x64, left, top, width, height
+int mobile_jfx_glyph_measure(const jchar *chars, int length, float sizePx, const float *matrix, int flags, int *out) {
+    int attached;
+    jmethodID id;
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxGlyphs", &glyphsClass,
+            "measure", "(Ljava/lang/String;F[FI[I)Z", &id, &attached);
+    if (env == NULL) {
+        return 0;
+    }
+    jboolean found = JNI_FALSE;
+    jstring text;
+    jfloatArray values;
+    jintArray results = (*env)->NewIntArray(env, 5);
+    if (glyphArguments(env, chars, length, matrix, &text, &values) && results != NULL) {
+        found = (*env)->CallStaticBooleanMethod(env, glyphsClass, id, text, sizePx, values, flags, results);
+        if (found && !(*env)->ExceptionCheck(env)) {
+            (*env)->GetIntArrayRegion(env, results, 0, 5, out);
+        } else {
+            found = JNI_FALSE;
+        }
+    }
+    (*env)->DeleteLocalRef(env, text);
+    (*env)->DeleteLocalRef(env, values);
+    (*env)->DeleteLocalRef(env, results);
+    mobile_platform_detach_dalvik(env, attached);
+    return found;
+}
+
+void mobile_jfx_glyph_render(const jchar *chars, int length, float sizePx, const float *matrix, int flags,
+                             jbyte *into, int size) {
+    int attached;
+    jmethodID id;
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxGlyphs", &glyphsClass,
+            "render", "(Ljava/lang/String;F[FI[B)V", &id, &attached);
+    if (env == NULL) {
+        return;
+    }
+    jstring text;
+    jfloatArray values;
+    jbyteArray image = (*env)->NewByteArray(env, size);
+    if (glyphArguments(env, chars, length, matrix, &text, &values) && image != NULL) {
+        (*env)->CallStaticVoidMethod(env, glyphsClass, id, text, sizePx, values, flags, image);
+        if (!(*env)->ExceptionCheck(env)) {
+            (*env)->GetByteArrayRegion(env, image, 0, size, into);
+        }
+    }
+    (*env)->DeleteLocalRef(env, text);
+    (*env)->DeleteLocalRef(env, values);
+    (*env)->DeleteLocalRef(env, image);
     mobile_platform_detach_dalvik(env, attached);
 }
 

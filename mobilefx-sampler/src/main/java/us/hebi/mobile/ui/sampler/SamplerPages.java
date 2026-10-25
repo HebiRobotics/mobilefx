@@ -83,6 +83,7 @@ import us.hebi.mobile.ui.controls.IconButton;
 import us.hebi.mobile.ui.controls.Icons;
 import us.hebi.mobile.ui.controls.InputChip;
 import us.hebi.mobile.ui.controls.InputMasks;
+import us.hebi.mobile.ui.controls.InputTraits;
 import us.hebi.mobile.ui.controls.Joystick;
 import us.hebi.mobile.ui.controls.ListGroup;
 import us.hebi.mobile.ui.controls.ListItem;
@@ -467,7 +468,7 @@ public class SamplerPages {
                 section("Hyperlink"), flow(new Hyperlink("A link"), visited(new Hyperlink("Visited"))),
                 section("IconButton toggles"), flow(iconToggles.toArray(Node[]::new)),
                 section("FloatingActionButton"),
-                flow(fab(FloatingActionButton.Size.SMALL), fab(null), fab(FloatingActionButton.Size.MEDIUM),
+                flow(fab(FloatingActionButton.Size.SMALL), fab(FloatingActionButton.Size.REGULAR), fab(FloatingActionButton.Size.MEDIUM),
                         fab(FloatingActionButton.Size.LARGE), new FloatingActionButton(Icons.ADD, "Record", () -> {
                         })));
     }
@@ -527,6 +528,20 @@ public class SamplerPages {
         InputMasks.install(iban.getField(), InputMasks.iban());
         var phone = new FormField("Phone", "+41 79 123 45 67");
         InputMasks.install(phone.getField(), InputMasks.phone());
+        // a form whose return key moves on to the next field, after the rows above too, with a name in words and a
+        // login the system fills in
+        var formName = new FormField("Name", "");
+        InputTraits.setContentType(formName.getField(), InputTraits.ContentType.NAME);
+        InputTraits.setCapitalization(formName.getField(), InputTraits.Capitalization.WORDS);
+        InputTraits.setAutocorrect(formName.getField(), false);
+        InputTraits.setReturnKey(formName.getField(), InputTraits.ReturnKey.NEXT);
+        var formEmail = new FormField("Email", "");
+        InputTraits.setKeyboard(formEmail.getField(), InputTraits.Keys.EMAIL);
+        InputTraits.setReturnKey(formEmail.getField(), InputTraits.ReturnKey.NEXT);
+        InputTraits.setContentType(formEmail.getField(), InputTraits.ContentType.USERNAME);
+        var formPassword = FormField.secure();
+        formPassword.setName("Password");
+        InputTraits.setReturnKey(formPassword.getField(), InputTraits.ReturnKey.DONE);
         return column(
                 section("TextField"), new TextField("Text"), prompt, labeled, disabled,
                 section("PasswordField"), password,
@@ -535,7 +550,8 @@ public class SamplerPages {
                 section("Read only"), readOnly, readOnlyArea,
                 section("FormField slots"), search, clearable, price, weight, description, secret,
                 section("OneTimeCodeField, 000000 is wrong"), code,
-                section("InputMasks: card, IBAN, phone"), card, iban, phone);
+                section("InputMasks: card, IBAN, phone"), card, iban, phone,
+                section("Return keys: Next, Next, Done"), formName, formEmail, formPassword);
     }
 
     private static Region selection() {
@@ -1419,9 +1435,8 @@ public class SamplerPages {
 
     private static Shell sampleShell(boolean badges, boolean drawer, Page second) {
         var first = new SamplePage("First");
-        first.setFab(new FloatingActionButton(Icons.ADD, () -> {
-        }));
         var shell = new Shell();
+        first.setFab(new FloatingActionButton(Icons.ADD, () -> undoSnackbar("Module added").show(shell)));
         var firstTab = shell.addTab("First", Icons.CHECK, first);
         var secondTab = shell.addTab("Second", Icons.REFRESH, second);
         if (badges) {
@@ -1557,12 +1572,15 @@ public class SamplerPages {
             y = textRows(page, "Hamburgefonstiv 0123", size, y);
         }
         y = textRows(page, "llllllllll", 34, y);
-        page.getChildren().add(faceCandidates(y + 16));
+        var below = new VBox(16, faceCandidates(), scripts());
+        below.setLayoutX(16);
+        below.setLayoutY(y + 16);
+        page.getChildren().add(below);
         return page;
     }
 
     // each candidate in its own family, named with the font JavaFX resolved for it
-    private static Region faceCandidates(double y) {
+    private static Region faceCandidates() {
         var column = new VBox(4);
         for (String family : SF_CANDIDATES) {
             var label = new Label(family);
@@ -1570,9 +1588,56 @@ public class SamplerPages {
             label.fontProperty().addListener((obs, old, font) -> label.setText(family + ": " + font.getName()));
             column.getChildren().add(label);
         }
-        column.setLayoutX(16);
-        column.setLayoutY(y);
         return column;
+    }
+
+    // for the device check of the shaped text: emoji, flags, keycaps, CJK, Thai, Arabic and mixed directions in a label,
+    // a bold label and a field, and a list of emoji rows that exercises the glyph cache on scrolling
+    private static Region scripts() {
+        var label = new Label(SCRIPTS);
+        var bold = new Label(SCRIPTS);
+        bold.setStyle("-fx-font-weight: bold;");
+        var mixed = new Label("abc العربية def");
+        for (var line : new Label[]{label, bold, mixed}) {
+            line.setWrapText(true);
+            line.setPrefWidth(SCRIPTS_WIDTH);
+        }
+        var field = new TextField(SCRIPTS);
+        field.setPrefWidth(SCRIPTS_WIDTH);
+        var list = new Button("Emoji list");
+        list.setOnAction(e -> {
+            var root = MobileRoot.of(list);
+            var shell = new Shell();
+            shell.addTab("Emoji", Icons.CHECK, emojiPage(() -> root.hideFullScreen(shell)));
+            root.showFullScreen(shell);
+        });
+        var column = new VBox(8, section("Scripts"), label, bold, field, mixed, list);
+        column.setPrefWidth(SCRIPTS_WIDTH);
+        return column;
+    }
+
+    private static Page emojiPage(Runnable close) {
+        var rows = new VBox();
+        for (int i = 0; i < 40; i++) {
+            var emoji = new StringBuilder();
+            for (int step : new int[]{0, 7, 13}) {
+                emoji.appendCodePoint(EMOJI[(i + step) % EMOJI.length]);
+            }
+            var row = new ListItem();
+            row.setTitle("Row " + (i + 1) + " " + emoji);
+            rows.getChildren().add(row);
+        }
+        var scroll = new ScrollPane(rows);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        var page = new Page("Emoji list") {
+            @Override
+            public Node getContent() {
+                return scroll;
+            }
+        };
+        page.getTopAppBar().setNavigation(new IconButton(Icons.CLOSE, close));
+        return page;
     }
 
     // the three weights at x = 16 with a pitch of 2 x size + 8, each centered on its row as UILabel and TextView center their line
@@ -1883,6 +1948,15 @@ public class SamplerPages {
     private static final String OPENED = "sampler-opened";
 
     // names under which an iPhone might know SF Medium or Semibold, JavaFX's System has only regular and bold
+    private static final double SCRIPTS_WIDTH = 328;
+
+    private static final String SCRIPTS = "Grüße 😀 👍🏽 👨‍👩‍👧 "
+            + "🇩🇪 1️⃣ 中文 日本語 ไทย العربية";
+
+    private static final int[] EMOJI = {0x1f600, 0x1f601, 0x1f602, 0x1f603, 0x1f604, 0x1f605, 0x1f606, 0x1f607, 0x1f608,
+            0x1f609, 0x1f60a, 0x1f60b, 0x1f60c, 0x1f60d, 0x1f60e, 0x1f389, 0x1f38a, 0x1f381, 0x1f680, 0x1f681, 0x1f682,
+            0x1f683, 0x1f34e, 0x1f34f, 0x1f350, 0x1f351, 0x1f352, 0x1f353, 0x1f436, 0x1f431};
+
     private static final List<String> SF_CANDIDATES = List.of("System", "System Medium", "System Semibold",
             ".SFUI-Medium", ".SFUI-Semibold", ".SFUIText-Medium", ".SFUIText-Semibold", "SF Pro Text Medium",
             "SF Pro Text Semibold", "SFProText-Medium", "SFProText-Semibold", "SF Pro Display Medium",

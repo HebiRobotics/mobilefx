@@ -30,10 +30,10 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 public class FloatingActionButton extends Button {
 
     /**
-     * Material 3's sizes besides the regular one, each also a style class
+     * Material 3's sizes, each but REGULAR also a style class
      */
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
-    public enum Size {SMALL, MEDIUM, LARGE}
+    public enum Size {SMALL, REGULAR, MEDIUM, LARGE}
 
     /**
      * Extended while it has a text, the label after the icon
@@ -45,7 +45,7 @@ public class FloatingActionButton extends Button {
             if (old != null) {
                 getStyleClass().remove(old.name().toLowerCase());
             }
-            if (value != null) {
+            if (value != null && value != Size.REGULAR) {
                 getStyleClass().add(value.name().toLowerCase());
             }
         });
@@ -75,7 +75,7 @@ public class FloatingActionButton extends Button {
     }
 
     /**
-     * Null for the regular size, SMALL is deprecated by Material 3 Expressive
+     * REGULAR by default, SMALL is deprecated by Material 3 Expressive
      */
     public final ObjectProperty<Size> sizeProperty() {
         return size;
@@ -184,7 +184,7 @@ public class FloatingActionButton extends Button {
     }
 
     private final ObjectProperty<Icon> icon = new SimpleObjectProperty<>(this, "icon");
-    private final ObjectProperty<Size> size = new SimpleObjectProperty<>(this, "size");
+    private final ObjectProperty<Size> size = new SimpleObjectProperty<>(this, "size", Size.REGULAR);
     private IconButton toolbarButton;
     private FloatingActionButton railButton;
 

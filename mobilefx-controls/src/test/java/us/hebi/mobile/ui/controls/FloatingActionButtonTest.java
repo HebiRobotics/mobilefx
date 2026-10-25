@@ -43,6 +43,8 @@ public class FloatingActionButtonTest {
             small.setSize(FloatingActionButton.Size.SMALL);
             var regular = new FloatingActionButton(Icons.ADD, () -> {
             });
+            assertEquals(FloatingActionButton.Size.REGULAR, regular.getSize());
+            assertEquals(List.of("button", "fab"), regular.getStyleClass(), "no size style class");
             var medium = new FloatingActionButton(Icons.ADD, () -> {
             });
             medium.setSize(FloatingActionButton.Size.MEDIUM);

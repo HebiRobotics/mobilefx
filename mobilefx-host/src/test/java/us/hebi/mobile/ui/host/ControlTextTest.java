@@ -353,7 +353,7 @@ public class ControlTextTest {
         });
     }
 
-    private static <T> T fx(Callable<T> callable) {
+    static <T> T fx(Callable<T> callable) {
         if (Platform.isFxApplicationThread()) {
             try {
                 return callable.call();
@@ -378,7 +378,7 @@ public class ControlTextTest {
         }
     }
 
-    private static void run(Runnable runnable) {
+    static void run(Runnable runnable) {
         fx(() -> {
             runnable.run();
             return null;

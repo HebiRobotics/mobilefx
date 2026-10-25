@@ -327,8 +327,10 @@ public class Gestures {
     static final Duration LONG_PRESS = Duration.millis(450);
     // Android's ViewConfiguration: DOUBLE_TAP_TIMEOUT
     static final long DOUBLE_TAP_NANOS = 300_000_000;
-    // the platforms use about 8 dp before a touch counts as a drag
-    static final double TOUCH_SLOP = 8;
+    /**
+     * The distance a touch may move and still be a tap, 8 dp, as both platforms' slop.
+     */
+    public static final double TOUCH_SLOP = 8;
     // measured on UIScrollView: a finger that rests 0.10 s on a control leaves a 10 pt slop after about 0.14 s and
     // keeps the touch, one that rests 0.05 s leaves it after about 0.09 s and scrolls
     static final long CONTROL_REST_NANOS = 100_000_000;

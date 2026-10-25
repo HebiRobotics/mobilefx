@@ -33,11 +33,16 @@ final class FxTextInput {
         this.activity = activity;
     }
 
-    void textInput(final int kind, final boolean multiLine) {
+    void textInput(final int kind, final int returnKey, final boolean autocorrect, final int capitalization, final int contentType,
+                   final boolean multiLine) {
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 textKind = kind;
+                textReturnKey = returnKey;
+                textAutocorrect = autocorrect;
+                textCapitalization = capitalization;
+                textContentType = contentType;
                 textMultiLine = multiLine;
                 backEndsSelection();
                 offerAutofill();
@@ -101,11 +106,21 @@ final class FxTextInput {
         }
         extracting = false;
         attributes.inputType = inputType(textKind);
+        if ((attributes.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
+            attributes.inputType |= capitalization(textCapitalization);
+            // the variations of email, web address and password correct nothing already, their strip offers autofill
+            if (textAutocorrect) {
+                attributes.inputType |= InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
+            } else if ((attributes.inputType & InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_NORMAL) {
+                attributes.inputType |= InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+            }
+        }
         // no editor of the keyboard's own over the app in landscape
         attributes.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN;
-        // the action most apps have, Compose's default: Done on one line, a return key for a new line on more
+        // the node's action, by default the one most apps have, Compose's: Done on one line, a return key for a new
+        // line on more
         if (!textMultiLine) {
-            attributes.imeOptions |= EditorInfo.IME_ACTION_DONE;
+            attributes.imeOptions |= imeAction(textReturnKey);
         } else if ((attributes.inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
             attributes.inputType |= InputType.TYPE_TEXT_FLAG_MULTI_LINE;
             attributes.imeOptions |= EditorInfo.IME_FLAG_NO_ENTER_ACTION;
@@ -123,7 +138,7 @@ final class FxTextInput {
         return connection;
     }
 
-    // Autofill only for a one-time code and a phone number, nothing else of the app is offered or saved
+    // Autofill only for a node with a content type, nothing else of the app is offered or saved
     int getAutofillType() {
         return autofilled() ? View.AUTOFILL_TYPE_TEXT : View.AUTOFILL_TYPE_NONE;
     }
@@ -139,6 +154,21 @@ final class FxTextInput {
             Selection.setSelection(text, text.length());
             sendText();
             ((InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE)).restartInput(activity.view);
+        }
+    }
+
+    private static int imeAction(int returnKey) {
+        switch (returnKey) {
+            case RETURN_GO:
+                return EditorInfo.IME_ACTION_GO;
+            case RETURN_SEARCH:
+                return EditorInfo.IME_ACTION_SEARCH;
+            case RETURN_SEND:
+                return EditorInfo.IME_ACTION_SEND;
+            case RETURN_NEXT:
+                return EditorInfo.IME_ACTION_NEXT;
+            default:
+                return EditorInfo.IME_ACTION_DONE;
         }
     }
 
@@ -162,10 +192,21 @@ final class FxTextInput {
             case TEXT_DATE:
                 // Samsung's date keypad has digits only, without the separator of the date (S20)
                 return InputType.TYPE_CLASS_TEXT;
-            case TEXT_CHARACTERS:
-                return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS;
             default:
                 return InputType.TYPE_CLASS_TEXT;
+        }
+    }
+
+    private static int capitalization(int capitalization) {
+        switch (capitalization) {
+            case CAPS_WORDS:
+                return InputType.TYPE_TEXT_FLAG_CAP_WORDS;
+            case CAPS_SENTENCES:
+                return InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
+            case CAPS_CHARACTERS:
+                return InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS;
+            default:
+                return 0;
         }
     }
 
@@ -191,15 +232,16 @@ final class FxTextInput {
         backEndsSelection();
     }
 
-    // The autofill service's code from a message for a one-time code, the phone number from the contact card for a
-    // phone number. The view keeps the focus from field to field, so it enters and leaves autofill itself
+    // What the autofill service has for the node's content type, e.g. the code from a message for a one-time code or
+    // the phone number from the contact card. The view keeps the focus from field to field, so it enters and leaves
+    // autofill itself
     private void offerAutofill() {
         AutofillManager autofill = activity.getSystemService(AutofillManager.class);
         if (autofill == null) {
             return;
         }
         if (autofilled()) {
-            activity.view.setAutofillHints(textKind == TEXT_PHONE ? View.AUTOFILL_HINT_PHONE : AUTOFILL_HINT_SMS_OTP);
+            activity.view.setAutofillHints(autofillHint(textContentType));
             autofill.notifyViewEntered(activity.view);
         } else {
             autofill.notifyViewExited(activity.view);
@@ -207,7 +249,39 @@ final class FxTextInput {
     }
 
     private static boolean autofilled() {
-        return textKind == TEXT_ONE_TIME_CODE || textKind == TEXT_PHONE;
+        return textKind != TEXT_NONE && autofillHint(textContentType) != null;
+    }
+
+    // View's hints, else androidx HintConstants'. None for a web address
+    private static String autofillHint(int contentType) {
+        switch (contentType) {
+            case CONTENT_USERNAME:
+                return View.AUTOFILL_HINT_USERNAME;
+            case CONTENT_PASSWORD:
+                return View.AUTOFILL_HINT_PASSWORD;
+            case CONTENT_NEW_PASSWORD:
+                return AUTOFILL_HINT_NEW_PASSWORD;
+            case CONTENT_ONE_TIME_CODE:
+                return AUTOFILL_HINT_SMS_OTP;
+            case CONTENT_EMAIL:
+                return View.AUTOFILL_HINT_EMAIL_ADDRESS;
+            case CONTENT_PHONE:
+                return View.AUTOFILL_HINT_PHONE;
+            case CONTENT_NAME:
+                return View.AUTOFILL_HINT_NAME;
+            case CONTENT_GIVEN_NAME:
+                return AUTOFILL_HINT_PERSON_GIVEN_NAME;
+            case CONTENT_FAMILY_NAME:
+                return AUTOFILL_HINT_PERSON_FAMILY_NAME;
+            case CONTENT_STREET_ADDRESS:
+                return AUTOFILL_HINT_STREET_ADDRESS;
+            case CONTENT_POSTAL_CODE:
+                return View.AUTOFILL_HINT_POSTAL_CODE;
+            case CONTENT_CREDIT_CARD_NUMBER:
+                return View.AUTOFILL_HINT_CREDIT_CARD_NUMBER;
+            default:
+                return null;
+        }
     }
 
     // onKeyPreIme's on Android 13 and later, whose back reaches no key handler with enableOnBackInvokedCallback.
@@ -308,12 +382,13 @@ final class FxTextInput {
             return edited(super.commitText(committed, newCursorPosition));
         }
 
-        // Done sends the key as before, then the keyboard goes, the focus stays in JavaFX and a tap on the node
-        // brings the keyboard back
+        // The action sends the key as before, then the keyboard goes, the focus stays in JavaFX and a tap on the node
+        // brings the keyboard back. After Next the image moves the focus with the keyboard up
         @Override
         public boolean performEditorAction(int action) {
             boolean sent = super.performEditorAction(action);
-            if (action == EditorInfo.IME_ACTION_DONE) {
+            if (action == EditorInfo.IME_ACTION_DONE || action == EditorInfo.IME_ACTION_GO
+                    || action == EditorInfo.IME_ACTION_SEARCH || action == EditorInfo.IME_ACTION_SEND) {
                 ((InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE))
                         .hideSoftInputFromWindow(activity.view.getWindowToken(), 0);
             }
@@ -374,6 +449,10 @@ final class FxTextInput {
     // UI thread only: the editor, the node's state it is based on and what the image knows of it
     static final Editable text = Editable.Factory.getInstance().newEditable("");
     static int textKind;
+    private static int textReturnKey;
+    private static boolean textAutocorrect;
+    private static int textCapitalization;
+    private static int textContentType;
     private static boolean textMultiLine;
     private static int textVersion;
     private static String sentText = "";
@@ -398,7 +477,30 @@ final class FxTextInput {
     private static final int TEXT_URL = 8;
     private static final int TEXT_DATE = 9;
     private static final int TEXT_ONE_TIME_CODE = 10;
-    private static final int TEXT_CHARACTERS = 11;
-    private static final String AUTOFILL_HINT_SMS_OTP = "smsOTPCode"; // androidx HintConstants', the platform has none
+    private static final int RETURN_GO = 2;
+    private static final int RETURN_SEARCH = 3;
+    private static final int RETURN_SEND = 4;
+    private static final int RETURN_NEXT = 5;
+    private static final int CAPS_WORDS = 1;
+    private static final int CAPS_SENTENCES = 2;
+    private static final int CAPS_CHARACTERS = 3;
+    private static final int CONTENT_USERNAME = 1;
+    private static final int CONTENT_PASSWORD = 2;
+    private static final int CONTENT_NEW_PASSWORD = 3;
+    private static final int CONTENT_ONE_TIME_CODE = 4;
+    private static final int CONTENT_EMAIL = 5;
+    private static final int CONTENT_PHONE = 6;
+    private static final int CONTENT_NAME = 8;
+    private static final int CONTENT_GIVEN_NAME = 9;
+    private static final int CONTENT_FAMILY_NAME = 10;
+    private static final int CONTENT_STREET_ADDRESS = 11;
+    private static final int CONTENT_POSTAL_CODE = 12;
+    private static final int CONTENT_CREDIT_CARD_NUMBER = 13;
+    // androidx HintConstants', the platform has none
+    private static final String AUTOFILL_HINT_NEW_PASSWORD = "newPassword";
+    private static final String AUTOFILL_HINT_SMS_OTP = "smsOTPCode";
+    private static final String AUTOFILL_HINT_PERSON_GIVEN_NAME = "personGivenName";
+    private static final String AUTOFILL_HINT_PERSON_FAMILY_NAME = "personFamilyName";
+    private static final String AUTOFILL_HINT_STREET_ADDRESS = "streetAddress";
 
 }
