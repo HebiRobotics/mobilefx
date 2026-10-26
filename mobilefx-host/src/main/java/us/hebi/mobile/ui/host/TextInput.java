@@ -131,6 +131,9 @@ final class TextInput {
                             }
                         }
                     });
+                } else if (!isMultiLine(from)) {
+                    // the host put the keyboard down for Return and Done, the focus stays
+                    asked(false);
                 }
             }
         });

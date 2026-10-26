@@ -26,6 +26,8 @@ import us.hebi.mobile.ui.controls.InputTraits.Capitalization;
 import us.hebi.mobile.ui.controls.InputTraits.ContentType;
 import us.hebi.mobile.ui.controls.InputTraits.Keys;
 import us.hebi.mobile.ui.controls.InputTraits.ReturnKey;
+import us.hebi.mobile.ui.controls.MobileOs;
+import us.hebi.mobile.ui.controls.MobileTheme;
 import us.hebi.mobile.ui.controls.SearchBar;
 
 import java.util.ArrayList;
@@ -41,7 +43,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * of a scroll over it or a tap beside it, and not for a focus alone, only for the Next key, showKeyboard and a screen reader's double tap. Android's back ahead of the keyboard ends a selection. iOS's inline
  * prediction is the composed text after the caret, without an underline. iOS's bar with Done is over the pads
  * without a return key unless the node says otherwise. A text area keeps Android's return key for a new line. Next
- * moves the focus on to the next field with the keyboard up. Text is corrected and, on iOS, capitalized by sentence
+ * moves the focus on to the next field with the keyboard up, Return on one line and Done put it down and take the
+ * caret with it. Text is corrected and, on iOS, capitalized by sentence
  * unless the node says otherwise. The keys of a password, phone number, email, web address and code tell the system
  * what to fill in.
  *
@@ -301,6 +304,51 @@ public class TextInputTest {
                 TextInput.jvmKeyboard = null;
                 field.getScene().getWindow().hide();
             });
+        }
+    }
+
+    // Return on one line and Done put the keyboard down and leave the focus, as UITextField's and Compose's: the host
+    // hides the keyboard itself, the caret goes with it and a tap brings both back
+    @Test
+    public void returnPutsTheKeyboardDown() throws Exception {
+        ControlTextTest.startToolkit();
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var keyboards = new ArrayList<Integer>();
+            var field = ControlTextTest.fx(() -> new TextField("Ada"));
+            var done = ControlTextTest.fx(() -> new TextField("Lovelace"));
+            InputTraits.setReturnKey(done, ReturnKey.DONE);
+            ControlTextTest.run(() -> {
+                MobileTheme.setSystemKeyboardOwner(TextInput.keyboardOwnerProperty());
+                var scene = new Scene(new VBox(field, done), 300, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                TextInput.watch(scene);
+                var stage = new Stage();
+                stage.setScene(scene);
+                stage.show();
+                TextInput.jvmKeyboard = keyboards::add;
+            });
+            try {
+                for (TextField at : List.of(field, done)) {
+                    var what = platform + " " + at.getText();
+                    tap(at, 0);
+                    assertSame(at, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), what);
+                    assertEquals(1, ControlTextTest.fx(() -> at.lookup(".caret").getOpacity()), what + " with the keyboard");
+                    enter(at);
+                    assertSame(at, ControlTextTest.fx(() -> at.getScene().getFocusOwner()), what + " keeps the focus");
+                    assertNull(ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), what + " keyboard");
+                    assertEquals(0, ControlTextTest.fx(() -> at.lookup(".caret").getOpacity()), what + " once the keyboard went");
+                }
+                keyboards.clear();
+                tap(done, 0);
+                assertEquals(List.of(TextInput.code(Keys.TEXT)), keyboards, platform + " a tap on it");
+                assertSame(done, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), platform + " a tap on it");
+            } finally {
+                ControlTextTest.run(() -> {
+                    MobileTheme.setSystemKeyboardOwner(null);
+                    TextInput.jvmKeyboard = null;
+                    field.getScene().getWindow().hide();
+                });
+            }
         }
     }
 
