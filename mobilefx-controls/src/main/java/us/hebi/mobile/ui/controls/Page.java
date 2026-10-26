@@ -118,6 +118,9 @@ public class Page {
         return false;
     }
 
+    /**
+     * Runs on every return to the page, e.g. back from a pushed page, so one-time work needs the app's own guard.
+     */
     public void onShow() {
     }
 

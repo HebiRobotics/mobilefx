@@ -3,6 +3,7 @@ package us.hebi.mobile.ui.controls;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.css.PseudoClass;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
@@ -11,7 +12,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 /**
  * The header of a section of rows, UITableView's section header and the header of Compose's lists, with the
  * style class list-header. A sticky one pins at the top of a scrolling pane until the next one pushes it up. As an
- * item of a ListView its cell has the pseudo-class header.
+ * item of a ListView its cell has the pseudo-class header and is no list item, so a tap on it selects nothing.
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -37,9 +38,11 @@ public class ListSection extends Label {
         parentProperty().addListener((obs, old, parent) -> {
             if (old instanceof ListCell<?>) {
                 old.pseudoClassStateChanged(HEADER, false);
+                old.setAccessibleRole(AccessibleRole.LIST_ITEM);
             }
             if (parent instanceof ListCell<?>) {
                 parent.pseudoClassStateChanged(HEADER, true);
+                parent.setAccessibleRole(AccessibleRole.TEXT);
             }
         });
     }

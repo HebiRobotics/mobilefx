@@ -35,6 +35,9 @@ import java.util.zip.ZipFile;
  * as well (JNI functions of its own, Objective-C classes), and their JNI symbols are exported, as are
  * the functions of mobile_platform.h that a host calls. The image's main class and its main are
  * registered for a host that runs it by name, and MobileLoggerFinder is the image's System.LoggerFinder.
+ * An entry's META-INF/mobile/native/&lt;os&gt;/lib*.a, with ios-simulator apart from ios, are linked as prebuilt
+ * archives, resolved lazily, so only the objects the image references enter it. Symbols that only the host
+ * reaches (Java_* through ART) are not kept that way and belong in the sources.
  * <p>
  * Activated with --features=us.hebi.mobile.platform.MobileLinkFeature, so builds of the
  * same jars for other targets do not see it. Named in --features, not API.
@@ -47,6 +50,7 @@ public class MobileLinkFeature implements Feature {
     private static final String NATIVE = "META-INF/mobile/native/";
 
     private final List<Path> archives = new ArrayList<>();
+    private final List<Path> prebuiltArchives = new ArrayList<>();
 
     @Override
     public boolean isInConfiguration(IsInConfigurationAccess access) {
@@ -66,6 +70,8 @@ public class MobileLinkFeature implements Feature {
         if (natives.isEmpty()) {
             return;
         }
+        String os = osDirectory();
+        natives.values().forEach(sources -> prebuiltArchives.addAll(prebuiltArchives(sources, os)));
         List<String> compiler = compilerCommand();
         natives.values().stream().map(sources -> sources.resolve("include")).filter(Files::isDirectory)
                 .forEach(include -> compiler.add("-I" + include));
@@ -110,7 +116,7 @@ public class MobileLinkFeature implements Feature {
 
     @Override
     public void beforeImageWrite(BeforeImageWriteAccess access) {
-        if (archives.isEmpty()) {
+        if (archives.isEmpty() && prebuiltArchives.isEmpty()) {
             return;
         }
         // Both linkers merge the export list with native-image's own, which keeps the entry points
@@ -128,6 +134,7 @@ public class MobileLinkFeature implements Feature {
             write(exports, "_JNI_OnLoad*\n_Java_*\n_mobile_platform_start\n_mobile_platform_thread\n_mobile_platform_add_start_param\n_mobile_platform_open_url\n");
             options.add("-Wl,-exported_symbols_list," + exports);
         }
+        prebuiltArchives.forEach(archive -> options.add(archive.toString()));
         ((BeforeImageWriteAccessImpl) access).registerLinkerInvocationTransformer(linkerInvocation -> {
             options.forEach(linkerInvocation::addNativeLinkerOption);
             return linkerInvocation;
@@ -160,6 +167,22 @@ public class MobileLinkFeature implements Feature {
             return null;
         } catch (IOException ioe) {
             throw new UncheckedIOException("Could not extract the native sources of " + classPathEntry, ioe);
+        }
+    }
+
+    // The lib*.a of one entry's os directory, sorted
+    static List<Path> prebuiltArchives(Path sources, String os) {
+        Path directory = sources.resolve(os);
+        if (!Files.isDirectory(directory)) {
+            return List.of();
+        }
+        try (Stream<Path> list = Files.list(directory)) {
+            return list.filter(file -> {
+                String name = file.getFileName().toString();
+                return name.startsWith("lib") && name.endsWith(".a") && Files.isRegularFile(file);
+            }).sorted().toList();
+        } catch (IOException ioe) {
+            throw new UncheckedIOException("Could not list " + directory, ioe);
         }
     }
 

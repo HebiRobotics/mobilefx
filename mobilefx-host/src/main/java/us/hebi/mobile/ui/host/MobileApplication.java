@@ -7,8 +7,8 @@ import us.hebi.mobile.ui.controls.Shell;
 /**
  * An app with one {@link MobileRoot} as its scene's root and the theme wired to the phone's settings, keyboard,
  * back and app state, started by {@link MobileFxLauncher#launch(MobileApplication, String[])} from the app's main.
- * On the desktop it gets the theme only and the root in a window of {@link #desktopSize()}. The app never sees
- * the stage or the scene.
+ * On the desktop it gets the theme only and the root in a window of {@link #desktopSize()} and
+ * {@link #desktopTitle()}. The app never sees the stage or the scene.
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -67,6 +67,13 @@ public interface MobileApplication {
      */
     default Dimension2D desktopSize() {
         return new Dimension2D(420, 900);
+    }
+
+    /**
+     * The window's title on the desktop, the app class's simple name by default (empty for an anonymous class)
+     */
+    default String desktopTitle() {
+        return getClass().getSimpleName();
     }
 
 }

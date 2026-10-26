@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import com.sun.javafx.scene.SceneHelper;
+import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
@@ -25,7 +26,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * A page's standard bottom sheet, as Compose's BottomSheetScaffold: it shows with the page at its peek without a scrim
  * while the content behind it takes taps, a drag moves it between its detents and never away, it rests where it did
- * when the page shows again, and a null takes it off
+ * when the page shows again, and a null takes it off. A tapped choice moves its check and runs, a shown sheet's also
+ * closes.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -165,6 +167,73 @@ public class PageBottomSheetTest {
                 sheet.setSelectedDetent(Detent.LARGE);
                 assertEquals(Detent.LARGE, sheet.getSelectedDetent(), platform + " nothing moves it back");
             });
+        }
+    }
+
+    @TestFx
+    public void choiceMovesTheCheckRunsAndStaysDocked() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var chosen = new ArrayList<String>();
+                var page = new Page("Map", new StackPane());
+                var sheet = choices(chosen).detents(Detent.LARGE);
+                page.setBottomSheet(sheet);
+                phone(platform, page);
+                var rows = sheet.lookupAll(".choice").toArray(Node[]::new);
+                tap(rows[1]);
+                assertEquals(List.of("Two"), chosen, platform.name());
+                assertEquals(List.of(false, true, false), checked(rows), platform.name());
+                assertTrue(sheet.isShowing(), platform + " docked");
+            });
+        }
+    }
+
+    @TestFx
+    public void choiceMovesTheCheckRunsAndCloses() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var chosen = new ArrayList<String>();
+                var shell = phone(platform, new Page("Map", new StackPane()));
+                var sheet = choices(chosen);
+                shell.showSheet(sheet);
+                layOut(shell);
+                var rows = sheet.lookupAll(".choice").toArray(Node[]::new);
+                tap(rows[2]);
+                assertEquals(List.of("Three"), chosen, platform.name());
+                assertEquals(List.of(false, false, true), checked(rows), platform.name());
+                assertFalse(sheet.isShowing(), platform + " closes");
+            });
+        }
+    }
+
+    // the first one checked, and the plain action between them neither checks nor unchecks
+    private static BottomSheet choices(List<String> chosen) {
+        var sheet = new BottomSheet("Modules");
+        for (var text : List.of("One", "Two", "Three")) {
+            sheet.choice(text, text.equals("One"), () -> chosen.add(text));
+            if (text.equals("One")) {
+                sheet.action(Icons.REFRESH, "Refresh", null, () -> {
+                });
+            }
+        }
+        return sheet;
+    }
+
+    private static List<Boolean> checked(Node[] rows) {
+        var checked = new ArrayList<Boolean>();
+        for (var row : rows) {
+            checked.add(row.getPseudoClassStates().contains(PseudoClass.getPseudoClass("selected")));
+        }
+        return checked;
+    }
+
+    // in the middle of the node, as the event carries scene coordinates
+    private static void tap(Node node) {
+        var bounds = node.getLayoutBounds();
+        var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
+        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            Event.fireEvent(node, new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(),
+                    MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null));
         }
     }
 

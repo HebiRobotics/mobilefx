@@ -34,6 +34,7 @@ public final class MobileFxApplication extends Application {
         stage.setScene(phone ? new Scene(root) : new Scene(root, size.getWidth(), size.getHeight()));
         forward(root);
         if (!phone) {
+            stage.setTitle(app.desktopTitle());
             escapeGoesBack(stage, root);
         }
         app.start(root);

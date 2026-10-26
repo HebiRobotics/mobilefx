@@ -284,6 +284,11 @@ public class AccessibilityTest {
             assertEquals(false, actions[3].queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             fire(actions[3]);
             assertEquals(2, runs.get());
+            assertEquals(false, actions[2].queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertEquals(true, actions[3].queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertFalse(shell.isSheetShowing(), "a choice closes it");
+            shell.showSheet(sheet);
+            layOut(shell);
 
             var grab = sheet.lookup(".grab");
             assertButton(grab, "Sheet grabber");

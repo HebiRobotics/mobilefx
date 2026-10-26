@@ -22,8 +22,7 @@ class PlatformPage extends VBox {
         super(24);
         Button open = new Button("Open URL");
         open.setOnAction(event -> {
-            MobilePlatform.openUrl(URL);
-            say("opened " + URL);
+            say((MobilePlatform.openUrl(URL) ? "opened " : "could not open ") + URL);
         });
 
         Button camera = new Button("Check camera");

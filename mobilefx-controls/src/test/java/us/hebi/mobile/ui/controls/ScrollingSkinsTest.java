@@ -6,9 +6,11 @@ import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -704,6 +706,70 @@ public class ScrollingSkinsTest {
                 }
             }
         });
+    }
+
+    // Its headers take no selection, also through the pinned copy over a row, and are no list items to a screen reader.
+    // A control in a header takes its own taps.
+    @TestFx
+    public void headerOfAListTakesNoSelection() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var items = FXCollections.<Node>observableArrayList();
+            var button = new Button("Edit");
+            for (String section : new String[]{"First", "Second"}) {
+                items.add(header(section, true));
+                for (int i = 1; i <= 15; i++) {
+                    items.add(new Label(section + " " + i));
+                }
+            }
+            ((Label) items.get(0)).setGraphic(button);
+            var list = new ListView<>(items);
+            list.setPrefSize(300, 400);
+            layOut(MobileOs.IOS, list);
+            var selection = list.getSelectionModel();
+            selection.select(2);
+            assertEquals(AccessibleRole.TEXT, cell(list, 0).getAccessibleRole());
+            assertEquals(AccessibleRole.LIST_ITEM, cell(list, 1).getAccessibleRole());
+            var fired = new int[1];
+            button.setOnAction(event -> fired[0]++);
+            tap(button, center(button));
+            assertEquals(1, fired[0], "a button in a header");
+
+            tap(cell(list, 0), center(cell(list, 0)));
+            assertEquals(2, selection.getSelectedIndex(), "a header");
+            tap(cell(list, 1), center(cell(list, 1)));
+            assertEquals(1, selection.getSelectedIndex(), "a row");
+
+            // the copy is mouse transparent, so the row under it is the target
+            var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+            flow.scrollPixels(100);
+            var copy = pinned(list);
+            assertNotNull(copy);
+            var over = center(copy);
+            ListCell<?> under = null;
+            for (int i = flow.getFirstVisibleCell().getIndex(); i <= flow.getLastVisibleCell().getIndex(); i++) {
+                var cell = (ListCell<?>) flow.getVisibleCell(i);
+                if (cell.contains(cell.sceneToLocal(over))) {
+                    under = cell;
+                }
+            }
+            assertNotNull(under);
+            assertFalse(under.getItem() instanceof ListSection, "a row under the copy");
+            tap(under, over);
+            assertEquals(1, selection.getSelectedIndex(), "the pinned copy");
+            tap(cell(list, 5), center(cell(list, 5)));
+            assertEquals(5, selection.getSelectedIndex(), "a row below it");
+        });
+    }
+
+    private static Point2D center(Node node) {
+        var bounds = node.getLayoutBounds();
+        return node.localToScene(bounds.getCenterX(), bounds.getCenterY());
+    }
+
+    private static void tap(Node target, Point2D scene) {
+        fire(target, MouseEvent.MOUSE_PRESSED, scene, 0);
+        fire(target, MouseEvent.MOUSE_RELEASED, scene, 0);
+        fire(target, MouseEvent.MOUSE_CLICKED, scene, 0);
     }
 
     // [px] from the top of the flow

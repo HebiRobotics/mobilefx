@@ -13,7 +13,7 @@ void mobile_platform_app_state(void *thread, int state);
 void mobile_platform_opened(void *thread, char *path);
 void mobile_platform_opened_url(void *thread, char *url);
 void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int thermalState);
-void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
+void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version, char *appVersion, char *appBuild);
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
         int reducedMotion, int crossFade);
 
@@ -496,15 +496,19 @@ void mobile_platform_observe(void) {
         observeAppState(UIApplicationWillResignActiveNotification, 1);
         observeAppState(UIApplicationDidEnterBackgroundNotification, 2);
 
-        // "iPhone", "iPhone15,2", "iOS", "26.0". The simulator's machine is the Mac's, "arm64"
+        // "iPhone", "iPhone15,2", "iOS", "26.0", "1.2.0", "42". The simulator's machine is the Mac's, "arm64"
         char machine[64] = {0};
         size_t size = sizeof(machine) - 1;
         if (sysctlbyname("hw.machine", machine, &size, NULL, 0) != 0) {
             machine[0] = 0;
         }
         UIDevice *device = UIDevice.currentDevice;
+        NSDictionary *info = NSBundle.mainBundle.infoDictionary;
+        NSString *appVersion = [info[@"CFBundleShortVersionString"] description] ?: @"";
+        NSString *appBuild = [info[@"CFBundleVersion"] description] ?: @"";
         mobile_platform_device(mobile_platform_thread(), (char *) device.model.UTF8String, machine,
-                (char *) device.systemName.UTF8String, (char *) device.systemVersion.UTF8String);
+                (char *) device.systemName.UTF8String, (char *) device.systemVersion.UTF8String,
+                (char *) appVersion.UTF8String, (char *) appBuild.UTF8String);
 
         observeWindowScene();
         sendDisplay();

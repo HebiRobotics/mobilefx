@@ -1393,8 +1393,9 @@ $ios-safe-area-bottom: 34px !default;
       @include icon-size($tab-capsule-icon-size);
     }
 
+    // selected capsule: neutral fill (systemFill family), tint only on glyph and label; not measured
     &:selected {
-      -fx-background-color: -color-primary-container;
+      -fx-background-color: -color-secondary-container;
     }
 
     &:active {
@@ -1478,7 +1479,7 @@ $ios-safe-area-bottom: 34px !default;
       }
 
       &:selected .pill {
-        -fx-background-color: -color-primary-container;
+        -fx-background-color: -color-secondary-container;
       }
 
       &:active .pill {

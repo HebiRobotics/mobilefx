@@ -23,7 +23,7 @@ void mobile_platform_back(void *thread);
 void mobile_platform_opened(void *thread, char *path);
 void mobile_platform_opened_url(void *thread, char *url);
 void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int thermalState);
-void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version);
+void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version, char *appVersion, char *appBuild);
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
         int reducedMotion, int crossFade);
 
@@ -139,16 +139,22 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeOpe
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeDevice(
-        JNIEnv *env, jclass type, jstring kind, jstring model, jstring os, jstring version) {
+        JNIEnv *env, jclass type, jstring kind, jstring model, jstring os, jstring version, jstring appVersion,
+        jstring appBuild) {
     const char *kindChars = (*env)->GetStringUTFChars(env, kind, NULL);
     const char *modelChars = (*env)->GetStringUTFChars(env, model, NULL);
     const char *osChars = (*env)->GetStringUTFChars(env, os, NULL);
     const char *versionChars = (*env)->GetStringUTFChars(env, version, NULL);
-    mobile_platform_device(mobile_platform_thread(), (char *) kindChars, (char *) modelChars, (char *) osChars, (char *) versionChars);
+    const char *appVersionChars = (*env)->GetStringUTFChars(env, appVersion, NULL);
+    const char *appBuildChars = (*env)->GetStringUTFChars(env, appBuild, NULL);
+    mobile_platform_device(mobile_platform_thread(), (char *) kindChars, (char *) modelChars, (char *) osChars, (char *) versionChars,
+            (char *) appVersionChars, (char *) appBuildChars);
     (*env)->ReleaseStringUTFChars(env, kind, kindChars);
     (*env)->ReleaseStringUTFChars(env, model, modelChars);
     (*env)->ReleaseStringUTFChars(env, os, osChars);
     (*env)->ReleaseStringUTFChars(env, version, versionChars);
+    (*env)->ReleaseStringUTFChars(env, appVersion, appVersionChars);
+    (*env)->ReleaseStringUTFChars(env, appBuild, appBuildChars);
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeDisplay(

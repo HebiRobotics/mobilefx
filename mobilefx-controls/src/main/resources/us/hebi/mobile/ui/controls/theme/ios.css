@@ -3910,7 +3910,7 @@ Text {
   -fx-max-height: 30px;
 }
 .tab-bar .tab:selected {
-  -fx-background-color: -color-primary-container;
+  -fx-background-color: -color-secondary-container;
 }
 .tab-bar .tab:active {
   -fx-background-color: -color-pressed;
@@ -3978,7 +3978,7 @@ Text {
   -fx-background-color: transparent;
 }
 .shell:compact .tab-bar .tab:selected .pill {
-  -fx-background-color: -color-primary-container;
+  -fx-background-color: -color-secondary-container;
 }
 .shell:compact .tab-bar .tab:active .pill {
   -fx-background-color: -color-pressed;

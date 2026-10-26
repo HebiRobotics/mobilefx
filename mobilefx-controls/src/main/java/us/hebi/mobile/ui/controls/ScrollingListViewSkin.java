@@ -19,7 +19,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * selects its cell even when the finger moved a little. As a {@link Page}'s content its rows show on under a
  * bar that floats over its end and the last one scrolls clear of the bar. Its rows reorder by a grip once the list
  * is reorderable ({@link ListReorder}). An item that is a sticky {@link ListSection} pins at its top, as in a plain
- * UITableView and Compose's stickyHeader.
+ * UITableView and Compose's stickyHeader, and a tap on a header or its pinned copy selects nothing.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -38,6 +38,9 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         // over the rows
         getChildren().add(getChildren().indexOf(getVirtualFlow()) + 1, sticky.getNode());
         flow().setOnCellsMoved(() -> sticky.update(getSkinnable().getItems(), flow()));
+        // after Scrolling's, so a drag from a header still scrolls
+        flow().addEventFilter(MouseEvent.MOUSE_PRESSED, onHeader);
+        flow().addEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
     }
 
     @Override
@@ -47,6 +50,8 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         scrolling.uninstall();
         reorder.dispose();
         flow().setOnCellsMoved(null);
+        flow().removeEventFilter(MouseEvent.MOUSE_PRESSED, onHeader);
+        flow().removeEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
         super.dispose();
     }
 
@@ -88,20 +93,30 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     private void pressed(MouseEvent event) {
         pressX = event.getSceneX();
         pressY = event.getSceneY();
-        jitter = isOnCell(event);
+        jitter = cellAt(event) != null;
     }
 
     // the cell itself or its text, a control in it may take its own drags, e.g. a slider
-    private boolean isOnCell(MouseEvent event) {
+    private ListCell<?> cellAt(MouseEvent event) {
         for (var node = event.getTarget() instanceof Node target ? target : null; node != null && node != getSkinnable(); node = node.getParent()) {
-            if (node instanceof ListCell<?>) {
-                return true;
+            if (node instanceof ListCell<?> cell) {
+                return cell;
             }
             if (node instanceof Control && !(node instanceof Label) || node.getProperties().get(Gestures.class) != null) {
-                return false;
+                return null;
             }
         }
-        return false;
+        return null;
+    }
+
+    // UITableView's headers and Compose's stickyHeader take no selection. CellBehaviorBase selects at the press, or at
+    // a touch's release after the press it saw, and the release goes on to the page.
+    private void headerTapped(MouseEvent event) {
+        var pinned = sticky.getNode();
+        if (pinned.isVisible() && pinned.contains(pinned.sceneToLocal(event.getSceneX(), event.getSceneY()))
+                || cellAt(event) instanceof ListCell<?> cell && cell.getItem() instanceof ListSection) {
+            event.consume();
+        }
     }
 
     // CellBehaviorBase selects a touch on its release only when no drag came in between
@@ -116,6 +131,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
 
     private final EventHandler<MouseEvent> onPress = this::pressed;
     private final EventHandler<MouseEvent> onDrag = this::dragged;
+    private final EventHandler<MouseEvent> onHeader = this::headerTapped;
     private Scrolling scrolling;
     private final ListReorder<T> reorder;
     private final StickyHeader sticky = new StickyHeader();

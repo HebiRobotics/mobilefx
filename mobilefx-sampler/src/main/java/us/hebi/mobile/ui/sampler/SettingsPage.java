@@ -75,10 +75,7 @@ final class SettingsPage extends Page {
             var sheet = new BottomSheet(title);
             for (int i = 0; i < values.size(); i++) {
                 T choice = values.get(i);
-                sheet.choice(texts[i], Objects.equals(choice, property.getValue()), () -> {
-                    onChosen.accept(choice);
-                    sheet.hide();
-                });
+                sheet.choice(texts[i], Objects.equals(choice, property.getValue()), () -> onChosen.accept(choice));
             }
             sheet.show(row);
         });

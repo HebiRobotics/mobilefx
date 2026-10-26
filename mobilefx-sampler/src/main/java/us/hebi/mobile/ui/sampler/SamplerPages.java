@@ -1448,8 +1448,9 @@ public class SamplerPages {
         var sheet = new BottomSheet("Nearby modules").detents(BottomSheet.Detent.height(STANDARD_SHEET_PEEK),
                         BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
                 .message("Stays on the page: drag it up for the list and back down to its peek.");
+        // docked, so a tapped choice moves the check and the sheet stays
         for (int i = 1; i <= 12; i++) {
-            sheet.action(Icons.CHECK, "Module " + i, null, () -> {
+            sheet.choice("Module " + i, i == 1, () -> {
             });
         }
         return sheet;
@@ -1705,7 +1706,7 @@ public class SamplerPages {
         }
         return column(section("Common emoji"), textSizes(common.toString().strip()),
                 section("Families, joined by zero width joiners"), textSizes("👨‍👩‍👧 👨‍👩‍👧‍👦"),
-                section("Flags"), textSizes("🇩🇪 🇺🇸 🇯🇵 🇨🇭 🇧🇷 🇺🇦"));
+                section("Flags"), textSizes("🇺🇸 🇦🇹 🇩🇪 🇨🇭 🇯🇵 🇧🇷 🇺🇦"));
     }
 
     private static Node textSizes(String text) {

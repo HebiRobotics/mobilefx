@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.database.ContentObserver;
@@ -156,7 +157,7 @@ public final class MobileHost {
             }
         };
         ((Application) app).registerActivityLifecycleCallbacks(new AppState());
-        nativeDevice("Android", Build.MODEL, "Android", Build.VERSION.RELEASE);
+        sendDevice();
         sendDisplay(app.getResources().getConfiguration());
         app.registerComponentCallbacks(new ComponentCallbacks() {
             @Override
@@ -745,6 +746,20 @@ public final class MobileHost {
 
     }
 
+    // The app's versionName and versionCode with the device
+    private static void sendDevice() {
+        String versionName = "";
+        long versionCode = 0;
+        try {
+            PackageInfo info = app.getPackageManager().getPackageInfo(app.getPackageName(), 0);
+            versionName = info.versionName != null ? info.versionName : "";
+            versionCode = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+        } catch (PackageManager.NameNotFoundException e) {
+            Log.e(TAG, "no package info", e);
+        }
+        nativeDevice("Android", Build.MODEL, "Android", Build.VERSION.RELEASE, versionName, Long.toString(versionCode));
+    }
+
     // The whole screen, which the application's own metrics leave the system bars out of on some versions
     private static void sendDisplay(Configuration configuration) {
         DisplayMetrics metrics = new DisplayMetrics();
@@ -794,7 +809,7 @@ public final class MobileHost {
 
     private static native void nativeOpenedUrl(String url);
 
-    private static native void nativeDevice(String kind, String model, String os, String version);
+    private static native void nativeDevice(String kind, String model, String os, String version, String appVersion, String appBuild);
 
     private static native void nativeDisplay(int widthPixels, int heightPixels, double density, boolean landscape, boolean dark,
                                              boolean reducedMotion);

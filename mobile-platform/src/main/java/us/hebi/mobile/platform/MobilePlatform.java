@@ -12,15 +12,25 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CCharPointerPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 
+import java.awt.Desktop;
+import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Path;
+import java.time.chrono.IsoChronology;
+import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.jar.JarFile;
+import java.util.jar.Manifest;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * What the host app tells the image: where it may write, which device and screen it runs on,
@@ -199,6 +209,48 @@ public final class MobilePlatform {
      */
     public static String getOsVersion() {
         return osVersion;
+    }
+
+    /**
+     * @return the app's version name, e.g. "1.2.0": versionName on Android, CFBundleShortVersionString on iOS.
+     * The Implementation-Version of the main class's jar on the desktop, empty without one
+     */
+    public static String getAppVersion() {
+        String version = appVersion;
+        if (version == null && !isAndroid() && !isIos()) {
+            appVersion = version = manifestVersion(System.getProperty("sun.java.command", ""));
+        }
+        return version != null ? version : "";
+    }
+
+    /**
+     * @return the app's build number, e.g. "42": versionCode on Android, CFBundleVersion on iOS. Empty on the desktop
+     */
+    public static String getAppBuild() {
+        String build = appBuild;
+        return build != null ? build : "";
+    }
+
+    // The Implementation-Version of the java launcher's -jar file or main class, of sun.java.command. Empty for none
+    static String manifestVersion(String command) {
+        Matcher jarFile = JAR_COMMAND.matcher(command);
+        String main = command.split(" ", 2)[0];
+        String version = null;
+        try {
+            if (jarFile.find()) {
+                try (JarFile jar = new JarFile(jarFile.group(1))) {
+                    Manifest manifest = jar.getManifest();
+                    version = manifest == null ? null : manifest.getMainAttributes().getValue("Implementation-Version");
+                }
+            } else if (!main.isEmpty()) {
+                // -m names module/class
+                String name = main.substring(main.indexOf('/') + 1);
+                version = Class.forName(name, false, ClassLoader.getSystemClassLoader()).getPackage().getImplementationVersion();
+            }
+        } catch (IOException | ClassNotFoundException | LinkageError e) {
+            return "";
+        }
+        return version != null ? version : "";
     }
 
     /**
@@ -455,6 +507,27 @@ public final class MobilePlatform {
         return CStrings.toJavaString(256, (chars, capacity) -> dateTimePattern0(dateCode, timeCode, chars, capacity));
     }
 
+    /**
+     * Whether the user's times are on a 24-hour clock: Android's and iOS's 24-hour setting, which the hosts hand to
+     * the image at its start as the format locale's hour cycle, user.extensions.format's u-hc. A later change of the
+     * setting shows after a restart, as in the JDK's formats. On the desktop the default format locale's hour cycle,
+     * else the hours of its short time
+     */
+    public static boolean is24HourFormat() {
+        return is24HourFormat(Locale.getDefault(Locale.Category.FORMAT));
+    }
+
+    static boolean is24HourFormat(Locale locale) {
+        String cycle = locale.getUnicodeLocaleType("hc");
+        if (cycle != null) {
+            return cycle.equals("h23") || cycle.equals("h24");
+        }
+        String time = DateTimeFormatterBuilder.getLocalizedDateTimePattern(null, FormatStyle.SHORT, IsoChronology.INSTANCE, locale);
+        // letters in quotes are text, "HH 'h' mm" in French Canada
+        String letters = time.replaceAll("'[^']*'", "");
+        return letters.indexOf('H') >= 0 || letters.indexOf('k') >= 0;
+    }
+
     // NSDateFormatterStyle: none, short, medium, long, full
     private static int styleCode(FormatStyle style) {
         if (style == null) {
@@ -470,14 +543,20 @@ public final class MobilePlatform {
 
     /**
      * Opens a URL in the app the system has for it, from any thread: the browser for https, mail
-     * for mailto and the phone for tel. Returns at once and does not tell whether an app took it,
-     * the host logs when none could.
+     * for mailto and the phone for tel. On a phone it returns at once and does not tell whether an
+     * app took it, the host logs when none could. On the desktop java.awt.Desktop browses to it.
+     *
+     * @return false on a desktop that cannot browse or did not take the URL, else true
      */
-    public static void openUrl(String url) {
+    public static boolean openUrl(String url) {
         Objects.requireNonNull(url, "url");
+        if (!isAndroid() && !isIos()) {
+            return browse(url);
+        }
         try (CTypeConversion.CCharPointerHolder chars = CStrings.toCString(url)) {
             launchUrl0(chars.get());
         }
+        return true;
     }
 
     /**
@@ -603,11 +682,14 @@ public final class MobilePlatform {
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_device")
-    static void device(IsolateThread thread, CCharPointer kind, CCharPointer model, CCharPointer os, CCharPointer version) {
+    static void device(IsolateThread thread, CCharPointer kind, CCharPointer model, CCharPointer os, CCharPointer version,
+                       CCharPointer appVersionName, CCharPointer appBuildNumber) {
         deviceKind = CTypeConversion.toJavaString(kind);
         deviceModel = CTypeConversion.toJavaString(model);
         osName = CTypeConversion.toJavaString(os);
         osVersion = CTypeConversion.toJavaString(version);
+        appVersion = CTypeConversion.toJavaString(appVersionName);
+        appBuild = CTypeConversion.toJavaString(appBuildNumber);
     }
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
@@ -716,6 +798,8 @@ public final class MobilePlatform {
     private static volatile String deviceModel;
     private static volatile String osName;
     private static volatile String osVersion;
+    private static volatile String appVersion;
+    private static volatile String appBuild;
     private static volatile int screenWidth;
     private static volatile int screenHeight;
     private static volatile double screenDensity;
@@ -727,6 +811,8 @@ public final class MobilePlatform {
     private static volatile ThermalState thermalState = ThermalState.NOMINAL;
     // [dp] the smallest width of an Android tablet, Compose's medium width
     private static final double TABLET_WIDTH = 600;
+    // a path, which may have spaces, up to .jar and the arguments
+    private static final Pattern JAR_COMMAND = Pattern.compile("^(.+?\\.jar)(?: |$)");
     private static final Listeners<Runnable> displayListeners = new Listeners<>();
     private static final Listeners<Consumer<AppState>> appStateListeners = new Listeners<>();
     private static final Listeners<Runnable> powerListeners = new Listeners<>();
@@ -775,6 +861,20 @@ public final class MobilePlatform {
     // From any thread
     private static void launchUrl0(CCharPointer url) {
         missingNative();
+    }
+
+    // The desktop's openUrl
+    private static boolean browse(String url) {
+        if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+            return false;
+        }
+        try {
+            Desktop.getDesktop().browse(URI.create(url));
+            return true;
+        } catch (IOException | IllegalArgumentException | UnsupportedOperationException | SecurityException e) {
+            System.getLogger("mobile-platform").log(System.Logger.Level.WARNING, "the desktop did not open " + url, e);
+            return false;
+        }
     }
 
     // The ordinal of OrientationLock, from any thread
@@ -831,6 +931,11 @@ final class MobilePlatformSubstitutions {
     @Substitute
     @CFunction("mobile_platform_launch_url")
     private static native void launchUrl0(CCharPointer url);
+
+    @Substitute
+    private static boolean browse(String url) {
+        return false;
+    }
 
     @Substitute
     @CFunction("mobile_platform_set_orientation_lock")

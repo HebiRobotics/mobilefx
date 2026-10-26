@@ -231,10 +231,21 @@ public class BottomSheet extends VBox {
     }
 
     /**
-     * One of several values to pick from, the current one checked
+     * One of several values to pick from, the current one checked. A tap moves the check, runs and closes the sheet.
      */
     public BottomSheet choice(String text, boolean selected, Runnable action) {
-        action(Icons.CHECK, text, null, action);
+        var row = new Node[1];
+        action(Icons.CHECK, text, null, () -> {
+            for (Node child : getChildren()) {
+                if (child.getStyleClass().contains("choice")) {
+                    child.pseudoClassStateChanged(SELECTED, child == row[0]);
+                    child.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
+                }
+            }
+            action.run();
+            hide();
+        });
+        row[0] = lastAction;
         lastAction.getStyleClass().add("choice");
         lastAction.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
         lastAction.pseudoClassStateChanged(SELECTED, selected);
