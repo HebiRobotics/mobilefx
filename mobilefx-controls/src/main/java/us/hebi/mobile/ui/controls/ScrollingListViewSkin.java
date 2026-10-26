@@ -1,5 +1,13 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.scene.AccessibleAction;
@@ -19,7 +27,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * selects its cell even when the finger moved a little. As a {@link Page}'s content its rows show on under a
  * bar that floats over its end and the last one scrolls clear of the bar. Its rows reorder by a grip once the list
  * is reorderable ({@link ListReorder}). An item that is a sticky {@link ListSection} pins at its top, as in a plain
- * UITableView and Compose's stickyHeader, and a tap on a header or its pinned copy selects nothing.
+ * UITableView and Compose's stickyHeader, and a tap on a header or its pinned copy selects nothing. With
+ * {@link #stackFromEndProperty() stackFromEnd} its rows stack from the end like a chat's.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -41,6 +50,57 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         // after Scrolling's, so a drag from a header still scrolls
         flow().addEventFilter(MouseEvent.MOUSE_PRESSED, onHeader);
         flow().addEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
+        registerChangeListener(stackFromEnd, obs -> flow().setStackFromEnd(isStackFromEnd()));
+        registerChangeListener(control.itemsProperty(), obs -> watchItems(control.getItems()));
+        watchItems(control.getItems());
+        flow().setOnUserScroll(this::userScrolled);
+        flow().setOnAtEnd(() -> atEnd.set(flow().isAtEnd()));
+    }
+
+    /**
+     * Whether the rows stack from the end like a chat's, as LinearLayoutManager's stackFromEnd and a LazyColumn with
+     * reverseLayout: rows shorter than the list sit at its end, rows that come in keep the end in view until the user
+     * scrolls away from it, and away from it the row at the top stays where it shows while rows come in above it
+     */
+    public final BooleanProperty stackFromEndProperty() {
+        return stackFromEnd;
+    }
+
+    public final boolean isStackFromEnd() {
+        return stackFromEnd.get();
+    }
+
+    public final void setStackFromEnd(boolean value) {
+        stackFromEnd.set(value);
+    }
+
+    /**
+     * Whether the last row shows at the end and stays there as rows come in, as a chat's check of UIScrollView's
+     * contentOffset against its bottom, or LazyListState's canScrollForward turning false, e.g. to hide a jump to the
+     * latest message. With {@link #stackFromEndProperty() stackFromEnd} only, true without it.
+     */
+    public final ReadOnlyBooleanProperty atEndProperty() {
+        return atEnd.getReadOnlyProperty();
+    }
+
+    public final boolean isAtEnd() {
+        return atEnd.get();
+    }
+
+    /**
+     * Called after the user moved the rows by a finger, its fling or a wheel, as UIScrollViewDelegate's scrollViewDidScroll
+     * while isDragging or isDecelerating, and not after the app or the list's own layout moved them
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onUserScrollProperty() {
+        return onUserScroll;
+    }
+
+    public final EventHandler<ActionEvent> getOnUserScroll() {
+        return onUserScroll.get();
+    }
+
+    public final void setOnUserScroll(EventHandler<ActionEvent> value) {
+        onUserScroll.set(value);
     }
 
     @Override
@@ -50,8 +110,11 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         scrolling.uninstall();
         reorder.dispose();
         flow().setOnCellsMoved(null);
+        flow().setOnUserScroll(null);
+        flow().setOnAtEnd(null);
         flow().removeEventFilter(MouseEvent.MOUSE_PRESSED, onHeader);
         flow().removeEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
+        watchItems(null);
         super.dispose();
     }
 
@@ -88,6 +151,40 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
 
     private ScrollingVirtualFlow<?> flow() {
         return (ScrollingVirtualFlow<?>) getVirtualFlow();
+    }
+
+    private void watchItems(ObservableList<T> items) {
+        if (watched != null) {
+            watched.removeListener(onItems);
+        }
+        watched = items;
+        if (items != null) {
+            items.addListener(onItems);
+        }
+    }
+
+    // The row at the top as the cells still show it keeps its place, found by its item, as Compose's by its key. The
+    // stock skin keeps the index at the top, so a row that comes in above would push the rows in view down.
+    private void itemsChanged(ListChangeListener.Change<? extends T> change) {
+        var flow = getVirtualFlow();
+        if (!isStackFromEnd() || flow().isAtEnd() || flow.getFirstVisibleCell() == null) {
+            return;
+        }
+        ListCell<T> top = flow.getFirstVisibleCell();
+        while (top != null && top.getLayoutY() + top.getHeight() <= 0) {
+            top = flow.getVisibleCell(top.getIndex() + 1);
+        }
+        int index = top == null || top.isEmpty() ? -1 : change.getList().indexOf(top.getItem());
+        if (index >= 0) {
+            flow().keep(index, top.getLayoutY());
+        }
+    }
+
+    private void userScrolled() {
+        var handler = getOnUserScroll();
+        if (handler != null) {
+            handler.handle(new ActionEvent(getSkinnable(), getSkinnable()));
+        }
     }
 
     private void pressed(MouseEvent event) {
@@ -132,6 +229,11 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     private final EventHandler<MouseEvent> onPress = this::pressed;
     private final EventHandler<MouseEvent> onDrag = this::dragged;
     private final EventHandler<MouseEvent> onHeader = this::headerTapped;
+    private final ListChangeListener<T> onItems = this::itemsChanged;
+    private final BooleanProperty stackFromEnd = new SimpleBooleanProperty(this, "stackFromEnd");
+    private final ReadOnlyBooleanWrapper atEnd = new ReadOnlyBooleanWrapper(this, "atEnd", true);
+    private final ObjectProperty<EventHandler<ActionEvent>> onUserScroll = new SimpleObjectProperty<>(this, "onUserScroll");
+    private ObservableList<T> watched;
     private Scrolling scrolling;
     private final ListReorder<T> reorder;
     private final StickyHeader sticky = new StickyHeader();

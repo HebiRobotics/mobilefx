@@ -14,6 +14,14 @@
 #import <OpenGLES/EAGLIOSurface.h>
 #import <OpenGLES/ES2/gl.h>
 #import <OpenGLES/ES2/glext.h>
+#if TARGET_OS_SIMULATOR
+// The simulator SDK declares no texImageIOSurface, its runtime has it; makeSurface checks before calling
+@interface EAGLContext (MobileFxSimulator)
+- (BOOL)texImageIOSurface:(IOSurfaceRef)ioSurface target:(NSUInteger)target internalFormat:(NSUInteger)internalFormat
+                    width:(uint32_t)width height:(uint32_t)height format:(NSUInteger)format type:(NSUInteger)type
+                    plane:(uint32_t)plane;
+@end
+#endif
 #include <stdatomic.h>
 #include "mobile_platform.h"
 
@@ -316,6 +324,12 @@ static void movedWithLayer(UIView *view, SEL _cmd) {
 
 // A surface of the renderbuffer's size, drawn into through glass's framebuffer, which is bound
 static BOOL makeSurface(MobileFxSurface *target, EAGLContext *context, int width, int height) {
+#if TARGET_OS_SIMULATOR
+    if (![context respondsToSelector:
+            @selector(texImageIOSurface:target:internalFormat:width:height:format:type:plane:)]) {
+        return NO;
+    }
+#endif
     if (target->texture != 0) {
         glDeleteTextures(1, &target->texture);
         CFRelease(target->surface);
@@ -872,7 +886,9 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 @property (nonatomic) int accessory; // 1 for the bar with Done over the keyboard
 @property (nonatomic) int multiLine; // 1 for a TextArea, whose return key is a new line
 @property (nonatomic) int version; // of the node's state from the image that the edits are made on
+@property (nonatomic) BOOL secured; // a secure field used this responder
 - (void)take:(NSString *)state selection:(NSRange)selection;
+- (MobileFxTextInput *)freshened;
 @end
 
 @implementation MobileFxTextInput {
@@ -932,6 +948,18 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
     selected = selection;
     marked = NSMakeRange(NSNotFound, 0);
     [self.inputDelegate textDidChange:self];
+}
+
+// AutoFill keeps offering passwords on a responder that a secure field used (the keyboard then tries to present
+// UIKeyboardHiddenViewController_Autofill over every plain field); a fresh editor with the same state starts over
+- (MobileFxTextInput *)freshened {
+    MobileFxTextInput *fresh = [[MobileFxTextInput alloc] init];
+    [fresh->text setString:text];
+    fresh->selected = selected;
+    fresh.version = self.version;
+    [self resignFirstResponder];
+    [self removeFromSuperview];
+    return fresh;
 }
 
 - (void)send {
@@ -1266,6 +1294,12 @@ void mobile_jfx_text_input(int kind, int returnKey, int autocorrect, int capital
         input.kind = kind;
         input.accessory = accessory;
         return;
+    }
+    if (kind == TEXT_PASSWORD || contentType == CONTENT_PASSWORD || contentType == CONTENT_NEW_PASSWORD) {
+        input.secured = YES;
+    } else if (input.secured) {
+        textInput = [input freshened];
+        input = editor();
     }
     BOOL sameKeyboard = input.kind == kind && input.returnKey == returnKey && input.autocorrect == autocorrect
             && input.capitalization == capitalization && input.contentType == contentType && input.accessory == accessory;

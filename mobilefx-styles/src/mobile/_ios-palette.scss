@@ -8,8 +8,8 @@ $light: map.merge((
   on-surface: #000000, // label, resolved on the iPhone, iOS 27
   on-surface-variant: rgba(60, 60, 67, 0.6), // secondaryLabel, resolved on the iPhone, iOS 27
   surface-container-low: #f2f2f7, // secondarySystemBackground
-  surface-container: #ffffff, // tertiarySystemBackground: menus, popovers, the bottom bar
-  surface-container-high: #ffffff, // tertiarySystemBackground, iOS has no fourth level
+  surface-container: #f2f2f7, // systemGray6, resolved on the iPhone, iOS 27: menus, popovers, the bottom bar
+  surface-container-high: #e5e5ea, // systemGray5, resolved on the iPhone, iOS 27
   surface-container-highest: #f2f2f7, // a card on the white page, resolved on the iPhone, iOS 27
   outline: rgba(60, 60, 67, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
   outline-variant: rgba(60, 60, 67, 0.12), // separator, resolved on the iPhone, iOS 27

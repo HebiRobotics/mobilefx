@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
@@ -167,10 +168,10 @@ public final class MobilePlatform {
 
     /**
      * Whether the app runs on a phone or a tablet: an iPhone or an iPad on iOS, on Android a smallest width of 600 dp
-     * or more, Compose's tablet threshold. Null on the desktop.
+     * or more, Compose's tablet threshold. Empty on the desktop.
      */
-    public static DeviceKind getDeviceKind() {
-        return deviceKind(deviceKind, screenWidth, screenHeight, screenDensity);
+    public static Optional<DeviceKind> getDeviceKind() {
+        return Optional.ofNullable(deviceKind(deviceKind, screenWidth, screenHeight, screenDensity));
     }
 
     public enum DeviceKind {
@@ -191,10 +192,10 @@ public final class MobilePlatform {
     }
 
     /**
-     * @return the model id like "iPhone15,2", Build.MODEL like "SM-G981B" on Android
+     * @return the model id like "iPhone15,2", Build.MODEL like "SM-G981B" on Android. Empty on the desktop
      */
-    public static String getDeviceModel() {
-        return deviceModel;
+    public static Optional<String> getDeviceModel() {
+        return Optional.ofNullable(deviceModel);
     }
 
     /**
@@ -215,20 +216,20 @@ public final class MobilePlatform {
      * @return the app's version name, e.g. "1.2.0": versionName on Android, CFBundleShortVersionString on iOS.
      * The Implementation-Version of the main class's jar on the desktop, empty without one
      */
-    public static String getAppVersion() {
+    public static Optional<String> getAppVersion() {
         String version = appVersion;
         if (version == null && !isAndroid() && !isIos()) {
             appVersion = version = manifestVersion(System.getProperty("sun.java.command", ""));
         }
-        return version != null ? version : "";
+        return version == null || version.isEmpty() ? Optional.empty() : Optional.of(version);
     }
 
     /**
      * @return the app's build number, e.g. "42": versionCode on Android, CFBundleVersion on iOS. Empty on the desktop
      */
-    public static String getAppBuild() {
+    public static Optional<String> getAppBuild() {
         String build = appBuild;
-        return build != null ? build : "";
+        return build == null || build.isEmpty() ? Optional.empty() : Optional.of(build);
     }
 
     // The Implementation-Version of the java launcher's -jar file or main class, of sun.java.command. Empty for none

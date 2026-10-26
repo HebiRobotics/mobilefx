@@ -9,6 +9,8 @@ import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.skin.VirtualFlow;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.shape.Rectangle;
 
 import java.util.ArrayList;
@@ -25,6 +27,15 @@ import java.util.List;
  */
 class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
 
+    ScrollingVirtualFlow() {
+        // a drag of a desktop's bar sets the position, after which the end shows or not
+        getVbar().addEventFilter(MouseEvent.MOUSE_DRAGGED, event -> jumped = true);
+        getHbar().addEventFilter(MouseEvent.MOUSE_DRAGGED, event -> jumped = true);
+        // VirtualFlow's own onScroll scrolls by a wheel's turn along its axis
+        addEventFilter(ScrollEvent.SCROLL, event -> byUser = !event.isDirect()
+                && (isVertical() ? event.getDeltaY() != 0 : event.getDeltaX() != 0 || event.getDeltaY() != 0));
+    }
+
     // with INPUT_TOUCH, VirtualFlow hides its bar 1 s after a release and then refuses to scroll, which would stop a fling
     @Override
     public double scrollPixels(double delta) {
@@ -32,9 +43,91 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         if (!bar.isVisible() && overflows()) {
             bar.setVisible(true);
         }
+        boolean user = byUser;
+        byUser = false;
         double moved = super.scrollPixels(delta);
+        if (stackFromEnd) {
+            setAtEnd(endShows());
+        }
         cellsMoved();
+        if (user && moved != 0 && onUserScroll != null) {
+            onUserScroll.run();
+        }
         return moved;
+    }
+
+    /**
+     * {@link #scrollPixels} for a finger or its fling
+     */
+    double scrollByUser(double delta) {
+        byUser = true;
+        return scrollPixels(delta);
+    }
+
+    /**
+     * @param action after a finger, its fling or a wheel moved the rows
+     */
+    void setOnUserScroll(Runnable action) {
+        onUserScroll = action;
+    }
+
+    @Override
+    public void scrollTo(int index) {
+        super.scrollTo(index);
+        jumped = true;
+    }
+
+    @Override
+    public void scrollToTop(int index) {
+        super.scrollToTop(index);
+        jumped = true;
+    }
+
+    /**
+     * @param stackFromEnd whether the rows sit at the end and stay there as rows come in, see
+     *                     {@link ScrollingListViewSkin#stackFromEndProperty()}
+     */
+    void setStackFromEnd(boolean stackFromEnd) {
+        if (this.stackFromEnd != stackFromEnd) {
+            this.stackFromEnd = stackFromEnd;
+            setAtEnd(true);
+            requestLayout();
+        }
+    }
+
+    /**
+     * Whether the end shows and stays in view as rows come in, until a scroll leaves it, with stackFromEnd only
+     */
+    boolean isAtEnd() {
+        return atEnd;
+    }
+
+    /**
+     * @param action after {@link #isAtEnd()} changed
+     */
+    void setOnAtEnd(Runnable action) {
+        onAtEnd = action;
+    }
+
+    private void setAtEnd(boolean atEnd) {
+        if (this.atEnd != atEnd) {
+            this.atEnd = atEnd;
+            if (onAtEnd != null) {
+                onAtEnd.run();
+            }
+        }
+    }
+
+    /**
+     * Keeps a row where it shows through the next layout, e.g. while rows come in above it
+     *
+     * @param index  of the row in the items as they are now
+     * @param offset [px] of its start from the flow's
+     */
+    void keep(int index, double offset) {
+        kept = index;
+        keptOffset = offset;
+        requestLayout();
     }
 
     /**
@@ -62,7 +155,23 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
 
     @Override
     protected void layoutChildren() {
+        boolean keep = stackFromEnd && !atEnd && kept >= 0 && kept < getCellCount();
+        if (keep) {
+            super.scrollToTop(kept);
+        }
         super.layoutChildren();
+        if (keep) {
+            keepAt(kept, keptOffset);
+        } else if (stackFromEnd && jumped) {
+            setAtEnd(endShows());
+        } else if (stackFromEnd && atEnd) {
+            toEnd();
+        }
+        kept = -1;
+        jumped = false;
+        if (stackFromEnd) {
+            sitAtEnd();
+        }
         if (endInset > 0 || clip != null) {
             showBelowViewport();
         }
@@ -129,6 +238,67 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         }
     }
 
+    // the row at the offset, as it was before the rows above it changed
+    private void keepAt(int index, double offset) {
+        var cell = getVisibleCell(index);
+        if (cell != null) {
+            scrollPixels(start(cell) - offset);
+        }
+    }
+
+    // The last row's end on the flow's. VirtualFlow places a row it jumps to from estimates of the rows above, and at
+    // position 1 it scrolls no further although the last row may end below it, so then the row goes to the top first.
+    private void toEnd() {
+        int last = getCellCount() - 1;
+        if (last < 0) {
+            return;
+        }
+        var cell = getVisibleCell(last);
+        double gap = cell == null ? 0 : start(cell) + length(cell) - getViewportLength();
+        if (cell == null || gap > 0.5 && Math.abs(scrollPixels(gap) - gap) > 0.5) {
+            super.scrollToTop(last);
+            super.layoutChildren();
+            cell = getVisibleCell(last);
+            if (cell != null) {
+                scrollPixels(start(cell) + length(cell) - getViewportLength());
+            }
+        } else if (gap < -0.5) {
+            scrollPixels(gap);
+        }
+        setAtEnd(true);
+    }
+
+    // Rows shorter than the flow sit at its end, as LinearLayoutManager's with stackFromEnd, without the empty rows
+    // that VirtualFlow fills the rest with
+    private void sitAtEnd() {
+        var first = getFirstVisibleCell();
+        var last = getLastVisibleCell();
+        if (first == null || last == null || first.getIndex() > 0 || last.getIndex() < getCellCount() - 1) {
+            return;
+        }
+        double room = getViewportLength() - (start(last) + length(last));
+        if (room < 0.5 || start(first) < 0) {
+            return;
+        }
+        for (Node node : ((Group) getSheet()).getChildren()) {
+            if (node instanceof IndexedCell<?> cell && cell.isVisible() && !below.contains(cell)) {
+                if (cell.isEmpty()) {
+                    cell.setVisible(false);
+                } else if (isVertical()) {
+                    cell.setLayoutY(cell.getLayoutY() + room);
+                } else {
+                    cell.setLayoutX(cell.getLayoutX() + room);
+                }
+            }
+        }
+    }
+
+    // whether the last row ends in the viewport
+    private boolean endShows() {
+        var last = getLastVisibleCell();
+        return last == null || last.getIndex() == getCellCount() - 1 && start(last) + length(last) <= getViewportLength() + 0.5;
+    }
+
     boolean overflows() {
         var first = getFirstVisibleCell();
         var last = getLastVisibleCell();
@@ -189,6 +359,18 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     private Rectangle clip;
     private final List<T> below = new ArrayList<>();
     private Runnable onCellsMoved;
+    private Runnable onUserScroll;
+    private Runnable onAtEnd;
+    // whether the next scroll is the user's, see scrollByUser
+    private boolean byUser;
+    private boolean stackFromEnd;
+    // see isAtEnd
+    private boolean atEnd = true;
+    // whether the app scrolled to a row since the last layout, after which the end shows or not
+    private boolean jumped;
+    // the row to keep where it shows, -1 for none, and [px] where
+    private int kept = -1;
+    private double keptOffset;
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
 
     private static final CssMetaData<ScrollingVirtualFlow<?>, Motion.Scheme> MOTION = Motion.styleMetaData(flow -> flow.motion);

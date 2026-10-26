@@ -172,8 +172,8 @@ Text {
   -color-on-surface: #000000;
   -color-on-surface-variant: rgba(60, 60, 67, 0.6);
   -color-surface-container-low: #f2f2f7;
-  -color-surface-container: #ffffff;
-  -color-surface-container-high: #ffffff;
+  -color-surface-container: #f2f2f7;
+  -color-surface-container-high: #e5e5ea;
   -color-surface-container-highest: #f2f2f7;
   -color-outline: rgba(60, 60, 67, 0.298);
   -color-outline-variant: rgba(60, 60, 67, 0.12);

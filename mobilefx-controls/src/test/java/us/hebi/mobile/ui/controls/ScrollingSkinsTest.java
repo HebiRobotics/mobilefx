@@ -21,6 +21,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -192,6 +193,38 @@ public class ScrollingSkinsTest {
                 list.applyCss();
                 list.layout();
                 assertTrue(cell(list, 0) == null, platform + " the first row scrolled out");
+            }
+        });
+    }
+
+    // the user's scrolls apart from the app's and the flow's own moves, which also change its position
+    @TestFx
+    public void listTellsTheUsersScrolls() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var list = list(100);
+                layOut(platform, list);
+                var skin = (ScrollingListViewSkin<?>) list.getSkin();
+                var flow = (VirtualFlow<?>) list.lookup(".virtual-flow");
+                int[] told = new int[1];
+                skin.setOnUserScroll(event -> told[0]++);
+                drag(cell(list, 5), 300, 100);
+                assertTrue(told[0] > 0, platform + " a finger");
+
+                told[0] = 0;
+                flow.scrollPixels(100);
+                list.scrollTo(50);
+                list.getItems().add(0, "Row");
+                list.applyCss();
+                list.layout();
+                assertEquals(0, told[0], platform + " the app and the layout");
+
+                Event.fireEvent(flow, new ScrollEvent(ScrollEvent.SCROLL, 150, 300, 150, 300, false, false, false, false,
+                        false, false, 0, -40, 0, -40, ScrollEvent.HorizontalTextScrollUnits.NONE, 0,
+                        ScrollEvent.VerticalTextScrollUnits.NONE, 0, 0, null));
+                assertEquals(1, told[0], platform + " a wheel");
+                flow.scrollPixels(-100);
+                assertEquals(1, told[0], platform + " the app after a wheel");
             }
         });
     }

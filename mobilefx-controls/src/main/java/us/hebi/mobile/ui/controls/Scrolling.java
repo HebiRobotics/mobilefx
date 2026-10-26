@@ -1448,7 +1448,7 @@ public class Scrolling {
         // the pixels it moved come back rounded, a rest counts only at an edge
         @Override
         public double move(double pixels) {
-            double moved = flow.scrollPixels(pixels);
+            double moved = flow.scrollByUser(pixels);
             return atEdge(pixels) ? pixels - moved : 0;
         }
 

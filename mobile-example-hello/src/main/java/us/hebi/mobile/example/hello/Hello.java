@@ -24,7 +24,7 @@ public final class Hello {
 
     static String hello() {
         return "Hello from " + System.getProperty("java.vm.name") + ' ' + System.getProperty("java.vm.version")
-                + "\ndevice " + MobilePlatform.getDeviceKind() + ' ' + MobilePlatform.getDeviceModel()
+                + "\ndevice " + MobilePlatform.getDeviceKind().orElse(null) + ' ' + MobilePlatform.getDeviceModel().orElse(null)
                 + "\nos " + MobilePlatform.getOsName() + ' ' + MobilePlatform.getOsVersion()
                 + "\nscreen " + MobilePlatform.getScreenWidth() + "x" + MobilePlatform.getScreenHeight() + " px at " + MobilePlatform.getScreenDensity()
                 + (MobilePlatform.isLandscape() ? ", landscape" : ", portrait") + (MobilePlatform.isDark() ? ", dark" : ", light")

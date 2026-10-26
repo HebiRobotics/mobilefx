@@ -1,0 +1,207 @@
+package us.hebi.mobile.ui.controls;
+
+import javafx.application.ColorScheme;
+import javafx.collections.FXCollections;
+import javafx.scene.Scene;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.layout.VBox;
+import org.junit.jupiter.api.BeforeAll;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A themed ListView whose rows stack from the end like a chat's: short rows sit at its end, new rows keep the end in
+ * view until a scroll leaves it, and away from it rows that come in above leave the rows in view where they are
+ *
+ * @author Florian Enner
+ * @since 26 Oct 2026
+ */
+public class ListStackFromEndTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @TestFx
+    public void shortRowsSitAtTheEnd() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var list = list(3);
+            var root = layOut(platform, list);
+            var flow = flow(list);
+            assertEquals(flow.getViewportLength(), end(list, 2), 0.5, platform + " the last row at the end");
+            assertTrue(cell(list, 0).getLayoutY() > 0, platform + " room above the first");
+            assertTrue(list.lookupAll(".list-cell").stream().noneMatch(node -> node.isVisible() && ((ListCell<?>) node).isEmpty()
+                    && node.getParent() == flow.getSheet()), platform + " no empty rows");
+
+            // more rows that still fit, and as many again past the flow's end
+            list.getItems().addAll(rows(3, 2));
+            root.layout();
+            assertEquals(flow.getViewportLength(), end(list, 4), 0.5, platform + " five rows");
+            list.getItems().addAll(rows(5, 10));
+            root.layout();
+            assertEquals(flow.getViewportLength(), end(list, 14), 0.5, platform + " past the end");
+            assertTrue(cell(list, 0) == null || cell(list, 0).getLayoutY() < 0, platform + " the first above the top");
+        }
+    }
+
+    @TestFx
+    public void newRowsKeepTheEndInView() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var list = list(60);
+            var root = layOut(platform, list);
+            var flow = flow(list);
+            assertEquals(flow.getViewportLength(), end(list, 59), 0.5, platform + " at the end at first");
+            for (int round = 0; round < 5; round++) {
+                int count = list.getItems().size();
+                list.getItems().addAll(rows(count, 3));
+                root.layout();
+                assertEquals(flow.getViewportLength(), end(list, count + 2), 0.5, platform + " round " + round);
+            }
+
+            // a row at the end that grows
+            int last = list.getItems().size() - 1;
+            list.getItems().set(last, "Grown 300");
+            root.layout();
+            assertEquals(flow.getViewportLength(), end(list, last), 0.5, platform + " grown");
+        }
+    }
+
+    // away from the end, rows at the end leave the view, and rows above it, also all at once, leave the row at its top
+    @TestFx
+    public void rowsInViewStayWhereTheyAre() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var list = list(60);
+            var root = layOut(platform, list);
+            var flow = flow(list);
+            flow.scrollPixels(-300);
+            root.layout();
+            var shown = shown(list);
+
+            list.getItems().addAll(rows(60, 5));
+            root.layout();
+            assertEquals(shown, shown(list), platform + " rows at the end");
+
+            list.getItems().addAll(0, rows(100, 20));
+            root.layout();
+            assertEquals(shift(shown, 20), shown(list), platform + " rows above");
+
+            var older = new ArrayList<>(rows(200, 15));
+            older.addAll(list.getItems());
+            list.getItems().setAll(older);
+            root.layout();
+            assertEquals(shift(shown, 35), shown(list), platform + " all set anew");
+        }
+    }
+
+    // a scroll back to the end and a jump there keep it in view again, a jump to a row leaves it
+    @TestFx
+    public void scrollToTheEndKeepsItInView() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var list = list(60);
+            var root = layOut(platform, list);
+            var flow = flow(list);
+            var skin = (ScrollingListViewSkin<?>) list.getSkin();
+            assertTrue(skin.isAtEnd(), platform + " at the end at first");
+            flow.scrollPixels(-300);
+            root.layout();
+            assertFalse(skin.isAtEnd(), platform + " scrolled away");
+            flow.scrollPixels(1000);
+            root.layout();
+            assertTrue(skin.isAtEnd(), platform + " scrolled back");
+            list.getItems().addAll(rows(60, 3));
+            root.layout();
+            assertEquals(flow.getViewportLength(), end(list, 62), 0.5, platform + " scrolled back");
+
+            list.scrollTo(10);
+            root.layout();
+            assertFalse(skin.isAtEnd(), platform + " jumped to a row");
+            var shown = shown(list);
+            list.getItems().addAll(rows(63, 3));
+            root.layout();
+            assertEquals(shown, shown(list), platform + " after a jump to a row");
+
+            list.scrollTo(list.getItems().size() - 1);
+            root.layout();
+            assertTrue(skin.atEndProperty().get(), platform + " jumped to the end");
+            int count = list.getItems().size();
+            list.getItems().addAll(rows(count, 3));
+            root.layout();
+            assertEquals(flow.getViewportLength(), end(list, count + 2), 0.5, platform + " after a jump to the end");
+        }
+    }
+
+    // rows of their own heights, so the flow's estimates of the rows it has not measured are off
+    private static ListView<String> list(int rows) {
+        var list = new ListView<>(FXCollections.observableArrayList(rows(0, rows)));
+        list.setPrefSize(300, 400);
+        list.setCellFactory(view -> new ListCell<>() {
+            @Override
+            protected void updateItem(String row, boolean empty) {
+                super.updateItem(row, empty);
+                setText(row);
+                setPrefHeight(empty ? USE_COMPUTED_SIZE : Double.parseDouble(row.substring(row.lastIndexOf(' ') + 1)));
+            }
+        });
+        list.skinProperty().addListener((obs, old, skin) -> ((ScrollingListViewSkin<?>) skin).setStackFromEnd(true));
+        return list;
+    }
+
+    // rows by name, each with its height
+    private static List<String> rows(int from, int count) {
+        return IntStream.range(from, from + count).mapToObj(i -> "Row " + i + " " + (30 + (i * 37) % 120)).toList();
+    }
+
+    private static VBox layOut(MobileOs platform, ListView<?> list) {
+        var root = new VBox(list);
+        var scene = new Scene(root, 300, 1200);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setColorScheme(ColorScheme.LIGHT);
+        root.applyCss();
+        root.layout();
+        return root;
+    }
+
+    private static ScrollingVirtualFlow<?> flow(ListView<?> list) {
+        return (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+    }
+
+    private static ListCell<?> cell(ListView<?> list, int index) {
+        return (ListCell<?>) flow(list).getVisibleCell(index);
+    }
+
+    // [px] where the row ends in the flow
+    private static double end(ListView<?> list, int index) {
+        var cell = cell(list, index);
+        assertNotNull(cell, "row " + index + " a cell");
+        return cell.getLayoutY() + cell.getHeight();
+    }
+
+    // index and top of each row in view
+    private static List<String> shown(ListView<?> list) {
+        var flow = flow(list);
+        var shown = new ArrayList<String>();
+        for (int i = flow.getFirstVisibleCell().getIndex(); i <= flow.getLastVisibleCell().getIndex(); i++) {
+            var cell = flow.getVisibleCell(i);
+            if (cell != null && cell.getLayoutY() + cell.getHeight() > 0 && cell.getLayoutY() < flow.getViewportLength()) {
+                shown.add(i + " at " + cell.getLayoutY());
+            }
+        }
+        return shown;
+    }
+
+    private static List<String> shift(List<String> shown, int rows) {
+        return shown.stream().map(row -> {
+            int at = row.indexOf(' ');
+            return (Integer.parseInt(row.substring(0, at)) + rows) + row.substring(at);
+        }).toList();
+    }
+
+    private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+
+}

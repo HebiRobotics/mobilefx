@@ -102,6 +102,7 @@ import us.hebi.mobile.ui.controls.PullToRefresh;
 import us.hebi.mobile.ui.controls.RangeSlider;
 import us.hebi.mobile.ui.controls.SceneDialog;
 import us.hebi.mobile.ui.controls.Scrolling;
+import us.hebi.mobile.ui.controls.ScrollingListViewSkin;
 import us.hebi.mobile.ui.controls.SearchBar;
 import us.hebi.mobile.ui.controls.SectionIndex;
 import us.hebi.mobile.ui.controls.SegmentedControl;
@@ -321,10 +322,10 @@ public class SamplerPages {
                         () -> joined(new ListSection("Date and time"), dateAndTime(), new ListSection("Calendar"), calendar())),
                 new SamplerPage(CONTROLS, "Menus", "Menu button and context menu",
                         () -> joined(new ListSection("Menus"), menus(), new ListSection("Context menu"), contextMenu())),
-                new SamplerPage(CONTENT, "Lists", "List view, scroll panes, list items, tags, avatars, swipe row, reorder and section index",
+                new SamplerPage(CONTENT, "Lists", "List view, scroll panes, list items, a chat list, tags, avatars, swipe row, reorder and section index",
                         () -> refreshing(joined(sticky("ListView"), listView(), sticky("Scrolling"), scrolling(),
                                 sticky("List items"), listItems(), sticky("ListView of ListItems"), listItemList(),
-                                sticky("Tags in rows"), tagRows(),
+                                sticky("Chat list"), chatList(), sticky("Tags in rows"), tagRows(),
                                 sticky("Avatars"), avatars(), sticky("Swipe and reorder"), swipeAndReorder(), sticky("Index"), sectionIndex()))),
                 new SamplerPage(CONTENT, "Loading and empty states", "Progress bars, indicators, skeletons and empty states",
                         () -> joined(new ListSection("Progress"), progress(), new ListSection("Placeholders"), placeholders())),
@@ -415,6 +416,60 @@ public class SamplerPages {
      */
     static boolean refreshes(Region page) {
         return page.getProperties().containsKey(PullToRefresh.class);
+    }
+
+    // A chat's timeline whose rows stack from the end: new messages keep the end in view until a scroll leaves it, and
+    // older ones that come in above leave the messages in view where they are
+    private static Region chatList() {
+        // the numbers of the newest and the oldest message
+        int[] newest = {103};
+        int[] oldest = {100};
+        var list = new ListView<String>();
+        list.setSelectionModel(null);
+        list.setFocusModel(null);
+        list.setCellFactory(view -> new ListCell<>() {
+            private final ListItem row = new ListItem();
+
+            {
+                row.getTitleLabel().setWrapText(true);
+            }
+
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+                row.setTitle(item);
+                setGraphic(row);
+            }
+        });
+        var skin = new ScrollingListViewSkin<>(list);
+        skin.setStackFromEnd(true);
+        list.setSkin(skin);
+        list.getItems().addAll(messages(oldest[0], newest[0]));
+        var add = new Button("Add 3 new");
+        add.setOnAction(event -> {
+            list.getItems().addAll(messages(newest[0] + 1, newest[0] + 3));
+            newest[0] += 3;
+        });
+        var load = new Button("Load 10 older");
+        load.setOnAction(event -> {
+            list.getItems().addAll(0, messages(oldest[0] - 10, oldest[0] - 1));
+            oldest[0] -= 10;
+        });
+        list.setPrefHeight(280);
+        return column(list, flow(add, load));
+    }
+
+    // the messages of the numbers, each of one to five sentences
+    private static List<String> messages(int from, int to) {
+        var messages = new ArrayList<String>();
+        for (int n = from; n <= to; n++) {
+            messages.add("Message " + n + ": " + "The quick brown fox jumps over the lazy dog. ".repeat(1 + Math.floorMod(n * 7, 5)).strip());
+        }
+        return messages;
     }
 
     // the columns of several pages one below the other, each under a header of its former name, as one page
