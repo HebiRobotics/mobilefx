@@ -437,11 +437,12 @@ public class Scrolling {
     }
 
     // InputTraits.setDismissKeyboardOnScroll: a native view resigns first responder, here the root takes the focus. Not
-    // for the scroll pane of a text area, which scrolls its text. A ScrollPane's only for now.
+    // for the scroll pane of a text area, which scrolls its text. A ScrollPane's, or a list's, set on its ListView.
     private void dismissKeyboard(MouseEvent event) {
         var scene = scroll.getScene();
         var owner = scene == null ? null : scene.getFocusOwner();
-        if (event.isSynthesized() && scroll instanceof ScrollPane && InputTraits.isDismissKeyboardOnScroll(scroll) && !isInText(scroll)
+        Node traits = scroll instanceof ScrollPane ? scroll : scroll instanceof ScrollingVirtualFlow<?> ? scroll.getParent() : null;
+        if (event.isSynthesized() && traits != null && InputTraits.isDismissKeyboardOnScroll(traits) && !isInText(scroll)
                 && owner != null && KeyboardLift.takesText(owner) && MobileTheme.hasKeyboard(owner)) {
             scene.getRoot().requestFocus();
         }

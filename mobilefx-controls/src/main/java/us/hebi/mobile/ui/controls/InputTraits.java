@@ -227,10 +227,10 @@ public final class InputTraits {
     }
 
     /**
-     * Whether a finger that starts to scroll a ScrollPane puts the software keyboard down, as UIScrollView's
-     * keyboardDismissMode onDrag: the field with the keyboard hands the focus to the scene's root and keeps its text.
-     * On by default, as SwiftUI's scrollDismissesKeyboard automatic of iOS 16 for its ScrollView and List, where
-     * UIKit's default is none. Read when the drag starts.
+     * Whether a finger that starts to scroll a ScrollPane or a ListView puts the software keyboard down, as
+     * UIScrollView's keyboardDismissMode onDrag: the field with the keyboard hands the focus to the scene's root and
+     * keeps its text. On by default, as SwiftUI's scrollDismissesKeyboard automatic of iOS 16 for its ScrollView and
+     * List, where UIKit's default is none. Read when the drag starts.
      */
     public static void setDismissKeyboardOnScroll(Node node, boolean dismiss) {
         if (dismiss) {

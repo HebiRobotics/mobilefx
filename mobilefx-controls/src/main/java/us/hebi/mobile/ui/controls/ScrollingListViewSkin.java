@@ -16,6 +16,7 @@ import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.skin.ListViewSkin;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.MouseEvent;
@@ -50,6 +51,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         // after Scrolling's, so a drag from a header still scrolls
         flow().addEventFilter(MouseEvent.MOUSE_PRESSED, onHeader);
         flow().addEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
+        flow().addEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
         registerChangeListener(stackFromEnd, obs -> flow().setStackFromEnd(isStackFromEnd()));
         registerChangeListener(control.itemsProperty(), obs -> watchItems(control.getItems()));
         watchItems(control.getItems());
@@ -114,6 +116,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         flow().setOnAtEnd(null);
         flow().removeEventFilter(MouseEvent.MOUSE_PRESSED, onHeader);
         flow().removeEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
+        flow().removeEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
         watchItems(null);
         super.dispose();
     }
@@ -216,6 +219,16 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         }
     }
 
+    // ListViewBehavior focuses the list at a press, which took the focus and the keyboard from a field, e.g. a chat's
+    // composer under its messages, where UIKit's and Compose's lists leave both under a touch. The press ends at the
+    // flow, after the cell's behavior saw it, so the row still selects at the lift.
+    private void keepTextFocus(MouseEvent event) {
+        var scene = getSkinnable().getScene();
+        if (event.isSynthesized() && scene != null && scene.getFocusOwner() instanceof TextInputControl) {
+            event.consume();
+        }
+    }
+
     // CellBehaviorBase selects a touch on its release only when no drag came in between
     private void dragged(MouseEvent event) {
         jitter &= event.isSynthesized()
@@ -229,6 +242,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     private final EventHandler<MouseEvent> onPress = this::pressed;
     private final EventHandler<MouseEvent> onDrag = this::dragged;
     private final EventHandler<MouseEvent> onHeader = this::headerTapped;
+    private final EventHandler<MouseEvent> onTextPress = this::keepTextFocus;
     private final ListChangeListener<T> onItems = this::itemsChanged;
     private final BooleanProperty stackFromEnd = new SimpleBooleanProperty(this, "stackFromEnd");
     private final ReadOnlyBooleanWrapper atEnd = new ReadOnlyBooleanWrapper(this, "atEnd", true);

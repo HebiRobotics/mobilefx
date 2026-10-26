@@ -18,6 +18,7 @@ import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -568,6 +569,53 @@ public class ScrollingSkinsTest {
             fire(cell, MouseEvent.MOUSE_RELEASED, center, 3);
             assertEquals(2, list.getSelectionModel().getSelectedIndex(), "a drag past the slop is no tap, even back");
         });
+    }
+
+    // A touch on a row leaves the focus and the keyboard with a field, as a chat's composer under its messages on both
+    // platforms, and the row still selects at the lift. A mouse press focuses the list as the stock behavior does.
+    @TestFx
+    public void touchOnAListKeepsTheFieldFocused() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada"));
+            var list = FxPlatform.runAndWait(() -> list(10));
+            FxPlatform.showScene(() -> layOut(platform, field, list).getScene(), 300, 1200);
+            FxPlatform.runAndWait(() -> {
+                field.requestFocus();
+                var cell = cell(list, 2);
+                tap(cell, center(cell));
+                assertSame(field, field.getScene().getFocusOwner(), platform + " after a tap");
+                assertEquals(2, list.getSelectionModel().getSelectedIndex(), platform + " selected");
+
+                cell = cell(list, 3);
+                var center = center(cell);
+                Event.fireEvent(cell, new MouseEvent(MouseEvent.MOUSE_PRESSED, center.getX(), center.getY(), center.getX(), center.getY(),
+                        MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, false, false, false, null));
+                assertSame(list, list.getScene().getFocusOwner(), platform + " after a mouse press");
+            });
+        }
+    }
+
+    // A drag that scrolls a list hands a field's focus to the root, which takes the keyboard down, as a page's scroll
+    // does, and one whose list opted out leaves it
+    @TestFx
+    public void listScrollPutsTheKeyboardDown() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            for (boolean dismiss : new boolean[]{true, false}) {
+                var what = platform + (dismiss ? "" : " opted out");
+                var field = FxPlatform.runAndWait(() -> new TextField("Ada"));
+                var list = FxPlatform.runAndWait(() -> list(100));
+                var root = FxPlatform.runAndWait(() -> layOut(platform, field, list));
+                FxPlatform.showScene(root::getScene, 300, 1200);
+                FxPlatform.runAndWait(() -> {
+                    InputTraits.setDismissKeyboardOnScroll(list, dismiss);
+                    field.requestFocus();
+                    drag(cell(list, 5), 300, 100);
+                    assertTrue(((VirtualFlow<?>) list.lookup(".virtual-flow")).getPosition() > 0, what + " scrolled");
+                    assertSame(dismiss ? root : field, root.getScene().getFocusOwner(), what);
+                    assertEquals("Ada", field.getText(), what + " text");
+                });
+            }
+        }
     }
 
     @TestFx
