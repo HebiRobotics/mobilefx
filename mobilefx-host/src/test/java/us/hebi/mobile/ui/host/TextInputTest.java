@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The keyboard comes up for a still tap on the node or inside it, also one that moved the focus there, not for the end
- * of a scroll over it or a tap beside it, and not for a focus alone, only for the Next key and showKeyboard. Android's back ahead of the keyboard ends a selection. iOS's inline
+ * of a scroll over it or a tap beside it, and not for a focus alone, only for the Next key, showKeyboard and a screen reader's double tap. Android's back ahead of the keyboard ends a selection. iOS's inline
  * prediction is the composed text after the caret, without an underline. iOS's bar with Done is over the pads
  * without a return key unless the node says otherwise. A text area keeps Android's return key for a new line. Next
  * moves the focus on to the next field with the keyboard up. Text is corrected and, on iOS, capitalized by sentence
@@ -296,6 +296,33 @@ public class TextInputTest {
             settle();
             assertEquals(List.of(TextInput.code(Keys.NONE), TextInput.code(Keys.EMAIL)), keyboards, "showKeyboard");
             assertSame(other, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()));
+        } finally {
+            ControlTextTest.run(() -> {
+                TextInput.jvmKeyboard = null;
+                field.getScene().getWindow().hide();
+            });
+        }
+    }
+
+    // VoiceOver's and TalkBack's double tap on a field, as a tap on a UITextField or EditText
+    @Test
+    public void screenReaderAsksForTheKeyboard() throws Exception {
+        ControlTextTest.startToolkit();
+        var keyboards = new ArrayList<Integer>();
+        var field = ControlTextTest.fx(TextField::new);
+        ControlTextTest.run(() -> {
+            var scene = new Scene(new VBox(new Button("Elsewhere"), field), 300, 400);
+            TextInput.watch(scene);
+            var stage = new Stage();
+            stage.setScene(scene);
+            stage.show();
+            TextInput.jvmKeyboard = keyboards::add;
+            AccessibleTree.activate(field, AccessibleTree.Kind.TEXT_FIELD);
+        });
+        try {
+            settle();
+            assertEquals(List.of(TextInput.code(Keys.TEXT)), keyboards);
+            assertSame(field, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()));
         } finally {
             ControlTextTest.run(() -> {
                 TextInput.jvmKeyboard = null;

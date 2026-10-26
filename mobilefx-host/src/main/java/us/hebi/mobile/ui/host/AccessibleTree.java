@@ -107,7 +107,7 @@ final class AccessibleTree {
     }
 
     /**
-     * What a double tap does: a text field takes the focus, a list's row is selected and the list fired, a text does
+     * What a double tap does: a text field takes the focus with its keyboard up, as a tap on it, a list's row is selected and the list fired, a text does
      * nothing as native static text, anything else fires, which the library's nodes with a role answer like a tap. A
      * stock tab is selected by the focus, the shell's fires. A disabled node does nothing, as Compose's delegate
      * refuses the click of a disabled node
@@ -119,7 +119,7 @@ final class AccessibleTree {
         switch (kind) {
             case TEXT -> {
             }
-            case TEXT_FIELD -> node.executeAccessibleAction(AccessibleAction.REQUEST_FOCUS);
+            case TEXT_FIELD -> TextInput.showKeyboard(node);
             case LIST_ITEM -> {
                 node.executeAccessibleAction(AccessibleAction.REQUEST_FOCUS);
                 for (Node list = node.getParent(); list != null; list = list.getParent()) {

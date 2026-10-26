@@ -887,6 +887,7 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 @property (nonatomic) int multiLine; // 1 for a TextArea, whose return key is a new line
 @property (nonatomic) int version; // of the node's state from the image that the edits are made on
 @property (nonatomic) BOOL secured; // a secure field used this responder
+@property (nonatomic) int readerIdent; // of the reader's element of the field that it stands in for, 0 for none
 - (void)take:(NSString *)state selection:(NSRange)selection;
 - (MobileFxTextInput *)freshened;
 @end
@@ -1380,6 +1381,100 @@ static const UIAccessibilityTraits editingTrait = (UIAccessibilityTraits) 1 << 2
 @end
 
 static NSMutableDictionary<NSNumber *, MobileFxReaderElement *> *readerElements;
+static MobileFxReaderElement *editedField; // the focused text field of the last tree, nil for none
+
+// While the keyboard's editor is the first responder it stands in for the element of the focused text field, as a
+// UITextField is both: XCUITest types into the element with the keyboard focus and VoiceOver stays on the field
+// being edited. The object that took the field's place, nil for no change
+static id placeEditor(void) {
+    NSArray *shown = glassWindow().accessibilityElements;
+    if (editedField == nil || shown == nil) {
+        textInput.readerIdent = 0;
+        return nil;
+    }
+    NSUInteger at = [shown indexOfObjectPassingTest:^BOOL(id element, NSUInteger index, BOOL *stop) {
+        return element == editedField || [element isKindOfClass:MobileFxTextInput.class];
+    }];
+    if (at == NSNotFound) {
+        return nil;
+    }
+    id place = textInput != nil && textInput.isFirstResponder ? (id) textInput : editedField;
+    BOOL moved = place == textInput ? textInput.readerIdent != editedField.ident : shown[at] != editedField;
+    if (shown[at] != place) {
+        if ([shown[at] isKindOfClass:MobileFxTextInput.class]) {
+            ((MobileFxTextInput *) shown[at]).readerIdent = 0;
+        }
+        NSMutableArray *elements = [shown mutableCopy];
+        elements[at] = place;
+        glassWindow().accessibilityElements = elements;
+    }
+    if (place != textInput) {
+        textInput.readerIdent = 0;
+    } else {
+        textInput.readerIdent = editedField.ident;
+        textInput.accessibilityLabel = editedField.accessibilityLabel;
+        textInput.accessibilityValue = editedField.accessibilityValue;
+        textInput.accessibilityTraits = editedField.accessibilityTraits;
+        textInput.accessibilityFrame = editedField.accessibilityFrame;
+    }
+    return moved ? place : nil;
+}
+
+static void editorMoved(void) {
+    id placed = placeEditor();
+    if (placed != nil) {
+        UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, placed);
+    }
+}
+
+// The editor as the element of the field it stands in for, and as one of its own while the keyboard is up without a
+// tree, e.g. for XCUITest without -Dmobile.ui.screenReader, at the caret
+@implementation MobileFxTextInput (Reader)
+
+- (BOOL)becomeFirstResponder {
+    BOOL became = [super becomeFirstResponder];
+    editorMoved();
+    return became;
+}
+
+- (BOOL)resignFirstResponder {
+    BOOL resigned = [super resignFirstResponder];
+    editorMoved();
+    return resigned;
+}
+
+- (BOOL)isAccessibilityElement {
+    return self.readerIdent != 0 || self.isFirstResponder;
+}
+
+- (UIAccessibilityTraits)accessibilityTraits {
+    return self.readerIdent != 0 ? [super accessibilityTraits] : textEntryTrait | editingTrait;
+}
+
+- (CGRect)accessibilityFrame {
+    if (self.readerIdent != 0) {
+        return [super accessibilityFrame];
+    }
+    return UIAccessibilityConvertFrameToScreenCoordinates([self caretRectForPosition:self.selectedTextRange.end], self);
+}
+
+- (BOOL)accessibilityActivate {
+    if (self.readerIdent == 0) {
+        return NO;
+    }
+    mobile_jfx_reader_action(mobile_platform_thread(), self.readerIdent, ACTION_ACTIVATE);
+    return YES;
+}
+
+- (BOOL)accessibilityPerformEscape {
+    if (self.readerIdent == 0) {
+        return NO;
+    }
+    mobile_jfx_reader_action(mobile_platform_thread(), self.readerIdent, ACTION_ESCAPE);
+    return YES;
+}
+
+@end
 
 static void sendReader(void) {
     mobile_jfx_reader(mobile_platform_thread(), UIAccessibilityIsVoiceOverRunning() ? 1 : 0);
@@ -1410,6 +1505,7 @@ void mobile_jfx_reader_tree(const unichar *chars, int length) {
     NSUInteger reused = 0;
     NSString *announcement = nil;
     BOOL newPane = NO;
+    editedField = nil;
     for (NSString *line in [encoded componentsSeparatedByString:@"\n"]) {
         NSArray<NSString *> *fields = [line componentsSeparatedByString:@"\t"];
         // UIKit says no title, but goes to the first element of a presented view controller
@@ -1494,16 +1590,22 @@ void mobile_jfx_reader_tree(const unichar *chars, int length) {
         element.accessibilityFrameInContainerSpace = frame;
         [elements addObject:element];
         kept[ident] = element;
+        if (kind == KIND_TEXT_FIELD && (flags & FLAG_FOCUSED) != 0 && editedField == nil) {
+            editedField = element;
+        }
     }
     NSUInteger before = readerElements.count;
     readerElements = kept;
     window.accessibilityElements = elements;
+    // VoiceOver goes to a field that the keyboard came up for, also on a new page, as to a UITextField that became
+    // the first responder
+    id edited = placeEditor();
     if (newPane && elements.count > 0) {
-        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, elements.firstObject);
+        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, edited != nil ? edited : elements.firstObject);
     } else {
         // most of what was there is gone: another page
         BOOL newScreen = before > 0 && reused * 2 < before;
-        UIAccessibilityPostNotification(newScreen ? UIAccessibilityScreenChangedNotification : UIAccessibilityLayoutChangedNotification, nil);
+        UIAccessibilityPostNotification(newScreen ? UIAccessibilityScreenChangedNotification : UIAccessibilityLayoutChangedNotification, edited);
     }
     if (announcement != nil) {
         UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, announcement);
