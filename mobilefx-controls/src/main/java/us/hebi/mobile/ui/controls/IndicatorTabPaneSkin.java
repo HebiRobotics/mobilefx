@@ -25,6 +25,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.skin.TabPaneSkin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -97,6 +98,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         headerArea.getChildren().addAll(1, List.of(track, ripple, indicator));
         headers.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         headers.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        headerArea.addEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
         registerListChangeListener(headers.getChildrenUnmodifiable(), change -> labels.clear());
         control.addEventFilter(MouseEvent.ANY, onSwipe);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
@@ -132,6 +134,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         headerArea.removeEventFilter(ScrollEvent.SCROLL, onScroll);
         headers.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         headers.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        headerArea.removeEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
         getSkinnable().removeEventFilter(MouseEvent.ANY, onSwipe);
         getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
         headerArea.getChildren().removeAll(track, ripple, indicator);
@@ -445,6 +448,16 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         }
     }
 
+    // TabPaneBehavior focuses the pane at a press, which took the focus and the keyboard from a field, where UIKit's
+    // segments and Compose's tabs leave both under a touch. The press ends at the header area, after the tab's header
+    // selected it.
+    private void keepTextFocus(MouseEvent event) {
+        var scene = getSkinnable().getScene();
+        if (event.isSynthesized() && scene != null && scene.getFocusOwner() instanceof TextInputControl) {
+            event.consume();
+        }
+    }
+
     private static boolean isOnCloseButton(EventTarget target, Node tab) {
         for (var node = target instanceof Node n ? n : null; node != null && node != tab; node = node.getParent()) {
             if (node.getStyleClass().contains("tab-close-button")) {
@@ -580,6 +593,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
     private final EventHandler<MouseEvent> onPressed = this::pressed;
     private final EventHandler<MouseEvent> onReleased = this::released;
     private final EventHandler<MouseEvent> onSwipe = this::swipe;
+    private final EventHandler<MouseEvent> onTextPress = this::keepTextFocus;
     private final EventHandler<Event> onCanceled = event -> swipeCanceled();
     private final SpringTransition spring = new SpringTransition(PRECISION, this::moveTo);
     final SpringTransition scroll = new SpringTransition(SCROLL_PRECISION, this::scrollRowTo);

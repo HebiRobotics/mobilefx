@@ -6,6 +6,8 @@ import com.oracle.svm.core.annotate.TargetClass;
 import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CFunction;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.net.DatagramSocket;
 import java.net.SocketException;
@@ -14,12 +16,17 @@ import java.net.SocketException;
  * What UDP on the local network needs from the OS. The module brings Android's INTERNET and
  * CHANGE_WIFI_MULTICAST_STATE permissions and the local network usage description of iOS.
  * <p>
+ * It also registers the http and https URL handlers in every image, without which HttpURLConnection
+ * and JavaFX Image(url) fail on https. HttpClient works without them.
+ * <p>
  * Its methods run on the caller's thread and call nothing back, MobilePlatform's class doc has the
  * threads of the modules that do.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
  */
+@Reachable(condition = Object.class, memberAccess = MemberAccess.ALL_DECLARED_CONSTRUCTORS,
+        classNames = {"sun.net.www.protocol.http.Handler", "sun.net.www.protocol.https.Handler"})
 public final class MobileSockets {
 
     /**

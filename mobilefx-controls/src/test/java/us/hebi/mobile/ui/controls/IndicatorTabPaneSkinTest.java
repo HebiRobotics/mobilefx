@@ -14,6 +14,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
@@ -334,6 +335,35 @@ public class IndicatorTabPaneSkinTest {
                 assertEquals(1, tabs.getSelectionModel().getSelectedIndex(), platform.name());
             });
         }
+    }
+
+    // A touch on a segment leaves the focus and the keyboard with a field, as UISegmentedControl does, and the tab still
+    // selects. A mouse press focuses the pane as the stock behavior does.
+    @TestFx
+    public void touchOnATabKeepsTheFieldFocused() throws Exception {
+        var field = FxPlatform.runAndWait(() -> new TextField("Ada"));
+        var tabs = tabPane();
+        FxPlatform.showScene(() -> {
+            var scene = new Scene(new VBox(field, tabs));
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            return scene;
+        }, 393, 300);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            field.requestFocus();
+            var tab = header(tabs, 1);
+            tab.fireEvent(mouse(tab, MouseEvent.MOUSE_PRESSED));
+            tab.fireEvent(mouse(tab, MouseEvent.MOUSE_RELEASED));
+            assertSame(field, tabs.getScene().getFocusOwner(), "after a tap");
+            assertEquals(1, tabs.getSelectionModel().getSelectedIndex(), "selected");
+
+            tab = header(tabs, 2);
+            var center = tab.localToScene(tab.getLayoutBounds().getCenterX(), tab.getLayoutBounds().getCenterY());
+            tab.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, center.getX(), center.getY(), center.getX(), center.getY(),
+                    MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, false, false, false, null));
+            assertSame(tabs, tabs.getScene().getFocusOwner(), "after a mouse press");
+            assertEquals(2, tabs.getSelectionModel().getSelectedIndex(), "selected at the press");
+        });
     }
 
     // TabLayout's tab is selected when the finger lifts on it, not where it slid off it or a scroller took the finger

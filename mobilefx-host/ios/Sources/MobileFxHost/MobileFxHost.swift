@@ -5,8 +5,9 @@ import UIKit
 ///     import MobileFxHost
 ///     MobileFxHost.run(application: "com.example.MyApp")
 ///
-/// and its Info.plist needs a scene manifest (INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES),
-/// one scene, the host refuses a second window.
+/// and its Info.plist needs the scene manifest of Info.plist.sample, one scene with the delegate
+/// MobileFxHost.SceneDelegate (without INFOPLIST_KEY_UIApplicationSceneManifest_Generation, which would replace it).
+/// UIKit restores a scene from that entry, not from the app delegate. The host refuses a second window.
 /// Files of the document types that the Info.plist lists go to the file open listeners of MobilePlatform,
 /// URLs of its custom schemes and universal links of its associated domains to the URL open listeners.
 /// The entry points are found by name in the frameworks the app embeds, so the host fits every image
@@ -92,14 +93,6 @@ public enum MobileFxHost {
 }
 
 final class AppDelegate: UIResponder, UIApplicationDelegate {
-
-    func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
-                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
-        let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
-        configuration.delegateClass = SceneDelegate.self
-        return configuration
-    }
-
 }
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -107,6 +100,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        // Glass puts its window into the scene of the first window it finds, without one it makes a window no scene shows
+        if MobileFxHost.scene == nil, let windowScene = scene as? UIWindowScene {
+            let window = UIWindow(windowScene: windowScene)
+            window.rootViewController = UIViewController()
+            window.makeKeyAndVisible()
+            self.window = window
+        }
         MobileFxHost.start(in: scene)
         // Glass makes one window, another scene (an iPad's New Window, or one after the first is gone) would stay black
         if MobileFxHost.scene !== scene {
