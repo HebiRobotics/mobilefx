@@ -625,6 +625,10 @@ public class SamplerPages {
         composer.setWrapText(true);
         composer.setPrefRowCount(1);
         InputTraits.setMaxRows(composer, 4);
+        // a dialog beside the fields, for whether the keyboard returns after it
+        var dialog = new Button("Open a dialog");
+        dialog.setOnAction(event -> closeWithPage(dialog, SceneDialog.confirm(dialog, "A dialog", "Over a focused field.",
+                () -> System.out.println("sampler: confirmed"))));
         return column(
                 section("TextField"), new TextField("Text"), prompt, labeled, disabled,
                 section("PasswordField"), password,
@@ -635,6 +639,7 @@ public class SamplerPages {
                 section("OneTimeCodeField, 000000 is wrong"), code,
                 section("InputMasks: card, IBAN, phone"), card, iban, phone,
                 section("Return keys: Next, Next, Done"), formName, formEmail, formPassword,
+                section("Dialog over the keyboard"), dialog,
                 section("Growing TextArea, up to 4 rows"), composer);
     }
 

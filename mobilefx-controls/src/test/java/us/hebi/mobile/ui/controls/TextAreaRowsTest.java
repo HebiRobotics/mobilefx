@@ -3,9 +3,14 @@ package us.hebi.mobile.ui.controls;
 import javafx.scene.Scene;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Font;
 import org.junit.jupiter.api.BeforeAll;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * A text area with {@link InputTraits#setMaxRows} grows with its text from its pref row count to the max rows, typed a
@@ -62,6 +67,37 @@ public class TextAreaRowsTest {
             FxPlatform.waitForEvents();
             assertEquals(fixedHeight, fixed.getHeight(), 0.5, platform + " without max rows it keeps its pref row count");
         }
+    }
+
+    // Arial has a line gap, which goes between the lines, so four rows are taller than four times one
+    @TestFx
+    public void maxRowsFitTheLinesOfAFontWithALineGap() throws Exception {
+        Path file = Path.of("C:/Windows/Fonts/arial.ttf");
+        assumeTrue(Files.isRegularFile(file), "no " + file);
+        Font font;
+        try (var in = Files.newInputStream(file)) {
+            font = Font.loadFont(in, 16);
+        }
+        var area = area();
+        area.setFont(font);
+        InputTraits.setMaxRows(area, 4);
+        var tall = area();
+        tall.setFont(font);
+        InputTraits.setMaxRows(tall, 10);
+        FxPlatform.showScene(() -> {
+            var scene = new Scene(new VBox(area, tall), 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return scene;
+        }, 300, 400);
+
+        area.setText("1\n2\n3\n4");
+        tall.setText(area.getText());
+        FxPlatform.waitForEvents();
+        double four = area.getHeight();
+        assertEquals(tall.getHeight(), four, 0.5, "four rows hold four lines");
+        area.setText("1\n2\n3\n4\n5\n6");
+        FxPlatform.waitForEvents();
+        assertEquals(four, area.getHeight(), 0.5, "capped at four lines");
     }
 
     private static TextArea area() {

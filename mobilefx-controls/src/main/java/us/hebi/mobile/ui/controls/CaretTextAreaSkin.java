@@ -69,8 +69,9 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         }
     }
 
-    // the height of the text itself, the content's pref height holds the viewport's and would never shrink. A row is an
-    // empty line in the text's bounds type, TextAreaSkin's own row height keeps the bounds type from before the CSS
+    // the height of the text itself, the content's pref height holds the viewport's and would never shrink. Rows are
+    // empty lines in the text's bounds type, TextAreaSkin's own row height keeps the bounds type from before the CSS. A
+    // font's line gap goes between the lines only, so n rows are measured as n lines rather than n times one
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         double pref = super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
@@ -81,12 +82,19 @@ public class CaretTextAreaSkin extends TextAreaSkin {
             return pref;
         }
         Text text = handles.text();
-        row.setFont(text.getFont());
-        row.setBoundsType(text.getBoundsType());
-        double rowHeight = row.getLayoutBounds().getHeight();
+        lines.setFont(text.getFont());
+        lines.setBoundsType(text.getBoundsType());
         int prefRows = area.getPrefRowCount();
-        double rows = Math.min(Math.max(text.getLayoutBounds().getHeight(), prefRows * rowHeight), Math.max(maxRows, prefRows) * rowHeight);
+        double rows = Math.min(Math.max(text.getLayoutBounds().getHeight(), rowsHeight(prefRows)), rowsHeight(Math.max(maxRows, prefRows)));
         return pref - scrollPane.getPrefViewportHeight() + content.snappedTopInset() + rows + content.snappedBottomInset();
+    }
+
+    private double rowsHeight(int count) {
+        if (count <= 0) {
+            return 0;
+        }
+        lines.setText("\n".repeat(count - 1));
+        return lines.getLayoutBounds().getHeight();
     }
 
     // getIndex takes the coordinates of the content, which scrolls inside the area
@@ -122,7 +130,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     private SelectionHandles handles;
     private TextTouch touch;
     private PredictionPaint prediction;
-    private final Text row = new Text();
+    private final Text lines = new Text();
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);
 
