@@ -620,6 +620,11 @@ public class SamplerPages {
         var formPassword = FormField.secure();
         formPassword.setName("Password");
         InputTraits.setReturnKey(formPassword.getField(), InputTraits.ReturnKey.DONE);
+        // a chat composer, after the rows above too
+        var composer = new TextArea("A message that grows\nwith each row");
+        composer.setWrapText(true);
+        composer.setPrefRowCount(1);
+        InputTraits.setMaxRows(composer, 4);
         return column(
                 section("TextField"), new TextField("Text"), prompt, labeled, disabled,
                 section("PasswordField"), password,
@@ -629,7 +634,8 @@ public class SamplerPages {
                 section("FormField slots"), search, clearable, price, weight, description, secret,
                 section("OneTimeCodeField, 000000 is wrong"), code,
                 section("InputMasks: card, IBAN, phone"), card, iban, phone,
-                section("Return keys: Next, Next, Done"), formName, formEmail, formPassword);
+                section("Return keys: Next, Next, Done"), formName, formEmail, formPassword,
+                section("Growing TextArea, up to 4 rows"), composer);
     }
 
     private static Region selection() {

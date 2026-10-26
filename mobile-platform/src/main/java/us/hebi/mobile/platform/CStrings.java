@@ -8,6 +8,7 @@ import org.graalvm.nativeimage.c.type.CTypeConversion.CCharPointerHolder;
 import org.graalvm.nativeimage.c.type.CTypeConversion.CCharPointerPointerHolder;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 /**
  * Strings for the C functions of the services, which a JVM has none of
@@ -52,6 +53,37 @@ public final class CStrings {
             length = writer.write(pinned.addressOfArrayElement(0), chars.length);
         }
         return length == 0 ? null : new String(chars, 0, length, StandardCharsets.UTF_8);
+    }
+
+    /** A C function that copies up to capacity bytes into bytes and returns how many it has, -1 for none */
+    public interface BytesWriter {
+
+        int write(CCharPointer bytes, int capacity);
+
+    }
+
+    /**
+     * @return what the writer wrote into a buffer of capacity bytes, again into one of the length it
+     * returned when that was more. Null for none and on a JVM
+     */
+    public static byte[] toJavaBytes(int capacity, BytesWriter writer) {
+        if (!MobilePlatform.inImage()) {
+            return null;
+        }
+        byte[] bytes = new byte[capacity];
+        while (true) {
+            int length;
+            try (PinnedObject pinned = PinnedObject.create(bytes)) {
+                length = writer.write(pinned.addressOfArrayElement(0), bytes.length);
+            }
+            if (length < 0) {
+                return null;
+            }
+            if (length <= bytes.length) {
+                return Arrays.copyOf(bytes, length);
+            }
+            bytes = new byte[length];
+        }
     }
 
     private static final CCharPointerHolder JVM_HOLDER = new CCharPointerHolder() {

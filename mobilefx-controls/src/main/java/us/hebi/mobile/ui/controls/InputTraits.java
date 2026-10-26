@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.scene.Node;
+import javafx.scene.control.TextArea;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -244,6 +245,23 @@ public final class InputTraits {
     }
 
     /**
+     * The rows a text area grows to with its text before it scrolls, from its pref row count, as a chat composer: the
+     * UITextView of iOS's Messages, Compose's maxLines. 0 for none, the default, where it keeps its pref row count.
+     */
+    public static void setMaxRows(TextArea area, int rows) {
+        if (rows > 0) {
+            area.getProperties().put(MAX_ROWS, rows);
+        } else {
+            area.getProperties().remove(MAX_ROWS);
+        }
+        area.requestLayout();
+    }
+
+    public static int getMaxRows(TextArea area) {
+        return area.getProperties().get(MAX_ROWS) instanceof Integer rows ? rows : 0;
+    }
+
+    /**
      * Gives a node the focus with its software keyboard up, e.g. for a reply that a tap elsewhere starts. The keyboard
      * comes up by itself only for a tap on the node or a tap that moved the focus to it, and for the Next key's move to
      * the next field. A focus that the app or JavaFX moves, by requestFocus or to the first control once the focus
@@ -260,5 +278,6 @@ public final class InputTraits {
     private static final Object KEYBOARD_ACCESSORY = new Object(); // in a node's properties
     private static final Object AUTOCORRECT = new Object();
     private static final Object DISMISS_KEYBOARD_ON_SCROLL = new Object();
+    private static final Object MAX_ROWS = new Object();
 
 }

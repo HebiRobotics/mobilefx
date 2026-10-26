@@ -6,9 +6,12 @@ import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableObjectProperty;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.skin.TextAreaSkin;
+import javafx.scene.layout.Region;
 import javafx.scene.text.HitInfo;
+import javafx.scene.text.Text;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -19,7 +22,8 @@ import java.util.List;
 /**
  * TextArea's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}), the
  * phones' handles at the ends of a selection ({@link SelectionHandles}) and their touch editing with the
- * edit menu ({@link TextTouch}), and iOS's inline prediction like the placeholder ({@link PredictionPaint})
+ * edit menu ({@link TextTouch}), iOS's inline prediction like the placeholder ({@link PredictionPaint}) and the rows
+ * that grow with the text up to {@link InputTraits#setMaxRows}
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -65,6 +69,26 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         }
     }
 
+    // the height of the text itself, the content's pref height holds the viewport's and would never shrink. A row is an
+    // empty line in the text's bounds type, TextAreaSkin's own row height keeps the bounds type from before the CSS
+    @Override
+    protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
+        double pref = super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+        TextArea area = getSkinnable();
+        int maxRows = InputTraits.getMaxRows(area);
+        if (maxRows <= 0 || handles == null || !(getChildren().get(0) instanceof ScrollPane scrollPane)
+                || !(scrollPane.getContent() instanceof Region content)) {
+            return pref;
+        }
+        Text text = handles.text();
+        row.setFont(text.getFont());
+        row.setBoundsType(text.getBoundsType());
+        double rowHeight = row.getLayoutBounds().getHeight();
+        int prefRows = area.getPrefRowCount();
+        double rows = Math.min(Math.max(text.getLayoutBounds().getHeight(), prefRows * rowHeight), Math.max(maxRows, prefRows) * rowHeight);
+        return pref - scrollPane.getPrefViewportHeight() + content.snappedTopInset() + rows + content.snappedBottomInset();
+    }
+
     // getIndex takes the coordinates of the content, which scrolls inside the area
     private HitInfo hit(double x, double y) {
         Node content = handles.text().getParent().getParent();
@@ -98,6 +122,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     private SelectionHandles handles;
     private TextTouch touch;
     private PredictionPaint prediction;
+    private final Text row = new Text();
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);
 

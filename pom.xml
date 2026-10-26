@@ -24,6 +24,8 @@
         <module>mobile-files</module>
         <module>mobile-camera</module>
         <module>mobile-pictures</module>
+        <module>mobile-settings</module>
+        <module>mobile-secure-storage</module>
         <module>mobilefx-example-hello</module>
         <module>mobilefx-device-check</module>
         <module>mobilefx-example-services</module>
@@ -121,6 +123,16 @@
             <dependency>
                 <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobile-pictures</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.mobile</groupId>
+                <artifactId>mobile-settings</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.mobile</groupId>
+                <artifactId>mobile-secure-storage</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
