@@ -244,9 +244,9 @@ public class PhoneKeyboardOverlaysTest {
         var phone = Phone.GALAXY_S20;
         var sampler = new PhoneSampler(phone, "Keyboard pan");
         var frame = FxPlatform.runAndWait(() -> sampler.shell.lookup(".frame"));
-        var withoutKeyboard = new ArrayList<Node>();
-        FxPlatform.runAndWait(() -> MobileTheme.setSystemFocusWithoutKeyboard(node -> {
-            withoutKeyboard.add(node);
+        var withKeyboard = new ArrayList<Node>();
+        FxPlatform.runAndWait(() -> MobileTheme.setSystemShowKeyboard(node -> {
+            withKeyboard.add(node);
             node.requestFocus();
         }));
         try {
@@ -281,27 +281,27 @@ public class PhoneKeyboardOverlaysTest {
             FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> sampler.root.lookup(".scene-dialog") == null));
             FxPlatform.runAndWait(() -> {
                 assertSame(note, note.getScene().getFocusOwner(), phone + " after OK");
-                assertEquals(List.of(), withoutKeyboard, phone + " no focus change for the platform library");
+                assertEquals(List.of(), withKeyboard, phone + " no focus change for the platform library");
                 sampler.assertRootsInPlace();
                 assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " still panned");
                 assertEquals(phone.keyboardTop(), bounds(note).getMaxY(), 0.01, phone + " field's bottom on the keyboard");
             });
         } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.setSystemFocusWithoutKeyboard(null));
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemShowKeyboard(null));
         }
     }
 
     // A tap on a row leaves the focus with the field, the sheet or dialog takes it and gives it back when it closes:
-    // on the S20 through the app's hook into the platform library, which leaves the keyboard down until a tap on the
-    // field, on the iPhone as any focus, which brings the keyboard back. The S20's alert never takes it.
+    // on the S20 as a plain focus, which leaves the keyboard down until a tap on the field, on the iPhone through the
+    // app's hook into the platform library, which brings the keyboard back. The S20's alert never takes it.
     @TestFx
     public void focusComesBackToTheFieldUnderASheet() throws Exception {
         for (Phone phone : Phone.values()) {
             for (String overlay : phone.platform == MobileOs.ANDROID ? new String[]{"Sheet"} : new String[]{"Sheet", "Dialog"}) {
                 var sampler = new PhoneSampler(phone, "Keyboard pan");
-                var withoutKeyboard = new ArrayList<Node>();
-                FxPlatform.runAndWait(() -> MobileTheme.setSystemFocusWithoutKeyboard(node -> {
-                    withoutKeyboard.add(node);
+                var withKeyboard = new ArrayList<Node>();
+                FxPlatform.runAndWait(() -> MobileTheme.setSystemShowKeyboard(node -> {
+                    withKeyboard.add(node);
                     node.requestFocus();
                 }));
                 try {
@@ -319,11 +319,11 @@ public class PhoneKeyboardOverlaysTest {
                     // a dialog fades out by itself
                     FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> note.getScene().getFocusOwner() == note));
                     FxPlatform.runAndWait(() -> {
-                        assertEquals(phone.platform == MobileOs.ANDROID ? List.of(note) : List.of(), withoutKeyboard, phone + " " + overlay);
+                        assertEquals(phone.platform == MobileOs.ANDROID ? List.of() : List.of(note), withKeyboard, phone + " " + overlay);
                         assertEquals(0, sampler.shell.lookup(".frame").getTranslateY(), phone + " " + overlay + " page in place");
                     });
                 } finally {
-                    FxPlatform.runAndWait(() -> MobileTheme.setSystemFocusWithoutKeyboard(null));
+                    FxPlatform.runAndWait(() -> MobileTheme.setSystemShowKeyboard(null));
                 }
             }
         }

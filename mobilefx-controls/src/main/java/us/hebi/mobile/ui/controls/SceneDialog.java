@@ -400,7 +400,11 @@ public class SceneDialog extends StackPane {
         var field = motion.get() == Motion.Scheme.IOS ? pane.lookup(".text-input") : null;
         // also without a default button, a text field under the scrim would keep its keyboard up
         var button = defaultButton();
-        (field != null ? field : button != null ? button : pane).requestFocus();
+        if (field != null) {
+            MobileTheme.showKeyboard(field);
+        } else {
+            (button != null ? button : pane).requestFocus();
+        }
     }
 
     /**

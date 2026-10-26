@@ -60,7 +60,12 @@ public final class MobileFxApplication extends Application {
         if (MobilePlatform.isIos()) {
             MobileTheme.setSystemFrameNanos(HostBridge::getFrameNanos);
         }
-        MobileTheme.setSystemFocusWithoutKeyboard(HostBridge::focusWithoutKeyboard);
+        // TextInput watches the phones' scenes only
+        if (MobilePlatform.isAndroid() || MobilePlatform.isIos()) {
+            MobileTheme.setSystemShowKeyboard(HostBridge::showKeyboard);
+            MobileTheme.setSystemHideKeyboard(HostBridge::hideKeyboard);
+            MobileTheme.setSystemKeyboardOwner(HostBridge.keyboardOwnerProperty());
+        }
         MobileTheme.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
         MobileTheme.setSystemHaptics(kind -> MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name())));
     }

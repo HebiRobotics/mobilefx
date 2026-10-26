@@ -2,6 +2,7 @@ package us.hebi.mobile.ui.controls;
 
 import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.Animation;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -301,8 +302,8 @@ public class RootOverlaysTest {
         }
     }
 
-    // Android leaves the keyboard down under a dismissed sheet, so there the focus goes back through the app's
-    // hook into the platform library, which asks for the keyboard at the next tap on the field
+    // Android leaves the keyboard down under a dismissed sheet until the next tap on the field, so there the focus goes
+    // back alone. iOS gives the keyboard back through the app's hook into the platform library, to a field that had it.
     @TestFx
     public void androidGivesTheFocusBackWithoutTheKeyboard() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -311,9 +312,9 @@ public class RootOverlaysTest {
                 var content = new VBox(new TextField("First"), field);
                 var root = root(platform, content);
                 var scene = root.getScene();
-                var withoutKeyboard = new ArrayList<Node>();
-                MobileTheme.setSystemFocusWithoutKeyboard(node -> {
-                    withoutKeyboard.add(node);
+                var withKeyboard = new ArrayList<Node>();
+                MobileTheme.setSystemShowKeyboard(node -> {
+                    withKeyboard.add(node);
                     node.requestFocus();
                 });
                 try {
@@ -329,10 +330,18 @@ public class RootOverlaysTest {
                     });
                     dialog.cancel();
                     assertSame(field, scene.getFocusOwner(), platform + " back after the dialog");
-                    assertEquals(platform == MobileOs.ANDROID ? List.of(field, field) : List.of(), withoutKeyboard,
-                            platform + " sheet and side sheet, the alert left it with the field");
+                    assertEquals(platform == MobileOs.ANDROID ? List.of() : List.of(field, field, field), withKeyboard,
+                            platform + " sheet, side sheet and alert, Android's alert left it with the field");
+
+                    // a field that had the focus without the keyboard gets it back without
+                    withKeyboard.clear();
+                    MobileTheme.setSystemKeyboardOwner(new SimpleObjectProperty<>());
+                    ModalSheet.show(content, new BottomSheet("Sheet"), null).hide();
+                    assertSame(field, scene.getFocusOwner(), platform + " back after the sheet without the keyboard");
+                    assertEquals(List.of(), withKeyboard, platform + " without the keyboard");
                 } finally {
-                    MobileTheme.setSystemFocusWithoutKeyboard(null);
+                    MobileTheme.setSystemShowKeyboard(null);
+                    MobileTheme.setSystemKeyboardOwner(null);
                 }
             });
         }
@@ -350,9 +359,9 @@ public class RootOverlaysTest {
                 var content = new VBox(new TextField("First"), field);
                 var root = root(platform, content);
                 var scene = root.getScene();
-                var withoutKeyboard = new ArrayList<Node>();
-                MobileTheme.setSystemFocusWithoutKeyboard(node -> {
-                    withoutKeyboard.add(node);
+                var withKeyboard = new ArrayList<Node>();
+                MobileTheme.setSystemShowKeyboard(node -> {
+                    withKeyboard.add(node);
                     node.requestFocus();
                 });
                 var owners = new ArrayList<Node>();
@@ -376,8 +385,8 @@ public class RootOverlaysTest {
                     assertSame(field, scene.getFocusOwner(), platform + " after OK");
                     assertEquals(3, field.getCaretPosition(), platform + " caret after OK");
                     assertEquals(android ? List.of() : List.of(ok, root, field), owners, platform + " focus owners");
-                    assertEquals(List.of(), withoutKeyboard, platform + " hook after an alert");
-                    assertTrue(ok.isFocusTraversable(), platform + " button as it was");
+                    assertEquals(android ? List.of() : List.of(field), withKeyboard, platform + " hook after an alert");
+                    assertFalse(ok.isFocusTraversable(), platform + " button as the theme has it");
 
                     // the scrim's tap and back leave it there as well
                     if (android) {
@@ -405,10 +414,11 @@ public class RootOverlaysTest {
                     assertSame(field, dialog.focusBefore, platform.name());
                     press(scene, dialogOk);
                     assertSame(field, scene.getFocusOwner(), platform + " back after the dialog with a field");
-                    assertEquals(android ? List.of(field) : List.of(), withoutKeyboard, platform + " hook after a dialog with a field");
+                    assertEquals(android ? List.of() : List.of(field, dialogField, field), withKeyboard,
+                            platform + " hook after a dialog with a field");
                 } finally {
                     scene.focusOwnerProperty().removeListener(watch);
-                    MobileTheme.setSystemFocusWithoutKeyboard(null);
+                    MobileTheme.setSystemShowKeyboard(null);
                 }
             });
         }

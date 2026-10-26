@@ -4,6 +4,7 @@ import com.oracle.svm.core.annotate.Substitute;
 import com.oracle.svm.core.annotate.TargetClass;
 import javafx.animation.Interpolator;
 import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.stage.Window;
@@ -84,11 +85,24 @@ final class HostBridge {
     }
 
     /**
-     * Gives a node the focus and leaves the software keyboard down until a tap on the node, as Android does
-     * for the text field that has the focus again once a dialog or sheet over it has closed
+     * Gives a node the focus with its software keyboard up, which a focus alone leaves down
      */
-    static void focusWithoutKeyboard(Node node) {
-        TextInput.focusWithoutKeyboard(node);
+    static void showKeyboard(Node node) {
+        TextInput.showKeyboard(node);
+    }
+
+    /**
+     * Puts the software keyboard of the node that keeps the focus down until a tap on the node
+     */
+    static void hideKeyboard(Node node) {
+        TextInput.hideKeyboard(node);
+    }
+
+    /**
+     * The node that the software keyboard is up for, null while it is down
+     */
+    static ReadOnlyObjectProperty<Node> keyboardOwnerProperty() {
+        return TextInput.keyboardOwnerProperty();
     }
 
     @CEntryPoint(name = "mobile_jfx_safe_area")

@@ -649,7 +649,7 @@ public class SceneMenuTest {
             var withoutKeyboard = new ArrayList<Node>();
             FxPlatform.runAndWait(() -> {
                 // as the phone's host, whose keyboard goes for the node
-                MobileTheme.setSystemFocusWithoutKeyboard(node -> {
+                MobileTheme.setSystemHideKeyboard(node -> {
                     withoutKeyboard.add(node);
                     page.root.applyKeyboard(0, Duration.ZERO, null);
                 });
@@ -677,7 +677,7 @@ public class SceneMenuTest {
                     date.hide();
                 });
             } finally {
-                FxPlatform.runAndWait(() -> MobileTheme.setSystemFocusWithoutKeyboard(null));
+                FxPlatform.runAndWait(() -> MobileTheme.setSystemHideKeyboard(null));
             }
         }
     }

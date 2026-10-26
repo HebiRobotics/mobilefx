@@ -523,23 +523,70 @@ public final class MobileTheme {
     }
 
     /**
-     * The focus for a node with the software keyboard left down until a tap on the node. With Android's
-     * motion a sheet, a side sheet and a dialog hand the focus back that way when they close, as Android
-     * leaves the keyboard down under a dismissed sheet (the host's, which MobileApplication of
-     * mobilefx-host passes on). Takes effect at once.
+     * The focus for a node with its software keyboard up, for {@link InputTraits#showKeyboard} and the controls
+     * that bring the keyboard up with a field, e.g. a date picker dialog in input mode (the host's, which
+     * MobileApplication of mobilefx-host passes on). Takes effect at once.
      *
-     * @param focus gives the node the focus, null for its requestFocus, as on the desktop
+     * @param show gives the node the focus and asks for its keyboard, null for its requestFocus, as on the desktop
      */
-    public static void setSystemFocusWithoutKeyboard(Consumer<Node> focus) {
-        systemFocusWithoutKeyboard = focus;
+    public static void setSystemShowKeyboard(Consumer<Node> show) {
+        systemShowKeyboard = show;
     }
 
-    static void focusWithoutKeyboard(Node node) {
-        if (systemFocusWithoutKeyboard != null) {
-            systemFocusWithoutKeyboard.accept(node);
+    static void showKeyboard(Node node) {
+        if (systemShowKeyboard != null) {
+            systemShowKeyboard.accept(node);
         } else {
             node.requestFocus();
         }
+    }
+
+    /**
+     * Puts the software keyboard of a node that keeps the focus down until a tap on the node, as Material's date
+     * picker dialog does for the field it opened from (the host's, which MobileApplication of mobilefx-host passes
+     * on). Takes effect at once.
+     *
+     * @param hide null for none, as on the desktop
+     */
+    public static void setSystemHideKeyboard(Consumer<Node> hide) {
+        systemHideKeyboard = hide;
+    }
+
+    static void hideKeyboard(Node node) {
+        if (systemHideKeyboard != null) {
+            systemHideKeyboard.accept(node);
+        }
+    }
+
+    /**
+     * The node that the software keyboard is up for, null while it is down: a focused text control shows its caret
+     * and blinks only while the keyboard is up for it, and iOS's sheets, side sheets and dialogs give the keyboard
+     * back to it when they close (the host's, which MobileApplication of mobilefx-host passes on). Read when a text
+     * control's skin is made, so set it before {@link #install} and the first scene.
+     *
+     * @param owner null for the focus owner, as on the desktop, where a focused text control always takes keys
+     */
+    public static void setSystemKeyboardOwner(ObservableValue<Node> owner) {
+        systemKeyboardOwner = owner;
+    }
+
+    // null without a source
+    static ObservableValue<Node> getSystemKeyboardOwner() {
+        return systemKeyboardOwner;
+    }
+
+    // Also for the node around it that the keyboard is up for, e.g. the box of an editable ComboBox's editor
+    static boolean hasKeyboard(Node node) {
+        if (systemKeyboardOwner == null) {
+            return node.getScene() != null && node.getScene().getFocusOwner() == node;
+        }
+        Node owner = systemKeyboardOwner.getValue();
+        for (Node at = node; owner != null && at != null; at = at.getParent()) {
+            if (at == owner) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -765,7 +812,9 @@ public final class MobileTheme {
     private static double systemFontScale = 1;
     private static Supplier<TouchSamples> systemTouch;
     private static LongSupplier systemFrameNanos;
-    private static Consumer<Node> systemFocusWithoutKeyboard;
+    private static Consumer<Node> systemShowKeyboard;
+    private static Consumer<Node> systemHideKeyboard;
+    private static ObservableValue<Node> systemKeyboardOwner;
     private static BiFunction<FormatStyle, FormatStyle, String> systemDateTimePatterns;
     private static Consumer<Haptic> systemHaptics;
     private static final InvalidationListener systemListener = obs -> followScheme();

@@ -91,7 +91,7 @@ final class SearchView extends Region implements Overlay {
         int anchor = editor.getAnchor();
         int caret = editor.getCaretPosition();
         getChildren().add(skin.getRow());
-        editor.requestFocus();
+        MobileTheme.showKeyboard(editor);
         if (focused) {
             editor.selectRange(anchor, caret);
         } else if (editor.isFocused()) {

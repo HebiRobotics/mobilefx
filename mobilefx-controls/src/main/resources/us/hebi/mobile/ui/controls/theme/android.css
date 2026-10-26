@@ -3414,6 +3414,10 @@ Text {
   -fx-focus-traversable: false;
 }
 
+.button, .toggle-button, .icon-button, .chip, .check-box, .radio-button, .segmented-control, .tab-pane {
+  -fx-focus-traversable: false;
+}
+
 .combo-box-base > .text-field {
   -fx-background-color: null;
 }

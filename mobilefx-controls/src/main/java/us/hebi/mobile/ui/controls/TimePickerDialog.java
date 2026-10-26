@@ -257,7 +257,7 @@ public class TimePickerDialog extends SceneDialog {
             update();
         }
         if (getDisplayMode() == DisplayMode.INPUT) {
-            hourField.requestFocus();
+            MobileTheme.showKeyboard(hourField);
         }
     }
 
@@ -280,7 +280,7 @@ public class TimePickerDialog extends SceneDialog {
             minuteError = false;
             arrange();
             if (getParent() != null) {
-                (dial.isShowingMinutes() ? minuteField : hourField).requestFocus();
+                MobileTheme.showKeyboard(dial.isShowingMinutes() ? minuteField : hourField);
             }
         }
         update();
@@ -420,7 +420,7 @@ public class TimePickerDialog extends SceneDialog {
         typing = false;
         boolean inserted = text.length() > (old == null ? 0 : old.length()) || text.length() == 1 && !text.equals(old);
         if (!hourError && !text.isEmpty() && (text.length() == 2 || inserted && !isUse24Hour() && Integer.parseInt(text) >= 2)) {
-            minuteField.requestFocus();
+            MobileTheme.showKeyboard(minuteField);
         }
     }
 

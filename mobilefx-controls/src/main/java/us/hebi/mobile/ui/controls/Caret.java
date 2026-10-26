@@ -25,7 +25,9 @@ import java.util.concurrent.TimeUnit;
  * The caret of a text skin as the themes style it (style class "caret", fill and stroke in the
  * tint), blinking by -mobile-motion: UIKit's 1 s cycle of 500 ms on, four steps down over 150 ms, 200 ms
  * off and four steps up (motion-reference.md, round 2b), or Android's 500 ms on and off, back to on
- * with every change. Hidden while a range is selected, which {@link SelectionHandles} mark.
+ * with every change. Hidden while a range is selected, which {@link SelectionHandles} mark, and on the phones
+ * while the software keyboard is down, as a native field that is not the first responder has none
+ * ({@link MobileTheme#setSystemKeyboardOwner}).
  * TextFieldSkin and TextAreaSkin keep the caret private and bind its color to the text fill, it is
  * the only path whose stroke they bind.
  *
@@ -61,10 +63,16 @@ final class Caret {
         if (displayed != null) {
             dependencies.add(displayed);
         }
+        if (keyboard != null) {
+            dependencies.add(keyboard);
+        }
         // TextInputControlSkin's conditions without its own blink
-        path.opacityProperty().bind(Bindings.createDoubleBinding(() -> control.isFocused()
+        path.opacityProperty().bind(Bindings.createDoubleBinding(() -> isEditing()
                 && control.getCaretPosition() == control.getAnchor() && !control.isDisabled() && control.isEditable()
                 && (displayed == null || displayed.get()) ? blink.get() : 0, dependencies.toArray(Observable[]::new)));
+        if (keyboard != null) {
+            keyboard.addListener(restart);
+        }
         motion.addListener(restart);
         control.focusedProperty().addListener(restart);
         control.caretPositionProperty().addListener(restart);
@@ -80,6 +88,9 @@ final class Caret {
         control.anchorProperty().removeListener(restart);
         control.textProperty().removeListener(restart);
         motion.removeListener(restart);
+        if (keyboard != null) {
+            keyboard.removeListener(restart);
+        }
         path.getStyleClass().remove("caret");
         control.getProperties().remove(Caret.class, path);
     }
@@ -92,12 +103,17 @@ final class Caret {
     private void restart() {
         stopBlink();
         blink.set(1);
-        if (control.isFocused()) {
+        if (isEditing()) {
             steps = motion.getValue() == Motion.Scheme.ANDROID ? ANDROID_BLINK : IOS_BLINK;
             step = 0;
             cycleStart = ControlClock.nanos();
             schedule();
         }
+    }
+
+    // Focused, and on the phones with the keyboard up
+    private boolean isEditing() {
+        return control.isFocused() && (keyboard == null || MobileTheme.hasKeyboard(control));
     }
 
     // From a Delay, as a Timeline pulses in every frame between its key frames: 120 pulses/s on the iPhone for a caret
@@ -152,6 +168,7 @@ final class Caret {
     private final TextInputControl control;
     private final Path path;
     private final ObservableValue<Motion.Scheme> motion;
+    private final ObservableValue<Node> keyboard = MobileTheme.getSystemKeyboardOwner(); // null on the desktop
     private final DoubleProperty blink = new SimpleDoubleProperty(1);
     // FX thread only, the blink's steps of the platform and where it is in them
     private double[][] steps;

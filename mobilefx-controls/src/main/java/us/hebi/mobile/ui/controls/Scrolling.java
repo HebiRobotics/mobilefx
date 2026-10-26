@@ -436,6 +436,26 @@ public class Scrolling {
         }
     }
 
+    // InputTraits.setDismissKeyboardOnScroll: a native view resigns first responder, here the root takes the focus. Not
+    // for the scroll pane of a text area, which scrolls its text. A ScrollPane's only for now.
+    private void dismissKeyboard(MouseEvent event) {
+        var scene = scroll.getScene();
+        var owner = scene == null ? null : scene.getFocusOwner();
+        if (event.isSynthesized() && scroll instanceof ScrollPane && InputTraits.isDismissKeyboardOnScroll(scroll) && !isInText(scroll)
+                && owner != null && KeyboardLift.takesText(owner) && MobileTheme.hasKeyboard(owner)) {
+            scene.getRoot().requestFocus();
+        }
+    }
+
+    private static boolean isInText(Node node) {
+        for (Node at = node.getParent(); at != null; at = at.getParent()) {
+            if (at instanceof TextInputControl) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void stopKeepingTextFocus() {
         if (keptOn != null) {
             keptOn.removeEventHandler(MouseEvent.MOUSE_PRESSED, keepFocus);
@@ -473,6 +493,7 @@ public class Scrolling {
             dragging = true;
             scrolled = true;
             focusAtLift = false;
+            dismissKeyboard(event);
             lastY = y;
             showBar();
             // the row or button under the finger lets go of the press, like a cell once UIScrollView or an Android

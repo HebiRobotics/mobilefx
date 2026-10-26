@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.application.ColorScheme;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.TransitionEvent;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
@@ -137,6 +138,47 @@ public class TextSkinsTest {
             FxPlatform.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
             // at most the one after the pause that let it settle, where the blink pulsed about 18 times
             assertTrue(pulses.get() <= 1, platform + " " + pulses.get() + " pulses at rest");
+        }
+    }
+
+    // A field focused without the keyboard is not editing, as a native one that is not the first responder: no caret
+    // and no blink, where the S20 spent about 12% of a core on a focused composer at rest. The caret blinks while the
+    // keyboard is up for it.
+    @TestFx
+    public void caretOnlyWithTheKeyboard() throws Exception {
+        var keyboard = new SimpleObjectProperty<Node>();
+        FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboardOwner(keyboard));
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+                show(platform, field);
+                FxPlatform.runAndWait(() -> {
+                    field.requestFocus();
+                    field.positionCaret(4);
+                });
+                FxPlatform.waitOut(Duration.seconds(1));
+                var pulses = new AtomicInteger();
+                Runnable pulsed = pulses::incrementAndGet;
+                FxPlatform.runAndWait(() -> field.getScene().addPostLayoutPulseListener(pulsed));
+                FxPlatform.advance(Duration.millis(1500));
+                FxPlatform.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
+                assertEquals(0, FxPlatform.runAndWait(() -> caret(field).getOpacity()), platform + " focused without the keyboard");
+                assertTrue(pulses.get() <= 1, platform + " " + pulses.get() + " pulses at rest");
+
+                var opacities = new CopyOnWriteArrayList<Double>();
+                FxPlatform.runAndWait(() -> {
+                    keyboard.set(field);
+                    assertEquals(1, caret(field).getOpacity(), platform + " with the keyboard");
+                    caret(field).opacityProperty().addListener((obs, old, opacity) -> opacities.add(opacity.doubleValue()));
+                });
+                FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> opacities.contains(0.0) && opacities.get(opacities.size() - 1) == 1);
+                FxPlatform.runAndWait(() -> {
+                    keyboard.set(null);
+                    assertEquals(0, caret(field).getOpacity(), platform + " once the keyboard went");
+                });
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboardOwner(null));
         }
     }
 

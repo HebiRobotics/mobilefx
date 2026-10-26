@@ -44,7 +44,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * The root's content below its six layers, the sizes it takes from the content, and what the layers
  * promise, counted over the pulses of a showing scene: an overlay never lays out or restyles the content,
  * the content never lays out an overlay, an empty layer lets a press through and a scrim takes it, also
- * with a transparent fill. The keyboard and back reach the overlays only. A new content shows settled in its first frame.
+ * with a transparent fill. The keyboard and back reach the overlays only. A new content shows settled in its first frame
+ * and takes no focus that the old one had.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -475,6 +476,26 @@ public class MobileRootTest {
             assertEquals(FxPlatform.runAndWait(() -> drawn(page)), frames.getFirst(), platform + " first frame");
             assertEquals(List.of(), transitions, platform + " transitions");
         }
+    }
+
+    // A focus that left with the old content goes to the root, not to the new content's first field, whose keyboard
+    // would come up (MatrixFX's sign-in)
+    @TestFx
+    public void newContentTakesNoFocusFromTheOld() throws Exception {
+        var signIn = FxPlatform.runAndWait(() -> new TextField("Ada"));
+        var root = FxPlatform.runAndWait(() -> new MobileRoot(new VBox(signIn)));
+        var scene = FxPlatform.showScene(() -> new Scene(root, 300, 400), 300, 400);
+        var search = FxPlatform.runAndWait(() -> new TextField());
+        FxPlatform.runAndWait(() -> {
+            signIn.requestFocus();
+            assertSame(signIn, scene.getFocusOwner());
+            root.setContent(new VBox(search));
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertSame(root, scene.getFocusOwner(), "the root");
+            assertFalse(search.isFocused(), "not the new content's field");
+        });
     }
 
     // The same for a page that a shell pushes: the S20's labeled field 56 px high in its first frame, then 64, with the

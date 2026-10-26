@@ -48,7 +48,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * The curves past an edge: UIScrollView's rubber band and its inverse, Android 12's stretch, and
  * the springs that bring either back, and the press that a scroll cancels, or that a control which the finger
  * rested on keeps on iOS. A flicked page goes on as far and as long as UIScrollView's and RecyclerView's, at the
- * speed of the finger's samples. The scroller's clock is the test's and its fling is played by hand.
+ * speed of the finger's samples. A drag that scrolls a page puts the keyboard down. The scroller's clock is the
+ * test's and its fling is played by hand.
  *
  * @author Florian Enner
  * @since 09 Oct 2026
@@ -1662,6 +1663,37 @@ public class ScrollingTest {
                 }
             }
         });
+    }
+
+    // A drag that scrolls the page hands a field's focus to the root, which takes the keyboard down, and leaves its text,
+    // as SwiftUI's default of iOS 16. One that opted out keeps it, as UIKit's default does.
+    @TestFx
+    public void scrollPutsTheKeyboardDown() throws Exception {
+        FxPlatform.startOrAttach();
+        for (MobileOs platform : PLATFORMS) {
+            for (boolean dismiss : new boolean[]{true, false}) {
+                var what = platform + (dismiss ? "" : " opted out");
+                var field = FxPlatform.runAndWait(() -> new TextField("Ada"));
+                var page = FxPlatform.runAndWait(() -> page(platform, field));
+                FxPlatform.showScene(page::getScene, 300, 400);
+                FxPlatform.runAndWait(() -> {
+                    InputTraits.setDismissKeyboardOnScroll(page, dismiss);
+                    field.requestFocus();
+                    long[] nanos = clock(page);
+                    var row = ((VBox) page.getContent()).getChildren().get(3);
+                    fire(row, MouseEvent.MOUSE_PRESSED, FINGER);
+                    for (double dy = 10; dy <= 100; dy += 10) {
+                        nanos[0] += TOUCH_NANOS;
+                        fire(row, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
+                    }
+                    nanos[0] += 1_000_000_000L;
+                    fire(row, MouseEvent.MOUSE_RELEASED, FINGER - 100);
+                    assertTrue(Scrolling.getOffset(page) > 50, what + " scrolled to " + Scrolling.getOffset(page));
+                    assertSame(dismiss ? page : field, page.getScene().getFocusOwner(), what);
+                    assertEquals("Ada", field.getText(), what + " text");
+                });
+            }
+        }
     }
 
     // A text area that the caret scrolled, e.g. after a tap into its text, follows every drag inside its edges, as a

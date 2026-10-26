@@ -368,6 +368,12 @@ $badge-offset-y: 9px !default;
   -fx-focus-traversable: false;
 }
 
+// UIKit's and Compose's buttons take no focus from a touch, so a field keeps it and a button that hides hands none on.
+// Set back per control for the desktop's tab navigation.
+.button, .toggle-button, .icon-button, .chip, .check-box, .radio-button, .segmented-control, .tab-pane {
+  -fx-focus-traversable: false;
+}
+
 // ComboBox and DatePicker draw the field around their editor, which has no fill or outline of its own in it
 .combo-box-base > .text-field {
   -fx-background-color: #{"null"};

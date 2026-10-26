@@ -196,13 +196,15 @@ public class DatePickerDialogTest {
     @TestFx
     public void androidKeyboardGoesAndAFactoryKeepsTheWindow() throws Exception {
         var page = page(MobileOs.ANDROID);
-        var withoutKeyboard = new ArrayList<Node>();
+        var shown = new ArrayList<Node>();
+        var hidden = new ArrayList<Node>();
         FxPlatform.runAndWait(() -> {
-            // as the phone's host, which focuses the node and leaves its keyboard down
-            MobileTheme.setSystemFocusWithoutKeyboard(node -> {
-                withoutKeyboard.add(node);
+            // as the phone's host
+            MobileTheme.setSystemShowKeyboard(node -> {
+                shown.add(node);
                 node.requestFocus();
             });
+            MobileTheme.setSystemHideKeyboard(hidden::add);
             page.date.requestFocus();
             page.date.show();
         });
@@ -215,8 +217,7 @@ public class DatePickerDialogTest {
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
                 assertSame(page.date, page.scene.getFocusOwner(), "back to the field");
-                assertEquals(List.of(page.date), withoutKeyboard, "without its keyboard");
-                withoutKeyboard.clear();
+                assertEquals(List.of(), shown, "without its keyboard");
                 page.date.setValue(null);
                 page.date.show();
             });
@@ -224,7 +225,7 @@ public class DatePickerDialogTest {
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
                 assertSame(page.date, page.scene.getFocusOwner(), "the field keeps the focus while OK waits");
-                assertEquals(List.of(page.date), withoutKeyboard, "and its keyboard goes");
+                assertEquals(List.of(page.date), hidden, "and its keyboard goes");
                 page.date.hide();
                 page.date.setDayCellFactory(picker -> new DateCell());
                 page.date.show();
@@ -237,7 +238,10 @@ public class DatePickerDialogTest {
                 page.date.hide();
             });
         } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.setSystemFocusWithoutKeyboard(null));
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setSystemShowKeyboard(null);
+                MobileTheme.setSystemHideKeyboard(null);
+            });
         }
     }
 

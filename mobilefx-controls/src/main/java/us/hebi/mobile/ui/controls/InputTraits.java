@@ -225,10 +225,40 @@ public final class InputTraits {
         return node.getProperties().get(KEYBOARD_ACCESSORY) instanceof Boolean set ? set : null;
     }
 
+    /**
+     * Whether a finger that starts to scroll a ScrollPane puts the software keyboard down, as UIScrollView's
+     * keyboardDismissMode onDrag: the field with the keyboard hands the focus to the scene's root and keeps its text.
+     * On by default, as SwiftUI's scrollDismissesKeyboard automatic of iOS 16 for its ScrollView and List, where
+     * UIKit's default is none. Read when the drag starts.
+     */
+    public static void setDismissKeyboardOnScroll(Node node, boolean dismiss) {
+        if (dismiss) {
+            node.getProperties().remove(DISMISS_KEYBOARD_ON_SCROLL);
+        } else {
+            node.getProperties().put(DISMISS_KEYBOARD_ON_SCROLL, false);
+        }
+    }
+
+    public static boolean isDismissKeyboardOnScroll(Node node) {
+        return !Boolean.FALSE.equals(node.getProperties().get(DISMISS_KEYBOARD_ON_SCROLL));
+    }
+
+    /**
+     * Gives a node the focus with its software keyboard up, e.g. for a reply that a tap elsewhere starts. The keyboard
+     * comes up by itself only for a tap on the node or a tap that moved the focus to it, and for the Next key's move to
+     * the next field. A focus that the app or JavaFX moves, by requestFocus or to the first control once the focus
+     * owner left the scene, leaves it down, as both platforms never move the focus to a text implicitly. On the
+     * desktop the node's requestFocus.
+     */
+    public static void showKeyboard(Node node) {
+        MobileTheme.showKeyboard(node);
+    }
+
     private InputTraits() {
     }
 
     private static final Object KEYBOARD_ACCESSORY = new Object(); // in a node's properties
     private static final Object AUTOCORRECT = new Object();
+    private static final Object DISMISS_KEYBOARD_ON_SCROLL = new Object();
 
 }

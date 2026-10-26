@@ -418,7 +418,7 @@ final class TextTouch {
         mode = Mode.LONG_PRESS;
         cancelOthers();
         if (!control.isFocused()) {
-            control.requestFocus();
+            MobileTheme.showKeyboard(control);
         }
         handles.setHeld(true);
         showInsertion(false);

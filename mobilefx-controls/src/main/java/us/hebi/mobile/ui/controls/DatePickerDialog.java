@@ -187,7 +187,7 @@ public class DatePickerDialog extends SceneDialog {
         calendar.setDisplayedMonth(getValue() == null ? YearMonth.now() : YearMonth.from(getValue()));
         super.show(from, onResult);
         if (getDisplayMode() == DisplayMode.INPUT) {
-            input.getField().requestFocus();
+            MobileTheme.showKeyboard(input.getField());
         }
     }
 
@@ -211,7 +211,7 @@ public class DatePickerDialog extends SceneDialog {
             input.setText(date == null ? "" : inputFormat.format(date));
             body.getChildren().setAll(input);
             if (getParent() != null) {
-                input.getField().requestFocus();
+                MobileTheme.showKeyboard(input.getField());
             }
         }
         updateHeadline();

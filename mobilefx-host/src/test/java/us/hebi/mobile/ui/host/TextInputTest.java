@@ -5,6 +5,7 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Group;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.PasswordField;
@@ -14,6 +15,8 @@ import javafx.scene.input.InputMethodHighlight;
 import javafx.scene.input.InputMethodTextRun;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
@@ -34,8 +37,8 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Which clicks bring back the keyboard of the focused node: a still tap on it or inside it, not the end of
- * a scroll over it or a tap beside it. Android's back ahead of the keyboard ends a selection. iOS's inline
+ * The keyboard comes up for a still tap on the node or inside it, also one that moved the focus there, not for the end
+ * of a scroll over it or a tap beside it, and not for a focus alone, only for the Next key and showKeyboard. Android's back ahead of the keyboard ends a selection. iOS's inline
  * prediction is the composed text after the caret, without an underline. iOS's bar with Done is over the pads
  * without a return key unless the node says otherwise. A text area keeps Android's return key for a new line. Next
  * moves the focus on to the next field with the keyboard up. Text is corrected and, on iOS, capitalized by sentence
@@ -193,7 +196,7 @@ public class TextInputTest {
             stage.setScene(scene);
             stage.show();
             TextInput.jvmKeyboard = keyboards::add;
-            name.requestFocus();
+            TextInput.showKeyboard(name);
         });
         try {
             settle();
@@ -233,7 +236,7 @@ public class TextInputTest {
             stage.setScene(scene);
             stage.show();
             TextInput.jvmKeyboard = keyboards::add;
-            name.getField().requestFocus();
+            TextInput.showKeyboard(name.getField());
         });
         try {
             settle();
@@ -248,6 +251,98 @@ public class TextInputTest {
                 below.getScene().getWindow().hide();
             });
         }
+    }
+
+    // A focus alone leaves the keyboard down, as JavaFX's move to the first control once the owner left the scene. A
+    // still tap on the node asks for it, a scroll over it does not, and so does showKeyboard. The node it is up for is
+    // the keyboard's owner.
+    @Test
+    public void keyboardForATapOrShowKeyboardOnly() throws Exception {
+        ControlTextTest.startToolkit();
+        var keyboards = new ArrayList<Integer>();
+        var field = ControlTextTest.fx(TextField::new);
+        var other = ControlTextTest.fx(TextField::new);
+        InputTraits.setKeyboard(other, Keys.EMAIL);
+        ControlTextTest.run(() -> {
+            var scene = new Scene(new VBox(field, other), 300, 400);
+            TextInput.watch(scene);
+            var stage = new Stage();
+            stage.setScene(scene);
+            stage.show();
+            TextInput.jvmKeyboard = keyboards::add;
+            field.requestFocus();
+        });
+        try {
+            settle();
+            assertEquals(List.of(TextInput.code(Keys.NONE)), keyboards, "the focus alone");
+            assertNull(ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()));
+            tap(field, 20);
+            assertEquals(List.of(TextInput.code(Keys.NONE)), keyboards, "a scroll over it");
+            tap(field, 0);
+            assertEquals(List.of(TextInput.code(Keys.NONE), TextInput.code(Keys.TEXT)), keyboards, "a tap on it");
+            assertSame(field, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()));
+
+            keyboards.clear();
+            tap(other, 0);
+            assertSame(other, ControlTextTest.fx(() -> other.getScene().getFocusOwner()));
+            assertEquals(List.of(TextInput.code(Keys.EMAIL)), keyboards, "a tap that moves the focus there");
+
+            keyboards.clear();
+            ControlTextTest.run(field::requestFocus);
+            settle();
+            assertEquals(List.of(TextInput.code(Keys.NONE)), keyboards, "the app's focus");
+            assertNull(ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()));
+            ControlTextTest.run(() -> TextInput.showKeyboard(other));
+            settle();
+            assertEquals(List.of(TextInput.code(Keys.NONE), TextInput.code(Keys.EMAIL)), keyboards, "showKeyboard");
+            assertSame(other, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()));
+        } finally {
+            ControlTextTest.run(() -> {
+                TextInput.jvmKeyboard = null;
+                field.getScene().getWindow().hide();
+            });
+        }
+    }
+
+    // A tap elsewhere whose action focuses the field, e.g. a reply button, asks for its keyboard as a tap on it does
+    @Test
+    public void tapThatMovesTheFocusAsksForTheKeyboard() throws Exception {
+        ControlTextTest.startToolkit();
+        var keyboards = new ArrayList<Integer>();
+        var field = ControlTextTest.fx(TextField::new);
+        var reply = ControlTextTest.fx(() -> new Button("Reply"));
+        reply.setOnAction(event -> field.requestFocus());
+        ControlTextTest.run(() -> {
+            var scene = new Scene(new VBox(reply, field), 300, 400);
+            TextInput.watch(scene);
+            var stage = new Stage();
+            stage.setScene(scene);
+            stage.show();
+            TextInput.jvmKeyboard = keyboards::add;
+        });
+        try {
+            tap(reply, 0);
+            assertSame(field, ControlTextTest.fx(() -> field.getScene().getFocusOwner()));
+            assertEquals(TextInput.code(Keys.TEXT), keyboards.getLast(), "the field's keyboard");
+        } finally {
+            ControlTextTest.run(() -> {
+                TextInput.jvmKeyboard = null;
+                field.getScene().getWindow().hide();
+            });
+        }
+    }
+
+    // as glass sends a tap, released that far below the press
+    private static void tap(Node node, double moved) {
+        ControlTextTest.run(() -> {
+            var at = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
+            for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
+                double y = at.getY() + (type == MouseEvent.MOUSE_PRESSED ? 0 : moved);
+                Event.fireEvent(node, new MouseEvent(type, at.getX(), y, at.getX(), y, MouseButton.PRIMARY, 1,
+                        false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, false, false, moved == 0, null));
+            }
+        });
+        settle();
     }
 
     // as FxActivity sends the Enter of BaseInputConnection.performEditorAction: pressed, a new line typed, released

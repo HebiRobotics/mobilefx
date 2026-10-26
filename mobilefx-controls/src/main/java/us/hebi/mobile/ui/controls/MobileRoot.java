@@ -90,6 +90,10 @@ public class MobileRoot extends Region {
         layers.get(Layer.FULL_SCREEN).children().addListener((InvalidationListener) obs -> cover());
         content.addListener((obs, old, node) -> {
             if (old != null) {
+                // a focus that left with the content would go to the scene's first control, e.g. the new content's field
+                if (getScene() != null && isIn(old, getScene().getFocusOwner())) {
+                    requestFocus();
+                }
                 getChildren().remove(old);
             }
             if (node != null) {
@@ -422,17 +426,18 @@ public class MobileRoot extends Region {
         return overlays;
     }
 
-    // JavaFX gives a focus that left with an overlay to the scene's first control, which scrolls a page to it and
-    // brings up a text field's keyboard. The root takes it, then the node that had it before the show, with
-    // Android's motion without its keyboard: the S20 leaves it down after a sheet until a tap on the field.
+    // JavaFX gives a focus that left with an overlay to the scene's first control, which scrolls a page to it. The root
+    // takes it, then the node that had it before the show, with iOS's motion with its keyboard if it had it then, with
+    // Android's without: the S20 leaves it down after a sheet until a tap on the field.
     static void returnFocus(LayerRegion host, Node before, Motion.Scheme style) {
         var scene = host.getScene();
         var caret = before == null ? null : before.getProperties().remove(MobileRoot.class);
+        boolean keyboard = before != null && before.getProperties().remove(KEYBOARD_BEFORE) != null;
         if (scene != null && (scene.getFocusOwner() == null || scene.getFocusOwner().getScene() != scene)) {
             of(host).requestFocus();
             if (before != null && before.getScene() == scene) {
-                if (style == Motion.Scheme.ANDROID) {
-                    MobileTheme.focusWithoutKeyboard(before);
+                if (style == Motion.Scheme.IOS && keyboard) {
+                    MobileTheme.showKeyboard(before);
                 } else {
                     before.requestFocus();
                 }
@@ -444,13 +449,28 @@ public class MobileRoot extends Region {
     }
 
     // The scene's focus owner for returnFocus, with a text field's caret: the field drops it with the focus and
-    // selects all its text when the focus comes back other than by a touch (TextFieldBehavior)
+    // selects all its text when the focus comes back other than by a touch (TextFieldBehavior). And whether it had
+    // the keyboard.
     static Node focusOwner(LayerRegion host) {
         var owner = host.getScene() == null ? null : host.getScene().getFocusOwner();
         if (owner instanceof TextField field) {
             field.getProperties().put(MobileRoot.class, field.getCaretPosition());
         }
+        if (owner != null && MobileTheme.hasKeyboard(owner)) {
+            owner.getProperties().put(KEYBOARD_BEFORE, true);
+        } else if (owner != null) {
+            owner.getProperties().remove(KEYBOARD_BEFORE);
+        }
         return owner;
+    }
+
+    private static boolean isIn(Node parent, Node node) {
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (at == parent) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // a navigation takes the sheets, popovers and menus of the page it leaves with it, a dialog stays
@@ -904,6 +924,7 @@ public class MobileRoot extends Region {
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 
+    private static final Object KEYBOARD_BEFORE = new Object(); // in the properties of focusOwner's node
     // top to bottom, back leaves a snackbar alone as Android's does
     private static final Layer[] BACK_ORDER = {Layer.TOOLTIP, Layer.MENU, Layer.POPOVER, Layer.DIALOG, Layer.SHEET};
     private static final Layer[] NAVIGATION_ORDER = {Layer.MENU, Layer.POPOVER, Layer.SHEET};
