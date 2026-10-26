@@ -106,6 +106,11 @@ public class SwipeRow extends StackPane {
         addEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, this::entered);
         addEventFilter(Gestures.CANCELED, event -> canceled());
         sceneProperty().addListener((obs, old, scene) -> watch(open));
+        parentProperty().addListener((obs, old, parent) -> {
+            if (getRow() instanceof ListItem) {
+                ListItem.showsIn(old, parent);
+            }
+        });
         swipeEnabled.addListener((obs, old, enabled) -> {
             if (!enabled) {
                 reset();
@@ -271,6 +276,18 @@ public class SwipeRow extends StackPane {
      * Closes the row, as Compose's SwipeToDismissBoxState.reset
      */
     public void reset() {
+        reset(true);
+    }
+
+    /**
+     * Closes the row, at once without the motion when false, e.g. for a list cell that takes another item, as
+     * Compose's SwipeToDismissBoxState.snapTo
+     */
+    public void reset(boolean animate) {
+        if (!animate) {
+            motion.stop();
+            spring.set(0);
+        }
         settle(false);
     }
 

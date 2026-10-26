@@ -1,5 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.application.ConditionalFeature;
+import javafx.application.Platform;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
@@ -65,6 +67,26 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
             showBelowViewport();
         }
         cellsMoved();
+    }
+
+    // UITableView's and LazyColumn's rows are as wide as the list, where VirtualFlow widens all to the widest pref, so a
+    // long subtitle would push a trailing time or badge out of view
+    @Override
+    protected void resizeCell(T cell) {
+        if (cell == null || !isVertical()) {
+            super.resizeCell(cell);
+            return;
+        }
+        double width = rowWidth();
+        double height = getFixedCellSize() > 0 ? getFixedCellSize()
+                : Math.max(cell.minHeight(width), Math.min(cell.prefHeight(width), cell.maxHeight(width)));
+        cell.resize(width, height);
+    }
+
+    // VirtualFlow's viewport breadth: its width less a bar that takes room beside the rows, which none does with touch
+    private double rowWidth() {
+        var bar = getVbar();
+        return getWidth() - (bar.isVisible() && !TOUCH ? snapSizeX(bar.prefWidth(-1)) : 0);
     }
 
     // VirtualFlow keeps cells for its viewport only and clips at its end, so the rows after its last one are cells of
@@ -171,6 +193,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
 
     private static final CssMetaData<ScrollingVirtualFlow<?>, Motion.Scheme> MOTION = Motion.styleMetaData(flow -> flow.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+    private static final boolean TOUCH = Platform.isSupported(ConditionalFeature.INPUT_TOUCH);
 
     static {
         var list = new ArrayList<>(VirtualFlow.getClassCssMetaData());

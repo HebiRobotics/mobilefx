@@ -15,7 +15,6 @@ import javafx.scene.Node;
 import javafx.scene.control.Accordion;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.CheckMenuItem;
@@ -27,6 +26,7 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuButton;
@@ -323,7 +323,8 @@ public class SamplerPages {
                         () -> joined(new ListSection("Menus"), menus(), new ListSection("Context menu"), contextMenu())),
                 new SamplerPage(CONTENT, "Lists", "List view, scroll panes, list items, tags, avatars, swipe row, reorder and section index",
                         () -> refreshing(joined(sticky("ListView"), listView(), sticky("Scrolling"), scrolling(),
-                                sticky("List items"), listItems(), sticky("Tags in rows"), tagRows(),
+                                sticky("List items"), listItems(), sticky("ListView of ListItems"), listItemList(),
+                                sticky("Tags in rows"), tagRows(),
                                 sticky("Avatars"), avatars(), sticky("Swipe and reorder"), swipeAndReorder(), sticky("Index"), sectionIndex()))),
                 new SamplerPage(CONTENT, "Loading and empty states", "Progress bars, indicators, skeletons and empty states",
                         () -> joined(new ListSection("Progress"), progress(), new ListSection("Placeholders"), placeholders())),
@@ -1056,8 +1057,9 @@ public class SamplerPages {
         // two actions that do not fit side by side, which stack on iOS
         var longActions = new MobileRoot();
         longActions.setPrefHeight(300);
-        SceneDialog.message(longActions, "Long actions", "Two that do not fit side by side.",
-                new ButtonType("Delete all downloaded files", ButtonBar.ButtonData.OK_DONE), ButtonType.CANCEL);
+        SceneDialog.confirm(longActions, "Long actions", "Two that do not fit side by side.", "Delete all downloaded files",
+                null, () -> {
+                }, ActionStyle.DESTRUCTIVE);
         // text fields in the content, one group on iOS, a login the system fills in
         var user = new TextField();
         user.setPromptText("User name");
@@ -1082,7 +1084,20 @@ public class SamplerPages {
         var confirm = new Button("Confirm");
         confirm.setOnAction(event -> closeWithPage(confirm, SceneDialog.confirm(confirm, "Delete?", "The arm and its 3 modules",
                 () -> System.out.println("sampler: confirmed"))));
-        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), flow(open, alert, confirm), pane,
+        var rename = new Button("Rename");
+        rename.setOnAction(event -> closeWithPage(rename, SceneDialog.prompt(rename, "Rename", "The arm's new name", "Left arm",
+                text -> System.out.println("sampler: renamed to " + text))));
+        var delete = new Button("Delete");
+        delete.setOnAction(event -> closeWithPage(delete, SceneDialog.confirm(delete, "Delete the arm?", "With its 3 modules.",
+                "Delete", null, () -> System.out.println("sampler: deleted"), ActionStyle.DESTRUCTIVE)));
+        var secure = new Button("Password");
+        secure.setOnAction(event -> closeWithPage(secure, SceneDialog.securePrompt(secure, "Sign in", "The robot's password",
+                text -> System.out.println("sampler: signed in"))));
+        var message = new Button("Message");
+        message.setOnAction(event -> closeWithPage(message, SceneDialog.message(message, "Saved", "The arm's settings.",
+                result -> System.out.println("sampler: dismissed with " + result))));
+        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"),
+                flow(open, alert, confirm, delete, rename, secure, message), pane,
                 section("SceneDialog"), host, longActions, withFields);
     }
 
@@ -1322,6 +1337,49 @@ public class SamplerPages {
                 new ListSection("CHECKMARK and NONE"), arm, gripper,
                 new ListSection("DETAIL and three lines"), module, update, firmware,
                 new ListSection("Dividers on Android"), dividers);
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    // Two-line rows with avatars in a ListView, which take the ListItem's height and divider. Rows that open a page
+    // take no selection, which a tapped row would keep after the way back, and a long subtitle ends before the time.
+    private static Region listItemList() {
+        var list = new ListView<>(FXCollections.observableArrayList("Ada Lovelace", "Grace Hopper", "Alan Turing",
+                "Edsger Dijkstra", "Barbara Liskov", "Donald Knuth", "Margaret Hamilton"));
+        list.setSelectionModel(null);
+        list.setFocusModel(null);
+        list.setCellFactory(view -> new ListCell<>() {
+            private final Avatar avatar = new Avatar();
+            private final Label time = new Label();
+            private final ListItem row = new ListItem();
+
+            {
+                time.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
+                row.setLeading(avatar);
+                row.setTrailing(time);
+                row.setAccessory(ListItem.Accessory.DISCLOSURE);
+                row.setOnAction(event -> System.out.println("sampler: open " + getItem()));
+            }
+
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+                avatar.setName(item);
+                row.setTitle(item);
+                row.setSubtitle(getIndex() == 0
+                        ? "A subtitle longer than the row, which ends in an ellipsis before the time"
+                        : "Last seen at the lab");
+                time.setText((9 + getIndex()) + ":41");
+                setGraphic(row);
+            }
+        });
+        // four rows and a half
+        list.setPrefHeight(280);
+        var content = new VBox(list);
         content.getStyleClass().add("page");
         return content;
     }

@@ -515,6 +515,11 @@ $badge-offset-y: 9px !default;
         > .button:default {
           -fx-font-weight: bold;
         }
+
+        // UIAlertAction's destructive style, in the error color as the action sheet's
+        > .button.destructive {
+          -fx-text-fill: -color-error;
+        }
       }
     }
   }

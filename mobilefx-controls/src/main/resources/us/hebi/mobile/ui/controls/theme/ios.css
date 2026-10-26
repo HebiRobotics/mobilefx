@@ -3525,6 +3525,9 @@ Text {
 .dialog-pane > .button-bar > .container > .button:default {
   -fx-font-weight: bold;
 }
+.dialog-pane > .button-bar > .container > .button.destructive {
+  -fx-text-fill: -color-error;
+}
 
 .menu-button > .arrow-button {
   visibility: hidden;
@@ -4759,6 +4762,14 @@ Text {
 .list-view .list-cell:header,
 .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:header {
   -fx-cell-size: 28px;
+  -fx-padding: 0;
+  -fx-border-width: 0;
+  -fx-border-insets: 0;
+}
+
+.list-view .list-cell:list-item,
+.list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:list-item {
+  -fx-cell-size: 0;
   -fx-padding: 0;
   -fx-border-width: 0;
   -fx-border-insets: 0;

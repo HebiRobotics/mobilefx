@@ -20,6 +20,7 @@ import javafx.scene.Node;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -93,6 +94,7 @@ public class ListItem extends HBox {
         getChildren().addAll(ripple, leading, text, trailing, accessory, divider);
         // the ripple follows the corners of a grouped row while they morph, which lays out nothing
         backgroundProperty().addListener(obs -> ripple.cover(getWidth(), getHeight(), getBackground()));
+        parentProperty().addListener((obs, old, parent) -> showsIn(old, parent));
         gestures = tappable ? Gestures.install(this) : null;
         if (tappable) {
             gestures.afterTap(() -> fireEvent(new ActionEvent()));
@@ -345,6 +347,17 @@ public class ListItem extends HBox {
         pseudoClassStateChanged(THREE_LINE, lines == 3);
     }
 
+    // A ListView's cell that shows a row, as its graphic or in a SwipeRow, takes the pseudo-class list-item and with it
+    // the row's height and divider in place of its own. Set as the cell takes it, before the flow styles the cell.
+    static void showsIn(Node old, Node parent) {
+        if (old instanceof ListCell<?>) {
+            old.pseudoClassStateChanged(IN_CELL, false);
+        }
+        if (parent instanceof ListCell<?>) {
+            parent.pseudoClassStateChanged(IN_CELL, true);
+        }
+    }
+
     private static boolean isEmpty(String value) {
         return value == null || value.isEmpty();
     }
@@ -399,5 +412,6 @@ public class ListItem extends HBox {
             AccessibleAttribute.DISABLED);
     private static final PseudoClass TWO_LINE = PseudoClass.getPseudoClass("two-line");
     private static final PseudoClass THREE_LINE = PseudoClass.getPseudoClass("three-line");
+    private static final PseudoClass IN_CELL = PseudoClass.getPseudoClass("list-item");
 
 }

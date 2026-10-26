@@ -560,6 +560,60 @@ public class ScrollingSkinsTest {
         });
     }
 
+    // as UITableView's and LazyColumn's, a row wider than the list ends in an ellipsis and what trails it stays in view
+    @TestFx
+    public void cellsAreAsWideAsTheList() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var wide = new ListItem();
+                wide.setTitle("Row");
+                wide.setSubtitle("A subtitle much longer than the list is wide, which pushed the time out of view");
+                var time = new Label("9:41");
+                wide.setTrailing(time);
+                var list = new ListView<Node>(FXCollections.observableArrayList(wide, new Label("Row 1"), new Label("Row 2")));
+                list.setPrefSize(300, 400);
+                layOut(platform, list);
+                var flow = list.lookup(".virtual-flow");
+                for (int i = 0; i < 3; i++) {
+                    assertEquals(flow.getLayoutBounds().getWidth(), cell(list, i).getWidth(), 0.5, platform + " row " + i);
+                }
+                assertEquals(cell(list, 0).getWidth(), wide.getWidth(), 0.5, platform.toString());
+                assertTrue(time.localToScene(time.getLayoutBounds()).getMaxX() <= flow.localToScene(flow.getLayoutBounds()).getMaxX(),
+                        platform + " the time in view");
+            }
+        });
+    }
+
+    // a ListItem in a cell, also in a SwipeRow, takes its own height and divider in place of the cell's
+    @TestFx
+    public void listItemRowsTakeTheirOwnHeight() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var plain = new ListItem();
+                plain.setTitle("Ada Lovelace");
+                plain.setSubtitle("Two lines with an avatar");
+                plain.setLeading(new Avatar("Ada Lovelace"));
+                var swiped = new ListItem();
+                swiped.setTitle("Grace Hopper");
+                swiped.setSubtitle("In a SwipeRow");
+                swiped.setLeading(new Avatar("Grace Hopper"));
+                var swipe = new SwipeRow(swiped).action(Icons.CLOSE, "Delete", () -> {
+                });
+                var list = new ListView<Node>(FXCollections.observableArrayList(plain, swipe, new Label("Row 2")));
+                list.setPrefSize(300, 400);
+                layOut(platform, list);
+                for (int i = 0; i < 2; i++) {
+                    var cell = cell(list, i);
+                    var row = i == 0 ? plain : swiped;
+                    var what = platform + " row " + i;
+                    assertTrue(row.getHeight() >= 60, what + " two lines, " + row.getHeight());
+                    assertEquals(row.getHeight(), cell.getHeight(), 1, what + " the row's height, up to the snap to a pixel");
+                    assertEquals(0, cell.snappedTopInset() + cell.snappedBottomInset() + cell.snappedLeftInset(), what + " no padding or line");
+                }
+            }
+        });
+    }
+
     // A plain UITableView's section header and Compose's stickyHeader stay at the top while their rows scroll under
     // them, until the next header pushes them up. Only a header with the style class sticky does.
     @TestFx

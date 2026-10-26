@@ -194,6 +194,16 @@ $index-padding-y: 1px !default;
   }
 }
 
+// a cell that shows a ListItem takes the row's height and divider: a cell size up to 0 is JavaFX's default, which
+// measures the content, and the row's divider in place of the cell's line
+.list-view .list-cell:list-item,
+.list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:list-item {
+  -fx-cell-size: 0;
+  -fx-padding: 0;
+  -fx-border-width: 0;
+  -fx-border-insets: 0;
+}
+
 // UITableView's inset-grouped section and Compose's segmented list items: the corners follow a row's place in the
 // group, the press and the selection fill the same shape, the divider only between rows
 .list-group {

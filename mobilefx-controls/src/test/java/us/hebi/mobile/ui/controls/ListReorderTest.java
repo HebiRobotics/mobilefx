@@ -79,6 +79,25 @@ public class ListReorderTest {
         }
     }
 
+    // a list whose rows open pages has no selection
+    @TestFx
+    public void dropMovesTheItemOfAListWithoutSelection() throws Exception {
+        var list = show(MobileOs.IOS, 30);
+        FxPlatform.runAndWait(() -> {
+            list.setSelectionModel(null);
+            list.setFocusModel(null);
+        });
+        FxPlatform.waitForEvents();
+        double height = cell(list, 1).getHeight();
+        var scene = list.getScene();
+        var start = center(grip(list, 1));
+        finger(scene, MouseEvent.MOUSE_PRESSED, start);
+        finger(scene, MouseEvent.MOUSE_DRAGGED, start.add(0, 1.75 * height));
+        finger(scene, MouseEvent.MOUSE_RELEASED, start.add(0, 1.75 * height));
+        FxPlatform.finishTransitions();
+        assertEquals(List.of("Row 0", "Row 2", "Row 3", "Row 1"), list.getItems().subList(0, 4));
+    }
+
     @TestFx
     public void cancelPutsTheRowBack() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

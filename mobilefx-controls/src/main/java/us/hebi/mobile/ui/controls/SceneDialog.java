@@ -27,6 +27,7 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogEvent;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.Region;
@@ -122,8 +123,19 @@ public class SceneDialog extends StackPane {
      * @param title null for none
      */
     public static SceneDialog message(Node from, String title, String message, ButtonType... buttons) {
+        return message(from, title, message, null, buttons);
+    }
+
+    /**
+     * Shows a message with buttons as {@link #message(Node, String, String, ButtonType...)} does, for one whose
+     * answer counts
+     *
+     * @param title    null for none
+     * @param onResult receives what {@link #show(Node, Consumer)} gives once it closed
+     */
+    public static SceneDialog message(Node from, String title, String message, Consumer<ButtonType> onResult, ButtonType... buttons) {
         var dialog = build(title, message, buttons.length == 0 ? new ButtonType[]{ButtonType.OK} : buttons);
-        dialog.show(from);
+        dialog.show(from, onResult);
         return dialog;
     }
 
@@ -144,7 +156,32 @@ public class SceneDialog extends StackPane {
      * @param text  null for none, the message above the field
      */
     public static SceneDialog prompt(Node from, String title, String text, Consumer<String> onText) {
+        return prompt(from, title, text, null, onText);
+    }
+
+    /**
+     * Shows a prompt as {@link #prompt(Node, String, String, Consumer)} does with the field's text at first, as
+     * TextInputDialog's default value
+     *
+     * @param value null for an empty field
+     */
+    public static SceneDialog prompt(Node from, String title, String text, String value, Consumer<String> onText) {
         var field = new TextField();
+        field.setText(value);
+        return withField(from, title, text, field, onText);
+    }
+
+    /**
+     * Shows a prompt with a PasswordField, like UIAlertController with a secure text field
+     *
+     * @param title null for none
+     * @param text  null for none, the message above the field
+     */
+    public static SceneDialog securePrompt(Node from, String title, String text, Consumer<String> onText) {
+        return withField(from, title, text, new PasswordField(), onText);
+    }
+
+    private static SceneDialog withField(Node from, String title, String text, TextField field, Consumer<String> onText) {
         var fields = new VBox(field);
         fields.getStyleClass().add("alert-fields");
         var pane = new DialogPane();
@@ -176,6 +213,37 @@ public class SceneDialog extends StackPane {
         dialog.show(from, result -> {
             if (result == ButtonType.OK) {
                 onOk.run();
+            }
+        });
+        return dialog;
+    }
+
+    /**
+     * Shows a message with an action and a cancel button of the app's labels, as UIAlertAction's: a destructive
+     * one has the error color on iOS and is not the preferred action, Material's keeps its text button. A cancel
+     * does not call onAction.
+     *
+     * @param title  null for none
+     * @param cancel null for the stock Cancel
+     */
+    public static SceneDialog confirm(Node from, String title, String text, String action, String cancel,
+                                      Runnable onAction, ActionStyle... styles) {
+        var actionType = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
+        var cancelType = cancel == null ? ButtonType.CANCEL : new ButtonType(cancel, ButtonBar.ButtonData.CANCEL_CLOSE);
+        var dialog = build(title, text, actionType, cancelType);
+        var button = (Button) dialog.getDialogPane().lookupButton(actionType);
+        for (ActionStyle style : styles) {
+            switch (style) {
+                case DESTRUCTIVE -> {
+                    button.getStyleClass().add("destructive");
+                    button.setDefaultButton(false);
+                }
+                case DISABLED -> button.setDisable(true);
+            }
+        }
+        dialog.show(from, result -> {
+            if (result == actionType) {
+                onAction.run();
             }
         });
         return dialog;

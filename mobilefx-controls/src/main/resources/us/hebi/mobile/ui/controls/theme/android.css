@@ -4844,6 +4844,14 @@ Text {
   -fx-border-insets: 0;
 }
 
+.list-view .list-cell:list-item,
+.list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:list-item {
+  -fx-cell-size: 0;
+  -fx-padding: 0;
+  -fx-border-width: 0;
+  -fx-border-insets: 0;
+}
+
 .list-group {
   -fx-padding: 0 16px 16px 16px;
 }

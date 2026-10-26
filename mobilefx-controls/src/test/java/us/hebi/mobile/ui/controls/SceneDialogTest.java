@@ -14,6 +14,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.skin.ButtonBarSkin;
@@ -139,6 +140,110 @@ public class SceneDialogTest {
             SceneDialog.choice(shell, "Mode", List.of("Position", "Velocity"), results::add).cancel();
 
             assertEquals(List.of("Left arm", "ok", 1), results);
+        });
+    }
+
+    // TextInputDialog's default value, in the field that UIAlertController focuses
+    @TestFx
+    public void promptStartsWithItsValue() throws Exception {
+        var host = FxPlatform.runAndWait(() -> new MobileRoot());
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(host);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            return created;
+        }, 393, 700);
+        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var results = new ArrayList<String>();
+            var prompt = SceneDialog.prompt(host, "Rename", "The arm's new name", "Left arm", results::add);
+            var field = (TextField) prompt.lookup(".text-field");
+            assertEquals("Left arm", field.getText());
+            assertSame(field, scene.getFocusOwner());
+            assertEquals("Left arm", field.getSelectedText(), "selected as a focused field's text, typing replaces it");
+            ((Button) prompt.getDialogPane().lookupButton(ButtonType.OK)).fire();
+            SceneDialog.prompt(host, "Rename", null, null, results::add).cancel();
+            assertEquals(List.of("Left arm"), results);
+        });
+    }
+
+    // UIAlertController's secure text field: the prompt's anatomy with a PasswordField
+    @TestFx
+    public void securePromptConcealsItsField() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            var results = new ArrayList<String>();
+
+            var prompt = SceneDialog.securePrompt(shell, "Sign in", "The robot's password", results::add);
+            var fields = prompt.lookupAll(".text-field");
+            assertEquals(1, fields.size());
+            var field = fields.iterator().next();
+            assertInstanceOf(PasswordField.class, field);
+            assertTrue(field.getParent().getStyleClass().contains("alert-fields"));
+            ((PasswordField) field).setText("secret");
+            ((Button) prompt.getDialogPane().lookupButton(ButtonType.OK)).fire();
+            SceneDialog.securePrompt(shell, "Sign in", null, results::add).cancel();
+            assertEquals(List.of("secret"), results);
+        });
+    }
+
+    // UIAlertAction's labels and destructive style, which is not the preferred action
+    @TestFx
+    public void confirmWithItsLabelsAndADestructiveAction() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            var results = new ArrayList<String>();
+
+            var delete = SceneDialog.confirm(shell, "Delete?", "The arm", "Delete", "Keep", () -> results.add("delete"),
+                    ActionStyle.DESTRUCTIVE);
+            var types = delete.getDialogPane().getButtonTypes();
+            var action = (Button) delete.getDialogPane().lookupButton(types.get(0));
+            var keep = (Button) delete.getDialogPane().lookupButton(types.get(1));
+            assertEquals("Delete", action.getText());
+            assertEquals("Keep", keep.getText());
+            assertTrue(action.getStyleClass().contains("destructive"));
+            assertFalse(action.isDefaultButton());
+            action.fire();
+            assertNull(delete.getParent());
+            SceneDialog.confirm(shell, "Delete?", "The arm", "Delete", "Keep", () -> results.add("delete"),
+                    ActionStyle.DESTRUCTIVE).cancel();
+
+            var save = SceneDialog.confirm(shell, "Save?", "The arm", "Save", null, () -> results.add("save"));
+            var saveTypes = save.getDialogPane().getButtonTypes();
+            assertEquals(ButtonType.CANCEL, saveTypes.get(1));
+            var saveButton = (Button) save.getDialogPane().lookupButton(saveTypes.get(0));
+            assertFalse(saveButton.getStyleClass().contains("destructive"));
+            assertTrue(saveButton.isDefaultButton());
+            saveButton.fire();
+
+            assertEquals(List.of("delete", "save"), results);
+        });
+    }
+
+    @TestFx
+    public void messageCallsBackWithItsResult() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            var results = new ArrayList<ButtonType>();
+
+            var saved = SceneDialog.message(shell, null, "Saved", results::add);
+            assertEquals(List.of(ButtonType.OK), saved.getDialogPane().getButtonTypes());
+            ((Button) saved.getDialogPane().lookupButton(ButtonType.OK)).fire();
+            var delete = SceneDialog.message(shell, "Delete?", "The arm", results::add, ButtonType.YES, ButtonType.NO);
+            ((Button) delete.getDialogPane().lookupButton(ButtonType.YES)).fire();
+            SceneDialog.message(shell, "Delete?", "The arm", results::add, ButtonType.OK, ButtonType.CANCEL);
+            assertTrue(shell.back());
+
+            assertEquals(List.of(ButtonType.OK, ButtonType.YES, ButtonType.CANCEL), results);
         });
     }
 

@@ -1,7 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 /**
- * How an action of an {@link ActionSheet}, a {@link BottomSheet} or a {@link SwipeRow} looks and acts
+ * How an action of an {@link ActionSheet}, a {@link BottomSheet}, a {@link SwipeRow} or a {@link SceneDialog} looks and acts
  *
  * @author Florian Enner
  * @since 24 Oct 2026

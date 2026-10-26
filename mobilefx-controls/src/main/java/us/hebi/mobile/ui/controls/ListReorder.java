@@ -332,8 +332,9 @@ public final class ListReorder<T> {
         placed.clear();
         var items = list.getItems();
         if (move && target != source && source < items.size()) {
+            // none in a list whose rows open pages
             var selection = list.getSelectionModel();
-            boolean selected = selection.isSelected(source);
+            boolean selected = selection != null && selection.isSelected(source);
             var item = items.remove(source);
             // the items may have shrunk under the finger
             int at = Math.min(target, items.size());

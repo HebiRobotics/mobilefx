@@ -74,6 +74,35 @@ public class SwipeRowTest {
         }
     }
 
+    // a cell that takes another item closes its row at once
+    @TestFx
+    public void resetWithoutMotion() throws Exception {
+        var row = FxPlatform.runAndWait(() -> new ListItem());
+        var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row).action(Icons.CLOSE, "Delete", () -> {
+        }, ActionStyle.DESTRUCTIVE));
+        var scene = FxPlatform.showScene(() -> {
+            var created = new Scene(new VBox(swipe), 393, 600);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            created.getPreferences().setReducedMotion(false);
+            return created;
+        }, 393, 600);
+        for (MobileOs platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform)));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                flick(row);
+                assertTrue(swipe.isOpen(), platform + " open");
+                FxPlatform.advance(Duration.millis(16));
+                assertNotEquals(0, row.getTranslateX(), platform + " on the way");
+                swipe.reset(false);
+                assertFalse(swipe.isOpen(), platform.name());
+                assertEquals(0, row.getTranslateX(), platform + " closed at once");
+                FxPlatform.advance(Duration.millis(SAMPLE_MILLIS));
+                assertEquals(0, row.getTranslateX(), platform + " and stays");
+            });
+        }
+    }
+
     // UIKit closes the open row from the touch down anywhere else and that touch does nothing more. Android has no
     // such modal touch outside of a scrim, so there the touch also taps, scrolls or swipes what it hit.
     @TestFx
