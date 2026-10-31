@@ -173,6 +173,17 @@ void mobile_settings_clear(void) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
+void mobile_settings_flush(void) {
+    int attached;
+    jmethodID id;
+    JNIEnv *dalvikEnv = findDalvik("flush", "(Landroid/content/Context;)V", &id, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, dalvikSettingsClass, id, mobile_platform_context());
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
 int mobile_settings_keys(char *chars, int capacity) {
     int attached;
     jmethodID id;

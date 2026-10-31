@@ -199,7 +199,8 @@ public class DeviceCheck extends Application {
     }
 
     private static String power() {
-        return "battery " + MobilePlatform.getBatteryLevel() + " %, thermal state " + MobilePlatform.getThermalState();
+        return "battery " + MobilePlatform.getBatteryLevel() + " % " + MobilePlatform.getBatteryState() + ", thermal state "
+                + MobilePlatform.getThermalState();
     }
 
     private int taps;

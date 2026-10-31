@@ -1078,25 +1078,27 @@ public class Shell extends StackPane {
         }
         boolean overContent = fab != null && bottomBar == null;
         page.getTopAppBar().setFabAction(overContent ? fab.toolbarButton() : null);
+        // the content stays in the view's area as a FAB or a sheet comes and goes, so a finger on it keeps its gesture
+        var area = content.getParent() instanceof StackPane parent && parent.getParent() == view ? parent : new StackPane(content);
+        area.setAlignment(Pos.TOP_LEFT);
+        area.getChildren().removeIf(child -> child != content);
+        if (overContent) {
+            StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
+            StackPane.setMargin(fab, new Insets(Chrome.FAB_MARGIN));
+            area.getChildren().add(fab);
+        }
+        // over the FAB, as the sheet comes up over the content
         var sheet = page.getBottomSheet();
-        if (overContent || sheet != null) {
-            var area = new StackPane(content);
-            area.setAlignment(Pos.TOP_LEFT);
-            if (overContent) {
-                StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
-                StackPane.setMargin(fab, new Insets(Chrome.FAB_MARGIN));
-                area.getChildren().add(fab);
-            }
-            // over the FAB, as the sheet comes up over the content
-            if (sheet != null) {
-                area.getChildren().add(ModalSheet.dock(area, sheet));
-            }
-            content = area;
+        if (sheet != null) {
+            area.getChildren().add(ModalSheet.dock(area, sheet));
         }
         page.getTopAppBar().pseudoClassStateChanged(GROUPED, page.isGrouped());
         page.getTopAppBar().getEdgeFade().pseudoClassStateChanged(GROUPED, page.isGrouped());
-        view.getChildren().setAll(page.getTopAppBar(), content, page.getTopAppBar().getEdgeFade());
-        VBox.setVgrow(content, Priority.ALWAYS);
+        var children = List.of(page.getTopAppBar(), area, page.getTopAppBar().getEdgeFade());
+        if (!view.getChildren().equals(children)) {
+            view.getChildren().setAll(children);
+        }
+        VBox.setVgrow(area, Priority.ALWAYS);
         inset(view, page);
     }
 

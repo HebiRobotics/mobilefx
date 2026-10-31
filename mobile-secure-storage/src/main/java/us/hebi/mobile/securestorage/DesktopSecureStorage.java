@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -19,7 +20,8 @@ import java.util.TreeMap;
 
 /**
  * MobileSecureStorage on the desktop: a properties file of the values in Base64, unencrypted, read at
- * the first call and written whole on every change
+ * the first call and written whole on every change. Only the owner may read it where the file system
+ * has POSIX permissions
  *
  * @author Florian Enner
  * @since 26 Oct 2026
@@ -87,8 +89,16 @@ final class DesktopSecureStorage {
         Properties properties = new Properties();
         values.forEach((key, value) -> properties.setProperty(key, Base64.getEncoder().encodeToString(value)));
         try {
-            Files.createDirectories(file.toAbsolutePath().getParent());
+            Path parent = file.toAbsolutePath().getParent();
             Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+            if (parent.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+                Files.createDirectories(parent, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
+                // a leftover temp file would keep its own permissions
+                Files.deleteIfExists(temp);
+                Files.createFile(temp, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+            } else {
+                Files.createDirectories(parent);
+            }
             try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
                 properties.store(writer, null);
             }

@@ -78,6 +78,11 @@ public final class DalvikSettings {
         preferences(context).edit().clear().apply();
     }
 
+    // commit waits for the applies before it, which share its writer thread
+    static void flush(Context context) {
+        preferences(context).edit().commit();
+    }
+
     // The keys in UTF-8, each ended by a 0
     static byte[] keys(Context context) {
         ByteArrayOutputStream keys = new ByteArrayOutputStream();

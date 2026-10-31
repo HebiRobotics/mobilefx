@@ -73,6 +73,12 @@ final class DesktopSettings {
         write();
     }
 
+    synchronized void flush() {
+        if (values != null) {
+            write();
+        }
+    }
+
     private Map<String, Object> values() {
         if (values == null) {
             values = read();

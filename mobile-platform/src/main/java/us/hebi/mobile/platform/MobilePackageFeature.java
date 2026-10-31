@@ -295,7 +295,8 @@ public class MobilePackageFeature implements Feature {
         library.put("proguard.txt", keepRules(classes.keySet()).append(mergedRules).toString().getBytes(StandardCharsets.UTF_8));
         library.put("jni/arm64-v8a/" + fileName, Files.readAllBytes(image));
         Files.write(image.resolveSibling(name + ".aar"), zip(library));
-        Files.writeString(image.resolveSibling("AndroidManifest.xml.sample"), sampleManifest(fileName, classes.containsKey(FX_ACTIVITY + ".class")));
+        Files.writeString(image.resolveSibling("AndroidManifest.xml.sample"), sampleManifest(fileName, classes.containsKey(FX_ACTIVITY + ".class"),
+                (String) MobileLinkFeature.optionValue("Class")));
 
         Path directory = image.resolveSibling(name + ".aar.libs");
         clear(directory);
@@ -360,18 +361,18 @@ public class MobilePackageFeature implements Feature {
     }
 
     // The app's manifest is the app author's, this only shows what the launcher activity of this image looks like
-    private static String sampleManifest(String image, boolean jfx) {
+    static String sampleManifest(String image, boolean jfx, String mainClass) {
         String activity = jfx
                 ? """
-                        <!-- JavaFX renders into this activity, the value is your app's main class.
+                        <!-- JavaFX renders into this activity, the value is the image's main class.
                              singleTask keeps it the only one when another app opens a file with yours -->
                         <activity
                             android:name="%s"
                             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
                             android:launchMode="singleTask"
                             android:exported="true">
-                            <meta-data android:name="us.hebi.mobile.ui.application" android:value="com.example.MyApp" />
-                """.formatted(FX_ACTIVITY.replace('/', '.'))
+                            <meta-data android:name="us.hebi.mobile.ui.application" android:value="%s" />
+                """.formatted(FX_ACTIVITY.replace('/', '.'), mainClass.isEmpty() ? "com.example.MyApp" : mainClass)
                 : """
                         <!-- Your activity, which calls MobileHost.start(this) in onCreate before anything uses the library -->
                         <activity

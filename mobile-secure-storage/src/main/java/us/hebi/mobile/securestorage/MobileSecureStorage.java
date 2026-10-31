@@ -12,6 +12,7 @@ import us.hebi.mobile.platform.CStrings;
 import us.hebi.mobile.platform.MobilePlatform;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Objects;
@@ -20,7 +21,8 @@ import java.util.Set;
 /**
  * Secure storage as the iOS Keychain and an Android Keystore key, on the desktop a plain file: tokens
  * and other small secrets, from any thread. The desktop's file is mobile-secure-storage.properties in
- * MobilePlatform's support directory, which anyone who can read the user's files can read.
+ * MobilePlatform's support directory, which anyone who can read the user's files can read. That is
+ * the working directory there, so keep the file out of version control; the first use logs a warning.
  * <p>
  * On iOS a value is a generic password of the service "mobile-secure-storage", readable after the
  * first unlock since a start, never synced or restored onto another device, and it may outlive an
@@ -134,7 +136,10 @@ public final class MobileSecureStorage {
 
     private static synchronized DesktopSecureStorage desktop() {
         if (desktop == null) {
-            desktop = new DesktopSecureStorage(MobilePlatform.getSupportDirectory().resolve(DESKTOP_FILE));
+            Path file = MobilePlatform.getSupportDirectory().resolve(DESKTOP_FILE);
+            System.getLogger("mobile-secure-storage").log(System.Logger.Level.WARNING,
+                    "not secure on this platform, the values are in a plain file: " + file.toAbsolutePath());
+            desktop = new DesktopSecureStorage(file);
         }
         return desktop;
     }

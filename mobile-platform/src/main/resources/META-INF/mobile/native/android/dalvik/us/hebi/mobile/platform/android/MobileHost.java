@@ -186,7 +186,9 @@ public final class MobileHost {
                 int tenthsCelsius = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
                 batteryPercent = level < 0 || scale <= 0 ? Double.NaN : 100.0 * level / scale;
                 batteryCelsius = tenthsCelsius == Integer.MIN_VALUE ? Double.NaN : tenthsCelsius / 10.0;
-                nativePower(batteryPercent, batteryCelsius, thermalState);
+                batteryState = batteryState(intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1),
+                        intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0));
+                nativePower(batteryPercent, batteryCelsius, batteryState, thermalState);
             }
         }, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         // The current status right away, then every change
@@ -196,7 +198,7 @@ public final class MobileHost {
                         @Override
                         public void onThermalStatusChanged(int status) {
                             thermalState = thermalState(status);
-                            nativePower(batteryPercent, batteryCelsius, thermalState);
+                            nativePower(batteryPercent, batteryCelsius, batteryState, thermalState);
                         }
                     });
         }
@@ -770,6 +772,22 @@ public final class MobileHost {
                 Settings.Global.getFloat(app.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0);
     }
 
+    // The ordinals of MobilePlatform.BatteryState in the image: not charging while plugged is connected, else discharging
+    private static int batteryState(int status, int plugged) {
+        switch (status) {
+            case BatteryManager.BATTERY_STATUS_CHARGING:
+                return 1;
+            case BatteryManager.BATTERY_STATUS_DISCHARGING:
+                return 2;
+            case BatteryManager.BATTERY_STATUS_FULL:
+                return 3;
+            case BatteryManager.BATTERY_STATUS_NOT_CHARGING:
+                return plugged != 0 ? 4 : 2;
+            default:
+                return 0;
+        }
+    }
+
     // The ordinals of MobilePlatform.ThermalState in the image, iOS's NSProcessInfoThermalState: light and moderate are fair, severe is serious
     private static int thermalState(int status) {
         switch (status) {
@@ -814,7 +832,7 @@ public final class MobileHost {
     private static native void nativeDisplay(int widthPixels, int heightPixels, double density, boolean landscape, boolean dark,
                                              boolean reducedMotion);
 
-    private static native void nativePower(double batteryPercent, double batteryCelsius, int thermalState);
+    private static native void nativePower(double batteryPercent, double batteryCelsius, int batteryState, int thermalState);
 
     private MobileHost() {
     }
@@ -826,8 +844,9 @@ public final class MobileHost {
     private static Context app;
     private static final List<String> startParams = new ArrayList<>();
     private static volatile Activity current;
-    private static double batteryPercent = Double.NaN; // these three on the main thread
+    private static double batteryPercent = Double.NaN; // these four on the main thread
     private static double batteryCelsius = Double.NaN;
+    private static int batteryState;
     private static int thermalState;
     private static final Map<Long, ActivityResult> activityResults = new HashMap<>();
     private static long lastActivityRequest; // guarded by activityResults

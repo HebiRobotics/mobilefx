@@ -12,7 +12,7 @@
 void mobile_platform_app_state(void *thread, int state);
 void mobile_platform_opened(void *thread, char *path);
 void mobile_platform_opened_url(void *thread, char *url);
-void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int thermalState);
+void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int batteryState, int thermalState);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version, char *appVersion, char *appBuild);
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
         int reducedMotion, int crossFade);
@@ -139,10 +139,23 @@ static void observeAppState(NSNotificationName name, int state) {
     }];
 }
 
+// MobilePlatform.BatteryState's ordinals
+enum { BATTERY_UNKNOWN, BATTERY_CHARGING, BATTERY_DISCHARGING, BATTERY_FULL };
+
+static int batteryState(UIDeviceBatteryState state) {
+    switch (state) {
+        case UIDeviceBatteryStateUnplugged: return BATTERY_DISCHARGING;
+        case UIDeviceBatteryStateCharging: return BATTERY_CHARGING;
+        case UIDeviceBatteryStateFull: return BATTERY_FULL;
+        default: return BATTERY_UNKNOWN;
+    }
+}
+
 // iOS does not tell the battery's temperature. The thermal state is MobilePlatform's scale
 static void sendPower(void) {
-    float level = UIDevice.currentDevice.batteryLevel; // -1 while unknown
-    mobile_platform_power(mobile_platform_thread(), level < 0 ? NAN : level * 100.0, NAN,
+    UIDevice *device = UIDevice.currentDevice;
+    float level = device.batteryLevel; // -1 while unknown
+    mobile_platform_power(mobile_platform_thread(), level < 0 ? NAN : level * 100.0, NAN, batteryState(device.batteryState),
             (int) NSProcessInfo.processInfo.thermalState);
 }
 
@@ -515,6 +528,7 @@ void mobile_platform_observe(void) {
 
         UIDevice.currentDevice.batteryMonitoringEnabled = YES;
         observePower(UIDeviceBatteryLevelDidChangeNotification);
+        observePower(UIDeviceBatteryStateDidChangeNotification);
         observePower(NSProcessInfoThermalStateDidChangeNotification);
         sendPower();
 

@@ -1,6 +1,7 @@
 // The image's isolate and the way a thread gets into it, the same on Android and iOS
 
 #include <pthread.h>
+#include <signal.h>
 #include <stdatomic.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -107,6 +108,8 @@ static void createIsolate(const char *tmp, const char *files, const char *cache,
     pthread_key_create(&attachedThread, detachThread);
     pthread_setspecific(attachedThread, thread);
     isolateThread = thread;
+    // A write to a closed socket returns EPIPE instead of ending the process
+    signal(SIGPIPE, SIG_IGN);
     mobile_platform_init(thread, (char *) tmp, (char *) files, (char *) cache, (char *) documents, (char *) nativeLibDir);
     // Other threads get in from here on, once the image knows its directories
     atomic_store(&isolate, created);

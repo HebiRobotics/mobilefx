@@ -100,6 +100,12 @@ void mobile_settings_clear(void) {
     }
 }
 
+void mobile_settings_flush(void) {
+    @autoreleasepool {
+        [NSUserDefaults.standardUserDefaults synchronize];
+    }
+}
+
 // The keys in UTF-8, each ended by a 0
 int mobile_settings_keys(char *chars, int capacity) {
     @autoreleasepool {

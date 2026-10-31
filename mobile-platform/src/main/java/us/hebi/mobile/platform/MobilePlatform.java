@@ -63,6 +63,21 @@ public final class MobilePlatform {
     }
 
     /**
+     * What getBatteryState answers, UNKNOWN while the system does not tell, as in a simulator
+     */
+    public enum BatteryState {
+        UNKNOWN,
+        CHARGING,
+        DISCHARGING,
+        FULL,
+        CONNECTED_NOT_CHARGING;
+
+        static BatteryState of(int code) {
+            return values()[code];
+        }
+    }
+
+    /**
      * What getThermalState answers, on the scale of iOS's NSProcessInfoThermalState. Android's
      * light and moderate are fair, its severe is serious and all above is critical
      */
@@ -329,6 +344,13 @@ public final class MobilePlatform {
      */
     public static double getBatteryLevel() {
         return batteryLevel;
+    }
+
+    /**
+     * Whether the battery charges, UNKNOWN while the system does not tell, as in a simulator
+     */
+    public static BatteryState getBatteryState() {
+        return batteryState;
     }
 
     /**
@@ -714,11 +736,15 @@ public final class MobilePlatform {
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_power")
-    static void power(IsolateThread thread, double batteryPercent, double batteryCelsius, int thermalCode) {
+    static void power(IsolateThread thread, double batteryPercent, double batteryCelsius, int batteryCode,
+                      int thermalCode) {
+        BatteryState battery = BatteryState.of(batteryCode);
         ThermalState thermal = ThermalState.of(thermalCode);
         // compare treats NaN as equal to itself
-        boolean changed = Double.compare(batteryPercent, batteryLevel) != 0 || thermal != thermalState;
+        boolean changed = Double.compare(batteryPercent, batteryLevel) != 0 || battery != batteryState
+                || thermal != thermalState;
         batteryLevel = batteryPercent;
+        batteryState = battery;
         thermalState = thermal;
         if (changed) {
             powerListeners.deliver(Runnable::run);
@@ -809,6 +835,7 @@ public final class MobilePlatform {
     private static volatile boolean reducedMotion;
     private static volatile boolean crossFade;
     private static volatile double batteryLevel = Double.NaN;
+    private static volatile BatteryState batteryState = BatteryState.UNKNOWN;
     private static volatile ThermalState thermalState = ThermalState.NOMINAL;
     // [dp] the smallest width of an Android tablet, Compose's medium width
     private static final double TABLET_WIDTH = 600;

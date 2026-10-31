@@ -1813,7 +1813,7 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 // a list that is a shell's page runs from edge to edge as its ScrollPane does, without a frame over the bars
-.shell .page > .list-view {
+.shell .page > * > .list-view {
   -fx-border-width: 0;
 }
 
@@ -2234,10 +2234,32 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   // like the bar's title
-  > .title {
+  > .title, > .header > .title {
     -fx-font-weight: if($ios, bold, normal);
     -fx-padding: 8px 20px 4px 20px;
     @include type(title);
+  }
+
+  // the title with closeAction's button at its trailing end, on iOS UIKit's X on tertiarySystemFill, not measured
+  > .header {
+    -fx-alignment: center-left;
+    -fx-padding: 0 8px 0 0;
+
+    > .icon-button .icon {
+      -fx-border-color: -color-on-surface-variant;
+    }
+
+    @if $ios {
+      > .icon-button {
+        -fx-background-color: -color-secondary-container, -color-icon-button-pressed;
+        -fx-background-insets: $button-inset;
+
+        > .icon {
+          -fx-scale-x: 0.67;
+          -fx-scale-y: 0.67;
+        }
+      }
+    }
   }
 
   .section {

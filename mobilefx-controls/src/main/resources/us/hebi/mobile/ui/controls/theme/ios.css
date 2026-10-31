@@ -4217,7 +4217,7 @@ Text {
   -fx-effect: dropshadow(gaussian, -color-shadow, 16, 0, 0, 2);
 }
 
-.shell .page > .list-view {
+.shell .page > * > .list-view {
   -fx-border-width: 0;
 }
 
@@ -4514,14 +4514,29 @@ Text {
   -fx-background-color: -color-outline;
   -fx-background-radius: 2px;
 }
-.bottom-sheet > .title {
+.bottom-sheet > .title, .bottom-sheet > .header > .title {
   -fx-font-weight: bold;
   -fx-padding: 8px 20px 4px 20px;
 }
-.bottom-sheet > .title, .type-title {
+.bottom-sheet > .title, .bottom-sheet > .header > .title, .type-title {
   -fx-font-size: 17px;
 }
 
+.bottom-sheet > .header {
+  -fx-alignment: center-left;
+  -fx-padding: 0 8px 0 0;
+}
+.bottom-sheet > .header > .icon-button .icon {
+  -fx-border-color: -color-on-surface-variant;
+}
+.bottom-sheet > .header > .icon-button {
+  -fx-background-color: -color-secondary-container, -color-icon-button-pressed;
+  -fx-background-insets: 5px;
+}
+.bottom-sheet > .header > .icon-button > .icon {
+  -fx-scale-x: 0.67;
+  -fx-scale-y: 0.67;
+}
 .bottom-sheet .section {
   -fx-font-weight: bold;
   -fx-text-fill: -color-on-surface-variant;

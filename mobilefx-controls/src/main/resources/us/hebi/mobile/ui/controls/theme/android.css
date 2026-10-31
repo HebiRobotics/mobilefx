@@ -4156,7 +4156,7 @@ Text {
   -fx-effect: dropshadow(gaussian, -color-shadow, 12, 0, 0, 4);
 }
 
-.shell .page > .list-view {
+.shell .page > * > .list-view {
   -fx-border-width: 0;
 }
 
@@ -4490,14 +4490,21 @@ Text {
   -fx-background-color: -color-outline;
   -fx-background-radius: 2px;
 }
-.bottom-sheet > .title {
+.bottom-sheet > .title, .bottom-sheet > .header > .title {
   -fx-font-weight: normal;
   -fx-padding: 8px 20px 4px 20px;
 }
-.bottom-sheet > .title, .type-title {
+.bottom-sheet > .title, .bottom-sheet > .header > .title, .type-title {
   -fx-font-size: 22px;
 }
 
+.bottom-sheet > .header {
+  -fx-alignment: center-left;
+  -fx-padding: 0 8px 0 0;
+}
+.bottom-sheet > .header > .icon-button .icon {
+  -fx-border-color: -color-on-surface-variant;
+}
 .bottom-sheet .section {
   -fx-font-family: "Roboto Medium";
   -fx-font-weight: normal;

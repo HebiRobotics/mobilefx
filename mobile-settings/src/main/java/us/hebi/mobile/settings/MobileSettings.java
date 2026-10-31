@@ -19,7 +19,7 @@ import java.util.Set;
 /**
  * Settings as NSUserDefaults on iOS and SharedPreferences on Android: small typed values that
  * outlive the process, from any thread. A put shows in the next get at once, the system writes it to
- * disk soon after. On the desktop a properties file in MobilePlatform's support directory.
+ * disk soon after, flush writes it now. On the desktop a properties file in MobilePlatform's support directory.
  * <p>
  * A get of a key that holds another type answers the default. Ints and longs are one integer type,
  * getInt answers the default for one outside an int's range. Android has no double, it keeps one as
@@ -178,6 +178,17 @@ public final class MobileSettings {
     }
 
     /**
+     * Writes the settings to disk before it returns, for a process that may end right after
+     */
+    public static void flush() {
+        if (isDesktop()) {
+            desktop().flush();
+            return;
+        }
+        flush0();
+    }
+
+    /**
      * @return the keys of the app's settings, a copy
      */
     public static Set<String> getKeys() {
@@ -283,6 +294,10 @@ public final class MobileSettings {
         MobilePlatform.missingNative();
     }
 
+    private static void flush0() {
+        MobilePlatform.missingNative();
+    }
+
     // The keys in UTF-8, each ended by a 0, and their whole length
     private static int keys0(CCharPointer chars, int capacity) {
         MobilePlatform.missingNative();
@@ -339,6 +354,10 @@ final class MobileSettingsSubstitutions {
     @Substitute
     @CFunction("mobile_settings_clear")
     private static native void clear0();
+
+    @Substitute
+    @CFunction("mobile_settings_flush")
+    private static native void flush0();
 
     @Substitute
     @CFunction("mobile_settings_keys")

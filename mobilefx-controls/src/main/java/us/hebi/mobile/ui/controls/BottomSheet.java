@@ -28,6 +28,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.ToDoubleFunction;
 
 /**
@@ -179,6 +180,32 @@ public class BottomSheet extends VBox {
 
     public final void setTitle(String value) {
         titleLabel.setText(value);
+    }
+
+    /**
+     * A close button at the trailing end of the title row, as the circular X of an iOS sheet and Material's close icon
+     * button. A tap runs the action and closes the sheet, a docked one stays.
+     */
+    public BottomSheet closeAction(Runnable action) {
+        Objects.requireNonNull(action, "action");
+        if (closeButton == null) {
+            closeButton = new IconButton();
+            closeButton.setIcon(Icons.CLOSE);
+            closeButton.accessibleTextProperty().bind(Bindings.createStringBinding(
+                    () -> MobileTheme.getPlatform() == MobileOs.IOS ? null : Strings.get("sheet.close.android"),
+                    MobileTheme.platformProperty()));
+            titleLabel.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(titleLabel, Priority.ALWAYS);
+            int index = getChildren().indexOf(titleLabel);
+            var header = new HBox(titleLabel, closeButton);
+            header.getStyleClass().add("header");
+            getChildren().add(index, header);
+        }
+        closeButton.setOnAction(event -> {
+            action.run();
+            hide();
+        });
+        return this;
     }
 
     public BottomSheet section(String name) {
@@ -401,6 +428,7 @@ public class BottomSheet extends VBox {
     private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
     private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
     private Node lastAction;
+    private IconButton closeButton;
     private ScrollPane scrollArea;
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");

@@ -5,12 +5,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * @author Florian Enner
@@ -44,6 +48,17 @@ class MobileSecureStorageTest {
         assertArrayEquals(new byte[]{0, -1, 2, '\n', '='}, MobileSecureStorage.getBytes("secret"));
         assertArrayEquals(new byte[0], MobileSecureStorage.getBytes("empty"));
         assertEquals(Set.of("token", "secret", "empty"), MobileSecureStorage.getKeys());
+    }
+
+    @Test
+    void onlyTheOwnerReadsTheFile() throws Exception {
+        assumeTrue(FileSystems.getDefault().supportedFileAttributeViews().contains("posix"), "no POSIX permissions");
+        Path file = directory.resolve("support").resolve(MobileSecureStorage.DESKTOP_FILE);
+        MobileSecureStorage.desktop = new DesktopSecureStorage(file);
+        MobileSecureStorage.putString("token", "x");
+        MobileSecureStorage.putString("token", "y");
+        assertEquals(PosixFilePermissions.fromString("rw-------"), Files.getPosixFilePermissions(file));
+        assertEquals(PosixFilePermissions.fromString("rwx------"), Files.getPosixFilePermissions(file.getParent()));
     }
 
     @Test

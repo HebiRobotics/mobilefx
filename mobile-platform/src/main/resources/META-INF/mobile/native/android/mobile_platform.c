@@ -22,7 +22,7 @@ void mobile_platform_permission_result(void *thread, long long request, int gran
 void mobile_platform_back(void *thread);
 void mobile_platform_opened(void *thread, char *path);
 void mobile_platform_opened_url(void *thread, char *url);
-void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int thermalState);
+void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int batteryState, int thermalState);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version, char *appVersion, char *appBuild);
 void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
         int reducedMotion, int crossFade);
@@ -165,8 +165,8 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativeDis
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobile_platform_android_MobileHost_nativePower(
-        JNIEnv *env, jclass type, jdouble batteryPercent, jdouble batteryCelsius, jint thermalState) {
-    mobile_platform_power(mobile_platform_thread(), batteryPercent, batteryCelsius, thermalState);
+        JNIEnv *env, jclass type, jdouble batteryPercent, jdouble batteryCelsius, jint batteryState, jint thermalState) {
+    mobile_platform_power(mobile_platform_thread(), batteryPercent, batteryCelsius, batteryState, thermalState);
 }
 
 // MobilePermission.android in the image calls this directly. The return value is

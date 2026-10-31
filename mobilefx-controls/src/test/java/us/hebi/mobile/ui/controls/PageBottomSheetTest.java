@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * A page's standard bottom sheet, as Compose's BottomSheetScaffold: it shows with the page at its peek without a scrim
  * while the content behind it takes taps, a drag moves it between its detents and never away, it rests where it did
  * when the page shows again, and a null takes it off. A tapped choice moves its check and runs, a shown sheet's also
- * closes.
+ * closes, and so does the close button.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -170,6 +170,46 @@ public class PageBottomSheetTest {
         }
     }
 
+    // e.g. a ball selected as the finger starts to drag it shows its settings while it drags on
+    @TestFx
+    public void dockingKeepsTheGestureOnThePage() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var dot = new Region();
+                dot.setMaxSize(100, 100);
+                var page = new Page("Map", new StackPane(dot));
+                var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
+                var shell = phone(platform, page);
+                var heard = new ArrayList<EventType<?>>();
+                dot.addEventHandler(MouseEvent.ANY, event -> {
+                    if (GESTURE.contains(event.getEventType())) {
+                        heard.add(event.getEventType());
+                    }
+                    // a press alone already keeps its targets, the scene holds on to them once the press is through
+                    if (event.getEventType() == MouseEvent.MOUSE_DRAGGED && heard.size() == 2) {
+                        page.setBottomSheet(page.getBottomSheet() == null ? sheet : null);
+                    }
+                });
+                var center = dot.localToScene(50, 50);
+
+                // docked on the first drag, and taken off on the next gesture's
+                for (int i = 0; i < 2; i++) {
+                    heard.clear();
+                    double x = center.getX();
+                    for (var type : GESTURE) {
+                        SceneHelper.processMouseEvent(shell.getScene(), new MouseEvent(type, x, center.getY(), x, center.getY(),
+                                MouseButton.PRIMARY, 1, false, false, false, false, type != MouseEvent.MOUSE_RELEASED,
+                                false, false, true, false, false, null));
+                        layOut(shell);
+                        x += 10;
+                    }
+                    assertEquals(GESTURE, heard, platform + " gesture " + i);
+                    assertEquals(i == 0, sheet.isShowing(), platform + " docked " + i);
+                }
+            });
+        }
+    }
+
     @TestFx
     public void choiceMovesTheCheckRunsAndStaysDocked() {
         for (var platform : PLATFORMS) {
@@ -201,6 +241,38 @@ public class PageBottomSheetTest {
                 tap(rows[2]);
                 assertEquals(List.of("Three"), chosen, platform.name());
                 assertEquals(List.of(false, false, true), checked(rows), platform.name());
+                assertFalse(sheet.isShowing(), platform + " closes");
+            });
+        }
+    }
+
+    @TestFx
+    public void closeButtonRunsAndStaysDocked() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var closed = new int[1];
+                var page = new Page("Map", new StackPane());
+                var sheet = new BottomSheet("Ball 1").closeAction(() -> closed[0]++);
+                page.setBottomSheet(sheet);
+                phone(platform, page);
+                tap(sheet.lookup(".header > .icon-button"));
+                assertEquals(1, closed[0], platform.name());
+                assertTrue(sheet.isShowing(), platform + " docked");
+            });
+        }
+    }
+
+    @TestFx
+    public void closeButtonRunsAndCloses() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var closed = new int[1];
+                var shell = phone(platform, new Page("Map", new StackPane()));
+                var sheet = new BottomSheet("Ball 1").closeAction(() -> closed[0]++);
+                shell.showSheet(sheet);
+                layOut(shell);
+                tap(sheet.lookup(".header > .icon-button"));
+                assertEquals(1, closed[0], platform.name());
                 assertFalse(sheet.isShowing(), platform + " closes");
             });
         }
@@ -345,6 +417,8 @@ public class PageBottomSheetTest {
 
     // [px] of the peek, a fixed height
     private static final double PEEK = 120;
+    private static final List<EventType<MouseEvent>> GESTURE = List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_DRAGGED,
+            MouseEvent.MOUSE_DRAGGED, MouseEvent.MOUSE_RELEASED);
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
     private static final double WIDTH = 400;
     private static final double HEIGHT = 800;

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
 
@@ -87,6 +88,17 @@ class MobileSettingsTest {
 
         MobileSettings.desktop = new DesktopSettings(directory.resolve(MobileSettings.DESKTOP_FILE));
         assertEquals(Set.of(), MobileSettings.getKeys());
+    }
+
+    @Test
+    void flushWritesTheFileNow() throws Exception {
+        Path file = directory.resolve(MobileSettings.DESKTOP_FILE);
+        MobileSettings.putInt("count", 42);
+        Files.delete(file);
+        MobileSettings.flush();
+
+        MobileSettings.desktop = new DesktopSettings(file);
+        assertEquals(42, MobileSettings.getInt("count", 0));
     }
 
     @Test

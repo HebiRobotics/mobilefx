@@ -192,6 +192,13 @@ public class MobilePackageFeatureTest {
         assertEquals("module!META-INF/mobile/ios/Partial-Info.plist has no <dict> of keys for the app's Info.plist", refused.getMessage());
     }
 
+    @Test
+    public void sampleManifestNamesTheImagesMainClass() {
+        String manifest = MobilePackageFeature.sampleManifest("libhello_fx.so", true, "us.hebi.mobile.ui.example.hello.HelloFx");
+        assertTrue(manifest.contains("<meta-data android:name=\"us.hebi.mobile.ui.application\" android:value=\"us.hebi.mobile.ui.example.hello.HelloFx\" />"),
+                manifest);
+    }
+
     // the host's libraries after android.jar, an aar as its classes.jar and without one as nothing
     @Test
     public void androidLibrariesJoinTheDalvikClassPath(@TempDir Path directory) throws IOException {
