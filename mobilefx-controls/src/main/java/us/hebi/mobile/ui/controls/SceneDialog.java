@@ -220,8 +220,8 @@ public class SceneDialog extends StackPane {
 
     /**
      * Shows a message with an action and a cancel button of the app's labels, as UIAlertAction's: a destructive
-     * one has the error color on iOS and is not the preferred action, Material's keeps its text button. A cancel
-     * does not call onAction.
+     * one has the error color on iOS and the cancel button is the preferred action in its place, so Enter takes the
+     * safe one, Material's keeps its text button. A cancel does not call onAction.
      *
      * @param title  null for none
      * @param cancel null for the stock Cancel
@@ -237,6 +237,9 @@ public class SceneDialog extends StackPane {
                 case DESTRUCTIVE -> {
                     button.getStyleClass().add("destructive");
                     button.setDefaultButton(false);
+                    var cancelButton = (Button) dialog.getDialogPane().lookupButton(cancelType);
+                    cancelButton.getStyleClass().add("cancel");
+                    cancelButton.setDefaultButton(true);
                 }
                 case DISABLED -> button.setDisable(true);
             }

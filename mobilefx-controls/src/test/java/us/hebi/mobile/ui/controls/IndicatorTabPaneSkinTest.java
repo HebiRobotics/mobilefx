@@ -1,5 +1,6 @@
 package us.hebi.mobile.ui.controls;
 
+import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.AnimationTimer;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -18,6 +19,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -366,6 +368,39 @@ public class IndicatorTabPaneSkinTest {
         });
     }
 
+    // A touch on the content where nothing takes the focus leaves it and the keyboard with a field, and a field in the
+    // content still takes it
+    @TestFx
+    public void touchOnBlankContentKeepsTheFieldFocused() throws Exception {
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            var field = FxPlatform.runAndWait(() -> new TextField("Ada"));
+            var inner = FxPlatform.runAndWait(() -> new TextField("Grace"));
+            var tabs = FxPlatform.runAndWait(() -> {
+                var pane = new TabPane(new Tab("First", new VBox(inner)), new Tab("Second", new Label("second")));
+                pane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+                VBox.setVgrow(pane, Priority.ALWAYS);
+                return pane;
+            });
+            FxPlatform.showScene(() -> {
+                var scene = new Scene(new VBox(field, tabs));
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                return scene;
+            }, 393, 300);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var scene = tabs.getScene();
+                field.requestFocus();
+                var blank = content(tabs).localToScene(content(tabs).getLayoutBounds());
+                tap(scene, blank.getCenterX(), blank.getMaxY() - 10);
+                assertSame(field, scene.getFocusOwner(), platform + " after a tap on blank content");
+
+                var at = inner.localToScene(inner.getLayoutBounds());
+                tap(scene, at.getCenterX(), at.getCenterY());
+                assertSame(inner, scene.getFocusOwner(), platform + " after a tap on the field in it");
+            });
+        }
+    }
+
     // TabLayout's tab is selected when the finger lifts on it, not where it slid off it or a scroller took the finger
     @TestFx
     public void androidTabIsSelectedAtTheLift() throws Exception {
@@ -613,6 +648,14 @@ public class IndicatorTabPaneSkinTest {
     private static void fire(Node target, EventType<MouseEvent> type, double sceneX, double sceneY) {
         Event.fireEvent(target, new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    // a synthesized press and release, picked by the scene
+    private static void tap(Scene scene, double sceneX, double sceneY) {
+        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            SceneHelper.processMouseEvent(scene, new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
+                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
+        }
     }
 
     // [millis, layoutX] in every pulse after selecting the tab, from the last at the start to the first at the end

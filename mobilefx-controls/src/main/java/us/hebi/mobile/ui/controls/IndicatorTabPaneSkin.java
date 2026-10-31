@@ -99,6 +99,8 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         headers.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         headers.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
         headerArea.addEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
+        registerListChangeListener(getChildren(), change -> keepTextFocusInContent());
+        keepTextFocusInContent();
         registerListChangeListener(headers.getChildrenUnmodifiable(), change -> labels.clear());
         control.addEventFilter(MouseEvent.ANY, onSwipe);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
@@ -135,6 +137,9 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         headers.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
         headers.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
         headerArea.removeEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
+        for (var child : getChildren()) {
+            child.removeEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
+        }
         getSkinnable().removeEventFilter(MouseEvent.ANY, onSwipe);
         getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
         headerArea.getChildren().removeAll(track, ripple, indicator);
@@ -455,6 +460,16 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         var scene = getSkinnable().getScene();
         if (event.isSynthesized() && scene != null && scene.getFocusOwner() instanceof TextInputControl) {
             event.consume();
+        }
+    }
+
+    // the same on each tab's content, where a press on a control that takes the focus has taken it by then
+    private void keepTextFocusInContent() {
+        for (var child : getChildren()) {
+            if (child.getStyleClass().contains("tab-content-area")) {
+                child.removeEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
+                child.addEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
+            }
         }
     }
 

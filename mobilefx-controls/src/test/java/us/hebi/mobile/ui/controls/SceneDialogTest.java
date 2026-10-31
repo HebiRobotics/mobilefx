@@ -190,7 +190,7 @@ public class SceneDialogTest {
         });
     }
 
-    // UIAlertAction's labels and destructive style, which is not the preferred action
+    // UIAlertAction's labels and destructive style, which leaves the preferred action to the cancel button
     @TestFx
     public void confirmWithItsLabelsAndADestructiveAction() throws Exception {
         FxPlatform.runAndWait(() -> {
@@ -209,6 +209,9 @@ public class SceneDialogTest {
             assertEquals("Keep", keep.getText());
             assertTrue(action.getStyleClass().contains("destructive"));
             assertFalse(action.isDefaultButton());
+            assertTrue(keep.isDefaultButton(), "Enter keeps it");
+            MobileRoot.of(shell).applyCss();
+            assertFalse(keep.getFont().getStyle().contains("Bold"), "UIKit bolds neither");
             action.fire();
             assertNull(delete.getParent());
             SceneDialog.confirm(shell, "Delete?", "The arm", "Delete", "Keep", () -> results.add("delete"),
@@ -220,6 +223,9 @@ public class SceneDialogTest {
             var saveButton = (Button) save.getDialogPane().lookupButton(saveTypes.get(0));
             assertFalse(saveButton.getStyleClass().contains("destructive"));
             assertTrue(saveButton.isDefaultButton());
+            MobileRoot.of(shell).applyCss();
+            assertTrue(saveButton.getFont().getStyle().contains("Bold"), "the preferred action");
+            assertFalse(((Button) save.getDialogPane().lookupButton(saveTypes.get(1))).isDefaultButton());
             saveButton.fire();
 
             assertEquals(List.of("delete", "save"), results);

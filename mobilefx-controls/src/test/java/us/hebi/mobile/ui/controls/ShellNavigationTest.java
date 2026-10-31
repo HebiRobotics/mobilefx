@@ -1047,6 +1047,46 @@ public class ShellNavigationTest {
         });
     }
 
+    // Back leaves selection mode before the page sees it or anything pops, on both platforms
+    @TestFx
+    public void backEndsTheContextualBarFirst() {
+        FxPlatform.runAndWait(() -> {
+            for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                var shell = shell(platform, 393, true);
+                var root = shell.getCurrentPage();
+                var pageBacks = new AtomicInteger();
+                var selection = new Page("Selection") {
+                    @Override
+                    public Node getContent() {
+                        return new StackPane();
+                    }
+
+                    @Override
+                    public boolean onBack() {
+                        pageBacks.incrementAndGet();
+                        return false;
+                    }
+                };
+                shell.push(selection);
+                var bar = selection.getTopAppBar();
+                var closed = new AtomicInteger();
+                bar.setOnContextualClose(event -> closed.incrementAndGet());
+                bar.setContextual(true);
+
+                assertTrue(shell.back(), platform.name());
+                assertFalse(bar.isContextual(), platform.name());
+                assertEquals(1, closed.get(), platform + " the close handler");
+                assertEquals(0, pageBacks.get(), platform + " before the page");
+                assertSame(selection, shell.getCurrentPage(), platform + " nothing popped");
+
+                assertTrue(shell.back(), platform.name());
+                assertEquals(1, closed.get(), platform.name());
+                assertEquals(1, pageBacks.get(), platform.name());
+                assertSame(root, shell.getCurrentPage(), platform + " then it pops");
+            }
+        });
+    }
+
     // the two phases of Scope Mobile's tabs in one, a root page that moves to a tab added after its own
     @TestFx
     public void rootPageOnTheFirstSelect() {

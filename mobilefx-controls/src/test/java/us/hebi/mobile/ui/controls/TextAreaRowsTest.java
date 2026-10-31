@@ -1,5 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.VBox;
@@ -98,6 +100,41 @@ public class TextAreaRowsTest {
         area.setText("1\n2\n3\n4\n5\n6");
         FxPlatform.waitForEvents();
         assertEquals(four, area.getHeight(), 0.5, "capped at four lines");
+    }
+
+    // EditText clips its scrolled text flat at the padding (S20), so on Android the viewport ends where the text starts
+    // at rest and the lines above stay out of the padding. iOS keeps the padding in the content that scrolls.
+    @TestFx
+    public void scrolledTextClipsAtThePaddingOnAndroid() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var area = area();
+            area.setPrefRowCount(3);
+            area.setText("1\n2\n3\n4\n5\n6\n7\n8");
+            FxPlatform.showScene(() -> {
+                var scene = new Scene(new VBox(area), 300, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                return scene;
+            }, 300, 400);
+            FxPlatform.waitForEvents();
+            var text = area.lookup(".content").lookup(".text");
+            double atRest = inArea(area, text).getMinY();
+            area.setScrollTop(Double.MAX_VALUE);
+            FxPlatform.waitForEvents();
+            assertTrue(inArea(area, text).getMinY() < atRest - 20, platform + " scrolled");
+
+            var viewport = inArea(area, area.lookup(".viewport"));
+            if (platform == MobileOs.ANDROID) {
+                assertEquals(atRest, viewport.getMinY(), 0.5, platform + " clipped at the top padding");
+                assertEquals(area.getHeight() - atRest, viewport.getMaxY(), 0.5, platform + " and at the bottom one");
+            } else {
+                assertEquals(area.snappedTopInset(), viewport.getMinY(), 0.5, platform + " the padding scrolls with the text");
+                assertTrue(atRest > viewport.getMinY() + 5, platform + " inside the viewport");
+            }
+        }
+    }
+
+    private static Bounds inArea(TextArea area, Node node) {
+        return area.sceneToLocal(node.localToScene(node.getLayoutBounds()));
     }
 
     private static TextArea area() {

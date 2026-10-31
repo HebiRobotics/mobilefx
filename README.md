@@ -166,14 +166,14 @@ This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyA
 
     <groupId>com.example</groupId>
     <artifactId>myapp</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>0.1.0-SNAPSHOT</version>
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <app.name>MyApp</app.name> <!-- names the image: libmy_app.so in my_app.aar, MyApp.framework -->
         <app.mainClass>com.example.myapp.MyApp</app.mainClass>
-        <mobile.version>1.0-SNAPSHOT</mobile.version> <!-- installed from graalvm-mobile-platform -->
+        <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- installed from graalvm-mobile-platform -->
         <graalvm.version>25.4.4.1.1</graalvm.version> <!-- the GraalVM that builds the image -->
         <openjfx.version>27</openjfx.version>
         <jfx.static.version>27-2</jfx.static.version> <!-- jfx-mobile-libs and jfx-static-libs -->

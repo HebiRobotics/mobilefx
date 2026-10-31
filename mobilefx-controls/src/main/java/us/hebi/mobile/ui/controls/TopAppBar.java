@@ -146,14 +146,21 @@ public class TopAppBar extends HBox {
 
     private IconButton closeButton() {
         if (close == null) {
-            close = new IconButton(Icons.CLOSE, () -> {
-                setContextual(false);
-                if (getOnContextualClose() != null) {
-                    getOnContextualClose().handle(new ActionEvent(this, null));
-                }
-            });
+            close = new IconButton(Icons.CLOSE, this::closeContextual);
         }
         return close;
+    }
+
+    // the close button's action, also Back's while the bar is contextual
+    boolean closeContextual() {
+        if (!contextual) {
+            return false;
+        }
+        setContextual(false);
+        if (getOnContextualClose() != null) {
+            getOnContextualClose().handle(new ActionEvent(this, null));
+        }
+        return true;
     }
 
     /**
@@ -727,7 +734,7 @@ public class TopAppBar extends HBox {
     }
 
     /**
-     * Called after the close button ended the contextual bar, e.g. to clear the selection
+     * Called after the close button or the shell's Back ended the contextual bar, e.g. to clear the selection
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onContextualCloseProperty() {
         return onContextualClose;

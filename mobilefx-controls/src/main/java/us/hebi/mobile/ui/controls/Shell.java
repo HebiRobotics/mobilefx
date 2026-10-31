@@ -366,9 +366,10 @@ public class Shell extends StackPane {
     /**
      * Cancels a Dialog's or Alert's window, closes the topmost popup window of JavaFX, then what
      * {@link MobileRoot#back} closes, the one that was shown last: a tooltip, a menu, a {@link Popover}, a
-     * {@link SceneDialog} unless it is not cancelable, the drawer, a {@link SideSheet} or a sheet. Then it lets
-     * the page handle it, then pops, then goes to the first tab. A {@link Snackbar} stays, as Android's takes no
-     * back. While a full-screen content shows, the root goes back in that instead.
+     * {@link SceneDialog} unless it is not cancelable, the drawer, a {@link SideSheet} or a sheet. Then it ends a
+     * contextual top app bar, then lets the page handle it, then pops, then goes to the first tab. A
+     * {@link Snackbar} stays, as Android's takes no back. While a full-screen content shows, the root goes back in
+     * that instead.
      *
      * @return false when there was nothing left to go back to
      */
@@ -391,6 +392,9 @@ public class Shell extends StackPane {
         // before the first tab, e.g. one that the app adds once it loaded
         if (current == null) {
             return false;
+        }
+        if (getCurrentPage().getTopAppBar().closeContextual()) {
+            return true;
         }
         if (getCurrentPage().onBack()) {
             return true;

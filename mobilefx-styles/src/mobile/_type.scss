@@ -63,7 +63,7 @@ $type-android: (
 );
 
 // the roles that are not regular, as TextRole has them; on iOS 500 picks SF Medium and 600 the bold face,
-// measured on iOS 27 (scratch/parity/ios/v1r1, Typography)
+// measured on iOS 27 (Typography)
 $weight-ios: (
   emphasis: semibold,
 );

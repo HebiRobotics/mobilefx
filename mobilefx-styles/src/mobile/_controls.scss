@@ -522,6 +522,11 @@ $badge-offset-y: 9px !default;
           -fx-font-weight: bold;
         }
 
+        // the cancel button a destructive confirm makes default, which UIKit leaves plain (MotionRef, iOS 27)
+        > .button.cancel:default {
+          -fx-font-weight: normal;
+        }
+
         // UIAlertAction's destructive style, in the error color as the action sheet's
         > .button.destructive {
           -fx-text-fill: -color-error;
@@ -1135,6 +1140,20 @@ $badge-offset-y: 9px !default;
 
 .text-area {
   -fx-skin: "us.hebi.mobile.ui.controls.CaretTextAreaSkin";
+}
+
+// EditText clips its scrolled text flat at the padding (S20), so the top and bottom padding is the viewport's, not the
+// content's that scrolls with the text
+@if not $ios {
+  .text-area {
+    > .scroll-pane {
+      -fx-padding: cfg.$padding-y 0;
+    }
+
+    .content {
+      -fx-padding: 0 cfg.$padding-x;
+    }
+  }
 }
 
 .text-input .caret {

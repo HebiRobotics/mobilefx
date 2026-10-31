@@ -3780,6 +3780,13 @@ Text {
   -fx-skin: "us.hebi.mobile.ui.controls.CaretTextAreaSkin";
 }
 
+.text-area > .scroll-pane {
+  -fx-padding: 10px 0;
+}
+.text-area .content {
+  -fx-padding: 0 16px;
+}
+
 .text-input .caret {
   -fx-fill: -color-primary;
   -fx-stroke: -color-primary;

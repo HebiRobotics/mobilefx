@@ -3529,6 +3529,9 @@ Text {
 .dialog-pane > .button-bar > .container > .button:default {
   -fx-font-weight: bold;
 }
+.dialog-pane > .button-bar > .container > .button.cancel:default {
+  -fx-font-weight: normal;
+}
 .dialog-pane > .button-bar > .container > .button.destructive {
   -fx-text-fill: -color-error;
 }
