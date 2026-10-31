@@ -190,6 +190,35 @@ public class SceneDialogTest {
         });
     }
 
+    // UIAlertController's placeholder and UIAlertAction's titles on the secure prompt
+    @TestFx
+    public void securePromptWithItsPlaceholderAndLabels() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            var results = new ArrayList<String>();
+
+            var prompt = SceneDialog.securePrompt(shell, "Delete account", "Your password", "Password", "Continue", null,
+                    results::add);
+            var field = (PasswordField) prompt.lookup(".text-field");
+            assertEquals("Password", field.getPromptText());
+            var types = prompt.getDialogPane().getButtonTypes();
+            var action = (Button) prompt.getDialogPane().lookupButton(types.get(0));
+            assertEquals("Continue", action.getText());
+            assertEquals(ButtonType.CANCEL, types.get(1));
+            field.setText("secret");
+            action.fire();
+
+            var keep = SceneDialog.securePrompt(shell, "Delete account", null, null, "Continue", "Keep", results::add);
+            var keepTypes = keep.getDialogPane().getButtonTypes();
+            assertEquals("Keep", ((Button) keep.getDialogPane().lookupButton(keepTypes.get(1))).getText());
+            keep.cancel();
+            assertEquals(List.of("secret"), results);
+        });
+    }
+
     // UIAlertAction's labels and destructive style, which leaves the preferred action to the cancel button
     @TestFx
     public void confirmWithItsLabelsAndADestructiveAction() throws Exception {

@@ -5229,6 +5229,27 @@ Text {
   -fx-min-height: 48px;
 }
 
+.text-menu > .more .icon, .text-menu > .overflow > .back .icon {
+  -fx-border-color: -color-text-menu-fg;
+}
+.text-menu > .overflow {
+  -fx-alignment: top-left;
+}
+.text-menu > .overflow > .item {
+  -fx-text-fill: -color-text-menu-fg;
+  -fx-padding: 0 16px;
+  -fx-min-height: 48px;
+  -fx-alignment: center-left;
+}
+.text-menu > .overflow > .item, .type-button {
+  -fx-font-size: 14px;
+}
+
+.text-menu > .overflow > .item:active {
+  -fx-background-color: -color-text-menu-pressed;
+  -fx-background-radius: 8px;
+}
+
 .segmented-control {
   -color-segment-separator: -color-segment-border;
   -color-segment-outline: transparent;

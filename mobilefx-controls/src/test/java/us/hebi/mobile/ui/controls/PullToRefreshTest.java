@@ -234,6 +234,48 @@ public class PullToRefreshTest {
         });
     }
 
+    // UIRefreshControl's beginRefreshing and endRefreshing, and isRefreshing after a pull
+    @TestFx
+    public void refreshingFromThePageAndFromAPull() {
+        FxPlatform.runAndWait(() -> {
+            var rows = new VBox(new Label("First"), new Label("Second"));
+            var busy = new AtomicBoolean();
+            var pull = new PullToRefresh(new ScrollPane(rows), rows, () -> true, busy::get);
+            var scene = new Scene(pull.getArea(), 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            pull.getArea().applyCss();
+            Node indicator = pull.getArea().lookup(".pull-indicator");
+
+            pull.setRefreshing(true);
+            assertEquals(64, rows.getTranslateY(), "at the threshold without a pull");
+            assertTrue(indicator.isVisible());
+            for (int i = 0; i < 3; i++) {
+                finishTurn(pull);
+                assertEquals(Animation.Status.RUNNING, pull.motion.getStatus(), "turns until the page ends it");
+                assertTrue(pull.isRefreshing());
+            }
+            pull.setRefreshing(false);
+            finishTurn(pull);
+            assertEquals(0, rows.getTranslateY(), "back after the turn");
+            assertFalse(indicator.isVisible());
+
+            pull.pulled(160);
+            pull.released(160, 0);
+            assertTrue(pull.isRefreshing(), "a pull that refreshes");
+            finishTurn(pull);
+            assertFalse(pull.isRefreshing(), "until it is no longer busy");
+            assertFalse(indicator.isVisible());
+        });
+    }
+
+    private static void finishTurn(PullToRefresh pull) {
+        var turn = pull.motion;
+        turn.jumpTo(turn.getTotalDuration());
+        turn.stop();
+        turn.getOnFinished().handle(null);
+    }
+
     @TestFx
     public void stopsTurningOffTheScene() {
         FxPlatform.runAndWait(() -> {

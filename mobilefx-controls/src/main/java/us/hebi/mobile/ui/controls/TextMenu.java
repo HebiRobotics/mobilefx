@@ -5,6 +5,8 @@ import javafx.application.Platform;
 import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.geometry.NodeOrientation;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -13,6 +15,8 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 import javafx.stage.Popup;
 
 import java.util.ArrayList;
@@ -27,7 +31,13 @@ import java.util.Map;
  * {@link MobileRoot}, above the text handles and below the lens, where its shadow takes no press and a handle
  * beside it stays the finger's. A tap elsewhere, back and a navigation close it, and the tap still reaches what
  * it hit. Without a root it is a Popup, which keeps its window clear of the handles. On iOS the items that do not
- * fit the width go to further pages behind UIKit's chevrons (style class "pager"), which replace them in place.
+ * fit the width go to further pages behind UIKit's chevrons (style class "pager"), which replace them in place. On
+ * Android they go behind the overflow button of AOSP's FloatingToolbar (style class "more", from platform knowledge,
+ * not measured), which replaces the row in place with a column of them (style class "overflow") and an arrow back
+ * (style class "back"). The column keeps the row's end and opens up from its bottom edge where the row went above
+ * the selection and it fits there, else down from its top edge, with the arrow back at that edge on its start side. A
+ * right-to-left scene mirrors both, as AOSP's. Where it does not fit that way it opens the other, or the way with more
+ * room moved into the band, and one taller than the band is cut at its bottom.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -38,10 +48,21 @@ final class TextMenu {
         bar.getStyleClass().add("text-menu");
         next = pager(true);
         previous = pager(false);
+        more = overflowButton(true);
+        back = overflowButton(false);
+        column.getStyleClass().add("overflow");
+        // cut where it is capped at the band
+        column.setMinHeight(0);
+        var cut = new Rectangle();
+        cut.widthProperty().bind(column.widthProperty());
+        cut.heightProperty().bind(column.heightProperty());
+        column.setClip(cut);
         fade.setNode(bar);
         popup.setAutoHide(true);
         popup.setHideOnEscape(true);
         popup.setConsumeAutoHidingEvents(false);
+        // a right-to-left Popup scene mirrors about the width it first had, which it keeps, so the bar mirrors itself
+        popup.getScene().setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         LayoutHooks.install(host, null, this::placeOnLayer);
         LayoutHooks.install(bar, this::fillWindow, this::placeWindow);
     }
@@ -63,6 +84,10 @@ final class TextMenu {
             var label = Gestures.buttonLabel(item.getKey());
             label.getStyleClass().add("item");
             label.setMinWidth(Region.USE_PREF_SIZE);
+            if (!ios) {
+                // as wide as the overflow's column
+                label.setMaxWidth(Double.MAX_VALUE);
+            }
             Gestures.install(label).onTap(() -> {
                 hide();
                 item.getValue().run();
@@ -81,6 +106,8 @@ final class TextMenu {
         this.around = around;
         this.ios = ios;
         page = 0;
+        overflowing = false;
+        kept = false;
         setChildren();
         place();
     }
@@ -106,10 +133,35 @@ final class TextMenu {
         place();
     }
 
-    // the items, and on iOS the chevrons and hairlines, of which fill shows a page
+    // AOSP's overflow in place of the row with the items that did not fit, or the row again
+    private void overflow(boolean open) {
+        overflowing = open;
+        if (open) {
+            var children = new ArrayList<Node>(items.subList(overflowFrom, items.size()));
+            children.forEach(item -> shown(item, true));
+            children.add(back);
+            column.getChildren().setAll(children);
+            kept = true;
+            bar.getChildren().setAll(column);
+        } else {
+            setChildren();
+        }
+        if (root == null && popup.isShowing()) {
+            // the moved items take their style in the next pulse, the bar fills the row in the one after
+            windowPhase = WINDOW_STYLING;
+            Platform.requestNextPulse();
+            return;
+        }
+        place();
+    }
+
+    // the items, on iOS with the chevrons and hairlines of which fill shows a page, on Android with the overflow button
     private void setChildren() {
+        bar.setMaxHeight(Region.USE_COMPUTED_SIZE);
         if (!ios) {
-            bar.getChildren().setAll(items);
+            var children = new ArrayList<Node>(items);
+            children.add(more);
+            bar.getChildren().setAll(children);
             return;
         }
         var children = new ArrayList<Node>();
@@ -128,12 +180,18 @@ final class TextMenu {
 
     /**
      * Shows the items in the bar, on iOS as many as fit with UIKit's chevron to the next page at the end, after
-     * the first page from the one back at the start. From the sizes of the CSS pass, so in the layout.
+     * the first page from the one back at the start, on Android the row or its overflow. From the sizes of the CSS
+     * pass, so in the layout.
      *
      * @param available [px] the width the bar may take
      */
     private void fill(double available) {
         if (!ios) {
+            if (!overflowing) {
+                fillRow(available);
+            } else {
+                direct();
+            }
             return;
         }
         double hairline = hairlines.get(0).prefWidth(-1);
@@ -167,6 +225,62 @@ final class TextMenu {
         shown(next, to < items.size());
     }
 
+    // FloatingToolbar's layoutMainPanelItems: the leading items that fit beside the overflow button, the last also
+    // where it fits only without it
+    private void fillRow(double available) {
+        double width = available - bar.snappedLeftInset() - bar.snappedRightInset();
+        double button = more.prefWidth(-1);
+        int fit = 0;
+        while (fit < items.size()) {
+            double item = items.get(fit).prefWidth(-1);
+            boolean last = fit == items.size() - 1;
+            if (item > width - button && !(last && item <= width)) {
+                break;
+            }
+            width -= item;
+            fit++;
+        }
+        overflowFrom = fit;
+        for (int i = 0; i < items.size(); i++) {
+            shown(items.get(i), i < fit);
+        }
+        shown(more, fit < items.size());
+    }
+
+    // FloatingToolbar's direction of the overflow, the arrow back at the row's edge it opens from: up where the row went
+    // above the selection, the other way where only that fits, else the one with more room, and down capped at the band
+    // where it is taller
+    private void direct() {
+        double height = bar.prefHeight(-1);
+        double up = row.getMaxY() - rowTop;
+        double down = rowBottom - row.getMinY();
+        if (height > rowBottom - rowTop) {
+            upwards = false;
+        } else if ((height <= up) != (height <= down)) {
+            upwards = height <= up;
+        } else {
+            upwards = height <= up ? placedAbove : up > down;
+        }
+        bar.setMaxHeight(rowBottom - rowTop);
+        var children = column.getChildren();
+        if ((children.get(children.size() - 1) == back) != upwards) {
+            children.remove(back);
+            children.add(upwards ? children.size() : 0, back);
+        }
+    }
+
+    // [px] the overflow at the end of the row it opened from, up from its bottom edge or down from its top and moved into
+    // the band where it does not fit, or the row again where it was. The end is the left edge on the screen of a
+    // right-to-left bar, on a layer the mirrored right.
+    private Point2D fromRow(double width, double height, double left, double right, boolean endLeft) {
+        double x = endLeft ? Math.min(right - width, Math.max(left, row.getMinX())) : Math.max(left, Math.min(row.getMaxX(), right) - width);
+        if (!overflowing) {
+            return new Point2D(x, row.getMinY());
+        }
+        double y = upwards ? row.getMaxY() - height : row.getMinY();
+        return new Point2D(x, Math.max(rowTop, Math.min(y, rowBottom - height)));
+    }
+
     private static void shown(Node node, boolean shown) {
         node.setVisible(shown);
         node.setManaged(shown);
@@ -189,6 +303,18 @@ final class TextMenu {
         return pager;
     }
 
+    // AOSP's overflow button, more_vert that opens the column, or arrow back that returns to the row
+    private Label overflowButton(boolean open) {
+        var button = Gestures.buttonLabel(null);
+        button.getStyleClass().addAll("item", open ? "more" : "back");
+        var icon = open ? Icons.MORE : Icons.ARROW_BACK;
+        button.setGraphic(icon.create());
+        button.setMinWidth(Region.USE_PREF_SIZE);
+        button.setAccessibleText(Strings.get(open ? "edit.more.android" : "edit.close-overflow.android"));
+        Gestures.install(button).onTap(() -> overflow(open));
+        return button;
+    }
+
     private void showOnLayer(MobileRoot root, TextInputControl control) {
         boolean appears = this.root != root;
         if (appears) {
@@ -196,6 +322,7 @@ final class TextMenu {
             this.root = root;
             owner = control;
             popup.getContent().clear();
+            bar.setNodeOrientation(NodeOrientation.INHERIT);
             // on its bounds a node is picked all over its shadow
             bar.setPickOnBounds(false);
             host.set(bar);
@@ -230,6 +357,11 @@ final class TextMenu {
         var layer = root.getLayer(MobileRoot.Layer.MENU);
         double width = bar.getWidth();
         double height = bar.getHeight();
+        if (kept) {
+            var at = fromRow(width, height, ANDROID_SIDE_MARGIN, layer.getWidth() - ANDROID_SIDE_MARGIN, false);
+            bar.relocate(layer.snapPositionX(at.getX()), layer.snapPositionY(at.getY()));
+            return;
+        }
         var safe = MobileTheme.getSafeArea(control);
         double shownTop = layer.sceneToLocal(0, safe.getTop()).getY();
         double shownBottom = Math.min(layer.sceneToLocal(root.localToScene(0, root.getHeight() - root.getKeyboard())).getY(),
@@ -242,6 +374,7 @@ final class TextMenu {
         // clear of the line and of the handles, whichever is farther
         double above = !ios ? ANDROID_LINE_ABOVE : control instanceof TextArea && control.getSelection().getLength() > 0 ? IOS_AREA_RANGE_ABOVE : IOS_LINE_ABOVE;
         double y = Math.min(text.getMinY() - above, handles.getMinY() - (ios ? IOS_HANDLE_ABOVE : ANDROID_HANDLE_ABOVE)) - height;
+        placedAbove = y >= top;
         if (y < top) {
             y = Math.max(text.getMaxY() + (ios ? IOS_LINE_BELOW : ANDROID_LINE_BELOW), handles.getMaxY() + (ios ? IOS_HANDLE_BELOW : ANDROID_HANDLE_BELOW));
             if (y + height > bottom) {
@@ -252,6 +385,9 @@ final class TextMenu {
         double side = ios ? MARGIN : ANDROID_SIDE_MARGIN;
         double x = Math.max(side, Math.min(handles.getCenterX() - width / 2, layer.getWidth() - side - width));
         bar.relocate(layer.snapPositionX(x), layer.snapPositionY(y));
+        row = new BoundingBox(bar.getLayoutX(), bar.getLayoutY(), width, height);
+        rowTop = top;
+        rowBottom = bottom;
     }
 
     // [layer px] the bounds cut to the band from the safe area's top to the keyboard, a line outside it as the edge
@@ -270,6 +406,7 @@ final class TextMenu {
             host.set(null);
             bar.setPickOnBounds(true);
             bar.setOpacity(1);
+            bar.setNodeOrientation(control.getScene().getEffectiveNodeOrientation());
             popup.getContent().add(bar);
         }
         if (!popup.isShowing()) {
@@ -309,17 +446,31 @@ final class TextMenu {
         double sceneY = window.getY() + scene.getY();
         double width = bar.getWidth();
         double height = bar.getHeight();
-        double top = sceneY + MobileTheme.getSafeArea(control).getTop() + MARGIN;
+        var safe = MobileTheme.getSafeArea(control);
+        double top = sceneY + safe.getTop() + MARGIN;
+        double bottom = sceneY + scene.getHeight() - safe.getBottom() - MARGIN;
+        // a right-to-left bar's origin is its right edge on the screen
+        var shown = bar.localToScreen(bar.getLayoutBounds());
+        if (kept) {
+            boolean rightToLeft = bar.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
+            var at = fromRow(width, height, sceneX + ANDROID_SIDE_MARGIN, sceneX + scene.getWidth() - ANDROID_SIDE_MARGIN, rightToLeft);
+            popup.setAnchorX(popup.getAnchorX() + at.getX() - shown.getMinX());
+            popup.setAnchorY(popup.getAnchorY() + at.getY() - shown.getMinY());
+            return;
+        }
         var drawn = bar.getBoundsInLocal();
         double y = anchor.getMinY() - Math.max(GAP, drawn.getMaxY() - height) - height;
+        placedAbove = y >= top;
         if (y < top) {
             y = anchor.getMaxY() + Math.max(GAP, -drawn.getMinY());
         }
         double side = ios ? MARGIN : ANDROID_SIDE_MARGIN;
         double x = Math.max(sceneX + side, Math.min(anchor.getCenterX() - width / 2, sceneX + scene.getWidth() - side - width));
-        var shown = bar.localToScreen(0, 0);
-        popup.setAnchorX(popup.getAnchorX() + x - shown.getX());
-        popup.setAnchorY(popup.getAnchorY() + y - shown.getY());
+        popup.setAnchorX(popup.getAnchorX() + x - shown.getMinX());
+        popup.setAnchorY(popup.getAnchorY() + y - shown.getMinY());
+        row = new BoundingBox(x, y, width, height);
+        rowTop = top;
+        rowBottom = bottom;
     }
 
     void hide() {
@@ -380,7 +531,7 @@ final class TextMenu {
         protected void layoutChildren() {
             if (paging) {
                 paging = false;
-                fill(getWidth() - 2 * MARGIN);
+                fill(getWidth() - 2 * (ios ? MARGIN : ANDROID_SIDE_MARGIN));
                 bar.autosize();
             }
         }
@@ -407,12 +558,26 @@ final class TextMenu {
     private final List<Region> hairlines = new ArrayList<>();
     private final Label next;
     private final Label previous;
+    private final Label more;
+    private final Label back;
+    private final VBox column = new VBox();
     // what the menu shows for, again on a turn of the page
     private TextInputControl control;
     private Bounds line;
     private Bounds around;
     // of UIKit's pages of items, the first at every show
     private int page;
+    // AOSP's overflow while open, the first item that went to it, and whether the bar last went above the selection
+    private boolean overflowing;
+    private int overflowFrom;
+    private boolean placedAbove;
+    // [layer or screen px] the row as placed and the band it kept inside, which the overflow and the row after it keep
+    // from its first opening on, and the overflow's direction from it
+    private Bounds row;
+    private double rowTop;
+    private double rowBottom;
+    private boolean kept;
+    private boolean upwards;
     // while it shows on a layer
     private MobileRoot root;
     private TextInputControl owner;

@@ -19,6 +19,20 @@ $shadow-offset-y: 4px !default;
 // UIKit's white items by default
 $color-fg: #ffffff !default;
 
+@mixin item($alignment: center) {
+  -fx-text-fill: -color-text-menu-fg;
+  -fx-padding: 0 $padding-x;
+  -fx-min-height: $height;
+  -fx-alignment: $alignment;
+  @include type($role);
+
+  // rounded like the bar, whose corners the first and the last fill
+  &:active {
+    -fx-background-color: -color-text-menu-pressed;
+    -fx-background-radius: $radius;
+  }
+}
+
 .text-menu {
   -color-text-menu-fg: $color-fg;
   -fx-background-color: -color-text-menu-bg;
@@ -28,17 +42,7 @@ $color-fg: #ffffff !default;
   -fx-min-height: $height;
 
   > .item {
-    -fx-text-fill: -color-text-menu-fg;
-    -fx-padding: 0 $padding-x;
-    -fx-min-height: $height;
-    -fx-alignment: center;
-    @include type($role);
-
-    // rounded like the bar, whose corners the first and the last fill
-    &:active {
-      -fx-background-color: -color-text-menu-pressed;
-      -fx-background-radius: $radius;
-    }
+    @include item;
   }
 
   // UIKit's chevrons to the next page of items and back (TextMenu), the one back turned, which a right-to-left
@@ -59,5 +63,23 @@ $color-fg: #ffffff !default;
     -fx-pref-width: $hairline;
     -fx-max-width: $hairline;
     -fx-min-height: $height;
+  }
+}
+
+// FloatingToolbar's overflow button and the column it opens in place of the row (TextMenu), its items as wide as
+// the column and from the start, the arrow back at the start as AOSP's
+@if not $ios {
+  .text-menu {
+    > .more .icon, > .overflow > .back .icon {
+      -fx-border-color: -color-text-menu-fg;
+    }
+
+    > .overflow {
+      -fx-alignment: top-left;
+
+      > .item {
+        @include item(center-left);
+      }
+    }
   }
 }

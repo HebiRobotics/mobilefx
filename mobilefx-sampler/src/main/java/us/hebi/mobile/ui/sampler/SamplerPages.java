@@ -680,6 +680,9 @@ public class SamplerPages {
                 new Tab("Third"));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.setPrefHeight(120);
+        // a field above it, which keeps the focus and the keyboard through a tap on a tab or on its content's blank
+        var tabsField = new TextField();
+        tabsField.setPromptText("Focus, then tap a tab");
         var tokens = new FlowPane(8, 8);
         for (String text : List.of("Arm", "Gripper")) {
             tokens.getChildren().add(new InputChip(text, () -> tokens.getChildren().removeIf(chip -> chip instanceof InputChip input
@@ -706,7 +709,7 @@ public class SamplerPages {
                 section("Switch"), flow(new Switch(), on),
                 section("SegmentedControl"), segments, ends, views,
                 section("SegmentedControl with icons"), modes, icons,
-                section("TabPane"), tabs,
+                section("TabPane"), tabsField, tabs,
                 section("FilterChip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)),
                 section("InputChip and AssistChip"), tokens,
                 section("Elevated chips"), elevated,
@@ -1797,7 +1800,8 @@ public class SamplerPages {
     }
 
     // for the device check of the shaped text: emoji, flags, keycaps, CJK, Thai, Arabic and mixed directions in a label,
-    // a bold label and a field, and a list of emoji rows that exercises the glyph cache on scrolling
+    // a bold label and a field, and a list of emoji rows that exercises the glyph cache on scrolling. The field ends in a
+    // decomposed e and acute accent, which deletes in two steps as Android's BaseKeyListener
     private static Region scripts() {
         var label = new Label(SCRIPTS);
         var bold = new Label(SCRIPTS);
@@ -1807,7 +1811,7 @@ public class SamplerPages {
             line.setWrapText(true);
             line.setPrefWidth(SCRIPTS_WIDTH);
         }
-        var field = new TextField(SCRIPTS);
+        var field = new TextField(SCRIPTS + " e\u0301");
         field.setPrefWidth(SCRIPTS_WIDTH);
         var list = new Button("Emoji list");
         list.setOnAction(e -> {

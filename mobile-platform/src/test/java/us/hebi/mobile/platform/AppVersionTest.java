@@ -37,6 +37,8 @@ public class AppVersionTest {
         assertEquals("", MobilePlatform.manifestVersion(AppVersionTest.class.getName() + " arg"), "a class on the class path");
         assertEquals("", MobilePlatform.manifestVersion("some.module/no.such.Main"));
         assertEquals("", MobilePlatform.manifestVersion(""));
+        assertEquals("", MobilePlatform.manifestVersion("org.codehaus.plexus.classworlds.launcher.Launcher -q exec:java"),
+                "Maven's launcher under exec:java");
     }
 
     private static void writeJar(Path jar, String version) throws Exception {

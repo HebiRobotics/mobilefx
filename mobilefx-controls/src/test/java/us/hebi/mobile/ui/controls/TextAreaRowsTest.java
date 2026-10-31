@@ -71,6 +71,27 @@ public class TextAreaRowsTest {
         }
     }
 
+    // the stock min height is the inner scroll pane's, which can be taller than one row and depends on earlier layouts
+    @TestFx
+    public void oneRowIsLaidOutAtItsPrefHeight() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var area = area();
+            InputTraits.setMaxRows(area, 1);
+            area.setText("1\n2\n3\n4");
+            FxPlatform.showScene(() -> {
+                var scene = new Scene(new VBox(area), 300, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                return scene;
+            }, 300, 400);
+            FxPlatform.waitForEvents();
+            area.setText("");
+            FxPlatform.waitForEvents();
+            double pref = area.prefHeight(area.getWidth());
+            assertTrue(area.minHeight(area.getWidth()) <= pref, platform + " min within the pref");
+            assertEquals(area.snapSizeY(pref), area.getHeight(), 0.01, platform + " laid out at the pref");
+        }
+    }
+
     // Arial has a line gap, which goes between the lines, so four rows are taller than four times one
     @TestFx
     public void maxRowsFitTheLinesOfAFontWithALineGap() throws Exception {

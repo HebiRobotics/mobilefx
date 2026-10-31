@@ -3620,12 +3620,12 @@ public class TextTouchTest {
         return null;
     }
 
-    // the menu's items, none while it is hidden
+    // the menu's items, Android's overflow button as "more", none while it is hidden
     private static List<String> menuItems() {
         FxPlatform.waitForEvents();
         return FxPlatform.runAndWait(() -> textMenu() instanceof Parent bar ? bar.getChildrenUnmodifiable().stream()
                 .filter(node -> node instanceof Label && node.isVisible())
-                .map(node -> ((Label) node).getText())
+                .map(node -> node.getStyleClass().contains("more") ? "more" : ((Label) node).getText())
                 .toList() : List.<String>of());
     }
 
@@ -3723,19 +3723,19 @@ public class TextTouchTest {
     private static Scene show(MobileOs platform, Node... controls) throws Exception {
         var root = FxPlatform.runAndWait(() -> new VBox(16, controls));
         var scene = FxPlatform.showScene(() -> {
-            var created = new Scene(root, 300, 400);
+            var created = new Scene(root, WIDTH, 400);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             created.getPreferences().setColorScheme(ColorScheme.LIGHT);
             created.getPreferences().setReducedMotion(true);
             return created;
-        }, 300, 400);
+        }, WIDTH, 400);
         FxPlatform.waitForEvents();
         return scene;
     }
 
     // as the root of an app, with the text handles' layer
     private static Scene showInRoot(MobileOs platform, Node content) throws Exception {
-        return showInRoot(platform, content, 300);
+        return showInRoot(platform, content, WIDTH);
     }
 
     private static Scene showInRoot(MobileOs platform, Node content, double width) throws Exception {
@@ -3752,6 +3752,8 @@ public class TextTouchTest {
     }
 
     private static String saved;
+    // [px] a phone's width, the S20's 360 dp, where Android's four edit items fit in the row
+    private static final double WIDTH = 360;
     // past the 300 ms from one tap of a double tap to the next
     private static final long LATER_TAP_NANOS = 400_000_000L;
     // [px] the keyboard's cover of the 400 px scene

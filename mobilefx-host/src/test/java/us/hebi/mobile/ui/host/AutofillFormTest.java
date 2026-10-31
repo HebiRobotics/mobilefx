@@ -94,7 +94,10 @@ public class AutofillFormTest {
         InputTraits.setContentType(email, ContentType.USERNAME);
         var stage = show(new VBox(email, password));
         try {
-            ControlTextTest.run(() -> AutofillForm.offer(email));
+            ControlTextTest.run(() -> {
+                email.requestFocus();
+                AutofillForm.offer(email);
+            });
             ControlTextTest.run(() -> AutofillForm.fill(AccessibleTree.idOf(password), "secret"));
             assertEquals("", ControlTextTest.fx(email::getText));
             assertEquals("secret", ControlTextTest.fx(password::getText));

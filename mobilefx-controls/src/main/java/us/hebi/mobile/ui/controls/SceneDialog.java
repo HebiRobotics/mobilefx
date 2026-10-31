@@ -168,7 +168,7 @@ public class SceneDialog extends StackPane {
     public static SceneDialog prompt(Node from, String title, String text, String value, Consumer<String> onText) {
         var field = new TextField();
         field.setText(value);
-        return withField(from, title, text, field, onText);
+        return withField(from, title, text, field, ButtonType.OK, ButtonType.CANCEL, onText);
     }
 
     /**
@@ -178,10 +178,27 @@ public class SceneDialog extends StackPane {
      * @param text  null for none, the message above the field
      */
     public static SceneDialog securePrompt(Node from, String title, String text, Consumer<String> onText) {
-        return withField(from, title, text, new PasswordField(), onText);
+        return withField(from, title, text, new PasswordField(), ButtonType.OK, ButtonType.CANCEL, onText);
     }
 
-    private static SceneDialog withField(Node from, String title, String text, TextField field, Consumer<String> onText) {
+    /**
+     * Shows a secure prompt as {@link #securePrompt(Node, String, String, Consumer)} does with the field's prompt
+     * text and buttons of the app's labels, as UIAlertController's placeholder and UIAlertAction's titles
+     *
+     * @param placeholder null for none
+     * @param cancel      null for the stock Cancel
+     */
+    public static SceneDialog securePrompt(Node from, String title, String text, String placeholder, String action,
+                                           String cancel, Consumer<String> onText) {
+        var field = new PasswordField();
+        field.setPromptText(placeholder);
+        var actionType = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
+        var cancelType = cancel == null ? ButtonType.CANCEL : new ButtonType(cancel, ButtonBar.ButtonData.CANCEL_CLOSE);
+        return withField(from, title, text, field, actionType, cancelType, onText);
+    }
+
+    private static SceneDialog withField(Node from, String title, String text, TextField field, ButtonType action,
+                                         ButtonType cancel, Consumer<String> onText) {
         var fields = new VBox(field);
         fields.getStyleClass().add("alert-fields");
         var pane = new DialogPane();
@@ -193,10 +210,10 @@ public class SceneDialog extends StackPane {
             message.setWrapText(true);
             pane.setContent(new VBox(SPACING, message, fields));
         }
-        pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        pane.getButtonTypes().addAll(action, cancel);
         var dialog = new SceneDialog(pane);
         dialog.show(from, result -> {
-            if (result == ButtonType.OK) {
+            if (result == action) {
                 onText.accept(field.getText());
             }
         });

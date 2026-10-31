@@ -4,6 +4,8 @@ import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
@@ -89,6 +91,23 @@ public class PullToRefresh implements Scrolling.Pull {
         return area;
     }
 
+    /**
+     * Whether it refreshes, as UIRefreshControl's isRefreshing. Set true it shows the turning indicator without a pull
+     * until set false, as beginRefreshing and endRefreshing; a pull that refreshes sets it until the refresh is no
+     * longer busy
+     */
+    public final BooleanProperty refreshingProperty() {
+        return refreshing;
+    }
+
+    public final boolean isRefreshing() {
+        return refreshing.get();
+    }
+
+    public final void setRefreshing(boolean value) {
+        refreshing.set(value);
+    }
+
     @Override
     public void pulled(double pixels) {
         motion.stop();
@@ -119,12 +138,14 @@ public class PullToRefresh implements Scrolling.Pull {
     // back, or to the threshold while a refresh runs
     private void letGo(boolean armed) {
         indicator.pseudoClassStateChanged(ARMED, false);
-        if (busy.getAsBoolean() || armed && refresh.getAsBoolean()) {
+        if (busy() || armed && refresh.getAsBoolean()) {
             spin();
         } else if (!Motion.isOn(area)) {
             motion.stop();
+            stopTurning();
             showRest();
         } else {
+            stopTurning();
             motion = new Timeline(new KeyFrame(SETTLE,
                     new KeyValue(follower().translateYProperty(), 0, Motion.ENTER),
                     new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.ENTER)));
@@ -132,9 +153,10 @@ public class PullToRefresh implements Scrolling.Pull {
         }
     }
 
-    // the indicator turning as after a pull, for a refresh that the page started itself
+    // the indicator turning as after a pull, also for a refresh that the page started itself
     void spin() {
         // holds at the threshold while the indicator turns at least once, then everything slides back
+        showRefreshing(true);
         motion.stop();
         showSpokes(1);
         placeLayer();
@@ -155,25 +177,43 @@ public class PullToRefresh implements Scrolling.Pull {
     }
 
     private void turnOrReturn() {
-        if (busy.getAsBoolean() && area.getScene() == null) {
+        if (busy() && area.getScene() == null) {
             // a page that went away keeps no pulses running, it turns on once it is back
             area.sceneProperty().removeListener(turnWhenBack);
             area.sceneProperty().addListener(turnWhenBack);
             return;
         }
-        if (busy.getAsBoolean()) {
+        if (busy()) {
             motion = new Timeline(new KeyFrame(SPIN,
                     new KeyValue(indicator.rotateProperty(), indicator.getRotate() + 360, Motion.STANDARD)));
             motion.setOnFinished(event -> turnOrReturn());
         } else if (!Motion.isOn(area)) {
+            stopTurning();
             showRest();
             return;
         } else {
+            stopTurning();
             motion = new Timeline(new KeyFrame(SETTLE,
                     new KeyValue(follower().translateYProperty(), 0, Motion.EXIT),
                     new KeyValue(indicator.translateYProperty(), -INDICATOR_SIZE, Motion.EXIT)));
         }
         motion.play();
+    }
+
+    // a refresh that the page began holds the indicator until the page ends it
+    private boolean busy() {
+        return busy.getAsBoolean() || begun;
+    }
+
+    private void stopTurning() {
+        begun = false;
+        showRefreshing(false);
+    }
+
+    private void showRefreshing(boolean value) {
+        quiet = true;
+        refreshing.set(value);
+        quiet = false;
     }
 
     private void showRest() {
@@ -223,6 +263,20 @@ public class PullToRefresh implements Scrolling.Pull {
     private final StackPane indicator = new StackPane(Icons.REFRESH.create(), spinner);
     private final StackPane layer = new StackPane(indicator);
     private final StackPane area;
+    private boolean begun;
+    private boolean quiet;
+    private final BooleanProperty refreshing = new SimpleBooleanProperty(this, "refreshing") {
+        @Override
+        protected void invalidated() {
+            // set by the page, the turns set it quietly
+            if (!quiet) {
+                begun = get();
+                if (begun) {
+                    spin();
+                }
+            }
+        }
+    };
     private final ChangeListener<Scene> turnWhenBack = new ChangeListener<>() {
         @Override
         public void changed(ObservableValue<? extends Scene> property, Scene before, Scene scene) {

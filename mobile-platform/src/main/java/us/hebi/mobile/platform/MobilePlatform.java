@@ -229,7 +229,7 @@ public final class MobilePlatform {
 
     /**
      * @return the app's version name, e.g. "1.2.0": versionName on Android, CFBundleShortVersionString on iOS.
-     * The Implementation-Version of the main class's jar on the desktop, empty without one
+     * The Implementation-Version of the main class's jar on the desktop, empty without one and under exec:java
      */
     public static Optional<String> getAppVersion() {
         String version = appVersion;
@@ -258,7 +258,7 @@ public final class MobilePlatform {
                     Manifest manifest = jar.getManifest();
                     version = manifest == null ? null : manifest.getMainAttributes().getValue("Implementation-Version");
                 }
-            } else if (!main.isEmpty()) {
+            } else if (!main.isEmpty() && !main.equals(MAVEN_LAUNCHER)) {
                 // -m names module/class
                 String name = main.substring(main.indexOf('/') + 1);
                 version = Class.forName(name, false, ClassLoader.getSystemClassLoader()).getPackage().getImplementationVersion();
@@ -841,6 +841,8 @@ public final class MobilePlatform {
     private static final double TABLET_WIDTH = 600;
     // a path, which may have spaces, up to .jar and the arguments
     private static final Pattern JAR_COMMAND = Pattern.compile("^(.+?\\.jar)(?: |$)");
+    // the main class of exec:java, which runs the app inside Maven, whose version it would report
+    private static final String MAVEN_LAUNCHER = "org.codehaus.plexus.classworlds.launcher.Launcher";
     private static final Listeners<Runnable> displayListeners = new Listeners<>();
     private static final Listeners<Consumer<AppState>> appStateListeners = new Listeners<>();
     private static final Listeners<Runnable> powerListeners = new Listeners<>();
