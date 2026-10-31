@@ -326,6 +326,84 @@ int mobile_jfx_shape(const jchar *chars, int length, int rtl, const jchar *file,
     return count;
 }
 
+static jclass clipboardClass; // FxClipboard
+
+// AndroidClipboard in the image calls these directly, from the FX thread. The new clip's timestamp, 0 on a failure
+long long mobile_jfx_clipboard_set(const jchar *chars, int length) {
+    int attached;
+    jmethodID id;
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxClipboard", &clipboardClass,
+            "setText", "(Landroid/content/Context;Ljava/lang/String;)J", &id, &attached);
+    if (env == NULL) {
+        return 0;
+    }
+    jlong stamp = 0;
+    jstring text = (*env)->NewString(env, chars, length);
+    if (text != NULL) {
+        stamp = (*env)->CallStaticLongMethod(env, clipboardClass, id, mobile_platform_context(), text);
+        if ((*env)->ExceptionCheck(env)) {
+            stamp = 0;
+        }
+    }
+    (*env)->DeleteLocalRef(env, text);
+    mobile_platform_detach_dalvik(env, attached);
+    return stamp;
+}
+
+long long mobile_jfx_clipboard_stamp(void) {
+    int attached;
+    jmethodID id;
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxClipboard", &clipboardClass,
+            "stamp", "(Landroid/content/Context;)J", &id, &attached);
+    if (env == NULL) {
+        return 0;
+    }
+    jlong stamp = (*env)->CallStaticLongMethod(env, clipboardClass, id, mobile_platform_context());
+    if ((*env)->ExceptionCheck(env)) {
+        stamp = 0;
+    }
+    mobile_platform_detach_dalvik(env, attached);
+    return stamp;
+}
+
+int mobile_jfx_clipboard_has_text(void) {
+    int attached;
+    jmethodID id;
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxClipboard", &clipboardClass,
+            "hasText", "(Landroid/content/Context;)Z", &id, &attached);
+    if (env == NULL) {
+        return 0;
+    }
+    jboolean has = (*env)->CallStaticBooleanMethod(env, clipboardClass, id, mobile_platform_context());
+    if ((*env)->ExceptionCheck(env)) {
+        has = JNI_FALSE;
+    }
+    mobile_platform_detach_dalvik(env, attached);
+    return has;
+}
+
+// The clip's length in chars, -1 for no text. chars gets them only when they fit
+int mobile_jfx_clipboard_text(jchar *chars, int capacity) {
+    int attached;
+    jmethodID id;
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxClipboard", &clipboardClass,
+            "text", "(Landroid/content/Context;)Ljava/lang/String;", &id, &attached);
+    if (env == NULL) {
+        return -1;
+    }
+    int length = -1;
+    jstring text = (*env)->CallStaticObjectMethod(env, clipboardClass, id, mobile_platform_context());
+    if (text != NULL && !(*env)->ExceptionCheck(env)) {
+        length = (*env)->GetStringLength(env, text);
+        if (length <= capacity) {
+            (*env)->GetStringRegion(env, text, 0, length, chars);
+        }
+    }
+    (*env)->DeleteLocalRef(env, text);
+    mobile_platform_detach_dalvik(env, attached);
+    return length;
+}
+
 JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeReader(JNIEnv *env, jclass type, jboolean on) {
     mobile_jfx_reader(mobile_platform_thread(), on);
 }

@@ -6,6 +6,9 @@ import android.os.Build;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.Selection;
+import android.text.SpannableStringBuilder;
+import android.text.TextUtils;
+import android.text.method.TextKeyListener;
 import android.util.Log;
 import android.util.SparseArray;
 import android.view.KeyEvent;
@@ -418,6 +421,15 @@ final class FxTextInput {
         return extracted;
     }
 
+    // Where a backspace at the caret deletes back to, as EditText's key listener has it: all of an emoji sequence,
+    // a flag or a keycap, a combining mark on its own
+    static int backspaceStart(View view, CharSequence text, int caret) {
+        Editable before = new SpannableStringBuilder(TextUtils.substring(text, 0, caret));
+        Selection.setSelection(before, caret);
+        TextKeyListener.getInstance().backspace(view, before, KeyEvent.KEYCODE_DEL, new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL));
+        return before.length();
+    }
+
     /**
      * The editor the software keyboard works on: the text, selection and composed text of the
      * node that has the focus in JavaFX, as TextInput in the image sent them. The keyboard edits
@@ -528,12 +540,24 @@ final class FxTextInput {
                 FxActivity.nativeKey(FxActivity.KEY_PRESS, FxActivity.VK_BACKSPACE, FxActivity.NO_CHARS, 0);
                 FxActivity.nativeKey(FxActivity.KEY_RELEASE, FxActivity.VK_BACKSPACE, FxActivity.NO_CHARS, 0);
             }
-            return edited(super.deleteSurroundingText(beforeLength, afterLength));
+            return edited(super.deleteSurroundingText(Math.max(beforeLength, backspaceLength(beforeLength, afterLength)), afterLength));
         }
 
         @Override
         public boolean deleteSurroundingTextInCodePoints(int beforeLength, int afterLength) {
-            return edited(super.deleteSurroundingTextInCodePoints(beforeLength, afterLength));
+            int backspace = backspaceLength(beforeLength, afterLength);
+            return edited(backspace > 0 ? super.deleteSurroundingText(backspace, 0)
+                    : super.deleteSurroundingTextInCodePoints(beforeLength, afterLength));
+        }
+
+        // A keyboard that sends its backspace as one char or code point before the selection takes all of an emoji, as
+        // the key does. 0 for any other edit and while it composes, which deletes before the composed text
+        private int backspaceLength(int beforeLength, int afterLength) {
+            int end = Math.min(Selection.getSelectionStart(text), Selection.getSelectionEnd(text));
+            if (beforeLength != 1 || afterLength != 0 || end <= 0 || getComposingSpanStart(text) >= 0) {
+                return 0;
+            }
+            return end - backspaceStart(activity.view, text, end);
         }
 
         private int batches;

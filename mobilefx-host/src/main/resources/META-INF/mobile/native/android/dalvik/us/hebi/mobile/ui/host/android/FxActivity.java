@@ -588,7 +588,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 text.delete(Math.min(selectionStart, selectionEnd), Math.max(selectionStart, selectionEnd));
                 textInput.sendText();
             } else if (down) {
-                text.delete(selectionEnd - Character.charCount(Character.codePointBefore(text, selectionEnd)), selectionEnd);
+                text.delete(FxTextInput.backspaceStart(view, text, selectionEnd), selectionEnd);
                 textInput.sendText();
             }
             return;
