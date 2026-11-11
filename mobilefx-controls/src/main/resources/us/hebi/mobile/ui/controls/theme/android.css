@@ -206,7 +206,7 @@ Text {
   -color-card-elevated: -color-surface-container-low;
   -color-switch-on: -color-primary;
   -color-switch-track: -color-surface-container-highest;
-  -color-slider-track: -color-surface-container-highest;
+  -color-slider-track: -color-secondary-container;
   -color-joystick-fill: rgba(29, 27, 32, 0.12);
   -color-joystick-fill-active: rgba(29, 27, 32, 0.16);
   -color-segment-border-disabled: rgba(121, 116, 126, 0.12);
@@ -1556,7 +1556,7 @@ Text {
   -color-segment-border: -color-outline;
   -color-segment-fg-hover: -color-on-surface;
   -color-segment-bg-selected: -color-secondary-container;
-  -color-segment-fg-selected: -color-on-surface;
+  -color-segment-fg-selected: -color-on-secondary-container;
   -color-segment-border-selected: transparent;
 }
 .segmented-control > .root-container > .background {
@@ -3849,6 +3849,12 @@ Text {
 .text-field, .text-field:focused, .password-field, .password-field:focused {
   -fx-prompt-text-fill: transparent;
 }
+.text-field:placeholder, .text-field:placeholder:focused, .text-field:placeholder:labeled:focused, .password-field:placeholder, .password-field:placeholder:focused, .password-field:placeholder:labeled:focused {
+  -fx-prompt-text-fill: -color-text-field-placeholder;
+}
+.text-field:placeholder:labeled, .password-field:placeholder:labeled {
+  -fx-prompt-text-fill: transparent;
+}
 .text-field > .floating-label, .password-field > .floating-label {
   -fx-text-fill: -color-on-surface-variant;
   -fx-background-color: -color-input-bg;
@@ -3896,7 +3902,7 @@ Text {
 }
 
 .tab-bar {
-  -fx-background-color: -color-list-cell;
+  -fx-background-color: -color-surface-container;
   -fx-padding: 4px 0 8px 0;
 }
 

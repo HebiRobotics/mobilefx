@@ -38,6 +38,10 @@ import java.util.zip.ZipFile;
  * An entry's META-INF/mobile/native/&lt;os&gt;/lib*.a, with ios-simulator apart from ios, are linked as prebuilt
  * archives, resolved lazily, so only the objects the image references enter it. Symbols that only the host
  * reaches (Java_* through ART) are not kept that way and belong in the sources.
+ * An entry's META-INF/mobile/cap/&lt;os&gt;/*.cap go next to jdk-mobile-libs' own in -H:CAPCacheDir, the
+ * query results of its @CContexts, whose query programs cannot run on the build machine.
+ * An Android image always links libandroid, whatever its natives call, so a module's natives may use it
+ * without JavaFX. iOS frameworks need no list, -fmodules records them in the objects.
  * <p>
  * Activated with --features=us.hebi.mobile.platform.MobileLinkFeature, so builds of the
  * same jars for other targets do not see it. Named in --features, not API.
@@ -48,6 +52,7 @@ import java.util.zip.ZipFile;
 public class MobileLinkFeature implements Feature {
 
     private static final String NATIVE = "META-INF/mobile/native/";
+    private static final String CAP = "META-INF/mobile/cap/";
 
     private final List<Path> archives = new ArrayList<>();
     private final List<Path> prebuiltArchives = new ArrayList<>();
@@ -55,6 +60,19 @@ public class MobileLinkFeature implements Feature {
     @Override
     public boolean isInConfiguration(IsInConfigurationAccess access) {
         return Platform.includedIn(Platform.ANDROID.class) || Platform.includedIn(Platform.IOS.class);
+    }
+
+    // NativeLibraries reads the cache right after this callback
+    @Override
+    public void afterRegistration(AfterRegistrationAccess access) {
+        if (!(Boolean) capOptionValue("UseCAPCache")) {
+            return;
+        }
+        Path cache = Path.of((String) capOptionValue("CAPCacheDir")).toAbsolutePath();
+        String prefix = CAP + osDirectory() + "/";
+        for (Path entry : access.getApplicationClassPath()) {
+            copyCapFiles(entry, prefix, cache);
+        }
     }
 
     @Override
@@ -126,6 +144,7 @@ public class MobileLinkFeature implements Feature {
             options.add("-Wl,--whole-archive");
             archives.forEach(archive -> options.add(archive.toString()));
             options.add("-Wl,--no-whole-archive");
+            options.add("-landroid");
             write(exports, "{\n  global:\n    JNI_OnLoad;\n    JNI_OnLoad_*;\n    Java_*;\n    mobile_platform_thread;\n    mobile_platform_add_start_param;\n};\n");
             options.add("-Wl,--version-script," + exports);
         } else {
@@ -184,6 +203,38 @@ public class MobileLinkFeature implements Feature {
         } catch (IOException ioe) {
             throw new UncheckedIOException("Could not list " + directory, ioe);
         }
+    }
+
+    // The entry's prefix*.cap, from its directory or its jar, into the cache directory
+    private static void copyCapFiles(Path classPathEntry, String prefix, Path cache) {
+        try {
+            if (Files.isDirectory(classPathEntry)) {
+                Path files = classPathEntry.resolve(prefix);
+                if (Files.isDirectory(files)) {
+                    try (Stream<Path> list = Files.list(files)) {
+                        for (Path file : list.filter(file -> file.toString().endsWith(".cap")).toList()) {
+                            Files.createDirectories(cache);
+                            Files.copy(file, cache.resolve(file.getFileName().toString()), StandardCopyOption.REPLACE_EXISTING);
+                        }
+                    }
+                }
+            } else if (classPathEntry.getFileName().toString().endsWith(".jar") && Files.isRegularFile(classPathEntry)) {
+                try (ZipFile jar = new ZipFile(classPathEntry.toFile())) {
+                    for (ZipEntry entry : jar.stream().filter(entry -> isCapFile(entry.getName(), prefix)).toList()) {
+                        Files.createDirectories(cache);
+                        try (InputStream input = jar.getInputStream(entry)) {
+                            Files.copy(input, cache.resolve(entry.getName().substring(prefix.length())), StandardCopyOption.REPLACE_EXISTING);
+                        }
+                    }
+                }
+            }
+        } catch (IOException ioe) {
+            throw new UncheckedIOException("Could not copy the CAP cache files of " + classPathEntry + " to " + cache, ioe);
+        }
+    }
+
+    private static boolean isCapFile(String name, String prefix) {
+        return name.startsWith(prefix) && name.endsWith(".cap") && name.indexOf('/', prefix.length()) < 0;
     }
 
     // common/*.c and the target's *.c and *.m of one entry into lib<name>.a
@@ -290,8 +341,20 @@ public class MobileLinkFeature implements Feature {
 
     // Reflective because the option key moved to another package and module in 25.4
     static Object optionValue(String name) {
+        return optionValue(SubstrateOptions.class, name);
+    }
+
+    private static Object capOptionValue(String name) {
         try {
-            Field option = SubstrateOptions.class.getField(name);
+            return optionValue(Class.forName("com.oracle.svm.hosted.c.CAnnotationProcessorCache$Options"), name);
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException("Could not read -H:" + name, e);
+        }
+    }
+
+    private static Object optionValue(Class<?> options, String name) {
+        try {
+            Field option = options.getField(name);
             return option.getType().getMethod("getValue").invoke(option.get(null));
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Could not read -H:" + name, e);

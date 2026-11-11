@@ -32,14 +32,16 @@
   $dark: palette.$dark,
   $font-family: "Roboto"
 );
-// Material's tonal button, outlined segmented buttons with a tonal indicator, the slider's knob and the tabs'
-// selected label in the primary
+// Material's tonal button, outlined segmented buttons with a tonal indicator (OutlinedSegmentedButtonTokens:
+// SelectedContainerColor SecondaryContainer, SelectedLabelTextColor OnSecondaryContainer), the slider's knob and the
+// tabs' selected label in the primary
 @use "mobile/atlantafx" with (
   $button-fg: -color-on-secondary-container,
   $combo-box-arrow-fg: -color-on-surface-variant,
   $segment-bg: transparent,
   $segment-border: -color-outline,
   $segment-bg-selected: -color-secondary-container,
+  $segment-fg-selected: -color-on-secondary-container,
   $slider-thumb: -color-primary,
   $slider-thumb-outline: -color-primary,
   $slider-thumb-sizes: ("medium-h": 9px, "medium-w": 9px),
@@ -126,6 +128,8 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $tab-bar-hairline: false,
   $tab-pill-padding: 4px 16px,
   $tab-pill-width: 56px,
+  // NavigationBarTokens.ContainerColor SurfaceContainer
+  $tab-bar-bg: -color-surface-container,
   // NavigationBarTokens and NavigationRailColorTokens: secondaryContainer under onSecondaryContainer, the label in secondary
   $tab-pill-bg-selected: -color-secondary-container,
   $tab-icon-selected: -color-on-secondary-container,

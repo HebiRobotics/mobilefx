@@ -27,6 +27,7 @@ $combo-box-arrow-fg: -color-primary !default;
 $segment-bg: -color-secondary-container !default;
 $segment-border: transparent !default;
 $segment-bg-selected: -color-surface-container !default;
+$segment-fg-selected: -color-on-surface !default;
 $slider-thumb: #ffffff !default;
 $slider-thumb-outline: -color-outline-variant !default;
 $slider-thumb-sizes: ("medium-h": 13px, "medium-w": 13px) !default;
@@ -113,7 +114,7 @@ $tab-fg-selected: -color-on-surface !default;
   $color-border: $segment-border,
   $color-fg-hover: -color-on-surface,
   $color-bg-selected: $segment-bg-selected,
-  $color-fg-selected: -color-on-surface,
+  $color-fg-selected: $segment-fg-selected,
   $color-border-selected: transparent
 );
 

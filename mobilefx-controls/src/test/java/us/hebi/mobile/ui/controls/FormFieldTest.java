@@ -339,6 +339,61 @@ public class FormFieldTest {
         });
     }
 
+    // Compose's TextField(label, placeholder) shows the placeholder under the floated label, UITextField's under the name
+    @TestFx
+    public void placeholderUnderTheName() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            String name = platform.name();
+            var form = FxPlatform.runAndWait(() -> {
+                var created = new FormField("Address", "");
+                created.setPlaceholder("10.0.0.2");
+                return created;
+            });
+            FxPlatform.showScene(() -> scene(platform, new VBox(form)), 300, 400);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertEquals("10.0.0.2", form.getField().getPromptText(), name);
+                if (platform == MobileOs.IOS) {
+                    assertTrue(form.lookup(".name").isVisible(), name);
+                    assertTrue(prompts(form, "10.0.0.2"), name + " in the field");
+                } else {
+                    assertEquals("Address", ((Label) label(form)).getText(), name + " the name floats");
+                    assertFalse(prompts(form, "10.0.0.2"), name + " none under the resting label");
+                    form.getField().requestFocus();
+                    form.applyCss();
+                    assertTrue(prompts(form, "10.0.0.2"), name + " under the floated label");
+                    form.getField().setText("10.0.0.3");
+                    form.applyCss();
+                    assertFalse(prompts(form, "10.0.0.2"), name + " none over the text");
+                    form.getField().setText("");
+                }
+                form.setPlaceholder(null);
+                form.applyCss();
+                assertEquals("Address", form.getField().getPromptText(), name + " the name without one");
+                assertFalse(prompts(form, "10.0.0.2"), name);
+                if (platform == MobileOs.ANDROID) {
+                    assertEquals("Address", ((Label) label(form)).getText(), name);
+                }
+            });
+        }
+    }
+
+    @TestFx
+    public void androidPlaceholderWithoutAName() {
+        FxPlatform.runAndWait(() -> {
+            var form = new FormField();
+            form.setPlaceholder("Search");
+            layOut(MobileOs.ANDROID, form);
+            assertFalse(label(form).isVisible(), "no label");
+            assertTrue(prompts(form, "Search"), "the placeholder at rest");
+        });
+    }
+
+    private static boolean prompts(FormField form, String text) {
+        return form.getField().lookupAll(".text").stream()
+                .anyMatch(node -> node instanceof Text prompt && text.equals(prompt.getText()) && prompt.isVisible());
+    }
+
     private static Region box(FormField form) {
         return (Region) form.lookup(".box");
     }

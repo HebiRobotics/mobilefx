@@ -3,6 +3,7 @@ package us.hebi.mobile.ui.controls;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.layout.VBox;
@@ -11,7 +12,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * EmptyState as UIContentUnavailableConfiguration, which Compose has no component for: a centered icon, title and
- * one line of explanation for a screen with nothing to show yet
+ * one line of explanation for a screen with nothing to show yet, and under them an action such as a button to try
+ * again
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -104,6 +106,31 @@ public class EmptyState extends VBox {
         textLabel.setText(value);
     }
 
+    /**
+     * A node under the text, e.g. a flat Button to try again, as UIContentUnavailableConfiguration's button, null
+     * for none
+     */
+    public final ObjectProperty<Node> actionProperty() {
+        return action;
+    }
+
+    public final Node getAction() {
+        return action.get();
+    }
+
+    public final void setAction(Node value) {
+        action.set(value);
+    }
+
+    private final ObjectProperty<Node> action = new SimpleObjectProperty<>(this, "action") {
+        @Override
+        protected void invalidated() {
+            getChildren().remove(getChildren().indexOf(textLabel) + 1, getChildren().size());
+            if (get() != null) {
+                getChildren().add(get());
+            }
+        }
+    };
     private final ObjectProperty<Icon> icon = new SimpleObjectProperty<>(this, "icon");
     private final Label titleLabel = new Label();
     private final Label textLabel = new Label();

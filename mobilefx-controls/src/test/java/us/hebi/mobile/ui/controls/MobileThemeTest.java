@@ -3,6 +3,7 @@ package us.hebi.mobile.ui.controls;
 import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
@@ -75,6 +76,23 @@ public class MobileThemeTest {
             MobileTheme.androidMotionProperty().set(MobileTheme.AndroidMotion.STANDARD);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
+        });
+    }
+
+    @TestFx
+    public void systemSafeAreaFollowsItsSource() {
+        FxPlatform.runAndWait(() -> {
+            var source = new SimpleObjectProperty<>(new Insets(59, 0, 34, 0));
+            try {
+                MobileTheme.setSystemSafeArea(source);
+                assertEquals(source.get(), MobileTheme.getSystemSafeArea());
+                source.set(new Insets(0, 59, 21, 59));
+                assertEquals(source.get(), MobileTheme.systemSafeAreaProperty().get(), "as the source changes");
+                assertFalse(MobileTheme.systemSafeAreaProperty() instanceof ObjectProperty, "read-only");
+            } finally {
+                MobileTheme.setSystemSafeArea(null);
+            }
+            assertNull(MobileTheme.getSystemSafeArea());
         });
     }
 

@@ -175,8 +175,8 @@ This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyA
         <app.mainClass>com.example.myapp.MyApp</app.mainClass>
         <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- installed from graalvm-mobile-platform -->
         <graalvm.version>25.4.4.1.1</graalvm.version> <!-- the GraalVM that builds the image -->
-        <openjfx.version>27</openjfx.version>
-        <jfx.static.version>27-2</jfx.static.version> <!-- jfx-mobile-libs and jfx-static-libs -->
+        <openjfx.version>27.0.1</openjfx.version>
+        <jfx.static.version>27.0.1</jfx.static.version> <!-- jfx-mobile-libs and jfx-static-libs -->
         <jfx.static.feature.version>1.1</jfx.static.feature.version>
         <native.optimization>2</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
         <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->

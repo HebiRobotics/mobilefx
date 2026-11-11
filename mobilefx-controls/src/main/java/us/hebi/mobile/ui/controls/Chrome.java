@@ -143,7 +143,7 @@ class Chrome {
         var first = panes.getFirst();
         boolean fabInRail = showRail && first.getFab() != null && first.getBottomBar() == null;
         for (Page pane : panes) {
-            setBarVisible(pane.getTopAppBar(), visible);
+            setBarVisible(pane.getTopAppBar(), visible && pane.isTopAppBarVisible());
             pane.getTopAppBar().setMaterial(material);
             if (pane.getFab() != null) {
                 pane.getFab().setMaterial(material);
@@ -171,6 +171,10 @@ class Chrome {
         }
         for (Page pane : panes) {
             padForSafeArea(pane.getTopAppBar(), none ? null : new Insets(insets.getTop(), 0, 0, 0));
+            // the content's area below the status bar in place of a hidden top bar, see Shell.fill
+            if (pane.getContent().getParent() instanceof Region area) {
+                padForSafeArea(area, none || !visible || pane.isTopAppBarVisible() ? null : new Insets(insets.getTop(), 0, 0, 0));
+            }
         }
         padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, 0, 0));
     }

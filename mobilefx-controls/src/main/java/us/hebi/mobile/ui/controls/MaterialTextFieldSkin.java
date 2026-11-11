@@ -1,6 +1,9 @@
 package us.hebi.mobile.ui.controls;
 
 import javafx.animation.Animation;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableDoubleProperty;
@@ -30,7 +33,8 @@ import java.util.List;
  * -mobile-label-float-x is where the floated label's text starts in the field's parent, for a field whose outline
  * the parent draws: Compose slides the label from after a leading icon to the outline's start padding.
  * With the style class "filled" it is Compose's filled TextField: the label floats inside the container,
- * -mobile-label-overhang below its top, and rests in its middle.
+ * -mobile-label-overhang below its top, and rests in its middle. A field whose label is not its prompt, as a
+ * {@link FormField}'s with a placeholder, has the pseudo-class "placeholder" and shows the prompt under the floated label.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -41,14 +45,14 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
     public MaterialTextFieldSkin(TextField control) {
         super(control);
         label.getStyleClass().add("floating-label");
-        label.textProperty().bind(control.promptTextProperty());
-        label.visibleProperty().bind(control.promptTextProperty().isNotEmpty());
+        label.textProperty().bind(Bindings.when(labelText.isNull()).then(control.promptTextProperty()).otherwise(labelText));
+        label.visibleProperty().bind(label.textProperty().isNotEmpty());
         label.setManaged(false);
         label.setMouseTransparent(true);
         getChildren().add(label);
         move.set(isFloating() ? 1 : 0);
         updateLabeled();
-        registerInvalidationListener(control.promptTextProperty(), obs -> updateLabeled());
+        registerInvalidationListener(label.textProperty(), obs -> updateLabeled());
         registerInvalidationListener(control.layoutXProperty(), obs -> showLabel());
         registerInvalidationListener(control.focusedProperty(), obs -> moveLabel());
         registerInvalidationListener(control.textProperty(), obs -> moveLabel());
@@ -67,6 +71,7 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
     public void dispose() {
         move.stop();
         getSkinnable().pseudoClassStateChanged(LABELLED, false);
+        getSkinnable().pseudoClassStateChanged(PLACEHOLDER, false);
         getChildren().remove(label);
         super.dispose();
     }
@@ -86,8 +91,14 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
 
     // CSS cannot see the prompt, a field without one is as tall as its outline
     private void updateLabeled() {
-        String prompt = getSkinnable().getPromptText();
-        getSkinnable().pseudoClassStateChanged(LABELLED, prompt != null && !prompt.isEmpty());
+        String text = label.getText();
+        getSkinnable().pseudoClassStateChanged(LABELLED, text != null && !text.isEmpty());
+    }
+
+    // the floating label's text when the prompt is a placeholder, null for the prompt, empty for no label
+    void setLabelText(String text) {
+        labelText.set(text);
+        getSkinnable().pseudoClassStateChanged(PLACEHOLDER, text != null);
     }
 
     private boolean isFloating() {
@@ -126,6 +137,7 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
     }
 
     private final Label label = new Label();
+    private final StringProperty labelText = new SimpleStringProperty();
     // 0 in the field, 1 on the outline
     final SpringTransition move = new SpringTransition(PRECISION, progress -> showLabel());
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
@@ -176,6 +188,7 @@ public class MaterialTextFieldSkin extends CaretTextFieldSkin {
         }
     };
     private static final PseudoClass LABELLED = PseudoClass.getPseudoClass("labeled");
+    private static final PseudoClass PLACEHOLDER = PseudoClass.getPseudoClass("placeholder");
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {

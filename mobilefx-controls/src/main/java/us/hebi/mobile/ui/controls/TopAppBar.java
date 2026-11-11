@@ -44,6 +44,8 @@ import java.util.Map;
  * turns it into the selection bar ("3 selected") in the accent color. A medium or large title
  * sits on top of the page's scrolling content and collapses into the bar's own title as it scrolls. A
  * {@link SearchBar} takes the title's place on Android and sits below the large title on iOS.
+ * For both it moves the content of the page's ScrollPane into a column of its own below the title, which is the
+ * ScrollPane's content from then on.
  *
  * @author Florian Enner
  * @since 07 Oct 2026

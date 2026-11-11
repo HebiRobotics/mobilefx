@@ -8,6 +8,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.beans.value.ObservableValue;
@@ -468,8 +469,15 @@ public final class MobileTheme {
         }
     }
 
-    static ReadOnlyObjectProperty<Insets> systemSafeArea() {
-        return systemSafeArea;
+    /**
+     * The safe area given to {@link #setSystemSafeArea}, null for none
+     */
+    public static ReadOnlyObjectProperty<Insets> systemSafeAreaProperty() {
+        return systemSafeArea.getReadOnlyProperty();
+    }
+
+    public static Insets getSystemSafeArea() {
+        return systemSafeArea.get();
     }
 
     /**
@@ -808,7 +816,7 @@ public final class MobileTheme {
     private static Consumer<Appearance> systemAppearance;
     private static ObservableBooleanValue systemReducedMotion;
     private static ObservableBooleanValue systemCrossFade;
-    private static final ObjectProperty<Insets> systemSafeArea = new SimpleObjectProperty<>();
+    private static final ReadOnlyObjectWrapper<Insets> systemSafeArea = new ReadOnlyObjectWrapper<>();
     private static double systemFontScale = 1;
     private static Supplier<TouchSamples> systemTouch;
     private static LongSupplier systemFrameNanos;

@@ -183,7 +183,8 @@ $scroll-bar-width: 8px !default;
 $scroll-bar-margin: 0 !default;
 $scroll-bar-end-margin: 0 !default;
 $scroll-bar-track: cfg.$scrollbar-color-track !default;
-// a hairline over the edge-to-edge tab bar
+// the edge-to-edge tab bar's fill and a hairline over it
+$tab-bar-bg: -color-list-cell !default;
 $tab-bar-hairline: true !default;
 // the edge-to-edge tab bar: its padding, an item's least size, padding and gap between icon and label, and the
 // pill around the icon
@@ -1259,6 +1260,15 @@ $badge-offset-y: 9px !default;
       -fx-prompt-text-fill: transparent;
     }
 
+    // a prompt that is not the label is Compose's placeholder, under the floated label or without a label
+    &:placeholder, &:placeholder:focused, &:placeholder:labeled:focused {
+      -fx-prompt-text-fill: -color-text-field-placeholder;
+    }
+
+    &:placeholder:labeled {
+      -fx-prompt-text-fill: transparent;
+    }
+
     > .floating-label {
       -fx-text-fill: -color-on-surface-variant;
       -fx-background-color: -color-input-bg;
@@ -1341,7 +1351,7 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 .tab-bar {
-  -fx-background-color: -color-list-cell;
+  -fx-background-color: $tab-bar-bg;
   @if $tab-bar-hairline {
     -fx-border-color: -color-outline-variant transparent transparent transparent;
   }

@@ -59,7 +59,7 @@ Where iOS has a color of its own for a control that no role carries, the control
 | `-color-text-field-placeholder` | a field's prompt text | placeholderText | onSurfaceVariant |
 | `-color-switch-on` | the track of a switch that is on | systemGreen, whatever the tint | primary |
 | `-color-switch-track` | the track of a switch that is off | tertiaryLabel | surfaceContainerHighest |
-| `-color-slider-track` | the track of a slider past the thumb | systemFill | surfaceContainerHighest |
+| `-color-slider-track` | the track of a slider past the thumb | systemFill | secondaryContainer |
 | `-color-menu-separator` | the line between groups of a menu | UIMenu's group line | outlineVariant |
 
 The themes' other tokens belong to the controls that declare them and may change; the CSS reference does not list them.

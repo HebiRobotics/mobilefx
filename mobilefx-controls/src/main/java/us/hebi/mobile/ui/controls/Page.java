@@ -1,7 +1,9 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Pos;
@@ -94,6 +96,22 @@ public class Page {
 
     public final void setBottomSheet(BottomSheet bottomSheet) {
         this.bottomSheet.set(bottomSheet);
+    }
+
+    /**
+     * False hides the page's top app bar while it shows, as UINavigationController's isNavigationBarHidden, e.g. for
+     * a map, and the content starts below the status bar. True by default.
+     */
+    public final BooleanProperty topAppBarVisibleProperty() {
+        return topAppBarVisible;
+    }
+
+    public final boolean isTopAppBarVisible() {
+        return topAppBarVisible.get();
+    }
+
+    public final void setTopAppBarVisible(boolean value) {
+        topAppBarVisible.set(value);
     }
 
     /**
@@ -191,6 +209,7 @@ public class Page {
     private final ObjectProperty<FloatingActionButton> fab = new SimpleObjectProperty<>(this, "fab");
     private final ObjectProperty<BottomAppBar> bottomBar = new SimpleObjectProperty<>(this, "bottomBar");
     private final ObjectProperty<BottomSheet> bottomSheet = new SimpleObjectProperty<>(this, "bottomSheet");
+    private final BooleanProperty topAppBarVisible = new SimpleBooleanProperty(this, "topAppBarVisible", true);
     private double contentInset;
     private double scrollerInset;
     private final DoubleProperty columnWidth = new SimpleDoubleProperty(this, "columnWidth", COLUMN_WIDTH);

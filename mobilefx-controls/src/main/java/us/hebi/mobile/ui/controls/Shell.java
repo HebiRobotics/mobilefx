@@ -614,7 +614,7 @@ public class Shell extends StackPane {
         var own = shell != null ? shell.safeAreaProperty().get() : null;
         var root = MobileRoot.of(node);
         boolean window = root == null || root.getParent() == null;
-        return own == null || own.equals(Insets.EMPTY) && window ? MobileTheme.systemSafeArea().get() : own;
+        return own == null || own.equals(Insets.EMPTY) && window ? MobileTheme.getSystemSafeArea() : own;
     }
 
     // through the shell above the node where there is one, which counts the sheet as a navigation
@@ -883,10 +883,12 @@ public class Shell extends StackPane {
                 pane.fabProperty().addListener(barsChanged);
                 pane.bottomBarProperty().addListener(barsChanged);
                 pane.bottomSheetProperty().addListener(barsChanged);
+                pane.topAppBarVisibleProperty().addListener(behaviorChanged);
             } else {
                 pane.fabProperty().removeListener(barsChanged);
                 pane.bottomBarProperty().removeListener(barsChanged);
                 pane.bottomSheetProperty().removeListener(barsChanged);
+                pane.topAppBarVisibleProperty().removeListener(behaviorChanged);
             }
             listenToBehavior(pane.getBottomBar(), on);
         }
@@ -1774,7 +1776,7 @@ public class Shell extends StackPane {
     private final BooleanProperty tabBarMinimizesOnScroll = new SimpleBooleanProperty(this, "tabBarMinimizesOnScroll");
     private final TabBarMinimize tabBarMinimize;
     private final ObjectBinding<Insets> appliedSafeArea = Bindings.createObjectBinding(
-            () -> safeArea.get() != null ? safeArea.get() : MobileTheme.systemSafeArea().get(), safeArea, MobileTheme.systemSafeArea());
+            () -> safeArea.get() != null ? safeArea.get() : MobileTheme.getSystemSafeArea(), safeArea, MobileTheme.systemSafeAreaProperty());
     // the root's own listener asks for the pulse
     private final InvalidationListener keyboardChanged = obs -> this.keyboardRoot.keyboardChanged(this);
     // of the frame while the keyboard stays, see pan

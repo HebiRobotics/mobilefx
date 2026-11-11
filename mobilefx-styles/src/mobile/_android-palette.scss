@@ -41,7 +41,7 @@ $light: map.merge((
   card-elevated: -color-surface-container-low, // the elevated card
   switch-on: -color-primary, // the track when checked
   switch-track: -color-surface-container-highest, // the switch's off track
-  slider-track: -color-surface-container-highest, // the inactive track
+  slider-track: -color-secondary-container, // the inactive track, SliderTokens.InactiveTrackColor
   joystick-fill: rgba(29, 27, 32, 0.12), // onSurface at a state layer's alpha, translucent on a card, not measured
   joystick-fill-active: rgba(29, 27, 32, 0.16),
   segment-border-disabled: rgba(121, 116, 126, 0.12), // outline at DisabledOutlineOpacity

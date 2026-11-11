@@ -25,7 +25,8 @@ import java.util.List;
 /**
  * FormField after Compose's TextField with its label, slots and supporting text: a labeled text field with its
  * problem underneath, e.g. a malformed address. The slots sit inside its outline: an icon before the text, a node such as an IconButton after it, and a prefix and suffix. Under it a
- * supporting text, which the problem replaces while there is one, and a counter of its characters.
+ * supporting text, which the problem replaces while there is one, and a counter of its characters. A placeholder in
+ * the empty field, Compose's placeholder and UITextField's, takes the name's place as its prompt.
  * {@link #secure()} makes one for a password with Compose's eye button that shows it.
  *
  * @author Florian Enner
@@ -43,9 +44,10 @@ public class FormField extends VBox {
         getStyleClass().add("form-field");
         name.getStyleClass().addAll("name", TextRole.SMALL.getStyleClass());
         name.textProperty().addListener((obs, old, text) -> {
-            field.setPromptText(text);
+            updatePrompt();
             pseudoClassStateChanged(NAMED, text != null && !text.isEmpty());
         });
+        field.skinProperty().addListener(obs -> updatePrompt());
         // a screen reader says the name as the field's label, not once more before it
         name.setLabelFor(field);
         field.getStyleClass().add(TextRole.BODY.getStyleClass());
@@ -113,7 +115,7 @@ public class FormField extends VBox {
     }
 
     /**
-     * The label above the field, also its prompt
+     * The label above the field, also its prompt without a placeholder
      */
     public final StringProperty nameProperty() {
         return name.textProperty();
@@ -125,6 +127,21 @@ public class FormField extends VBox {
 
     public final void setName(String value) {
         name.setText(value);
+    }
+
+    /**
+     * A hint in the empty field, e.g. an example of the input, empty or null for the name there
+     */
+    public final StringProperty placeholderProperty() {
+        return placeholder;
+    }
+
+    public final String getPlaceholder() {
+        return placeholder.get();
+    }
+
+    public final void setPlaceholder(String text) {
+        placeholder.set(text);
     }
 
     /**
@@ -251,6 +268,15 @@ public class FormField extends VBox {
         problemMessage.set(message);
     }
 
+    // Material's floating label is the prompt, so with a placeholder the skin floats the name instead
+    private void updatePrompt() {
+        boolean hint = getPlaceholder() != null && !getPlaceholder().isEmpty();
+        if (field.getSkin() instanceof MaterialTextFieldSkin skin) {
+            skin.setLabelText(hint ? (getName() == null ? "" : getName()) : null);
+        }
+        field.setPromptText(hint ? getPlaceholder() : getName());
+    }
+
     private void updateCounter() {
         int length = field.getText() == null ? 0 : field.getText().length();
         int max = getMaxLength();
@@ -304,6 +330,12 @@ public class FormField extends VBox {
             field.setTextFormatter(max <= 0 ? null : new TextFormatter<String>(
                     change -> change.getControlNewText().length() <= max ? change : null));
             updateCounter();
+        }
+    };
+    private final StringProperty placeholder = new SimpleStringProperty(this, "placeholder") {
+        @Override
+        protected void invalidated() {
+            updatePrompt();
         }
     };
     private final StringProperty problemMessage = new SimpleStringProperty(this, "problem") {
