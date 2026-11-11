@@ -343,6 +343,22 @@ public class TopAppBar extends HBox {
     }
 
     /**
+     * A node in the bar's title, as UIKit's titleView and the title slot of Compose's and Flutter's app bars: in its
+     * place while the title is empty, before its text otherwise. The medium and large titles show the text only.
+     */
+    public final ObjectProperty<Node> titleGraphicProperty() {
+        return title.graphicProperty();
+    }
+
+    public final Node getTitleGraphic() {
+        return title.getGraphic();
+    }
+
+    public final void setTitleGraphic(Node graphic) {
+        title.setGraphic(graphic);
+    }
+
+    /**
      * Takes effect when the page shows next, and only for a page whose content is a ScrollPane or a
      * {@link PullToRefresh}'s area. Its content, also one set later, then gets wrapped in a VBox
      * ("large-title-content") below the title.
