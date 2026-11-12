@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.example.services;
 
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -13,12 +14,14 @@ import us.hebi.mobilefx.host.MobileFxLauncher;
 import us.hebi.mobilefx.host.MobileFx;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * A list of pages, one per OS service module, each with a button per call of the module and a
- * label for what the call did. Android's back and the page's own button return to the list.
+ * A list of pages, one for mobilefx-host and one per OS service module, each with a button per
+ * call of the module and a label for what the call did. Android's back and the page's own button
+ * return to the list.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -35,6 +38,7 @@ public class ServicesApp implements MobileApplication {
         list = new VBox(12, new Label("Services"));
         page = new VBox();
         back = new Button("Back");
+        pages.put("Host", HostPage::new);
         pages.put("Platform", PlatformPage::new);
         pages.put("Network", NetworkPage::new);
         pages.put("Sensors", SensorsPage::new);
@@ -53,6 +57,7 @@ public class ServicesApp implements MobileApplication {
         back.setOnAction(event -> show(list));
         // hebiservices: URLs, the scheme of the Android manifest and the Partial-Info.plist, also the one of a start
         MobilePlatform.addUrlOpenListener(url -> System.out.println("services: url " + url));
+        HostPage.listen();
         show(list);
 
         page.paddingProperty().bind(Bindings.createObjectBinding(() -> {
@@ -60,6 +65,14 @@ public class ServicesApp implements MobileApplication {
             return new Insets(safeArea.getTop() + 24, safeArea.getRight() + 24, safeArea.getBottom() + 24, safeArea.getLeft() + 24);
         }, MobileFx.safeAreaProperty()));
         root.setContent(page);
+
+        // Where a test cannot tap: SERVICES_PRESS=Power,Vibrate in the environment opens the Host page and presses those once
+        String press = System.getenv("SERVICES_PRESS");
+        if (press != null) {
+            HostPage host = new HostPage();
+            show(new VBox(24, new Label("Host"), host, back));
+            Platform.runLater(() -> host.press(List.of(press.split(","))));
+        }
     }
 
     @Override

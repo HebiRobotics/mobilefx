@@ -22,7 +22,6 @@
         <module>example-hellofx</module>
         <module>example-services</module>
         <module>example-sampler</module>
-        <module>example-device-check</module>
     </modules>
 
     <properties>
@@ -81,6 +80,8 @@
                                 <buildArg>-Dmobile.android.minSdk=${android.api}</buildArg>
                                 <!-- FFM stubs follow the builder's calling convention, the JDK reads it before any feature runs -->
                                 <buildArg>-J-Djdk.internal.foreign.CABI=LINUX_AARCH_64</buildArg>
+                                <!-- 16 KB pages, which Google Play requires for Android 15 and later, also with an NDK before r28 that links for 4 KB -->
+                                <buildArg>-H:NativeLinkerOption=-Wl,-z,max-page-size=16384</buildArg>
                                 <!-- jdk-mobile-libs unpacks into the working directory otherwise, the reactor root of a -pl build -->
                                 <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
                                 <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>

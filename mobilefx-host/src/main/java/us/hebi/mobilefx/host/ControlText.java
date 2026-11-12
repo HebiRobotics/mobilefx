@@ -132,9 +132,9 @@ final class ControlText implements EditableText {
     private final EventHandler<InputMethodEvent> consume = Event::consume;
 
     // mobilefx-controls PredictionPaint.PREDICTION_PROPERTY, the same
-    static final String PREDICTION_PROPERTY = "mobile.controls.prediction";
+    static final String PREDICTION_PROPERTY = "mobilefx.controls.prediction";
 
     // mobilefx-controls TextTouch.WRITING_TOOLS_PROPERTY, the same
-    static final String WRITING_TOOLS_PROPERTY = "mobile.controls.writingTools";
+    static final String WRITING_TOOLS_PROPERTY = "mobilefx.controls.writingTools";
 
 }

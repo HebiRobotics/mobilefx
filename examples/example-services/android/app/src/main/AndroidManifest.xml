@@ -15,6 +15,21 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="hebiservices" />
             </intent-filter>
+            <!-- Open with and Share of text files, which the Host page's file open listener gets as copies. They need
+                 the singleTask above, or a second FxActivity would start in the other app's task -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
     </application>
 

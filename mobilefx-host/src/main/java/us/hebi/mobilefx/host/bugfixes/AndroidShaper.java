@@ -58,8 +58,8 @@ final class AndroidShaper implements Shaper {
         return array == null ? WordFactory.nullPointer() : array.addressOfArrayElement(0);
     }
 
-    // mobile_jfx.c
-    @CFunction("mobile_jfx_shape")
+    // mobilefx_host.c
+    @CFunction("mobilefx_host_shape")
     private static native int shape0(PointerBase chars, int length, int rtl, PointerBase file, int fileLength,
                                      float size, int style, PointerBase ints, int intCount, PointerBase floats,
                                      int floatCount);

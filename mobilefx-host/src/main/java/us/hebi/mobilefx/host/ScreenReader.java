@@ -171,7 +171,7 @@ final class ScreenReader {
 
     // -Dmobilefx.screenReader=true keeps the tree going without a reader, for an element check with
     // XCUITest, Accessibility Inspector or uiautomator
-    @CEntryPoint(name = "mobile_jfx_reader")
+    @CEntryPoint(name = "mobilefx_host_reader")
     static void reader(IsolateThread thread, int on) {
         Platform.runLater(() -> {
             if (on != 0 || FORCED) {
@@ -184,7 +184,7 @@ final class ScreenReader {
 
     // iOS asks on the FX thread, which is its main thread, and reads the element again as the call returns, so the
     // tree goes out at once
-    @CEntryPoint(name = "mobile_jfx_reader_action")
+    @CEntryPoint(name = "mobilefx_host_reader_action")
     static void action(IsolateThread thread, int id, int action) {
         if (Platform.isFxApplicationThread()) {
             act(id, action);
@@ -197,11 +197,11 @@ final class ScreenReader {
     private ScreenReader() {
     }
 
-    private static final int INCREMENT = 1; // mobile_jfx.m and FxActivity, 0 activates
+    private static final int INCREMENT = 1; // mobilefx_host.m and FxActivity, 0 activates
     private static final int DECREMENT = 2;
     private static final int SCROLL_FORWARD = 3; // of the element's scroller, which the hosts do not send yet
     private static final int SCROLL_BACKWARD = 4;
-    private static final int ESCAPE = 5; // mobile_jfx.m, VoiceOver's two-finger scrub on any element
+    private static final int ESCAPE = 5; // mobilefx_host.m, VoiceOver's two-finger scrub on any element
     private static final long DELAY_MILLIS = 100;
     private static final boolean FORCED = Boolean.getBoolean("mobilefx.screenReader");
     private static final Runnable PULSE = ScreenReader::changed;
@@ -232,17 +232,17 @@ final class ScreenReader {
 
 }
 
-// see META-INF/mobile/native/android/mobile_jfx.c and ios/mobile_jfx.m
+// see META-INF/mobile/native/android/mobilefx_host.c and ios/mobilefx_host.m
 @Platforms({ANDROID.class, IOS.class})
 @TargetClass(ScreenReader.class)
 final class ScreenReaderSubstitutions {
 
     @Substitute
-    @CFunction("mobile_jfx_reader_observe")
+    @CFunction("mobilefx_host_reader_observe")
     private static native void observe0();
 
     @Substitute
-    @CFunction("mobile_jfx_reader_tree")
+    @CFunction("mobilefx_host_reader_tree")
     private static native void tree0(PointerBase chars, int length);
 
 }

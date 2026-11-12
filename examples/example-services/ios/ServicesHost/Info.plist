@@ -25,6 +25,25 @@
             </array>
         </dict>
     </array>
+    <!-- Text files of other apps open in Services, whose file open listener gets them as copies -->
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Text</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>public.plain-text</string>
+            </array>
+        </dict>
+    </array>
+    <!-- The original with a security scope, without it the system leaves a copy in Documents/Inbox -->
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
     <key>CADisableMinimumFrameDurationOnPhone</key>
     <true/>
     <key>UIApplicationSceneManifest</key>

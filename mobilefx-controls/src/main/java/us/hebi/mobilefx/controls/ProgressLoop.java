@@ -182,6 +182,6 @@ final class ProgressLoop {
     private static final ObservableValue<Boolean> HIDDEN = new ReadOnlyBooleanWrapper(false).getReadOnlyProperty();
 
     // still frames for snapshots
-    static final String STILL_PROPERTY = "mobile.controls.stillProgress";
+    static final String STILL_PROPERTY = "mobilefx.controls.stillProgress";
 
 }

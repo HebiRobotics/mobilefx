@@ -43,7 +43,7 @@ import java.util.ResourceBundle;
 final class AccessibleTree {
 
     /**
-     * What the host makes of an element, by its order (mobile_jfx.m and FxActivity)
+     * What the host makes of an element, by its order (mobilefx_host.m and FxActivity)
      */
     enum Kind {
         BUTTON, SWITCH, TOGGLE_BUTTON, CHECK_BOX, RADIO_BUTTON, TEXT_FIELD, TEXT, LIST_ITEM, LINK, SLIDER, TAB, POPUP_BUTTON,

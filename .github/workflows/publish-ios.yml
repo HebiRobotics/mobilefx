@@ -1,0 +1,105 @@
+# Builds the App Store archive of an example app with scripts/ci/ios-release.sh and uploads it to App Store Connect,
+# where it shows in TestFlight once processed. Called by publish-<app>.yml, docs/store-publishing.md has the setup.
+name: publish-ios
+
+on:
+  workflow_call:
+    inputs:
+      app-directory:
+        description: 'The app, such as examples/example-sampler'
+        type: string
+        required: true
+      bundle-id:
+        description: 'The bundle id of the app, checked against the archive'
+        type: string
+        required: true
+      environment:
+        description: 'The GitHub environment with the App Store Connect API key'
+        type: string
+        default: testflight
+      xcode-version:
+        description: 'The Xcode of the runner image, App Store Connect takes builds of Xcode 26 and later'
+        type: string
+        default: '26.3'
+    secrets:
+      ASC_KEY_ID:
+        required: false
+      ASC_ISSUER_ID:
+        required: false
+      ASC_PRIVATE_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15-xlarge
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The image's default is Xcode 16
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${{ inputs.xcode-version }}.app"
+          xcodebuild -version
+
+      - uses: graalvm/setup-graalvm@d6eca2595046623d69d636041513c80abf745406 # v1.6.9
+        with:
+          distribution: graalvm
+          version: '25.4' # scripts/ci/check-graalvm.sh fails unless it is graalvm.version of the root pom
+          cache: maven
+          native-image-job-reports: 'true'
+
+      - name: Version
+        id: version
+        env:
+          VERSION_CODE_OFFSET: ${{ vars.VERSION_CODE_OFFSET }}
+        run: sh scripts/ci/version.sh | tee -a "$GITHUB_OUTPUT"
+
+      - name: API key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_PRIVATE_KEY" ]; then
+            echo "::error::ASC_KEY_ID and ASC_PRIVATE_KEY are not set in environment ${{ inputs.environment }}"
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+
+      - name: Build and upload
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.VERSION_NAME }}
+          VERSION_CODE: ${{ steps.version.outputs.VERSION_CODE }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          IOS_BUNDLE_ID: ${{ inputs.bundle-id }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_PATH: ${{ runner.temp }}/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+          # A pull request builds and exports, only the other events upload
+          IOS_UPLOAD_TOOL: ${{ github.event_name == 'pull_request' && 'none' || vars.IOS_UPLOAD_TOOL || 'xcodebuild' }}
+        run: sh scripts/ci/ios-release.sh "${{ inputs.app-directory }}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios-dsyms-${{ steps.version.outputs.MARKETING_VERSION }}-${{ steps.version.outputs.BUILD_NUMBER }}
+          path: ${{ inputs.app-directory }}/ios/build/*.xcarchive/dSYMs
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-${{ steps.version.outputs.MARKETING_VERSION }}-${{ steps.version.outputs.BUILD_NUMBER }}
+          path: ${{ inputs.app-directory }}/ios/build/export
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Remove the API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8

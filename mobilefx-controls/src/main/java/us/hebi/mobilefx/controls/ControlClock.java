@@ -79,7 +79,7 @@ public final class ControlClock {
     private static final Comparator<Timer> ORDER = Comparator.comparingLong(Timer::due).thenComparingLong(Timer::sequence);
 
     private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(runnable -> {
-        var thread = new Thread(runnable, "mobile-delay");
+        var thread = new Thread(runnable, "mobilefx-delay");
         thread.setDaemon(true);
         return thread;
     });

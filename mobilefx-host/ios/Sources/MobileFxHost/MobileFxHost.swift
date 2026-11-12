@@ -40,7 +40,7 @@ public enum MobileFxHost {
 
         // Application.launch blocks until the application exits, and JavaFX runs its code on the main thread
         let currentThread: IsolateThread = symbol("mobile_platform_thread")
-        let launch: Launch = symbol("mobile_jfx_launch")
+        let launch: Launch = symbol("mobilefx_host_launch")
         let launcher = Thread {
             guard let thread = currentThread() else {
                 return

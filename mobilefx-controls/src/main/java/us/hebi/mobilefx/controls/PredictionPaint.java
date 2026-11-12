@@ -23,7 +23,7 @@ import javafx.scene.text.Text;
 final class PredictionPaint {
 
     // us.hebi.mobilefx.host.ControlText.PREDICTION_PROPERTY, the same
-    static final String PREDICTION_PROPERTY = "mobile.controls.prediction";
+    static final String PREDICTION_PROPERTY = "mobilefx.controls.prediction";
 
     /**
      * @param selectionFill what the skin binds the text's selection fill to

@@ -26,10 +26,10 @@
 #include "mobile_platform.h"
 
 // Entry points of HostBridge.java, whose header does not exist yet when this compiles
-void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
-void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
-void mobile_jfx_touch(void *thread, int phase, long long nanos, double x, double y);
-void mobile_jfx_scroll_to_top(void *thread);
+void mobilefx_host_safe_area(void *thread, double top, double right, double bottom, double left);
+void mobilefx_host_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
+void mobilefx_host_touch(void *thread, int phase, long long nanos, double x, double y);
+void mobilefx_host_scroll_to_top(void *thread);
 
 // Glass's, which makes JavaFX read the screens again
 extern void *jEnv;
@@ -65,7 +65,7 @@ static void sendSafeArea(BOOL always) {
         return;
     }
     lastInsets = insets;
-    mobile_jfx_safe_area(mobile_platform_thread(), insets.top, insets.right, insets.bottom, insets.left);
+    mobilefx_host_safe_area(mobile_platform_thread(), insets.top, insets.right, insets.bottom, insets.left);
     // the visual bounds of the screens are the safe area
     GlassScreenDidChangeScreenParameters(jEnv);
 }
@@ -95,7 +95,7 @@ static void sendKeyboard(NSNotification *notification) {
         case UIViewAnimationCurveEaseOut: x1 = 0; y1 = 0; x2 = 0.58; y2 = 1; break;
         case UIViewAnimationCurveLinear: x1 = 0; y1 = 0; x2 = 1; y2 = 1; break;
     }
-    mobile_jfx_keyboard(mobile_platform_thread(), overlap, seconds, x1, y1, x2, y2);
+    mobilefx_host_keyboard(mobile_platform_thread(), overlap, seconds, x1, y1, x2, y2);
 }
 
 // UIKit changes the safe area in the rotation's own layout pass, so glass's controller is the one to tell
@@ -154,10 +154,10 @@ extern CADisplayLink *displayLink;
 // for the screen's fastest rate while it runs, which iPhones grant with CADisableMinimumFrameDurationOnPhone in
 // Info.plist, and lets iOS go down to 60 Hz, as Flutter's VSyncClient does. The fastest rate drops to 60 Hz in Low
 // Power Mode and when the phone runs hot, read again each time the link starts
-void mobile_jfx_frames(int on) {
+void mobilefx_host_frames(int on) {
     if (!NSThread.isMainThread) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            mobile_jfx_frames(on);
+            mobilefx_host_frames(on);
         });
         return;
     }
@@ -173,8 +173,8 @@ void mobile_jfx_frames(int on) {
 
 // HostBridge.getFrameNanos in the image calls this on the FX thread, which is the main thread, during a pulse,
 // which glass's display link runs: the vsync of the frame being made, on the clock of the touches' timestamps
-// (mobile_jfx_touch)
-long long mobile_jfx_frame_nanos(void) {
+// (mobilefx_host_touch)
+long long mobilefx_host_frame_nanos(void) {
     if (displayLink == nil || displayLink.paused) {
         return 0;
     }
@@ -206,7 +206,7 @@ static void repaintGlassViews(UIView *view) {
 // the dirty part of a window, so the next begin waits for the blit of the last frame. Each GlassViewGL, one per
 // JavaFX window, has its own surface and layer, all drawn by Prism's one context. The layer is a sibling above the
 // view's in the GlassWindow: glass's view is a UIScrollView whose bounds follow its content offset, which would move
-// a sublayer with every drag. Begin and present run on the renderer's thread. MOBILE_JFX_EAGL=1 in the environment
+// a sublayer with every drag. Begin and present run on the renderer's thread. MOBILEFX_EAGL=1 in the environment
 // keeps glass's own present, for comparisons
 static BOOL eaglOnly;
 static IMP eaglPresentRenderbuffer;
@@ -476,7 +476,7 @@ static BOOL presentThroughMetal(EAGLContext *context, SEL _cmd, NSUInteger rende
                 metalDevice = MTLCreateSystemDefaultDevice();
                 metalQueue = [metalDevice newCommandQueue];
                 presenterContext = [[EAGLContext alloc] initWithAPI:context.API sharegroup:context.sharegroup];
-                presenter = dispatch_queue_create("mobile_jfx.present",
+                presenter = dispatch_queue_create("mobilefx_host.present",
                         dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
             }
             GLint width = 0, height = 0;
@@ -508,7 +508,7 @@ static BOOL presentThroughMetal(EAGLContext *context, SEL _cmd, NSUInteger rende
 }
 
 __attribute__((constructor)) static void presentWithMetal(void) {
-    const char *eagl = getenv("MOBILE_JFX_EAGL");
+    const char *eagl = getenv("MOBILEFX_EAGL");
     eaglOnly = eagl != NULL && strcmp(eagl, "1") == 0;
     Class view = objc_getClass("GlassViewGL");
     Method present = class_getInstanceMethod(EAGLContext.class, @selector(presentRenderbuffer:));
@@ -601,7 +601,7 @@ __attribute__((constructor)) static void statusBarFollowsApp(void) {
 }
 
 // HostBridge.setStatusBarHidden in the image calls this directly
-void mobile_jfx_status_bar_hidden(int hidden) {
+void mobilefx_host_status_bar_hidden(int hidden) {
     dispatch_async(dispatch_get_main_queue(), ^{
         statusBarHidden = hidden != 0;
         [glassWindow().rootViewController setNeedsStatusBarAppearanceUpdate];
@@ -660,7 +660,7 @@ __attribute__((constructor)) static void openUrlWithScene(void) {
 // it in, which are the px of the JavaFX scene
 - (void)send:(int)phase sample:(UITouch *)sample of:(UITouch *)touch {
     CGPoint place = [sample preciseLocationInView:touch.view.superview];
-    mobile_jfx_touch(mobile_platform_thread(), phase, llround(sample.timestamp * 1e9), place.x, place.y);
+    mobilefx_host_touch(mobile_platform_thread(), phase, llround(sample.timestamp * 1e9), place.x, place.y);
 }
 
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
@@ -746,7 +746,7 @@ static void watchTouches(UIWindow *window) {
 @implementation MobileFxStatusBarTaps
 
 - (BOOL)scrollViewShouldScrollToTop:(UIScrollView *)scrollView {
-    mobile_jfx_scroll_to_top(mobile_platform_thread());
+    mobilefx_host_scroll_to_top(mobile_platform_thread());
     return NO;
 }
 
@@ -789,11 +789,11 @@ static void watchStatusBar(UIWindow *window) {
 }
 
 // HostBridge in the image calls this directly, on the thread that first used it
-void mobile_jfx_observe(void) {
+void mobilefx_host_observe(void) {
     if (!NSThread.isMainThread) {
         // UIKit is asked on the main thread. Not waited for, it may be waiting for this thread
         dispatch_async(dispatch_get_main_queue(), ^{
-            mobile_jfx_observe();
+            mobilefx_host_observe();
         });
         return;
     }
@@ -822,10 +822,10 @@ void mobile_jfx_observe(void) {
 /* Text input */
 
 // Entry points of TextInput.java
-void mobile_jfx_text_edited(void *thread, int basedOn, const unichar *chars, int length,
-                            int selectionStart, int selectionEnd, int composingStart, int composingEnd);
-void mobile_jfx_text_key(void *thread, int key);
-void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
+void mobilefx_host_text_edited(void *thread, int basedOn, const unichar *chars, int length,
+                               int selectionStart, int selectionEnd, int composingStart, int composingEnd);
+void mobilefx_host_text_key(void *thread, int key);
+void mobilefx_host_text_bounds(void *thread, int start, int end, double *bounds);
 
 // TextInput.java
 #define TEXT_NONE 0
@@ -991,7 +991,7 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
     unichar *chars = malloc(sizeof(unichar) * MAX(length, 1));
     [text getCharacters:chars range:NSMakeRange(0, length)];
     BOOL marks = marked.location != NSNotFound;
-    mobile_jfx_text_edited(mobile_platform_thread(), self.version, chars, (int) length, (int) selected.location, (int) NSMaxRange(selected),
+    mobilefx_host_text_edited(mobile_platform_thread(), self.version, chars, (int) length, (int) selected.location, (int) NSMaxRange(selected),
             marks ? (int) marked.location : -1, marks ? (int) NSMaxRange(marked) : -1);
     free(chars);
 }
@@ -1018,7 +1018,7 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 // the keyboard down as Done does, and the focus stays. After Next the image moves the focus with the keyboard up
 - (void)insertText:(NSString *)inserted {
     if ([inserted isEqualToString:@"\n"]) {
-        mobile_jfx_text_key(mobile_platform_thread(), KEY_ENTER);
+        mobilefx_host_text_key(mobile_platform_thread(), KEY_ENTER);
         if (!self.multiLine && self.returnKey != RETURN_NEXT) {
             [self resignFirstResponder];
         }
@@ -1033,7 +1033,7 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
     NSRange range = marked.location != NSNotFound ? marked : selected;
     if (range.length == 0) {
         if (range.location == 0) {
-            mobile_jfx_text_key(mobile_platform_thread(), KEY_BACKSPACE);
+            mobilefx_host_text_key(mobile_platform_thread(), KEY_BACKSPACE);
             return;
         }
         range = [text rangeOfComposedCharacterSequenceAtIndex:range.location - 1];
@@ -1154,7 +1154,7 @@ void mobile_jfx_text_bounds(void *thread, int start, int end, double *bounds);
 
 - (CGRect)boundsOf:(NSRange)range {
     double bounds[4] = {0, 0, 0, 0};
-    mobile_jfx_text_bounds(mobile_platform_thread(), (int) range.location, (int) NSMaxRange(range), bounds);
+    mobilefx_host_text_bounds(mobile_platform_thread(), (int) range.location, (int) NSMaxRange(range), bounds);
     return [self convertRect:CGRectMake(bounds[0], bounds[1], bounds[2], bounds[3]) fromView:nil];
 }
 
@@ -1302,7 +1302,7 @@ static MobileFxTextInput *editor(void) {
 
 // TextInput in the image calls these directly, on the FX thread, which is the main thread the keyboard's
 // calls arrive on
-void mobile_jfx_text_state(int version, const unichar *chars, int length, int selectionStart, int selectionEnd) {
+void mobilefx_host_text_state(int version, const unichar *chars, int length, int selectionStart, int selectionEnd) {
     MobileFxTextInput *input = editor();
     input.version = version;
     NSString *state = [NSString stringWithCharacters:chars length:length];
@@ -1311,7 +1311,7 @@ void mobile_jfx_text_state(int version, const unichar *chars, int length, int se
 }
 
 // The return key of a multi-line node is UIKit's new line already
-void mobile_jfx_text_input(int kind, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
+void mobilefx_host_text_input(int kind, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
     MobileFxTextInput *input = editor();
     if (kind == TEXT_NONE) {
         [input resignFirstResponder];
@@ -1341,7 +1341,7 @@ void mobile_jfx_text_input(int kind, int returnKey, int autocorrect, int capital
     }
 }
 
-void mobile_jfx_text_show(void) {
+void mobilefx_host_text_show(void) {
     if (textInput != nil && textInput.kind != TEXT_NONE && !textInput.isFirstResponder) {
         [textInput becomeFirstResponder];
     }
@@ -1350,8 +1350,8 @@ void mobile_jfx_text_show(void) {
 /* Screen reader */
 
 // Entry points of ScreenReader.java
-void mobile_jfx_reader(void *thread, int on);
-void mobile_jfx_reader_action(void *thread, int id, int action);
+void mobilefx_host_reader(void *thread, int on);
+void mobilefx_host_reader_action(void *thread, int id, int action);
 
 // AccessibleTree.java, Kind by its order and the flags
 enum { KIND_BUTTON, KIND_SWITCH, KIND_TOGGLE_BUTTON, KIND_CHECK_BOX, KIND_RADIO_BUTTON, KIND_TEXT_FIELD, KIND_TEXT,
@@ -1382,22 +1382,22 @@ static const UIAccessibilityTraits editingTrait = (UIAccessibilityTraits) 1 << 2
 @implementation MobileFxReaderElement
 
 - (BOOL)accessibilityActivate {
-    mobile_jfx_reader_action(mobile_platform_thread(), self.ident, ACTION_ACTIVATE);
+    mobilefx_host_reader_action(mobile_platform_thread(), self.ident, ACTION_ACTIVATE);
     return YES;
 }
 
 - (void)accessibilityIncrement {
-    mobile_jfx_reader_action(mobile_platform_thread(), self.ident, ACTION_INCREMENT);
+    mobilefx_host_reader_action(mobile_platform_thread(), self.ident, ACTION_INCREMENT);
 }
 
 - (void)accessibilityDecrement {
-    mobile_jfx_reader_action(mobile_platform_thread(), self.ident, ACTION_DECREMENT);
+    mobilefx_host_reader_action(mobile_platform_thread(), self.ident, ACTION_DECREMENT);
 }
 
 // the two-finger scrub, which closes the top menu, popover or sheet or goes back a page, as UIKit dismisses a presented
 // view controller or pops a pushed one
 - (BOOL)accessibilityPerformEscape {
-    mobile_jfx_reader_action(mobile_platform_thread(), self.ident, ACTION_ESCAPE);
+    mobilefx_host_reader_action(mobile_platform_thread(), self.ident, ACTION_ESCAPE);
     return YES;
 }
 
@@ -1485,7 +1485,7 @@ static void editorMoved(void) {
     if (self.readerIdent == 0) {
         return NO;
     }
-    mobile_jfx_reader_action(mobile_platform_thread(), self.readerIdent, ACTION_ACTIVATE);
+    mobilefx_host_reader_action(mobile_platform_thread(), self.readerIdent, ACTION_ACTIVATE);
     return YES;
 }
 
@@ -1493,18 +1493,18 @@ static void editorMoved(void) {
     if (self.readerIdent == 0) {
         return NO;
     }
-    mobile_jfx_reader_action(mobile_platform_thread(), self.readerIdent, ACTION_ESCAPE);
+    mobilefx_host_reader_action(mobile_platform_thread(), self.readerIdent, ACTION_ESCAPE);
     return YES;
 }
 
 @end
 
 static void sendReader(void) {
-    mobile_jfx_reader(mobile_platform_thread(), UIAccessibilityIsVoiceOverRunning() ? 1 : 0);
+    mobilefx_host_reader(mobile_platform_thread(), UIAccessibilityIsVoiceOverRunning() ? 1 : 0);
 }
 
 // ScreenReader in the image calls this directly, on the FX thread
-void mobile_jfx_reader_observe(void) {
+void mobilefx_host_reader_observe(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [NSNotificationCenter.defaultCenter addObserverForName:UIAccessibilityVoiceOverStatusDidChangeNotification object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
@@ -1517,7 +1517,7 @@ void mobile_jfx_reader_observe(void) {
 // ScreenReader in the image calls this directly, on the FX thread. Glass's window is the container of the
 // elements, whose frames are in its points, which are the screen px of JavaFX. An element keeps its object while
 // its node lives, so VoiceOver's focus stays on it across updates
-void mobile_jfx_reader_tree(const unichar *chars, int length) {
+void mobilefx_host_reader_tree(const unichar *chars, int length) {
     UIWindow *window = glassWindow();
     if (window == nil) {
         return;
@@ -1636,7 +1636,7 @@ void mobile_jfx_reader_tree(const unichar *chars, int length) {
 }
 
 // Apple Intelligence's Writing Tools, iOS 18.2 and later
-int mobile_jfx_writing_tools_available(void) {
+int mobilefx_host_writing_tools_available(void) {
     if (@available(iOS 18.2, *)) {
         return UIWritingToolsCoordinator.isWritingToolsAvailable;
     }
@@ -1644,7 +1644,7 @@ int mobile_jfx_writing_tools_available(void) {
 }
 
 // The panel for the selection, whose result replaces it as plain text (writingToolsBehavior)
-void mobile_jfx_writing_tools_show(void) {
+void mobilefx_host_writing_tools_show(void) {
     if (@available(iOS 18.2, *)) {
         if (textInput != nil && textInput.kind == TEXT_TEXT && textInput.isFirstResponder
                 && [textInput canPerformAction:@selector(showWritingTools:) withSender:nil]) {
@@ -1671,7 +1671,7 @@ static BOOL countPresent(id context, SEL _cmd, NSUInteger target) {
 }
 
 // FrameCounter in the image calls these directly, on the FX thread
-void mobile_jfx_pulsed(void) {
+void mobilefx_host_pulsed(void) {
     atomic_fetch_add(&pulses, 1);
 }
 
@@ -1687,7 +1687,7 @@ static void placeFrameCounter(void) {
 }
 
 // In a window of its own over glass's, so a new count redraws the label and never JavaFX's layer
-void mobile_jfx_frame_counter(int on) {
+void mobilefx_host_frame_counter(int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIWindow *glass = glassWindow();
         Method present = class_getInstanceMethod(EAGLContext.class, @selector(presentRenderbuffer:));

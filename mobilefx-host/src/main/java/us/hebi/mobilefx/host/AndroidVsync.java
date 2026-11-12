@@ -46,7 +46,7 @@ final class AndroidVsync {
     }
 
     // From FxActivity's Choreographer, on the main thread
-    @CEntryPoint(name = "mobile_jfx_vsync")
+    @CEntryPoint(name = "mobilefx_host_vsync")
     static void vsync(IsolateThread thread) {
         Runnable next = pulse;
         if (next != null) {
@@ -54,8 +54,8 @@ final class AndroidVsync {
         }
     }
 
-    // mobile_jfx.c
-    @CFunction("mobile_jfx_frames")
+    // mobilefx_host.c
+    @CFunction("mobilefx_host_frames")
     private static native void frames(int on);
 
     private AndroidVsync() {

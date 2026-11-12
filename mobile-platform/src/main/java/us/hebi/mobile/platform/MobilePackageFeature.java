@@ -35,8 +35,8 @@ import java.util.zip.ZipOutputStream;
 
 /**
  * Reads what a jar carries under META-INF/mobile/&lt;os&gt; for the host project and puts it
- * next to the image, with names derived from the image's, a CamelCase name like DeviceCheck. On
- * Android that is one library an app depends on as a file, with the name in snake_case, device_check:
+ * next to the image, with names derived from the image's, a CamelCase name like HelloFx. On
+ * Android that is one library an app depends on as a file, with the name in snake_case, hello_fx:
  * <pre>
  * &lt;name&gt;.aar                   jni/arm64-v8a/lib&lt;name&gt;.so, the image
  *                              classes.jar, the classes of native/android/dalvik of all
@@ -52,8 +52,8 @@ import java.util.zip.ZipOutputStream;
  *                              which the app has to depend on itself
  * AndroidManifest.xml.sample    an app manifest to copy once and own from then on
  * </pre>
- * On iOS it is a framework an Xcode project embeds, named like the image, DeviceCheck.framework for
- * DeviceCheck.dylib, in a directory per SDK:
+ * On iOS it is a framework an Xcode project embeds, named like the image, HelloFx.framework for
+ * HelloFx.dylib, in a directory per SDK:
  * <pre>
  * iphoneos/&lt;Name&gt;.framework     &lt;Name&gt;, the image as @rpath/&lt;Name&gt;.framework/&lt;Name&gt;
  * (iphonesimulator/ for the      Headers/, the image's header and every native/include/*.h
@@ -230,7 +230,7 @@ public class MobilePackageFeature implements Feature {
         return fileName.substring(0, fileName.lastIndexOf('.'));
     }
 
-    // DeviceCheck to device_check, HTTPServer to http_server, Mp3Player to mp3_player, lowercase stays as is
+    // HelloFx to hello_fx, HTTPServer to http_server, Mp3Player to mp3_player, lowercase stays as is
     static String snakeCase(String name) {
         StringBuilder snake = new StringBuilder();
         for (int i = 0; i < name.length(); i++) {

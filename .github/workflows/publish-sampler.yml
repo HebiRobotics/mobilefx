@@ -1,0 +1,51 @@
+# Publishes example-sampler: a v* tag uploads to Play's internal track and to TestFlight, a manual run picks the Play
+# track and the platforms. production runs in the environments android-production and app-store, which wait for a
+# reviewer. docs/store-publishing.md has the setup.
+name: publish-sampler
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Play track. production also uploads the iOS build in the app-store environment'
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      platforms:
+        description: 'Platforms to build and upload'
+        type: choice
+        options: [both, android, ios]
+        default: both
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-sampler-${{ github.ref }}
+  cancel-in-progress: false # never cancel a run in the middle of an upload
+
+jobs:
+  android:
+    if: inputs.platforms != 'ios'
+    uses: ./.github/workflows/publish-android.yml
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      app-directory: examples/example-sampler
+      application-id: ${{ vars.ANDROID_APPLICATION_ID || 'us.hebi.mobilefx.sampler' }}
+      track: ${{ inputs.track || 'internal' }}
+      release-status: ${{ vars.ANDROID_RELEASE_STATUS || 'completed' }}
+      environment: ${{ inputs.track == 'production' && 'android-production' || 'android-internal' }}
+    secrets: inherit
+
+  ios:
+    if: inputs.platforms != 'android'
+    uses: ./.github/workflows/publish-ios.yml
+    with:
+      app-directory: examples/example-sampler
+      bundle-id: ${{ vars.IOS_BUNDLE_ID || 'us.hebi.mobilefx.sampler' }}
+      environment: ${{ inputs.track == 'production' && 'app-store' || 'testflight' }}
+    secrets: inherit

@@ -68,7 +68,7 @@ public class SamplerSnapshotTest {
     public static void install() throws Exception {
         System.setProperty("java.awt.headless", "true");
         // still frames of the indeterminate progress, which runs under reduced motion
-        System.setProperty("mobile.controls.stillProgress", "true");
+        System.setProperty("mobilefx.controls.stillProgress", "true");
         FxPlatform.startOrAttach();
         FxPlatform.runAndWait(() -> {
             MobileTheme.install();
@@ -83,7 +83,7 @@ public class SamplerSnapshotTest {
     @AfterAll
     public static void reset() {
         Logger.getLogger("javafx.css").removeHandler(warnings);
-        System.clearProperty("mobile.controls.stillProgress");
+        System.clearProperty("mobilefx.controls.stillProgress");
         FxPlatform.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(Appearance.SYSTEM);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);

@@ -26,17 +26,17 @@ extern JNIEnv *javaEnv; // the image's env of the thread that delivers the event
 
 // Entry points of MobileFxLauncher.java, HostBridge.java, TextInput.java, AutofillForm.java, AndroidVsync.java and
 // ScreenReader.java, whose header does not exist yet when this compiles
-int mobile_jfx_launch(void *thread, char *applicationClass);
-void mobile_jfx_safe_area(void *thread, double top, double right, double bottom, double left);
-void mobile_jfx_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
-void mobile_jfx_text_back(void *thread);
-void mobile_jfx_vsync(void *thread);
-void mobile_jfx_touch(void *thread, int phase, long long nanos, double x, double y);
-void mobile_jfx_text_edited(void *thread, int basedOn, const jchar *chars, int length,
-                            int selectionStart, int selectionEnd, int composingStart, int composingEnd);
-void mobile_jfx_autofilled(void *thread, int id, const jchar *chars, int length);
-void mobile_jfx_reader(void *thread, int on);
-void mobile_jfx_reader_action(void *thread, int id, int action);
+int mobilefx_host_launch(void *thread, char *applicationClass);
+void mobilefx_host_safe_area(void *thread, double top, double right, double bottom, double left);
+void mobilefx_host_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
+void mobilefx_host_text_back(void *thread);
+void mobilefx_host_vsync(void *thread);
+void mobilefx_host_touch(void *thread, int phase, long long nanos, double x, double y);
+void mobilefx_host_text_edited(void *thread, int basedOn, const jchar *chars, int length,
+                               int selectionStart, int selectionEnd, int composingStart, int composingEnd);
+void mobilefx_host_autofilled(void *thread, int id, const jchar *chars, int length);
+void mobilefx_host_reader(void *thread, int on);
+void mobilefx_host_reader_action(void *thread, int id, int action);
 
 static jclass activityClass; // FxActivity
 
@@ -62,13 +62,13 @@ static void callActivity(const char *method, const char *signature, jint argumen
 }
 
 // HostBridge in the image calls this directly. Dalvik finds the image's thread itself
-void mobile_jfx_observe(void) {
+void mobilefx_host_observe(void) {
     callActivity("observeWindow", "()V", JNI_FALSE);
 }
 
 // TextInput in the image calls these directly, on the FX thread
 // Android has no bar over the keyboard
-void mobile_jfx_text_input(int kind, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
+void mobilefx_host_text_input(int kind, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
     if (env == NULL) {
@@ -82,19 +82,19 @@ void mobile_jfx_text_input(int kind, int returnKey, int autocorrect, int capital
     mobile_platform_detach_dalvik(env, attached);
 }
 
-void mobile_jfx_text_show(void) {
+void mobilefx_host_text_show(void) {
     callActivity("textShow", "()V", 0);
 }
 
 // iOS's Writing Tools, which Android has no counterpart of
-int mobile_jfx_writing_tools_available(void) {
+int mobilefx_host_writing_tools_available(void) {
     return 0;
 }
 
-void mobile_jfx_writing_tools_show(void) {
+void mobilefx_host_writing_tools_show(void) {
 }
 
-void mobile_jfx_text_state(int version, const jchar *chars, int length, int selectionStart, int selectionEnd) {
+void mobilefx_host_text_state(int version, const jchar *chars, int length, int selectionStart, int selectionEnd) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
     if (env == NULL) {
@@ -110,7 +110,7 @@ void mobile_jfx_text_state(int version, const jchar *chars, int length, int sele
 }
 
 // AutofillForm in the image calls these directly, on the FX thread
-void mobile_jfx_autofill_form(const jchar *chars, int length) {
+void mobilefx_host_autofill_form(const jchar *chars, int length) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
     if (env == NULL) {
@@ -125,12 +125,12 @@ void mobile_jfx_autofill_form(const jchar *chars, int length) {
     mobile_platform_detach_dalvik(env, attached);
 }
 
-void mobile_jfx_autofill_commit(void) {
+void mobilefx_host_autofill_commit(void) {
     callActivity("autofillCommit", "()V", 0);
 }
 
 // AndroidVsync in the image calls this directly, from JavaFX's threads
-void mobile_jfx_frames(int on) {
+void mobilefx_host_frames(int on) {
     callActivity("frames", "(Z)V", on != 0);
 }
 
@@ -158,11 +158,11 @@ __attribute__((visibility("hidden"))) unsigned int eglSwapBuffers(void *display,
 }
 
 // FrameCounter in the image calls these directly, on the FX thread
-void mobile_jfx_pulsed(void) {
+void mobilefx_host_pulsed(void) {
     atomic_fetch_add(&pulses, 1);
 }
 
-void mobile_jfx_frame_counter(int on) {
+void mobilefx_host_frame_counter(int on) {
     atomic_store(&counting, on != 0);
     callActivity("frameCounter", "(Z)V", on != 0);
 }
@@ -173,11 +173,11 @@ JNIEXPORT jlong JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeFram
 }
 
 // ScreenReader in the image calls these directly, on the FX thread
-void mobile_jfx_reader_observe(void) {
+void mobilefx_host_reader_observe(void) {
     callActivity("readerObserve", "()V", 0);
 }
 
-void mobile_jfx_reader_tree(const jchar *chars, int length) {
+void mobilefx_host_reader_tree(const jchar *chars, int length) {
     int attached;
     JNIEnv *env = mobile_platform_attach_dalvik(&attached);
     if (env == NULL) {
@@ -209,7 +209,7 @@ static int glyphArguments(JNIEnv *env, const jchar *chars, int length, const flo
 
 // AndroidGlyphs in the image calls these directly, measure from the FX thread and render from the render thread.
 // out: advance x64, left, top, width, height
-int mobile_jfx_glyph_measure(const jchar *chars, int length, float sizePx, const float *matrix, int flags, int *out) {
+int mobilefx_host_glyph_measure(const jchar *chars, int length, float sizePx, const float *matrix, int flags, int *out) {
     int attached;
     jmethodID id;
     JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxGlyphs", &glyphsClass,
@@ -236,8 +236,8 @@ int mobile_jfx_glyph_measure(const jchar *chars, int length, float sizePx, const
     return found;
 }
 
-void mobile_jfx_glyph_render(const jchar *chars, int length, float sizePx, const float *matrix, int flags,
-                             jbyte *into, int size) {
+void mobilefx_host_glyph_render(const jchar *chars, int length, float sizePx, const float *matrix, int flags,
+                                jbyte *into, int size) {
     int attached;
     jmethodID id;
     JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxGlyphs", &glyphsClass,
@@ -261,8 +261,8 @@ void mobile_jfx_glyph_render(const jchar *chars, int length, float sizePx, const
 }
 
 // A glyph id of a font of FxShaper's, from the render thread
-void mobile_jfx_glyph_render_id(int font, int glyph, float sizePx, const float *matrix, int flags, int left, int top,
-                                int width, int height, jbyte *into, int size) {
+void mobilefx_host_glyph_render_id(int font, int glyph, float sizePx, const float *matrix, int flags, int left, int top,
+                                   int width, int height, jbyte *into, int size) {
     int attached;
     jmethodID id;
     JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxGlyphs", &glyphsClass,
@@ -294,8 +294,8 @@ static jclass shaperClass; // FxShaper
 
 // AndroidShaper in the image calls this directly, from the FX thread. The glyph count, -1 below Android 12 or on a
 // failure. ints and floats are filled only when the glyphs fit: fonts, glyph ids and clusters, then x, y and the advance
-int mobile_jfx_shape(const jchar *chars, int length, int rtl, const jchar *file, int fileLength, float size, int style,
-                     int *ints, int intCount, float *floats, int floatCount) {
+int mobilefx_host_shape(const jchar *chars, int length, int rtl, const jchar *file, int fileLength, float size, int style,
+                        int *ints, int intCount, float *floats, int floatCount) {
     int attached;
     jmethodID id;
     JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxShaper", &shaperClass,
@@ -329,7 +329,7 @@ int mobile_jfx_shape(const jchar *chars, int length, int rtl, const jchar *file,
 static jclass clipboardClass; // FxClipboard
 
 // AndroidClipboard in the image calls these directly, from the FX thread. The new clip's timestamp, 0 on a failure
-long long mobile_jfx_clipboard_set(const jchar *chars, int length) {
+long long mobilefx_host_clipboard_set(const jchar *chars, int length) {
     int attached;
     jmethodID id;
     JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxClipboard", &clipboardClass,
@@ -350,7 +350,7 @@ long long mobile_jfx_clipboard_set(const jchar *chars, int length) {
     return stamp;
 }
 
-long long mobile_jfx_clipboard_stamp(void) {
+long long mobilefx_host_clipboard_stamp(void) {
     int attached;
     jmethodID id;
     JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxClipboard", &clipboardClass,
@@ -366,7 +366,7 @@ long long mobile_jfx_clipboard_stamp(void) {
     return stamp;
 }
 
-int mobile_jfx_clipboard_has_text(void) {
+int mobilefx_host_clipboard_has_text(void) {
     int attached;
     jmethodID id;
     JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxClipboard", &clipboardClass,
@@ -383,7 +383,7 @@ int mobile_jfx_clipboard_has_text(void) {
 }
 
 // The clip's length in chars, -1 for no text. chars gets them only when they fit
-int mobile_jfx_clipboard_text(jchar *chars, int capacity) {
+int mobilefx_host_clipboard_text(jchar *chars, int capacity) {
     int attached;
     jmethodID id;
     JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxClipboard", &clipboardClass,
@@ -405,29 +405,29 @@ int mobile_jfx_clipboard_text(jchar *chars, int capacity) {
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeReader(JNIEnv *env, jclass type, jboolean on) {
-    mobile_jfx_reader(mobile_platform_thread(), on);
+    mobilefx_host_reader(mobile_platform_thread(), on);
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeReaderAction(JNIEnv *env, jclass type, jint id, jint action) {
-    mobile_jfx_reader_action(mobile_platform_thread(), id, action);
+    mobilefx_host_reader_action(mobile_platform_thread(), id, action);
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeTextBack(JNIEnv *env, jclass type) {
-    mobile_jfx_text_back(mobile_platform_thread());
+    mobilefx_host_text_back(mobile_platform_thread());
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeVsync(JNIEnv *env, jclass type) {
-    mobile_jfx_vsync(mobile_platform_thread());
+    mobilefx_host_vsync(mobile_platform_thread());
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeSafeArea(
         JNIEnv *env, jclass type, jdouble top, jdouble right, jdouble bottom, jdouble left) {
-    mobile_jfx_safe_area(mobile_platform_thread(), top, right, bottom, left);
+    mobilefx_host_safe_area(mobile_platform_thread(), top, right, bottom, left);
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeKeyboard(
         JNIEnv *env, jclass type, jdouble height, jdouble seconds, jdouble x1, jdouble y1, jdouble x2, jdouble y2) {
-    mobile_jfx_keyboard(mobile_platform_thread(), height, seconds, x1, y1, x2, y2);
+    mobilefx_host_keyboard(mobile_platform_thread(), height, seconds, x1, y1, x2, y2);
 }
 
 JNIEXPORT jint JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeLaunch(
@@ -437,7 +437,7 @@ JNIEXPORT jint JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeLaunc
         return 1;
     }
     const char *chars = (*env)->GetStringUTFChars(env, applicationClass, NULL);
-    int status = mobile_jfx_launch(thread, (char *) chars);
+    int status = mobilefx_host_launch(thread, (char *) chars);
     (*env)->ReleaseStringUTFChars(env, applicationClass, chars);
     return status;
 }
@@ -468,15 +468,15 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeTextE
         JNIEnv *env, jclass type, jint basedOn, jstring text, jint selectionStart, jint selectionEnd,
         jint composingStart, jint composingEnd) {
     const jchar *chars = (*env)->GetStringChars(env, text, NULL);
-    mobile_jfx_text_edited(mobile_platform_thread(), basedOn, chars, (*env)->GetStringLength(env, text),
-                           selectionStart, selectionEnd, composingStart, composingEnd);
+    mobilefx_host_text_edited(mobile_platform_thread(), basedOn, chars, (*env)->GetStringLength(env, text),
+                              selectionStart, selectionEnd, composingStart, composingEnd);
     (*env)->ReleaseStringChars(env, text, chars);
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeAutofilled(
         JNIEnv *env, jclass type, jint id, jstring value) {
     const jchar *chars = (*env)->GetStringChars(env, value, NULL);
-    mobile_jfx_autofilled(mobile_platform_thread(), id, chars, (*env)->GetStringLength(env, value));
+    mobilefx_host_autofilled(mobile_platform_thread(), id, chars, (*env)->GetStringLength(env, value));
     (*env)->ReleaseStringChars(env, value, chars);
 }
 
@@ -501,7 +501,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeKey(
 // A sample of the finger that JavaFX's mouse follows, which FxActivity sends before the event it is part of
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeTouchSample(
         JNIEnv *env, jclass type, jint phase, jlong nanos, jdouble x, jdouble y) {
-    mobile_jfx_touch(mobile_platform_thread(), phase, nanos, x, y);
+    mobilefx_host_touch(mobile_platform_thread(), phase, nanos, x, y);
 }
 
 // Monocle takes the points as the ones down and of primary only reads -1, for none, which the lift of the last

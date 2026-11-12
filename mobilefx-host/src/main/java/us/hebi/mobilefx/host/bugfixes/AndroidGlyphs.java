@@ -52,16 +52,16 @@ final class AndroidGlyphs implements GlyphSource {
         return array == null ? WordFactory.nullPointer() : array.addressOfArrayElement(0);
     }
 
-    // mobile_jfx.c
-    @CFunction("mobile_jfx_glyph_measure")
+    // mobilefx_host.c
+    @CFunction("mobilefx_host_glyph_measure")
     private static native int measure0(PointerBase chars, int length, float sizePx, PointerBase matrix, int flags,
                                        PointerBase out);
 
-    @CFunction("mobile_jfx_glyph_render")
+    @CFunction("mobilefx_host_glyph_render")
     private static native void render0(PointerBase chars, int length, float sizePx, PointerBase matrix, int flags,
                                        PointerBase into, int size);
 
-    @CFunction("mobile_jfx_glyph_render_id")
+    @CFunction("mobilefx_host_glyph_render_id")
     private static native void renderGlyph0(int font, int glyph, float sizePx, PointerBase matrix, int flags, int left,
                                             int top, int width, int height, PointerBase into, int size);
 

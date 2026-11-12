@@ -112,14 +112,14 @@ final class HostBridge {
         return TextInput.keyboardOwnerProperty();
     }
 
-    @CEntryPoint(name = "mobile_jfx_safe_area")
+    @CEntryPoint(name = "mobilefx_host_safe_area")
     static void safeArea(IsolateThread thread, double top, double right, double bottom, double left) {
         Insets insets = new Insets(top, right, bottom, left);
         Platform.runLater(() -> MobileFx.safeArea.set(insets));
     }
 
     // The curve as the control points of a cubic bezier
-    @CEntryPoint(name = "mobile_jfx_keyboard")
+    @CEntryPoint(name = "mobilefx_host_keyboard")
     static void keyboard(IsolateThread thread, double height, double seconds, double x1, double y1, double x2, double y2) {
         Keyboard moved = new Keyboard(height, Duration.seconds(seconds), Interpolator.SPLINE(x1, y1, x2, y2));
         Platform.runLater(() -> MobileFx.keyboard.set(moved));
@@ -129,7 +129,7 @@ final class HostBridge {
     // comes from the activity's thread and is queued ahead of glass's event, which monocle hands to the FX
     // thread in two turns of the same queue (AndroidInputDeviceRegistry, then MouseInput): the samples of the
     // events that waited in between are there before the handler runs
-    @CEntryPoint(name = "mobile_jfx_touch")
+    @CEntryPoint(name = "mobilefx_host_touch")
     static void touch(IsolateThread thread, int phase, long nanos, double x, double y) {
         if (Platform.isFxApplicationThread()) {
             sample(phase, nanos, x, y);
@@ -138,8 +138,8 @@ final class HostBridge {
         }
     }
 
-    // A tap on iOS's status bar, which UIKit hands to the hidden scroll view of mobile_jfx.m
-    @CEntryPoint(name = "mobile_jfx_scroll_to_top")
+    // A tap on iOS's status bar, which UIKit hands to the hidden scroll view of mobilefx_host.m
+    @CEntryPoint(name = "mobilefx_host_scroll_to_top")
     static void scrollToTop(IsolateThread thread) {
         Platform.runLater(() -> {
             for (Window window : Window.getWindows()) {
@@ -181,7 +181,7 @@ final class HostBridge {
     private HostBridge() {
     }
 
-    // FxActivity and mobile_jfx.m, a move is 1
+    // FxActivity and mobilefx_host.m, a move is 1
     private static final int TOUCH_PRESS = 0;
     private static final int TOUCH_LIFT = 2;
     // a tenth of a second of a screen that samples 640 times a second, phones do 120 to 480
@@ -204,39 +204,39 @@ final class HostBridge {
         MobilePlatform.missingNative();
     }
 
-    // mobile_jfx.m on iOS
+    // mobilefx_host.m on iOS
     private static long frameNanos0() {
         return 0;
     }
 
-    // mobile_jfx.m on iOS
+    // mobilefx_host.m on iOS
     private static void statusBarHidden0(int hidden) {
     }
 
 }
 
-// see META-INF/mobile/native/android/mobile_jfx.c and ios/mobile_jfx.m
+// see META-INF/mobile/native/android/mobilefx_host.c and ios/mobilefx_host.m
 @Platforms({ANDROID.class, IOS.class})
 @TargetClass(HostBridge.class)
 final class HostBridgeSubstitutions {
 
     @Substitute
-    @CFunction("mobile_jfx_observe")
+    @CFunction("mobilefx_host_observe")
     private static native void observe0();
 
 }
 
-// see META-INF/mobile/native/ios/mobile_jfx.m
+// see META-INF/mobile/native/ios/mobilefx_host.m
 @Platforms(IOS.class)
 @TargetClass(HostBridge.class)
 final class HostBridgeIos {
 
     @Substitute
-    @CFunction("mobile_jfx_frame_nanos")
+    @CFunction("mobilefx_host_frame_nanos")
     private static native long frameNanos0();
 
     @Substitute
-    @CFunction("mobile_jfx_status_bar_hidden")
+    @CFunction("mobilefx_host_status_bar_hidden")
     private static native void statusBarHidden0(int hidden);
 
 }

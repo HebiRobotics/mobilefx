@@ -280,7 +280,7 @@ final class TextInput {
                 code(contentTypeOf(node, type)), hasAccessory(node, type) ? 1 : 0, isMultiLine(node) ? 1 : 0);
     }
 
-    // The TEXT_ numbers of mobile_jfx.m and FxTextInput
+    // The TEXT_ numbers of mobilefx_host.m and FxTextInput
     static int code(Keys type) {
         return switch (type) {
             case NONE -> 0;
@@ -298,7 +298,7 @@ final class TextInput {
         };
     }
 
-    // The RETURN_ numbers of mobile_jfx.m and FxTextInput
+    // The RETURN_ numbers of mobilefx_host.m and FxTextInput
     static int code(ReturnKey returnKey) {
         return switch (returnKey) {
             case DEFAULT -> 0;
@@ -321,7 +321,7 @@ final class TextInput {
         return set != null ? set : type == Keys.TEXT;
     }
 
-    // The CAPS_ numbers of mobile_jfx.m and FxTextInput
+    // The CAPS_ numbers of mobilefx_host.m and FxTextInput
     static int code(Capitalization capitalization) {
         return switch (capitalization) {
             case NONE -> 0;
@@ -341,7 +341,7 @@ final class TextInput {
         };
     }
 
-    // The CONTENT_ numbers of mobile_jfx.m and FxTextInput, 0 for none
+    // The CONTENT_ numbers of mobilefx_host.m and FxTextInput, 0 for none
     static int code(ContentType contentType) {
         return contentType == null ? 0 : switch (contentType) {
             case USERNAME -> 1;
@@ -571,7 +571,7 @@ final class TextInput {
         }
     }
 
-    @CEntryPoint(name = "mobile_jfx_text_edited")
+    @CEntryPoint(name = "mobilefx_host_text_edited")
     static void edited(IsolateThread thread, int basedOn, CShortPointer chars, int length,
                        int selectionStart, int selectionEnd, int composingStart, int composingEnd) {
         char[] copy = new char[length];
@@ -583,7 +583,7 @@ final class TextInput {
     }
 
     // What the keyboard does not edit the text with. Android's host sends these to glass as the keys they are
-    @CEntryPoint(name = "mobile_jfx_text_key")
+    @CEntryPoint(name = "mobilefx_host_text_key")
     static void key(IsolateThread thread, int key) {
         Platform.runLater(() -> {
             if (node != null) {
@@ -594,7 +594,7 @@ final class TextInput {
 
     // Android's back ahead of the keyboard, which the host sends while the node has a selection, as TextView's
     // onKeyPreIme stops its selection mode
-    @CEntryPoint(name = "mobile_jfx_text_back")
+    @CEntryPoint(name = "mobilefx_host_text_back")
     static void back(IsolateThread thread) {
         Platform.runLater(() -> {
             if (node != null) {
@@ -613,7 +613,7 @@ final class TextInput {
 
     // [scene px] x, y, width and height of where the node draws that part of its text, or of the node. On the FX
     // thread, for iOS to put what it shows next to the text
-    @CEntryPoint(name = "mobile_jfx_text_bounds")
+    @CEntryPoint(name = "mobilefx_host_text_bounds")
     static void bounds(IsolateThread thread, int from, int to, CDoublePointer bounds) {
         try {
             if (node == null) {
@@ -704,29 +704,29 @@ final class TextInput {
 
 }
 
-// see META-INF/mobile/native/android/mobile_jfx.c and ios/mobile_jfx.m
+// see META-INF/mobile/native/android/mobilefx_host.c and ios/mobilefx_host.m
 @Platforms({ANDROID.class, IOS.class})
 @TargetClass(TextInput.class)
 final class TextInputSubstitutions {
 
     @Substitute
-    @CFunction("mobile_jfx_text_input")
+    @CFunction("mobilefx_host_text_input")
     private static native void textInput0(int keys, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine);
 
     @Substitute
-    @CFunction("mobile_jfx_text_show")
+    @CFunction("mobilefx_host_text_show")
     private static native void textShow0();
 
     @Substitute
-    @CFunction("mobile_jfx_text_state")
+    @CFunction("mobilefx_host_text_state")
     private static native void textState0(int version, PointerBase chars, int length, int selectionStart, int selectionEnd);
 
     @Substitute
-    @CFunction("mobile_jfx_writing_tools_available")
+    @CFunction("mobilefx_host_writing_tools_available")
     private static native int writingToolsAvailable0();
 
     @Substitute
-    @CFunction("mobile_jfx_writing_tools_show")
+    @CFunction("mobilefx_host_writing_tools_show")
     private static native void writingToolsShow0();
 
 }

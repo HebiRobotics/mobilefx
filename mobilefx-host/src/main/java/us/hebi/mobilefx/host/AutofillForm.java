@@ -173,7 +173,7 @@ final class AutofillForm {
     }
 
     // On Android's main thread
-    @CEntryPoint(name = "mobile_jfx_autofilled")
+    @CEntryPoint(name = "mobilefx_host_autofilled")
     static void autofilled(IsolateThread thread, int id, CShortPointer chars, int length) {
         char[] copy = new char[length];
         for (int i = 0; i < length; i++) {
@@ -211,17 +211,17 @@ final class AutofillForm {
 
 }
 
-// see META-INF/mobile/native/android/mobile_jfx.c
+// see META-INF/mobile/native/android/mobilefx_host.c
 @Platforms(ANDROID.class)
 @TargetClass(AutofillForm.class)
 final class AutofillFormSubstitutions {
 
     @Substitute
-    @CFunction("mobile_jfx_autofill_form")
+    @CFunction("mobilefx_host_autofill_form")
     private static native void form0(PointerBase chars, int length);
 
     @Substitute
-    @CFunction("mobile_jfx_autofill_commit")
+    @CFunction("mobilefx_host_autofill_commit")
     private static native void commit0();
 
 }

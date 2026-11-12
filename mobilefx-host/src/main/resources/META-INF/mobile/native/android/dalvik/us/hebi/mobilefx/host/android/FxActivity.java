@@ -186,7 +186,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    // mobile_jfx.c, from JavaFX's render thread after its first frame went to the surface
+    // mobilefx_host.c, from JavaFX's render thread after its first frame went to the surface
     static void hideLaunchScreen() {
         FxActivity activity = instance;
         if (activity == null) {
@@ -792,7 +792,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private int sampledPointer = MotionEvent.INVALID_POINTER_ID; // the id of the finger whose samples go to the image
 
     static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final String TAG = "mobile-platform";
+    private static final String TAG = "mobilefx-host";
     private static final long REDRAW_AGAIN_MILLIS = 100;
     private static final long NANOS_PER_MILLI = 1000000;
 

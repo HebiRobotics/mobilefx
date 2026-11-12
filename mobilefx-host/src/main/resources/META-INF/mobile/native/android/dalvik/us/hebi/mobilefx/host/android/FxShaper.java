@@ -139,7 +139,7 @@ final class FxShaper {
         return fonts.get((handle >> 1) - 1);
     }
 
-    private static final String TAG = "mobile-platform";
+    private static final String TAG = "mobilefx-host";
     private static final Map<String, Typeface> typefaces = new HashMap<>();
     private static final Map<Object, Integer> handles = new HashMap<>();
     private static final List<Font> fonts = new ArrayList<>();

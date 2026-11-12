@@ -142,7 +142,7 @@ public class TextInputTest {
         assertNull(InputTraits.getKeyboardAccessory(field));
     }
 
-    // the TEXT_ defines of mobile_jfx.m and FxTextInput's constants, which were the keys' order
+    // the TEXT_ defines of mobilefx_host.m and FxTextInput's constants, which were the keys' order
     @Test
     public void keysByTheHostsNumbers() {
         assertEquals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11), EnumSet.allOf(Keys.class).stream().map(TextInput::code).toList());
@@ -150,7 +150,7 @@ public class TextInputTest {
         assertEquals(10, TextInput.code(Keys.ONE_TIME_CODE));
     }
 
-    // the RETURN_ defines of mobile_jfx.m and FxTextInput's constants
+    // the RETURN_ defines of mobilefx_host.m and FxTextInput's constants
     @Test
     public void returnKeysByTheHostsNumbers() {
         assertEquals(List.of(0, 1, 2, 3, 4, 5), EnumSet.allOf(ReturnKey.class).stream().map(TextInput::code).toList());
@@ -458,7 +458,7 @@ public class TextInputTest {
         assertFalse(TextInput.autocorrects(field, Keys.EMAIL), "the default again");
     }
 
-    // the CAPS_ defines of mobile_jfx.m and FxTextInput's constants
+    // the CAPS_ defines of mobilefx_host.m and FxTextInput's constants
     @Test
     public void capitalizationsByTheHostsNumbers() {
         assertEquals(List.of(0, 1, 2, 3), EnumSet.allOf(Capitalization.class).stream().map(TextInput::code).toList());
@@ -479,7 +479,7 @@ public class TextInputTest {
         assertEquals(Capitalization.NONE, TextInput.capitalizationOf(field, Keys.TEXT, false), "the default again");
     }
 
-    // the CONTENT_ defines of mobile_jfx.m and FxTextInput's constants
+    // the CONTENT_ defines of mobilefx_host.m and FxTextInput's constants
     @Test
     public void contentTypesByTheHostsNumbers() {
         assertEquals(List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13),

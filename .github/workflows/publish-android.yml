@@ -1,0 +1,140 @@
+# Builds the Play bundle of an example app with scripts/ci/android-release.sh and uploads it to a Play track.
+# Called by publish-<app>.yml, docs/store-publishing.md has the setup.
+name: publish-android
+
+on:
+  workflow_call:
+    inputs:
+      app-directory:
+        description: 'The app, such as examples/example-sampler'
+        type: string
+        required: true
+      application-id:
+        description: 'The applicationId of the app, the package name on Play'
+        type: string
+        required: true
+      track:
+        description: 'internal, alpha, beta or production'
+        type: string
+        default: internal
+      release-status:
+        description: 'completed, or draft while the app is a draft on Play'
+        type: string
+        default: completed
+      environment:
+        description: 'The GitHub environment with the upload key and the Play credentials'
+        type: string
+        default: android-internal
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+      PLAY_SERVICE_ACCOUNT_JSON:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    # Linux x86_64, the NDK path in examples/pom.xml is linux-x86_64
+    runs-on: ubuntu-22.04-8core
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write # workload identity federation with Google
+    env:
+      NDK_VERSION: '29.0.14206865' # r29, which the README names
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: graalvm/setup-graalvm@d6eca2595046623d69d636041513c80abf745406 # v1.6.9
+        with:
+          distribution: graalvm
+          version: '25.4' # scripts/ci/check-graalvm.sh fails unless it is graalvm.version of the root pom
+          cache: maven
+          native-image-job-reports: 'true'
+
+      - name: Install the NDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles(format('{0}/android/**/*.kts', inputs.app-directory), format('{0}/android/gradle/wrapper/gradle-wrapper.properties', inputs.app-directory)) }}
+
+      - name: Version
+        id: version
+        env:
+          VERSION_CODE_OFFSET: ${{ vars.VERSION_CODE_OFFSET }}
+        run: sh scripts/ci/version.sh | tee -a "$GITHUB_OUTPUT"
+
+      - name: Upload key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not set in environment ${{ inputs.environment }}"
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          chmod 600 "$RUNNER_TEMP/upload.jks"
+
+      - name: Build
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.VERSION_NAME }}
+          VERSION_CODE: ${{ steps.version.outputs.VERSION_CODE }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: sh scripts/ci/android-release.sh "${{ inputs.app-directory }}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-${{ steps.version.outputs.VERSION_NAME }}-${{ steps.version.outputs.VERSION_CODE }}
+          path: ${{ inputs.app-directory }}/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-mapping-${{ steps.version.outputs.VERSION_NAME }}-${{ steps.version.outputs.VERSION_CODE }}
+          path: ${{ inputs.app-directory }}/android/app/build/outputs/mapping/release/mapping.txt
+          retention-days: 90
+
+      # Workload identity when the variables are set, the service account's JSON key otherwise
+      - name: Google auth
+        id: auth
+        if: github.event_name != 'pull_request' && vars.GCP_WORKLOAD_IDENTITY_PROVIDER != ''
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Upload to Play
+        if: github.event_name != 'pull_request'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJson: ${{ steps.auth.outputs.credentials_file_path }}
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ inputs.application-id }}
+          releaseFiles: ${{ inputs.app-directory }}/android/app/build/outputs/bundle/release/app-release.aab
+          releaseName: ${{ steps.version.outputs.VERSION_NAME }} (${{ steps.version.outputs.VERSION_CODE }})
+          track: ${{ inputs.track }}
+          status: ${{ inputs.release-status }}
+          mappingFile: ${{ inputs.app-directory }}/android/app/build/outputs/mapping/release/mapping.txt
+
+      - name: Remove the upload key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"

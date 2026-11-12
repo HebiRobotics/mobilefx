@@ -16,8 +16,8 @@ import org.graalvm.nativeimage.c.function.CFunction;
 @Platforms(Platform.IOS.class)
 final class IosFrames {
 
-    // mobile_jfx.m
-    @CFunction("mobile_jfx_frames")
+    // mobilefx_host.m
+    @CFunction("mobilefx_host_frames")
     static native void frames(int on);
 
     private IosFrames() {

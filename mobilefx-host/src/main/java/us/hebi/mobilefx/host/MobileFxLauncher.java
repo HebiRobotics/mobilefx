@@ -8,7 +8,7 @@ import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobilePlatform;
 
 /**
- * Starts a JavaFX application in a library the host app loaded. The host calls mobile_jfx_launch
+ * Starts a JavaFX application in a library the host app loaded. The host calls mobilefx_host_launch
  * on a thread of its own after the start, with the name of the app's main class, the image's.
  *
  * @author Florian Enner
@@ -44,7 +44,7 @@ public final class MobileFxLauncher {
 
     // 0 once the application exited, 1 when it could not be loaded or the launch threw. Not an overload of
     // launch, whose callers would need the types of the image's API on their class path
-    @CEntryPoint(name = "mobile_jfx_launch")
+    @CEntryPoint(name = "mobilefx_host_launch")
     static int launchByName(IsolateThread thread, CCharPointer mainClass) {
         String name = CTypeConversion.toJavaString(mainClass);
         try {

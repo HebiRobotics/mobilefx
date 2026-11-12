@@ -493,7 +493,7 @@ final class FxTextInput {
         // brings the keyboard back. After Next the image moves the focus with the keyboard up
         @Override
         public boolean performEditorAction(int action) {
-            Log.v("mobile-platform", "editor action " + action + ", Enter down and up to the image");
+            Log.v("mobilefx-host", "editor action " + action + ", Enter down and up to the image");
             boolean sent = super.performEditorAction(action);
             if (action == EditorInfo.IME_ACTION_DONE || action == EditorInfo.IME_ACTION_GO
                     || action == EditorInfo.IME_ACTION_SEARCH || action == EditorInfo.IME_ACTION_SEND) {

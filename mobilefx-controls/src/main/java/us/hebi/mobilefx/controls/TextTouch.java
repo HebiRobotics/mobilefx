@@ -992,6 +992,6 @@ final class TextTouch {
     private static final double IOS_WORD_START = 14;
 
     // us.hebi.mobilefx.host.ControlText.WRITING_TOOLS_PROPERTY, the same
-    static final String WRITING_TOOLS_PROPERTY = "mobile.controls.writingTools";
+    static final String WRITING_TOOLS_PROPERTY = "mobilefx.controls.writingTools";
 
 }

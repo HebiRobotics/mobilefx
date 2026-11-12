@@ -81,17 +81,17 @@ final class FrameCounter {
 
 }
 
-// see META-INF/mobile/native/android/mobile_jfx.c and ios/mobile_jfx.m
+// see META-INF/mobile/native/android/mobilefx_host.c and ios/mobilefx_host.m
 @Platforms({ANDROID.class, IOS.class})
 @TargetClass(FrameCounter.class)
 final class FrameCounterSubstitutions {
 
     @Substitute
-    @CFunction("mobile_jfx_pulsed")
+    @CFunction("mobilefx_host_pulsed")
     private static native void pulsed0();
 
     @Substitute
-    @CFunction("mobile_jfx_frame_counter")
+    @CFunction("mobilefx_host_frame_counter")
     private static native void frameCounter0(int on);
 
 }

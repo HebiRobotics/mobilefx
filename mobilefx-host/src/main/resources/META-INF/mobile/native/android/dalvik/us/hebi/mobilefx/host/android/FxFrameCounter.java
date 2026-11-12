@@ -154,7 +154,7 @@ final class FxFrameCounter {
         }
     };
     // [dp] from the safe area's top right to the frame counter's: below the row of a top bar (44 with the iOS skin, 64
-    // with Android's), the same as mobile_jfx.m
+    // with Android's), the same as mobilefx_host.m
     private static final double COUNTER_TOP = 72;
     private static final double COUNTER_RIGHT = 12;
     private static final long COUNT_MILLIS = 250;

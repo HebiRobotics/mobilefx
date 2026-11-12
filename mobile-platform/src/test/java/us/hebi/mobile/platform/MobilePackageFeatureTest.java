@@ -115,7 +115,6 @@ public class MobilePackageFeatureTest {
 
     @Test
     public void androidNamesAreSnakeCase() {
-        assertEquals("device_check", MobilePackageFeature.snakeCase("DeviceCheck"));
         assertEquals("hello_fx", MobilePackageFeature.snakeCase("HelloFx"));
         assertEquals("sampler", MobilePackageFeature.snakeCase("Sampler"));
         assertEquals("http_server", MobilePackageFeature.snakeCase("HTTPServer"));

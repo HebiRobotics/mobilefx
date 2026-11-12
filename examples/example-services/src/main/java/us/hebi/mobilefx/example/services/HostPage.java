@@ -1,0 +1,184 @@
+package us.hebi.mobilefx.example.services;
+
+import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.StringBinding;
+import javafx.geometry.Insets;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import us.hebi.mobile.platform.MobilePermission;
+import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.MobilePlatform.Appearance;
+import us.hebi.mobile.platform.MobilePlatform.OrientationLock;
+import us.hebi.mobilefx.controls.InputTraits;
+import us.hebi.mobilefx.controls.InputTraits.Keys;
+import us.hebi.mobilefx.host.MobileFx;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * mobilefx-host and the base: what the runtime says about itself, a button that proves touches
+ * arrive, one that asks for a permission when it is pressed, a text field for the keyboard and a
+ * spinner for its digits, what MobileFx says about the window, and a button for each further call
+ * of the base. The text files other apps open with the app only show on the console.
+ *
+ * @author Florian Enner
+ * @since 12 Nov 2026
+ */
+class HostPage extends VBox {
+
+    HostPage() {
+        Label runtime = new Label(runtime());
+        runtime.setWrapText(true);
+
+        Button button = new Button("Taps: 0");
+        button.setOnAction(event -> {
+            button.setText("Taps: " + ++taps);
+            System.out.println("services: taps " + taps);
+        });
+
+        // iOS asks when the location is first used
+        Button location = new Button("Ask for the location");
+        location.setOnAction(event -> MobilePermission.android(LOCATION).request().thenAcceptAsync(status -> {
+            location.setText("Location: " + status);
+            System.out.println("services: location " + status);
+        }, Platform::runLater));
+
+        TextField field = new TextField();
+        field.setPromptText("Brings up the keyboard");
+        field.textProperty().addListener((property, old, text) -> System.out.println("services: text " + text));
+        field.setOnAction(event -> System.out.println("services: entered " + field.getText()));
+
+        Spinner<Integer> count = new Spinner<>(0, 100, 5);
+        count.setEditable(true);
+        InputTraits.setKeyboard(count, Keys.NUMBER);
+        count.valueProperty().addListener((property, old, value) -> System.out.println("services: count " + value));
+
+        Label window = new Label();
+        window.textProperty().bind(WINDOW);
+
+        CheckBox landscape = new CheckBox("Landscape only");
+        landscape.setOnAction(event -> MobilePlatform.setOrientationLock(
+                landscape.isSelected() ? OrientationLock.LANDSCAPE : OrientationLock.NONE));
+        CheckBox screenOn = new CheckBox("Keep the screen on");
+        screenOn.setOnAction(event -> MobilePlatform.setKeepScreenOn(screenOn.isSelected()));
+
+        Button documents = new Button("Documents");
+        documents.setOnAction(event -> {
+            Path file = MobilePlatform.getDocumentsDirectory().resolve("host.txt");
+            try {
+                Files.writeString(file, "Written by the services example at " + Instant.now() + '\n');
+                say("documents wrote " + file + ", " + Files.size(file) + " bytes");
+            } catch (IOException e) {
+                say("documents failed " + e);
+            }
+        });
+        Button power = new Button("Power");
+        power.setOnAction(event -> say(power()));
+
+        Button tap = new Button("Tap haptic");
+        tap.setOnAction(event -> {
+            MobilePlatform.haptic(MobilePlatform.Haptic.TAP);
+            say("tap haptic");
+        });
+        Button vibrate = new Button("Vibrate");
+        vibrate.setOnAction(event -> {
+            MobilePlatform.haptic(MobilePlatform.Haptic.VIBRATE);
+            say("vibrate");
+        });
+
+        Button bars = new Button("Dark bars");
+        bars.setOnAction(event -> {
+            appearance = switch (appearance) {
+                case SYSTEM -> Appearance.DARK;
+                case DARK -> Appearance.LIGHT;
+                case LIGHT -> Appearance.SYSTEM;
+            };
+            MobilePlatform.setAppearance(appearance);
+            bars.getScene().getRoot().setStyle(switch (appearance) {
+                case SYSTEM -> null;
+                case DARK -> "-fx-base: #303030; -fx-background: #202020";
+                case LIGHT -> "-fx-background: white";
+            });
+            say("appearance " + appearance);
+        });
+
+        additions = new FlowPane(12, 12, documents, power, tap, vibrate, bars);
+        said.setWrapText(true);
+        ScrollPane scroll = new ScrollPane(new VBox(24, runtime, button, location, field, count, window, landscape, screenOn, additions, said));
+        scroll.setFitToWidth(true); // a phone in landscape is shorter than the checks
+        setVgrow(scroll, Priority.ALWAYS);
+        getChildren().add(scroll);
+    }
+
+    // What the app prints from its start: the runtime, then the window, the power, the files other apps open and the app state as they change
+    static void listen() {
+        System.out.println(runtime()); // what devicectl --console shows of a phone
+        System.out.println("services: " + WINDOW.get().replace('\n', ','));
+        WINDOW.addListener((binding, old, text) -> System.out.println("services: " + text.replace('\n', ',')));
+        MobilePlatform.addPowerListener(() -> System.out.println("services: changed " + power()), Platform::runLater);
+        // No button: another app opens or shares a text file with this one
+        MobilePlatform.addFileOpenListener(file -> {
+            try {
+                System.out.println("services: opened " + file + ", " + Files.size(file) + " bytes");
+            } catch (IOException e) {
+                System.out.println("services: opened " + file + " failed " + e);
+            }
+        }, Platform::runLater);
+        MobilePlatform.addAppStateListener(state -> System.out.println("services: app state " + state));
+    }
+
+    // Where a test cannot tap: presses the additions with these names once
+    void press(List<String> names) {
+        additions.getChildren().stream()
+                .map(Button.class::cast)
+                .filter(pressed -> names.contains(pressed.getText()))
+                .forEach(Button::fire);
+    }
+
+    private static String runtime() {
+        return "Hello from JavaFX " + System.getProperty("javafx.runtime.version")
+                + "\nos " + System.getProperty("os.name") + ' ' + System.getProperty("os.arch")
+                + "\nruntime " + Runtime.version();
+    }
+
+    private static String window() {
+        Insets safeArea = MobileFx.safeAreaProperty().get();
+        return "safe area " + safeArea.getTop() + ' ' + safeArea.getRight() + ' ' + safeArea.getBottom() + ' ' + safeArea.getLeft()
+                + "\nkeyboard " + MobileFx.keyboardProperty().get().height()
+                + (MobileFx.darkProperty().get() ? "\ndark" : "\nlight")
+                + (MobileFx.landscapeProperty().get() ? ", landscape" : ", portrait")
+                + ", app state " + MobileFx.appStateProperty().get();
+    }
+
+    private static String power() {
+        return "battery " + MobilePlatform.getBatteryLevel() + " % " + MobilePlatform.getBatteryState() + ", thermal state "
+                + MobilePlatform.getThermalState();
+    }
+
+    private void say(String text) {
+        System.out.println("services: " + text);
+        said.setText(text);
+    }
+
+    private int taps;
+    private Appearance appearance = Appearance.SYSTEM;
+    private final FlowPane additions;
+    private final Label said = new Label();
+
+    private static final StringBinding WINDOW = Bindings.createStringBinding(HostPage::window, MobileFx.safeAreaProperty(),
+            MobileFx.keyboardProperty(), MobileFx.darkProperty(), MobileFx.landscapeProperty(), MobileFx.appStateProperty());
+    private static final String LOCATION = "android.permission.ACCESS_COARSE_LOCATION";
+
+}

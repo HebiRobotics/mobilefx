@@ -36,4 +36,6 @@ For iOS the build writes `target/iphoneos/Sampler.framework`, or `target/iphones
 mvn -Pios package -pl examples/example-sampler -am
 ```
 
+`scripts/ci/android-release.sh` and `scripts/ci/ios-release.sh` build the store versions, a Play bundle signed with an upload key and an App Store archive, and `.github/workflows/publish-sampler.yml` uploads them to Play's internal track and TestFlight on every `v*` tag, as [docs/store-publishing.md](../../docs/store-publishing.md) describes.
+
 The phone image formats dates, times and numbers for the locales that `sampler.locales` in the pom lists. The FXML page and the controls' FXML metadata are in it only when the build passes `-Dsampler.fxml=true`. An `ios.css` or `android.css` pushed into the `theme` directory of the app's support directory replaces the theme's stylesheet while the app runs, so a change to the CSS shows without a new image.

@@ -20,7 +20,7 @@ import java.util.Base64;
 public class SamplerFonts {
 
     /**
-     * Loads SF Pro Text from -Dmobilefx.sampler.fonts or MOBILE_SAMPLER_FONTS, a directory with
+     * Loads SF Pro Text from -Dmobilefx.sampler.fonts or MOBILEFX_SAMPLER_FONTS, a directory with
      * SF-Pro-Text-Semibold.otf and SF-Pro-Text-Regular.otf, and uses it in the scene's iOS theme
      *
      * @return false without the fonts, then the desktop's System font stays
@@ -34,7 +34,7 @@ public class SamplerFonts {
     }
 
     private static boolean load() {
-        String dir = System.getProperty("mobilefx.sampler.fonts", System.getenv("MOBILE_SAMPLER_FONTS"));
+        String dir = System.getProperty("mobilefx.sampler.fonts", System.getenv("MOBILEFX_SAMPLER_FONTS"));
         if (dir == null) {
             return false;
         }

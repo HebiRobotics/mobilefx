@@ -69,17 +69,17 @@ final class AndroidClipboard {
         }
     }
 
-    // mobile_jfx.c
-    @CFunction("mobile_jfx_clipboard_set")
+    // mobilefx_host.c
+    @CFunction("mobilefx_host_clipboard_set")
     private static native long set0(PointerBase chars, int length);
 
-    @CFunction("mobile_jfx_clipboard_stamp")
+    @CFunction("mobilefx_host_clipboard_stamp")
     private static native long stamp0();
 
-    @CFunction("mobile_jfx_clipboard_has_text")
+    @CFunction("mobilefx_host_clipboard_has_text")
     private static native int hasText0();
 
-    @CFunction("mobile_jfx_clipboard_text")
+    @CFunction("mobilefx_host_clipboard_text")
     private static native int text0(PointerBase chars, int capacity);
 
     private AndroidClipboard() {

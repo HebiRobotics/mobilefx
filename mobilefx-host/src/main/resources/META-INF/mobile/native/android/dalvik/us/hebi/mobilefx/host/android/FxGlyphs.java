@@ -126,7 +126,7 @@ final class FxGlyphs {
         return matrix;
     }
 
-    private static final String TAG = "mobile-platform";
+    private static final String TAG = "mobilefx-host";
 
     private FxGlyphs() {
     }
