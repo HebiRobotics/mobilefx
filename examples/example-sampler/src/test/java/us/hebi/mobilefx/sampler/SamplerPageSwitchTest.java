@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.FxPlatform;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.ListDetailPage;
+import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
@@ -82,8 +83,8 @@ public class SamplerPageSwitchTest {
     @Test
     public void theNextPageClosesADialogOnTheSamplersRoot() throws Exception {
         var frame = FxPlatform.runAndWait(() -> (MobileRoot) stage.getScene().lookup(".mobile-root"));
-        for (String button : new String[]{"Open a dialog", "Open an alert"}) {
-            open("Overlays");
+        for (String button : new String[]{"Update firmware", "Reconnect"}) {
+            open("Dialogs and snackbars");
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
                 stage.getScene().getRoot().lookupAll(".button").stream().map(Button.class::cast)
@@ -101,7 +102,7 @@ public class SamplerPageSwitchTest {
     public void theAppearanceSwitchShowsTheModeATapGoesTo() {
         FxPlatform.runAndWait(() -> {
             var bar = Sampler.detail(SamplerPages.all().get(0)).getTopAppBar();
-            var button = bar.getActions().stream().map(IconButton.class::cast)
+            var button = bar.getActions().stream().filter(IconButton.class::isInstance).map(IconButton.class::cast)
                     .filter(action -> action.getIcon().getText().startsWith("Switch to")).findFirst().orElseThrow();
             try {
                 MobileTheme.appearanceProperty().set(Appearance.LIGHT);
@@ -118,10 +119,28 @@ public class SamplerPageSwitchTest {
     @Test
     public void theAppearanceSwitchComesBeforeThePlatformSwitch() {
         FxPlatform.runAndWait(() -> {
-            var actions = Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions().stream()
-                    .map(action -> ((IconButton) action).getIcon().getText()).toList();
-            assertTrue(actions.get(0).startsWith("Switch to"), actions.toString());
-            assertEquals("Switch platform", actions.get(1), actions.toString());
+            var actions = Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions();
+            assertTrue(((IconButton) actions.get(0)).getIcon().getText().startsWith("Switch to"), actions.toString());
+            assertInstanceOf(Button.class, actions.get(1), actions.toString());
+        });
+    }
+
+    // the platform's switch was two phones without a word, it names the platform that shows and goes to the other
+    @Test
+    public void thePlatformButtonNamesThePlatform() {
+        FxPlatform.runAndWait(() -> {
+            var button = (Button) Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions().get(1);
+            try {
+                MobileTheme.setPlatform(MobileOs.IOS);
+                assertEquals("iOS", button.getText());
+                button.fire();
+                assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
+                assertEquals("Android", button.getText());
+                button.fire();
+                assertEquals(MobileOs.IOS, MobileTheme.getPlatform());
+            } finally {
+                MobileTheme.setPlatform(MobileOs.IOS);
+            }
         });
     }
 

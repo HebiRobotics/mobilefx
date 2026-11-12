@@ -28,46 +28,54 @@ final class CatalogIcons {
      */
     static Node tile(SamplerPage page) {
         return switch (page.getName()) {
-            case "Typography" -> tile(TEXT, Tint.INDIGO);
-            case "Color" -> tile(PALETTE, Tint.PINK);
-            case "Icons and emoji" -> tile(SHAPES, Tint.ORANGE);
             case "Buttons" -> tile(BUTTONS, Tint.BLUE);
-            case "Text input" -> tile(TEXT_INPUT, Tint.GRAY);
-            case "Selection and pickers" -> tile(SELECTION, Tint.GREEN);
-            case "Sliders and joysticks" -> tile(VALUES, Tint.ORANGE);
+            case "Text fields" -> tile(TEXT_INPUT, Tint.GRAY);
+            case "Selection" -> tile(SELECTION, Tint.GREEN);
+            case "Pickers" -> tile(PICKERS, Tint.TEAL);
             case "Date and time" -> tile(Icons.SCHEDULE, Tint.ORANGE);
+            case "Sliders and joysticks" -> tile(VALUES, Tint.ORANGE);
             case "Menus" -> tile(MENUS, Tint.BLUE);
             case "Lists" -> tile(LISTS, Tint.INDIGO);
-            case "Loading and empty states" -> tile(Icons.REFRESH, Tint.TEAL);
+            case "Avatars and tags" -> tile(PERSON, Tint.TEAL);
             case "Cards and sections" -> tile(CARDS, Tint.PURPLE);
             case "Carousels" -> tile(CAROUSEL, Tint.PINK);
             case "Photos" -> tile(PHOTO, Tint.ORANGE);
-            case "Shell" -> tile(SHELL, Tint.BLUE);
-            case "Bars" -> tile(BARS, Tint.INDIGO);
+            case "Progress and empty states" -> tile(Icons.REFRESH, Tint.TEAL);
+            case "Tabs and pages" -> tile(SHELL, Tint.BLUE);
+            case "Top app bars" -> tile(BARS, Tint.INDIGO);
             case "Drawer and rail" -> tile(DRAWER, Tint.GREEN);
-            case "Overlays" -> tile(DIALOG, Tint.RED);
+            case "Dialogs and snackbars" -> tile(DIALOG, Tint.RED);
             case "Sheets and popovers" -> tile(SHEET_DETENTS, Tint.INDIGO);
+            case "Color" -> tile(PALETTE, Tint.PINK);
+            case "Typography" -> tile(TEXT, Tint.INDIGO);
+            case "Icons" -> tile(SHAPES, Tint.ORANGE);
             case "Stacked overlays" -> tile(LAYERS, Tint.PURPLE);
+            case "Dialog layouts" -> tile(DIALOG, Tint.GRAY);
             case "Open choice box" -> tile(MENUS, Tint.BLUE);
             case "Open menu button" -> tile(MENUS, Tint.INDIGO);
             case "Open combo box" -> tile(PICKERS, Tint.TEAL);
+            case "Date and time pickers" -> tile(Icons.SCHEDULE, Tint.GRAY);
             case "Menus at the bottom" -> tile(MENUS_UP, Tint.GREEN);
             case "Long menus" -> tile(LONG_LIST, Tint.ORANGE);
+            case "List variants" -> tile(LISTS, Tint.GRAY);
             case "Long list" -> tile(LONG_LIST, Tint.BLUE);
             case "Keyboard pan" -> tile(Icons.KEYBOARD, Tint.GRAY);
             case "Popover compact" -> tile(POPOVER, Tint.ORANGE);
             case "Medium title scrolled" -> tile(BARS, Tint.INDIGO);
             case "Tab bar list" -> tile(SHELL, Tint.BLUE);
-            case "Text" -> tile(TEXT, Tint.GRAY);
+            case "Text rendering" -> tile(TEXT, Tint.GRAY);
             case "Edit menu" -> tile(Icons.EDIT, Tint.ORANGE);
             case "Screen reader" -> tile(SCREEN_READER, Tint.BLUE);
             case "Open search view" -> tile(Icons.SEARCH, Tint.GRAY);
+            case "Scroll panes" -> tile(LONG_LIST, Tint.TEAL);
+            case "Focus and keyboard" -> tile(Icons.KEYBOARD, Tint.ORANGE);
+            case "Bars, rows and fields" -> tile(LISTS, Tint.GRAY);
             case "FXML" -> tile(FXML, Tint.PURPLE);
             default -> switch (page.getGroup()) {
                 case SamplerPages.CONTROLS -> tile(BUTTONS, Tint.BLUE);
                 case SamplerPages.CONTENT -> tile(LISTS, Tint.INDIGO);
                 case SamplerPages.NAVIGATION -> tile(SHELL, Tint.BLUE);
-                case SamplerPages.OVERLAYS -> tile(DIALOG, Tint.RED);
+                case SamplerPages.DIALOGS -> tile(DIALOG, Tint.RED);
                 default -> tile(Icons.CHECK, Tint.GRAY);
             };
         };
@@ -91,7 +99,7 @@ final class CatalogIcons {
             "M7 10.5a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM14 4.5h6v6h-6zM7 13.5l3.5 6h-7zM17 13.5v6M14 16.5h6");
     private static final Icon BUTTONS = Icon.ofPath("buttons", "Buttons", "M8 7h8a5 5 0 0 1 0 10h-8a5 5 0 0 1 0-10zM9 12h6");
     // a field with its caret
-    private static final Icon TEXT_INPUT = Icon.ofPath("text_input", "Text input",
+    private static final Icon TEXT_INPUT = Icon.ofPath("text_input", "Text fields",
             "M5.5 6.5h13a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-6a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M7.5 9.5v5");
     private static final Icon SELECTION = Icon.ofPath("selection", "Selection",
@@ -114,6 +122,9 @@ final class CatalogIcons {
     // rows that go on below
     private static final Icon LONG_LIST = Icon.ofPath("long_list", "Long list",
             "M4 5h16M4 9h16M4 13h9M17 12v7M14.5 16.5l2.5 2.5 2.5-2.5");
+    // Material's person, a head over shoulders
+    private static final Icon PERSON = Icon.ofPath("person", "Avatars",
+            "M12 12a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zM5 20a7 5.5 0 0 1 14 0");
     private static final Icon CARDS = Icon.ofPath("cards", "Cards",
             "M5.5 7h9a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1 -2.5 2.5h-9a2.5 2.5 0 0 1 -2.5 -2.5v-8a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M7 4h11a3 3 0 0 1 3 3v9");
@@ -121,20 +132,20 @@ final class CatalogIcons {
     private static final Icon CAROUSEL = Icon.ofPath("carousel", "Carousel",
             "M9 5h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM3 7v10M21 7v10");
     // a window over its tab bar, and a sheet below its full detent
-    private static final Icon SHELL = Icon.ofPath("shell", "Shell",
+    private static final Icon SHELL = Icon.ofPath("shell", "Tabs and pages",
             "M5.5 4h13a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-11a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M3 15h18M9 15v5M15 15v5");
     private static final Icon SHEET_DETENTS = Icon.ofPath("sheet_detents", "Sheet detents",
             "M3 21v-6.5a2.5 2.5 0 0 1 2.5 -2.5h13a2.5 2.5 0 0 1 2.5 2.5v6.5M10.5 15h3"
                     + "M5 9.5v-2a2.5 2.5 0 0 1 2.5 -2.5h9a2.5 2.5 0 0 1 2.5 2.5v2");
     // a page between its top and its bottom bar
-    private static final Icon BARS = Icon.ofPath("bars", "Bars",
+    private static final Icon BARS = Icon.ofPath("bars", "Top app bars",
             "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-10a3 3 0 0 1 3 -3zM4 8.5h16M4 15.5h16");
     private static final Icon DRAWER = Icon.ofPath("drawer", "Navigation drawer",
             "M5.5 4h13a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-11a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M9 4v16");
     // an alert over its two buttons
-    private static final Icon DIALOG = Icon.ofPath("dialog", "Overlays",
+    private static final Icon DIALOG = Icon.ofPath("dialog", "Dialogs",
             "M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3zM3 14h18M12 14v5");
     private static final Icon LAYERS = Icon.ofPath("layers", "Stacked overlays",
             "M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4");

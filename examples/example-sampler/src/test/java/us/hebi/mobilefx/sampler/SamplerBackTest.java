@@ -134,17 +134,16 @@ public class SamplerBackTest {
     @Test
     public void leavesTheOverlaysPagesSamples() throws Exception {
         var root = CatalogTest.startSampler(393, 700);
-        var split = CatalogTest.split(root);
-        CatalogTest.open(split, "Overlays");
-        FxPlatform.waitForEvents();
+        CatalogTest.openCheck(root, "Dialog layouts");
         FxPlatform.runAndWait(() -> {
-            var page = split.getDetail().getContent();
+            var shell = (Shell) root.getContent();
+            var opened = shell.getCurrentPage();
+            var page = opened.getContent();
             int samples = page.lookupAll(".scene-dialog").size();
             assertTrue(samples > 0, "with its samples");
             assertTrue(Sampler.systemBack(root));
-            assertSame(split, ((Shell) root.getContent()).getCurrentPage(), "the page goes");
+            assertNotSame(opened, shell.getCurrentPage(), "the page goes");
             assertEquals(samples, page.lookupAll(".scene-dialog").size(), "the samples stay");
-            assertFalse(Sampler.systemBack(root), "then the app leaves");
         });
     }
 

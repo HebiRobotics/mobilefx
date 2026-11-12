@@ -1,6 +1,8 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.EmptyState;
@@ -9,6 +11,7 @@ import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SearchBar;
+import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 
@@ -38,7 +41,7 @@ final class Catalog extends Page {
         match();
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         getTopAppBar().setSearch(search);
-        scroll = new ScrollPane(rows);
+        scroll = new ScrollPane(top);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.getStyleClass().add("grouped");
@@ -83,6 +86,35 @@ final class Catalog extends Page {
             });
             group.getRows().add(row);
         }
+        if (rows == this.rows && footer != null) {
+            footer(group, footer);
+        }
+    }
+
+    /**
+     * A node above the page's list, not in the search's results
+     */
+    void setHeader(Node header) {
+        top.getChildren().addFirst(header);
+    }
+
+    /**
+     * A line below the last group of the page's list, not in the search's results
+     */
+    void setFooter(String text) {
+        footer = text;
+        match();
+    }
+
+    /**
+     * Adds a line below the group's rows, as the footer of a settings screen's group
+     */
+    static void footer(ListGroup group, String text) {
+        var footer = new Label(text);
+        footer.getStyleClass().addAll(TextRole.SMALL.getStyleClass(), "text-muted");
+        footer.setWrapText(true);
+        footer.setPadding(new Insets(6, 16, 0, 16));
+        group.getChildren().add(footer);
     }
 
     /**
@@ -100,9 +132,11 @@ final class Catalog extends Page {
     final SearchBar search = new SearchBar();
     private final VBox matches = new VBox();
     private final VBox rows = new VBox();
+    private final VBox top = new VBox(rows);
     private final ScrollPane scroll;
     private final List<SamplerPage> pages;
     private Consumer<SamplerPage> onOpen = page -> {
     };
+    private String footer;
 
 }

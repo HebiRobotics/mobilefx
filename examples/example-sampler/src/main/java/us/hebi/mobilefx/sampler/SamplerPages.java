@@ -15,6 +15,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Accordion;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.CheckMenuItem;
@@ -78,6 +79,7 @@ import us.hebi.mobilefx.controls.FilterChip;
 import us.hebi.mobilefx.controls.FloatingActionButton;
 import us.hebi.mobilefx.controls.FormField;
 import us.hebi.mobilefx.controls.Gestures;
+import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.InputChip;
@@ -90,7 +92,9 @@ import us.hebi.mobilefx.controls.ListReorder;
 import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.MenuChip;
 import us.hebi.mobilefx.controls.Menus;
+import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.NavigationDrawer;
 import us.hebi.mobilefx.controls.OneTimeCodeField;
 import us.hebi.mobilefx.controls.Page;
@@ -266,7 +270,8 @@ public class SamplerPages {
     }
 
     // A way out of a demo on iOS, which has no system back: a close button at the start of each tab's first page, or
-    // among its actions where the drawer's button is, and the demo's intro behind an info button after its actions
+    // among its actions where the drawer's button is, and the platform's button and the demo's intro behind an info
+    // button after its actions
     private static void closeButtons(Shell shell, Runnable close, Runnable info) {
         shell.currentPageProperty().addListener((obs, old, page) -> closeButton(page, close, info));
         closeButton(shell.getCurrentPage(), close, info);
@@ -292,7 +297,19 @@ public class SamplerPages {
         }
         var about = new IconButton(Icons.INFO, info);
         about.getStyleClass().add(INFO);
-        bar.getActions().add(about);
+        bar.getActions().addAll(platformButton(), about);
+    }
+
+    /**
+     * The theme's platform by name, a tap shows the app in the other platform's look
+     */
+    static Button platformButton() {
+        var button = new Button();
+        button.getStyleClass().add("flat");
+        button.textProperty().bind(Bindings.createStringBinding(
+                () -> MobileTheme.getPlatform() == MobileOs.IOS ? "iOS" : "Android", MobileTheme.platformProperty()));
+        button.setOnAction(event -> MobileTheme.setPlatform(MobileTheme.getPlatform() == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS));
+        return button;
     }
 
     // what a demo opens over itself as it shows, e.g. its drawer
@@ -306,36 +323,30 @@ public class SamplerPages {
      */
     public static List<SamplerPage> all() {
         var pages = new ArrayList<>(List.of(
-                new SamplerPage(FOUNDATIONS, "Typography", "The platform's type scale", TypographyPage::create),
-                new SamplerPage(FOUNDATIONS, "Color", "The color tokens of the theme", ColorPage::create),
-                new SamplerPage(FOUNDATIONS, "Icons and emoji", "Every glyph of Icons with its name, and emoji at text sizes",
-                        () -> joined(new ListSection("Icons"), IconsPage.create(), new ListSection("Emoji"), emoji())),
-                new SamplerPage(CONTROLS, "Buttons", "Button, toggle, icon and floating buttons", SamplerPages::buttons),
-                new SamplerPage(CONTROLS, "Text input", "Text fields, search bar, form fields and masks",
-                        () -> joined(new ListSection("Text input"), textInput(), new ListSection("Forms"), forms())),
-                new SamplerPage(CONTROLS, "Selection and pickers",
-                        "Check box, radio, switch, segments, tab pane, chips, combo box, choice box, spinners, wheels and colors",
-                        () -> joined(new ListSection("Selection"), selection(), new ListSection("Pickers"), pickers())),
-                new SamplerPage(CONTROLS, "Sliders and joysticks", "Sliders, range slider, joysticks and a teleop view",
-                        () -> joined(new ListSection("Sliders"), sliders(), new ListSection("Joystick"), joysticks())),
-                new SamplerPage(CONTROLS, "Date and time", "Time pickers, wheel dates, a time dialog and calendar",
+                new SamplerPage(CONTROLS, "Buttons", "Buttons, toggles, icon buttons, FAB", SamplerPages::buttons),
+                new SamplerPage(CONTROLS, "Text fields", "Fields, search, forms, input masks",
+                        () -> joined(new ListSection("Text fields"), textInput(), new ListSection("Forms"), forms())),
+                new SamplerPage(CONTROLS, "Selection", "Check box, radio, switch, segments, chips", SamplerPages::selection),
+                new SamplerPage(CONTROLS, "Pickers", "Combo box, spinner, wheels, colors", SamplerPages::pickers),
+                new SamplerPage(CONTROLS, "Date and time", "Time picker, date wheel, date field, calendar",
                         () -> joined(new ListSection("Date and time"), dateAndTime(), new ListSection("Calendar"), calendar())),
+                new SamplerPage(CONTROLS, "Sliders and joysticks", "Sliders, range slider, joysticks",
+                        () -> joined(new ListSection("Sliders"), sliders(), new ListSection("Joystick"), joysticks())),
                 new SamplerPage(CONTROLS, "Menus", "Menu button and context menu",
                         () -> joined(new ListSection("Menus"), menus(), new ListSection("Context menu"), contextMenu())),
-                new SamplerPage(CONTENT, "Lists", "List view, scroll panes, list items, a chat list, tags, avatars, swipe row, reorder and section index",
-                        () -> refreshing(joined(sticky("ListView"), listView(), sticky("Scrolling"), scrolling(),
-                                sticky("List items"), listItems(), sticky("ListView of ListItems"), listItemList(),
-                                sticky("Chat list"), chatList(), sticky("Tags in rows"), tagRows(),
-                                sticky("Avatars"), avatars(), sticky("Swipe and reorder"), swipeAndReorder(), sticky("Index"), sectionIndex()))),
-                new SamplerPage(CONTENT, "Loading and empty states", "Progress bars, indicators, skeletons and empty states",
-                        () -> joined(new ListSection("Progress"), progress(), new ListSection("Placeholders"), placeholders())),
-                new SamplerPage(CONTENT, "Cards and sections", "Cards, titled panes and an accordion",
+                new SamplerPage(CONTENT, "Lists", "List rows, sections, index, swipe, reorder",
+                        () -> refreshing(joined(sticky("Modules"), moduleRoster(), sticky("Connection"), connectionRows(),
+                                sticky("Units"), unitRows(), sticky("Swipe and reorder"), swipeAndReorder(),
+                                sticky("Index"), sectionIndex()))),
+                new SamplerPage(CONTENT, "Avatars and tags", "Avatars, avatar group, status tags",
+                        () -> joined(new ListSection("Avatars"), avatars(), new ListSection("Tags in rows"), tagRows())),
+                new SamplerPage(CONTENT, "Cards and sections", "Cards, titled panes, accordion",
                         () -> joined(new ListSection("Cards"), cards(), new ListSection("Sections"), sections())),
-                new SamplerPage(CONTENT, "Carousels", "Carousels, pager and page indicator", SamplerPages::carousels),
-                new SamplerPage(CONTENT, "Photos", "Thumbnails and a photo viewer", SamplerPages::photoViewer),
-                new SamplerPage(NAVIGATION, "Bars", "Top app bars: regular, center-aligned and contextual", SamplerPages::topAppBars),
-                new SamplerPage(NAVIGATION, "Shell",
-                        "Tab bar, badges, action sheet, pushed page, large title, bottom app bar, FAB and search bar", SamplerPages::shell,
+                new SamplerPage(CONTENT, "Carousels", "Carousels, pager, page indicator", SamplerPages::carousels),
+                new SamplerPage(CONTENT, "Photos", "Thumbnails and a zoomable viewer", SamplerPages::photoViewer),
+                new SamplerPage(CONTENT, "Progress and empty states", "Progress, skeletons, empty states",
+                        () -> joined(new ListSection("Progress"), progress(), new ListSection("Placeholders"), placeholders())),
+                new SamplerPage(NAVIGATION, "Tabs and pages", "Tab bar, pushed pages, large title, search", SamplerPages::shell,
                         "Push a page and go back by its button, the swipe from the left edge on iOS or back on Android",
                         "Actions in the bar: a popover below it on iOS, a sheet on Android",
                         "Back with an action sheet open closes the sheet first",
@@ -351,7 +362,8 @@ public class SamplerPages {
                         "Type to filter the modules, the scopes narrow them",
                         "Back or Cancel ends the search before the page",
                         "Close, or back on the first tab, leaves the demo"),
-                new SamplerPage(NAVIGATION, "Drawer and rail", "Navigation drawer, side sheet and navigation rail on a tablet",
+                new SamplerPage(NAVIGATION, "Top app bars", "Titles, actions, selection mode, transparent", TopAppBarsPage::create),
+                new SamplerPage(NAVIGATION, "Drawer and rail", "Drawer, side sheet, rail on tablets",
                         SamplerPages::drawerAndRail, TABLET_WIDTH,
                         "The drawer opens with the demo",
                         "Its menu button or a swipe from the start edge opens it again",
@@ -360,10 +372,10 @@ public class SamplerPages {
                         "The Side sheet row opens it from the end edge, a tap beside it or back closes it",
                         "On a tablet Android's tabs move to Material's rail with the FAB on top, iOS keeps its tab bar",
                         "On a phone the tab bar stays, a tablet in landscape shows the rail"),
-                new SamplerPage(OVERLAYS, "Overlays", "Tooltip, dialogs, sheets and snackbar",
-                        () -> joined(new ListSection("Overlays"), overlays(), new ListSection("Sheets"), sheets())),
-                new SamplerPage(OVERLAYS, "Sheets and popovers",
-                        "Popover on a tablet, a sheet on a phone, a bottom sheet with two detents and a standard sheet on the page",
+                new SamplerPage(DIALOGS, "Dialogs and snackbars", "Alerts, dialogs, tooltip, snackbar",
+                        () -> joined(new ListSection("Dialogs"), overlays(), new ListSection("Sheets"), sheets(),
+                                new ListSection("Snackbars"), snackbars(), new ListSection("Custom content in a sheet"), sheetContent())),
+                new SamplerPage(DIALOGS, "Sheets and popovers", "Bottom sheets, detents, popover",
                         SamplerPages::sheetsAndPopovers, TABLET_WIDTH,
                         "The popover opens with the demo, pointing at Filters on a tablet, the arrow only on iOS",
                         "On a phone it is a bottom sheet",
@@ -374,12 +386,21 @@ public class SamplerPages {
                         "Drag it down to close, the row opens it again",
                         "The standard sheet peeks at the bottom of the page without a scrim, and the rows above it take taps",
                         "Drag it up to its medium and large detents and back down to its peek, it does not close"),
+                new SamplerPage(STYLES, "Color", "The theme's colors by role", ColorPage::create),
+                new SamplerPage(STYLES, "Typography", "The platform's text styles", TypographyPage::create),
+                new SamplerPage(STYLES, "Icons", "The built-in icons by name", IconsPage::create),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", SamplerPages::openChoiceBox),
                 new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", SamplerPages::openMenuButton),
                 new SamplerPage(CHECKS, "Open combo box", "Combo box with its list open", SamplerPages::openComboBox),
+                new SamplerPage(CHECKS, "Date and time pickers", "Calendar open, 24 hours, steps, ranges", SamplerPages::dateAndTimePickers),
                 new SamplerPage(CHECKS, "Menus at the bottom", "Menus that open upward", SamplerPages::menusAtTheBottom),
                 new SamplerPage(CHECKS, "Long menus", "Menus with 40 items that scroll", SamplerPages::longMenus),
-                new SamplerPage(CHECKS, "Long list", "A list view of 200 rows", SamplerPages::longList),
+                new SamplerPage(CHECKS, "List variants", "Selection, three lines, dividers, truncation, chat",
+                        () -> joined(sticky("ListView"), listView(), sticky("ListView in sections"), sectionedList(),
+                                sticky("List items"), listItemVariants(), sticky("ListView of ListItems"), listItemList(),
+                                sticky("Chat list"), chatList(), sticky("Index"), indexFixture())),
+                new SamplerPage(CHECKS, "Long list","A list view of 200 rows", SamplerPages::longList),
+                new SamplerPage(CHECKS, "Dialog layouts", "Long actions and sign-in fields in dialogs", SamplerPages::dialogLayouts),
                 new SamplerPage(CHECKS, "Stacked overlays", "Sheets, dialog and popover over each other", SamplerPages::stackedOverlays,
                         "The sheet opens an alert and a snackbar over itself",
                         "Focus a field in the sheet, the dialog or the side sheet: each stays above the keyboard",
@@ -394,13 +415,15 @@ public class SamplerPages {
                         "The title shows in the bar, scrolling up brings the medium title back"),
                 new SamplerPage(CHECKS, "Tab bar list", "List view under the tab bar", SamplerPages::tabBarList,
                         "The rows run on under the tab bar, under iOS's floating capsule"),
-                new SamplerPage(CHECKS, "Text", "Font sizes and weights", SamplerPages::text),
+                new SamplerPage(CHECKS, "Text rendering", "Font sizes, weights, scripts and emoji", SamplerPages::text),
                 new SamplerPage(CHECKS, "Edit menu", "Text field and a tall text area", SamplerPages::editMenu),
                 new SamplerPage(CHECKS, "Screen reader", "Button, switch, text field and list view", SamplerPages::screenReader),
                 new SamplerPage(CHECKS, "Open search view", "Search view open with a query", SamplerPages::openSearchView,
                         "The search opens with the demo, with a query"),
-                new SamplerPage(CHECKS, "0.1 checks", "The 0.1 additions: field placeholder, retry action, row content, sheet content,"
-                        + " title graphic, transparent bar, scoped scheme and photo viewer", ReleaseChecksPage::create)));
+                new SamplerPage(CHECKS, "Scroll panes", "Sticky lines and a sideways strip", SamplerPages::scrolling),
+                new SamplerPage(CHECKS, "Focus and keyboard", "A dialog and tabs beside a focused field", SamplerPages::focusAndKeyboard),
+                new SamplerPage(CHECKS, "Bars, rows and fields", "Title graphics, long rows, placeholders",
+                        RowsAndFieldsPage::create)));
         if (FxmlPage.ON) {
             pages.add(new SamplerPage(CHECKS, "FXML", "Controls loaded from an FXML file", FxmlPage::create));
         }
@@ -465,11 +488,11 @@ public class SamplerPages {
         return column(list, flow(add, load));
     }
 
-    // the messages of the numbers, each of one to five sentences
+    // the messages of the numbers, short and long ones in turn
     private static List<String> messages(int from, int to) {
         var messages = new ArrayList<String>();
         for (int n = from; n <= to; n++) {
-            messages.add("Message " + n + ": " + "The quick brown fox jumps over the lazy dog. ".repeat(1 + Math.floorMod(n * 7, 5)).strip());
+            messages.add(CHAT[Math.floorMod(n * 7, CHAT.length)]);
         }
         return messages;
     }
@@ -627,10 +650,6 @@ public class SamplerPages {
         composer.setWrapText(true);
         composer.setPrefRowCount(1);
         InputTraits.setMaxRows(composer, 4);
-        // a dialog beside the fields, for whether the keyboard returns after it
-        var dialog = new Button("Open a dialog");
-        dialog.setOnAction(event -> closeWithPage(dialog, SceneDialog.confirm(dialog, "A dialog", "Over a focused field.",
-                () -> System.out.println("sampler: confirmed"))));
         return column(
                 section("TextField"), new TextField("Text"), prompt, labeled, disabled,
                 section("PasswordField"), password,
@@ -638,10 +657,9 @@ public class SamplerPages {
                 section("SearchBar"), new SearchBar(), query,
                 section("Read only"), readOnly, readOnlyArea,
                 section("FormField slots"), search, clearable, price, weight, description, secret,
-                section("OneTimeCodeField, 000000 is wrong"), code,
+                section("One-time code (000000 shows the error state)"), code,
                 section("InputMasks: card, IBAN, phone"), card, iban, phone,
                 section("Return keys: Next, Next, Done"), formName, formEmail, formPassword,
-                section("Dialog over the keyboard"), dialog,
                 section("Growing TextArea, up to 4 rows"), composer);
     }
 
@@ -682,9 +700,6 @@ public class SamplerPages {
                 new Tab("Third"));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.setPrefHeight(120);
-        // a field above it, which keeps the focus and the keyboard through a tap on a tab or on its content's blank
-        var tabsField = new TextField();
-        tabsField.setPromptText("Focus, then tap a tab");
         var tokens = new FlowPane(8, 8);
         for (String text : List.of("Arm", "Gripper")) {
             tokens.getChildren().add(new InputChip(text, () -> tokens.getChildren().removeIf(chip -> chip instanceof InputChip input
@@ -711,7 +726,7 @@ public class SamplerPages {
                 section("Switch"), flow(new Switch(), on),
                 section("SegmentedControl"), segments, ends, views,
                 section("SegmentedControl with icons"), modes, icons,
-                section("TabPane"), tabsField, tabs,
+                section("TabPane"), tabs,
                 section("FilterChip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)),
                 section("InputChip and AssistChip"), tokens,
                 section("Elevated chips"), elevated,
@@ -851,8 +866,13 @@ public class SamplerPages {
         again.selectedProperty().addListener((obs, was, on) -> state.getChildren().setAll(on ? spinner : search));
         searching.setTrailing(again);
         var empty = new EmptyState(Icons.REFRESH, "EmptyState", "Nothing to show yet.");
+        var retry = new Button("Try again");
+        retry.getStyleClass().add("flat");
+        retry.setOnAction(event -> System.out.println("sampler: try again"));
+        var offline = new EmptyState(Icons.REFRESH, "No modules", "None answered on this network.");
+        offline.setAction(retry);
         return column(section("Skeleton"), loading, skeleton, section("EmptyState.loading() and search()"), searching, state,
-                section("EmptyState"), empty);
+                section("EmptyState"), empty, section("EmptyState with an action"), offline);
     }
 
     private static Region pickers() {
@@ -886,14 +906,29 @@ public class SamplerPages {
         return row;
     }
 
+    // a service visit's time and date, with the calendar of the week it falls in
     private static Region dateAndTime() {
+        return column(
+                section("Start time"), new TimePicker(LocalTime.of(9, 40)),
+                section("Service date"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
+                section("Calibration due"), new DatePicker(LocalDate.of(2026, 12, 31)));
+    }
+
+    private static Region calendar() {
+        return column(section("Next service"), new CalendarView(LocalDate.of(2026, 10, 14)));
+    }
+
+    // The variants of the pickers, and the DatePicker whose calendar the phone checks open whole on the screen, as the
+    // snapshots do, first so that its calendar opens below it
+    private static Region dateAndTimePickers() {
+        var open = new DatePicker(LocalDate.of(2026, 10, 14));
+        open.setId(OPEN);
         var clock24 = new TimePicker(LocalTime.of(21, 45));
         clock24.setUse24Hour(true);
         clock24.setMinuteStep(5);
         var range = new WheelDatePicker(LocalDate.of(2026, 10, 12));
         range.setMin(LocalDate.of(2026, 3, 15));
         range.setMax(LocalDate.of(2027, 2, 10));
-        // last, so the rows above stay where the phone scripts find them
         var clock12 = new TimePicker(LocalTime.of(11, 55));
         clock12.setUse24Hour(false);
         var date = new DatePicker();
@@ -907,26 +942,17 @@ public class SamplerPages {
             });
             closeWithPage(dial, dialog);
         });
-        return column(
-                section("TimePicker, the locale's clock"), new TimePicker(LocalTime.of(9, 40)),
-                section("TimePicker, 24 hours in steps of 5 minutes"), clock24,
-                section("WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
-                section("WheelDatePicker, Mar 15 to Feb 10 next year"), range,
-                section("TimePicker, 12 hours"), clock12,
-                section("DatePicker, a value set later"), date,
-                section("TimePickerDialog, 24 hours"), dial);
-    }
-
-    // the DatePicker whose calendar the phone checks open whole on the screen, as the snapshots do
-    private static Region calendar() {
         var calendar = new CalendarView(LocalDate.of(2026, 10, 14));
         calendar.setMin(LocalDate.of(2024, 1, 1));
         calendar.setMax(LocalDate.of(2028, 12, 31));
-        var date = new DatePicker(LocalDate.of(2026, 10, 14));
-        date.setId(OPEN);
         return column(
-                section("CalendarView, 2024 to 2028"), calendar,
-                section("DatePicker, its calendar"), date);
+                section("DatePicker, its calendar"), open,
+                section("TimePicker, 24 hours in steps of 5 minutes"), clock24,
+                section("WheelDatePicker, Mar 15 to Feb 10 next year"), range,
+                section("TimePicker, 12 hours"), clock12,
+                section("DatePicker, a value set later"), date,
+                section("TimePickerDialog, 24 hours"), dial,
+                section("CalendarView, 2024 to 2028"), calendar);
     }
 
     private static Region cards() {
@@ -1052,7 +1078,7 @@ public class SamplerPages {
         }
         var scroll = new ScrollPane(lines);
         scroll.setPrefHeight(112);
-        var fullPage = new Label("Sticky headers on a full page: the Shell demo's Second tab");
+        var fullPage = new Label("Sticky headers on a full page: the Tabs and pages demo's Second tab");
         fullPage.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
         fullPage.setWrapText(true);
         // wider than a phone, for the bar of a sideways scroll
@@ -1063,8 +1089,12 @@ public class SamplerPages {
         var sideways = new ScrollPane(strip);
         // with room for the desktop's bar below the buttons, which would scroll them up and down
         sideways.setPrefHeight(64);
-        // a ListView whose headers pin at the top while their rows scroll under them, as UITableView's plain style and
-        // Compose's stickyHeader, also once their own rows are no longer cells
+        return column(section("ScrollPane"), scroll, fullPage, section("ScrollPane, sideways"), sideways);
+    }
+
+    // a ListView whose headers pin at the top while their rows scroll under them, as UITableView's plain style and
+    // Compose's stickyHeader, also once their own rows are no longer cells
+    private static Region sectionedList() {
         var sectioned = new ListView<Node>();
         for (String section : new String[]{"Actuators", "I/O boards", "Grippers", "Cameras"}) {
             var header = new ListSection(section);
@@ -1075,8 +1105,24 @@ public class SamplerPages {
             }
         }
         sectioned.setPrefHeight(152);
-        return column(section("ScrollPane"), scroll, fullPage, section("ScrollPane, sideways"), sideways,
-                section("ListView in sections"), sectioned);
+        return column(sectioned);
+    }
+
+    // a field above a dialog's button and a tab pane, which keep the focus and the keyboard through a tap on the button,
+    // on a tab or on a tab's blank
+    private static Region focusAndKeyboard() {
+        var field = new TextField();
+        field.setPromptText("Focus, then open the dialog");
+        var dialog = new Button("Open a dialog");
+        dialog.setOnAction(event -> closeWithPage(dialog, SceneDialog.confirm(dialog, "A dialog", "Over a focused field.",
+                () -> System.out.println("sampler: confirmed"))));
+        var tabsField = new TextField();
+        tabsField.setPromptText("Focus, then tap a tab");
+        var tabs = new TabPane(new Tab("First", new Label("The first tab")), new Tab("Second", new Label("The second tab")),
+                new Tab("Third"));
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        tabs.setPrefHeight(120);
+        return column(section("Dialog over the keyboard"), field, dialog, section("Tabs beside a focused field"), tabsField, tabs);
     }
 
     // A fling of more than a second on a phone. As tall as the shells' pages, or as the viewport of the sampler's
@@ -1102,25 +1148,58 @@ public class SamplerPages {
 
     private static Region overlays() {
         var withTooltip = new Button("Hold for a tooltip");
-        withTooltip.setTooltip(new Tooltip("A tooltip"));
-        // the look of a tooltip and a dialog without their windows, so the snapshots show them
-        var tooltip = new Label("A tooltip");
+        withTooltip.setTooltip(new Tooltip("Firmware 2.4.1 is up to date"));
+        // the look of a tooltip and a dialog without their windows, so the snapshots show them, the dialog as
+        // SceneDialog.confirm's destructive one
+        var tooltip = new Label("Firmware 2.4.1 is up to date");
         tooltip.getStyleClass().add("tooltip");
         var pane = new DialogPane();
-        pane.setHeaderText("A dialog");
-        pane.setContentText("Its content, with the buttons below.");
-        pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
-        var open = new Button("Open a dialog");
-        open.setOnAction(event -> {
+        pane.setHeaderText("Delete Arm?");
+        pane.setContentText("This removes 3 modules from the group.");
+        var deleteType = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
+        pane.getButtonTypes().addAll(deleteType, ButtonType.CANCEL);
+        var deleteButton = (Button) pane.lookupButton(deleteType);
+        deleteButton.getStyleClass().add("destructive");
+        deleteButton.setDefaultButton(false);
+        var cancelButton = (Button) pane.lookupButton(ButtonType.CANCEL);
+        cancelButton.getStyleClass().add("cancel");
+        cancelButton.setDefaultButton(true);
+        var update = new Button("Update firmware");
+        update.setOnAction(event -> {
             var dialog = new Dialog<ButtonType>();
-            dialog.setTitle("Dialog");
-            dialog.setHeaderText("A dialog");
-            dialog.setContentText("Its content, with the buttons below.");
-            dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            dialog.setTitle("Firmware update");
+            dialog.setHeaderText("Firmware update available");
+            dialog.setContentText("Version 2.4.2 for the arm's 3 modules. The arm holds still while they update.");
+            dialog.getDialogPane().getButtonTypes().addAll(new ButtonType("Update", ButtonBar.ButtonData.OK_DONE), ButtonType.CANCEL);
             // in the scene as on a phone, which has no windows
-            closeWithPage(open, SceneDialog.show(dialog, open, result -> {
+            closeWithPage(update, SceneDialog.show(dialog, update, result -> {
             }));
         });
+        // an app's Alert in the scene
+        var alert = new Button("Reconnect");
+        alert.setOnAction(event -> closeWithPage(alert, SceneDialog.show(
+                new Alert(Alert.AlertType.CONFIRMATION, "Reconnect to the arm's 3 modules? The arm stops until they answer."),
+                alert, result -> {
+                })));
+        var delete = new Button("Delete Arm");
+        delete.setOnAction(event -> closeWithPage(delete, SceneDialog.confirm(delete, "Delete Arm?", "This removes 3 modules from the group.",
+                "Delete", null, () -> System.out.println("sampler: deleted"), ActionStyle.DESTRUCTIVE)));
+        var rename = new Button("Rename module");
+        rename.setOnAction(event -> closeWithPage(rename, SceneDialog.prompt(rename, "Rename module", "The gripper's new name", "Left gripper",
+                text -> System.out.println("sampler: renamed to " + text))));
+        var secure = new Button("Sign in");
+        secure.setOnAction(event -> closeWithPage(secure, SceneDialog.securePrompt(secure, "Sign in", "The robot's password",
+                text -> System.out.println("sampler: signed in"))));
+        var message = new Button("Save settings");
+        message.setOnAction(event -> closeWithPage(message, SceneDialog.message(message, "Settings saved", "The arm uses them from its next start.",
+                result -> System.out.println("sampler: dismissed with " + result))));
+        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), pane,
+                flow(update, alert, delete, rename, secure, message));
+    }
+
+    // Dialogs in roots of their own, so each shows in the place of the sample over its scrim: plain, with two actions
+    // that do not fit side by side, and with fields
+    private static Region dialogLayouts() {
         // a root of its own, so the dialog shows in the place of the sample
         var host = new MobileRoot();
         host.setPrefHeight(300);
@@ -1140,36 +1219,14 @@ public class SamplerPages {
         var fields = new VBox(user, password);
         fields.getStyleClass().add("alert-fields");
         var signIn = new DialogPane();
-        signIn.setHeaderText("Sign in");
+        signIn.setHeaderText("Sample sign-in");
         signIn.setContent(fields);
         signIn.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
         var withFields = new MobileRoot();
         withFields.setPrefHeight(300);
         new SceneDialog(signIn).show(withFields, result -> {
         });
-        // an app's Alert in the scene
-        var alert = new Button("Open an alert");
-        alert.setOnAction(event -> closeWithPage(alert, SceneDialog.show(
-                new Alert(Alert.AlertType.CONFIRMATION, "Its content, with the buttons below."), alert, result -> {
-                })));
-        var confirm = new Button("Confirm");
-        confirm.setOnAction(event -> closeWithPage(confirm, SceneDialog.confirm(confirm, "Delete?", "The arm and its 3 modules",
-                () -> System.out.println("sampler: confirmed"))));
-        var rename = new Button("Rename");
-        rename.setOnAction(event -> closeWithPage(rename, SceneDialog.prompt(rename, "Rename", "The arm's new name", "Left arm",
-                text -> System.out.println("sampler: renamed to " + text))));
-        var delete = new Button("Delete");
-        delete.setOnAction(event -> closeWithPage(delete, SceneDialog.confirm(delete, "Delete the arm?", "With its 3 modules.",
-                "Delete", null, () -> System.out.println("sampler: deleted"), ActionStyle.DESTRUCTIVE)));
-        var secure = new Button("Password");
-        secure.setOnAction(event -> closeWithPage(secure, SceneDialog.securePrompt(secure, "Sign in", "The robot's password",
-                text -> System.out.println("sampler: signed in"))));
-        var message = new Button("Message");
-        message.setOnAction(event -> closeWithPage(message, SceneDialog.message(message, "Saved", "The arm's settings.",
-                result -> System.out.println("sampler: dismissed with " + result))));
-        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"),
-                flow(open, alert, confirm, delete, rename, secure, message), pane,
-                section("SceneDialog"), host, longActions, withFields);
+        return column(section("SceneDialog"), host, longActions, withFields);
     }
 
     // A dialog of the page's button shows on the sampler's root, where it would stay over the page that comes next.
@@ -1256,25 +1313,6 @@ public class SamplerPages {
         return alert;
     }
 
-    private static Region topAppBars() {
-        var bar = new TopAppBar("TopAppBar");
-        bar.setNavigation(new Shell().backButton());
-        bar.getActions().setAll(new IconButton(Icons.CHECK, () -> {
-        }));
-        // Compose's CenterAlignedTopAppBar, iOS centers every title
-        var centered = new TopAppBar("Centered");
-        centered.getStyleClass().add("center-aligned");
-        centered.setNavigation(new IconButton(Icons.CLOSE, () -> {
-        }));
-        centered.getActions().setAll(new IconButton(Icons.CHECK, () -> {
-        }));
-        var contextual = new TopAppBar("2 selected");
-        contextual.setContextual(true);
-        var content = new VBox(bar, centered, contextual);
-        content.getStyleClass().add("page");
-        return content;
-    }
-
     private static Region tagRows() {
         var row = new ListItem();
         row.setTitle("ListItem");
@@ -1296,39 +1334,86 @@ public class SamplerPages {
         return content;
     }
 
-    // a row that swipes either way, and UITableView's reorder in its editing state, on Android the drag handle as a
-    // borrowed idiom
+    // A row that swipes either way, and UITableView's reorder in its editing state, on Android the drag handle as a
+    // borrowed idiom: five of the arm's eight joints, so a lifted one scrolls the rest in at the edge
     private static Region swipeAndReorder() {
-        var swipeContent = new ListItem();
-        swipeContent.setTitle("SwipeRow");
-        swipeContent.setSubtitle("Drag it either way");
+        var gripper = listItem("Gripper", "X5-1, not responding", ListItem.Accessory.NONE);
         // a stock button that a swipe from it must not fire
-        var open = new Button("Open");
-        open.getStyleClass().add("flat");
-        open.setOnAction(event -> System.out.println("sampler: swipe row button"));
-        swipeContent.setTrailing(open);
-        var swipe = new SwipeRow(swipeContent)
-                .action(Icons.CHECK, "Delete", () -> {
+        var blink = new Button("Blink");
+        blink.getStyleClass().add("flat");
+        blink.setOnAction(event -> System.out.println("sampler: blink the gripper"));
+        gripper.setTrailing(blink);
+        var swipe = new SwipeRow(gripper)
+                .action(Icons.CLOSE, "Remove", () -> {
                 }, ActionStyle.DESTRUCTIVE)
-                .action(Icons.REFRESH, "Again", () -> {
+                .action(Icons.REFRESH, "Reboot", () -> {
                 })
-                .leadingAction(Icons.CHECK, "Done", () -> {
+                .leadingAction(Icons.EDIT, "Rename", () -> {
                 });
-        var list = new ListView<>(FXCollections.observableArrayList("Base", "Shoulder", "Elbow", "Wrist 1", "Wrist 2",
-                "Wrist 3", "Gripper", "Camera"));
-        // four rows and a half, so a lifted one scrolls the rest in at the edge
-        list.setPrefHeight(240);
+        var list = wholeRows(new ListView<>(FXCollections.observableArrayList("Base", "Shoulder", "Elbow", "Wrist 1",
+                "Wrist 2", "Wrist 3", "Gripper", "Camera")), 5);
+        // rows of ListItems, which start where the page's other rows do
+        list.setCellFactory(view -> new ListCell<>() {
+            private final ListItem row = new ListItem(false);
+
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+                row.setTitle(item);
+                setGraphic(row);
+            }
+        });
         ListReorder.setReorderable(list, true);
         var reorder = new ToggleButton("Reorder");
         reorder.setSelected(true);
         reorder.selectedProperty().addListener((obs, old, on) -> ListReorder.setReorderable(list, on));
-        var content = new VBox(swipe, column(section("ListReorder, the grip lifts a row"), reorder, list));
+        var content = new VBox(swipe, column(section("Joint order"), reorder), list);
         content.getStyleClass().add("page");
         return content;
     }
 
-    // UITableView's section index, on Android the strip as a borrowed idiom
+    // UITableView's section index over a robot's modules by name, on Android the strip as a borrowed idiom
     private static Region sectionIndex() {
+        var sections = new ArrayList<ListSection>();
+        var rows = new VBox();
+        String letter = null;
+        for (String name : INDEXED_MODULES) {
+            if (!name.substring(0, 1).equals(letter)) {
+                letter = name.substring(0, 1);
+                var header = new ListSection(letter);
+                sections.add(header);
+                rows.getChildren().add(header);
+            }
+            rows.getChildren().add(listItem(name, null, ListItem.Accessory.NONE));
+        }
+        var scroll = new ScrollPane(rows);
+        scroll.setFitToWidth(true);
+        var index = new SectionIndex(scroll, sections.toArray(ListSection[]::new));
+        var indexed = new StackPane(scroll, index);
+        StackPane.setAlignment(index, Pos.CENTER_RIGHT);
+        indexed.setPrefHeight(240);
+        var content = new VBox(column(section("Modules by name")), indexed);
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    // A ListView as tall as the rows, whose height the platform's style sets, so that none shows cut off at its end.
+    // Sized after the cells' layout, there are no cells before it.
+    private static <T> ListView<T> wholeRows(ListView<T> list, int rows) {
+        list.needsLayoutProperty().addListener((obs, old, needs) -> {
+            if (!needs && list.lookup(".list-cell") instanceof Region cell && cell.getHeight() > 0) {
+                list.setPrefHeight(list.snappedTopInset() + rows * cell.getHeight() + list.snappedBottomInset());
+            }
+        });
+        return list;
+    }
+
+    // the letters as rows of a section each, the fixture of the index
+    private static Region indexFixture() {
         var sections = new ArrayList<ListSection>();
         var lines = new VBox();
         for (char letter = 'A'; letter <= 'H'; letter++) {
@@ -1384,18 +1469,79 @@ public class SamplerPages {
         }
         return column(
                 section("Avatar, small, medium, large and a picture"), sizes,
-                section("Avatar, a tone by the name (by-name)"), toned,
+                section("Avatar colored by name"), toned,
                 section("Avatar in a ListItem"), contact,
                 section("AvatarGroup, six people"), group);
     }
 
-    private static Region listItems() {
+    // A robot's modules as an app lists them, family and firmware below the name and whether it answers at the end.
+    // A tap opens the module, so the rows take no selection, which a tapped row would keep after the way back.
+    private static Region moduleRoster() {
+        var list = wholeRows(new ListView<>(FXCollections.observableArrayList(ROSTER)), ROSTER.length);
+        list.setSelectionModel(null);
+        list.setFocusModel(null);
+        list.setCellFactory(view -> new ListCell<>() {
+            private final Tag status = new Tag();
+            private final ListItem row = new ListItem();
+
+            {
+                row.setTrailing(status);
+                row.setAccessory(ListItem.Accessory.DISCLOSURE);
+                row.setOnAction(event -> System.out.println("sampler: open " + getItem()[0]));
+            }
+
+            @Override
+            protected void updateItem(String[] item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+                row.setTitle(item[0]);
+                row.setSubtitle(item[1]);
+                boolean answers = item[2].equals("Connected");
+                status.setKind(answers ? Tag.Kind.OK : Tag.Kind.ERROR);
+                status.setText(item[2]);
+                setGraphic(row);
+            }
+        });
+        var content = new VBox(list);
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    // a settings screen's rows that open a page, with what is set at the end, and one with a switch
+    private static Region connectionRows() {
+        var network = new Label("Lab Wi-Fi");
+        network.getStyleClass().add("text-muted");
         var wifi = listItem("Wi-Fi", null, ListItem.Accessory.DISCLOSURE);
-        wifi.setLeading(Icons.SEARCH.create());
+        wifi.setLeading(WIFI.create());
+        wifi.setTrailing(network);
+        var off = new Label("Off");
+        off.getStyleClass().add("text-muted");
         var bluetooth = listItem("Bluetooth", null, ListItem.Accessory.DISCLOSURE);
-        bluetooth.setLeading(Icons.REFRESH.create());
-        var arm = listItem("Arm", null, ListItem.Accessory.CHECKMARK);
-        var gripper = listItem("Gripper", null, ListItem.Accessory.NONE);
+        bluetooth.setLeading(BLUETOOTH.create());
+        bluetooth.setTrailing(off);
+        var on = new Switch();
+        on.setSelected(true);
+        var reconnect = new ListItem(false);
+        reconnect.setTitle("Reconnect");
+        reconnect.setSubtitle("When the modules come back");
+        reconnect.setTrailing(on);
+        var content = new VBox(wifi, bluetooth, reconnect);
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    // one of a few choices, checked
+    private static Region unitRows() {
+        var content = new VBox(listItem("Degrees", null, ListItem.Accessory.CHECKMARK),
+                listItem("Radians", null, ListItem.Accessory.NONE));
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    private static Region listItemVariants() {
         var module = listItem("Module", "Two lines with a detail button", ListItem.Accessory.DETAIL);
         var update = listItem("Update", "Three lines, a progress bar below", ListItem.Accessory.DISCLOSURE);
         update.setContent(new ProgressBar(0.4));
@@ -1404,10 +1550,8 @@ public class SamplerPages {
         var dividers = new VBox(listItem("First", "With dividers", ListItem.Accessory.NONE),
                 listItem("Second", "The style class dividers", ListItem.Accessory.NONE));
         dividers.getStyleClass().add("dividers");
-        var content = new VBox(new ListSection("DISCLOSURE, the separator under the text"), wifi, bluetooth,
-                new ListSection("CHECKMARK and NONE"), arm, gripper,
-                new ListSection("DETAIL and three lines"), module, update, firmware,
-                new ListSection("Dividers on Android"), dividers);
+        var content = new VBox(new ListSection("Detail button and three lines"), module, update, firmware,
+                new ListSection("Dividers"), dividers);
         content.getStyleClass().add("page");
         return content;
     }
@@ -1476,36 +1620,60 @@ public class SamplerPages {
         for (TextField filled : List.of(filledName, filledEmail, filledPassword)) {
             filled.getStyleClass().add("filled");
         }
+        // example text in the empty field, as Compose's placeholder, after the rows above too
+        var address = new FormField("Robot address", "");
+        address.setPlaceholder("10.0.0.1");
+        var robot = new FormField("Robot name", "");
+        robot.setPlaceholder("Left arm");
         return column(section("FormField"), new FormField("Name", "Arm"), field,
-                section("TextField, filled"), filledName, filledEmail, filledPassword);
+                section("TextField, filled"), filledName, filledEmail, filledPassword,
+                section("Form field with example text"), address, robot);
     }
 
-    // the look of the sheets and the snackbar, also with its dismiss action, without their overlays, so the snapshots
-    // show them
+    // the look of the sheets without their overlays, so the snapshots show them
     private static Region sheets() {
-        var sheet = new BottomSheet("BottomSheet")
-                .section("Actions")
-                .action(Icons.REFRESH, "Refresh", "a hint", () -> {
+        var sheet = new BottomSheet("Gripper")
+                .section("X5-1, firmware 2.4.1")
+                .action(Icons.REFRESH, "Reboot", "2 h ago", () -> {
                 })
-                .action(Icons.CHECK, "Remove", null, () -> {
-                }, ActionStyle.DESTRUCTIVE)
-                .choice("Chosen", true, () -> {
+                .action(Icons.EDIT, "Rename", null, () -> {
                 })
-                .choice("Not chosen", false, () -> {
-                });
-        var actions = new ActionSheet("ActionSheet", "Arm, 3 modules")
-                .action("Share", () -> {
-                })
-                .action("Delete", () -> {
+                .action(Icons.CLOSE, "Remove from group", null, () -> {
                 }, ActionStyle.DESTRUCTIVE);
+        var actions = new ActionSheet("Arm", "3 modules, firmware 2.4.1")
+                .action("Share log", () -> {
+                })
+                .action("Delete Arm", () -> {
+                }, ActionStyle.DESTRUCTIVE);
+        var content = new VBox(16, sheet, actions);
+        content.getStyleClass().add("page");
+        return content;
+    }
+
+    // The look of the snackbar, also with its dismiss action, without its overlay. Within the page's margins, the bar
+    // keeps 8 px of its own to the screen's sides on iOS and 16 on Android.
+    private static Region snackbars() {
         var snackbar = new Snackbar("Arm deleted").action("Undo", () -> {
         });
         var dismissible = new Snackbar("Log saved").action("View", () -> {
         });
         dismissible.setDismissAction(true);
-        var content = new VBox(16, sheet, actions, snackbar, dismissible);
+        var content = new VBox(snackbar, dismissible);
+        content.setPadding(new Insets(0, 8, 0, 8));
         content.getStyleClass().add("page");
         return content;
+    }
+
+    // a sheet whose content is the app's own, chips to filter by
+    private static Region sheetContent() {
+        var open = new Button("Filter by type");
+        open.setOnAction(event -> {
+            var chips = new FlowPane(8, 8, chip("Actuators", true), chip("I/O boards", false), chip("Grippers", true),
+                    chip("Cameras", false), chip("Mobile bases", false), chip("Arms", false), chip("Sensors", false));
+            chips.setPadding(new Insets(8, 16, 8, 16));
+            new BottomSheet("Module types").content(chips).show(open);
+        });
+        return column(open);
     }
 
     // The first page's FAB is the last action of the top bar on iOS. Its last row pushes a page, which iOS's swipe
@@ -1628,7 +1796,7 @@ public class SamplerPages {
     }
 
     // a close button and the photo's place, as QLPreviewController's and Google Photos' bars have them
-    static Node photoBar(PhotoViewer viewer) {
+    private static Node photoBar(PhotoViewer viewer) {
         var place = new Label();
         place.textProperty().bind(Bindings.createStringBinding(
                 () -> (viewer.getSelectedIndex() + 1) + " of " + viewer.getImages().size(), viewer.selectedIndexProperty()));
@@ -1772,7 +1940,7 @@ public class SamplerPages {
 
     // MotionRef's Text page: "Hamburgefonstiv 0123" at 13, 17 and 34 and the l's at 34, each in regular, the theme's
     // semibold or medium and bold, black on white in light and white on black in dark. A 34 row runs past the S20's
-    // screen. Below them, for a device check, the candidate names of SF's Medium and Semibold faces.
+    // screen. Below them, for a device check, the candidate names of SF's Medium and Semibold faces, scripts and emoji.
     private static Region text() {
         var page = new Pane();
         page.getStyleClass().add("text-page");
@@ -1782,7 +1950,7 @@ public class SamplerPages {
             y = textRows(page, "Hamburgefonstiv 0123", size, y);
         }
         y = textRows(page, "llllllllll", 34, y);
-        var below = new VBox(16, faceCandidates(), scripts());
+        var below = new VBox(16, faceCandidates(), scripts(), emoji());
         below.setLayoutX(16);
         below.setLayoutY(y + 16);
         page.getChildren().add(below);
@@ -1834,9 +2002,11 @@ public class SamplerPages {
         for (int i = 0; i < EMOJI.length; i += 3) {
             common.appendCodePoint(EMOJI[i]).append(' ');
         }
-        return column(section("Common emoji"), textSizes(common.toString().strip()),
+        var column = new VBox(8, section("Common emoji"), textSizes(common.toString().strip()),
                 section("Families, joined by zero width joiners"), textSizes("👨‍👩‍👧 👨‍👩‍👧‍👦"),
                 section("Flags"), textSizes("🇺🇸 🇦🇹 🇩🇪 🇨🇭 🇯🇵 🇧🇷 🇺🇦"));
+        column.setPrefWidth(SCRIPTS_WIDTH);
+        return column;
     }
 
     private static Node textSizes(String text) {
@@ -2067,8 +2237,9 @@ public class SamplerPages {
             var rows = new VBox();
             for (int i = 1; i <= count; i++) {
                 var row = new ListItem();
-                row.setTitle(title + " " + i);
-                row.setSubtitle("A row on a page of the shell");
+                String name = MODULES[(i - 1) % MODULES.length];
+                row.setTitle(i > MODULES.length ? name + " " + ((i - 1) / MODULES.length + 1) : name);
+                row.setSubtitle(i % 3 == 0 ? "Offline" : "Connected");
                 rows.getChildren().add(row);
             }
             content = rows;
@@ -2153,7 +2324,7 @@ public class SamplerPages {
         return cards;
     }
 
-    static FilterChip chip(String text, boolean selected) {
+    private static FilterChip chip(String text, boolean selected) {
         var chip = new FilterChip(text);
         chip.setSelected(selected);
         return chip;
@@ -2164,12 +2335,12 @@ public class SamplerPages {
         return link;
     }
 
-    static final String FOUNDATIONS = "Foundations";
     static final String CONTROLS = "Controls";
-    static final String CONTENT = "Content";
+    static final String CONTENT = "Lists and content";
     static final String NAVIGATION = "Navigation";
-    static final String OVERLAYS = "Overlays";
-    static final String CHECKS = "Checks";
+    static final String DIALOGS = "Dialogs and sheets";
+    static final String STYLES = "Styles";
+    static final String CHECKS = "Test pages";
 
     // iPhone 14 Pro in points
     public static final double PHONE_WIDTH = 393;
@@ -2187,6 +2358,31 @@ public class SamplerPages {
     private static final String CLOSE = "close-button";
     private static final String INFO = "info-button";
     private static final String OPENED = "sampler-opened";
+
+    private static final String[] CHAT = {"Arm is back online.",
+            "Can you run the calibration again before lunch? The wrist drifted a little during the last run.",
+            "On it.",
+            "Done. The offsets are within a tenth of a degree now, and the gripper closes cleanly at full speed.",
+            "Great, thanks!",
+            "The logs are in the shared folder if you want to compare them with yesterday's run."};
+
+    // the Lists page's modules: name, family and firmware, status
+    private static final String[][] ROSTER = {
+            {"Arm", "X8-9 and X5-4, firmware 2.4.1", "Connected"},
+            {"Gripper", "X5-1, firmware 2.4.1", "Connected"},
+            {"Mobile base", "R8-16, firmware 2.3.0", "Not responding"}};
+
+    private static final String[] INDEXED_MODULES = {"Ankle left", "Ankle right", "Arm base", "Base left wheel",
+            "Base right wheel", "Camera mast", "Elbow", "End effector", "Gripper", "Gripper camera", "Hip left", "Hip right",
+            "Knee left", "Knee right", "Shoulder", "Spool", "Wheel front", "Wrist 1", "Wrist 2", "Wrist 3"};
+
+    // a Wi-Fi fan and the Bluetooth rune, in the 24x24 box and stroke of the built-in icons
+    private static final Icon WIFI = Icon.ofPath("wifi", "Wi-Fi",
+            "M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 20.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z");
+    private static final Icon BLUETOOTH = Icon.ofPath("bluetooth", "Bluetooth", "M7 7.5l10 9-5 4.5v-18l5 4.5-10 9");
+
+    // the rows of the shells' pages
+    private static final String[] MODULES = {"Arm", "Gripper", "Mobile base", "Camera", "Shoulder", "Elbow", "Wrist", "I/O board"};
 
     // names under which an iPhone might know SF Medium or Semibold, JavaFX's System has only regular and bold
     private static final double SCRIPTS_WIDTH = 328;

@@ -7,6 +7,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
@@ -30,7 +31,8 @@ import java.util.function.Consumer;
 
 /**
  * The sampler's settings as a phone's settings screen: the look and the motion as values that open a sheet of
- * choices, the host's frame counter, and the checks that the tests and the device scripts open
+ * choices, the host's frame counter, the test pages that the tests and the device scripts open, and the app's version
+ * and what it is
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -40,19 +42,21 @@ final class SettingsPage extends Page {
     SettingsPage(List<SamplerPage> checks) {
         super("Settings");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
+        var developer = new ListGroup("Developer", frameCounter(), checks(checks));
+        Catalog.footer(developer, "Single-behavior pages that the automated tests open. Some look bare on purpose.");
         var rows = new VBox(
-                new ListGroup("Look",
+                new ListGroup("Appearance",
                         choices("Platform", MobileTheme.platformProperty(), MobileTheme::setPlatform, List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Android"),
-                        choices("Appearance", MobileTheme.appearanceProperty(), MobileTheme.appearanceProperty()::set,
+                        choices("Light or dark", MobileTheme.appearanceProperty(), MobileTheme.appearanceProperty()::set,
                                 List.of(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK), "System", "Light", "Dark"),
-                        choices("Accent", MobileTheme.accentProperty(), MobileTheme::setAccent, Arrays.asList(null, FIELD_ORANGE), "Stock", "Field Orange")),
+                        choices("Accent", MobileTheme.accentProperty(), MobileTheme::setAccent, Arrays.asList(null, FIELD_ORANGE), "Default", "Orange")),
                 new ListGroup("Motion",
                         choices("Animations", MobileTheme.animationsProperty(), MobileTheme.animationsProperty()::set, List.of(Animations.SYSTEM,
                                 Animations.FULL, Animations.REDUCED, Animations.CROSS_FADE, Animations.OFF), "System", "Full", "Reduced", "Cross-fade", "Off"),
                         choices("Android motion", MobileTheme.androidMotionProperty(), MobileTheme.androidMotionProperty()::set,
-                                List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Views")),
-                new ListGroup("Debug", frameCounter()),
-                new ListGroup("Developer", checks(checks)));
+                                List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Classic (Views)")),
+                developer,
+                new ListGroup("About", version(), about()));
         scroll = new ScrollPane(rows);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
@@ -91,17 +95,37 @@ final class SettingsPage extends Page {
         return row;
     }
 
-    // the Checks group in a catalog of its own, pushed on the tab, whose rows push their pages
+    // the test pages in a catalog of their own, pushed on the tab, whose rows push their pages
     private static ListItem checks(List<SamplerPage> pages) {
         var row = new ListItem();
-        row.setTitle("Checks");
+        row.setTitle("Test pages");
         row.setAccessory(ListItem.Accessory.DISCLOSURE);
         row.setOnAction(event -> {
             var shell = Shell.of(row);
-            var catalog = new Catalog("Checks", pages);
+            var catalog = new Catalog("Test pages", pages);
             catalog.setOnOpen(sample -> shell.push(Sampler.detail(sample)));
             shell.push(catalog);
         });
+        return row;
+    }
+
+    // the store build's version and build number, none on the desktop outside a jar
+    private static ListItem version() {
+        var value = new Label(MobilePlatform.getAppVersion()
+                .map(version -> MobilePlatform.getAppBuild().map(build -> version + " (" + build + ")").orElse(version))
+                .orElse("Development build"));
+        value.getStyleClass().add(TextRole.SECONDARY.getStyleClass());
+        var row = new ListItem(false);
+        row.setTitle("Version");
+        row.setTrailing(value);
+        return row;
+    }
+
+    private static ListItem about() {
+        var row = new ListItem();
+        row.setTitle("What this app is");
+        row.setAccessory(ListItem.Accessory.DISCLOSURE);
+        row.setOnAction(event -> new BottomSheet("What this app is").message(Sampler.ABOUT).show(row));
         return row;
     }
 

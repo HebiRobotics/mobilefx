@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.application.Application;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -10,17 +11,19 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.FxPlatform;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Shell;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Overlays page as the phone scrolls it: its buttons show their dialogs over the page on the sampler's root,
+ * The Dialogs and snackbars page as the phone scrolls it: its buttons show their dialogs over the page on the sampler's root,
  * and a dialog that closes leaves the page where it is. And the overlays that demos open with them on the window's
- * root, at the demo's width.
+ * root, at the demo's width, and the page's sheet with content of its own.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -36,7 +39,7 @@ public class OverlaysPageTest {
     public void dialogsShowOverThePageWhichStaysWhereItIsScrolled() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var content = FxPlatform.runAndWait(() -> SamplerPages.all().stream()
-                    .filter(page -> page.getName().equals("Overlays")).findFirst().orElseThrow().create());
+                    .filter(page -> page.getName().equals("Dialogs and snackbars")).findFirst().orElseThrow().create());
             var scroll = FxPlatform.runAndWait(() -> {
                 var page = new StackPane(content);
                 page.setAlignment(Pos.TOP_CENTER);
@@ -56,19 +59,20 @@ public class OverlaysPageTest {
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> scroll.setVvalue(1));
             FxPlatform.waitForEvents();
-            var host = FxPlatform.runAndWait(() -> (Region) content.lookup(".scene-dialog").getParent());
-            double hostY = FxPlatform.runAndWait(() -> sceneY(host));
+            // the page's own sample of a dialog, which stays where it is
+            var sample = FxPlatform.runAndWait(() -> (Region) content.lookup(".dialog-pane"));
+            double sampleY = FxPlatform.runAndWait(() -> sceneY(sample));
+            double sampleHeight = FxPlatform.runAndWait(sample::getHeight);
 
-            // the samples' own dialogs, then the page's two buttons, which show over the page and not in a sample's host
-            FxPlatform.runAndWait(() -> content.lookupAll(".scene-dialog").forEach(dialog -> dismissing(dialog).fire()));
-            for (String button : new String[]{"Open an alert", "Open a dialog", "Open an alert"}) {
+            // the page's two buttons, which show over the page and not in it
+            for (String button : new String[]{"Reconnect", "Update firmware", "Reconnect"}) {
                 String at = platform + " " + button;
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
                     assertNull(root.lookup(".scene-dialog"), at + ", the dialog before it closed");
                     assertEquals(1, scroll.getVvalue(), at + ", the page stays at its end");
-                    assertEquals(hostY, sceneY(host), at + ", the host stays");
-                    assertEquals(300, host.getHeight(), at + ", the host keeps its height");
+                    assertEquals(sampleY, sceneY(sample), at + ", the sample stays");
+                    assertEquals(sampleHeight, sample.getHeight(), at + ", the sample keeps its height");
                     open(content, button).fire();
                 });
                 FxPlatform.waitForEvents();
@@ -86,6 +90,32 @@ public class OverlaysPageTest {
                 assertNull(root.lookup(".scene-dialog"), platform + " the last one closed");
                 assertEquals(1, scroll.getVvalue(), platform + " after the last alert");
             });
+        }
+    }
+
+    // a sheet with the app's own content, chips to filter by, opened from the page in the sampler
+    @Test
+    public void aSheetShowsItsOwnContent() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.install();
+            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
+        });
+        try {
+            var root = CatalogTest.startSampler(393, 852);
+            CatalogTest.open(CatalogTest.split(root), "Dialogs and snackbars");
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> open(((Shell) root.getContent()).getCurrentPage().getContent(), "Filter by type").fire());
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                var sheet = root.lookupAll(".bottom-sheet").stream()
+                        .filter(each -> each instanceof BottomSheet bottom && bottom.isShowing())
+                        .map(BottomSheet.class::cast).findFirst().orElseThrow();
+                assertNotNull(sheet.lookup(".chip"), "the chips in the sheet");
+                sheet.hide();
+                root.getScene().getWindow().hide();
+            });
+        } finally {
+            FxPlatform.runAndWait(() -> Application.setUserAgentStylesheet(null));
         }
     }
 

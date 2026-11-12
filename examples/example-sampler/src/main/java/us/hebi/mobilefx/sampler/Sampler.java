@@ -2,6 +2,7 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.beans.binding.Bindings;
 import javafx.event.ActionEvent;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -25,6 +26,7 @@ import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Motion;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PullToRefresh;
+import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.host.MobileApplication;
 import us.hebi.mobilefx.host.MobileFxLauncher;
@@ -105,6 +107,21 @@ public class Sampler implements MobileApplication {
         var placeholder = new Page("", new EmptyState(COMPONENTS, "Pick a component", ""));
         var catalog = new Catalog("Components", SamplerPages.all().stream()
                 .filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList());
+        // in the bar's free center on iOS, in a row of its own below Android's search bar, which takes the bar's place
+        var inBar = platforms();
+        // the segments' own weight, not the bold of the bar's title they sit in
+        inBar.setStyle("-fx-font-weight: normal;");
+        catalog.getTopAppBar().titleGraphicProperty().bind(Bindings.when(MobileTheme.platformProperty().isEqualTo(MobileOs.IOS))
+                .<Node>then(inBar).otherwise((Node) null));
+        catalog.getTopAppBar().getActions().add(appearanceButton());
+        var inRow = platforms();
+        inRow.setMaxWidth(Double.MAX_VALUE);
+        var row = new StackPane(inRow);
+        row.setPadding(new Insets(8, 16, 12, 16));
+        row.visibleProperty().bind(MobileTheme.platformProperty().isEqualTo(MobileOs.ANDROID));
+        row.managedProperty().bind(row.visibleProperty());
+        catalog.setHeader(row);
+        catalog.setFooter(ABOUT);
         var split = new ListDetailPage(catalog, placeholder);
         catalog.setOnOpen(sample -> split.showDetail(detail(sample)));
         return split;
@@ -124,15 +141,33 @@ public class Sampler implements MobileApplication {
             scroll.getStyleClass().add("grouped");
         }
         var detail = new Page(sample.getName(), refreshing(content, page, scroll));
+        detail.getTopAppBar().getActions().addAll(appearanceButton(), SamplerPages.platformButton());
+        return detail;
+    }
+
+    // the mode a tap goes to
+    private static IconButton appearanceButton() {
         var appearance = new IconButton(SWITCH_TO_DARK, () -> MobileTheme.appearanceProperty().set(
                 MobileTheme.isDark() ? Appearance.LIGHT : Appearance.DARK));
-        // the mode a tap goes to
         appearance.iconProperty().bind(Bindings.createObjectBinding(
                 () -> MobileTheme.isDark() ? SWITCH_TO_LIGHT : SWITCH_TO_DARK, MobileTheme.darkProperty()));
-        detail.getTopAppBar().getActions().add(appearance);
-        detail.getTopAppBar().getActions().add(new IconButton(SWITCH_PLATFORM, () -> MobileTheme.setPlatform(
-                MobileTheme.getPlatform() == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS)));
-        return detail;
+        return appearance;
+    }
+
+    // iOS or Android in the catalog's bar, the segment of the theme's platform selected, also once Settings changed it
+    private static SegmentedControl platforms() {
+        var platforms = new SegmentedControl("iOS", "Android");
+        Runnable shown = () -> platforms.select(MobileTheme.getPlatform() == MobileOs.IOS ? 0 : 1);
+        shown.run();
+        MobileTheme.platformProperty().addListener(obs -> shown.run());
+        platforms.selectedIndexProperty().addListener((obs, old, index) -> {
+            if (index.intValue() < 0) {
+                shown.run();
+            } else {
+                MobileTheme.setPlatform(index.intValue() == 0 ? MobileOs.IOS : MobileOs.ANDROID);
+            }
+        });
+        return platforms;
     }
 
     // the scroll, with a pull at its top above it for a page that refreshes
@@ -176,16 +211,15 @@ public class Sampler implements MobileApplication {
                 + " " + DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(now));
     }
 
+    static final String ABOUT = "JavaFX controls that follow UIKit on iOS and Material 3 on Android. Every control in this app"
+            + " is drawn by JavaFX.";
+
     // four rounded squares, as the catalogs' own icon for their components
     private static final Icon COMPONENTS = Icon.ofPath("components", "Components",
             "M5.5 4h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z"
                     + "M15 4h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z"
                     + "M5.5 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z"
                     + "M15 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z");
-    // two phones, one behind the other
-    private static final Icon SWITCH_PLATFORM = Icon.ofPath("switch_platform", "Switch platform",
-            "M5 3h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z"
-                    + "M13 7h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z");
     // Material's dark_mode and light_mode, outlined: the moon while light and the sun while dark
     private static final Icon SWITCH_TO_DARK = Icon.ofPath("switch_to_dark", "Switch to dark",
             "M20 14A8.5 8.5 0 1 1 10 4a7.5 7.5 0 0 0 10 10z");

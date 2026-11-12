@@ -106,7 +106,7 @@ public class PhoneCheckPagesTest {
     @TestFx
     public void shellPushesAPageToGoBackFrom() throws Exception {
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Shell");
+            var content = showInThePhoneSampler(phone, "Tabs and pages");
             FxPlatform.runAndWait(() -> {
                 var shell = (Shell) content.lookup(".shell");
                 var first = shell.getCurrentPage();
@@ -135,7 +135,7 @@ public class PhoneCheckPagesTest {
     @TestFx
     public void shellOpensAnActionSheetOverThePage() throws Exception {
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Shell");
+            var content = showInThePhoneSampler(phone, "Tabs and pages");
             FxPlatform.runAndWait(() -> actions(content).fire());
             FxPlatform.waitForEvents();
             if (phone.platform == MobileOs.IOS) {
@@ -223,7 +223,7 @@ public class PhoneCheckPagesTest {
     public void textPageHasMotionRefsRows() throws Exception {
         double[] sizes = {13, 13, 13, 17, 17, 17, 34, 34, 34, 34, 34, 34};
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Text");
+            var content = showInThePhoneSampler(phone, "Text rendering");
             FxPlatform.runAndWait(() -> {
                 var rows = content.getChildrenUnmodifiable().stream().filter(Text.class::isInstance).map(Text.class::cast).toList();
                 assertEquals(sizes.length, rows.size(), phone + " rows");
@@ -275,9 +275,9 @@ public class PhoneCheckPagesTest {
 
     // the one place to see the horizontal bar of a ScrollPane on a phone
     @TestFx
-    public void listsHaveAStripToScrollSideways() throws Exception {
+    public void scrollPanesHaveAStripToScrollSideways() throws Exception {
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Lists");
+            var content = showInThePhoneSampler(phone, "Scroll panes");
             FxPlatform.runAndWait(() -> {
                 var strip = content.lookupAll(".scroll-pane").stream().map(ScrollPane.class::cast)
                         .filter(scroll -> scroll.getContent() instanceof HBox).findFirst().orElseThrow();
@@ -292,9 +292,9 @@ public class PhoneCheckPagesTest {
 
     // with both bars allowed its skin took it for a pane that scrolls up and down, and no finger moved it
     @TestFx
-    public void listsStripFollowsASidewaysFinger() throws Exception {
+    public void scrollPanesStripFollowsASidewaysFinger() throws Exception {
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Lists");
+            var content = showInThePhoneSampler(phone, "Scroll panes");
             FxPlatform.runAndWait(() -> {
                 var scene = content.getScene();
                 var page = (ScrollPane) scene.lookup(".scroll-pane");
@@ -325,9 +325,9 @@ public class PhoneCheckPagesTest {
 
     // with a list of 200 px and lines of 160 px the strip lay below the S20's page, which a finger on either does not scroll
     @TestFx
-    public void listsFitThePage() throws Exception {
+    public void scrollPanesFitThePage() throws Exception {
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Lists");
+            var content = showInThePhoneSampler(phone, "Scroll panes");
             FxPlatform.runAndWait(() -> {
                 var page = (ScrollPane) content.getScene().lookup(".scroll-pane");
                 assertTrue(sceneBounds(strip(content)).getMaxY() <= sceneBounds(page).getMaxY(),
@@ -472,7 +472,7 @@ public class PhoneCheckPagesTest {
             double width = ios ? 852 : 800;
             double height = ios ? 393 : 360;
             var safeArea = ios ? new Insets(0, 59, 21, 59) : new Insets(24, 48, 0, 24);
-            var content = showInThePhoneSampler(platform, width, height, safeArea, safeArea.getTop() + (ios ? 60 : 74), "Shell");
+            var content = showInThePhoneSampler(platform, width, height, safeArea, safeArea.getTop() + (ios ? 60 : 74), "Tabs and pages");
             FxPlatform.runAndWait(() -> {
                 var shell = (Shell) content.lookup(".shell");
                 var bar = shell.lookup(ios ? ".tab-bar" : ".rail");
@@ -511,7 +511,7 @@ public class PhoneCheckPagesTest {
     @TestFx
     public void overlaysCoverTheSamplersBar() throws Exception {
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Date and time");
+            var content = showInThePhoneSampler(phone, "Date and time pickers");
             var picker = FxPlatform.runAndWait(() -> (DatePicker) content.lookup("#" + SamplerPages.OPEN));
             var chrome = FxPlatform.runAndWait(() -> (ToggleButton) content.getScene().lookup("#" + CHROME));
             FxPlatform.runAndWait(picker::show);
@@ -527,8 +527,8 @@ public class PhoneCheckPagesTest {
                 assertTrue(chrome.isSelected(), phone + " the next one is the switch's");
             });
 
-            var overlays = showInThePhoneSampler(phone, "Overlays");
-            FxPlatform.runAndWait(() -> button(overlays, "Open a dialog").fire());
+            var overlays = showInThePhoneSampler(phone, "Dialogs and snackbars");
+            FxPlatform.runAndWait(() -> button(overlays, "Update firmware").fire());
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
                 var root = MobileRoot.of(overlays);
@@ -556,7 +556,7 @@ public class PhoneCheckPagesTest {
     @TestFx
     public void pressBesideTheCalendarClosesIt() throws Exception {
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Date and time");
+            var content = showInThePhoneSampler(phone, "Date and time pickers");
             var picker = FxPlatform.runAndWait(() -> (DatePicker) content.lookup("#" + SamplerPages.OPEN));
             for (int i = 0; i < 7; i++) {
                 int point = i;
@@ -589,7 +589,7 @@ public class PhoneCheckPagesTest {
     @TestFx
     public void textHandlesTakeAPressAllOverTheirTargets() throws Exception {
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Text input");
+            var content = showInThePhoneSampler(phone, "Text fields");
             var field = FxPlatform.runAndWait(() -> content.lookupAll(".text-field").stream().map(TextInputControl.class::cast)
                     .filter(control -> "Ada Lovelace".equals(control.getText())).findFirst().orElseThrow());
             var area = FxPlatform.runAndWait(() -> (TextInputControl) content.lookup(".text-area"));
@@ -648,7 +648,7 @@ public class PhoneCheckPagesTest {
     public void fieldHandlesComeWithADoubleTappedWord() throws Exception {
         var phone = Phone.IPHONE_14_PRO;
         for (String value : List.of("Text", "Ada Lovelace")) {
-            var content = showInThePhoneSampler(phone, "Text input");
+            var content = showInThePhoneSampler(phone, "Text fields");
             var field = FxPlatform.runAndWait(() -> content.lookupAll(".text-field").stream().map(TextInputControl.class::cast)
                     .filter(control -> value.equals(control.getText())).findFirst().orElseThrow());
             var scene = FxPlatform.runAndWait(field::getScene);

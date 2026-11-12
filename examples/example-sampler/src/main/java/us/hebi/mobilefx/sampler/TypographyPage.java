@@ -37,7 +37,6 @@ final class TypographyPage {
         var android = scale(MobileOs.ANDROID,
                 step("Display Large", TextRole.TIME),
                 step("Display Medium", TextRole.TIME_INPUT),
-                note("Display Small is not modeled"),
                 step("Headline Large", TextRole.HEADLINE),
                 step("Headline Medium", TextRole.LARGE_TITLE),
                 step("Headline Small", TextRole.DISPLAY),
@@ -73,12 +72,6 @@ final class TypographyPage {
         size.textProperty().bind(Bindings.createStringBinding(() -> px(sample.getFont().getSize())
                 + " px, " + sample.getFont().getStyle() + ", " + role.getStyleClass(), sample.fontProperty()));
         return new VBox(2, sample, size);
-    }
-
-    private static Node note(String text) {
-        var note = new Label(text);
-        note.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
-        return note;
     }
 
     // to a tenth, which the system's text size leaves on a scaled size

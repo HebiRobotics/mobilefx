@@ -5,8 +5,10 @@ import javafx.event.ActionEvent;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -24,6 +26,7 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 
@@ -82,16 +85,15 @@ public class CatalogTest {
             var catalog = new Catalog("Components", SamplerPages.all());
             var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
             catalog.search.setText("DRAWER");
-            assertEquals(List.of("# Navigation", "Drawer and rail - Navigation drawer, side sheet and navigation rail on a tablet"),
+            assertEquals(List.of("# Navigation", "Drawer and rail - Drawer, side sheet, rail on tablets"),
                     lines(matches), "by name");
-            catalog.search.setText("tab pane");
-            assertEquals(List.of("# Controls", "Selection and pickers - Check box, radio, switch, segments, tab pane, chips, combo box, "
-                    + "choice box, spinners, wheels and colors"), lines(matches), "by what it shows");
-            catalog.search.setText("TabPane");
-            assertEquals(List.of("# Controls", "Selection and pickers - Check box, radio, switch, segments, tab pane, chips, combo box, "
-                    + "choice box, spinners, wheels and colors"), lines(matches), "by the class name without the space");
+            catalog.search.setText("segments");
+            assertEquals(List.of("# Controls", "Selection - Check box, radio, switch, segments, chips"), lines(matches), "by what it shows");
+            catalog.search.setText("RangeSlider");
+            assertEquals(List.of("# Controls", "Sliders and joysticks - Sliders, range slider, joysticks"), lines(matches),
+                    "by the class name without the space");
             catalog.search.setText("EmptyState");
-            assertEquals(List.of("# Content", "Loading and empty states - Progress bars, indicators, skeletons and empty states"),
+            assertEquals(List.of("# Lists and content", "Progress and empty states - Progress, skeletons, empty states"),
                     lines(matches), "by the class name of a sample");
             catalog.search.setText("nothing like this");
             assertEquals(List.of(), lines(matches));
@@ -113,7 +115,7 @@ public class CatalogTest {
             assertTrue(Sampler.systemBack(root));
             assertFalse(catalog.search.isExpanded());
             assertEquals("drawer", catalog.search.getText());
-            assertEquals(List.of("# Navigation", "Drawer and rail - Navigation drawer, side sheet and navigation rail on a tablet"),
+            assertEquals(List.of("# Navigation", "Drawer and rail - Drawer, side sheet, rail on tablets"),
                     lines(rows(catalog)));
             catalog.search.setText("");
             long components = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).count();
@@ -145,6 +147,52 @@ public class CatalogTest {
         }
     }
 
+    // the platform's switch was only on the pages, as two phones without a word
+    @Test
+    public void theCatalogsBarSwitchesThePlatform() throws Exception {
+        var root = startSampler(393, 852);
+        var catalog = (Catalog) split(root).getList();
+        try {
+            FxPlatform.runAndWait(() -> {
+                var bar = catalog.getTopAppBar();
+                MobileTheme.setPlatform(MobileOs.IOS);
+                var platforms = (SegmentedControl) bar.getTitleGraphic();
+                assertEquals(List.of("iOS", "Android"), platforms.getSegments().stream().map(ToggleButton::getText).toList());
+                assertInstanceOf(IconButton.class, bar.getActions().getLast(), "light or dark at the end");
+                assertEquals(0, platforms.getSelectedIndex());
+                platforms.select(1);
+                assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
+                // below Android's search bar, which needs the bar's width
+                assertNull(bar.getTitleGraphic(), "out of Android's bar");
+                var row = (SegmentedControl) catalog.getContent().lookupAll(".segmented-control").stream()
+                        .filter(control -> control != platforms).findFirst().orElseThrow();
+                assertTrue(row.getParent().isVisible(), "in a row of its own");
+                assertEquals(1, row.getSelectedIndex());
+                MobileTheme.setPlatform(MobileOs.IOS);
+                assertEquals(0, platforms.getSelectedIndex(), "as Settings set it");
+                assertSame(platforms, bar.getTitleGraphic(), "back in the bar's center");
+            });
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        }
+    }
+
+    // what the app is, below the last group and not among the search's results
+    @Test
+    public void theFooterSaysWhatTheAppIs() throws Exception {
+        var root = startSampler(393, 852);
+        var catalog = (Catalog) split(root).getList();
+        FxPlatform.runAndWait(() -> {
+            var groups = rows(catalog).getChildren();
+            var last = ((ListGroup) groups.getLast()).getChildren().getLast();
+            assertEquals(Sampler.ABOUT, ((Label) last).getText());
+            catalog.search.setText("drawer");
+            var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
+            assertTrue(matches.lookupAll(".label").stream().noneMatch(label -> Sampler.ABOUT.equals(((Label) label).getText())));
+            catalog.search.setText("");
+        });
+    }
+
     @Test
     public void aTapShowsThePageAndBackLeavesIt() throws Exception {
         var root = startSampler(393, 852);
@@ -167,12 +215,14 @@ public class CatalogTest {
         var root = startSampler(393, 852);
         var split = split(root);
         var shell = (Shell) root.getContent();
-        open(split, "Shell");
+        open(split, "Tabs and pages");
         var demo = openDemo(root);
         var demoRoot = FxPlatform.runAndWait(demo::getCurrentPage);
         FxPlatform.runAndWait(() -> {
             assertNotNull(demoRoot.getTopAppBar().lookup(".close-button"), "a way out on iOS");
             assertNotNull(demoRoot.getTopAppBar().lookup(".info-button"), "the intro");
+            assertTrue(demoRoot.getTopAppBar().getActions().stream().anyMatch(action -> action instanceof Button button
+                    && button.getText().equals(MobileTheme.getPlatform() == MobileOs.IOS ? "iOS" : "Android")), "the platform");
             demo.push(new Page("Pushed", new Label()));
         });
         FxPlatform.waitForEvents();
@@ -192,7 +242,7 @@ public class CatalogTest {
     @Test
     public void theShellDemosAddShowsASnackbar() throws Exception {
         var root = startSampler(393, 852);
-        open(split(root), "Shell");
+        open(split(root), "Tabs and pages");
         var demo = openDemo(root);
         FxPlatform.runAndWait(() -> {
             var add = (IconButton) demo.getCurrentPage().getTopAppBar().lookup(".fab-action");
@@ -207,14 +257,14 @@ public class CatalogTest {
     public void theChecksAreUnderSettings() throws Exception {
         var root = startSampler(393, 852);
         var shell = (Shell) root.getContent();
-        FxPlatform.runAndWait(() -> assertFalse(lines(rows((Catalog) split(root).getList())).contains("# Checks"), "not among the components"));
+        FxPlatform.runAndWait(() -> assertFalse(lines(rows((Catalog) split(root).getList())).contains("# Test pages"), "not among the components"));
         var checks = checks(root);
         FxPlatform.runAndWait(() -> {
-            var expected = new ArrayList<String>(List.of("# Checks"));
-            SamplerPages.all().stream().filter(page -> page.getGroup().equals("Checks"))
+            var expected = new ArrayList<String>(List.of("# Test pages"));
+            SamplerPages.all().stream().filter(page -> page.getGroup().equals("Test pages"))
                     .forEach(page -> expected.add(page.getName() + " - " + page.getDescription()));
             assertEquals(expected, lines(rows(checks)));
-            assertEquals("Checks", checks.getTopAppBar().getTitle());
+            assertEquals("Test pages", checks.getTopAppBar().getTitle());
         });
         open(checks, "Long list");
         FxPlatform.waitForEvents();
@@ -262,13 +312,13 @@ public class CatalogTest {
     }
 
     /**
-     * The Settings tab's catalog of the checks, which its Checks row pushes
+     * The Settings tab's catalog of the test pages, which its Test pages row pushes
      */
     static Catalog checks(MobileRoot sampler) {
         FxPlatform.runAndWait(() -> sampler.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE));
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> sampler.lookupAll(".list-item").stream()
-                .filter(row -> "Checks".equals(((ListItem) row).getTitle()))
+                .filter(row -> "Test pages".equals(((ListItem) row).getTitle()))
                 .findFirst().orElseThrow().fireEvent(new ActionEvent()));
         FxPlatform.waitForEvents();
         return FxPlatform.runAndWait(() -> (Catalog) ((Shell) sampler.getContent()).getCurrentPage());

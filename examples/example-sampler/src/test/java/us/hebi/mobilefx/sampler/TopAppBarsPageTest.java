@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.application.Application;
+import javafx.event.ActionEvent;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -10,12 +11,15 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.FxPlatform;
+import us.hebi.mobilefx.controls.IconButton;
+import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Switch;
+import us.hebi.mobilefx.controls.TopAppBar;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -23,13 +27,14 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The 0.1 checks page opened from Settings: its sheet with content, the contextual bar of a pushed page, the pushed
- * page with a subtitle, the one under a transparent bar, and the menu and the sheet of its dark-scheme container
+ * The Top app bars page opened from the catalog: the bars' buttons named in the row below each, the selection's count,
+ * the pushed page under a transparent bar, and the menu and the sheet of its dark area. The pushed pages with a
+ * contextual bar and a subtitle from the Bars, rows and fields test page.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
  */
-public class ReleaseChecksPageTest {
+public class TopAppBarsPageTest {
 
     @BeforeAll
     public static void install() throws Exception {
@@ -51,6 +56,45 @@ public class ReleaseChecksPageTest {
         });
     }
 
+    // the bars' buttons did nothing
+    @Test
+    public void theBarsButtonsShowWhatTheyDid() throws Exception {
+        var root = CatalogTest.startSampler(393, 852);
+        CatalogTest.open(CatalogTest.split(root), "Top app bars");
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var content = ((Shell) root.getContent()).getCurrentPage().getContent();
+            var bars = content.lookupAll(".top-app-bar").stream().map(TopAppBar.class::cast).toList();
+            var lasts = content.lookupAll(".list-item").stream().map(ListItem.class::cast)
+                    .filter(row -> "Last action".equals(row.getTitle())).map(row -> (Label) row.getTrailing()).toList();
+            assertEquals(3, bars.size());
+            assertEquals(List.of("None", "None", "None"), lasts.stream().map(Label::getText).toList());
+            ((IconButton) bars.get(0).getNavigation()).fire();
+            assertEquals("Back to Robots", lasts.get(0).getText());
+            ((IconButton) bars.get(0).getActions().getFirst()).fire();
+            assertEquals("Add module", lasts.get(0).getText());
+            bars.get(0).getOverflowItems().getFirst().fire();
+            assertEquals("Rename", lasts.get(0).getText());
+            assertEquals("3 modules, connected", bars.get(1).getSubtitle());
+            ((IconButton) bars.get(1).getNavigation()).fire();
+            assertEquals("Back to Robots", lasts.get(1).getText());
+
+            var selection = bars.get(2);
+            assertEquals("2 Selected", selection.getTitle());
+            var elbow = content.lookupAll(".list-item").stream().map(ListItem.class::cast)
+                    .filter(row -> "Elbow".equals(row.getTitle())).findFirst().orElseThrow();
+            elbow.fireEvent(new ActionEvent());
+            assertEquals("3 Selected", selection.getTitle());
+            ((Button) selection.getActions().getFirst()).fire();
+            assertEquals("Delete 3", lasts.get(2).getText());
+            ((Button) selection.getNavigation()).fire();
+            assertEquals("0 Selected", selection.getTitle());
+            assertTrue(selection.getActions().getFirst().isDisabled(), "nothing to delete");
+            assertEquals("Cancel", lasts.get(2).getText());
+            root.getScene().getWindow().hide();
+        });
+    }
+
     @Test
     public void sectionsOpenWithoutErrors() throws Exception {
         var errors = new CopyOnWriteArrayList<Throwable>();
@@ -59,18 +103,10 @@ public class ReleaseChecksPageTest {
         try {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
-                var root = CatalogTest.startSampler(393, 852);
-                CatalogTest.openCheck(root, "0.1 checks");
-                var shell = (Shell) root.getContent();
+                var checks = CatalogTest.startSampler(393, 852);
+                CatalogTest.openCheck(checks, "Bars, rows and fields");
+                var shell = (Shell) checks.getContent();
                 var content = FxPlatform.runAndWait(() -> shell.getCurrentPage().getContent());
-
-                fire(content, "Tags in a sheet");
-                FxPlatform.runAndWait(() -> {
-                    var sheet = shownSheet(root);
-                    assertNotNull(sheet.lookup(".chip"), platform + " the chips in the sheet");
-                    sheet.hide();
-                });
-                FxPlatform.waitForEvents();
 
                 fire(content, "Selection mode");
                 FxPlatform.runAndWait(() -> {
@@ -88,7 +124,7 @@ public class ReleaseChecksPageTest {
                     assertSame(page, shell.getCurrentPage(), platform + " on the page");
                     assertFalse(page.getTopAppBar().isContextual(), platform + " not contextual");
                     assertFalse(((Switch) page.getContent().lookup(".switch")).isSelected(), platform + " the switch off");
-                    assertTrue(shell.back(), platform + " back to the checks");
+                    assertTrue(shell.back(), platform + " back to the bars");
                 });
                 FxPlatform.waitForEvents();
 
@@ -99,24 +135,30 @@ public class ReleaseChecksPageTest {
                     var below = (Label) page.getContent().lookup(".large-title > .subtitle");
                     assertEquals("20 online", below.getText(), platform + " below the large title");
                     assertTrue(below.getParent().isVisible(), platform + " at rest");
-                    assertTrue(shell.back(), platform + " back to the checks");
+                    assertTrue(shell.back(), platform + " back to the bars");
+                    checks.getScene().getWindow().hide();
                 });
                 FxPlatform.waitForEvents();
 
-                fire(content, "Transparent bar");
+                var root = CatalogTest.startSampler(393, 852);
+                CatalogTest.open(CatalogTest.split(root), "Top app bars");
+                FxPlatform.waitForEvents();
+                var bars = (Shell) root.getContent();
+                var onPage = FxPlatform.runAndWait(() -> bars.getCurrentPage().getContent());
+                fire(onPage, "Open the arm");
                 FxPlatform.runAndWait(() -> {
-                    var page = shell.getCurrentPage();
+                    var page = bars.getCurrentPage();
                     assertTrue(page.isTopAppBarTransparent(), platform.name());
                     assertTrue(page.getTopContentInset() > 0, platform + " inset " + page.getTopContentInset());
                     var first = page.getContent().lookup(".label");
                     var bar = page.getTopAppBar();
                     assertTrue(sceneMinY(first) >= bar.localToScene(bar.getLayoutBounds()).getMaxY() - 0.5,
                             platform + " the first row below the bar");
-                    assertTrue(shell.back(), platform + " back to the checks");
+                    assertTrue(bars.back(), platform + " back to the bars");
                 });
                 FxPlatform.waitForEvents();
 
-                var dark = FxPlatform.runAndWait(() -> content.lookup(".dark-scheme"));
+                var dark = FxPlatform.runAndWait(() -> onPage.lookup(".dark-scheme"));
                 var menu = FxPlatform.runAndWait(() -> (MenuButton) dark.lookup(".menu-button"));
                 FxPlatform.runAndWait(menu::show);
                 FxPlatform.waitForEvents();
@@ -125,7 +167,7 @@ public class ReleaseChecksPageTest {
                     menu.hide();
                 });
                 FxPlatform.waitForEvents();
-                fire(dark, "Sheet");
+                fire(dark, "Details");
                 FxPlatform.runAndWait(() -> {
                     var sheet = shownSheet(root);
                     assertTrue(inDarkScheme(sheet), platform + " the sheet in the dark scheme");

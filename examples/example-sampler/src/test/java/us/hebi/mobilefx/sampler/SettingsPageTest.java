@@ -72,25 +72,25 @@ public class SettingsPageTest {
             FxPlatform.waitForEvents();
             var rows = rows(root);
             FxPlatform.runAndWait(() -> {
-                assertEquals(List.of("# Look", "Platform", "Appearance", "Accent", "# Motion", "Animations", "Android motion",
-                        "# Debug", "Frame counter", "# Developer", "Checks"), lines(rows), start.name());
-                assertEquals(List.of(text(start), "System", "Stock", "System", "Standard"), values(rows), start.name());
+                assertEquals(List.of("# Appearance", "Platform", "Light or dark", "Accent", "# Motion", "Animations", "Android motion",
+                        "# Developer", "Frame counter", "Test pages", "# About", "Version", "What this app is"), lines(rows), start.name());
+                assertEquals(List.of(text(start), "System", "Default", "System", "Standard"), values(rows), start.name());
             });
             choose(root, rows, "Platform", List.of("iOS", "Android"), text(start), text(other));
             FxPlatform.runAndWait(() -> {
                 assertEquals(other, MobileTheme.getPlatform(), start + " applied at once");
                 assertEquals(MobileTheme.getStylesheet(other), Application.getUserAgentStylesheet(), start.name());
             });
-            choose(root, rows, "Appearance", List.of("System", "Light", "Dark"), "System", "Dark");
+            choose(root, rows, "Light or dark", List.of("System", "Light", "Dark"), "System", "Dark");
             assertEquals(Appearance.DARK, FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().get()), start.name());
-            choose(root, rows, "Accent", List.of("Stock", "Field Orange"), "Stock", "Field Orange");
+            choose(root, rows, "Accent", List.of("Default", "Orange"), "Default", "Orange");
             assertEquals(SettingsPage.FIELD_ORANGE, FxPlatform.runAndWait(() -> MobileTheme.getAccent()), start.name());
             choose(root, rows, "Animations", List.of("System", "Full", "Reduced", "Cross-fade", "Off"), "System", "Off");
             assertEquals(Animations.OFF, FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().get()), start.name());
-            choose(root, rows, "Android motion", List.of("Standard", "Expressive", "Views"), "Standard", "Expressive");
+            choose(root, rows, "Android motion", List.of("Standard", "Expressive", "Classic (Views)"), "Standard", "Expressive");
             assertEquals(AndroidMotion.EXPRESSIVE, FxPlatform.runAndWait(() -> MobileTheme.androidMotionProperty().get()), start.name());
             FxPlatform.runAndWait(() -> {
-                assertEquals(List.of(text(other), "Dark", "Field Orange", "Off", "Expressive"), values(rows), start + " the values moved");
+                assertEquals(List.of(text(other), "Dark", "Orange", "Off", "Expressive"), values(rows), start + " the values moved");
                 var frameCounter = (Switch) row(rows, "Frame counter").getTrailing();
                 frameCounter.fire();
                 assertTrue(MobileFx.frameCounterProperty().get(), start.name());
@@ -102,10 +102,30 @@ public class SettingsPageTest {
                 MobileTheme.setAccent(null);
                 MobileTheme.setPlatform(start);
                 assertFalse(frameCounter.isSelected(), start.name());
-                assertEquals(List.of(text(start), "Light", "Stock", "Full", "Standard"), values(rows), start + " follows the properties");
+                assertEquals(List.of(text(start), "Light", "Default", "Full", "Standard"), values(rows), start + " follows the properties");
                 root.getScene().getWindow().hide();
             });
         }
+    }
+
+    // the test pages under a line on what they are, and the app's version and what it is
+    @Test
+    public void saysWhatTheTestPagesAndTheAppAre() throws Exception {
+        var root = startOnSettings(MobileOs.IOS, Animations.OFF);
+        var rows = rows(root);
+        FxPlatform.runAndWait(() -> {
+            var developer = (ListGroup) row(rows, "Test pages").getParent().getParent();
+            assertEquals("Single-behavior pages that the automated tests open. Some look bare on purpose.",
+                    ((Label) developer.getChildren().getLast()).getText());
+            assertFalse(((Label) row(rows, "Version").getTrailing()).getText().isEmpty());
+            row(rows, "What this app is").fireEvent(new ActionEvent());
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var sheet = root.lookup(".bottom-sheet");
+            assertTrue(sheet.lookupAll(".label").stream().anyMatch(label -> Sampler.ABOUT.equals(((Label) label).getText())));
+            root.getScene().getWindow().hide();
+        });
     }
 
     // The switch restyles the scene while the tab's page, which came in with its motion, may still be moving
@@ -124,7 +144,7 @@ public class SettingsPageTest {
                 FxPlatform.runAndWait(() -> {
                     assertEquals(other, MobileTheme.getPlatform(), start.name());
                     assertEquals(MobileTheme.getStylesheet(other), Application.getUserAgentStylesheet(), start.name());
-                    assertEquals(List.of(text(other), "System", "Stock", "Full", "Standard"), values(rows), start + " in " + other);
+                    assertEquals(List.of(text(other), "System", "Default", "Full", "Standard"), values(rows), start + " in " + other);
                     root.getScene().getWindow().hide();
                 });
             }
@@ -216,7 +236,7 @@ public class SettingsPageTest {
     private static List<String> values(VBox rows) {
         var values = new ArrayList<String>();
         for (ListItem row : items(rows)) {
-            if (row.getTrailing() instanceof Label value) {
+            if (row.getOnAction() != null && row.getTrailing() instanceof Label value) {
                 values.add(value.getText());
             }
         }

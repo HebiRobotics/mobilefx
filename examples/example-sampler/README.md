@@ -1,6 +1,6 @@
 # example-sampler
 
-An app that shows every stock JavaFX control and every control of mobilefx-controls in the iOS and Android themes. It is the same app on the phones and in a phone-sized window on the desktop. Its Components tab lists the pages by group, Foundations, Controls, Content, Navigation and Overlays, beside the page that shows, or alone with the page pushed above it, and has a search. The Settings tab is a phone's settings screen for the look and the motion, the host's frame counter and the checks that the tests and the device scripts open.
+An app that shows every stock JavaFX control and every control of mobilefx-controls in the iOS and Android themes. It is the same app on the phones and in a phone-sized window on the desktop. Its Components tab lists the pages by group, Controls, Lists and content, Navigation, Dialogs and sheets and Styles, beside the page that shows, or alone with the page pushed above it, and has a search. The Settings tab is a phone's settings screen for the look and the motion, the host's frame counter, the test pages that the tests and the device scripts open, and the app's version and what it is.
 
 The sampler is a `MobileApplication` of `mobilefx-host`, `us.hebi.mobilefx.sampler.Sampler`, and takes its build from `examples/pom.xml` like the other JavaFX example apps. It is not installed into the local Maven repository.
 
