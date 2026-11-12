@@ -1,0 +1,39 @@
+# mobilefx-sampler
+
+An app that shows every stock JavaFX control and every control of mobilefx-controls in the iOS and Android themes. It is the same app on the phones and in a phone-sized window on the desktop. Its Components tab lists the pages by group, Foundations, Controls, Content, Navigation and Overlays, beside the page that shows, or alone with the page pushed above it, and has a search. The Settings tab is a phone's settings screen for the look and the motion, the host's frame counter and the checks that the tests and the device scripts open.
+
+The sampler is a `MobileApplication` of `mobilefx-host`, `us.hebi.mobile.ui.sampler.Sampler`, and takes its build from `mobilefx-app-parent` like the other example apps. It is not installed into the local Maven repository.
+
+## On the desktop
+
+The main class runs from the IDE, or with `java -cp` and the module's class path. Since it is not an `Application`, JavaFX logs "Unsupported JavaFX configuration: classes were loaded from 'unnamed module'" at launch, which is expected and harmless. The desktop gets the Android theme unless `-Dmobile.controls.platform=ios` asks for the iOS one, and `-Dmobile.sampler.fonts` points at a directory with Apple's SF Pro fonts for the iOS look on a desktop without them, as the root README describes.
+
+The `desktop` profile builds it into an executable for the build host, `target/Sampler`, with JavaFX linked in by `jfx-static-feature`:
+
+```
+mvn -Pdesktop package -pl mobilefx-sampler -am
+```
+
+The tests take snapshots of every page in both themes, light and dark, into `target/snapshots/<theme>/`:
+
+```
+mvn verify -pl mobilefx-styles,mobilefx-sampler -am
+```
+
+## On a phone
+
+The Android image builds on a Linux x86_64 host with the NDK, the iOS framework on an Apple Silicon Mac with Xcode, as the root README's Android and iOS sections describe. For Android, `mobilefx-sampler/target/sampler.aar` is the one dependency of the Gradle project in `android/`, which is also the one example with R8 in its release build:
+
+```
+mvn package -Pandroid -pl mobilefx-sampler -am
+cd mobilefx-sampler/android
+./gradlew installDebug
+```
+
+For iOS the build writes `target/iphoneos/Sampler.framework`, or `target/iphonesimulator/Sampler.framework` with `-Pios-simulator`, which `ios/SamplerHost.xcodeproj` embeds. Open the project, select your team under Signing & Capabilities and run it:
+
+```
+mvn -Pios package -pl mobilefx-sampler -am
+```
+
+The phone image formats dates, times and numbers for the locales that `sampler.locales` in the pom lists. The FXML page and the controls' FXML metadata are in it only when the build passes `-Dsampler.fxml=true`. An `ios.css` or `android.css` pushed into the `theme` directory of the app's support directory replaces the theme's stylesheet while the app runs, so a change to the CSS shows without a new image.

@@ -1,0 +1,51 @@
+# mobilefx-host
+
+What a JavaFX app needs on a phone on top of `mobile-platform`: the launch of the app's main class inside the image, the surface JavaFX renders into, touches, the software keyboard, the safe area and the bridge to the screen reader. The base modules stay free of JavaFX, so a library without a user interface does not need this one. On the desktop JVM the same app runs in a window with the theme, so it can be tried without a phone.
+
+An app depends on it, which brings `mobile-platform` and `mobilefx-controls` along. The libraries are not published yet, so `mvn install -DskipTests` in a checkout of this repository puts them into the local Maven repository first.
+
+```xml
+<dependency>
+    <groupId>us.hebi.mobile.ui</groupId>
+    <artifactId>mobilefx-host</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
+
+The app is a `MobileApplication` whose `main` calls `MobileFxLauncher.launch`, as `mobilefx-example-hello/src/main/java/us/hebi/mobile/ui/example/hello/HelloFx.java` does. It fills a `MobileRoot` in `start` and gets the theme wired to the phone's dark mode, reduced motion, keyboard, back and app state. On the desktop it gets the theme only, in a window of `desktopSize()`. The main class is the image's, `mainClass` next to `imageName` in the app's pom, and the hosts launch it by name.
+
+```java
+public class MyApp implements MobileApplication {
+
+    public static void main(String[] args) {
+        MobileFxLauncher.launch(new MyApp(), args);
+    }
+
+    @Override
+    public void start(MobileRoot root) {
+        var content = new VBox(new Label("Hello"));
+        content.paddingProperty().bind(MobileFx.safeAreaProperty());
+        root.setContent(content);
+    }
+
+}
+```
+
+On Android the host is the activity `FxActivity`, which the jar declares as the launcher activity of the generated library. The app's manifest adds the main class as a meta-data entry of the activity of the same name, as in `mobilefx-example-hello/android/app/src/main/AndroidManifest.xml`:
+
+```xml
+<activity android:name="us.hebi.mobile.ui.host.android.FxActivity">
+    <meta-data android:name="us.hebi.mobile.ui.application" android:value="com.example.myapp.MyApp" />
+</activity>
+```
+
+On iOS the host is the Swift package `MobileFxHost` in `ios/` of this module. The Xcode project adds it as a local package, the example projects by the relative path `../../mobilefx-host/ios`, and its `main.swift` has two lines:
+
+```swift
+import MobileFxHost
+MobileFxHost.run(application: "com.example.myapp.MyApp")
+```
+
+The jar also asks for the scene manifest with the host's scene delegate, `MobileFxHost.SceneDelegate`, which the build writes into `target/mobile/ios/Info.plist.sample` for the app's `Info.plist`.
+
+`MobileFx` has what an app binds to as read-only properties on the FX thread: the app state, the dark appearance, the orientation, the safe area and the software keyboard. Two developer switches are read as system properties: `-Dmobile.ui.frameCounter=true` turns on the frame counter before its first use, and `-Dmobile.ui.screenReader=true` keeps the screen reader tree going without a reader. The root README's JavaFX and iOS sections describe the hosts in more detail, and its section on an app of your own has a complete pom.

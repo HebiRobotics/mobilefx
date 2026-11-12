@@ -1,6 +1,7 @@
 package us.hebi.mobile.ui.controls;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -96,6 +97,26 @@ public final class ThemeTokens {
             "-mobile-tooltips",
             "-mobile-handles-cross",
             "-mobile-group-titles");
+
+    // what each of PROPERTIES does, one line for docs/css-reference.md
+    static final Map<String, String> PROPERTY_DESCRIPTIONS = Map.ofEntries(
+            Map.entry("-mobile-motion", "How the skins and the shell move, UIKit's springs or Material 3's durations and curves"),
+            Map.entry("-mobile-motion-scheme", "Which of Compose Material3's motion schemes Android's motion follows, "
+                    + "from `MobileTheme.androidMotionProperty()`, iOS ignores it"),
+            Map.entry("-mobile-width", "How wide the closed box is, as its selected value like UIKit's pop-up button "
+                    + "or as its widest item like Android's Spinner"),
+            Map.entry("-mobile-tab-mode", "Whether the tabs share the header's width as Material's fixed tabs "
+                    + "or each is as wide as its label in a row that scrolls"),
+            Map.entry("-mobile-tab-indicator", "What the indicator spans, the label as Material 3's primary tabs, "
+                    + "the whole tab as iOS's segmented control or a line under the whole tab as Material 3's secondary tabs"),
+            Map.entry("-mobile-weekday-style", "How the days of the week are named, UICalendarView's \"MON\" "
+                    + "(`short-standalone`) or Material's \"M\" (`narrow-standalone`)"),
+            Map.entry("-mobile-shimmer", "Whether a highlight sweeps over the placeholders while loading, never under reduced motion"),
+            Map.entry("-mobile-tooltips", "Whether a long press shows the tooltip of a node below the root"),
+            Map.entry("-mobile-handles-cross", "Whether a dragged selection handle goes past the other one, "
+                    + "false stops it a character before as Android's EditText does"),
+            Map.entry("-mobile-group-titles", "Whether the menu shows the groups' titles, "
+                    + "false leaves them out and only the line parts the groups as Material's menu does"));
 
     // the root's other tokens and the other properties, so that CssReferenceTest can tell a new one apart
     static final Set<String> INTERNAL_ROOT_COLORS = Set.of(

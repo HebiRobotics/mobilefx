@@ -1652,8 +1652,8 @@ void mobile_jfx_pulsed(void) {
     atomic_fetch_add(&pulses, 1);
 }
 
-// Below the sampler's bar (62 pt with the iOS skin, 72 with Android's) and in line with its settings button, the
-// same as FxActivity, also after a rotation
+// 72 pt below the safe area's top and 12 from its right, below the row of a top bar (44 pt with the iOS skin, 64
+// with Android's), the same as FxFrameCounter, also after a rotation
 static void placeFrameCounter(void) {
     UIWindow *glass = glassWindow();
     if (counterWindow == nil || glass == nil) {

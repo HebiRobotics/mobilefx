@@ -2,8 +2,12 @@ package us.hebi.mobile.ui.controls;
 
 import javafx.css.CssMetaData;
 import javafx.css.CssParser;
+import javafx.css.ParsedValue;
 import javafx.css.Rule;
+import javafx.css.StyleConverter;
 import javafx.css.Styleable;
+import javafx.scene.control.Control;
+import javafx.scene.control.Skin;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -13,6 +17,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -81,6 +87,8 @@ public class CssReferenceTest {
         publicColors().stream().filter(name -> !colors.contains(name)).forEach(stale::add);
         ThemeTokens.INTERNAL_ROOT_COLORS.stream().filter(name -> !rootColors.contains(name)).forEach(stale::add);
         assertEquals(Set.of(), stale, "listed in ThemeTokens but not declared");
+        assertEquals(new TreeSet<>(ThemeTokens.PROPERTIES), new TreeSet<>(ThemeTokens.PROPERTY_DESCRIPTIONS.keySet()),
+                "ThemeTokens.PROPERTIES and PROPERTY_DESCRIPTIONS differ");
     }
 
     private static String generate() throws Exception {
@@ -91,14 +99,19 @@ public class CssReferenceTest {
 
         var properties = properties();
         properties.keySet().retainAll(ThemeTokens.PROPERTIES);
+        collectDefaults(MobileOs.IOS, properties);
+        collectDefaults(MobileOs.ANDROID, properties);
         md.append("## Properties\n\n");
-        md.append("The library's own CSS properties that an app may set, ").append(properties.size()).append(" of them, and the classes that take them.\n\n");
-        md.append("| Property | Initial | Inherits | Classes |\n");
-        md.append("|---|---|---|---|\n");
+        md.append("The library's own CSS properties that an app may set, ").append(properties.size())
+                .append(" of them, with the value each theme gives them first and the controls that take them.\n\n");
+        md.append("| Property | Values | Default | Inherits | Controls | Description |\n");
+        md.append("|---|---|---|---|---|---|\n");
         for (var property : properties.values()) {
-            md.append("| `").append(property.name).append("` | ").append(property.initial)
+            md.append("| `").append(property.name).append("` | ").append(values(property.initial))
+                    .append(" | ").append(defaults(property))
                     .append(" | ").append(property.inherits ? "yes" : "no")
-                    .append(" | ").append(String.join(", ", property.classes)).append(" |\n");
+                    .append(" | ").append(String.join(", ", property.classes))
+                    .append(" | ").append(ThemeTokens.PROPERTY_DESCRIPTIONS.get(property.name)).append(" |\n");
         }
 
         var tokens = new TreeMap<String, Token>();
@@ -130,7 +143,7 @@ public class CssReferenceTest {
         Path classes = Path.of(MobileTheme.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         var names = new ArrayList<String>();
         try (Stream<Path> files = Files.walk(classes)) {
-            for (Path file : files.filter(file -> file.toString().endsWith(".class")).toList()) {
+            for (Path file : files.filter(file -> file.toString().endsWith(".class")).sorted().toList()) {
                 String name = classes.relativize(file).toString().replace('\\', '/');
                 names.add(name.substring(0, name.length() - ".class".length()).replace('/', '.'));
             }
@@ -138,38 +151,106 @@ public class CssReferenceTest {
         var properties = new TreeMap<String, Property>();
         for (String name : names) {
             var type = Class.forName(name, false, CssReferenceTest.class.getClassLoader());
+            // the declaring class's own, else a superclass's for a skin that adds none, as MotionSkin's for SwitchSkin
             Method method;
             try {
-                method = type.getDeclaredMethod("getClassCssMetaData");
+                method = type.getMethod("getClassCssMetaData");
             } catch (NoSuchMethodException none) {
-                continue;
+                try {
+                    method = type.getDeclaredMethod("getClassCssMetaData");
+                } catch (NoSuchMethodException alsoNone) {
+                    continue;
+                }
             }
             if (!Modifier.isStatic(method.getModifiers())) {
                 continue;
             }
             method.setAccessible(true);
-            String simpleName = name.substring(name.lastIndexOf('.') + 1).replace('$', '.');
+            // an app styles the public classes, a skin's through the control it skins
+            boolean exposed = Modifier.isPublic(type.getModifiers()) && !Modifier.isAbstract(type.getModifiers());
+            String control = exposed ? controlName(type) : null;
             for (var metaData : (List<CssMetaData<? extends Styleable, ?>>) method.invoke(null)) {
                 if (metaData.getProperty().startsWith("-mobile-")) {
-                    properties.computeIfAbsent(metaData.getProperty(), key -> new Property(key, initial(metaData), metaData.isInherits()))
-                            .classes.add(simpleName);
+                    var property = properties.computeIfAbsent(metaData.getProperty(), key -> new Property(metaData));
+                    if (control != null) {
+                        property.classes.add(control);
+                    }
                 }
             }
         }
         return properties;
     }
 
-    private static String initial(CssMetaData<? extends Styleable, ?> metaData) {
-        Object value;
-        try {
-            value = metaData.getInitialValue(null);
-        } catch (RuntimeException needsStyleable) {
-            return "";
+    private static String controlName(Class<?> type) {
+        Class<?> skinned = skinned(type);
+        String name = (skinned != null ? skinned : type).getName();
+        return name.substring(name.lastIndexOf('.') + 1).replace('$', '.');
+    }
+
+    // the control of a skin, the one its constructor takes, null for other classes
+    private static Class<?> skinned(Class<?> type) {
+        if (!Skin.class.isAssignableFrom(type)) {
+            return null;
         }
+        for (var constructor : type.getConstructors()) {
+            if (constructor.getParameterCount() == 1 && Control.class.isAssignableFrom(constructor.getParameterTypes()[0])) {
+                return constructor.getParameterTypes()[0];
+            }
+        }
+        return null;
+    }
+
+    // the value of the first rule of a theme that declares the property, converted as JavaFX converts it
+    private static void collectDefaults(MobileOs platform, Map<String, Property> properties) throws Exception {
+        String theme = platform.name().toLowerCase();
+        for (Rule rule : new CssParser().parse(new URL(MobileTheme.getStylesheet(platform))).getRules()) {
+            for (var declaration : rule.getDeclarations()) {
+                var property = properties.get(declaration.getProperty());
+                if (property != null && !property.defaults.containsKey(theme)) {
+                    var converter = (StyleConverter<Object, Object>) property.metaData.getConverter();
+                    property.defaults.put(theme, converter.convert((ParsedValue<Object, Object>) declaration.getParsedValue(), null));
+                }
+            }
+        }
+    }
+
+    // the themes' values, or the property's initial one where neither declares it
+    private static String defaults(Property property) {
+        if (property.defaults.isEmpty()) {
+            return css(property.initial);
+        }
+        if (new HashSet<>(property.defaults.values()).size() == 1) {
+            return css(property.defaults.values().iterator().next());
+        }
+        var themes = new ArrayList<String>();
+        property.defaults.forEach((theme, value) -> themes.add(css(value) + " (" + theme + ")"));
+        return String.join(", ", themes);
+    }
+
+    private static String values(Object initial) {
+        if (initial instanceof Enum<?> constant) {
+            var values = new ArrayList<String>();
+            for (Object value : constant.getDeclaringClass().getEnumConstants()) {
+                values.add(css(value));
+            }
+            return String.join(", ", values);
+        }
+        return initial instanceof Boolean ? "`true`, `false`" : initial == null ? "" : initial.getClass().getSimpleName().toLowerCase();
+    }
+
+    private static String css(Object value) {
         if (value instanceof Enum<?> constant) {
             return "`" + constant.name().toLowerCase().replace('_', '-') + "`";
         }
         return value == null ? "" : "`" + value + "`";
+    }
+
+    private static Object initial(CssMetaData<? extends Styleable, ?> metaData) {
+        try {
+            return metaData.getInitialValue(null);
+        } catch (RuntimeException needsStyleable) {
+            return null;
+        }
     }
 
     private static void collectTokens(MobileOs platform, Map<String, Token> tokens) throws Exception {
@@ -200,16 +281,20 @@ public class CssReferenceTest {
 
     private static class Property {
 
-        Property(String name, String initial, boolean inherits) {
-            this.name = name;
-            this.initial = initial;
-            this.inherits = inherits;
+        Property(CssMetaData<? extends Styleable, ?> metaData) {
+            this.metaData = metaData;
+            this.name = metaData.getProperty();
+            this.initial = initial(metaData);
+            this.inherits = metaData.isInherits();
         }
 
+        final CssMetaData<? extends Styleable, ?> metaData;
         final String name;
-        final String initial;
+        final Object initial;
         final boolean inherits;
         final Set<String> classes = new TreeSet<>();
+        // by theme, in the order the themes are read
+        final Map<String, Object> defaults = new LinkedHashMap<>();
 
     }
 
