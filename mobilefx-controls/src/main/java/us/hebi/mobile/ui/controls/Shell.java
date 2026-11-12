@@ -626,7 +626,10 @@ public class Shell extends StackPane {
             return ModalSheet.show(from, content, onClose);
         }
         shell.showSheet(content, onClose);
-        return shell.sheets.getLast();
+        var sheet = shell.sheets.getLast();
+        // the shell shows it, the node it comes from gives its scheme
+        MobileRoot.takeScheme(sheet, from);
+        return sheet;
     }
 
     /**

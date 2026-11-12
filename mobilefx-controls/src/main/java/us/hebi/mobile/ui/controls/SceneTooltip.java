@@ -48,6 +48,7 @@ final class SceneTooltip extends Region implements Overlay {
         label.setMinSize(tooltip.getMinWidth(), tooltip.getMinHeight());
         label.setPrefSize(tooltip.getPrefWidth(), tooltip.getPrefHeight());
         label.setMaxSize(tooltip.getMaxWidth(), tooltip.getMaxHeight());
+        MobileRoot.takeScheme(this, owner);
         root.show(MobileRoot.Layer.TOOLTIP, this);
         Event.fireEvent(tooltip, new WindowEvent(tooltip, WindowEvent.WINDOW_SHOWN));
     }

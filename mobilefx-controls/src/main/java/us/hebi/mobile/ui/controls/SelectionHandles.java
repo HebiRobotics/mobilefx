@@ -173,6 +173,9 @@ final class SelectionHandles {
             start.parts = to.start;
             end.parts = to.end;
             insertion.parts = to.insertion;
+            for (Handle handle : handles) {
+                MobileRoot.takeScheme(handle.parts.pane, control);
+            }
         }
     }
 

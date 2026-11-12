@@ -54,6 +54,7 @@ final class SearchView extends Region implements Overlay {
             }
         }
         var view = new SearchView(skin, host);
+        MobileRoot.takeScheme(view, skin.getSkinnable());
         host.show(view);
         // styled as it joins, as MobileRoot.setContent does, and its motion style decides its parts
         view.applyCss();

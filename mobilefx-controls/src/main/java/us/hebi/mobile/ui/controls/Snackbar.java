@@ -268,6 +268,7 @@ public class Snackbar extends StackPane {
             return;
         }
         waitingOn = null;
+        MobileRoot.takeScheme(this, from);
         if (!overlays.contains(this)) {
             overlays.add(this);
         }

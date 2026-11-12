@@ -295,6 +295,7 @@ public class SideSheet extends StackPane implements Overlay {
             // a text field under the scrim would keep its keyboard up
             requestFocus();
         }
+        MobileRoot.takeScheme(this, from);
         closing = false;
         updateShowing();
         var shell = Shell.of(from);

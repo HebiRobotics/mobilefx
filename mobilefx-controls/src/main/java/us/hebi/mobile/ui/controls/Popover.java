@@ -156,6 +156,7 @@ public class Popover extends StackPane implements Overlay {
         anchor.localToSceneTransformProperty().addListener(anchorMoved);
         anchor.layoutBoundsProperty().addListener(anchorMoved);
         anchor.sceneProperty().addListener(anchorMoved);
+        MobileRoot.takeScheme(this, anchor);
         host.show(this);
         adaptToWidth();
         // placed in the pulse's layout, also when it was laid out at the same size for another anchor, and grows from

@@ -326,6 +326,7 @@ final class TextMenu {
             // on its bounds a node is picked all over its shadow
             bar.setPickOnBounds(false);
             host.set(bar);
+            MobileRoot.takeScheme(host, control);
             root.show(MobileRoot.Layer.MENU, host);
             filtered = control.getScene();
             filtered.addEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);

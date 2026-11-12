@@ -417,6 +417,28 @@ public class MobileRoot extends Region {
         return root.layers.get(layer);
     }
 
+    // The overlay in the scheme of the anchor's nearest dark-scheme or light-scheme container, as UIKit's presented
+    // controller and a Compose popup take the style of where they come from, else in the scene's. It drops the class
+    // of a show from such a container, and an overlay with the app's own class keeps it alone.
+    static void takeScheme(Node overlay, Node anchor) {
+        String scheme = null;
+        for (Node node = anchor; node != null && scheme == null; node = node.getParent()) {
+            var classes = node.getStyleClass();
+            scheme = classes.contains(DARK_SCHEME) ? DARK_SCHEME : classes.contains(LIGHT_SCHEME) ? LIGHT_SCHEME : null;
+        }
+        var taken = overlay.getProperties().get(SCHEME);
+        if (Objects.equals(taken, scheme)) {
+            return;
+        }
+        var classes = overlay.getStyleClass();
+        classes.remove(taken);
+        overlay.getProperties().remove(SCHEME);
+        if (scheme != null && !classes.contains(DARK_SCHEME) && !classes.contains(LIGHT_SCHEME)) {
+            classes.add(scheme);
+            overlay.getProperties().put(SCHEME, scheme);
+        }
+    }
+
     // every layer's, bottom to top
     List<Node> overlays() {
         var overlays = new ArrayList<Node>();
@@ -925,6 +947,9 @@ public class MobileRoot extends Region {
     }
 
     private static final Object KEYBOARD_BEFORE = new Object(); // in the properties of focusOwner's node
+    private static final Object SCHEME = new Object(); // in the properties of an overlay, the class takeScheme gave it
+    private static final String DARK_SCHEME = "dark-scheme";
+    private static final String LIGHT_SCHEME = "light-scheme";
     // top to bottom, back leaves a snackbar alone as Android's does
     private static final Layer[] BACK_ORDER = {Layer.TOOLTIP, Layer.MENU, Layer.POPOVER, Layer.DIALOG, Layer.SHEET};
     private static final Layer[] NAVIGATION_ORDER = {Layer.MENU, Layer.POPOVER, Layer.SHEET};

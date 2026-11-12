@@ -175,6 +175,7 @@ public class PhotoViewer extends Region implements Overlay {
         if (getParent() != host) {
             focusBefore = MobileRoot.focusOwner(host);
         }
+        MobileRoot.takeScheme(this, from);
         host.show(this);
         var insets = Shell.safeArea(from);
         boolean none = insets == null || insets.equals(Insets.EMPTY);

@@ -198,6 +198,7 @@ final class SceneMenu extends Region implements Overlay {
         if (lift != null) {
             lift.lift(root);
         }
+        MobileRoot.takeScheme(this, opener);
         root.show(MobileRoot.Layer.MENU, this);
         opener.localToSceneTransformProperty().addListener(openerMoved);
         opener.layoutBoundsProperty().addListener(openerMoved);

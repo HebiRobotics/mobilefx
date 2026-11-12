@@ -74,6 +74,7 @@ class ModalSheet extends StackPane implements Overlay {
         }
         var sheet = new ModalSheet(from, host, host, content, onClose);
         sheet.focusBefore = focusBefore;
+        MobileRoot.takeScheme(sheet, from);
         host.show(sheet);
         // styled as it joins, as MobileRoot.setContent does, and its motion style decides what it is, where and how it
         // comes in, and its padding
