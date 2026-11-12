@@ -56,7 +56,8 @@ import java.util.function.LongSupplier;
  * times or the photo's own pixels, past them with a rubber band that springs back, a double tap zooms into its point
  * and back, and a zoomed photo pans to its edges, from where the drag goes on to the next photo. At the fit a drag
  * down follows the finger, shrinks the photo and fades the backdrop ("backdrop"), and closes it past a distance or
- * with a flick, as back does. A tap shows or hides the app's top bar ("top-bar", :immersive while hidden).
+ * with a flick, as back does. A tap shows or hides the app's top bar ("top-bar", :immersive while hidden). The system
+ * bars turn light on dark over the black backdrop through {@link MobileTheme#setSystemAppearance}.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -191,6 +192,7 @@ public class PhotoViewer extends Region implements Overlay {
         target(SHOWN, 1);
         opening = true;
         settle(Motion.PHOTO_ZOOM, Motion.Token.DEFAULT_SPATIAL, Motion.LONG, Motion.ENTER, 0, () -> opening = false);
+        updateSystemBars();
     }
 
     /**
@@ -223,6 +225,16 @@ public class PhotoViewer extends Region implements Overlay {
 
     private void updateShowing() {
         showing.set(isShowing());
+        updateSystemBars();
+    }
+
+    // Light system bars over the black backdrop, on iOS only once it is black (:immersive), the app's again as it leaves
+    private void updateSystemBars() {
+        boolean dark = isShowing() && (motion.get() != Motion.Scheme.IOS || !chromeShowing);
+        if (dark != darkSystemBars) {
+            darkSystemBars = dark;
+            MobileTheme.overrideSystemAppearance(dark ? MobileTheme.Appearance.DARK : null);
+        }
     }
 
     // a screen reader hears the app's accessible text as the pane's title
@@ -849,6 +861,7 @@ public class PhotoViewer extends Region implements Overlay {
         chromeShowing = showing;
         pseudoClassStateChanged(IMMERSIVE, !showing);
         bar.setMouseTransparent(!showing);
+        updateSystemBars();
         if (Motion.isOn(this)) {
             chrome.animateTo(showing ? 1 : 0, Motion.PHOTO_CHROME, Interpolator.EASE_BOTH);
         } else {
@@ -978,6 +991,7 @@ public class PhotoViewer extends Region implements Overlay {
     private double openFrom = OPEN_FROM;
     private boolean opening;
     private boolean closing;
+    private boolean darkSystemBars;
     private Node focusBefore;
 
     private final EventHandler<MouseEvent> onMouse = this::mouse;

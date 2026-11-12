@@ -337,9 +337,15 @@ public final class MobileTheme {
         tellAppearance();
     }
 
+    // DARK for light system bars over a black overlay such as the PhotoViewer, null for the appearance again
+    static void overrideSystemAppearance(Appearance value) {
+        systemOverride = value;
+        tellAppearance();
+    }
+
     private static void tellAppearance() {
         if (systemAppearance != null) {
-            systemAppearance.accept(appearance.get());
+            systemAppearance.accept(systemOverride != null ? systemOverride : appearance.get());
         }
     }
 
@@ -814,6 +820,7 @@ public final class MobileTheme {
     private static final ObjectProperty<Color> accentDark = new SimpleObjectProperty<>();
     private static ObservableBooleanValue systemDark;
     private static Consumer<Appearance> systemAppearance;
+    private static Appearance systemOverride;
     private static ObservableBooleanValue systemReducedMotion;
     private static ObservableBooleanValue systemCrossFade;
     private static final ReadOnlyObjectWrapper<Insets> systemSafeArea = new ReadOnlyObjectWrapper<>();

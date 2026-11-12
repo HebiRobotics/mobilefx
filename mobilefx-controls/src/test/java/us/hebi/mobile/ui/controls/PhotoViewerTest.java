@@ -18,6 +18,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -27,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * A photo viewer of 393 x 852 px with a landscape, a portrait and a landscape photo: zoom limits with the pinch's
  * rubber band and the spring back, the pinch's and the double tap's point, the two fingers' pan, pan edges, the pan's hand-over to the
- * pager, the drag down that closes or springs back, back, the top bar's tap, rest without pulses and the show
+ * pager, the drag down that closes or springs back, back, the top bar's tap, the system bars, rest without pulses and the show
  * under reduced motion. Without motion everything jumps to where it settles, the finger's clock is the test's.
  *
  * @author Florian Enner
@@ -385,6 +386,38 @@ public class PhotoViewerTest {
             assertNotNull(viewer.getParent(), "on its way out");
         });
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getParent() == null));
+    }
+
+    // Android's navigation bar kept its dark icons over the black viewer. On iOS the bars go light with the black of
+    // :immersive, and both give the app's appearance back as the viewer goes.
+    @Test
+    public void systemBarsTurnLightOverTheBlack() throws Exception {
+        var told = new ArrayList<MobileTheme.Appearance>();
+        var app = FxPlatform.runAndWait(MobileTheme::getAppearance);
+        try {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setSystemAppearance(told::add);
+                var viewer = still(MobileOs.ANDROID);
+                assertEquals(List.of(app, MobileTheme.Appearance.DARK), told, "shown");
+                assertTrue(MobileRoot.of(viewer.getParent()).back());
+                assertEquals(List.of(app, MobileTheme.Appearance.DARK, app), told, "closed");
+                told.clear();
+            });
+            var viewer = shown(MobileOs.IOS);
+            FxPlatform.waitForRest(viewer.getScene());
+            FxPlatform.runAndWait(() -> {
+                assertEquals(List.of(), told, "on the system background");
+                tap(viewer, 196.5, 426);
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !viewer.isChromeShowing()));
+            FxPlatform.runAndWait(() -> {
+                assertEquals(List.of(MobileTheme.Appearance.DARK), told, "immersive");
+                viewer.hide();
+                assertEquals(List.of(MobileTheme.Appearance.DARK, app), told, "leaving");
+            });
+        } finally {
+            FxPlatform.runAndWait(() -> MobileTheme.setSystemAppearance(null));
+        }
     }
 
     // A viewer at rest asks for no pulse, also after a zoom and a page
