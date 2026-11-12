@@ -69,6 +69,8 @@ final class AccentSheet {
         tokens.put("primary-container", hex(p.tone(dark ? 30 : 90)));
         tokens.put("inverse-primary", hex(p.tone(dark ? 40 : 80)));
         tokens.put("on-primary-container", hex(p.tone(dark ? 90 : 10)));
+        tokens.put("secondary", hex(s.tone(dark ? 80 : 40)));
+        tokens.put("on-secondary", hex(s.tone(dark ? 20 : 100)));
         tokens.put("secondary-container", hex(s.tone(dark ? 30 : 90)));
         tokens.put("on-secondary-container", hex(s.tone(dark ? 90 : 10)));
         tokens.put("tab-label-selected", hex(s.tone(dark ? 80 : 40)));

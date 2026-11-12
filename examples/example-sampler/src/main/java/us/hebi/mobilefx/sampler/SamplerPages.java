@@ -1040,8 +1040,10 @@ public class SamplerPages {
         var update = new MenuItem("Update firmware");
         update.setDisable(true);
         var move = new Menu("Move to", null, new MenuItem("Arm"), new MenuItem("Mobile base"));
+        var delete = new MenuItem("Delete");
+        delete.getStyleClass().add("destructive");
         var menu = new MenuButton(null, null, new MenuItem("Rename"), new MenuItem("Duplicate"), move,
-                update, new SeparatorMenuItem(), new MenuItem("Delete"));
+                update, new SeparatorMenuItem(), delete);
         // the ellipsis on iOS and more_vert on Android, as the top app bar's overflow
         menu.getStyleClass().add("button-icon");
         menu.graphicProperty().bind(Bindings.createObjectBinding(
@@ -1109,7 +1111,9 @@ public class SamplerPages {
     // button, which iOS lifts, on the second one with a preview of the app's, shown by the third one's action at its
     // left bottom corner
     private static Region contextMenu() {
-        var menu = new ContextMenu(new MenuItem("Rename"), new MenuItem("Duplicate"), new SeparatorMenuItem(), new MenuItem("Delete"));
+        var delete = new MenuItem("Delete");
+        delete.getStyleClass().add("destructive");
+        var menu = new ContextMenu(new MenuItem("Rename"), new MenuItem("Duplicate"), new SeparatorMenuItem(), delete);
         var held = new Button("Gripper");
         held.setContextMenu(menu);
         var previewed = new Button("Mobile base");
@@ -1206,9 +1210,7 @@ public class SamplerPages {
         list.sceneProperty().addListener((obs, old, scene) -> {
             for (Node above = list.getParent(); above != null; above = above.getParent()) {
                 if (above instanceof ScrollPane scroll) {
-                    // by the height alone, the skin sets new bounds in every layout and a binding laid the page out in every pulse
-                    list.setPrefHeight(scroll.getViewportBounds().getHeight());
-                    scroll.viewportBoundsProperty().addListener((bounds, before, now) -> list.setPrefHeight(now.getHeight()));
+                    scroll.setFitToHeight(true);
                     return;
                 }
             }
@@ -1412,8 +1414,9 @@ public class SamplerPages {
                 })
                 .leadingAction(Icons.EDIT, "Rename", () -> {
                 });
-        var list = wholeRows(new ListView<>(FXCollections.observableArrayList("Base", "Shoulder", "Elbow", "Wrist 1",
-                "Wrist 2", "Wrist 3", "Gripper", "Camera")), 5);
+        var list = new ListView<>(FXCollections.observableArrayList("Base", "Shoulder", "Elbow", "Wrist 1",
+                "Wrist 2", "Wrist 3", "Gripper", "Camera"));
+        ScrollingListViewSkin.setVisibleRowCount(list, 5);
         // rows of ListItems, which start where the page's other rows do
         list.setCellFactory(view -> new ListCell<>() {
             private final ListItem row = new ListItem(false);
@@ -1463,17 +1466,6 @@ public class SamplerPages {
         return content;
     }
 
-    // A ListView as tall as the rows, whose height the platform's style sets, so that none shows cut off at its end.
-    // Sized after the cells' layout, there are no cells before it.
-    private static <T> ListView<T> wholeRows(ListView<T> list, int rows) {
-        list.needsLayoutProperty().addListener((obs, old, needs) -> {
-            if (!needs && list.lookup(".list-cell") instanceof Region cell && cell.getHeight() > 0) {
-                list.setPrefHeight(list.snappedTopInset() + rows * cell.getHeight() + list.snappedBottomInset());
-            }
-        });
-        return list;
-    }
-
     // the letters as rows of a section each, the fixture of the index
     private static Region indexFixture() {
         var sections = new ArrayList<ListSection>();
@@ -1499,6 +1491,7 @@ public class SamplerPages {
     private static Region sections() {
         var diagnostics = new TitledPane("Diagnostics", new VBox(reading("Temperature", "41 °C"), reading("Voltage", "24.1 V"),
                 reading("Errors", "None")));
+        diagnostics.getStylesheets().add(ROWS_CONTENT);
         var firmware = new TitledPane("Firmware", new Label("2.4.1, up to date"));
         firmware.setExpanded(false);
         var accordion = new Accordion(
@@ -1553,7 +1546,8 @@ public class SamplerPages {
     // A robot's modules as an app lists them, family and firmware below the name and whether it answers at the end.
     // A tap opens the module, so the rows take no selection, which a tapped row would keep after the way back.
     private static Region moduleRoster() {
-        var list = wholeRows(new ListView<>(FXCollections.observableArrayList(ROSTER)), ROSTER.length);
+        var list = new ListView<>(FXCollections.observableArrayList(ROSTER));
+        ScrollingListViewSkin.setVisibleRowCount(list, ROSTER.length);
         list.setSelectionModel(null);
         list.setFocusModel(null);
         list.setCellFactory(view -> new ListCell<>() {
@@ -2631,6 +2625,9 @@ public class SamplerPages {
                     + " .text-page .label { -fx-text-fill: black; }"
                     + " .root:dark .text-page { -fx-background-color: black; } .root:dark .text-page > Text { -fx-fill: white; }"
                     + " .root:dark .text-page .label { -fx-text-fill: white; }").getBytes(StandardCharsets.UTF_8));
+    // a titled pane over list rows, which bring the content's side inset themselves
+    private static final String ROWS_CONTENT = "data:text/css;base64," + Base64.getEncoder().encodeToString(
+            ".titled-pane > .content { -fx-padding: 0 0 8px 0; }".getBytes(StandardCharsets.UTF_8));
 
     private SamplerPages() {
     }

@@ -184,6 +184,8 @@ Text {
   -color-on-primary: #ffffff;
   -color-primary-container: #eaddff;
   -color-on-primary-container: #21005d;
+  -color-secondary: #625b71;
+  -color-on-secondary: #ffffff;
   -color-secondary-container: #e8def8;
   -color-on-secondary-container: #1d192b;
   -color-inverse-surface: #322f35;
@@ -195,6 +197,12 @@ Text {
   -color-on-success: #ffffff;
   -color-warning: #f9a825;
   -color-on-warning: #ffffff;
+  -color-tag-error: #f9dedc;
+  -color-tag-error-fg: #410e0b;
+  -color-tag-ok: #c4eed0;
+  -color-tag-ok-fg: #002111;
+  -color-tag-warning: #f8e287;
+  -color-tag-warning-fg: #221b00;
   -color-scrim: rgba(0, 0, 0, 0.32);
   -color-shadow: #cac4d0;
   -color-pressed: rgba(29, 27, 32, 0.1);
@@ -285,6 +293,8 @@ Text {
     -color-on-primary: #381e72;
     -color-primary-container: #4f378b;
     -color-on-primary-container: #eaddff;
+    -color-secondary: #ccc2dc;
+    -color-on-secondary: #332d41;
     -color-secondary-container: #4a4458;
     -color-on-secondary-container: #e8def8;
     -color-inverse-surface: #e6e0e9;
@@ -296,6 +306,12 @@ Text {
     -color-on-success: #002111;
     -color-warning: #f9bc4c;
     -color-on-warning: #2a1800;
+    -color-tag-error: #8c1d18;
+    -color-tag-error-fg: #f9dedc;
+    -color-tag-ok: #005235;
+    -color-tag-ok-fg: #c4eed0;
+    -color-tag-warning: #534600;
+    -color-tag-warning-fg: #f8e287;
     -color-scrim: rgba(0, 0, 0, 0.55);
     -color-shadow: #000000;
     -color-joystick-fill: rgba(230, 224, 233, 0.16);
@@ -352,6 +368,8 @@ Text {
   -color-on-primary: #381e72;
   -color-primary-container: #4f378b;
   -color-on-primary-container: #eaddff;
+  -color-secondary: #ccc2dc;
+  -color-on-secondary: #332d41;
   -color-secondary-container: #4a4458;
   -color-on-secondary-container: #e8def8;
   -color-inverse-surface: #e6e0e9;
@@ -363,6 +381,12 @@ Text {
   -color-on-success: #002111;
   -color-warning: #f9bc4c;
   -color-on-warning: #2a1800;
+  -color-tag-error: #8c1d18;
+  -color-tag-error-fg: #f9dedc;
+  -color-tag-ok: #005235;
+  -color-tag-ok-fg: #c4eed0;
+  -color-tag-warning: #534600;
+  -color-tag-warning-fg: #f8e287;
   -color-scrim: rgba(0, 0, 0, 0.55);
   -color-shadow: #000000;
   -color-joystick-fill: rgba(230, 224, 233, 0.16);
@@ -419,6 +443,8 @@ Text {
   -color-on-primary: #ffffff;
   -color-primary-container: #eaddff;
   -color-on-primary-container: #21005d;
+  -color-secondary: #625b71;
+  -color-on-secondary: #ffffff;
   -color-secondary-container: #e8def8;
   -color-on-secondary-container: #1d192b;
   -color-inverse-surface: #322f35;
@@ -430,6 +456,12 @@ Text {
   -color-on-success: #ffffff;
   -color-warning: #f9a825;
   -color-on-warning: #ffffff;
+  -color-tag-error: #f9dedc;
+  -color-tag-error-fg: #410e0b;
+  -color-tag-ok: #c4eed0;
+  -color-tag-ok-fg: #002111;
+  -color-tag-warning: #f8e287;
+  -color-tag-warning-fg: #221b00;
   -color-scrim: rgba(0, 0, 0, 0.32);
   -color-shadow: #cac4d0;
   -color-pressed: rgba(29, 27, 32, 0.1);
@@ -4278,8 +4310,8 @@ Text {
   -color-icon-button-fg: -color-on-surface;
 }
 .icon-button.tonal:selected {
-  -color-icon-button-bg: -color-on-surface-variant;
-  -color-icon-button-fg: -color-inverse-on-surface;
+  -color-icon-button-bg: -color-secondary;
+  -color-icon-button-fg: -color-on-secondary;
 }
 .icon-button.outlined {
   -fx-border-color: -color-outline-variant;
@@ -4331,10 +4363,14 @@ Text {
 
 .list-view {
   -fx-skin: "us.hebi.mobilefx.controls.ScrollingListViewSkin";
+  -fx-border-width: 0;
   -color-cell-bg: -color-surface;
 }
 .list-view .list-cell {
   -fx-cell-size: 48px;
+}
+.list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled, .list-view > .list-cell.lifted {
+  -fx-padding: 0 16px;
 }
 .list-view:reorderable .list-cell {
   -fx-skin: "us.hebi.mobilefx.controls.ReorderListCellSkin";
@@ -4357,10 +4393,6 @@ Text {
 .list-view > .list-cell.lifted {
   -fx-background-color: -color-cell-bg;
   -fx-effect: dropshadow(gaussian, -color-shadow, 12, 0, 0, 4);
-}
-
-.shell .page > * > .list-view {
-  -fx-border-width: 0;
 }
 
 .scroll-bar {
@@ -4423,56 +4455,20 @@ Text {
 }
 
 .tag.ok {
-  -fx-text-fill: -color-success;
+  -fx-text-fill: -color-tag-ok-fg;
+  -fx-background-color: -color-tag-ok;
 }
 .tag.warning {
-  -fx-text-fill: -color-warning;
+  -fx-text-fill: -color-tag-warning-fg;
+  -fx-background-color: -color-tag-warning;
 }
 .tag.error {
-  -fx-text-fill: -color-error;
-}
-.tag.ok {
-  -fx-background-color: derive(-color-success, 85%);
-}
-.tag.warning {
-  -fx-background-color: derive(-color-warning, 85%);
-}
-.tag.error {
-  -fx-background-color: derive(-color-error, 85%);
+  -fx-text-fill: -color-tag-error-fg;
+  -fx-background-color: -color-tag-error;
 }
 .tag.muted {
   -fx-text-fill: -color-on-surface-variant;
   -fx-background-color: -color-surface-container-highest;
-}
-
-@media (prefers-color-scheme: dark) {
-  .tag.ok {
-    -fx-background-color: derive(-color-success, -70%);
-  }
-  .tag.warning {
-    -fx-background-color: derive(-color-warning, -70%);
-  }
-  .tag.error {
-    -fx-background-color: derive(-color-error, -70%);
-  }
-  .light-scheme .tag.ok {
-    -fx-background-color: derive(-color-success, 85%);
-  }
-  .light-scheme .tag.warning {
-    -fx-background-color: derive(-color-warning, 85%);
-  }
-  .light-scheme .tag.error {
-    -fx-background-color: derive(-color-error, 85%);
-  }
-}
-.dark-scheme .tag.ok {
-  -fx-background-color: derive(-color-success, -70%);
-}
-.dark-scheme .tag.warning {
-  -fx-background-color: derive(-color-warning, -70%);
-}
-.dark-scheme .tag.error {
-  -fx-background-color: derive(-color-error, -70%);
 }
 
 .swipe-actions {
@@ -5055,6 +5051,9 @@ Text {
 .list-item:selected {
   -fx-background-color: -color-list-item-bg-selected;
 }
+.list-item:selected .title {
+  -fx-text-fill: -color-on-secondary-container;
+}
 
 .dividers .list-item > .divider, .list-item.dividers > .divider {
   visibility: visible;
@@ -5198,6 +5197,12 @@ Text {
 .context-menu .menu-item > .label, .context-menu .menu-item:focused > .label {
   -fx-text-fill: -color-on-surface;
   -fx-padding: 0;
+}
+.context-menu .menu-item.destructive > .label, .context-menu .menu-item.destructive:focused > .label {
+  -fx-text-fill: -color-error;
+}
+.context-menu .menu-item.destructive > .graphic-container > .icon {
+  -fx-border-color: -color-error;
 }
 .context-menu .menu-item.title {
   -fx-pref-height: 32px;
@@ -6953,7 +6958,7 @@ Text {
 }
 .card.elevated {
   -fx-background-color: -color-card-elevated;
-  -fx-effect: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
+  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 }
 
 .carousel {

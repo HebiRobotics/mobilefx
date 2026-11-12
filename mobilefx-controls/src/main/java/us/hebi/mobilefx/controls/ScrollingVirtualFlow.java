@@ -192,6 +192,19 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         cell.resize(width, height);
     }
 
+    // [px] the first rows, each measured as VirtualFlow measures a row without a cell in view, also before a layout
+    double rowsLength(int rows) {
+        double length = 0;
+        for (int i = 0; i < rows; i++) {
+            T cell = getCell(i);
+            length += length(cell);
+            if (cell.getParent() != getSheet()) {
+                cell.updateIndex(-1);
+            }
+        }
+        return length;
+    }
+
     // VirtualFlow's viewport breadth: its width less a bar that takes room beside the rows, which none does with touch
     private double rowWidth() {
         var bar = getVbar();

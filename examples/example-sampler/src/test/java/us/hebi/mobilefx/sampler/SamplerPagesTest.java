@@ -190,7 +190,7 @@ public class SamplerPagesTest {
         }));
         FxPlatform.waitForEvents();
         assertEquals(0, layouts.get(), "layouts requested at rest");
-        FxPlatform.runAndWait(() -> assertEquals(scroll.getViewportBounds().getHeight(), list.getPrefHeight(), "as tall as the viewport"));
+        FxPlatform.runAndWait(() -> assertEquals(scroll.getViewportBounds().getHeight(), list.getHeight(), "as tall as the viewport"));
     }
 
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the

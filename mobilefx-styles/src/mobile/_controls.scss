@@ -45,6 +45,9 @@ $button-elevation: none !default;
 $button-outlined-fg: -color-primary !default;
 // behind a selected icon button of the standard look, which Compose leaves without a container
 $icon-button-selected-bg: transparent !default;
+// a selected icon toggle of the tonal look, a neutral fill by default
+$icon-button-tonal-selected-bg: -color-on-surface-variant !default;
+$icon-button-tonal-selected-fg: -color-inverse-on-surface !default;
 // the durations of Motion.java
 $motion-medium: 200ms;
 // UIButton's highlight back after the release, Motion.BUTTON_RELEASE
@@ -169,9 +172,9 @@ $refresh-spoke-width: 3.67px !default;
 $refresh-spoke-length: 10px !default;
 // Material's disc under the pull, which has the arrow
 $refresh-shadow: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6, 0, 0, 1) !default;
-// ListView: its frame where AtlantaFX's does not fit, the height of a row, and a line under each filled row
+// ListView: its frame, none as on both platforms, the height of a row, and a line under each filled row
 // that ends this far from both edges, 0 for none
-$list-border-width: null !default;
+$list-border-width: 0 !default;
 $list-cell-height: $min-target !default;
 $list-separator-width: 0 !default;
 $list-separator-inset: 16px !default;
@@ -1769,10 +1772,9 @@ $ios-safe-area-bottom: 34px !default;
     -color-icon-button-fg: -color-on-surface;
   }
 
-  // secondary and onSecondary
   &.tonal:selected {
-    -color-icon-button-bg: -color-on-surface-variant;
-    -color-icon-button-fg: -color-inverse-on-surface;
+    -color-icon-button-bg: $icon-button-tonal-selected-bg;
+    -color-icon-button-fg: $icon-button-tonal-selected-fg;
   }
 
   &.outlined {
@@ -1863,6 +1865,11 @@ $ios-safe-area-bottom: 34px !default;
     > .list-cell.lifted {
       -fx-border-color: transparent;
     }
+  } @else {
+    // without the line the text still starts at the rows' margin, in place of AtlantaFX's half em
+    > .virtual-flow > .clipped-container > .sheet > .list-cell:filled, > .list-cell.lifted {
+      -fx-padding: 0 $list-separator-inset;
+    }
   }
 
   // ListReorder: the grip at the trailing edge, UITableView's three lines and Material's drag handle, and the
@@ -1893,11 +1900,6 @@ $ios-safe-area-bottom: 34px !default;
     -fx-background-color: -color-cell-bg;
     -fx-effect: $list-lifted-shadow;
   }
-}
-
-// a list that is a shell's page runs from edge to edge as its ScrollPane does, without a frame over the bars
-.shell .page > * > .list-view {
-  -fx-border-width: 0;
 }
 
 // The stock bar of a scroller, which Scrolling shows while the content moves. The padding keeps the thumb off
@@ -1983,21 +1985,6 @@ $ios-safe-area-bottom: 34px !default;
   -fx-background-color: -color-surface;
 }
 
-// the status tags' fills, lighter in light and darker in dark
-@mixin tag-fills($amount) {
-  &.ok {
-    -fx-background-color: derive(-color-success, $amount);
-  }
-
-  &.warning {
-    -fx-background-color: derive(-color-warning, $amount);
-  }
-
-  &.error {
-    -fx-background-color: derive(-color-error, $amount);
-  }
-}
-
 .tag {
   // the platform's text font as a label: Material's Label Small in Roboto Medium, the bold of System on iOS
   @include medium;
@@ -2006,37 +1993,24 @@ $ios-safe-area-bottom: 34px !default;
   @include type(badge);
 
   &.ok {
-    -fx-text-fill: -color-success;
+    -fx-text-fill: -color-tag-ok-fg;
+    -fx-background-color: -color-tag-ok;
   }
 
   &.warning {
-    -fx-text-fill: -color-warning;
+    -fx-text-fill: -color-tag-warning-fg;
+    -fx-background-color: -color-tag-warning;
   }
 
   &.error {
-    -fx-text-fill: -color-error;
+    -fx-text-fill: -color-tag-error-fg;
+    -fx-background-color: -color-tag-error;
   }
-
-  @include tag-fills(85%);
 
   &.muted {
     -fx-text-fill: -color-on-surface-variant;
     -fx-background-color: -color-surface-container-highest;
   }
-}
-
-@media (prefers-color-scheme: dark) {
-  .tag {
-    @include tag-fills(-70%);
-  }
-
-  .light-scheme .tag {
-    @include tag-fills(85%);
-  }
-}
-
-.dark-scheme .tag {
-  @include tag-fills(-70%);
 }
 
 // behind a row that a finger drags aside, e.g. Share and Delete at the trailing edge

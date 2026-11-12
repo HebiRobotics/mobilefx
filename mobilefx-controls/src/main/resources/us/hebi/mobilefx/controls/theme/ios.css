@@ -192,6 +192,12 @@ Text {
   -color-on-success: #ffffff;
   -color-warning: #ff8d28;
   -color-on-warning: #ffffff;
+  -color-tag-error: derive(-color-error, 85%);
+  -color-tag-error-fg: #c0001b;
+  -color-tag-ok: derive(-color-success, 85%);
+  -color-tag-ok-fg: #006e28;
+  -color-tag-warning: derive(-color-warning, 85%);
+  -color-tag-warning-fg: #944b00;
   -color-scrim: rgba(0, 0, 0, 0.2);
   -color-shadow: #d1d1d6;
   -color-text-field-border: #cccccc;
@@ -285,6 +291,12 @@ Text {
     -color-error: #ff4245;
     -color-success: #30d158;
     -color-warning: #ff9230;
+    -color-tag-error: derive(-color-error, -70%);
+    -color-tag-error-fg: #ffb3ad;
+    -color-tag-ok: derive(-color-success, -70%);
+    -color-tag-ok-fg: #53e16f;
+    -color-tag-warning: derive(-color-warning, -70%);
+    -color-tag-warning-fg: #ffb783;
     -color-scrim: rgba(0, 0, 0, 0.55);
     -color-shadow: #000000;
     -color-text-field-border: #333333;
@@ -339,6 +351,12 @@ Text {
   -color-error: #ff4245;
   -color-success: #30d158;
   -color-warning: #ff9230;
+  -color-tag-error: derive(-color-error, -70%);
+  -color-tag-error-fg: #ffb3ad;
+  -color-tag-ok: derive(-color-success, -70%);
+  -color-tag-ok-fg: #53e16f;
+  -color-tag-warning: derive(-color-warning, -70%);
+  -color-tag-warning-fg: #ffb783;
   -color-scrim: rgba(0, 0, 0, 0.55);
   -color-shadow: #000000;
   -color-text-field-border: #333333;
@@ -400,6 +418,12 @@ Text {
   -color-on-success: #ffffff;
   -color-warning: #ff8d28;
   -color-on-warning: #ffffff;
+  -color-tag-error: derive(-color-error, 85%);
+  -color-tag-error-fg: #c0001b;
+  -color-tag-ok: derive(-color-success, 85%);
+  -color-tag-ok-fg: #006e28;
+  -color-tag-warning: derive(-color-warning, 85%);
+  -color-tag-warning-fg: #944b00;
   -color-scrim: rgba(0, 0, 0, 0.2);
   -color-shadow: #d1d1d6;
   -color-text-field-border: #cccccc;
@@ -4396,10 +4420,6 @@ Text {
   -fx-effect: dropshadow(gaussian, -color-shadow, 16, 0, 0, 2);
 }
 
-.shell .page > * > .list-view {
-  -fx-border-width: 0;
-}
-
 .scroll-bar {
   -fx-background-color: transparent;
 }
@@ -4463,56 +4483,20 @@ Text {
 }
 
 .tag.ok {
-  -fx-text-fill: -color-success;
+  -fx-text-fill: -color-tag-ok-fg;
+  -fx-background-color: -color-tag-ok;
 }
 .tag.warning {
-  -fx-text-fill: -color-warning;
+  -fx-text-fill: -color-tag-warning-fg;
+  -fx-background-color: -color-tag-warning;
 }
 .tag.error {
-  -fx-text-fill: -color-error;
-}
-.tag.ok {
-  -fx-background-color: derive(-color-success, 85%);
-}
-.tag.warning {
-  -fx-background-color: derive(-color-warning, 85%);
-}
-.tag.error {
-  -fx-background-color: derive(-color-error, 85%);
+  -fx-text-fill: -color-tag-error-fg;
+  -fx-background-color: -color-tag-error;
 }
 .tag.muted {
   -fx-text-fill: -color-on-surface-variant;
   -fx-background-color: -color-surface-container-highest;
-}
-
-@media (prefers-color-scheme: dark) {
-  .tag.ok {
-    -fx-background-color: derive(-color-success, -70%);
-  }
-  .tag.warning {
-    -fx-background-color: derive(-color-warning, -70%);
-  }
-  .tag.error {
-    -fx-background-color: derive(-color-error, -70%);
-  }
-  .light-scheme .tag.ok {
-    -fx-background-color: derive(-color-success, 85%);
-  }
-  .light-scheme .tag.warning {
-    -fx-background-color: derive(-color-warning, 85%);
-  }
-  .light-scheme .tag.error {
-    -fx-background-color: derive(-color-error, 85%);
-  }
-}
-.dark-scheme .tag.ok {
-  -fx-background-color: derive(-color-success, -70%);
-}
-.dark-scheme .tag.warning {
-  -fx-background-color: derive(-color-warning, -70%);
-}
-.dark-scheme .tag.error {
-  -fx-background-color: derive(-color-error, -70%);
 }
 
 .swipe-actions {
@@ -5108,6 +5092,12 @@ Text {
 .context-menu .menu-item > .label, .context-menu .menu-item:focused > .label {
   -fx-text-fill: -color-on-surface;
   -fx-padding: 0;
+}
+.context-menu .menu-item.destructive > .label, .context-menu .menu-item.destructive:focused > .label {
+  -fx-text-fill: -color-error;
+}
+.context-menu .menu-item.destructive > .graphic-container > .icon {
+  -fx-border-color: -color-error;
 }
 .context-menu .menu-item.title {
   -fx-pref-height: 28px;

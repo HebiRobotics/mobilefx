@@ -40,6 +40,8 @@ $header-role: body !default;
 $header-pinned-bg: -color-surface !default;
 // UITableViewCell's systemGray4 highlight by default, also for the press
 $color-bg-selected: -color-list-cell-selected !default;
+// the title of a selected row, which a theme without it leaves alone
+$color-fg-selected: null !default;
 // ListGroup, rows inset from the sides with rounded outer corners: the inset, the corners at the group's top and
 // bottom and between rows, the gap between rows, the rows' fill and the air between one group and the next header
 $group-inset: 16px !default;
@@ -163,6 +165,12 @@ $index-padding-y: 1px !default;
 
   &:selected {
     -fx-background-color: -color-list-item-bg-selected;
+  }
+
+  @if $color-fg-selected {
+    &:selected .title {
+      -fx-text-fill: $color-fg-selected;
+    }
   }
 
   @if $value-stacks {

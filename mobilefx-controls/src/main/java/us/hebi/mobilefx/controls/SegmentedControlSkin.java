@@ -231,13 +231,13 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             }
             var graphic = graphic(segment);
             if (graphic != null) {
-                graphic.setOpacity(room == 0 ? 1 : i == checked ? 1 - checkFade.get() : i == unchecked ? uncheckedFade.get() : 1);
+                graphic.setOpacity(room == 0 || iconOnly(segment) ? 1 : i == checked ? 1 - checkFade.get() : i == unchecked ? uncheckedFade.get() : 1);
             }
         }
         var segment = checked >= 0 && checked < segments.size() ? segments.get(checked) : null;
         var graphic = segment != null ? graphic(segment) : null;
         var label = segment != null ? label(segment) : null;
-        check.setVisible(room > 0 && (graphic != null || label != null));
+        check.setVisible(room > 0 && !iconOnly(segment) && (graphic != null || label != null));
         if (!check.isVisible()) {
             return;
         }
@@ -261,7 +261,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             var segment = segments.get(i);
             var label = label(segment);
             var graphic = graphic(segment);
-            boolean shown = room > 0 && (graphic != null || label != null) && segment.isSelected();
+            boolean shown = room > 0 && !iconOnly(segment) && (graphic != null || label != null) && segment.isSelected();
             if (label != null) {
                 label.setTranslateX(shown ? checkRoom(segment) / 2 : 0);
             }
@@ -291,6 +291,15 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         var bounds = graphic.getBoundsInParent();
         mark.resize(size, size);
         mark.relocate(segment.getLayoutX() + bounds.getCenterX() - size / 2, segment.getLayoutY() + bounds.getCenterY() - size / 2);
+    }
+
+    // an icon without text is the segment's label, which keeps it in place of the check
+    private static boolean iconOnly(ToggleButton segment) {
+        if (segment == null || segment.getGraphic() == null) {
+            return false;
+        }
+        var text = segment.getText();
+        return text == null || text.isEmpty() || segment.getContentDisplay() == ContentDisplay.GRAPHIC_ONLY;
     }
 
     // the segment's icon where its skin shows one

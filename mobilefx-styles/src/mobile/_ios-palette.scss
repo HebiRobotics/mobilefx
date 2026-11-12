@@ -29,6 +29,13 @@ $light: map.merge((
   on-success: #ffffff,
   warning: #ff8d28,
   on-warning: #ffffff,
+  // the status tags, the color lightened under the hue's tone 40, derived with Hct and TonalPalette, not measured
+  tag-error: derive(-color-error, 85%),
+  tag-error-fg: #c0001b,
+  tag-ok: derive(-color-success, 85%),
+  tag-ok-fg: #006e28,
+  tag-warning: derive(-color-warning, 85%),
+  tag-warning-fg: #944b00,
   scrim: rgba(0, 0, 0, 0.2), // UIKit's dim under a sheet
   shadow: #d1d1d6,
 
@@ -75,6 +82,13 @@ $dark: (
   error: #ff4245,
   success: #30d158, // systemGreen, resolved on the iPhone, iOS 27
   warning: #ff9230,
+  // darkened under the hue's tone 80
+  tag-error: derive(-color-error, -70%),
+  tag-error-fg: #ffb3ad,
+  tag-ok: derive(-color-success, -70%),
+  tag-ok-fg: #53e16f,
+  tag-warning: derive(-color-warning, -70%),
+  tag-warning-fg: #ffb783,
   scrim: rgba(0, 0, 0, 0.55),
   shadow: #000000,
 

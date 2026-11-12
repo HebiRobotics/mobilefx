@@ -17,6 +17,8 @@ $light: map.merge((
   on-primary: #ffffff,
   primary-container: #eaddff,
   on-primary-container: #21005d,
+  secondary: #625b71, // under a selected tonal icon toggle
+  on-secondary: #ffffff,
   secondary-container: #e8def8, // under tonal buttons
   on-secondary-container: #1d192b,
   inverse-surface: #322f35,
@@ -29,6 +31,13 @@ $light: map.merge((
   on-success: #ffffff,
   warning: #f9a825,
   on-warning: #ffffff,
+  // the status tags, tone 10 on tone 90 of the red, green and yellow palettes as Material's error container
+  tag-error: #f9dedc,
+  tag-error-fg: #410e0b,
+  tag-ok: #c4eed0,
+  tag-ok-fg: #002111,
+  tag-warning: #f8e287,
+  tag-warning-fg: #221b00,
   scrim: rgba(0, 0, 0, 0.32), // BottomSheetDialog's dim
   shadow: #cac4d0,
   pressed: rgba(29, 27, 32, 0.1), // onSurface at PressedStateLayerOpacity
@@ -73,6 +82,8 @@ $dark: (
   on-primary: #381e72,
   primary-container: #4f378b,
   on-primary-container: #eaddff,
+  secondary: #ccc2dc,
+  on-secondary: #332d41,
   secondary-container: #4a4458,
   on-secondary-container: #e8def8,
   inverse-surface: #e6e0e9,
@@ -84,6 +95,12 @@ $dark: (
   on-success: #002111, // tone 10 of the green palette
   warning: #f9bc4c,
   on-warning: #2a1800, // tone 10 of the warning's yellow, derived with Hct and TonalPalette
+  tag-error: #8c1d18, // tone 90 on tone 30
+  tag-error-fg: #f9dedc,
+  tag-ok: #005235,
+  tag-ok-fg: #c4eed0,
+  tag-warning: #534600,
+  tag-warning-fg: #f8e287,
   scrim: rgba(0, 0, 0, 0.55),
   shadow: #000000,
 

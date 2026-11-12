@@ -367,7 +367,10 @@ public class SegmentedControlTest {
     @TestFx
     public void androidIconsCrossfadeWithTheCheck() throws Exception {
         FxPlatform.runAndWait(() -> {
-            var control = new SegmentedControl(Icons.ADD, Icons.CLOSE, Icons.SEARCH);
+            var control = new SegmentedControl();
+            for (String text : List.of("One", "Two", "Three")) {
+                control.getSegments().add(new ToggleButton(text, Icons.ADD.create()));
+            }
             control.select(0);
             layOut(MobileOs.ANDROID, false, control);
             FxPlatform.setAndroidMotion(control.getScene(), MobileTheme.AndroidMotion.STANDARD);
@@ -381,6 +384,31 @@ public class SegmentedControlTest {
             assertEquals(1, segments.get(2).getGraphic().getOpacity(), "fades out from here");
             assertEquals(0, segments.get(0).getGraphic().getOpacity(), "fades back from nothing");
             assertEquals(1, segments.get(1).getGraphic().getOpacity());
+        });
+    }
+
+    // an icon without text is the segment's label, so the selected one keeps it and gets no check, also with several
+    @TestFx
+    public void androidIconOnlySegmentKeepsItsIcon() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl(Icons.ADD, Icons.CLOSE, Icons.SEARCH);
+            control.getSegments().add(new ToggleButton("Labeled", Icons.ADD.create()));
+            control.select(0);
+            layOut(MobileOs.ANDROID, true, control);
+            var segments = control.getSegments();
+            assertFalse(control.lookupAll(".check").stream().anyMatch(Node::isVisible), "no check over the icon");
+            segments.forEach(segment -> assertEquals(1, segment.getGraphic().getOpacity(), String.valueOf(segment.getText())));
+
+            control.select(3);
+            control.layout();
+            assertCheckOver(control, 3);
+
+            control.setSelectionMode(SelectionMode.MULTIPLE);
+            segments.get(1).setSelected(true);
+            control.layout();
+            assertEquals(1, segments.get(1).getGraphic().getOpacity());
+            assertEquals(0, segments.get(3).getGraphic().getOpacity());
+            assertEquals(1, control.lookupAll(".check").stream().filter(Node::isVisible).count(), "only the labeled one");
         });
     }
 

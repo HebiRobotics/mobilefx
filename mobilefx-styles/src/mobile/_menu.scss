@@ -125,6 +125,16 @@ $list-max-width: null !default;
       -fx-text-fill: -color-on-surface;
       -fx-padding: 0;
     }
+
+    // UIMenu's destructive action in red, as the action sheet's and the alert's; Compose has no such item, an app
+    // colors it by hand
+    &.destructive > .label, &.destructive:focused > .label {
+      -fx-text-fill: -color-error;
+    }
+
+    &.destructive > .graphic-container > .icon {
+      -fx-border-color: -color-error;
+    }
   }
 
   // UIMenu's inline section title, muted, and Compose's DropdownMenuGroupLabel, Label Large in the menu's

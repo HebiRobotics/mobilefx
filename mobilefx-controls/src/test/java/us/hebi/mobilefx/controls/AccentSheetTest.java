@@ -53,6 +53,8 @@ public class AccentSheetTest {
         assertEquals("#ffffff", light.get("on-primary"));
         assertBaseline("#eaddff", light.get("primary-container"));
         assertBaseline("#21005d", light.get("on-primary-container"));
+        assertBaseline("#625b71", light.get("secondary"));
+        assertBaseline("#ffffff", light.get("on-secondary"));
         assertBaseline("#1d192b", light.get("on-secondary-container"));
         assertEquals("#fdf7ff", light.get("surface"));
         assertEquals("#1d1b20", light.get("on-surface"));
@@ -62,6 +64,8 @@ public class AccentSheetTest {
         assertBaseline("#381e72", dark.get("on-primary"));
         assertBaseline("#4f378b", dark.get("primary-container"));
         assertBaseline("#eaddff", dark.get("on-primary-container"));
+        assertBaseline("#ccc2dc", dark.get("secondary"));
+        assertBaseline("#332d41", dark.get("on-secondary"));
         assertBaseline("#e8def8", dark.get("on-secondary-container"));
         assertEquals("#141218", dark.get("surface"));
         assertEquals("#e6e0e9", dark.get("on-surface"));

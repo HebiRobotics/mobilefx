@@ -81,6 +81,9 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   // OutlinedButtonTokens.LabelTextColor OnSurfaceVariant (v0_11_0, androidx-main of 2026-10-25)
   $button-outlined-fg: -color-on-surface-variant,
   $button-elevation: $elevation-level1,
+  // FilledTonalIconButtonTokens: a selected toggle in OnSecondary on Secondary
+  $icon-button-tonal-selected-bg: -color-secondary,
+  $icon-button-tonal-selected-fg: -color-on-secondary,
   // MaterialSwitch's 52 x 32 dp track, the 28 dp thumb is the pressed handle's size
   $switch-track-width: 52px,
   $switch-track-height: 32px,
@@ -175,8 +178,9 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $divider-width: 1px,
   $header-height: 48px,
   $header-role: section,
-  // ListTokens.ItemSelectedContainerColor, secondaryContainer
+  // ListTokens.ItemSelectedContainerColor secondaryContainer, its label in onSecondaryContainer
   $color-bg-selected: -color-secondary-container,
+  $color-fg-selected: -color-on-secondary-container,
   // ListItemDefaults.segmentedShapes of androidx-main: 16 dp from the sides, 2 dp between rows, 4 dp corners and
   // 16 dp outer ones, on surfaceContainer. The subheader as much above its text as below, at the rows' text.
   // CornerLarge all round while pressed or selected (ListItemDefaults.shapes, ListTokens.ItemPressedContainerExpressiveShape
@@ -519,7 +523,9 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $padding: 16px,
   $spacing: 8px,
   $border-width: 1px,
-  $elevation: $elevation-level1
+  // level 1 in black at 0.2 instead of the light -color-shadow, after the platform's spot shadow of 0.19
+  // (spotShadowAlpha) that draws Compose's shadow, not yet compared with an ElevatedCard on a device
+  $elevation: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1)
 );
 // Material 3's carousel, items of the extra-large shape (28 dp)
 @use "mobile/carousel" with (

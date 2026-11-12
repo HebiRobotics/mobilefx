@@ -10,6 +10,7 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
+import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
@@ -106,6 +107,23 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         onUserScroll.set(value);
     }
 
+    /**
+     * Makes a vertical list as tall as its first rows, as ComboBox's visibleRowCount does for its popup, e.g. for a few
+     * rows in a page where none shows cut off at its end. 0 for none, the default, where the list takes the stock 400 px.
+     */
+    public static void setVisibleRowCount(ListView<?> list, int count) {
+        if (count > 0) {
+            list.getProperties().put(VISIBLE_ROW_COUNT, count);
+        } else {
+            list.getProperties().remove(VISIBLE_ROW_COUNT);
+        }
+        list.requestLayout();
+    }
+
+    public static int getVisibleRowCount(ListView<?> list) {
+        return list.getProperties().get(VISIBLE_ROW_COUNT) instanceof Integer count ? count : 0;
+    }
+
     @Override
     public void dispose() {
         getSkinnable().removeEventFilter(MouseEvent.MOUSE_PRESSED, onPress);
@@ -128,6 +146,16 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         double inset = Math.min(h, Page.contentInset(getSkinnable()));
         flow().setEndInset(inset);
         super.layoutChildren(x, y, w, h - inset);
+    }
+
+    // the rows' own heights, which the platform's style sets, so the first layout has them
+    @Override
+    protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
+        int rows = getVisibleRowCount(getSkinnable());
+        if (rows > 0 && getSkinnable().getOrientation() == Orientation.VERTICAL) {
+            return topInset + flow().rowsLength(rows) + bottomInset;
+        }
+        return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
     // A screen reader's choice of a row, on which a combo box's list closes as on ENTER in the stock skin
@@ -240,6 +268,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         }
     }
 
+    private static final Object VISIBLE_ROW_COUNT = new Object();
     private final EventHandler<MouseEvent> onPress = this::pressed;
     private final EventHandler<MouseEvent> onDrag = this::dragged;
     private final EventHandler<MouseEvent> onHeader = this::headerTapped;
