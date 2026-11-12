@@ -1036,8 +1036,14 @@ public class Shell extends StackPane {
         if (value instanceof BottomAppBar bar) {
             listenToBehavior(bar, true);
         }
-        fill(shownView, page);
-        shownView.applyCss();
+        // a FAB swaps in place, a docked sheet stays and the pulse styles the new one
+        var swapped = panes(page).stream().filter(pane -> pane.fabProperty() == obs).findFirst();
+        if (swapped.isPresent()) {
+            placeFab((StackPane) swapped.get().getContent().getParent(), swapped.get());
+        } else {
+            fill(shownView, page);
+            shownView.applyCss();
+        }
         applyChrome();
     }
 
@@ -1071,34 +1077,21 @@ public class Shell extends StackPane {
             return;
         }
         var content = page.getContent();
-        var fab = page.getFab();
         // before the large title goes on top of the content, also for a view that shows without the chrome's pass
         page.getTopAppBar().setTransparent(page.isTopAppBarTransparent());
         if (scroller(page.getScroller()) instanceof ScrollPane scroll) {
             page.getTopAppBar().collapseWith(scroll);
             page.getTopAppBar().enterWith(scroll);
-            if (fab != null) {
-                fab.collapseWith(scroll);
-            }
         }
         var bottomBar = page.getBottomBar();
-        if (bottomBar != null) {
-            bottomBar.setFab(fab);
-            if (scroller(page.getScroller()) instanceof ScrollPane scroll) {
-                bottomBar.exitWith(scroll);
-            }
+        if (bottomBar != null && scroller(page.getScroller()) instanceof ScrollPane scroll) {
+            bottomBar.exitWith(scroll);
         }
-        boolean overContent = fab != null && bottomBar == null;
-        page.getTopAppBar().setFabAction(overContent ? fab.toolbarButton() : null);
         // the content stays in the view's area as a FAB or a sheet comes and goes, so a finger on it keeps its gesture
         var area = content.getParent() instanceof StackPane parent && parent.getParent() == view ? parent : area(page, content);
         area.setAlignment(Pos.TOP_LEFT);
         area.getChildren().removeIf(child -> child != content);
-        if (overContent) {
-            StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
-            StackPane.setMargin(fab, new Insets(Chrome.FAB_MARGIN));
-            area.getChildren().add(fab);
-        }
+        placeFab(area, page);
         // over the FAB, as the sheet comes up over the content
         var sheet = page.getBottomSheet();
         if (sheet != null) {
@@ -1112,6 +1105,26 @@ public class Shell extends StackPane {
         }
         VBox.setVgrow(area, Priority.ALWAYS);
         inset(view, page);
+    }
+
+    // the page's FAB in its bottom bar, else over the content and under a docked sheet
+    private static void placeFab(StackPane area, Page page) {
+        var fab = page.getFab();
+        if (fab != null && scroller(page.getScroller()) instanceof ScrollPane scroll) {
+            fab.collapseWith(scroll);
+        }
+        var bottomBar = page.getBottomBar();
+        if (bottomBar != null) {
+            bottomBar.setFab(fab);
+        }
+        boolean overContent = fab != null && bottomBar == null;
+        page.getTopAppBar().setFabAction(overContent ? fab.toolbarButton() : null);
+        area.getChildren().removeIf(child -> child instanceof FloatingActionButton);
+        if (overContent) {
+            StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
+            StackPane.setMargin(fab, new Insets(Chrome.FAB_MARGIN));
+            area.getChildren().add(1, fab);
+        }
     }
 
     // The view's place below the bar. Under a transparent bar the content runs on up to the view's top, the FAB and a
