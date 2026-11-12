@@ -71,6 +71,7 @@ final class AccentSheet {
         tokens.put("on-primary-container", hex(p.tone(dark ? 90 : 10)));
         tokens.put("secondary-container", hex(s.tone(dark ? 30 : 90)));
         tokens.put("on-secondary-container", hex(s.tone(dark ? 90 : 10)));
+        tokens.put("tab-label-selected", hex(s.tone(dark ? 80 : 40)));
         tokens.put("on-surface", hex(n.tone(dark ? 90 : 10)));
         tokens.put("on-surface-variant", hex(nv.tone(dark ? 80 : 30)));
         tokens.put("outline", hex(nv.tone(dark ? 60 : 50)));

@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * docs/css-reference.md is the public part of what the controls' CssMetaData and the compiled themes declare
- * ({@link ThemeTokens}), rewritten with -DupdateReference=true
+ * ({@link ThemeTokens}) and the internal properties apart, rewritten with -DupdateReference=true
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -49,6 +49,25 @@ public class CssReferenceTest {
         }
         String committed = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8).replace("\r\n", "\n") : "";
         assertEquals(generated, committed, "stale, rewrite with -DupdateReference=true");
+    }
+
+    // the public properties in the first table, the internal ones in the second under the public one
+    @TestFx
+    public void referenceListsInternalPropertiesApart() throws Exception {
+        String generated = generate();
+        int internal = generated.indexOf("\n### May change\n");
+        int colors = generated.indexOf("\n## Color tokens\n");
+        assertTrue(generated.indexOf("\n## Properties\n") < internal && internal < colors, "the tables' order");
+        String publicTable = generated.substring(0, internal);
+        String internalTable = generated.substring(internal, colors);
+        for (String name : ThemeTokens.PROPERTIES) {
+            assertTrue(publicTable.contains("| `" + name + "` |"), name);
+            assertFalse(internalTable.contains("`" + name + "`"), name);
+        }
+        for (String name : ThemeTokens.INTERNAL_PROPERTIES) {
+            assertTrue(internalTable.contains("| `" + name + "` |"), name);
+            assertFalse(publicTable.contains("`" + name + "`"), name);
+        }
     }
 
     // a new token or property is public or internal, and a listed one still exists
@@ -98,9 +117,13 @@ public class CssReferenceTest {
         md.append("Rewrite it with `-DupdateReference=true`.\n\n");
 
         var properties = properties();
+        var internal = new TreeMap<>(properties);
         properties.keySet().retainAll(ThemeTokens.PROPERTIES);
-        collectDefaults(MobileOs.IOS, properties);
-        collectDefaults(MobileOs.ANDROID, properties);
+        internal.keySet().retainAll(ThemeTokens.INTERNAL_PROPERTIES);
+        for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            collectDefaults(platform, properties);
+            collectDefaults(platform, internal);
+        }
         md.append("## Properties\n\n");
         md.append("The library's own CSS properties that an app may set, ").append(properties.size())
                 .append(" of them, with the value each theme gives them first and the controls that take them.\n\n");
@@ -112,6 +135,18 @@ public class CssReferenceTest {
                     .append(" | ").append(property.inherits ? "yes" : "no")
                     .append(" | ").append(String.join(", ", property.classes))
                     .append(" | ").append(ThemeTokens.PROPERTY_DESCRIPTIONS.get(property.name)).append(" |\n");
+        }
+
+        md.append("\n### May change\n\n");
+        md.append("The properties the themes set for the controls' own use, ").append(internal.size())
+                .append(" of them. They carry no compatibility promise and may change or go in any release.\n\n");
+        md.append("| Property | Values | Default | Inherits | Controls |\n");
+        md.append("|---|---|---|---|---|\n");
+        for (var property : internal.values()) {
+            md.append("| `").append(property.name).append("` | ").append(values(property.initial))
+                    .append(" | ").append(defaults(property))
+                    .append(" | ").append(property.inherits ? "yes" : "no")
+                    .append(" | ").append(String.join(", ", property.classes)).append(" |\n");
         }
 
         var tokens = new TreeMap<String, Token>();
@@ -200,7 +235,8 @@ public class CssReferenceTest {
         return null;
     }
 
-    // the value of the first rule of a theme that declares the property, converted as JavaFX converts it
+    // the value of the first rule of a theme that declares the property, converted as JavaFX converts it, a looked-up
+    // color as the token's name
     private static void collectDefaults(MobileOs platform, Map<String, Property> properties) throws Exception {
         String theme = platform.name().toLowerCase();
         for (Rule rule : new CssParser().parse(new URL(MobileTheme.getStylesheet(platform))).getRules()) {
@@ -208,7 +244,8 @@ public class CssReferenceTest {
                 var property = properties.get(declaration.getProperty());
                 if (property != null && !property.defaults.containsKey(theme)) {
                     var converter = (StyleConverter<Object, Object>) property.metaData.getConverter();
-                    property.defaults.put(theme, converter.convert((ParsedValue<Object, Object>) declaration.getParsedValue(), null));
+                    var value = (ParsedValue<Object, Object>) declaration.getParsedValue();
+                    property.defaults.put(theme, value.isLookup() ? value.getValue() : converter.convert(value, null));
                 }
             }
         }

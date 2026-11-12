@@ -132,6 +132,7 @@ public final class ThemeTokens {
             "-color-joystick-fill-active",
             "-color-segment-border-disabled",
             "-color-segment-fg-disabled",
+            "-color-tab-label-selected",
             "-color-text-menu-bg",
             "-color-text-menu-hairline",
             "-color-text-menu-pressed");

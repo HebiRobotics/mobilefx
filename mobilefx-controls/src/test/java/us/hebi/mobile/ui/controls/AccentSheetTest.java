@@ -1,7 +1,10 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -65,6 +68,19 @@ public class AccentSheetTest {
         assertBaseline("#322f35", dark.get("inverse-on-surface"));
     }
 
+    // the navigation bar's selected label in Material 3's secondary, on the root and in both scoped schemes, which iOS
+    // has no token for
+    @Test
+    public void androidTabLabelInTheSecondary() throws Exception {
+        assertBaseline("#625b71", AccentSheet.tokens(MobileOs.ANDROID, false, 0xff6750a4).get("tab-label-selected"));
+        assertBaseline("#ccc2dc", AccentSheet.tokens(MobileOs.ANDROID, true, 0xff6750a4).get("tab-label-selected"));
+        var seed = Color.web("#6750a4");
+        assertEquals(3, sheet(MobileOs.ANDROID, seed).split("-color-tab-label-selected:", -1).length - 1);
+        assertFalse(sheet(MobileOs.IOS, seed).contains("-color-tab-label-selected"));
+        assertTrue(theme(MobileOs.ANDROID).contains("-color-tab-label-selected:"));
+        assertFalse(theme(MobileOs.IOS).contains("-color-tab-label-selected"));
+    }
+
     // the seed fills and writes in both schemes as UIKit's tint, white on it unless it is too light
     @Test
     public void iosTintsThePrimaryAndItsContainer() {
@@ -79,6 +95,17 @@ public class AccentSheetTest {
     public void iosContainerBlendsTheTintLikeUiKit() {
         assertWithin(2, "#d1eaff", AccentSheet.tokens(MobileOs.IOS, false, 0xff0088ff).get("primary-container"));
         assertWithin(2, "#002440", AccentSheet.tokens(MobileOs.IOS, true, 0xff0091ff).get("primary-container"));
+    }
+
+    private static String sheet(MobileOs platform, Color seed) {
+        String uri = AccentSheet.of(platform, false, seed, seed);
+        return new String(Base64.getDecoder().decode(uri.substring(uri.indexOf(',') + 1)), StandardCharsets.UTF_8);
+    }
+
+    private static String theme(MobileOs platform) throws Exception {
+        try (var in = MobileTheme.class.getResourceAsStream("theme/" + platform.name().toLowerCase() + ".css")) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 
     // the published baseline, within one step per channel of the older tool that rounded it

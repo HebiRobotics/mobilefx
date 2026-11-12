@@ -111,7 +111,8 @@ public class ThemesTest {
         var androidOnly = new TreeSet<>(declared.get(1));
         androidOnly.removeAll(declared.get(0));
         assertEquals(Set.of(), iosOnly, "only in ios.css");
-        assertEquals(Set.of(), androidOnly, "only in android.css");
+        // the navigation bar's label in M3's secondary, which iOS's tab bar does not read
+        assertEquals(Set.of("-color-tab-label-selected"), androidOnly, "only in android.css");
     }
 
     // the role table of mobilefx-styles/README.md is the roles on the root, the control tokens and tints aside

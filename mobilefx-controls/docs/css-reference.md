@@ -19,6 +19,37 @@ The library's own CSS properties that an app may set, 10 of them, with the value
 | `-mobile-weekday-style` | `full`, `full-standalone`, `short`, `short-standalone`, `narrow`, `narrow-standalone` | `short-standalone` (ios), `narrow-standalone` (android) | no | CalendarView | How the days of the week are named, UICalendarView's "MON" (`short-standalone`) or Material's "M" (`narrow-standalone`) |
 | `-mobile-width` | `selected`, `widest` | `selected` (ios), `widest` (android) | no | ChoiceBox, ComboBox, DatePicker | How wide the closed box is, as its selected value like UIKit's pop-up button or as its widest item like Android's Spinner |
 
+### May change
+
+The properties the themes set for the controls' own use, 24 of them. They carry no compatibility promise and may change or go in any release.
+
+| Property | Values | Default | Inherits | Controls |
+|---|---|---|---|---|
+| `-mobile-chevron-rotate` | double | `0.0` (ios), `90.0` (android) | no | TitledPane |
+| `-mobile-chevron-rotate-expanded` | double | `90.0` (ios), `270.0` (android) | no | TitledPane |
+| `-mobile-image-radius` | double | `6.0` (ios), `8.0` (android) | no | Skeleton |
+| `-mobile-item-opacity` | double | `0.35` (ios), `1.0` (android) | no | WheelPicker |
+| `-mobile-item-spacing` | double | `8.0` | no | Carousel |
+| `-mobile-label-float-x` | double | `16.0` | no | TextField |
+| `-mobile-label-overhang` | double | `8.0` | no | TextField |
+| `-mobile-line-inset` | double | `3.0` | no | Skeleton |
+| `-mobile-line-radius` | double | `4.0` | no | Skeleton |
+| `-mobile-max-dots` | integer | `7.0` | no | PageIndicator |
+| `-mobile-page-spacing` | double | `20.0` (ios), `16.0` (android) | no | PhotoViewer |
+| `-mobile-placeholder-fill` | color | `-color-skeleton-bg` | no | Skeleton |
+| `-mobile-selected-scale` | double | `1.119047619` (ios), `1.0` (android) | no | WheelPicker |
+| `-mobile-shimmer-color` | color | `-color-skeleton-shimmer` | no | Skeleton |
+| `-mobile-shimmer-opacity` | double | `0.75` | no | Skeleton |
+| `-mobile-shimmer-width` | double | `160.0` | no | Skeleton |
+| `-mobile-small-item-width` | double | `56.0` | no | Carousel |
+| `-mobile-tab-scrollable-min-width` | double | `0.0` (ios), `90.0` (android) | no | TabPane |
+| `-mobile-tab-scrollable-padding` | double | `0.0` (ios), `52.0` (android) | no | TabPane |
+| `-mobile-tap-to-value` | `true`, `false` | `false` | no | RangeSlider |
+| `-mobile-track-gap` | double | `-13.0` (ios), `6.0` (android) | no | RangeSlider |
+| `-mobile-trailing-marks` | `true`, `false` | `true` | no |  |
+| `-mobile-value-gap` | double | `8.0` (ios), `0.0` (android) | no | Spinner |
+| `-mobile-year-picker` | `wheels`, `grid` | `wheels` (ios), `grid` (android) | no | CalendarView |
+
 ## Color tokens
 
 The looked-up colors of the themes that an app may read or set, 53 of them, where each theme declares one first, on the root or on the control that uses it. The themes' other tokens belong to the controls and may change.

@@ -130,10 +130,11 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $tab-pill-width: 56px,
   // NavigationBarTokens.ContainerColor SurfaceContainer
   $tab-bar-bg: -color-surface-container,
-  // NavigationBarTokens and NavigationRailColorTokens: secondaryContainer under onSecondaryContainer, the label in secondary
+  // NavigationBarTokens and NavigationRailColorTokens: secondaryContainer under onSecondaryContainer, the label in
+  // secondary, a token of the bar's own since the palettes have no secondary role
   $tab-pill-bg-selected: -color-secondary-container,
   $tab-icon-selected: -color-on-secondary-container,
-  $tab-label-selected: -color-on-surface-variant,
+  $tab-label-selected: -color-tab-label-selected,
   // Compose's Badge (BadgeTokens v0_103): a dot of 6 dp, a count 16 dp tall with 4 dp beside its text, BadgedBox's
   // BadgeOffset of 6 dp and BadgeWithContentHorizontalOffset 12 dp, BadgeWithContentVerticalOffset 14 dp
   $badge-dot-size: 6px,

@@ -213,6 +213,7 @@ Text {
   -color-segment-fg-disabled: rgba(29, 27, 32, 0.38);
   -color-menu-separator: -color-outline-variant;
   -color-list-cell-selected: -color-secondary-container;
+  -color-tab-label-selected: #625b71;
   -color-text-menu-bg: -color-surface-container;
   -color-text-menu-pressed: -color-pressed;
   -color-text-menu-hairline: #605d64;
@@ -301,6 +302,7 @@ Text {
     -color-joystick-fill-active: rgba(230, 224, 233, 0.24);
     -color-segment-border-disabled: rgba(147, 143, 153, 0.12);
     -color-segment-fg-disabled: rgba(230, 224, 233, 0.38);
+    -color-tab-label-selected: #ccc2dc;
     -color-text-menu-hairline: #48464c;
     -color-edge-fade: rgba(20, 18, 24, 0);
     -color-edge-fade-grouped: rgba(20, 18, 24, 0);
@@ -367,6 +369,7 @@ Text {
   -color-joystick-fill-active: rgba(230, 224, 233, 0.24);
   -color-segment-border-disabled: rgba(147, 143, 153, 0.12);
   -color-segment-fg-disabled: rgba(230, 224, 233, 0.38);
+  -color-tab-label-selected: #ccc2dc;
   -color-text-menu-hairline: #48464c;
   -color-edge-fade: rgba(20, 18, 24, 0);
   -color-edge-fade-grouped: rgba(20, 18, 24, 0);
@@ -445,6 +448,7 @@ Text {
   -color-segment-fg-disabled: rgba(29, 27, 32, 0.38);
   -color-menu-separator: -color-outline-variant;
   -color-list-cell-selected: -color-secondary-container;
+  -color-tab-label-selected: #625b71;
   -color-text-menu-bg: -color-surface-container;
   -color-text-menu-pressed: -color-pressed;
   -color-text-menu-hairline: #605d64;
@@ -4090,7 +4094,7 @@ Text {
 }
 .tab-bar .tab:selected .label, .rail .tab:selected .label {
   -fx-font-weight: normal;
-  -fx-text-fill: -color-on-surface-variant;
+  -fx-text-fill: -color-tab-label-selected;
 }
 .tab-bar .tab:active .pill, .rail .tab:active .pill {
   -fx-background-color: -color-pressed;
