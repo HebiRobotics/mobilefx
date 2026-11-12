@@ -1585,12 +1585,12 @@ public class SamplerPages {
         var network = new Label("Lab Wi-Fi");
         network.getStyleClass().add("text-muted");
         var wifi = listItem("Wi-Fi", null, ListItem.Accessory.DISCLOSURE);
-        wifi.setLeading(WIFI.create());
+        wifi.setLeading(Icons.WIFI.create());
         wifi.setTrailing(network);
         var off = new Label("Off");
         off.getStyleClass().add("text-muted");
         var bluetooth = listItem("Bluetooth", null, ListItem.Accessory.DISCLOSURE);
-        bluetooth.setLeading(BLUETOOTH.create());
+        bluetooth.setLeading(Icons.BLUETOOTH.create());
         bluetooth.setTrailing(off);
         var on = new Switch();
         on.setSelected(true);
@@ -2583,11 +2583,6 @@ public class SamplerPages {
     private static final String[] INDEXED_MODULES = {"Ankle left", "Ankle right", "Arm base", "Base left wheel",
             "Base right wheel", "Camera mast", "Elbow", "End effector", "Gripper", "Gripper camera", "Hip left", "Hip right",
             "Knee left", "Knee right", "Shoulder", "Spool", "Wheel front", "Wrist 1", "Wrist 2", "Wrist 3"};
-
-    // a Wi-Fi fan and the Bluetooth rune, in the 24x24 box and stroke of the built-in icons
-    private static final Icon WIFI = Icon.ofPath("wifi", "Wi-Fi",
-            "M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 20.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z");
-    private static final Icon BLUETOOTH = Icon.ofPath("bluetooth", "Bluetooth", "M7 7.5l10 9-5 4.5v-18l5 4.5-10 9");
 
     // a module's housing with its output, a stack of groups and a log's lines, in the 24x24 box and stroke of the
     // built-in icons

@@ -47,7 +47,59 @@ public enum Icons implements Icon {
     CALENDAR("calendar", "M5 6h14v14H5zM5 10h14M9 3.5V7M15 3.5V7"),
     // Material's keyboard and schedule, the switches of the time picker dialog's display mode
     KEYBOARD("keyboard", "M3 6h18v12H3zM6.5 9.5h1M10 9.5h1M13 9.5h1M16.5 9.5h1M6.5 12.5h1M10 12.5h1M13 12.5h1M16.5 12.5h1M8 15.5h8"),
-    SCHEDULE("clock", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v5l3.5 2");
+    SCHEDULE("clock", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v5l3.5 2"),
+    // Material's share, three connected dots, and ios_share, SF Symbols' square.and.arrow.up
+    SHARE("share", "M18 7.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zM6 14.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"
+            + "M18 21.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zM8.2 10.7l7.6-4.4M8.2 13.3l7.6 4.4"),
+    IOS_SHARE("share", "M12 15V3M8 7l4-4 4 4M8 10H5v11h14V10h-3"),
+    // a bin with its lid and handle
+    DELETE("delete", "M4 7h16M10 7V4h4v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"),
+    FILTER("filter", "M4 7h16M7 12h10M10 17h4"),
+    // Material's sort, lines from long to short, and swap_vert, SF Symbols' arrow.up.arrow.down
+    SORT("sort", "M4 7h16M4 12h11M4 17h6"),
+    SWAP_VERT("sort", "M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"),
+    HOME("home", "M4 10.5L12 4l8 6.5M6 9v11h12V9M10 20v-6h4v6"),
+    PERSON("profile", "M12 11.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zM5 20a7 7 0 0 1 14 0z"),
+    WARNING("warning", "M12 4l9 15.5H3zM12 10v4M12 16.5v.5"),
+    // INFO turned upside down
+    ERROR("error", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v6M12 16v.5"),
+    CHECK_CIRCLE("completed", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM8 12.5l2.8 2.8 5.2-5.6"),
+    FOLDER("folder", "M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15"
+            + "A1.5 1.5 0 0 1 3 18.5z"),
+    // a page with its corner folded
+    FILE("file", "M6 3h8l4 4v14H6zM14 3v4h4"),
+    // a frame with mountains and the sun
+    IMAGE("image", "M4.5 4h15A1.5 1.5 0 0 1 21 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-13A1.5 1.5 0 0 1 4.5 4z"
+            + "M3 16l5-5 4 4 3-3 6 6M15.5 10a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"),
+    // CHEVRON turned down, a section that expands
+    CHEVRON_DOWN("expand", "M5 9l7 7 7-7"),
+    DOWNLOAD("download", "M12 4v11M7 10l5 5 5-5M5 20h14"),
+    FLAG("flag", "M6 21V4M6 4h12l-2.5 4.5L18 13H6"),
+    // SEARCH with a plus in its lens
+    ZOOM("zoom-in", "M10.5 17.5a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM15.5 15.5L20 20M10.5 7.5v6M7.5 10.5h6"),
+    // a Wi-Fi fan and the Bluetooth rune
+    WIFI("wifi", "M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 20.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"),
+    BLUETOOTH("bluetooth", "M7 7.5l10 9-5 4.5v-18l5 4.5-10 9"),
+    // the switches of a call, struck through like VISIBILITY_OFF when they are off
+    CAMERA("camera", "M4.5 7h3L9 5h6l1.5 2h3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-9"
+            + "A1.5 1.5 0 0 1 4.5 7zM12 16.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"),
+    CAMERA_OFF("camera-off", "M4.5 7h3L9 5h6l1.5 2h3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-9"
+            + "A1.5 1.5 0 0 1 4.5 7zM12 16.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zM4 4l16 16"),
+    MIC("microphone", "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"),
+    MIC_OFF("microphone-off", "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6M4 4l16 16"),
+    // the outlines of the media buttons, a stroke does not fill them
+    PLAY("play", "M7.5 4.5v15l12-7.5z"),
+    PAUSE("pause", "M7 5h3v14H7zM14 5h3v14h-3z"),
+    STOP("stop", "M7.5 6h9A1.5 1.5 0 0 1 18 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 16.5v-9A1.5 1.5 0 0 1 7.5 6z"),
+    // Material's send, a paper plane, and arrow_circle_up, the send button of iOS Messages
+    SEND("send", "M3.5 4L21 12 3.5 20l3-8zM6.5 12h6"),
+    ARROW_CIRCLE_UP("send", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 16.5v-9M8 11.5l4-4 4 4"),
+    // a paper clip
+    ATTACH("attach", "M16.5 7v9a4.5 4.5 0 0 1-9 0V6a3 3 0 0 1 6 0v9.5a1.5 1.5 0 0 1-3 0V7"),
+    EMOJI("emoji", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM9 9.5v1M15 9.5v1M8 14a4.5 4.5 0 0 0 8 0"),
+    // Material's done_all, two checks that mark a message as read, SF Symbols has none
+    DONE_ALL("read", "M2 12.5l4.5 4.5L16 7.5M11.3 15.8l1.2 1.2L22 7.5"),
+    REPLY("reply", "M10 5l-6 6 6 6M4 11h9a7 7 0 0 1 7 7v1");
 
     Icons(String textKey, String path) {
         this.textKey = textKey;
