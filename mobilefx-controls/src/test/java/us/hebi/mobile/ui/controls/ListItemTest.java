@@ -322,6 +322,58 @@ public class ListItemTest {
         }
     }
 
+    // UIKit's valueCell on a 393 pt screen, 2026-11-12 rulings: no ellipsis, the value under the title where the two do not
+    // fit side by side and both wrap, rows of 53, 75.7, 97.7 and 119.7 pt for one to four lines at UIKit's 22 pt line.
+    // JavaFX's System font has its own line, so the rows compare at UIKit's; Android keeps its split
+    @TestFx
+    public void valueUnderALongTitle() throws Exception {
+        int[][] chars = {{10, 10}, {30, 30}, {60, 60}, {5, 60}, {60, 5}};
+        double[] measured = {53, 75.7, 119.7, 97.7, 97.7};
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var rows = new ListItem[chars.length];
+                for (int i = 0; i < rows.length; i++) {
+                    rows[i] = new ListItem(false);
+                    rows[i].setTitle(chars(chars[i][0]));
+                    rows[i].setTrailing(new Label(chars(chars[i][1])));
+                }
+                layOut(platform, rows);
+                rows[0].getParent().layout();
+                double line = rows[0].getTitleLabel().getHeight();
+                for (int i = 0; i < rows.length; i++) {
+                    var row = rows[i];
+                    String name = platform + " " + chars[i][0] + "/" + chars[i][1];
+                    var title = row.getTitleLabel();
+                    var value = (Label) row.getTrailing();
+                    var titleBounds = row.sceneToLocal(title.localToScene(title.getLayoutBounds()));
+                    var valueBounds = row.sceneToLocal(value.localToScene(value.getLayoutBounds()));
+                    assertFalse(row.isNeedsLayout(), name + " at rest");
+                    if (platform == MobileOs.ANDROID) {
+                        assertEquals(56, row.getHeight(), 0.5, name);
+                        assertTrue(valueBounds.getMinX() > titleBounds.getMaxX(), name + " beside");
+                        continue;
+                    }
+                    for (var label : List.of(title, value)) {
+                        assertFalse(shown(label).contains("..."), name + " " + shown(label));
+                        assertTrue(label.getHeight() >= label.prefHeight(label.getWidth()) - 0.5, name + " all its lines");
+                    }
+                    assertEquals(measured[i], 53 + (row.getHeight() - 53) / line * 22, 1, name + " " + row.getHeight());
+                    if (i == 0) {
+                        assertEquals(titleBounds.getMinY(), valueBounds.getMinY(), 0.5, name + " side by side");
+                        assertEquals(row.getWidth() - row.getPadding().getRight(), valueBounds.getMaxX(), 0.5, name);
+                    } else {
+                        assertEquals(titleBounds.getMinX(), valueBounds.getMinX(), 0.5, name + " under the title");
+                        assertTrue(valueBounds.getMinY() >= titleBounds.getMaxY() - 0.5, name + " under the title");
+                    }
+                }
+                // the half split of Android's
+                if (platform == MobileOs.ANDROID) {
+                    assertTrue(shown(rows[1].getTitleLabel()).endsWith("..."), shown(rows[1].getTitleLabel()));
+                }
+            });
+        }
+    }
+
     @TestFx
     public void separators() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -566,6 +618,11 @@ public class ListItemTest {
         root.applyCss();
         root.applyCss();
         root.layout();
+    }
+
+    // a title or a value of words this many characters long
+    private static String chars(int count) {
+        return "The quick brown fox jumps over the lazy dog and keeps running far beyond the end of the row".substring(0, count);
     }
 
     private static Set<PseudoClass> lines(ListItem row) {

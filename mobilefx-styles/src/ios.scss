@@ -138,6 +138,9 @@
   $padding-y: 6px,
   $spacing: 12px,
   $title-font-weight: normal,
+  // valueCell() never ellipsizes: when the title and the value do not fit side by side the value moves under the
+  // title, both wrapping, 2026-11-12 rulings
+  $value-stacks: true,
   $divider-width: 1px,
   $divider-insets: 0 16px 0 0,
   $header-height: 28px,

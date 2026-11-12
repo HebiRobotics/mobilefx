@@ -401,5 +401,6 @@ public class SamplerPagesTest {
             // pages since the groups
             {"Typography", "Typography", null},
             {"Color", "Color", null},
-            {"Icons", "Icons and emoji", null}};
+            {"Icons", "Icons and emoji", null},
+            {"0.1 checks", "0.1 checks", null}};
 }

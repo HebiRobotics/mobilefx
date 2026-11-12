@@ -4939,6 +4939,12 @@ Text {
 .list-item:selected {
   -fx-background-color: -color-list-item-bg-selected;
 }
+.list-item:value {
+  -mobile-value-stacks: true;
+}
+.list-item:value .title, .list-item:value > .trailing > .label {
+  -fx-wrap-text: true;
+}
 
 .list-header {
   -fx-min-height: 28px;

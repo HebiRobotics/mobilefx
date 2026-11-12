@@ -398,7 +398,9 @@ public class SamplerPages {
                 new SamplerPage(CHECKS, "Edit menu", "Text field and a tall text area", SamplerPages::editMenu),
                 new SamplerPage(CHECKS, "Screen reader", "Button, switch, text field and list view", SamplerPages::screenReader),
                 new SamplerPage(CHECKS, "Open search view", "Search view open with a query", SamplerPages::openSearchView,
-                        "The search opens with the demo, with a query")));
+                        "The search opens with the demo, with a query"),
+                new SamplerPage(CHECKS, "0.1 checks", "The 0.1 additions: field placeholder, retry action, row content, sheet content,"
+                        + " title graphic, transparent bar, scoped scheme and photo viewer", ReleaseChecksPage::create)));
         if (FxmlPage.ON) {
             pages.add(new SamplerPage(CHECKS, "FXML", "Controls loaded from an FXML file", FxmlPage::create));
         }
@@ -1626,7 +1628,7 @@ public class SamplerPages {
     }
 
     // a close button and the photo's place, as QLPreviewController's and Google Photos' bars have them
-    private static Node photoBar(PhotoViewer viewer) {
+    static Node photoBar(PhotoViewer viewer) {
         var place = new Label();
         place.textProperty().bind(Bindings.createStringBinding(
                 () -> (viewer.getSelectedIndex() + 1) + " of " + viewer.getImages().size(), viewer.selectedIndexProperty()));
@@ -2086,14 +2088,14 @@ public class SamplerPages {
 
     }
 
-    private static Region column(Node... nodes) {
+    static Region column(Node... nodes) {
         var column = new VBox(8, nodes);
         column.setPadding(new Insets(16));
         column.getStyleClass().add("page");
         return column;
     }
 
-    private static Node flow(Node... nodes) {
+    static Node flow(Node... nodes) {
         return new FlowPane(8, 8, nodes);
     }
 
@@ -2151,7 +2153,7 @@ public class SamplerPages {
         return cards;
     }
 
-    private static FilterChip chip(String text, boolean selected) {
+    static FilterChip chip(String text, boolean selected) {
         var chip = new FilterChip(text);
         chip.setSelected(selected);
         return chip;

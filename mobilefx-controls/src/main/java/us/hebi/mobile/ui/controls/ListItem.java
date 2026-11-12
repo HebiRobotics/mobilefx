@@ -10,11 +10,19 @@ import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.SetChangeListener;
+import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableBooleanProperty;
+import javafx.css.StyleConverter;
+import javafx.css.Styleable;
+import javafx.css.StyleableBooleanProperty;
+import javafx.css.StyleableProperty;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
+import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
+import javafx.geometry.VPos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -33,6 +41,8 @@ import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
@@ -307,6 +317,13 @@ public class ListItem extends HBox {
                 height = Math.max(height, node.prefHeight(-1));
             }
         }
+        if (stacks(width)) {
+            double column = room + snapSpaceX(getSpacing());
+            double block = text.prefHeight(column) + trailing.prefHeight(valueWidth(column));
+            // the row grows by the lines past the first, as UIKit's cell keeps the margins of a one-line row
+            return Math.max(insets.getTop() + Math.max(height, block) + insets.getBottom(),
+                    minHeight(width) + block - text.prefHeight(-1));
+        }
         double trailingWidth = trailingWidth(room);
         height = Math.max(height, Math.max(text.prefHeight(room - trailingWidth), trailing.prefHeight(trailingWidth)));
         return insets.getTop() + height + insets.getBottom();
@@ -314,7 +331,9 @@ public class ListItem extends HBox {
 
     @Override
     protected void layoutChildren() {
-        if (trailing.isManaged()) {
+        if (stacks(getWidth())) {
+            layoutStacked();
+        } else if (trailing.isManaged()) {
             // HBox lays it out at the width it shares with the text, not at its even split: moving it after HBox laid it
             // out laid the row out again in every pulse
             double trailingWidth = trailingWidth(room(getWidth()));
@@ -331,6 +350,15 @@ public class ListItem extends HBox {
         double x = text.getLayoutX();
         double height = divider.prefHeight(-1);
         divider.resizeRelocate(x, getHeight() - height, getWidth() - x, height);
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
     }
 
     @Override
@@ -379,6 +407,41 @@ public class ListItem extends HBox {
         return toggle;
     }
 
+    // the value under the text at the text's start, both centered as one in the row, the others where HBox puts them
+    private void layoutStacked() {
+        Insets insets = getInsets();
+        double top = insets.getTop();
+        double height = getHeight() - top - insets.getBottom();
+        double spacing = snapSpaceX(getSpacing());
+        double column = room(getWidth()) + spacing;
+        double x = insets.getLeft();
+        for (Node node : getManagedChildren()) {
+            if (node == text) {
+                double textHeight = snapSizeY(text.prefHeight(column));
+                double valueWidth = valueWidth(column);
+                double valueHeight = snapSizeY(trailing.prefHeight(valueWidth));
+                double y = snapPositionY(top + (height - textHeight - valueHeight) / 2);
+                text.resizeRelocate(x, y, column, textHeight);
+                trailing.resizeRelocate(x, y + textHeight, valueWidth, valueHeight);
+                x += column + spacing;
+            } else if (node != trailing) {
+                double width = snapSizeX(node.prefWidth(-1));
+                layoutInArea(node, x, top, width, height, 0, HPos.LEFT, VPos.CENTER);
+                x += width + spacing;
+            }
+        }
+    }
+
+    // UIKit's valueCell: the value under the title where the two do not fit side by side in one line each
+    private boolean stacks(double width) {
+        return valueStacks.get() && width >= 0 && getPseudoClassStates().contains(VALUE) && text.prefWidth(-1) + trailing.prefWidth(-1) > room(width);
+    }
+
+    // at its own width up to the text's, so it starts where the text starts
+    private double valueWidth(double column) {
+        return snapSizeX(Math.min(trailing.prefWidth(-1), column));
+    }
+
     // what the text and the trailing node share of a row this wide, beside the others at their own widths
     private double room(double width) {
         var managed = getManagedChildren();
@@ -404,6 +467,8 @@ public class ListItem extends HBox {
                 + (text.getChildren().size() > 3 ? 1 : 0);
         pseudoClassStateChanged(TWO_LINE, lines == 2);
         pseudoClassStateChanged(THREE_LINE, lines == 3);
+        // a title and a value beside it, UIKit's valueCell
+        pseudoClassStateChanged(VALUE, lines == 1 && getTrailing() instanceof Label && !(getTrailing() instanceof Tag));
     }
 
     // A ListView's cell that shows a row, as its graphic or in a SwipeRow, takes the pseudo-class list-item and with it
@@ -441,6 +506,7 @@ public class ListItem extends HBox {
         @Override
         protected void invalidated() {
             trailing.getChildren().setAll(get() == null ? List.of() : List.of(get()));
+            updateLines();
         }
     };
     private final ObjectProperty<Node> contentNode = new SimpleObjectProperty<>(this, "content") {
@@ -474,6 +540,12 @@ public class ListItem extends HBox {
         }
     };
     private final ObjectProperty<EventHandler<ActionEvent>> onDetail = new SimpleObjectProperty<>(this, "onDetail");
+    private final StyleableBooleanProperty valueStacks = new SimpleStyleableBooleanProperty(VALUE_STACKS, this, "valueStacks") {
+        @Override
+        protected void invalidated() {
+            requestLayout();
+        }
+    };
     private double pressX;
     private double pressY;
 
@@ -484,5 +556,25 @@ public class ListItem extends HBox {
     private static final PseudoClass TWO_LINE = PseudoClass.getPseudoClass("two-line");
     private static final PseudoClass THREE_LINE = PseudoClass.getPseudoClass("three-line");
     private static final PseudoClass IN_CELL = PseudoClass.getPseudoClass("list-item");
+    private static final PseudoClass VALUE = PseudoClass.getPseudoClass("value");
+    private static final CssMetaData<ListItem, Boolean> VALUE_STACKS = new CssMetaData<>("-mobile-value-stacks",
+            StyleConverter.getBooleanConverter(), false) {
+        @Override
+        public boolean isSettable(ListItem row) {
+            return !row.valueStacks.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Boolean> getStyleableProperty(ListItem row) {
+            return row.valueStacks;
+        }
+    };
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(HBox.getClassCssMetaData());
+        list.add(VALUE_STACKS);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }
