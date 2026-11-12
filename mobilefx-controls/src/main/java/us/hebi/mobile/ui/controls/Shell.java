@@ -28,10 +28,12 @@ import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
+import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -884,11 +886,13 @@ public class Shell extends StackPane {
                 pane.bottomBarProperty().addListener(barsChanged);
                 pane.bottomSheetProperty().addListener(barsChanged);
                 pane.topAppBarVisibleProperty().addListener(behaviorChanged);
+                pane.topAppBarTransparentProperty().addListener(behaviorChanged);
             } else {
                 pane.fabProperty().removeListener(barsChanged);
                 pane.bottomBarProperty().removeListener(barsChanged);
                 pane.bottomSheetProperty().removeListener(barsChanged);
                 pane.topAppBarVisibleProperty().removeListener(behaviorChanged);
+                pane.topAppBarTransparentProperty().removeListener(behaviorChanged);
             }
             listenToBehavior(pane.getBottomBar(), on);
         }
@@ -1052,7 +1056,7 @@ public class Shell extends StackPane {
                 super.layoutChildren();
                 if (!getChildren().isEmpty() && getChildren().getFirst() instanceof TopAppBar bar && bar.getEdgeFade().getParent() == this) {
                     bar.getEdgeFade().resizeRelocate(bar.getLayoutX(), bar.getLayoutY() + bar.getHeight(), bar.getWidth(),
-                            bar.isVisible() ? Chrome.EDGE_FADE_REACH : 0);
+                            bar.isVisible() && !bar.isTransparent() ? Chrome.EDGE_FADE_REACH : 0);
                 }
             }
         };
@@ -1068,6 +1072,8 @@ public class Shell extends StackPane {
         }
         var content = page.getContent();
         var fab = page.getFab();
+        // before the large title goes on top of the content, also for a view that shows without the chrome's pass
+        page.getTopAppBar().setTransparent(page.isTopAppBarTransparent());
         if (scroller(page.getScroller()) instanceof ScrollPane scroll) {
             page.getTopAppBar().collapseWith(scroll);
             page.getTopAppBar().enterWith(scroll);
@@ -1085,7 +1091,7 @@ public class Shell extends StackPane {
         boolean overContent = fab != null && bottomBar == null;
         page.getTopAppBar().setFabAction(overContent ? fab.toolbarButton() : null);
         // the content stays in the view's area as a FAB or a sheet comes and goes, so a finger on it keeps its gesture
-        var area = content.getParent() instanceof StackPane parent && parent.getParent() == view ? parent : new StackPane(content);
+        var area = content.getParent() instanceof StackPane parent && parent.getParent() == view ? parent : area(page, content);
         area.setAlignment(Pos.TOP_LEFT);
         area.getChildren().removeIf(child -> child != content);
         if (overContent) {
@@ -1106,6 +1112,24 @@ public class Shell extends StackPane {
         }
         VBox.setVgrow(area, Priority.ALWAYS);
         inset(view, page);
+    }
+
+    // The view's place below the bar. Under a transparent bar the content runs on up to the view's top, the FAB and a
+    // docked sheet keep to the area.
+    private static StackPane area(Page page, Node content) {
+        return new StackPane(content) {
+            @Override
+            protected void layoutChildren() {
+                super.layoutChildren();
+                var bar = page.getTopAppBar();
+                double above = bar.isTransparent() && bar.isVisible() ? getLayoutY() : 0;
+                page.setTopContentInset(above);
+                if (above > 0 && content.getParent() == this && content.isManaged()) {
+                    layoutInArea(content, snappedLeftInset(), snappedTopInset() - above, getWidth() - snappedLeftInset() - snappedRightInset(),
+                            getHeight() - snappedTopInset() - snappedBottomInset() + above, 0, Insets.EMPTY, HPos.LEFT, VPos.TOP);
+                }
+            }
+        };
     }
 
     // The list alone, or beside the detail or the placeholder, each pane a page's view of its own

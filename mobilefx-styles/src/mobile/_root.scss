@@ -42,6 +42,16 @@ $font-family: "System" !default;
   }
 }
 
+// a part of the scene in the other scheme, as UIKit's overrideUserInterfaceStyle or a nested MaterialTheme: the
+// tokens on the node, which the nodes inside it look up before the root's
+.dark-scheme {
+  @include tokens($dark, palette.$mode-dark);
+}
+
+.light-scheme {
+  @include tokens($light, palette.$mode-light);
+}
+
 // font icons
 .ikonli-font-icon {
   -fx-icon-color: -color-on-surface;

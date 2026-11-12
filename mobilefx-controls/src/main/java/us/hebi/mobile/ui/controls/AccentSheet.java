@@ -19,17 +19,31 @@ import java.util.Map;
  */
 final class AccentSheet {
 
-    static String of(MobileOs platform, boolean dark, Color seed) {
-        String key = platform + " " + dark + " " + seed;
+    // the root in the scene's scheme and the containers with dark-scheme or light-scheme in theirs, null without a seed
+    static String of(MobileOs platform, boolean dark, Color light, Color darkSeed) {
+        if (light == null && darkSeed == null) {
+            return null;
+        }
+        String key = platform + " " + dark + " " + light + " " + darkSeed;
         if (!key.equals(lastKey)) {
-            var css = new StringBuilder(".root {\n");
-            tokens(platform, dark, argb(seed)).forEach((name, value) -> css.append("    -color-").append(name)
-                    .append(": ").append(value).append(";\n"));
-            css.append("}\n");
+            var css = new StringBuilder();
+            rule(css, ".root", platform, dark, dark ? darkSeed : light);
+            rule(css, ".light-scheme", platform, false, light);
+            rule(css, ".dark-scheme", platform, true, darkSeed);
             lastSheet = "data:text/css;base64," + Base64.getEncoder().encodeToString(css.toString().getBytes(StandardCharsets.UTF_8));
             lastKey = key;
         }
         return lastSheet;
+    }
+
+    private static void rule(StringBuilder css, String selector, MobileOs platform, boolean dark, Color seed) {
+        if (seed == null) {
+            return;
+        }
+        css.append(selector).append(" {\n");
+        tokens(platform, dark, argb(seed)).forEach((name, value) -> css.append("    -color-").append(name)
+                .append(": ").append(value).append(";\n"));
+        css.append("}\n");
     }
 
     static Map<String, String> tokens(MobileOs platform, boolean dark, int seed) {

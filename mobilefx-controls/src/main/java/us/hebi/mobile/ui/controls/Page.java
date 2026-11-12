@@ -3,6 +3,8 @@ package us.hebi.mobile.ui.controls;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyDoubleProperty;
+import javafx.beans.property.ReadOnlyDoubleWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -115,6 +117,41 @@ public class Page {
     }
 
     /**
+     * True runs the content up under the page's top app bar, which draws no background, as UIKit's
+     * configureWithTransparentBackground and Flutter's extendBodyBehindAppBar, e.g. a map or a camera's picture to the
+     * top edge with the bar's buttons over it. A medium or large title shows as the small one meanwhile, and a FAB or a
+     * docked sheet stays where it was. False by default.
+     */
+    public final BooleanProperty topAppBarTransparentProperty() {
+        return topAppBarTransparent;
+    }
+
+    public final boolean isTopAppBarTransparent() {
+        return topAppBarTransparent.get();
+    }
+
+    public final void setTopAppBarTransparent(boolean value) {
+        topAppBarTransparent.set(value);
+    }
+
+    /**
+     * [px] how far the transparent top app bar and the status bar under it cover the top of the content, below which
+     * the app keeps its own controls, as UIKit's safeAreaInsets.top. 0 while the bar has its background or is hidden.
+     * From the shell's layout.
+     */
+    public final ReadOnlyDoubleProperty topContentInsetProperty() {
+        return topContentInset.getReadOnlyProperty();
+    }
+
+    public final double getTopContentInset() {
+        return topContentInset.get();
+    }
+
+    void setTopContentInset(double value) {
+        topContentInset.set(value);
+    }
+
+    /**
      * @return true if the page consumed back itself, e.g. to leave selection mode
      */
     public boolean onBack() {
@@ -210,6 +247,8 @@ public class Page {
     private final ObjectProperty<BottomAppBar> bottomBar = new SimpleObjectProperty<>(this, "bottomBar");
     private final ObjectProperty<BottomSheet> bottomSheet = new SimpleObjectProperty<>(this, "bottomSheet");
     private final BooleanProperty topAppBarVisible = new SimpleBooleanProperty(this, "topAppBarVisible", true);
+    private final BooleanProperty topAppBarTransparent = new SimpleBooleanProperty(this, "topAppBarTransparent");
+    private final ReadOnlyDoubleWrapper topContentInset = new ReadOnlyDoubleWrapper(this, "topContentInset");
     private double contentInset;
     private double scrollerInset;
     private final DoubleProperty columnWidth = new SimpleDoubleProperty(this, "columnWidth", COLUMN_WIDTH);

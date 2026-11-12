@@ -672,8 +672,8 @@ public final class MobileTheme {
         scene.getPreferences().setReducedMotion(reducedMotion());
         // first, so the app's own stylesheets win over them. A popup's scene has its owner's (PopupWindow) already.
         putSheet(scene, FontScaleSheet.class, FontScaleSheet.of(platform.get(), systemFontScale));
-        var seed = dark.get() && accentDark.get() != null ? accentDark.get() : accent.get();
-        putSheet(scene, AccentSheet.class, seed == null ? null : AccentSheet.of(platform.get(), dark.get(), seed));
+        var darkSeed = accentDark.get() != null ? accentDark.get() : accent.get();
+        putSheet(scene, AccentSheet.class, AccentSheet.of(platform.get(), dark.get(), accent.get(), darkSeed));
         var root = scene.getRoot();
         if (root != null) {
             root.pseudoClassStateChanged(IOS, platform.get() == MobileOs.IOS);

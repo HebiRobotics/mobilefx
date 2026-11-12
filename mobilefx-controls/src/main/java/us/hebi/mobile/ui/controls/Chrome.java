@@ -145,6 +145,11 @@ class Chrome {
         for (Page pane : panes) {
             setBarVisible(pane.getTopAppBar(), visible && pane.isTopAppBarVisible());
             pane.getTopAppBar().setMaterial(material);
+            if (pane.getTopAppBar().isTransparent() != pane.isTopAppBarTransparent() && pane.getContent().getParent() instanceof Parent area) {
+                pane.getTopAppBar().setTransparent(pane.isTopAppBarTransparent());
+                // the content runs up under the bar or goes back below it, see Shell.area
+                area.requestLayout();
+            }
             if (pane.getFab() != null) {
                 pane.getFab().setMaterial(material);
                 setBarVisible(pane.getFab(), visible ? material && !(fabInRail && pane == first) : pane.keepsFab());

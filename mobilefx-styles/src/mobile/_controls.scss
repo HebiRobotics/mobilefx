@@ -1632,6 +1632,15 @@ $ios-safe-area-bottom: 34px !default;
     }
   }
 
+  // Page.topAppBarTransparent: the content shows through, also scrolled, the contextual bar keeps its color
+  &:transparent {
+    -fx-background-color: #{"null"};
+
+    > .scrolled-container {
+      visibility: hidden;
+    }
+  }
+
   &:contextual {
     -fx-background-color: -color-primary;
 
@@ -1929,6 +1938,21 @@ $ios-safe-area-bottom: 34px !default;
   -fx-background-color: -color-surface;
 }
 
+// the status tags' fills, lighter in light and darker in dark
+@mixin tag-fills($amount) {
+  &.ok {
+    -fx-background-color: derive(-color-success, $amount);
+  }
+
+  &.warning {
+    -fx-background-color: derive(-color-warning, $amount);
+  }
+
+  &.error {
+    -fx-background-color: derive(-color-error, $amount);
+  }
+}
+
 .tag {
   // the platform's text font as a label: Material's Label Small in Roboto Medium, the bold of System on iOS
   @include medium;
@@ -1938,18 +1962,17 @@ $ios-safe-area-bottom: 34px !default;
 
   &.ok {
     -fx-text-fill: -color-success;
-    -fx-background-color: derive(-color-success, 85%);
   }
 
   &.warning {
     -fx-text-fill: -color-warning;
-    -fx-background-color: derive(-color-warning, 85%);
   }
 
   &.error {
     -fx-text-fill: -color-error;
-    -fx-background-color: derive(-color-error, 85%);
   }
+
+  @include tag-fills(85%);
 
   &.muted {
     -fx-text-fill: -color-on-surface-variant;
@@ -1959,18 +1982,16 @@ $ios-safe-area-bottom: 34px !default;
 
 @media (prefers-color-scheme: dark) {
   .tag {
-    &.ok {
-      -fx-background-color: derive(-color-success, -70%);
-    }
-
-    &.warning {
-      -fx-background-color: derive(-color-warning, -70%);
-    }
-
-    &.error {
-      -fx-background-color: derive(-color-error, -70%);
-    }
+    @include tag-fills(-70%);
   }
+
+  .light-scheme .tag {
+    @include tag-fills(85%);
+  }
+}
+
+.dark-scheme .tag {
+  @include tag-fills(-70%);
 }
 
 // behind a row that a finger drags aside, e.g. Share and Delete at the trailing edge

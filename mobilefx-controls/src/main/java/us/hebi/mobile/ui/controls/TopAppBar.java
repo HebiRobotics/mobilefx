@@ -421,7 +421,7 @@ public class TopAppBar extends HBox {
                 searchSlot.getChildren().setAll(bar);
             }
         }
-        largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar());
+        largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar() && !transparent);
         collapse();
         // also from the shell's every chrome pass, which must not lay the page out anew
         if (scroll != null && scroll.getContent() == column) {
@@ -620,7 +620,7 @@ public class TopAppBar extends HBox {
 
     private void applyTitleSize() {
         largeTitle.getStyleClass().setAll("large-title", getTitleSize().name().toLowerCase());
-        largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar());
+        largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar() && !transparent);
         collapse();
     }
 
@@ -647,7 +647,7 @@ public class TopAppBar extends HBox {
         }
         // with iOS's search bar below it, which scrolls away along, hidesSearchBarWhenScrolling
         double height = largeTitle.getHeight() + (searchSlot.getParent() == column ? searchSlot.getHeight() : 0);
-        if (scroll == null || scroll.getContent() != column || offset <= 0 || offset >= height) {
+        if (scroll == null || scroll.getContent() != column || transparent || offset <= 0 || offset >= height) {
             return offset;
         }
         return offset < height * SNAP_FRACTION ? 0 : height;
@@ -669,7 +669,7 @@ public class TopAppBar extends HBox {
     // the second half of its way under the bar. Each shows to a screen reader only while it shows.
     private void collapse() {
         double height = largeTitle.getHeight();
-        if (scroll == null || getTitleSize() == TitleSize.SMALL || scroll.getContent() != column || isSearchInBar()) {
+        if (scroll == null || getTitleSize() == TitleSize.SMALL || scroll.getContent() != column || isSearchInBar() || transparent) {
             largeTitle.setVisible(false);
             showTitle(1);
             blend(0);
@@ -701,6 +701,22 @@ public class TopAppBar extends HBox {
 
     Region getLargeTitle() {
         return largeTitle;
+    }
+
+    // Page.topAppBarTransparent, over the page's content, which runs on under it. A medium or large title shows as the
+    // small one meanwhile, under the bar it would cover the content's top.
+    void setTransparent(boolean value) {
+        if (value == transparent) {
+            return;
+        }
+        transparent = value;
+        pseudoClassStateChanged(TRANSPARENT, value);
+        setViewOrder(value ? -1 : 0);
+        applyTitleSize();
+    }
+
+    boolean isTransparent() {
+        return transparent;
     }
 
     /**
@@ -837,6 +853,7 @@ public class TopAppBar extends HBox {
     private double heightOffset;
     private boolean material;
     private boolean contextual;
+    private boolean transparent;
     private IconButton close;
     private final ObjectProperty<EventHandler<ActionEvent>> onContextualClose = new SimpleObjectProperty<>(this, "onContextualClose");
     private final Rectangle barClip = new Rectangle();
@@ -846,6 +863,7 @@ public class TopAppBar extends HBox {
 
     private static final PseudoClass CONTEXTUAL = PseudoClass.getPseudoClass("contextual");
     private static final PseudoClass SCROLLED = PseudoClass.getPseudoClass("scrolled");
+    private static final PseudoClass TRANSPARENT = PseudoClass.getPseudoClass("transparent");
     private static final PseudoClass AFTER_NAVIGATION = PseudoClass.getPseudoClass("after-navigation");
     private static final PseudoClass BEFORE_ACTIONS = PseudoClass.getPseudoClass("before-actions");
     // of the large title's height under the bar before the bar's title starts to show

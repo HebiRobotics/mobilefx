@@ -321,6 +321,147 @@ Text {
     -color-pressed: rgba(255, 255, 255, 0.1);
   }
 }
+.dark-scheme {
+  -color-surface: #000000;
+  -color-on-surface: #ffffff;
+  -color-on-surface-variant: rgba(235, 235, 245, 0.6);
+  -color-surface-container-low: #1c1c1e;
+  -color-surface-container: #2c2c2e;
+  -color-surface-container-high: #2c2c2e;
+  -color-surface-container-highest: #2c2c2e;
+  -color-outline: rgba(235, 235, 245, 0.298);
+  -color-outline-variant: rgba(84, 84, 88, 0.5);
+  -color-primary: #0091ff;
+  -color-primary-container: #002440;
+  -color-secondary-container: rgba(118, 118, 128, 0.24);
+  -color-inverse-surface: #aeaeb2;
+  -color-inverse-on-surface: #1c1c1e;
+  -color-error: #ff4245;
+  -color-success: #30d158;
+  -color-warning: #ff9230;
+  -color-scrim: rgba(0, 0, 0, 0.55);
+  -color-shadow: #000000;
+  -color-text-field-border: #333333;
+  -color-text-field-placeholder: rgba(235, 235, 245, 0.298);
+  -color-hyperlink-text: #0984ff;
+  -color-list-grouped-background: #000000;
+  -color-list-cell: #1c1c1e;
+  -color-card-elevated: #2c2c2e;
+  -color-switch-on: #30d158;
+  -color-switch-track: rgba(235, 235, 245, 0.298);
+  -color-slider-track: rgba(120, 120, 128, 0.22);
+  -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
+  -color-segment-fg-disabled: rgba(235, 235, 245, 0.298);
+  -color-menu-separator: #38383a;
+  -color-list-cell-selected: #3a3a3c;
+  -color-text-menu-bg: #2c2c2e;
+  -color-text-menu-pressed: #3a3a3c;
+  -color-text-menu-hairline: #48484a;
+  -color-edge-fade: rgba(0, 0, 0, 0);
+  -color-edge-fade-grouped: rgba(0, 0, 0, 0);
+  -color-tint-red: #ff4245;
+  -color-tint-orange: #ff9230;
+  -color-tint-yellow: #ffd600;
+  -color-tint-green: #30d158;
+  -color-tint-mint: #00dac3;
+  -color-tint-teal: #00d2e0;
+  -color-tint-cyan: #3cd3fe;
+  -color-tint-blue: #0091ff;
+  -color-tint-indigo: #6d7cff;
+  -color-tint-purple: #db34f2;
+  -color-tint-pink: #ff375f;
+  -color-tint-brown: #b78a66;
+  -color-tint-gray: #8e8e93;
+  -color-pressed: rgba(255, 255, 255, 0.1);
+}
+
+.light-scheme {
+  -color-surface: #ffffff;
+  -color-on-surface: #000000;
+  -color-on-surface-variant: rgba(60, 60, 67, 0.6);
+  -color-surface-container-low: #f2f2f7;
+  -color-surface-container: #f2f2f7;
+  -color-surface-container-high: #e5e5ea;
+  -color-surface-container-highest: #f2f2f7;
+  -color-outline: rgba(60, 60, 67, 0.298);
+  -color-outline-variant: rgba(60, 60, 67, 0.12);
+  -color-primary: #0088ff;
+  -color-on-primary: #ffffff;
+  -color-primary-container: #d1eaff;
+  -color-on-primary-container: -color-primary;
+  -color-secondary-container: rgba(118, 118, 128, 0.12);
+  -color-on-secondary-container: -color-on-surface;
+  -color-inverse-surface: #48484a;
+  -color-inverse-on-surface: #ffffff;
+  -color-inverse-primary: -color-primary;
+  -color-error: #ff383c;
+  -color-on-error: #ffffff;
+  -color-success: #34c759;
+  -color-on-success: #ffffff;
+  -color-warning: #ff8d28;
+  -color-on-warning: #ffffff;
+  -color-scrim: rgba(0, 0, 0, 0.2);
+  -color-shadow: #d1d1d6;
+  -color-text-field-border: #cccccc;
+  -color-text-field-placeholder: rgba(60, 60, 67, 0.298);
+  -color-hyperlink-text: #007aff;
+  -color-list-grouped-background: #f2f2f7;
+  -color-list-cell: #ffffff;
+  -color-card-elevated: #ffffff;
+  -color-switch-on: #34c759;
+  -color-switch-track: rgba(60, 60, 67, 0.298);
+  -color-slider-track: rgba(120, 120, 128, 0.2);
+  -color-joystick-fill: -color-secondary-container;
+  -color-joystick-fill-active: rgba(118, 118, 128, 0.2);
+  -color-segment-border-disabled: transparent;
+  -color-segment-fg-disabled: rgba(60, 60, 67, 0.298);
+  -color-menu-separator: #ebebeb;
+  -color-list-cell-selected: #d1d1d6;
+  -color-text-menu-bg: #3a3a3c;
+  -color-text-menu-pressed: #48484a;
+  -color-text-menu-hairline: #636366;
+  -color-edge-fade: rgba(255, 255, 255, 0);
+  -color-edge-fade-grouped: rgba(242, 242, 247, 0);
+  -color-tint-1: -color-tint-blue;
+  -color-tint-2: -color-tint-red;
+  -color-tint-3: -color-tint-green;
+  -color-tint-4: -color-tint-orange;
+  -color-tint-5: -color-tint-purple;
+  -color-tint-6: -color-tint-teal;
+  -color-tint-7: -color-tint-pink;
+  -color-tint-8: -color-tint-brown;
+  -color-avatar-1: #e9152d;
+  -color-avatar-1-fg: #ffffff;
+  -color-avatar-2: #c55300;
+  -color-avatar-2-fg: #ffffff;
+  -color-avatar-3: #008932;
+  -color-avatar-3-fg: #ffffff;
+  -color-avatar-4: #008198;
+  -color-avatar-4-fg: #ffffff;
+  -color-avatar-5: #1e6ef4;
+  -color-avatar-5-fg: #ffffff;
+  -color-avatar-6: #564ade;
+  -color-avatar-6-fg: #ffffff;
+  -color-avatar-7: #b02fc2;
+  -color-avatar-7-fg: #ffffff;
+  -color-avatar-8: #e7124d;
+  -color-avatar-8-fg: #ffffff;
+  -color-tint-red: #ff383c;
+  -color-tint-orange: #ff8d28;
+  -color-tint-yellow: #ffcc00;
+  -color-tint-green: #34c759;
+  -color-tint-mint: #00c8b3;
+  -color-tint-teal: #00c3d0;
+  -color-tint-cyan: #00c0e8;
+  -color-tint-blue: #0088ff;
+  -color-tint-indigo: #6155f5;
+  -color-tint-purple: #cb30e0;
+  -color-tint-pink: #ff2d55;
+  -color-tint-brown: #ac7f5e;
+  -color-tint-gray: #8e8e93;
+  -color-pressed: rgba(0, 0, 0, 0.08);
+}
+
 .ikonli-font-icon {
   -fx-icon-color: -color-on-surface;
   -fx-fill: -color-on-surface;
@@ -4056,6 +4197,12 @@ Text {
 .top-app-bar:grouped {
   -fx-background-color: -color-list-grouped-background;
 }
+.top-app-bar:transparent {
+  -fx-background-color: null;
+}
+.top-app-bar:transparent > .scrolled-container {
+  visibility: hidden;
+}
 .top-app-bar:contextual {
   -fx-background-color: -color-primary;
 }
@@ -4288,14 +4435,20 @@ Text {
 
 .tag.ok {
   -fx-text-fill: -color-success;
-  -fx-background-color: derive(-color-success, 85%);
 }
 .tag.warning {
   -fx-text-fill: -color-warning;
-  -fx-background-color: derive(-color-warning, 85%);
 }
 .tag.error {
   -fx-text-fill: -color-error;
+}
+.tag.ok {
+  -fx-background-color: derive(-color-success, 85%);
+}
+.tag.warning {
+  -fx-background-color: derive(-color-warning, 85%);
+}
+.tag.error {
   -fx-background-color: derive(-color-error, 85%);
 }
 .tag.muted {
@@ -4313,7 +4466,26 @@ Text {
   .tag.error {
     -fx-background-color: derive(-color-error, -70%);
   }
+  .light-scheme .tag.ok {
+    -fx-background-color: derive(-color-success, 85%);
+  }
+  .light-scheme .tag.warning {
+    -fx-background-color: derive(-color-warning, 85%);
+  }
+  .light-scheme .tag.error {
+    -fx-background-color: derive(-color-error, 85%);
+  }
 }
+.dark-scheme .tag.ok {
+  -fx-background-color: derive(-color-success, -70%);
+}
+.dark-scheme .tag.warning {
+  -fx-background-color: derive(-color-warning, -70%);
+}
+.dark-scheme .tag.error {
+  -fx-background-color: derive(-color-error, -70%);
+}
+
 .swipe-actions {
   -fx-background-color: -color-surface-container-highest;
 }
