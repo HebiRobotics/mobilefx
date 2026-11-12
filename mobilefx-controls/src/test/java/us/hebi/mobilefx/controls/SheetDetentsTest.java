@@ -1,0 +1,534 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.controls.BottomSheet.Detent;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A BottomSheet's detents: the whole sheet alone by default, opening at the smallest at the platform's medium height, a
+ * drag or fling between them and away from the smallest, a drag up that moves the sheet before its content scrolls and
+ * the content that scrolls back before the sheet follows a drag down, back with Compose's schemes, the app's selection
+ * and the handle for a screen reader
+ *
+ * @author Florian Enner
+ * @since 15 Oct 2026
+ */
+public class SheetDetentsTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @TestFx
+    public void wholeSheetAloneByDefault() {
+        for (var kind : Kind.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(kind, content);
+                var bottomSheet = tallSheet();
+                assertEquals(List.of(Detent.LARGE), bottomSheet.getDetents(), kind.name());
+                var sheet = ModalSheet.show(content, bottomSheet, null);
+                layOut(root);
+                var scroll = scroll(sheet);
+                assertEquals(Detent.LARGE, bottomSheet.getSelectedDetent(), kind.name());
+                assertEquals(0, scroll.getTranslateY(), kind + " shows whole");
+                assertEquals(HEIGHT * 0.92, scroll.getHeight(), 0.5, kind + " up to most of the screen");
+
+                // a drag up scrolls the content and leaves the sheet
+                var nanos = clock(scroll);
+                double y = drag(scroll, nanos, 600, -200, 10);
+                assertEquals(0, scroll.getTranslateY(), kind.name());
+                assertTrue(scroll.getVvalue() > 0, kind + " the content scrolls");
+                release(scroll, nanos, y, 400);
+                assertTrue(sheet.isShowing(), kind.name());
+            });
+        }
+    }
+
+    @TestFx
+    public void opensAtTheSmallestAtThePlatformsMediumHeight() {
+        for (var kind : Kind.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(kind, content);
+                var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
+                var sheet = ModalSheet.show(content, bottomSheet, null);
+                layOut(root);
+                var scroll = scroll(sheet);
+                assertEquals(Detent.MEDIUM, bottomSheet.getSelectedDetent(), kind.name());
+                assertEquals(kind.medium, HEIGHT - bounds(scroll).getMinY(), 0.5, kind + " shows its medium height");
+                assertEquals(1, sheet.lookup(".scrim").getOpacity(), kind + " dims as at the largest");
+            });
+        }
+    }
+
+    @TestFx
+    public void dragUpExpandsBeforeTheContentScrolls() {
+        for (var kind : Kind.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(kind, content);
+                var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
+                var sheet = ModalSheet.show(content, bottomSheet, null);
+                layOut(root);
+                var scroll = scroll(sheet);
+                double rest = scroll.getTranslateY();
+                var nanos = clock(scroll);
+
+                // up by less than the way to the largest moves only the sheet
+                double y = drag(scroll, nanos, 700, -100, 10);
+                assertEquals(rest - 100, scroll.getTranslateY(), 0.5, kind + " the sheet follows the finger");
+                assertEquals(0, scroll.getVvalue(), kind + " the content stays");
+
+                // on up past the largest detent, from where the content scrolls
+                y = move(scroll, nanos, y, -(rest - 100 + 50), 7);
+                assertEquals(0, scroll.getTranslateY(), kind + " at its largest");
+                double scrolled = scroll.getVvalue() * (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
+                assertEquals(50, scrolled, 0.5, kind + " the content scrolls with the rest of the finger");
+                assertEquals(Detent.LARGE, bottomSheet.getSelectedDetent(), kind.name());
+
+                // down, the content back to its top first, then the sheet
+                y = move(scroll, nanos, y, 90, 10);
+                assertEquals(0, scroll.getVvalue(), kind + " the content at its top");
+                assertEquals(40, scroll.getTranslateY(), 0.5, kind + " the sheet follows");
+                release(scroll, nanos, y, 400);
+                assertEquals(0, scroll.getTranslateY(), kind + " back at its largest");
+                assertTrue(sheet.isShowing(), kind.name());
+            });
+        }
+    }
+
+    @TestFx
+    public void dragBetweenDetentsAndAwayFromTheSmallest() {
+        for (var kind : Kind.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(kind, content);
+                var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
+                var sheet = ModalSheet.show(content, bottomSheet, null);
+                layOut(root);
+                var scroll = scroll(sheet);
+                double rest = scroll.getTranslateY();
+                var nanos = clock(scroll);
+
+                // a drag up most of the way, let go at rest
+                double y = drag(scroll, nanos, 700, -(rest - 20), 10);
+                release(scroll, nanos, y, 400);
+                assertEquals(Detent.LARGE, bottomSheet.getSelectedDetent(), kind.name());
+                assertEquals(0, scroll.getTranslateY(), kind.name());
+
+                // a fling down from the largest goes to the medium one
+                y = drag(scroll, nanos, 300, 60, 30);
+                release(scroll, nanos, y, 0);
+                assertEquals(Detent.MEDIUM, bottomSheet.getSelectedDetent(), kind.name());
+                assertEquals(rest, scroll.getTranslateY(), 0.5, kind.name());
+                assertTrue(sheet.isShowing(), kind.name());
+
+                // and one from there takes it away
+                y = drag(scroll, nanos, 600, 150, 30);
+                release(scroll, nanos, y, 0);
+                assertFalse(sheet.isShowing(), kind + " gone from its smallest detent");
+            });
+        }
+    }
+
+    // [px] at the release of a sheet whose detents rest at 0 and 300 of 700
+    @TestFx
+    public void releasedAsThePlatform() {
+        double[] rests = {0, 300};
+        for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
+            assertEquals(300, ModalSheet.settles(scheme, rests, 700, 100, 200), scheme + ": a fling to the next one down");
+            assertEquals(0, ModalSheet.settles(scheme, rests, 700, 100, -200), scheme + ": up");
+            assertEquals(700, ModalSheet.settles(scheme, rests, 700, 350, 200), scheme + ": away below the smallest");
+            assertEquals(0, ModalSheet.settles(scheme, rests, 700, 20, 100), scheme + ": a slow finger short of 56 dp");
+            assertEquals(300, ModalSheet.settles(scheme, rests, 700, 70, 100), scheme + ": past it");
+            assertEquals(300, ModalSheet.settles(scheme, rests, 700, 290, -100), scheme + ": slowly up short of it");
+            assertEquals(0, ModalSheet.settles(scheme, rests, 700, 240, -100), scheme + ": past it");
+            assertEquals(300, ModalSheet.settles(scheme, rests, 700, 200, 0), scheme + ": at rest to the nearest");
+        }
+        var views = MobileTheme.AndroidMotion.VIEWS;
+        assertEquals(0, ModalSheet.settles(views, rests, 700, 290, -10), "up expands");
+        assertEquals(300, ModalSheet.settles(views, rests, 700, 100, 50), "down collapses");
+        assertEquals(300, ModalSheet.settles(views, rests, 700, 200, 0), "at rest to the nearer");
+        assertEquals(300, ModalSheet.settles(views, rests, 700, 400, 0), "short of half the peek height below it");
+        assertEquals(700, ModalSheet.settles(views, rests, 700, 550, 0), "past it and low");
+        assertEquals(300, ModalSheet.settles(views, rests, 700, 320, 1000), "a fling short of it 0.1 s ahead");
+        assertEquals(700, ModalSheet.settles(views, rests, 700, 320, 2500), "past it");
+        assertEquals(300, ModalSheet.settles(null, rests, 700, 100, 1500), "iOS: a fast finger to the next one down");
+        assertEquals(700, ModalSheet.settles(null, rests, 700, 310, 1500), "iOS: away below the smallest");
+        assertEquals(0, ModalSheet.settles(null, rests, 700, 100, -1500), "iOS: up");
+        assertEquals(700, ModalSheet.settles(null, rests, 700, 405, 0), "iOS: a quarter of the smallest below it");
+        assertEquals(300, ModalSheet.settles(null, rests, 700, 390, 0), "iOS: short of it to the nearest");
+        assertEquals(0, ModalSheet.settles(null, rests, 700, 140, 0), "iOS: the nearest");
+    }
+
+    @TestFx
+    public void backStepsDownWithComposesSchemes() {
+        for (var kind : Kind.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(kind, content);
+                var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
+                bottomSheet.setSelectedDetent(Detent.LARGE);
+                var sheet = ModalSheet.show(content, bottomSheet, null);
+                layOut(root);
+                assertEquals(0, scroll(sheet).getTranslateY(), kind + " opens at the selected one");
+                assertTrue(root.back());
+                if (kind == Kind.COMPOSE) {
+                    assertTrue(sheet.isShowing(), kind.name());
+                    assertEquals(Detent.MEDIUM, bottomSheet.getSelectedDetent(), kind.name());
+                    assertEquals(kind.rest(), scroll(sheet).getTranslateY(), 0.5, kind.name());
+                    assertTrue(root.back());
+                }
+                assertFalse(sheet.isShowing(), kind.name());
+            });
+        }
+    }
+
+    @TestFx
+    public void appAndScreenReaderMoveIt() {
+        for (var kind : Kind.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(kind, content);
+                var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
+                var sheet = ModalSheet.show(content, bottomSheet, null);
+                layOut(root);
+                var scroll = scroll(sheet);
+                bottomSheet.setSelectedDetent(Detent.LARGE);
+                assertEquals(0, scroll.getTranslateY(), kind + " the app's");
+                bottomSheet.setSelectedDetent(Detent.MEDIUM);
+                assertEquals(kind.rest(), scroll.getTranslateY(), 0.5, kind.name());
+
+                // UIKit's grabber says the detent, Compose's handle what a double tap does
+                var platform = MobileTheme.getPlatform();
+                MobileTheme.setPlatform(kind.platform);
+                try {
+                    boolean ios = kind.platform == MobileOs.IOS;
+                    var grab = bottomSheet.lookup(".grab");
+                    assertEquals(ios ? "Sheet grabber" : "Expand sheet", grab.getAccessibleText(), kind.name());
+                    assertEquals(ios ? "Half screen" : null, grab.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING), kind.name());
+                    grab.executeAccessibleAction(AccessibleAction.FIRE);
+                    assertEquals(Detent.LARGE, bottomSheet.getSelectedDetent(), kind.name());
+                    assertEquals(0, scroll.getTranslateY(), kind.name());
+                    assertEquals(ios ? "Sheet grabber" : "Close sheet", grab.getAccessibleText(), kind.name());
+                    assertEquals(ios ? "Full screen" : null, grab.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING), kind.name());
+                    grab.executeAccessibleAction(AccessibleAction.FIRE);
+                    assertFalse(sheet.isShowing(), kind.name());
+                } finally {
+                    MobileTheme.setPlatform(platform);
+                }
+            });
+        }
+    }
+
+    // as Compose's show(), also for a sheet that closed at another detent
+    @TestFx
+    public void reopensAtTheSmallest() {
+        for (var kind : Kind.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(kind, content);
+                var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
+                var sheet = ModalSheet.show(content, bottomSheet, null);
+                layOut(root);
+                bottomSheet.setSelectedDetent(Detent.LARGE);
+                sheet.hide();
+                assertNull(bottomSheet.getSelectedDetent(), kind.name());
+                var again = ModalSheet.show(content, bottomSheet, null);
+                layOut(root);
+                assertEquals(Detent.MEDIUM, bottomSheet.getSelectedDetent(), kind.name());
+                assertEquals(kind.rest(), scroll(again).getTranslateY(), 0.5, kind.name());
+            });
+        }
+    }
+
+    // the finger keeps the sheet, and the release takes it to the app's detent rather than the nearest
+    @TestFx
+    public void appsDetentWhileAFingerHoldsItWinsOnRelease() {
+        for (var kind : Kind.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(kind, content);
+                var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
+                var sheet = ModalSheet.show(content, bottomSheet, null);
+                layOut(root);
+                var scroll = scroll(sheet);
+                var nanos = clock(scroll);
+                double y = drag(scroll, nanos, 700, -50, 10);
+                bottomSheet.setSelectedDetent(Detent.LARGE);
+                assertNull(sheet.motion, kind + " no settle under the finger");
+                assertEquals(kind.rest() - 50, scroll.getTranslateY(), 0.5, kind.name());
+                y = move(scroll, nanos, y, -10, 10);
+                assertEquals(kind.rest() - 60, scroll.getTranslateY(), 0.5, kind + " follows the finger");
+                release(scroll, nanos, y, 400);
+                assertEquals(Detent.LARGE, bottomSheet.getSelectedDetent(), kind + " the app's");
+                assertEquals(0, scroll.getTranslateY(), 0.5, kind.name());
+            });
+        }
+    }
+
+    // a finger that catches it while it comes up takes it from there, up to its largest detent
+    @TestFx
+    public void caughtOnItsWay() {
+        for (var kind : Kind.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(kind, content);
+                root.getScene().getPreferences().setReducedMotion(false);
+                var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
+                var sheet = ModalSheet.show(content, bottomSheet, null);
+                layOut(root);
+                var scroll = scroll(sheet);
+                assertNotNull(sheet.motion, kind + " on its way");
+                double comingUp = scroll.getTranslateY();
+                var nanos = clock(scroll);
+                double y = drag(scroll, nanos, 700, -30, 10);
+                assertNull(sheet.motion, kind + " caught");
+                assertEquals(comingUp - 20, scroll.getTranslateY(), 0.5, kind + " the first step takes it");
+                move(scroll, nanos, y, -comingUp, 10);
+                assertEquals(Detent.LARGE, bottomSheet.getSelectedDetent(), kind + " up at its largest");
+                sheet.finishMotion();
+                assertEquals(0, scroll.getTranslateY(), kind.name());
+            });
+        }
+    }
+
+    // e.g. a rotation, or the keyboard that shortens the sheet
+    @TestFx
+    public void mediumFollowsTheScreensHeight() {
+        for (var kind : Kind.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(kind, content);
+                var sheet = ModalSheet.show(content, tallSheet().detents(Detent.MEDIUM, Detent.LARGE), null);
+                layOut(root);
+                root.resize(WIDTH, 600);
+                root.layout();
+                double medium = switch (kind) {
+                    case IOS -> 300;
+                    case COMPOSE -> 600 * 0.92 / 2;
+                    case VIEWS -> 600 - WIDTH * 9 / 16;
+                };
+                assertEquals(medium, 600 - bounds(scroll(sheet)).getMinY(), 0.5, kind.name());
+            });
+        }
+    }
+
+    // UIKit's sheet that fades in with Prefer Cross-Fade Transitions and is moved while it does shows whole
+    @TestFx
+    public void crossFadeMovedWhileItFadesInShowsWhole() {
+        FxPlatform.runAndWait(() -> {
+            var content = new StackPane();
+            var root = root(Kind.IOS, content);
+            root.pseudoClassStateChanged(MobileTheme.MOTION_REDUCED, true);
+            root.pseudoClassStateChanged(MobileTheme.MOTION_CROSS_FADE, true);
+            var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
+            var sheet = ModalSheet.show(content, bottomSheet, null);
+            layOut(root);
+            var scroll = scroll(sheet);
+            assertTrue(scroll.getOpacity() < 1, "fades in");
+            bottomSheet.setSelectedDetent(Detent.LARGE);
+            sheet.finishMotion();
+            assertEquals(1, scroll.getOpacity());
+            assertEquals(0, scroll.getTranslateY());
+        });
+    }
+
+    // UIKit's custom detents and Compose's peek height, ordered with the others by the height each has here
+    @TestFx
+    public void restsAtAFixedHeight() {
+        for (var kind : Kind.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(kind, content);
+                var bottomSheet = tallSheet().detents(Detent.LARGE, Detent.height(600), Detent.MEDIUM, Detent.height(200));
+                var sheet = ModalSheet.show(content, bottomSheet, null);
+                layOut(root);
+                var scroll = scroll(sheet);
+                assertEquals(Detent.height(200), bottomSheet.getSelectedDetent(), kind + " opens at the smallest");
+                assertEquals(200, HEIGHT - bounds(scroll).getMinY(), 0.5, kind + " shows that high");
+                bottomSheet.setSelectedDetent(Detent.height(600));
+                assertEquals(600, HEIGHT - bounds(scroll).getMinY(), 0.5, kind.name());
+                assertEquals(Detent.LARGE, sheet.largestDetent(), kind.name());
+
+                // a fling down from there goes to the next one down, the medium one below it, and BottomSheetBehavior's
+                // to its collapsed state, the smallest
+                var nanos = clock(scroll);
+                double y = drag(scroll, nanos, 300, 60, 30);
+                release(scroll, nanos, y, 0);
+                boolean views = kind == Kind.VIEWS;
+                assertEquals(views ? Detent.height(200) : Detent.MEDIUM, bottomSheet.getSelectedDetent(), kind.name());
+                assertEquals(views ? 200 : kind.medium, HEIGHT - bounds(scroll).getMinY(), 0.5, kind.name());
+            });
+        }
+    }
+
+    // one taller than the sheet shows all of it, where the whole sheet is the one that rests
+    @TestFx
+    public void fixedHeightAtMostTheWholeSheet() {
+        FxPlatform.runAndWait(() -> {
+            var content = new StackPane();
+            var root = root(Kind.IOS, content);
+            var bottomSheet = tallSheet().detents(Detent.height(2000), Detent.height(300));
+            var sheet = ModalSheet.show(content, bottomSheet, null);
+            layOut(root);
+            bottomSheet.setSelectedDetent(Detent.height(2000));
+            assertEquals(0, scroll(sheet).getTranslateY());
+            assertEquals(Detent.height(2000), sheet.largestDetent());
+            bottomSheet.detents(Detent.height(2000), Detent.LARGE);
+            assertEquals(Detent.LARGE, sheet.largestDetent(), "the larger of two as high");
+        });
+    }
+
+    @TestFx
+    public void detentsByHeight() {
+        assertEquals(Detent.height(120), Detent.height(120));
+        assertNotEquals(Detent.height(120), Detent.height(121));
+        assertEquals("height(120.0)", Detent.height(120).toString());
+        assertEquals("MEDIUM", Detent.MEDIUM.toString());
+        assertTrue(Double.isNaN(Detent.LARGE.getHeight()));
+        for (double invalid : new double[]{0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
+            assertThrows(IllegalArgumentException.class, () -> Detent.height(invalid), String.valueOf(invalid));
+        }
+        // on a screen of 800, MEDIUM at half and LARGE at all of it
+        var order = Detent.byHeight(detent -> detent == Detent.LARGE ? 800 : detent == Detent.MEDIUM ? 400 : detent.getHeight());
+        var detents = new java.util.ArrayList<>(List.of(Detent.LARGE, Detent.height(800), Detent.height(500), Detent.MEDIUM,
+                Detent.height(400), Detent.height(100)));
+        detents.sort(order);
+        assertEquals(List.of(Detent.height(100), Detent.height(400), Detent.MEDIUM, Detent.height(500), Detent.height(800),
+                Detent.LARGE), detents);
+        assertEquals(List.of(Detent.height(50), Detent.MEDIUM), FxPlatform.runAndWait(() -> new BottomSheet()
+                .detents(Detent.height(50), Detent.MEDIUM, Detent.height(50)).getDetents()), "each once");
+    }
+
+    @TestFx
+    public void needsADetent() {
+        assertThrows(IllegalArgumentException.class, () -> FxPlatform.runAndWait(() -> new BottomSheet().detents()));
+        assertEquals(List.of(Detent.MEDIUM), FxPlatform.runAndWait(() -> new BottomSheet().detents(Detent.MEDIUM).getDetents()));
+    }
+
+    // the medium height of a sheet of 736 px (92 % of 800) on a screen of 400 x 800
+    private enum Kind {
+        IOS(MobileOs.IOS, null, 400),
+        // half the sheet, at most half the screen
+        COMPOSE(MobileOs.ANDROID, MobileTheme.AndroidMotion.STANDARD, 368),
+        // BottomSheetBehavior's peek height, 800 - 400 * 9 / 16
+        VIEWS(MobileOs.ANDROID, MobileTheme.AndroidMotion.VIEWS, 575);
+
+        Kind(MobileOs platform, MobileTheme.AndroidMotion scheme, double medium) {
+            this.platform = platform;
+            this.scheme = scheme;
+            this.medium = medium;
+        }
+
+        double rest() {
+            return HEIGHT * 0.92 - medium;
+        }
+
+        final MobileOs platform;
+        final MobileTheme.AndroidMotion scheme;
+        final double medium;
+    }
+
+    private static BottomSheet tallSheet() {
+        var sheet = new BottomSheet("Sheet");
+        for (int i = 0; i < 40; i++) {
+            var row = new Region();
+            row.setPrefHeight(60);
+            row.setMinHeight(60);
+            sheet.getChildren().add(row);
+        }
+        return sheet;
+    }
+
+    private static MobileRoot root(Kind kind, Node content) {
+        var root = new MobileRoot(content);
+        var scene = new Scene(root, WIDTH, HEIGHT);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(kind.platform));
+        if (kind.scheme != null) {
+            FxPlatform.setAndroidMotion(scene, kind.scheme);
+        }
+        scene.getPreferences().setReducedMotion(true);
+        layOut(root);
+        return root;
+    }
+
+    private static void layOut(MobileRoot root) {
+        root.applyCss();
+        root.resize(WIDTH, HEIGHT);
+        root.layout();
+        root.applyCss();
+        root.layout();
+    }
+
+    private static ScrollPane scroll(ModalSheet sheet) {
+        return (ScrollPane) sheet.lookup(".sheet-scroll");
+    }
+
+    private static javafx.geometry.Bounds bounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    private static long[] clock(ScrollPane scroll) {
+        var nanos = new long[]{1};
+        ((Scrolling) scroll.getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0];
+        return nanos;
+    }
+
+    /**
+     * Presses at the scene's y and drags by the pixels, past the touch slop first
+     *
+     * @param step [px] every 16 ms
+     * @return where the finger is
+     */
+    private static double drag(ScrollPane scroll, long[] nanos, double y, double pixels, double step) {
+        fire(scroll, MouseEvent.MOUSE_PRESSED, y);
+        y += Math.signum(pixels) * step;
+        fire(scroll, MouseEvent.MOUSE_DRAGGED, y);
+        return move(scroll, nanos, y, pixels, step);
+    }
+
+    // on with the finger that is down
+    private static double move(ScrollPane scroll, long[] nanos, double y, double pixels, double step) {
+        for (double left = Math.abs(pixels); left > 0; left -= step) {
+            nanos[0] += 16_000_000;
+            y += Math.signum(pixels) * Math.min(step, left);
+            fire(scroll, MouseEvent.MOUSE_DRAGGED, y);
+        }
+        return y;
+    }
+
+    /**
+     * Lets go after the pause, 0 for a fling with the drag's speed
+     */
+    private static void release(ScrollPane scroll, long[] nanos, double y, long pauseMillis) {
+        nanos[0] += pauseMillis * 1_000_000;
+        fire(scroll, MouseEvent.MOUSE_RELEASED, y);
+    }
+
+    // synthesized, as JavaFX makes them from touch
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
+        Event.fireEvent(target, new MouseEvent(type, 150, sceneY, 150, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static final double WIDTH = 400;
+    private static final double HEIGHT = 800;
+
+}

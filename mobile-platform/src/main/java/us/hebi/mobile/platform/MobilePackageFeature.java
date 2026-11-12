@@ -79,7 +79,7 @@ public class MobilePackageFeature implements Feature {
     private static final Pattern APPLICATION = Pattern.compile("<application\\b([^>]*)>(.*)</application>", Pattern.DOTALL);
     private static final Pattern ANDROID_NAMESPACE = Pattern.compile("(\\s+xmlns:android=\"[^\"]*\")?\\s*");
     private static final Pattern XML_COMMENT = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
-    private static final String FX_ACTIVITY = "us/hebi/mobile/ui/host/android/FxActivity";
+    private static final String FX_ACTIVITY = "us/hebi/mobilefx/host/android/FxActivity";
     private static final String REQUEST_ACTIVITY = "us.hebi.mobile.platform.android.RequestActivity";
     private static final Pattern USES_PERMISSION = Pattern.compile("<uses-permission\\s[^>]*android:name=\"([^\"]+)\"");
     private static final String IOS_HEADERS = "native/include/";
@@ -371,7 +371,7 @@ public class MobilePackageFeature implements Feature {
                             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
                             android:launchMode="singleTask"
                             android:exported="true">
-                            <meta-data android:name="us.hebi.mobile.ui.application" android:value="%s" />
+                            <meta-data android:name="us.hebi.mobilefx.application" android:value="%s" />
                 """.formatted(FX_ACTIVITY.replace('/', '.'), mainClass.isEmpty() ? "com.example.MyApp" : mainClass)
                 : """
                         <!-- Your activity, which calls MobileHost.start(this) in onCreate before anything uses the library -->

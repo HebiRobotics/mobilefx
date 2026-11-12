@@ -1,0 +1,229 @@
+package us.hebi.mobilefx.sampler;
+
+import javafx.application.Application;
+import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
+import javafx.scene.AccessibleAction;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.FxPlatform;
+import us.hebi.mobilefx.controls.ListGroup;
+import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.MobileTheme.AndroidMotion;
+import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.Switch;
+import us.hebi.mobilefx.host.MobileFx;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The sampler's Settings tab: a row per setting under its section, a sheet's choice sets its property,
+ * and every row follows the properties when they change elsewhere
+ *
+ * @author Florian Enner
+ * @since 23 Oct 2026
+ */
+public class SettingsPageTest {
+
+    @BeforeAll
+    public static void install() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.install();
+            // again after a test class before this one reset it, install runs once per JVM
+            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
+        });
+    }
+
+    @AfterAll
+    public static void reset() {
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.appearanceProperty().set(Appearance.SYSTEM);
+            MobileTheme.animationsProperty().set(Animations.SYSTEM);
+            MobileTheme.androidMotionProperty().set(AndroidMotion.STANDARD);
+            MobileTheme.setAccent(null);
+            MobileTheme.setPlatform(MobileOs.IOS);
+            MobileFx.frameCounterProperty().set(false);
+            Application.setUserAgentStylesheet(null);
+        });
+    }
+
+    @Test
+    public void choosesEachSettingAndFollowsTheProperties() throws Exception {
+        for (MobileOs start : PLATFORMS) {
+            MobileOs other = start == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS;
+            var root = startOnSettings(start, Animations.SYSTEM);
+            // the system's reduced motion, so a sheet is there and gone at once
+            FxPlatform.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
+            FxPlatform.waitForEvents();
+            var rows = rows(root);
+            FxPlatform.runAndWait(() -> {
+                assertEquals(List.of("# Look", "Platform", "Appearance", "Accent", "# Motion", "Animations", "Android motion",
+                        "# Debug", "Frame counter", "# Developer", "Checks"), lines(rows), start.name());
+                assertEquals(List.of(text(start), "System", "Stock", "System", "Standard"), values(rows), start.name());
+            });
+            choose(root, rows, "Platform", List.of("iOS", "Android"), text(start), text(other));
+            FxPlatform.runAndWait(() -> {
+                assertEquals(other, MobileTheme.getPlatform(), start + " applied at once");
+                assertEquals(MobileTheme.getStylesheet(other), Application.getUserAgentStylesheet(), start.name());
+            });
+            choose(root, rows, "Appearance", List.of("System", "Light", "Dark"), "System", "Dark");
+            assertEquals(Appearance.DARK, FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().get()), start.name());
+            choose(root, rows, "Accent", List.of("Stock", "Field Orange"), "Stock", "Field Orange");
+            assertEquals(SettingsPage.FIELD_ORANGE, FxPlatform.runAndWait(() -> MobileTheme.getAccent()), start.name());
+            choose(root, rows, "Animations", List.of("System", "Full", "Reduced", "Cross-fade", "Off"), "System", "Off");
+            assertEquals(Animations.OFF, FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().get()), start.name());
+            choose(root, rows, "Android motion", List.of("Standard", "Expressive", "Views"), "Standard", "Expressive");
+            assertEquals(AndroidMotion.EXPRESSIVE, FxPlatform.runAndWait(() -> MobileTheme.androidMotionProperty().get()), start.name());
+            FxPlatform.runAndWait(() -> {
+                assertEquals(List.of(text(other), "Dark", "Field Orange", "Off", "Expressive"), values(rows), start + " the values moved");
+                var frameCounter = (Switch) row(rows, "Frame counter").getTrailing();
+                frameCounter.fire();
+                assertTrue(MobileFx.frameCounterProperty().get(), start.name());
+                // from elsewhere, e.g. the smoke hook or the detail page's platform button
+                MobileFx.frameCounterProperty().set(false);
+                MobileTheme.appearanceProperty().set(Appearance.LIGHT);
+                MobileTheme.animationsProperty().set(Animations.FULL);
+                MobileTheme.androidMotionProperty().set(AndroidMotion.STANDARD);
+                MobileTheme.setAccent(null);
+                MobileTheme.setPlatform(start);
+                assertFalse(frameCounter.isSelected(), start.name());
+                assertEquals(List.of(text(start), "Light", "Stock", "Full", "Standard"), values(rows), start + " follows the properties");
+                root.getScene().getWindow().hide();
+            });
+        }
+    }
+
+    // The switch restyles the scene while the tab's page, which came in with its motion, may still be moving
+    @Test
+    public void switchesThePlatformWithMotionOn() throws Exception {
+        var errors = new CopyOnWriteArrayList<Throwable>();
+        var handler = FxPlatform.runAndWait(() -> Thread.currentThread().getUncaughtExceptionHandler());
+        FxPlatform.runAndWait(() -> Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> errors.add(error)));
+        try {
+            for (MobileOs start : PLATFORMS) {
+                MobileOs other = start == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS;
+                var root = startOnSettings(start, Animations.FULL);
+                var rows = rows(root);
+                choose(root, rows, "Platform", List.of("iOS", "Android"), text(start), text(other));
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    assertEquals(other, MobileTheme.getPlatform(), start.name());
+                    assertEquals(MobileTheme.getStylesheet(other), Application.getUserAgentStylesheet(), start.name());
+                    assertEquals(List.of(text(other), "System", "Stock", "Full", "Standard"), values(rows), start + " in " + other);
+                    root.getScene().getWindow().hide();
+                });
+            }
+        } finally {
+            FxPlatform.runAndWait(() -> Thread.currentThread().setUncaughtExceptionHandler(handler));
+        }
+        assertEquals(List.of(), errors);
+    }
+
+    // the sampler as it starts, on its second tab after a tap on it
+    private static MobileRoot startOnSettings(MobileOs platform, Animations animations) throws Exception {
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setPlatform(platform);
+            MobileTheme.appearanceProperty().set(Appearance.SYSTEM);
+            MobileTheme.animationsProperty().set(animations);
+            MobileTheme.androidMotionProperty().set(AndroidMotion.STANDARD);
+            MobileTheme.setAccent(null);
+        });
+        var root = CatalogTest.startSampler(393, 852);
+        FxPlatform.runAndWait(() -> {
+            var tab = root.lookup("#tab-settings");
+            assertEquals("Settings", tab.getAccessibleText(), platform.name());
+            tab.executeAccessibleAction(AccessibleAction.FIRE);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> assertInstanceOf(SettingsPage.class, ((Shell) root.getContent()).getCurrentPage(), platform.name()));
+        return root;
+    }
+
+    // a tap on the row opens a sheet with a check at the current value, a tap on a choice sets it and closes the sheet
+    private static void choose(MobileRoot root, VBox rows, String title, List<String> choices, String checked, String choice) throws Exception {
+        FxPlatform.runAndWait(() -> row(rows, title).fireEvent(new ActionEvent()));
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var sheet = root.lookup(".bottom-sheet");
+            assertEquals(title, ((Label) sheet.lookup(".title")).getText());
+            var shown = new ArrayList<String>();
+            var checks = new ArrayList<String>();
+            for (Node row : sheet.lookupAll(".choice")) {
+                shown.add(row.getAccessibleText());
+                if (row.getPseudoClassStates().contains(SELECTED)) {
+                    checks.add(row.getAccessibleText());
+                }
+            }
+            assertEquals(choices, shown, title);
+            assertEquals(List.of(checked), checks, title);
+            sheet.lookupAll(".choice").stream().filter(row -> choice.equals(row.getAccessibleText())).findFirst().orElseThrow()
+                    .executeAccessibleAction(AccessibleAction.FIRE);
+        });
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> root.lookup(".bottom-sheet") == null));
+    }
+
+    private static VBox rows(MobileRoot root) {
+        // in the scroll pane, below the large title that the app bar puts above them
+        return FxPlatform.runAndWait(() -> (VBox) ((Shell) root.getContent()).getCurrentPage().getContent().lookup(".list-group").getParent());
+    }
+
+    private static ListItem row(VBox rows, String title) {
+        return items(rows).stream().filter(row -> title.equals(row.getTitle())).findFirst().orElseThrow();
+    }
+
+    private static List<ListItem> items(VBox rows) {
+        return rows.getChildren().stream().filter(ListGroup.class::isInstance).flatMap(group -> ((ListGroup) group).getRows().stream())
+                .filter(ListItem.class::isInstance).map(ListItem.class::cast).toList();
+    }
+
+    // a group's header after a #, a row's title
+    private static List<String> lines(VBox rows) {
+        var lines = new ArrayList<String>();
+        for (Node node : rows.getChildren()) {
+            if (node instanceof ListGroup group) {
+                lines.add("# " + group.getHeader());
+                for (Node row : group.getRows()) {
+                    if (row instanceof ListItem item) {
+                        lines.add(item.getTitle());
+                    }
+                }
+            }
+        }
+        return lines;
+    }
+
+    // the Platform row's value
+    private static String text(MobileOs platform) {
+        return platform == MobileOs.IOS ? "iOS" : "Android";
+    }
+
+    // the value at the end of each row that opens a sheet
+    private static List<String> values(VBox rows) {
+        var values = new ArrayList<String>();
+        for (ListItem row : items(rows)) {
+            if (row.getTrailing() instanceof Label value) {
+                values.add(value.getText());
+            }
+        }
+        return values;
+    }
+
+    private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+    private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
+
+}

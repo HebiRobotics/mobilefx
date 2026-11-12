@@ -74,7 +74,7 @@ $scopes-spacing: 8px !default;
     }
 
     > .text-field {
-      -fx-skin: "us.hebi.mobile.ui.controls.CaretTextFieldSkin";
+      -fx-skin: "us.hebi.mobilefx.controls.CaretTextFieldSkin";
       -fx-min-height: 0;
       -fx-padding: 0;
       @include type(body);

@@ -10,7 +10,7 @@
         <version>0.1.0-SNAPSHOT</version>
     </parent>
 
-    <groupId>us.hebi.mobile.ui</groupId>
+    <groupId>us.hebi.mobilefx</groupId>
     <artifactId>mobilefx-styles</artifactId>
     <packaging>pom</packaging>
     <name>mobilefx-styles</name>
@@ -19,7 +19,7 @@
     <properties>
         <scss.inputDir>${project.basedir}/src</scss.inputDir>
         <!-- next to the Java code that loads it, committed like AtlantaFX's base and HEBI-Java's css -->
-        <css.outputDir>${project.basedir}/../mobilefx-controls/src/main/resources/us/hebi/mobile/ui/controls/theme</css.outputDir>
+        <css.outputDir>${project.basedir}/../mobilefx-controls/src/main/resources/us/hebi/mobilefx/controls/theme</css.outputDir>
     </properties>
 
     <build>

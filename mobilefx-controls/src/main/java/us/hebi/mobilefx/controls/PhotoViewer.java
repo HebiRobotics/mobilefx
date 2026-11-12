@@ -1,0 +1,1099 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.Transition;
+import javafx.beans.DefaultProperty;
+import javafx.beans.InvalidationListener;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.css.CssMetaData;
+import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableDoubleProperty;
+import javafx.css.StyleConverter;
+import javafx.css.Styleable;
+import javafx.css.StyleableDoubleProperty;
+import javafx.css.StyleableObjectProperty;
+import javafx.css.StyleableProperty;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.TouchEvent;
+import javafx.scene.input.TouchPoint;
+import javafx.scene.input.ZoomEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobilefx.controls.motion.Fling;
+import us.hebi.mobilefx.controls.motion.Spring;
+import us.hebi.mobilefx.controls.motion.SpringTransition;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.LongSupplier;
+
+/**
+ * Photos full screen and paged sideways, after iOS Photos and Google Photos, as neither UIKit nor Compose ships one,
+ * with the gestures of Telephoto's ZoomableImage and PhotoView. A pinch zooms around the fingers from the fit to three
+ * times or the photo's own pixels, past them with a rubber band that springs back, a double tap zooms into its point
+ * and back, and a zoomed photo pans to its edges, from where the drag goes on to the next photo. At the fit a drag
+ * down follows the finger, shrinks the photo and fades the backdrop ("backdrop"), and closes it past a distance or
+ * with a flick, as back does. A tap shows or hides the app's top bar ("top-bar", :immersive while hidden). Android's
+ * system bars turn light on dark over the black backdrop through {@link MobileTheme#setSystemAppearance}, iOS's status
+ * bar hides with the top bar through {@link MobileTheme#setSystemStatusBarHidden}.
+ *
+ * @author Florian Enner
+ * @since 16 Oct 2026
+ */
+@DefaultProperty("images")
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+public class PhotoViewer extends Region implements Overlay {
+
+    public PhotoViewer() {
+        getStyleClass().add("photo-viewer");
+        backdrop.getStyleClass().add("backdrop");
+        bar.getStyleClass().add("top-bar");
+        getChildren().add(backdrop);
+        for (int k = 0; k < views.length; k++) {
+            var view = new ImageView();
+            view.getStyleClass().add("photo");
+            view.setPreserveRatio(true);
+            view.setSmooth(true);
+            view.setManaged(false);
+            views[k] = view;
+            getChildren().add(view);
+        }
+        getChildren().add(bar);
+        topBar.addListener((obs, old, node) -> bar.getChildren().setAll(node == null ? List.of() : List.of(node)));
+        images.addListener((ListChangeListener<Image>) change -> rebase(clampIndex(getSelectedIndex())));
+        parentProperty().addListener(obs -> updateShowing());
+        selectedIndex.addListener((obs, old, value) -> {
+            if (!selecting) {
+                if (!closing && !opening) {
+                    stopMotion();
+                }
+                rebase(clampIndex(value.intValue()));
+            }
+        });
+        settle.setOnFinished(event -> settled());
+        addEventFilter(MouseEvent.ANY, onMouse);
+        addEventFilter(TouchEvent.ANY, onTouch);
+        addEventHandler(ZoomEvent.ANY, onZoom);
+        chrome.set(1);
+        state[SHOWN] = 1;
+    }
+
+    public PhotoViewer(Collection<? extends Image> images) {
+        this();
+        this.images.setAll(images);
+    }
+
+    public final ObservableList<Image> getImages() {
+        return images;
+    }
+
+    /**
+     * The photo that shows, which changes when the pager comes to rest on another one. Setting it shows that one at
+     * once at its fit.
+     */
+    public final IntegerProperty selectedIndexProperty() {
+        return selectedIndex;
+    }
+
+    public final int getSelectedIndex() {
+        return selectedIndex.get();
+    }
+
+    public final void setSelectedIndex(int value) {
+        selectedIndex.set(value);
+    }
+
+    public void select(int index) {
+        setSelectedIndex(index);
+    }
+
+    /**
+     * The app's bar over the top edge, e.g. a close button and the photo's date, null for none. A tap on a photo
+     * shows or hides it, and it stays out of the safe area.
+     */
+    public final ObjectProperty<Node> topBarProperty() {
+        return topBar;
+    }
+
+    public final Node getTopBar() {
+        return topBar.get();
+    }
+
+    public final void setTopBar(Node value) {
+        topBar.set(value);
+    }
+
+    /**
+     * Called once the viewer has gone, after its motion, whether back, a swipe down or {@link #hide} hid it
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+        return onHidden;
+    }
+
+    public final EventHandler<ActionEvent> getOnHidden() {
+        return onHidden.get();
+    }
+
+    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+        onHidden.set(handler);
+    }
+
+    /**
+     * Shows it over everything on the sheet layer of the {@link MobileRoot} above the node, at the photo of the selected index
+     * at its fit and with the top bar. Without a root above the node it throws.
+     *
+     * @param from a node below the root, e.g. the thumbnail that was tapped
+     */
+    public void show(Node from) {
+        var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
+        stopMotion();
+        closing = false;
+        updateShowing();
+        setMouseTransparent(false);
+        if (getParent() != host) {
+            focusBefore = MobileRoot.focusOwner(host);
+        }
+        MobileRoot.takeScheme(this, from);
+        host.show(this);
+        var insets = Shell.safeArea(from);
+        boolean none = insets == null || insets.equals(Insets.EMPTY);
+        Chrome.padForSafeArea(bar, none ? null : new Insets(insets.getTop(), insets.getRight(), 0, insets.getLeft()));
+        setChromeShowing(true);
+        chrome.set(1);
+        rebase(clampIndex(getSelectedIndex()));
+        state[DRAG_X] = 0;
+        state[DRAG_Y] = 0;
+        state[SHOWN] = 0;
+        // styled as it joins, as MobileRoot.setContent does, and its motion style decides the spring it opens on
+        applyCss();
+        requestFocus();
+        openFrom = Motion.isReduced(this) ? 1 : OPEN_FROM;
+        target(SHOWN, 1);
+        opening = true;
+        settle(Motion.PHOTO_ZOOM, Motion.Token.DEFAULT_SPATIAL, Motion.LONG, Motion.ENTER, 0, () -> opening = false);
+        updateSystemBars();
+    }
+
+    /**
+     * Fades it out from where it is, then takes it off its layer
+     */
+    @Override
+    public void hide() {
+        if (getParent() == null || closing) {
+            return;
+        }
+        leave();
+        target(SHOWN, 0);
+        settle(Motion.PHOTO_ZOOM, Motion.Token.FAST_EFFECTS, Motion.MEDIUM, Motion.EXIT, 0, this::remove);
+    }
+
+    /**
+     * False once it closes, also while it leaves
+     */
+    @Override
+    public final boolean isShowing() {
+        return getParent() != null && !closing;
+    }
+
+    /**
+     * Follows {@link #isShowing()}
+     */
+    public final ReadOnlyBooleanProperty showingProperty() {
+        return showing.getReadOnlyProperty();
+    }
+
+    private void updateShowing() {
+        showing.set(isShowing());
+        updateSystemBars();
+    }
+
+    // Light system bars over the black backdrop on Android. iOS keeps the app's status bar with the top bar and hides it
+    // once it is black (:immersive), as Photos does. The app's again as it leaves.
+    private void updateSystemBars() {
+        boolean ios = motion.get() == Motion.Scheme.IOS;
+        boolean dark = isShowing() && !ios;
+        if (dark != darkSystemBars) {
+            darkSystemBars = dark;
+            MobileTheme.overrideSystemAppearance(dark ? MobileTheme.Appearance.DARK : null);
+        }
+        boolean hidden = isShowing() && ios && !chromeShowing;
+        if (hidden != hiddenStatusBar) {
+            hiddenStatusBar = hidden;
+            MobileTheme.hideSystemStatusBar(hidden);
+        }
+    }
+
+    // a screen reader hears the app's accessible text as the pane's title
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        Object pane = MobileRoot.pane(attribute, getAccessibleText());
+        return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    protected void layoutChildren() {
+        double width = getWidth();
+        backdrop.resizeRelocate(0, 0, width, getHeight());
+        bar.resizeRelocate(0, 0, width, snapSizeY(bar.prefHeight(width)));
+        fit();
+        place();
+    }
+
+    // jumps a running motion to where it goes
+    void finishMotion() {
+        chrome.set(chromeShowing ? 1 : 0);
+        if (glide.getStatus() == Animation.Status.RUNNING) {
+            glide.interpolate(1);
+            glide.stop();
+        }
+        if (settle.getStatus() == Animation.Status.RUNNING) {
+            settle.set(1);
+            settled();
+        }
+    }
+
+    boolean isChromeShowing() {
+        return chromeShowing;
+    }
+
+    // the photo of the index, also for the tests
+    ImageView current() {
+        return views[1];
+    }
+
+    /* the state, as of the last pulse */
+
+    // in photos from the first one, a fraction on the way to the next
+    double getPosition() {
+        return state[POSITION];
+    }
+
+    // of the current photo, 1 at its fit
+    double getScale() {
+        return state[SCALE];
+    }
+
+    // [px] of the current photo's middle from the viewer's middle while zoomed
+    double getPanX() {
+        return state[X];
+    }
+
+    double getPanY() {
+        return state[Y];
+    }
+
+    // [px] of a drag that dismisses it
+    double getDragY() {
+        return state[DRAG_Y];
+    }
+
+    // the three views around the base, which becomes the index at rest
+    private void rebase(int base) {
+        this.base = base;
+        state[POSITION] = base;
+        state[SCALE] = 1;
+        state[X] = 0;
+        state[Y] = 0;
+        for (int k = 0; k < views.length; k++) {
+            var view = views[k];
+            if (view.getImage() != null) {
+                view.getImage().widthProperty().removeListener(imageSized);
+            }
+            var image = imageAt(base + k - 1);
+            view.setImage(image);
+            if (image != null) {
+                // a photo that loads in the background has no size yet
+                image.widthProperty().addListener(imageSized);
+            }
+        }
+        settleOn(base);
+        if (getWidth() > 0) {
+            fit();
+            place();
+        }
+    }
+
+    // Each photo as large as it fits, in the middle of the viewer, its zoom and pan as a scale and translation of that
+    private void fit() {
+        double width = getWidth();
+        double height = getHeight();
+        for (int k = 0; k < views.length; k++) {
+            var view = views[k];
+            var image = view.getImage();
+            double scale = image == null || image.getWidth() <= 0 || image.getHeight() <= 0 ? 0
+                    : Math.min(width / image.getWidth(), height / image.getHeight());
+            fitWidths[k] = scale * (image == null ? 0 : image.getWidth());
+            fitHeights[k] = scale * (image == null ? 0 : image.getHeight());
+            if (scale > 0) {
+                view.setFitWidth(fitWidths[k]);
+                view.setFitHeight(fitHeights[k]);
+                view.setLayoutX((width - fitWidths[k]) / 2);
+                view.setLayoutY((height - fitHeights[k]) / 2);
+            }
+        }
+    }
+
+    private void place() {
+        double width = getWidth();
+        double height = getHeight();
+        if (width <= 0) {
+            return;
+        }
+        double stride = width + spacing.get();
+        double shown = state[SHOWN];
+        // how far a drag down has taken it on its way out
+        double away = height <= 0 ? 0 : Math.min(1, Math.abs(state[DRAG_Y]) / (height * DISMISS_FADE_HEIGHTS));
+        backdrop.setOpacity(shown * (1 - away));
+        double grow = openFrom + (1 - openFrom) * shown;
+        for (int k = 0; k < views.length; k++) {
+            var view = views[k];
+            double left = (base + k - 1 - state[POSITION]) * stride;
+            boolean visible = fitWidths[k] > 0 && left > -stride && left < stride;
+            view.setVisible(visible);
+            if (!visible) {
+                continue;
+            }
+            boolean current = k == 1;
+            double scale = current ? state[SCALE] * (1 - DISMISS_SHRINK * away) * grow : 1;
+            view.setScaleX(scale);
+            view.setScaleY(scale);
+            view.setTranslateX(left + (current ? state[X] + state[DRAG_X] : 0));
+            view.setTranslateY(current ? state[Y] + state[DRAG_Y] : 0);
+            view.setOpacity(shown);
+        }
+        double barShown = chrome.getValue() * shown * (1 - away);
+        bar.setOpacity(barShown);
+        bar.setVisible(barShown > 0);
+    }
+
+    /* single finger: tap, double tap, pan, page and the drag down */
+
+    private void mouse(MouseEvent event) {
+        var type = event.getEventType();
+        if (type == MouseEvent.MOUSE_PRESSED) {
+            pressed(event);
+        } else if (type == MouseEvent.MOUSE_DRAGGED) {
+            dragged(event);
+        } else if (type == MouseEvent.MOUSE_RELEASED) {
+            released(event);
+        }
+    }
+
+    private void pressed(MouseEvent event) {
+        pressX = Double.NaN;
+        if (event.getButton() != MouseButton.PRIMARY || closing || pinching || isOnBar(event.getPickResult().getIntersectedNode())) {
+            return;
+        }
+        if (opening) {
+            finishMotion();
+        }
+        // a press catches a moving photo where it is and is no tap, as in a UIScrollView
+        caught = settle.getStatus() == Animation.Status.RUNNING || glide.getStatus() == Animation.Status.RUNNING;
+        stopMotion();
+        // the photo nearest to where the pager was caught becomes the base, so the drag can go on past it, unless the
+        // photo it leaves is still zoomed, which would jump to its fit
+        int nearest = (int) Math.round(state[POSITION]);
+        if (caught && nearest != base && !isZoomed()) {
+            double at = state[POSITION];
+            rebase(nearest);
+            state[POSITION] = at;
+            place();
+        }
+        long now = nanoTime.getAsLong();
+        pressX = event.getX();
+        pressY = event.getY();
+        pressPosition = state[POSITION];
+        pressPanX = state[X];
+        pressPanY = state[Y];
+        fingerX.press(now, pressX, event.isSynthesized());
+        fingerY.press(now, pressY, event.isSynthesized());
+        mode = Mode.NONE;
+    }
+
+    private void dragged(MouseEvent event) {
+        if (Double.isNaN(pressX)) {
+            return;
+        }
+        long now = nanoTime.getAsLong();
+        double dx = event.getX() - pressX;
+        double dy = event.getY() - pressY;
+        if (mode == Mode.NONE) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) <= Gestures.TOUCH_SLOP) {
+                return;
+            }
+            // a press that caught the pager between two photos keeps paging
+            if (isZoomed() || Math.abs(dx) > Math.abs(dy) || state[POSITION] != base) {
+                mode = Mode.PAN;
+            } else if (dy > 0) {
+                mode = Mode.DISMISS;
+            } else {
+                // up at the fit, where both apps show the photo's details
+                pressX = Double.NaN;
+                return;
+            }
+            // from where the finger left the touch slop, without a jump
+            pressX = event.getX();
+            pressY = event.getY();
+            dx = 0;
+            dy = 0;
+        }
+        event.consume();
+        fingerX.add(now, event.getX());
+        fingerY.add(now, event.getY());
+        if (mode == Mode.PAN) {
+            pan(dx, dy);
+        } else {
+            state[DRAG_X] = dx;
+            state[DRAG_Y] = dy;
+        }
+        place();
+    }
+
+    private void released(MouseEvent event) {
+        if (Double.isNaN(pressX) || event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        pressX = Double.NaN;
+        long now = nanoTime.getAsLong();
+        var was = mode;
+        mode = Mode.NONE;
+        if (was == Mode.NONE) {
+            if (!caught) {
+                tapped(event.getX(), event.getY(), now);
+            } else if (state[DRAG_X] != 0 || state[DRAG_Y] != 0) {
+                releaseDrag(0);
+            } else {
+                releasePan(0, 0);
+            }
+            return;
+        }
+        event.consume();
+        double vx = fingerX.lift(now, motion.get());
+        double vy = fingerY.lift(now, motion.get());
+        if (was == Mode.PAN) {
+            releasePan(vx, vy);
+        } else {
+            releaseDrag(vy);
+        }
+    }
+
+    // The photo to its edge, then the pager, which goes past the first and the last photo only on iOS, as a
+    // UIScrollView's rubber band. The photo's other axis bands where it overflows.
+    private void pan(double dx, double dy) {
+        double width = getWidth();
+        double height = getHeight();
+        double stride = width + spacing.get();
+        double limitX = limitX(state[SCALE]);
+        double wantedX = pressPanX + dx;
+        double x = clamp(wantedX, -limitX, limitX);
+        double position = pressPosition - (wantedX - x) / stride;
+        double first = base > 0 ? base - 1 : base;
+        double last = base < images.size() - 1 ? base + 1 : base;
+        double edge = clamp(position, first, last);
+        boolean band = motion.get() == Motion.Scheme.IOS;
+        if (position != edge) {
+            boolean end = edge == base;
+            position = edge + (band && end ? Scrolling.rubberBand((position - edge) * stride, width) / stride : 0);
+        }
+        double limitY = limitY(state[SCALE]);
+        double wantedY = pressPanY + dy;
+        double y = clamp(wantedY, -limitY, limitY);
+        if (band && limitY > 0) {
+            y += Scrolling.rubberBand(wantedY - y, height);
+        }
+        state[POSITION] = position;
+        state[X] = x;
+        state[Y] = y;
+    }
+
+    /**
+     * Onto a photo when the pager moved, else back inside the edges or on with the finger
+     *
+     * @param vx [px/s] of the finger to the right
+     */
+    private void releasePan(double vx, double vy) {
+        double x = clamp(state[X], -limitX(state[SCALE]), limitX(state[SCALE]));
+        double y = clamp(state[Y], -limitY(state[SCALE]), limitY(state[SCALE]));
+        if (state[POSITION] != base) {
+            page(vx, x, y);
+        } else if (x != state[X] || y != state[Y]) {
+            target(POSITION, base);
+            to[X] = x;
+            to[Y] = y;
+            settle(Motion.BOUNCE, Motion.Token.DEFAULT_SPATIAL, Motion.PHOTO_ZOOM_VIEWS, Motion.ACCELERATE_DECELERATE, 0, null);
+        } else {
+            glide(vx, vy);
+        }
+    }
+
+    /**
+     * The pager onto the photo before or after the finger, as a paged UIScrollView or CarouselSkin, and the current
+     * photo inside its edges
+     */
+    private void page(double vx, double x, double y) {
+        double at = state[POSITION];
+        double stride = getWidth() + spacing.get();
+        // [photos/s] toward the next
+        double velocity = -vx / stride;
+        double rest = clamp(Motion.pageTarget(motion.get(), at, velocity, stride, PagerSkin.MIN_FLING), 0, Math.max(0, images.size() - 1));
+        target(POSITION, rest);
+        to[X] = x;
+        to[Y] = y;
+        int next = (int) rest;
+        Spring spring = motion.get() == Motion.Scheme.IOS ? Motion.PHOTO_PAGE : Motion.PHOTO_PAGE_COMPOSE;
+        settle(spring, null, Duration.ZERO, null, rest == at ? 0 : velocity / (rest - at), next == base ? null : () -> rebase(next));
+    }
+
+    // Glides with the platform's fling of a page and stops at the edges
+    private void glide(double vx, double vy) {
+        boolean android = motion.get() == Motion.Scheme.ANDROID;
+        Fling fling = android ? Motion.SCROLL_SPLINE : Motion.SCROLL_DECAY;
+        double min = android ? Motion.SCROLL_SPLINE_MIN : Motion.SCROLL_DECAY_MIN;
+        double limitX = limitX(state[SCALE]);
+        double limitY = limitY(state[SCALE]);
+        double wayX = limitX > 0 && Math.abs(vx) > min ? fling.distance(vx) : 0;
+        double wayY = limitY > 0 && Math.abs(vy) > min ? fling.distance(vy) : 0;
+        if (wayX == 0 && wayY == 0) {
+            return;
+        }
+        glide.start(fling, wayX, wayY, limitX, limitY);
+        if (!Motion.isOn(this)) {
+            glide.interpolate(1);
+            return;
+        }
+        glide.playFromStart();
+    }
+
+    // Closes past a distance or with a flick down, as the projected way of the finger tells, else back to the fit
+    private void releaseDrag(double vy) {
+        double dy = state[DRAG_Y];
+        if (dy + vy * DISMISS_PROJECTION_SECONDS > getHeight() * DISMISS_HEIGHTS) {
+            leave();
+            target(SHOWN, 0);
+            // on in the finger's direction while it fades
+            to[DRAG_Y] = dy + Math.signum(dy) * getHeight() * DISMISS_TRAVEL_HEIGHTS;
+            double velocity = to[DRAG_Y] == dy ? 0 : vy / (to[DRAG_Y] - dy);
+            settle(Motion.PHOTO_ZOOM, Motion.Token.FAST_SPATIAL, Motion.MEDIUM, Motion.EXIT, Math.max(0, velocity), this::remove);
+            return;
+        }
+        target(DRAG_X, 0);
+        to[DRAG_Y] = 0;
+        settle(Motion.PHOTO_ZOOM, Motion.Token.DEFAULT_SPATIAL, Motion.PHOTO_ZOOM_VIEWS, Motion.ACCELERATE_DECELERATE,
+                dy == 0 ? 0 : vy / -dy, null);
+    }
+
+    // A second tap within Android's double-tap timeout and slop zooms, a single one waits as long for it
+    private void tapped(double x, double y, long now) {
+        if (singleTap.isPending() && now - tapNanos <= Gestures.DOUBLE_TAP_NANOS
+                && Math.hypot(x - tapX, y - tapY) <= DOUBLE_TAP_SLOP) {
+            singleTap.stop();
+            doubleTapped(x, y);
+            return;
+        }
+        tapNanos = now;
+        tapX = x;
+        tapY = y;
+        singleTap.start(Duration.millis(Gestures.DOUBLE_TAP_NANOS / 1E6));
+    }
+
+    // Into the tapped point to fill the viewer or 2.5 times, whichever is more, as far as the maximum, or back to the fit
+    private void doubleTapped(double x, double y) {
+        if (fitWidths[1] <= 0) {
+            return;
+        }
+        double scale = state[SCALE];
+        if (isZoomed()) {
+            zoomTo(1, 0, 0);
+            return;
+        }
+        double fill = Math.max(getWidth() / fitWidths[1], getHeight() / fitHeights[1]);
+        double zoom = Math.min(maxScale(), Math.max(DOUBLE_TAP_ZOOM, fill));
+        double cx = x - getWidth() / 2;
+        double cy = y - getHeight() / 2;
+        zoomTo(zoom, cx - (cx - state[X]) * zoom / scale, cy - (cy - state[Y]) * zoom / scale);
+    }
+
+    private void zoomTo(double scale, double x, double y) {
+        target(SCALE, scale);
+        to[X] = clamp(x, -limitX(scale), limitX(scale));
+        to[Y] = clamp(y, -limitY(scale), limitY(scale));
+        settle(Motion.PHOTO_ZOOM, Motion.Token.DEFAULT_SPATIAL, Motion.PHOTO_ZOOM_VIEWS, Motion.ACCELERATE_DECELERATE, 0, null);
+    }
+
+    /* two fingers: the pinch */
+
+    // A second finger takes over from a pan, a page or a drag down keeps the first one. A first finger starts anew,
+    // also after a pinch whose end did not come.
+    private void touched(TouchEvent event) {
+        if (event.getEventType() == TouchEvent.TOUCH_PRESSED) {
+            if (event.getTouchCount() == 1) {
+                pinching = false;
+            } else if (mode != Mode.DISMISS && state[POSITION] == base) {
+                pressX = Double.NaN;
+                mode = Mode.NONE;
+                if (!pinching && !closing && fitWidths[1] > 0) {
+                    stopMotion();
+                    pinching = true;
+                    pinchScale = state[SCALE];
+                    fingers = 0;
+                }
+            }
+        }
+        if (pinching) {
+            pinch(event);
+        }
+    }
+
+    // The fingers' middle moves the photo and their spread scales it at once, as in a UIScrollView, where JavaFX
+    // zooms only while the spread changes. A finger more or less starts from where they are.
+    private void pinch(TouchEvent event) {
+        int count = 0;
+        double sceneX = 0;
+        double sceneY = 0;
+        for (TouchPoint point : event.getTouchPoints()) {
+            if (point.getState() != TouchPoint.State.RELEASED) {
+                count++;
+                sceneX += point.getSceneX();
+                sceneY += point.getSceneY();
+            }
+        }
+        if (count < 2) {
+            pinching = false;
+            settleZoom();
+            return;
+        }
+        sceneX /= count;
+        sceneY /= count;
+        double spread = 0;
+        for (TouchPoint point : event.getTouchPoints()) {
+            if (point.getState() != TouchPoint.State.RELEASED) {
+                spread += Math.hypot(point.getSceneX() - sceneX, point.getSceneY() - sceneY);
+            }
+        }
+        var middle = sceneToLocal(sceneX, sceneY);
+        if (count == fingers && pinchSpread > 0) {
+            pinchScale *= spread / pinchSpread;
+            zoom(middle.getX(), middle.getY());
+        }
+        fingers = count;
+        pinchSpread = spread;
+        zoomX = middle.getX();
+        zoomY = middle.getY();
+    }
+
+    // A trackpad's pinch, the touch screen's comes from the touches
+    private void zoomed(ZoomEvent event) {
+        var type = event.getEventType();
+        // the pinch's own inertia, the spring back takes its place
+        if (event.isInertia() || event.isDirect() || closing) {
+            event.consume();
+            return;
+        }
+        if (type == ZoomEvent.ZOOM_STARTED) {
+            if (mode == Mode.DISMISS || state[POSITION] != base || fitWidths[1] <= 0) {
+                return;
+            }
+            stopMotion();
+            pressX = Double.NaN;
+            mode = Mode.NONE;
+            pinching = true;
+            pinchScale = state[SCALE];
+            zoomX = event.getX();
+            zoomY = event.getY();
+        } else if (type == ZoomEvent.ZOOM && pinching) {
+            pinchScale *= event.getZoomFactor();
+            zoom(event.getX(), event.getY());
+            zoomX = event.getX();
+            zoomY = event.getY();
+        } else if (type == ZoomEvent.ZOOM_FINISHED && pinching) {
+            pinching = false;
+            settleZoom();
+        } else {
+            return;
+        }
+        event.consume();
+    }
+
+    // the point under the fingers stays under them, also when they move
+    private void zoom(double x, double y) {
+        double scale = banded(pinchScale);
+        double cx = x - getWidth() / 2;
+        double cy = y - getHeight() / 2;
+        double before = zoomX - getWidth() / 2;
+        double above = zoomY - getHeight() / 2;
+        state[X] = cx - (before - state[X]) * scale / state[SCALE];
+        state[Y] = cy - (above - state[Y]) * scale / state[SCALE];
+        state[SCALE] = scale;
+        place();
+    }
+
+    // Past the fit or the maximum the scale follows UIScrollView's rubber band on its logarithm
+    private double banded(double scale) {
+        double max = maxScale();
+        if (scale > max) {
+            return max * Math.exp(Scrolling.rubberBand(Math.log(scale / max), ZOOM_BAND));
+        }
+        if (scale < 1) {
+            return Math.exp(Scrolling.rubberBand(Math.log(scale), ZOOM_BAND));
+        }
+        return scale;
+    }
+
+    // back within the fit and the maximum around the fingers' last point, and inside the edges
+    private void settleZoom() {
+        double scale = state[SCALE];
+        double rest = clamp(scale, 1, maxScale());
+        double cx = zoomX - getWidth() / 2;
+        double cy = zoomY - getHeight() / 2;
+        double x = rest == scale ? state[X] : cx - (cx - state[X]) * rest / scale;
+        double y = rest == scale ? state[Y] : cy - (cy - state[Y]) * rest / scale;
+        if (rest == scale && x == clamp(x, -limitX(rest), limitX(rest)) && y == clamp(y, -limitY(rest), limitY(rest))) {
+            return;
+        }
+        zoomTo(rest, x, y);
+    }
+
+    /* motion */
+
+    // a target of the settle, the rest as it is
+    private void target(int index, double value) {
+        System.arraycopy(state, 0, to, 0, STATE);
+        to[index] = value;
+    }
+
+    /**
+     * Moves the state to the target: iOS's spring, Android's spring of the token, or with the Views scheme or without
+     * a token the Android spring for both, or the duration and curve for the Views scheme
+     *
+     * @param velocity of the progress from 0 to 1 at the start [1/s]
+     * @param end      when it arrived, null for nothing
+     */
+    private void settle(Spring ios, Motion.Token token, Duration views, Interpolator viewsCurve, double velocity, Runnable end) {
+        stopMotion();
+        System.arraycopy(state, 0, from, 0, STATE);
+        onSettled = end;
+        settle.set(0);
+        if (!Motion.isOn(this)) {
+            settle.set(1);
+            settled();
+            return;
+        }
+        Spring spring = motion.get() == Motion.Scheme.IOS ? ios : token != null ? token.spring(scheme.get(), this) : ios;
+        if (spring != null) {
+            settle.animateTo(spring, 1, velocity);
+        } else {
+            settle.animateTo(1, views, viewsCurve);
+        }
+        if (settle.getStatus() != Animation.Status.RUNNING) {
+            settled();
+        }
+    }
+
+    private void progress(double p) {
+        for (int i = 0; i < STATE; i++) {
+            state[i] = from[i] + (to[i] - from[i]) * p;
+        }
+        place();
+    }
+
+    private void settled() {
+        var end = onSettled;
+        onSettled = null;
+        if (end != null) {
+            end.run();
+        }
+    }
+
+    private void stopMotion() {
+        settle.stop();
+        glide.stop();
+        onSettled = null;
+    }
+
+    // the page underneath takes taps while it is on its way out
+    private void leave() {
+        closing = true;
+        updateShowing();
+        opening = false;
+        setMouseTransparent(true);
+        singleTap.stop();
+        openFrom = Motion.isReduced(this) ? 1 : OPEN_FROM;
+    }
+
+    private void remove() {
+        closing = false;
+        setMouseTransparent(false);
+        if (getParent() instanceof MobileRoot.LayerRegion host) {
+            host.children().remove(this);
+            MobileRoot.returnFocus(host, focusBefore, motion.get());
+        }
+        focusBefore = null;
+        if (getOnHidden() != null) {
+            getOnHidden().handle(new ActionEvent(this, null));
+        }
+    }
+
+    // UIKit's bars fade with the tap, the photo goes to black behind them on iOS (:immersive), not measured
+    private void setChromeShowing(boolean showing) {
+        chromeShowing = showing;
+        pseudoClassStateChanged(IMMERSIVE, !showing);
+        bar.setMouseTransparent(!showing);
+        updateSystemBars();
+        if (Motion.isOn(this)) {
+            chrome.animateTo(showing ? 1 : 0, Motion.PHOTO_CHROME, Interpolator.EASE_BOTH);
+        } else {
+            chrome.set(showing ? 1 : 0);
+        }
+    }
+
+    private void settleOn(int value) {
+        selecting = true;
+        selectedIndex.set(value);
+        selecting = false;
+    }
+
+    private boolean isOnBar(Node node) {
+        for (var at = node; at != null && at != this; at = at.getParent()) {
+            if (at == bar) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isZoomed() {
+        return state[SCALE] > 1 + ZOOMED;
+    }
+
+    // three times the fit or one pixel of the photo on one of the screen's, whichever is more
+    private double maxScale() {
+        var image = views[1].getImage();
+        if (image == null || fitWidths[1] <= 0) {
+            return MAX_ZOOM;
+        }
+        var window = getScene() == null ? null : getScene().getWindow();
+        double outputScale = window == null ? 1 : window.getOutputScaleX();
+        return Math.max(MAX_ZOOM, image.getWidth() / (fitWidths[1] * outputScale));
+    }
+
+    // [px] how far the current photo's middle may move from the viewer's, 0 where it fits
+    private double limitX(double scale) {
+        return Math.max(0, (fitWidths[1] * scale - getWidth()) / 2);
+    }
+
+    private double limitY(double scale) {
+        return Math.max(0, (fitHeights[1] * scale - getHeight()) / 2);
+    }
+
+    private int clampIndex(int value) {
+        return Math.max(0, Math.min(images.size() - 1, value));
+    }
+
+    private Image imageAt(int i) {
+        return i >= 0 && i < images.size() ? images.get(i) : null;
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private enum Mode {NONE, PAN, DISMISS}
+
+    /**
+     * The current photo's pan along the platform's fling on both axes, each stopped at its edge
+     */
+    final class Glide extends Transition {
+
+        Glide() {
+            setInterpolator(Interpolator.LINEAR);
+        }
+
+        void start(Fling fling, double wayX, double wayY, double limitX, double limitY) {
+            this.fling = fling;
+            this.wayX = wayX;
+            this.wayY = wayY;
+            this.limitX = limitX;
+            this.limitY = limitY;
+            startX = state[X];
+            startY = state[Y];
+            setCycleDuration(Duration.seconds(Math.max(fling.seconds(wayX), fling.seconds(wayY))));
+        }
+
+        @Override
+        protected void interpolate(double fraction) {
+            double seconds = fraction * getCycleDuration().toSeconds();
+            state[X] = clamp(startX + fling.position(wayX, seconds), -limitX, limitX);
+            state[Y] = clamp(startY + fling.position(wayY, seconds), -limitY, limitY);
+            place();
+        }
+
+        private Fling fling;
+        private double wayX;
+        private double wayY;
+        private double limitX;
+        private double limitY;
+        private double startX;
+        private double startY;
+
+    }
+
+    private final Region backdrop = new Region();
+    private final StackPane bar = new StackPane();
+    // the photos before, at and after the base
+    private final ImageView[] views = new ImageView[3];
+    private final double[] fitWidths = new double[3];
+    private final double[] fitHeights = new double[3];
+    private final ObservableList<Image> images = FXCollections.observableArrayList();
+    private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", 0);
+    private final ObjectProperty<Node> topBar = new SimpleObjectProperty<>(this, "topBar");
+    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
+    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
+    private final InvalidationListener imageSized = obs -> requestLayout();
+    private int base;
+    private boolean selecting;
+
+    // where it is, and where a settle goes from and to
+    private final double[] state = new double[STATE];
+    private final double[] from = new double[STATE];
+    private final double[] to = new double[STATE];
+    private final SpringTransition settle = new SpringTransition(PRECISION, this::progress);
+    private Runnable onSettled;
+    // package-private for the tests, which play it by hand
+    final Glide glide = new Glide();
+    // the top bar's opacity, 1 while it shows
+    private final SpringTransition chrome = new SpringTransition(PRECISION, value -> place());
+    private boolean chromeShowing = true;
+    private final Delay singleTap = new Delay(() -> setChromeShowing(!chromeShowing));
+    // the scale of the photo at the start of the show and the end of a close
+    private double openFrom = OPEN_FROM;
+    private boolean opening;
+    private boolean closing;
+    private boolean darkSystemBars;
+    private boolean hiddenStatusBar;
+    private Node focusBefore;
+
+    private final EventHandler<MouseEvent> onMouse = this::mouse;
+    private final EventHandler<TouchEvent> onTouch = this::touched;
+    private final EventHandler<ZoomEvent> onZoom = this::zoomed;
+    private Mode mode = Mode.NONE;
+    private double pressX = Double.NaN;
+    private double pressY;
+    private double pressPosition;
+    private double pressPanX;
+    private double pressPanY;
+    private boolean caught;
+    private final DragVelocity fingerX = new DragVelocity(Orientation.HORIZONTAL);
+    private final DragVelocity fingerY = new DragVelocity(Orientation.VERTICAL);
+    private long tapNanos;
+    private double tapX;
+    private double tapY;
+    private boolean pinching;
+    // the fingers' scale without the rubber band, their last point, spread and count
+    private double pinchScale;
+    private double zoomX;
+    private double zoomY;
+    private double pinchSpread;
+    private int fingers;
+    // the ControlClock's, a test's own clock in its place
+    LongSupplier nanoTime = ControlClock::nanos;
+
+    private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
+    private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
+    private final StyleableDoubleProperty spacing = new SimpleStyleableDoubleProperty(SPACING, this, "pageSpacing", DEFAULT_SPACING) {
+        @Override
+        protected void invalidated() {
+            place();
+        }
+    };
+
+    // the state's parts
+    private static final int POSITION = 0;
+    private static final int SCALE = 1;
+    private static final int X = 2;
+    private static final int Y = 3;
+    private static final int DRAG_X = 4;
+    private static final int DRAG_Y = 5;
+    // 0 before the show and after the close, 1 while it shows
+    private static final int SHOWN = 6;
+    private static final int STATE = 7;
+
+    // of the progress of a settle
+    private static final double PRECISION = 0.001;
+    private static final double ZOOMED = 1E-3;
+    // the maximum where the photo's own pixels allow less, PhotoView's and about Telephoto's, not measured
+    private static final double MAX_ZOOM = 3;
+    private static final double DOUBLE_TAP_ZOOM = 2.5;
+    // [ln of the scale] the rubber band of a pinch past a limit, not measured
+    private static final double ZOOM_BAND = Math.log(2);
+    // Android's ViewConfiguration: DOUBLE_TAP_SLOP in dp, which iOS was not measured against
+    private static final double DOUBLE_TAP_SLOP = 100;
+    // The drag down, not measured: it closes past an eighth of the height that the finger's projected way reaches, the
+    // backdrop is gone at half the height where the photo has shrunk by a fifth, and a close goes on a further third
+    private static final double DISMISS_HEIGHTS = 0.125;
+    private static final double DISMISS_PROJECTION_SECONDS = 0.15;
+    private static final double DISMISS_FADE_HEIGHTS = 0.5;
+    private static final double DISMISS_SHRINK = 0.2;
+    private static final double DISMISS_TRAVEL_HEIGHTS = 1 / 3.0;
+    // a show grows the photo from this scale while it fades in, a close shrinks it back, not measured
+    private static final double OPEN_FROM = 0.92;
+    // iOS's 20 pt between the photos, Android's 16 dp in the theme, neither measured
+    private static final double DEFAULT_SPACING = 20;
+    private static final PseudoClass IMMERSIVE = PseudoClass.getPseudoClass("immersive");
+
+    private static final CssMetaData<PhotoViewer, Motion.Scheme> MOTION = Motion.styleMetaData(viewer -> viewer.motion);
+    private static final CssMetaData<PhotoViewer, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(viewer -> viewer.scheme);
+    private static final CssMetaData<PhotoViewer, Number> SPACING = new CssMetaData<>("-mobile-page-spacing",
+            StyleConverter.getSizeConverter(), DEFAULT_SPACING) {
+        @Override
+        public boolean isSettable(PhotoViewer viewer) {
+            return !viewer.spacing.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Number> getStyleableProperty(PhotoViewer viewer) {
+            return viewer.spacing;
+        }
+    };
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(Region.getClassCssMetaData());
+        list.add(MOTION);
+        list.add(SCHEME);
+        list.add(SPACING);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
+
+}

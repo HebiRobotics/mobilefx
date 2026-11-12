@@ -1,0 +1,413 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.animation.Animation;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The indicator of a pulled list is UIRefreshControl's plain spinner on iOS, which turns only while it
+ * shows, and Material's disc with the arrow on Android. It comes down with the pull at half the finger's
+ * speed and holds at the threshold while it refreshes; the list goes down with it in the iOS theme and
+ * stays where it is in the Android theme, as in a SwipeRefreshLayout.
+ *
+ * @author Florian Enner
+ * @since 13 Oct 2026
+ */
+public class PullToRefreshTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    // UIRefreshControl of iOS 27 (r2-check/r2-184644-001.txt): a spoke of 3.67 x 10 pt that ends 15 pt from the middle
+    @TestFx
+    public void iosIndicatorIsThePlainSpinner() throws Exception {
+        var pull = shown(MobileOs.IOS);
+        FxPlatform.runAndWait(() -> {
+            var indicator = (Region) pull.getArea().lookup(".pull-indicator");
+            var spinner = (ProgressIndicator) indicator.lookup(".progress-indicator");
+            var skin = assertInstanceOf(CupertinoProgressIndicatorSkin.class, spinner.getSkin());
+            assertFalse(indicator.isVisible(), "at rest");
+            assertFalse(skin.isAnimating(), "at rest");
+
+            // past the threshold, where all the spokes show
+            pull.pulled(160);
+            pull.getArea().applyCss();
+            pull.getArea().layout();
+            assertTrue(indicator.isVisible());
+            assertTrue(indicator.getBackground() == null || indicator.getBackground().isEmpty(), "no disc");
+            assertNull(indicator.getEffect(), "no shadow");
+            assertFalse(indicator.lookup(".icon").isVisible(), "no arrow");
+            assertTrue(spinner.isVisible());
+            assertEquals(30, spinner.getWidth());
+            assertEquals(30, spinner.getHeight());
+            var spokes = spinner.lookupAll(".spoke").stream().filter(Node::isVisible).map(Region.class::cast).toList();
+            assertEquals(8, spokes.size());
+            for (Region spoke : spokes) {
+                assertEquals(3.67, spoke.getWidth(), 0.5);
+                assertEquals(10, spoke.getHeight(), 0.5);
+            }
+            assertTrue(skin.isAnimating(), "turns while it shows");
+            assertNotEquals(0, indicator.getRotate());
+            assertEquals(0, indicator.getRotate() + spinner.getRotate(), "the spokes stay upright");
+
+            pull.pulled(0);
+            assertFalse(indicator.isVisible());
+            assertFalse(skin.isAnimating(), "no frames at rest");
+        });
+    }
+
+    // UIRefreshControl's spokes come one by one with the pull, clockwise from the top, and stand still until
+    // the last one is there. Here that is at the pull that refreshes, UIRefreshControl's is not measured.
+    @TestFx
+    public void iosSpokesComeWithThePull() throws Exception {
+        var pull = shown(MobileOs.IOS);
+        FxPlatform.runAndWait(() -> {
+            var spinner = (ProgressIndicator) pull.getArea().lookup(".pull-indicator > .progress-indicator");
+            var skin = (CupertinoProgressIndicatorSkin) spinner.getSkin();
+            var spokes = spinner.getChildrenUnmodifiable().stream().filter(node -> node.getStyleClass().contains("spoke")).toList();
+            assertEquals(8, spokes.size());
+            // [px] of the finger, which the indicator follows at half its speed up to its threshold of 64 px,
+            // and the spokes that show
+            int[][] pulls = {{10, 0}, {16, 1}, {40, 2}, {64, 4}, {100, 6}, {127, 7}, {128, 8}, {300, 8}, {40, 2}};
+            for (int[] pulled : pulls) {
+                String what = "pulled " + pulled[0] + " px";
+                pull.pulled(pulled[0]);
+                pull.getArea().layout();
+                assertEquals(pulled[1], spokes.stream().filter(Node::isVisible).count(), what);
+                for (int i = 0; i < pulled[1]; i++) {
+                    assertTrue(spokes.get(i).isVisible(), what + ", spoke " + i);
+                    assertEquals(45 * i, spokes.get(i).getRotate(), what + ", clockwise from the top");
+                }
+                if (pulled[1] < 8) {
+                    assertEquals(0, skin.getHead(), what + ", stands still");
+                    assertEquals(1, spokes.get(0).getOpacity(), what);
+                }
+            }
+
+            // a refresh shows them all, also one that the page started
+            pull.spin();
+            assertEquals(8, spokes.stream().filter(Node::isVisible).count(), "while it refreshes");
+            pull.motion.stop();
+            pull.pulled(0);
+        });
+    }
+
+    @TestFx
+    public void androidIndicatorIsTheDiscWithTheArrow() throws Exception {
+        var pull = shown(MobileOs.ANDROID);
+        FxPlatform.runAndWait(() -> {
+            var indicator = (Region) pull.getArea().lookup(".pull-indicator");
+            pull.pulled(100);
+            pull.getArea().applyCss();
+            pull.getArea().layout();
+            assertTrue(indicator.isVisible());
+            assertEquals(40, indicator.getWidth());
+            assertEquals(40, indicator.getHeight());
+            assertEquals(20, indicator.getBackground().getFills().get(0).getRadii().getTopLeftHorizontalRadius(), "the disc");
+            assertNotNull(indicator.getEffect(), "its shadow");
+            assertTrue(indicator.lookup(".icon").isVisible(), "the arrow");
+            var spinner = indicator.lookup(".progress-indicator");
+            assertFalse(spinner.isVisible());
+            assertFalse(spinner.isManaged());
+        });
+    }
+
+    @TestFx
+    public void listFollowsOnIosAndStaysOnAndroid() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var rows = new VBox(new Label("First"), new Label("Second"));
+                var scroll = new ScrollPane(rows);
+                var refreshes = new AtomicInteger();
+                var pull = new PullToRefresh(scroll, rows, () -> refreshes.incrementAndGet() > 0);
+                var scene = new Scene(pull.getArea(), 393, 600);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                // the first pass creates the skin
+                pull.getArea().applyCss();
+                pull.getArea().applyCss();
+                pull.getArea().layout();
+                assertInstanceOf(ScrollingScrollPaneSkin.class, scroll.getSkin(), platform.name());
+                Node indicator = pull.getArea().lookup(".pull-indicator");
+                boolean follows = platform == MobileOs.IOS;
+                assertFalse(indicator.isVisible(), platform + " at rest");
+
+                pull.pulled(100);
+                assertTrue(indicator.isVisible(), platform.name());
+                assertEquals(50 - 40, indicator.getTranslateY(), platform + " indicator, 40 px high");
+                assertEquals(follows ? 50 : 0, rows.getTranslateY(), platform + " list");
+                pull.pulled(0);
+                assertFalse(indicator.isVisible(), platform + " let go of");
+                assertEquals(0, rows.getTranslateY(), platform.name());
+
+                // past the threshold of 64 px, it holds there while it turns
+                pull.pulled(160);
+                assertEquals(follows ? 80 : 0, rows.getTranslateY(), platform + " list");
+                pull.released(160, 0);
+                assertEquals(1, refreshes.get(), platform.name());
+                pull.motion.jumpTo(Duration.millis(450));
+                assertEquals(64 - 40, indicator.getTranslateY(), 1E-9, platform + " indicator while it refreshes");
+                assertEquals(follows ? 64 : 0, rows.getTranslateY(), 1E-9, platform + " list while it refreshes");
+                pull.motion.stop();
+            });
+        }
+    }
+
+    @TestFx
+    public void thresholdTicksOnIos() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var haptics = new ArrayList<MobileTheme.Haptic>();
+                MobileTheme.setSystemHaptics(haptics::add);
+                try {
+                    var rows = new VBox(new Label("First"), new Label("Second"));
+                    var scroll = new ScrollPane(rows);
+                    var pull = new PullToRefresh(scroll, rows, () -> true);
+                    var scene = new Scene(pull.getArea(), 393, 600);
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                    pull.getArea().applyCss();
+                    pull.getArea().applyCss();
+                    pull.getArea().layout();
+                    // below, past and beyond the threshold of 64 px after the resistance
+                    pull.pulled(100);
+                    pull.pulled(140);
+                    pull.pulled(160);
+                    pull.released(160, 0);
+                    pull.motion.stop();
+                    // UIRefreshControl's, none from SwipeRefreshLayout (S20 and the Android 16 phone)
+                    assertEquals(platform == MobileOs.IOS ? List.of(MobileTheme.Haptic.THRESHOLD) : List.of(), haptics, platform.name());
+                } finally {
+                    MobileTheme.setSystemHaptics(null);
+                }
+            });
+        }
+    }
+
+    // Motion: everything but the progress indicators only while the scene does not prefer reduced motion
+    @TestFx
+    public void listJumpsWithReducedMotion() {
+        FxPlatform.runAndWait(() -> {
+            var rows = new VBox(new Label("First"), new Label("Second"));
+            var scroll = new ScrollPane(rows);
+            var busy = new AtomicBoolean();
+            var pull = new PullToRefresh(scroll, rows, () -> true, busy::get);
+            var scene = new Scene(pull.getArea(), 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            pull.getArea().applyCss();
+            pull.getArea().applyCss();
+            Node indicator = pull.getArea().lookup(".pull-indicator");
+
+            pull.pulled(100);
+            pull.released(100, 0);
+            assertEquals(0, rows.getTranslateY(), "back at once");
+            assertFalse(indicator.isVisible());
+
+            busy.set(true);
+            pull.pulled(160);
+            pull.released(160, 0);
+            assertEquals(64, rows.getTranslateY(), "at the threshold at once");
+            assertEquals(64 - 40, indicator.getTranslateY());
+            assertEquals(Animation.Status.RUNNING, pull.motion.getStatus(), "turns while it refreshes");
+            busy.set(false);
+            pull.motion.jumpTo(pull.motion.getTotalDuration());
+            pull.motion.stop();
+            pull.motion.getOnFinished().handle(null);
+            assertEquals(0, rows.getTranslateY(), "back at once after the refresh");
+            assertFalse(indicator.isVisible());
+        });
+    }
+
+    // UIRefreshControl's beginRefreshing and endRefreshing, and isRefreshing after a pull
+    @TestFx
+    public void refreshingFromThePageAndFromAPull() {
+        FxPlatform.runAndWait(() -> {
+            var rows = new VBox(new Label("First"), new Label("Second"));
+            var busy = new AtomicBoolean();
+            var pull = new PullToRefresh(new ScrollPane(rows), rows, () -> true, busy::get);
+            var scene = new Scene(pull.getArea(), 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            pull.getArea().applyCss();
+            Node indicator = pull.getArea().lookup(".pull-indicator");
+
+            pull.setRefreshing(true);
+            assertEquals(64, rows.getTranslateY(), "at the threshold without a pull");
+            assertTrue(indicator.isVisible());
+            for (int i = 0; i < 3; i++) {
+                finishTurn(pull);
+                assertEquals(Animation.Status.RUNNING, pull.motion.getStatus(), "turns until the page ends it");
+                assertTrue(pull.isRefreshing());
+            }
+            pull.setRefreshing(false);
+            finishTurn(pull);
+            assertEquals(0, rows.getTranslateY(), "back after the turn");
+            assertFalse(indicator.isVisible());
+
+            pull.pulled(160);
+            pull.released(160, 0);
+            assertTrue(pull.isRefreshing(), "a pull that refreshes");
+            finishTurn(pull);
+            assertFalse(pull.isRefreshing(), "until it is no longer busy");
+            assertFalse(indicator.isVisible());
+        });
+    }
+
+    private static void finishTurn(PullToRefresh pull) {
+        var turn = pull.motion;
+        turn.jumpTo(turn.getTotalDuration());
+        turn.stop();
+        turn.getOnFinished().handle(null);
+    }
+
+    @TestFx
+    public void stopsTurningOffTheScene() {
+        FxPlatform.runAndWait(() -> {
+            var rows = new VBox(new Label("First"), new Label("Second"));
+            var busy = new AtomicBoolean(true);
+            var pull = new PullToRefresh(new ScrollPane(rows), rows, () -> true, busy::get);
+            var scene = new Scene(pull.getArea(), 393, 600);
+            scene.getPreferences().setReducedMotion(false);
+            pull.pulled(160);
+            pull.released(160, 0);
+            var turn = pull.motion;
+
+            // the page went away while it refreshes
+            scene.setRoot(new StackPane());
+            turn.jumpTo(turn.getTotalDuration());
+            turn.stop();
+            turn.getOnFinished().handle(null);
+            assertSame(turn, pull.motion, "no next turn");
+
+            scene.setRoot(pull.getArea());
+            assertNotSame(turn, pull.motion, "turns again once it is back");
+            assertEquals(Animation.Status.RUNNING, pull.motion.getStatus());
+            pull.motion.stop();
+        });
+    }
+
+    // UIRefreshControl above the large title and the search bar, which go down with the list as in Mail
+    @TestFx
+    public void aboveTheLargeTitleAndSearchOnIos() {
+        FxPlatform.runAndWait(() -> {
+            var page = new RefreshPage(TopAppBar.TitleSize.LARGE);
+            page.getTopAppBar().setSearch(page.search);
+            shell(MobileOs.IOS, page);
+            var large = page.getTopAppBar().getLargeTitle();
+            assertTrue(large.isVisible(), "the large title");
+            assertSame(page.scroll.getContent(), large.getParent());
+            assertNotNull(page.search.getParent(), "the search bar");
+            assertSame(page.scroll.getContent(), page.search.getParent().getParent(), "below the title");
+            double title = large.localToScene(0, 0).getY();
+            double search = page.search.localToScene(0, 0).getY();
+
+            page.pull.pulled(100);
+            var indicator = (Region) page.pull.getArea().lookup(".pull-indicator");
+            assertEquals(title + 50, large.localToScene(0, 0).getY(), 0.5, "the title goes down with the list");
+            assertEquals(search + 50, page.search.localToScene(0, 0).getY(), 0.5, "the search bar too");
+            // by its middle, which it turns around, 40 px high
+            assertEquals(title + 50 - 20, indicator.localToScene(20, 20).getY(), 0.5, "the indicator above them");
+            page.pull.pulled(0);
+            assertEquals(title, large.localToScene(0, 0).getY(), 0.5);
+        });
+    }
+
+    // Compose's PullToRefreshBox below the expanded medium or large top app bar, or at the top below the bar with
+    // its search bar, which replaces the large title
+    @TestFx
+    public void belowTheExpandedTitleOnAndroid() {
+        FxPlatform.runAndWait(() -> {
+            for (var size : new TopAppBar.TitleSize[]{TopAppBar.TitleSize.MEDIUM, TopAppBar.TitleSize.LARGE}) {
+                for (boolean search : new boolean[]{false, true}) {
+                    String of = size + (search ? " with search" : "");
+                    var page = new RefreshPage(size);
+                    page.getTopAppBar().setSearch(search ? page.search : null);
+                    shell(MobileOs.ANDROID, page);
+                    var large = page.getTopAppBar().getLargeTitle();
+                    assertEquals(!search, large.isVisible(), of + " the large title");
+                    double rows = page.rows.localToScene(0, 0).getY();
+                    double top = search ? page.scroll.localToScene(0, 0).getY() : large.localToScene(0, large.getHeight()).getY();
+
+                    page.pull.pulled(100);
+                    var indicator = (Region) page.pull.getArea().lookup(".pull-indicator");
+                    assertEquals(rows, page.rows.localToScene(0, 0).getY(), 0.5, of + " the list stays");
+                    assertEquals(top + 50 - 20, indicator.localToScene(20, 20).getY(), 0.5, of + " the indicator's middle");
+                    assertTrue(indicator.isVisible(), of);
+                    page.pull.pulled(0);
+                }
+            }
+        });
+    }
+
+    private static Shell shell(MobileOs platform, Page page) {
+        var shell = new Shell();
+        shell.addTab("First", Icons.CHECK, page);
+        var root = new MobileRoot(shell);
+        var scene = new Scene(root, 393, 700);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        root.applyCss();
+        root.layout();
+        // the shell's paddings and Material's bar once it has the scene, see Shell.applyChrome
+        root.applyCss();
+        root.layout();
+        return shell;
+    }
+
+    private static class RefreshPage extends Page {
+
+        RefreshPage(TopAppBar.TitleSize size) {
+            super("Modules");
+            getTopAppBar().setTitleSize(size);
+            for (int i = 0; i < 30; i++) {
+                var row = new Region();
+                row.setPrefHeight(60);
+                rows.getChildren().add(row);
+            }
+            scroll.setFitToWidth(true);
+        }
+
+        @Override
+        public Node getContent() {
+            return pull.getArea();
+        }
+
+        final SearchBar search = new SearchBar();
+        final VBox rows = new VBox();
+        final ScrollPane scroll = new ScrollPane(rows);
+        final PullToRefresh pull = new PullToRefresh(scroll, rows, () -> true);
+
+    }
+
+    private static PullToRefresh shown(MobileOs platform) throws Exception {
+        var pull = FxPlatform.runAndWait(() -> {
+            var rows = new VBox(new Region());
+            rows.setMinHeight(600);
+            return new PullToRefresh(new ScrollPane(rows), rows, () -> true);
+        });
+        FxPlatform.showScene(() -> {
+            var scene = new Scene(pull.getArea());
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+            return scene;
+        }, 393, 400);
+        FxPlatform.waitForEvents();
+        return pull;
+    }
+
+}

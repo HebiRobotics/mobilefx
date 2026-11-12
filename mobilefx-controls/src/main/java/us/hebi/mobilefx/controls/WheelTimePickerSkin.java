@@ -1,0 +1,137 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.util.StringConverter;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.time.LocalTime;
+import java.time.chrono.IsoChronology;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.FormatStyle;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.IntFunction;
+import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
+
+/**
+ * The hour, minute and AM/PM wheels of a {@link TimePicker} under one band, AM/PM before the hour
+ * where the format locale writes it first. The hours and the minutes go around, AM/PM ends and
+ * changes when the hours pass between 11 and 12. Each wheel is a {@link WheelPicker} ("wheel-picker").
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+@Reachable(condition = TimePicker.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
+public class WheelTimePickerSkin extends WheelsSkin<TimePicker> {
+
+    public WheelTimePickerSkin(TimePicker control) {
+        super(control);
+        hours.setAccessibleText(Strings.get("picker.hour"));
+        minutes.setAccessibleText(Strings.get("picker.minute"));
+        period.setAccessibleText(Strings.get("picker.period"));
+        // endless like UIDatePicker's and NumberPicker's, the minutes by themselves
+        hours.setWrapAround(true);
+        minutes.setWrapAround(true);
+        minutes.setConverter(converter(minute -> String.format("%02d", minute)));
+        var locale = Locale.getDefault(Locale.Category.FORMAT);
+        var periods = DateTimeFormatter.ofPattern("a", locale);
+        // CLDR's world-English locales write am/pm in running text, the JDK's only context; the native wheels write the
+        // symbol in capitals (iOS 27 en_AT measured, en_US already)
+        UnaryOperator<String> symbol = text -> "en".equals(locale.getLanguage()) ? text.toUpperCase(locale) : text;
+        period.getItems().setAll(symbol.apply(periods.format(LocalTime.MIDNIGHT)), symbol.apply(periods.format(LocalTime.NOON)));
+        var pattern = TimePicker.localizedPattern(null, FormatStyle.SHORT);
+        // a 24 hour locale has AM/PM in its 12 hour pattern only, "ah:mm" in China
+        if (pattern.contains("H") || pattern.contains("k")) {
+            pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern("hm", IsoChronology.INSTANCE, locale).replaceAll("'[^']*'", "");
+        }
+        periodFirst = pattern.matches("[^hHkK]*a.*");
+        rebuild();
+        registerChangeListener(control.use24HourProperty(), obs -> rebuild());
+        registerChangeListener(control.minuteStepProperty(), obs -> rebuild());
+        registerChangeListener(control.valueProperty(), obs -> show());
+        registerChangeListener(hours.selectedIndexProperty(), obs -> pick());
+        registerChangeListener(minutes.selectedIndexProperty(), obs -> pick());
+        registerChangeListener(period.selectedIndexProperty(), obs -> pick());
+        registerChangeListener(hours.turns, obs -> passTwelve());
+        registerChangeListener(hours.rests, obs -> pick());
+    }
+
+    private void rebuild() {
+        boolean use24Hour = getSkinnable().isUse24Hour();
+        int step = minuteStep();
+        syncing = true;
+        // 0 is 12 on a 12 hour clock, so the row is the hour of the day modulo 12
+        hours.setConverter(converter(use24Hour ? hour -> String.format("%02d", hour) : hour -> hour == 0 ? "12" : String.valueOf(hour)));
+        hours.getItems().setAll(IntStream.range(0, use24Hour ? 24 : 12).boxed().toList());
+        minutes.getItems().setAll(IntStream.range(0, 60 / step).mapToObj(row -> row * step).toList());
+        syncing = false;
+        var wheels = new ArrayList<WheelPicker<?>>(List.of(hours, minutes));
+        if (!use24Hour) {
+            wheels.add(periodFirst ? 0 : wheels.size(), period);
+        }
+        setWheels(wheels);
+        show();
+    }
+
+    private void show() {
+        var time = getSkinnable().getValue() == null ? LocalTime.MIDNIGHT : getSkinnable().getValue();
+        syncing = true;
+        hours.setSelectedIndex(getSkinnable().isUse24Hour() ? time.getHour() : time.getHour() % 12);
+        minutes.setSelectedIndex(time.getMinute() / minuteStep());
+        period.setSelectedIndex(time.getHour() < 12 ? 0 : 1);
+        syncing = false;
+    }
+
+    private void pick() {
+        if (syncing || minutes.getSelectedItem() == null) {
+            return;
+        }
+        int hour = hours.getSelectedIndex() + (getSkinnable().isUse24Hour() ? 0 : 12 * period.getSelectedIndex());
+        getSkinnable().setValue(LocalTime.of(hour, minutes.getSelectedItem()));
+    }
+
+    // AM/PM changes each time the hour wheel passes between 11 and 12 under a finger or in a fling, as remembered of
+    // UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured. The value follows once the hour
+    // wheel rests, before that it would pair the new half of the day with the old hour.
+    private void passTwelve() {
+        boolean odd = (hours.turns.get() - hourTurns) % 2 != 0;
+        hourTurns = hours.turns.get();
+        if (odd && !getSkinnable().isUse24Hour()) {
+            syncing = true;
+            period.setSelectedIndex(1 - period.getSelectedIndex());
+            syncing = false;
+        }
+    }
+
+    private int minuteStep() {
+        int step = getSkinnable().getMinuteStep();
+        return step >= 1 && step <= 30 && 60 % step == 0 ? step : 1;
+    }
+
+    private static StringConverter<Integer> converter(IntFunction<String> text) {
+        return new StringConverter<>() {
+            @Override
+            public String toString(Integer value) {
+                return value == null ? "" : text.apply(value);
+            }
+
+            @Override
+            public Integer fromString(String string) {
+                throw new UnsupportedOperationException();
+            }
+        };
+    }
+
+    private final WheelPicker<Integer> hours = new WheelPicker<>();
+    private final WheelPicker<Integer> minutes = new WheelPicker<>();
+    private final WheelPicker<String> period = new WheelPicker<>();
+    // where the locale puts AM/PM before the hour, e.g. Korean
+    private final boolean periodFirst;
+    private boolean syncing;
+    // the hour wheel's turns that AM/PM has followed
+    private int hourTurns;
+
+}

@@ -194,8 +194,8 @@ public class MobilePackageFeatureTest {
 
     @Test
     public void sampleManifestNamesTheImagesMainClass() {
-        String manifest = MobilePackageFeature.sampleManifest("libhello_fx.so", true, "us.hebi.mobile.ui.example.hello.HelloFx");
-        assertTrue(manifest.contains("<meta-data android:name=\"us.hebi.mobile.ui.application\" android:value=\"us.hebi.mobile.ui.example.hello.HelloFx\" />"),
+        String manifest = MobilePackageFeature.sampleManifest("libhello_fx.so", true, "us.hebi.mobilefx.example.hello.HelloFx");
+        assertTrue(manifest.contains("<meta-data android:name=\"us.hebi.mobilefx.application\" android:value=\"us.hebi.mobilefx.example.hello.HelloFx\" />"),
                 manifest);
     }
 

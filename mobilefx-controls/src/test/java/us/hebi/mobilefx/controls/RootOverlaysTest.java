@@ -1,0 +1,872 @@
+package us.hebi.mobilefx.controls;
+
+import com.sun.javafx.scene.SceneHelper;
+import javafx.animation.Animation;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.function.Executable;
+import us.hebi.mobilefx.controls.MobileRoot.Layer;
+import us.hebi.mobilefx.controls.motion.SpringTransition;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The library's overlays on the root's layers: each on its own layer and none in the shell, back and Escape
+ * from the top down, a navigation that leaves the dialog, the focus a sheet takes and gives back, on Android
+ * without the keyboard, the focus that Android's alert leaves with a field, the bounce of a sheet's list, the keyboard under
+ * a sheet without a shell, the drag that lets Android's sheet go and how it slides, a sheet over a shown one, and the error where there is no root.
+ *
+ * @author Florian Enner
+ * @since 13 Oct 2026
+ */
+public class RootOverlaysTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @TestFx
+    public void eachOverlayOnItsLayer() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell();
+                var root = root(platform, shell);
+                var anchor = shell.getCurrentPage().getTopAppBar();
+
+                shell.showSheet(new BottomSheet("Sheet"));
+                var side = new SideSheet("Filters", new Label("Content"));
+                side.show(shell);
+                var dialog = SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+                dialog.show(shell, result -> {
+                });
+                var popover = new Popover(new Label("Content"));
+                popover.show(anchor);
+                var snackbar = new Snackbar("Deleted");
+                snackbar.show(shell);
+                layOut(root);
+
+                assertEquals(1, shell.getChildrenUnmodifiable().size(), platform + " only the frame in the shell");
+                var sheets = overlays(root, Layer.SHEET);
+                assertEquals(2, sheets.size(), platform + " " + sheets);
+                assertInstanceOf(ModalSheet.class, sheets.get(0), platform.name());
+                assertSame(side, sheets.get(1), platform.name());
+                assertEquals(List.of(dialog), overlays(root, Layer.DIALOG), platform.name());
+                assertEquals(List.of(popover), overlays(root, Layer.POPOVER), platform.name());
+                assertEquals(List.of(snackbar), overlays(root, Layer.SNACKBAR), platform.name());
+                assertTrue(overlays(root, Layer.MENU).isEmpty() && overlays(root, Layer.TOOLTIP).isEmpty(), platform.name());
+                for (Node overlay : root.overlays()) {
+                    assertEquals(WIDTH, ((Region) overlay).getWidth(), platform + " fills the root: " + overlay);
+                    assertEquals(HEIGHT, ((Region) overlay).getHeight(), platform + " fills the root: " + overlay);
+                }
+            });
+        }
+    }
+
+    // by the order they were shown and not by layer: a dialog that a popover's bubble opened goes before the bubble
+    @TestFx
+    public void backClosesWhatWasShownLast() {
+        for (boolean dialogLast : new boolean[]{true, false}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell();
+                var root = root(MobileOs.ANDROID, shell);
+                var results = new ArrayList<ButtonType>();
+                var popover = new Popover(new Label("Content"));
+                var dialog = SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+                String order = dialogLast ? "the dialog after the popover" : "the popover after the dialog";
+                if (dialogLast) {
+                    popover.show(shell.getCurrentPage().getTopAppBar());
+                    dialog.show(shell, results::add);
+                } else {
+                    dialog.show(shell, results::add);
+                    popover.show(shell.getCurrentPage().getTopAppBar());
+                }
+                layOut(root);
+                assertEquals(List.of(popover), overlays(root, Layer.POPOVER), order + ": a bubble on its layer, drawn above the dialog's");
+                assertEquals(List.of(dialog), overlays(root, Layer.DIALOG), order);
+
+                assertTrue(root.back(), order);
+                assertEquals(dialogLast, popover.isShowing(), order + ": the popover after the first back");
+                assertEquals(dialogLast ? List.of(ButtonType.CANCEL) : List.of(), results, order + ": the dialog after the first back");
+                assertTrue(root.back(), order);
+                assertFalse(popover.isShowing(), order);
+                assertEquals(List.of(ButtonType.CANCEL), results, order);
+                assertFalse(root.back(), order + ": none left");
+            });
+        }
+    }
+
+    @TestFx
+    public void backClosesFromTheTopDown() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell();
+            var root = root(MobileOs.ANDROID, shell);
+            var results = new ArrayList<ButtonType>();
+            shell.showSheet(new BottomSheet("Sheet"));
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(shell);
+            SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(shell, results::add);
+            var popover = new Popover(new Label("Content"));
+            popover.show(shell.getCurrentPage().getTopAppBar());
+            var snackbar = new Snackbar("Deleted");
+            snackbar.show(shell);
+            layOut(root);
+
+            assertTrue(shell.back());
+            assertFalse(popover.isShowing(), "the popover first");
+            assertEquals(List.of(), results);
+            assertTrue(root.back(), "the root's own back");
+            assertEquals(List.of(ButtonType.CANCEL), results, "then the dialog");
+            assertTrue(side.isShowing());
+            assertTrue(shell.back());
+            assertFalse(side.isShowing(), "then the side sheet, which came after the sheet");
+            assertTrue(shell.isSheetShowing());
+            assertTrue(shell.back());
+            assertFalse(shell.isSheetShowing(), "then the sheet");
+            assertFalse(root.back(), "the snackbar takes no back");
+            assertNotNull(snackbar.getParent());
+            assertFalse(shell.back(), "nor a page to pop");
+        });
+    }
+
+    @TestFx
+    public void sheetsShowAndCloseThemselves() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell();
+            root(MobileOs.ANDROID, shell);
+            var sheet = new BottomSheet("Sheet");
+            assertFalse(sheet.isShowing());
+            sheet.show(shell);
+            assertTrue(sheet.isShowing());
+            assertTrue(shell.isSheetShowing(), "through the shell");
+            sheet.hide();
+            assertFalse(sheet.isShowing());
+            assertFalse(shell.isSheetShowing());
+
+            var actions = new ActionSheet("Arm", null).action("Share", () -> {
+            });
+            actions.setCentered(true);
+            actions.show(shell);
+            assertTrue(actions.isShowing());
+            actions.hide();
+            assertFalse(actions.isShowing());
+        });
+    }
+
+    @TestFx
+    public void navigationLeavesTheDialog() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell();
+            var root = root(MobileOs.ANDROID, shell);
+            shell.showSheet(new BottomSheet("Sheet"));
+            var side = new SideSheet("Filters", new Label("Content"));
+            side.show(shell);
+            var dialog = SceneDialog.build("Delete?", null, ButtonType.OK);
+            dialog.show(shell, result -> {
+            });
+            var popover = new Popover(new Label("Content"));
+            popover.show(shell.getCurrentPage().getTopAppBar());
+            var snackbar = new Snackbar("Deleted");
+            snackbar.show(shell);
+
+            shell.push(page("Pushed"));
+            assertFalse(shell.isSheetShowing());
+            assertFalse(side.isShowing());
+            assertFalse(popover.isShowing());
+            assertEquals(List.of(dialog), overlays(root, Layer.DIALOG), "stays through a navigation");
+            assertEquals(List.of(snackbar), overlays(root, Layer.SNACKBAR));
+        });
+    }
+
+    @TestFx
+    public void escapeClosesWithoutAShell() {
+        FxPlatform.runAndWait(() -> {
+            var content = new StackPane();
+            var root = root(MobileOs.IOS, content);
+            var passed = new ArrayList<KeyEvent>();
+            root.getScene().addEventHandler(KeyEvent.KEY_RELEASED, passed::add);
+            var actions = new ActionSheet("Arm", null).action("Share", () -> {
+            });
+            actions.setCentered(true);
+            actions.show(content);
+            SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(content, result -> {
+            });
+            assertEquals(1, overlays(root, Layer.SHEET).size());
+            assertEquals(1, overlays(root, Layer.DIALOG).size());
+
+            escape(root.getScene());
+            assertTrue(overlays(root, Layer.DIALOG).isEmpty(), "the dialog first");
+            assertEquals(1, overlays(root, Layer.SHEET).size());
+            escape(root.getScene());
+            assertTrue(overlays(root, Layer.SHEET).isEmpty(), "then the sheet");
+            assertEquals(0, passed.size(), "an Escape that closed an overlay is used up");
+            escape(root.getScene());
+            assertEquals(1, passed.size(), "one that closed nothing goes on");
+        });
+    }
+
+    @TestFx
+    public void sheetsTakeTheFocusAndGiveItBack() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var first = new TextField("First");
+                var field = new TextField("Name");
+                var content = new VBox(first, field);
+                var root = root(platform, content);
+                var scene = root.getScene();
+
+                field.requestFocus();
+                var sheet = ModalSheet.show(content, new BottomSheet("Sheet"), null);
+                assertSame(sheet, scene.getFocusOwner(), platform + " off the field, whose keyboard would stay up");
+                sheet.hide();
+                assertNull(sheet.getParent(), platform.name());
+                assertSame(field, scene.getFocusOwner(), platform + " back after the sheet");
+
+                // a sheet over another gives it back to the one below
+                var below = ModalSheet.show(content, new BottomSheet("First"), null);
+                var second = ModalSheet.show(content, new BottomSheet("Second"), null);
+                assertNotNull(below.getParent(), platform.name());
+                assertSame(second, scene.getFocusOwner(), platform.name());
+                second.hide();
+                assertSame(below, scene.getFocusOwner(), platform + " back to the sheet below");
+                below.hide();
+                assertSame(field, scene.getFocusOwner(), platform + " back after the second of two");
+
+                // over one that is still on its way out, which passes it on, and not by way of the field, whose keyboard
+                // would come up
+                var leaving = ModalSheet.show(content, new BottomSheet("First"), null);
+                scene.getPreferences().setReducedMotion(false);
+                leaving.hide();
+                assertNotNull(leaving.getParent(), platform + " still closing");
+                var owners = new ArrayList<Node>();
+                ChangeListener<Node> watch = (obs, old, owner) -> owners.add(owner);
+                scene.focusOwnerProperty().addListener(watch);
+                var following = ModalSheet.show(content, new BottomSheet("Second"), null);
+                assertNotNull(leaving.getParent(), platform + " keeps leaving underneath");
+                leaving.finishMotion();
+                following.finishMotion();
+                scene.focusOwnerProperty().removeListener(watch);
+                scene.getPreferences().setReducedMotion(true);
+                assertNull(leaving.getParent(), platform.name());
+                assertFalse(owners.contains(field), platform + " " + owners);
+                assertSame(following, scene.getFocusOwner(), platform.name());
+                following.hide();
+                assertSame(field, scene.getFocusOwner(), platform + " back after the one that followed a closing one");
+
+                var side = new SideSheet("Filters", new Label("Content"));
+                side.show(content);
+                assertSame(side, scene.getFocusOwner(), platform + " off the field");
+                side.hide();
+                assertNull(side.getParent(), platform.name());
+                assertSame(field, scene.getFocusOwner(), platform + " back after the side sheet");
+
+                // without a default button the dialog's pane takes it, on Android the field keeps it under an alert
+                var dialog = SceneDialog.build("Saved", null, ButtonType.CLOSE);
+                dialog.show(content, result -> {
+                });
+                assertSame(platform == MobileOs.ANDROID ? field : dialog.getDialogPane(), scene.getFocusOwner(), platform.name());
+                dialog.cancel();
+                assertSame(field, scene.getFocusOwner(), platform + " back after the dialog");
+
+                // the root takes a focus that nothing had before
+                root.requestFocus();
+                var unfocused = ModalSheet.show(content, new BottomSheet("Sheet"), null);
+                unfocused.hide();
+                assertSame(root, scene.getFocusOwner(), platform + " not the scene's first field");
+            });
+        }
+    }
+
+    // Android leaves the keyboard down under a dismissed sheet until the next tap on the field, so there the focus goes
+    // back alone. iOS gives the keyboard back through the app's hook into the platform library, to a field that had it.
+    @TestFx
+    public void androidGivesTheFocusBackWithoutTheKeyboard() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var field = new TextField("Name");
+                var content = new VBox(new TextField("First"), field);
+                var root = root(platform, content);
+                var scene = root.getScene();
+                var withKeyboard = new ArrayList<Node>();
+                MobileTheme.setSystemShowKeyboard(node -> {
+                    withKeyboard.add(node);
+                    node.requestFocus();
+                });
+                try {
+                    field.requestFocus();
+                    ModalSheet.show(content, new BottomSheet("Sheet"), null).hide();
+                    assertSame(field, scene.getFocusOwner(), platform + " back after the sheet");
+                    var side = new SideSheet("Filters", new Label("Content"));
+                    side.show(content);
+                    side.hide();
+                    assertSame(field, scene.getFocusOwner(), platform + " back after the side sheet");
+                    var dialog = SceneDialog.build("Saved", null, ButtonType.CLOSE);
+                    dialog.show(content, result -> {
+                    });
+                    dialog.cancel();
+                    assertSame(field, scene.getFocusOwner(), platform + " back after the dialog");
+                    assertEquals(platform == MobileOs.ANDROID ? List.of() : List.of(field, field, field), withKeyboard,
+                            platform + " sheet, side sheet and alert, Android's alert left it with the field");
+
+                    // a field that had the focus without the keyboard gets it back without
+                    withKeyboard.clear();
+                    MobileTheme.setSystemKeyboardOwner(new SimpleObjectProperty<>());
+                    ModalSheet.show(content, new BottomSheet("Sheet"), null).hide();
+                    assertSame(field, scene.getFocusOwner(), platform + " back after the sheet without the keyboard");
+                    assertEquals(List.of(), withKeyboard, platform + " without the keyboard");
+                } finally {
+                    MobileTheme.setSystemShowKeyboard(null);
+                    MobileTheme.setSystemKeyboardOwner(null);
+                }
+            });
+        }
+    }
+
+    // MaterialAlertDialog without a field leaves the IME up over a focused field before, while and after it shows
+    // (S20), so the focus never leaves the field. One with a field takes it, and so does UIKit's alert, whose field
+    // has the keyboard back after OK.
+    @TestFx
+    public void androidAlertWithoutAFieldLeavesTheKeyboard() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                boolean android = platform == MobileOs.ANDROID;
+                var field = new TextField("Ada Lovelace");
+                var content = new VBox(new TextField("First"), field);
+                var root = root(platform, content);
+                var scene = root.getScene();
+                var withKeyboard = new ArrayList<Node>();
+                MobileTheme.setSystemShowKeyboard(node -> {
+                    withKeyboard.add(node);
+                    node.requestFocus();
+                });
+                var owners = new ArrayList<Node>();
+                ChangeListener<Node> watch = (obs, old, owner) -> owners.add(owner);
+                try {
+                    field.requestFocus();
+                    field.positionCaret(3);
+                    root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                    scene.focusOwnerProperty().addListener(watch);
+
+                    var results = new ArrayList<ButtonType>();
+                    var alert = SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+                    alert.show(content, results::add);
+                    layOut(root);
+                    var ok = alert.getDialogPane().lookupButton(ButtonType.OK);
+                    assertSame(android ? field : ok, scene.getFocusOwner(), platform + " while the alert shows");
+                    assertTrue(bounds(alert.getDialogPane()).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard");
+                    press(scene, ok);
+                    assertEquals(List.of(ButtonType.OK), results, platform.name());
+                    assertNull(alert.getParent(), platform.name());
+                    assertSame(field, scene.getFocusOwner(), platform + " after OK");
+                    assertEquals(3, field.getCaretPosition(), platform + " caret after OK");
+                    assertEquals(android ? List.of() : List.of(ok, root, field), owners, platform + " focus owners");
+                    assertEquals(android ? List.of() : List.of(field), withKeyboard, platform + " hook after an alert");
+                    assertFalse(ok.isFocusTraversable(), platform + " button as the theme has it");
+
+                    // the scrim's tap and back leave it there as well
+                    if (android) {
+                        alert.show(content, results::add);
+                        layOut(root);
+                        press(scene, alert.getChildren().getFirst(), 10);
+                        assertNull(alert.getParent(), "canceled from the scrim");
+                        alert.show(content, results::add);
+                        assertTrue(root.back());
+                        assertEquals(List.of(ButtonType.OK, ButtonType.CANCEL, ButtonType.CANCEL), results);
+                        assertEquals(List.of(), owners, "focus owners");
+                    }
+
+                    // a dialog with a field takes the focus as before, on iOS with the field as UIAlertController's
+                    owners.clear();
+                    var pane = new DialogPane();
+                    var dialogField = new TextField();
+                    pane.setContent(dialogField);
+                    pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+                    var dialog = new SceneDialog(pane);
+                    dialog.show(content, results::add);
+                    layOut(root);
+                    var dialogOk = pane.lookupButton(ButtonType.OK);
+                    assertSame(android ? dialogOk : dialogField, scene.getFocusOwner(), platform + " while the dialog with a field shows");
+                    assertSame(field, dialog.focusBefore, platform.name());
+                    press(scene, dialogOk);
+                    assertSame(field, scene.getFocusOwner(), platform + " back after the dialog with a field");
+                    assertEquals(android ? List.of() : List.of(field, dialogField, field), withKeyboard,
+                            platform + " hook after a dialog with a field");
+                } finally {
+                    scene.focusOwnerProperty().removeListener(watch);
+                    MobileTheme.setSystemShowKeyboard(null);
+                }
+            });
+        }
+    }
+
+    // A text field that gets the focus other than by a touch selects all its text (S20, part 22). The focus that a
+    // sheet, a side sheet or a dialog gives back comes with the caret where it was.
+    @TestFx
+    public void returnedFocusKeepsTheCaret() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var field = new TextField("Ada Lovelace");
+                var content = new VBox(new TextField("First"), field);
+                var root = root(platform, content);
+                var scene = root.getScene();
+                field.requestFocus();
+                field.positionCaret(3);
+                ModalSheet.show(content, new BottomSheet("Sheet"), null).hide();
+                assertSame(field, scene.getFocusOwner(), platform + " back after the sheet");
+                assertEquals(3, field.getCaretPosition(), platform + " caret after the sheet");
+                assertEquals(0, field.getSelection().getLength(), platform + " nothing selected after the sheet");
+                var side = new SideSheet("Filters", new Label("Content"));
+                side.show(content);
+                side.hide();
+                assertEquals(3, field.getCaretPosition(), platform + " caret after the side sheet");
+                assertEquals(0, field.getSelection().getLength(), platform + " nothing selected after the side sheet");
+                var dialog = SceneDialog.build("Saved", null, ButtonType.CLOSE);
+                dialog.show(content, result -> {
+                });
+                dialog.cancel();
+                assertEquals(3, field.getCaretPosition(), platform + " caret after the dialog");
+                assertEquals(0, field.getSelection().getLength(), platform + " nothing selected after the dialog");
+            });
+        }
+    }
+
+    // a sheet's list, which is not below the shell, bounces past its end and back
+    @TestFx
+    public void sheetsListBouncesBackToItsEnd() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell();
+            var root = root(MobileOs.IOS, shell);
+            var rows = new VBox();
+            for (int i = 0; i < 40; i++) {
+                var row = new Region();
+                row.setPrefHeight(60);
+                rows.getChildren().add(row);
+            }
+            shell.showSheet(rows);
+            layOut(root);
+            var scroll = (ScrollPane) root.lookup(".sheet-scroll");
+            scroll.setVvalue(1);
+            layOut(root);
+            var rest = bounds(rows);
+            assertTrue(rest.getHeight() > scroll.getHeight(), "the sheet scrolls");
+
+            root.getScene().getPreferences().setReducedMotion(false);
+            var row = rows.getChildren().get(35);
+            double y = bounds(row).getCenterY();
+            fire(row, MouseEvent.MOUSE_PRESSED, y);
+            for (int i = 1; i <= 10; i++) {
+                fire(row, MouseEvent.MOUSE_DRAGGED, y - 10 * i);
+            }
+            fire(row, MouseEvent.MOUSE_RELEASED, y - 100);
+            var bounce = ((Scrolling) scroll.getProperties().get(Scrolling.class)).bounce;
+            assertEquals(Animation.Status.RUNNING, bounce.getStatus(), "past its end");
+            assertTrue(bounds(rows).getMinY() < rest.getMinY(), "past its end at " + bounds(rows));
+
+            FxPlatform.finishTransitions();
+            assertEquals(Animation.Status.STOPPED, bounce.getStatus());
+            assertEquals(rest, bounds(rows), "back at its end");
+        });
+    }
+
+    // e.g. an app that keeps the BottomSheet and shows it inline later
+    @TestFx
+    public void keptBottomSheetsListLetsGoOfTheSheet() {
+        FxPlatform.runAndWait(() -> {
+            var content = new StackPane();
+            var root = root(MobileOs.IOS, content);
+            var rows = new VBox();
+            for (int i = 0; i < 40; i++) {
+                var row = new Region();
+                row.setPrefHeight(60);
+                rows.getChildren().add(row);
+            }
+            var list = new ScrollPane(rows);
+            var bottomSheet = new BottomSheet("Sheet").scrollArea(list);
+            ModalSheet.show(content, bottomSheet, null).hide();
+            content.getChildren().add(bottomSheet);
+            layOut(root);
+            var rest = bounds(rows);
+
+            root.getScene().getPreferences().setReducedMotion(false);
+            var row = rows.getChildren().get(2);
+            double y = bounds(row).getCenterY();
+            fire(row, MouseEvent.MOUSE_PRESSED, y);
+            for (int i = 1; i <= 10; i++) {
+                fire(row, MouseEvent.MOUSE_DRAGGED, y + 10 * i);
+            }
+            assertTrue(bounds(rows).getMinY() > rest.getMinY(), "past its top at " + bounds(rows));
+            fire(row, MouseEvent.MOUSE_RELEASED, y + 100);
+            ((Scrolling) list.getProperties().get(Scrolling.class)).bounce.stop();
+        });
+    }
+
+    @TestFx
+    public void sheetStaysAboveTheKeyboardWithoutAShell() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(platform, content);
+                var sheet = ModalSheet.show(content, new BottomSheet("Sheet").message("Message"), null);
+                layOut(root);
+                var scroll = sheet.lookup(".sheet-scroll");
+                assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, platform + " at the bottom");
+
+                root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+                FxPlatform.layoutPulse(root.getScene());
+                layOut(root);
+                assertTrue(bounds(scroll).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + bounds(scroll));
+                assertEquals(HEIGHT, sheet.getHeight(), platform + " the scrim's node keeps the root's height");
+
+                root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                FxPlatform.layoutPulse(root.getScene());
+                layOut(root);
+                assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, platform + " back down");
+            });
+        }
+    }
+
+    @TestFx
+    public void snackbarFillsItsLayerAndOnlyItsBarTakesAPress() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(platform, content);
+                var snackbar = new Snackbar("Deleted");
+                snackbar.show(content);
+                layOut(root);
+                var bar = snackbar.getBar();
+                assertEquals(HEIGHT, snackbar.getHeight(), platform.name());
+                assertTrue(bar.getHeight() > 0 && bar.getHeight() < 100, platform + " the bar at its own height: " + bar.getHeight());
+                if (platform == MobileOs.ANDROID) {
+                    assertTrue(bounds(bar).getMinY() > HEIGHT / 2, platform + " at the bottom");
+                } else {
+                    assertTrue(bounds(bar).getMaxY() < HEIGHT / 2, platform + " at the top");
+                }
+                assertFalse(snackbar.contains(WIDTH / 2, HEIGHT / 2), platform + " a press beside the bar goes through");
+                assertTrue(bar.contains(bar.getWidth() / 2, bar.getHeight() / 2), platform.name());
+            });
+        }
+    }
+
+    // an overlay in the scene has no window to fall back on as a menu has, also not from a StackPane or a shell
+    @TestFx
+    public void eachThrowsWithoutARoot() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell();
+            shell.setDrawer(new NavigationDrawer("App"));
+            var button = new Button("Open");
+            var host = new StackPane(shell, button);
+            var scene = new Scene(host, WIDTH, HEIGHT);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+
+            var shows = new LinkedHashMap<String, Executable>();
+            shows.put("sheet", () -> ModalSheet.show(host, new BottomSheet("Sheet"), null));
+            shows.put("the shell's sheet", () -> shell.showSheet(new BottomSheet("Sheet")));
+            shows.put("action sheet", () -> {
+                var actions = new ActionSheet("Arm", null);
+                actions.setCentered(true);
+                actions.show(shell);
+            });
+            shows.put("side sheet", () -> new SideSheet("Filters", new Label("Content")).show(host));
+            shows.put("the shell's drawer", shell::showDrawer);
+            shows.put("dialog", () -> SceneDialog.build("Delete?", null, ButtonType.OK).show(host, result -> {
+            }));
+            shows.put("an app's Alert", () -> SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), shell, null));
+            shows.put("popover", () -> new Popover(new Label("Content")).show(button));
+            shows.put("snackbar", () -> new Snackbar("Deleted").show(button));
+            shows.forEach((kind, show) -> {
+                var thrown = assertThrows(IllegalStateException.class, show, kind);
+                assertTrue(thrown.getMessage().startsWith("No MobileRoot above"), kind + ": " + thrown.getMessage());
+                assertTrue(thrown.getMessage().contains("new Scene(new MobileRoot("), kind + " says what to do: " + thrown.getMessage());
+            });
+            assertEquals(List.of(shell, button), host.getChildren(), "none was shown");
+            assertEquals(1, shell.getChildrenUnmodifiable().size(), "nor in the shell");
+            assertFalse(shell.isSheetShowing());
+        });
+    }
+
+    // Android's sheet of 400 px dragged down: Compose's ModalBottomSheet with the spring schemes, BottomSheetBehavior
+    // with the Views scheme
+    @TestFx
+    public void androidSheetLetsGoAsTheScheme() {
+        for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
+            assertTrue(dismisses(scheme, 10, 125, 400), scheme + ": a fling");
+            assertFalse(dismisses(scheme, 390, -125, 400), scheme + ": a fling back up");
+            assertTrue(dismisses(scheme, 56, 100, 400), scheme + ": a slow finger past 56 dp");
+            assertFalse(dismisses(scheme, 55, 100, 400), scheme + ": short of it");
+            assertTrue(dismisses(scheme, 350, -100, 400), scheme + ": a slow finger back up within 56 dp of the end");
+            assertFalse(dismisses(scheme, 340, -100, 400), scheme + ": farther up");
+            assertTrue(dismisses(scheme, 201, 0, 400), scheme + ": at rest, the nearer end");
+            assertFalse(dismisses(scheme, 199, 0, 400), scheme.name());
+        }
+        var views = MobileTheme.AndroidMotion.VIEWS;
+        assertTrue(dismisses(views, 201, 0, 400), "half of it");
+        assertFalse(dismisses(views, 199, 400, 400), "short of half, too slow");
+        assertTrue(dismisses(views, 101, 1000, 400), "a fast finger half of it 0.1 s ahead");
+        assertFalse(dismisses(views, 99, 1000, 400), "short of it");
+        assertFalse(dismisses(views, 300, -50, 400), "on its way up");
+    }
+
+    // Compose's ModalBottomSheet with the spring schemes: from the bottom edge on DefaultSpatial without a fade, away on
+    // FastEffects or a released drag on DefaultSpatial; the Views scheme keeps BottomSheetDialog's window
+    @TestFx
+    public void androidSheetSlidesAsTheScheme() {
+        for (var scheme : MobileTheme.AndroidMotion.values()) {
+            FxPlatform.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(MobileOs.ANDROID, content);
+                FxPlatform.setAndroidMotion(root.getScene(), scheme);
+                root.getScene().getPreferences().setReducedMotion(false);
+                var sheet = ModalSheet.show(content, new BottomSheet("Sheet").message("Message"), null);
+                var scroll = sheet.lookup(".sheet-scroll");
+                boolean compose = scheme != MobileTheme.AndroidMotion.VIEWS;
+                assertEquals(compose, sheet.motion instanceof SpringTransition, scheme + " in on a spring");
+                assertEquals(compose ? 1 : 0, scroll.getOpacity(), scheme + " fades in only with the Views scheme");
+                assertEquals(0, sheet.lookup(".scrim").getOpacity(), scheme.name());
+                if (compose) {
+                    assertTrue(scroll.getTranslateY() >= scroll.prefHeight(-1) - 1, scheme + " from below the screen: " + scroll.getTranslateY());
+                }
+                sheet.finishMotion();
+                layOut(root);
+
+                sheet.hide();
+                assertEquals(compose, sheet.motion instanceof SpringTransition, scheme + " out on a spring");
+                assertEquals(1, scroll.getOpacity(), scheme.name());
+                sheet.finishMotion();
+                assertNull(sheet.getParent(), scheme + " gone");
+
+                var dragged = ModalSheet.show(content, new BottomSheet("Sheet").message("Message"), null);
+                dragged.finishMotion();
+                layOut(root);
+                var pane = (ScrollPane) dragged.lookup(".sheet-scroll");
+                var nanos = new long[]{1};
+                ((Scrolling) pane.getProperties().get(Scrolling.class)).nanoTime = () -> nanos[0];
+                double y = bounds(pane).getMinY() + 20;
+                fire(pane, MouseEvent.MOUSE_PRESSED, y);
+                for (int i = 1; i <= 6; i++) {
+                    nanos[0] += 16_000_000;
+                    fire(pane, MouseEvent.MOUSE_DRAGGED, y + 30 * i);
+                }
+                fire(pane, MouseEvent.MOUSE_RELEASED, y + 180);
+                assertFalse(dragged.isShowing(), scheme + " flung away");
+                assertEquals(compose, dragged.motion instanceof SpringTransition, scheme + " flung on a spring");
+                dragged.finishMotion();
+            });
+        }
+    }
+
+    // as UIKit's sheet presented from a sheet and Compose's stacked ModalBottomSheets: the new one comes up on top with
+    // its own scrim over the lower one, which stays as it is, and the scrim's tap and back close only the top one
+    @TestFx
+    public void sheetOverAShownOneStacks() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell();
+                var root = root(platform, shell);
+                var scene = root.getScene();
+                scene.getPreferences().setReducedMotion(false);
+                var closed = new ArrayList<String>();
+                var first = new BottomSheet("Settings").message("Message")
+                        .action(Icons.CHECK, "One", null, () -> closed.add("One"))
+                        .action(Icons.CHECK, "Two", null, () -> closed.add("Two"))
+                        .action(Icons.CHECK, "Three", null, () -> closed.add("Three"));
+                shell.showSheet(first, () -> closed.add("Settings"));
+                var lower = ModalSheet.of(first);
+                lower.finishMotion();
+                layOut(root);
+                var lowerScroll = (Region) lower.lookup(".sheet-scroll");
+                double translate = lowerScroll.getTranslateY();
+                double height = lowerScroll.getHeight();
+
+                var second = new BottomSheet("Rate").message("Message");
+                shell.showSheet(second, () -> closed.add("Rate"));
+                var upper = ModalSheet.of(second);
+                assertNotNull(upper.motion, platform + " comes up as it does alone");
+                assertEquals(0, upper.lookup(".scrim").getOpacity(), platform + " its own scrim from nothing");
+                upper.finishMotion();
+                layOut(root);
+                assertEquals(List.of(lower, upper), overlays(root, Layer.SHEET), platform + " on top");
+                assertEquals(List.of(), closed, platform + " the lower one stays");
+                assertTrue(lower.isShowing() && shell.isSheetShowing(), platform.name());
+                assertNull(lower.motion, platform + " unmoved");
+                assertEquals(translate, lowerScroll.getTranslateY(), platform.name());
+                assertEquals(height, lowerScroll.getHeight(), platform.name());
+                assertEquals(1, upper.lookup(".scrim").getOpacity(), platform + " dims the lower one");
+                assertSame(upper, scene.getFocusOwner(), platform.name());
+                double lowerTop = bounds(lowerScroll).getMinY();
+                assertTrue(bounds(upper.lookup(".sheet-scroll")).getMinY() > lowerTop + 20, platform + " shorter than the lower one");
+
+                // the top scrim takes the press on the lower sheet
+                press(scene, lowerScroll, lowerTop + 10);
+                assertFalse(upper.isShowing(), platform + " the scrim's tap closes the top one");
+                upper.finishMotion();
+                assertEquals(List.of("Rate"), closed, platform + " only its onClose");
+                assertEquals(List.of(lower), overlays(root, Layer.SHEET), platform.name());
+                assertTrue(lower.isShowing() && shell.isSheetShowing(), platform.name());
+                assertNull(lower.motion, platform + " no entrance");
+                assertEquals(translate, lowerScroll.getTranslateY(), platform.name());
+                assertSame(lower, scene.getFocusOwner(), platform + " the focus back where it was");
+
+                // back as well
+                var third = new BottomSheet("Rate").message("Message");
+                shell.showSheet(third, () -> closed.add("Rate again"));
+                ModalSheet.of(third).finishMotion();
+                assertTrue(shell.back(), platform.name());
+                assertFalse(third.isShowing(), platform + " back closes the top one");
+                ModalSheet.of(third).finishMotion();
+                assertTrue(lower.isShowing(), platform.name());
+                assertNull(lower.motion, platform + " no entrance after back");
+
+                // the lower one takes presses again
+                layOut(root);
+                press(scene, lower.lookup(".scrim"), 10);
+                assertFalse(lower.isShowing(), platform + " its own scrim's tap");
+                lower.finishMotion();
+                assertEquals(List.of("Rate", "Rate again", "Settings"), closed, platform + " onClose per sheet");
+                assertFalse(shell.isSheetShowing(), platform.name());
+                assertTrue(overlays(root, Layer.SHEET).isEmpty(), platform.name());
+            });
+        }
+    }
+
+    @TestFx
+    public void navigationClosesStackedSheets() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var shell = shell();
+                var root = root(platform, shell);
+                var closed = new ArrayList<String>();
+                shell.showSheet(new BottomSheet("Settings"), () -> closed.add("Settings"));
+                shell.showSheet(new BottomSheet("Rate"), () -> closed.add("Rate"));
+                assertEquals(2, overlays(root, Layer.SHEET).size(), platform.name());
+
+                shell.push(page("Pushed"));
+                assertEquals(List.of("Settings", "Rate"), closed, platform + " both");
+                assertFalse(shell.isSheetShowing(), platform.name());
+                assertTrue(overlays(root, Layer.SHEET).isEmpty(), platform.name());
+
+                shell.showSheet(new BottomSheet("Settings"), () -> closed.add("Settings"));
+                shell.showSheet(new BottomSheet("Rate"), () -> closed.add("Rate"));
+                shell.hideSheet();
+                assertEquals(List.of("Settings", "Rate", "Rate", "Settings"), closed, platform + " the shell's hide, from the top");
+                assertFalse(shell.isSheetShowing(), platform.name());
+                assertTrue(overlays(root, Layer.SHEET).isEmpty(), platform.name());
+            });
+        }
+    }
+
+    @TestFx
+    public void androidSheetsFlingSlowsDownAboveHidden() {
+        assertEquals(1000, ModalSheet.dampened(1000, 125), "outside the zone");
+        assertEquals(-1000, ModalSheet.dampened(-1000, 10), "up");
+        assertEquals(250, ModalSheet.dampened(1000, 62.5), 1e-9, "a quarter at half the zone");
+        assertEquals(125, ModalSheet.dampened(1000, 10), 1e-9, "a fling stays one");
+        assertEquals(25, ModalSheet.dampened(100, 62.5), 1e-9, "a slow finger");
+    }
+
+    // a sheet that rests only at its whole height
+    private static boolean dismisses(MobileTheme.AndroidMotion scheme, double down, double pixelsPerSecond, double height) {
+        return ModalSheet.settles(scheme, new double[]{0}, height, down, pixelsPerSecond) == height;
+    }
+
+    private static List<Node> overlays(MobileRoot root, Layer layer) {
+        return List.copyOf(root.getLayer(layer).getChildrenUnmodifiable());
+    }
+
+    private static Shell shell() {
+        var shell = new Shell();
+        shell.addTab("First", Icons.CHECK, page("First"));
+        return shell;
+    }
+
+    private static Page page(String title) {
+        var content = new StackPane();
+        return new Page(title) {
+            @Override
+            public Node getContent() {
+                return content;
+            }
+        };
+    }
+
+    // under reduced motion, so an overlay is there and gone at once
+    private static MobileRoot root(MobileOs platform, Node content) {
+        var root = new MobileRoot(content);
+        var scene = new Scene(root, WIDTH, HEIGHT);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        layOut(root);
+        return root;
+    }
+
+    private static void layOut(MobileRoot root) {
+        root.applyCss();
+        root.resize(WIDTH, HEIGHT);
+        root.layout();
+        // the chrome that changed with the width class
+        root.applyCss();
+        root.layout();
+    }
+
+    private static Bounds bounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    // synthesized, as JavaFX makes them from touch
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
+        Event.fireEvent(target, new MouseEvent(type, 150, sceneY, 150, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static void press(Scene scene, Node node) {
+        press(scene, node, bounds(node).getCenterY());
+    }
+
+    // a tap on the node at the scene's height, picked by the scene as from a touch
+    private static void press(Scene scene, Node node, double y) {
+        double x = bounds(node).getCenterX();
+        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
+                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
+        }
+    }
+
+    // as the keyboard sends it, to the focus owner or the scene
+    private static void escape(Scene scene) {
+        var target = scene.getFocusOwner() != null ? scene.getFocusOwner() : scene;
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false));
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ESCAPE, false, false, false, false));
+    }
+
+    // a tablet's, where a popover is a bubble
+    private static final double WIDTH = 700;
+    private static final double HEIGHT = 800;
+    private static final double KEYBOARD = 300;
+
+}

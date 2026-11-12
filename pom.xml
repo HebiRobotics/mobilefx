@@ -10,13 +10,10 @@
     <packaging>pom</packaging>
 
     <name>mobile-platform-parent</name>
-    <description>OS integration for Java shared libraries on Android and iOS, an app built with mvn -Pandroid|ios|ios-simulator package -pl mobile-example-hello -am, a JavaFX app also with -Pdesktop for the build host</description>
+    <description>OS integration for Java shared libraries on Android and iOS, an app built with mvn -Pandroid|ios|ios-simulator package -pl examples/example-hello -am, a JavaFX app also with -Pdesktop for the build host</description>
 
     <modules>
         <module>mobile-platform</module>
-        <module>mobile-app-parent</module>
-        <module>mobilefx-app-parent</module>
-        <module>mobile-example-hello</module>
         <module>mobilefx-host</module>
         <module>mobile-network</module>
         <module>mobile-sensors</module>
@@ -26,12 +23,9 @@
         <module>mobile-pictures</module>
         <module>mobile-settings</module>
         <module>mobile-secure-storage</module>
-        <module>mobilefx-example-hello</module>
-        <module>mobilefx-device-check</module>
-        <module>mobilefx-example-services</module>
         <module>mobilefx-styles</module>
         <module>mobilefx-controls</module>
-        <module>mobilefx-sampler</module>
+        <module>examples</module>
     </modules>
 
     <properties>
@@ -91,7 +85,7 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>us.hebi.mobile.ui</groupId>
+                <groupId>us.hebi.mobilefx</groupId>
                 <artifactId>mobilefx-host</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -174,7 +168,7 @@
                 <scope>runtime</scope>
             </dependency>
             <dependency>
-                <groupId>us.hebi.mobile.ui</groupId>
+                <groupId>us.hebi.mobilefx</groupId>
                 <artifactId>mobilefx-controls</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -217,7 +211,7 @@
                     <configuration>
                         <systemPropertyVariables>
                             <!-- the tests were written against iOS, the desktop's default is Android -->
-                            <mobile.controls.platform>ios</mobile.controls.platform>
+                            <mobilefx.controls.platform>ios</mobilefx.controls.platform>
                         </systemPropertyVariables>
                     </configuration>
                 </plugin>
@@ -227,7 +221,7 @@
                     <artifactId>maven-jar-plugin</artifactId>
                     <version>3.4.2</version>
                 </plugin>
-                <!-- For the apps, whose parent mobile-app-parent has the target profiles -->
+                <!-- For the apps, whose parent examples/pom.xml has the target profiles -->
                 <plugin>
                     <groupId>org.graalvm.buildtools</groupId>
                     <artifactId>native-maven-plugin</artifactId>

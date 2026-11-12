@@ -1,0 +1,479 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.css.TransitionEvent;
+import javafx.event.Event;
+import javafx.event.EventHandler;
+import javafx.event.EventType;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.controls.MobileTheme.Animations;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Both themes select SwitchSkin for ToggleButtons with the class switch, the thumb crosses the
+ * track, a tap toggles, a drag toggles past the middle, the iOS knob stretches while held and Material's
+ * thumb grows in its state layer and changes its size and color on its way
+ *
+ * @author Florian Enner
+ * @since 11 Oct 2026
+ */
+public class SwitchSkinTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @TestFx
+    public void themesSelectTheSkin() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var plain = new ToggleButton("plain");
+                plain.getStyleClass().add("switch");
+                var library = new Switch();
+                layOut(platform, plain, library);
+                assertInstanceOf(SwitchSkin.class, plain.getSkin(), platform.name());
+                assertInstanceOf(SwitchSkin.class, library.getSkin(), platform.name());
+                assertEquals(platform == MobileOs.IOS ? 51 : 52, track(library).getWidth(), platform.name());
+                assertEquals(platform == MobileOs.IOS ? 44 : 48, library.getHeight(), platform.name() + " touch target");
+            });
+        }
+    }
+
+    @TestFx
+    public void thumbCrossesTheTrack() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var off = new Switch();
+            var on = new Switch();
+            on.setSelected(true);
+            layOut(MobileOs.IOS, off, on);
+            assertEquals(0, thumb(off).getTranslateX());
+            // 51 wide, 2 padding on each side, 27 thumb
+            assertEquals(20, thumb(on).getTranslateX());
+            on.setSelected(false);
+            assertEquals(0, thumb(on).getTranslateX());
+        });
+    }
+
+    @TestFx
+    public void thumbDrawsItsShadowOnce() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new Switch();
+            layOut(MobileOs.IOS, control);
+            assertNotNull(thumb(control).getEffect());
+            assertTrue(thumb(control).isCache());
+        });
+    }
+
+    @TestFx
+    public void tapToggles() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new Switch();
+            layOut(MobileOs.IOS, control);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+            assertTrue(control.isArmed());
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 10));
+            assertTrue(control.isSelected());
+            assertEquals(20, thumb(control).getTranslateX());
+            // released somewhere else
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 200));
+            assertTrue(control.isSelected());
+            assertFalse(control.isArmed());
+        });
+    }
+
+    @TestFx
+    public void tapTicksOnIos() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var haptics = new ArrayList<MobileTheme.Haptic>();
+                MobileTheme.setSystemHaptics(haptics::add);
+                try {
+                    var control = new Switch();
+                    layOut(platform, control);
+                    for (int i = 0; i < 2; i++) {
+                        control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+                        control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 10));
+                    }
+                    // the app's own change is no toggle of the user
+                    control.setSelected(true);
+                    // UISwitch's tick, MaterialSwitch plays none (S20 and the Android 16 phone, Android 13 and 16)
+                    assertEquals(platform == MobileOs.IOS ? List.of(MobileTheme.Haptic.TOGGLE_ON, MobileTheme.Haptic.TOGGLE_OFF)
+                            : List.of(), haptics, platform.name());
+                } finally {
+                    MobileTheme.setSystemHaptics(null);
+                }
+            });
+        }
+    }
+
+    @TestFx
+    public void dragTogglesPastTheMiddle() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var control = new Switch();
+                layOut(platform, control);
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 15));
+                assertEquals(0, thumb(control).getTranslateX(), platform + " within the slop");
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 40));
+                assertTrue(thumb(control).getTranslateX() > 0, platform + " follows the finger");
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 40));
+                assertTrue(control.isSelected(), platform.name());
+                // not far enough back, stays on and returns to its end
+                double end = thumb(control).getTranslateX();
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 40));
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 30));
+                assertTrue(thumb(control).getTranslateX() < end, platform.name());
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 30));
+                assertTrue(control.isSelected(), platform.name());
+                assertEquals(end, thumb(control).getTranslateX(), platform.name());
+                // released off the switch after a drag still counts
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 40));
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, -100));
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, -100));
+                assertFalse(control.isSelected(), platform.name());
+                assertEquals(0, thumb(control).getTranslateX(), platform.name());
+            });
+        }
+    }
+
+    @TestFx
+    public void verticalMoveDoesNotDrag() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new Switch();
+            layOut(MobileOs.IOS, control);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10, 20));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 22, 60));
+            assertEquals(0, thumb(control).getTranslateX(), "more down than across");
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 40, 60));
+            assertEquals(0, thumb(control).getTranslateX(), "still more down than across");
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 40, 200));
+            assertFalse(control.isSelected());
+        });
+    }
+
+    @TestFx
+    public void scrollEndingOnTheSwitchDoesNotToggle() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new Switch();
+            layOut(MobileOs.IOS, control);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10, 20));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 10, 60));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 12, 22));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 12, 22));
+            assertFalse(control.isSelected());
+            assertFalse(control.isArmed());
+        });
+    }
+
+    @TestFx
+    public void canceledDragGoesBack() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new Switch();
+            layOut(MobileOs.IOS, control);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 40));
+            assertTrue(thumb(control).getTranslateX() > 0);
+            Event.fireEvent(thumb(control), new Event(Gestures.CANCELED));
+            assertFalse(control.isArmed());
+            assertEquals(0, thumb(control).getTranslateX());
+            // the release goes to the gesture that took over, a stray one does nothing
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 40));
+            assertFalse(control.isSelected());
+        });
+    }
+
+    // a scroller disarms the buttons under the finger before it cancels them, a carousel only disarms them
+    @TestFx
+    public void disarmedDragGoesBack() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new Switch();
+            layOut(MobileOs.IOS, control);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 40));
+            assertTrue(thumb(control).getTranslateX() > 0);
+            control.disarm();
+            assertEquals(0, thumb(control).getTranslateX(), "the knob where the track is");
+            Event.fireEvent(thumb(control), new Event(Gestures.CANCELED));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 40));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 40));
+            assertFalse(control.isSelected(), "the rest of the touch is not the switch's");
+            assertEquals(0, thumb(control).getTranslateX());
+
+            // the next drag commits
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 40));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 40));
+            assertTrue(control.isSelected());
+            assertEquals(20, thumb(control).getTranslateX());
+        });
+    }
+
+    // the knob's drag is the switch's, a scroller around it hears of it once and the switch does not cancel itself
+    @TestFx
+    public void knobDragCancelsTheOthers() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new Switch();
+            layOut(MobileOs.IOS, control);
+            var canceled = new int[1];
+            control.getParent().addEventHandler(Gestures.CANCELED, event -> canceled[0]++);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10, 20));
+            // a vertical scroll that starts on the switch is not the knob's
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 12, 40));
+            assertEquals(0, canceled[0]);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 25));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_DRAGGED, 40));
+            assertEquals(1, canceled[0]);
+            assertTrue(control.isArmed());
+            assertTrue(thumb(control).getTranslateX() > 0);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 40));
+            assertTrue(control.isSelected());
+        });
+    }
+
+    @TestFx
+    public void iosKnobStretchesWhileHeld() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var off = new Switch();
+            var on = new Switch();
+            on.setSelected(true);
+            layOut(MobileOs.IOS, off, on);
+            for (Switch control : new Switch[]{off, on}) {
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+                control.getScene().getRoot().applyCss();
+                control.getScene().getRoot().layout();
+                assertEquals(34, ((Region) thumb(control)).getWidth());
+            }
+            // towards the other end, 47 px of content
+            assertEquals(0, thumb(off).getTranslateX());
+            assertEquals(13, thumb(on).getTranslateX());
+            off.fireEvent(mouse(off, MouseEvent.MOUSE_RELEASED, 10));
+            off.getScene().getRoot().applyCss();
+            off.getScene().getRoot().layout();
+            assertEquals(27, ((Region) thumb(off)).getWidth());
+            assertEquals(20, thumb(off).getTranslateX());
+        });
+    }
+
+    @TestFx
+    public void androidThumbGrowsInItsStateLayerWhileHeld() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var off = new Switch();
+            var on = new Switch();
+            on.setSelected(true);
+            layOut(MobileOs.ANDROID, off, on);
+            for (Switch control : new Switch[]{off, on}) {
+                var thumb = (Region) thumb(control);
+                String name = control.isSelected() ? "on" : "off";
+                assertTrue(thumb.getScaleX() < 1, name);
+                assertEquals(0, thumb.getBackground().getOutsets().getLeft(), name);
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+                control.getScene().getRoot().applyCss();
+                assertEquals(1, thumb.getScaleX(), name);
+                assertEquals(1, thumb.getScaleY(), name);
+                var outsets = thumb.getBackground().getOutsets();
+                assertEquals(40, thumb.getWidth() + outsets.getLeft() + outsets.getRight(), name + " state layer");
+                assertEquals(40, thumb.getHeight() + outsets.getTop() + outsets.getBottom(), name + " state layer");
+                control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 10));
+                control.getScene().getRoot().applyCss();
+                assertTrue(thumb.getScaleX() < 1, name + " released");
+                assertEquals(0, thumb.getBackground().getOutsets().getLeft(), name + " released");
+            }
+        });
+    }
+
+    // A transition fades fill by fill: a track with one fill when on started the way there as its outline's color
+    // all over, and a handle without its state layer's fill would start in that layer's color after a press
+    @TestFx
+    public void androidStatesHaveTheSameFills() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var off = new Switch();
+            var on = new Switch();
+            on.setSelected(true);
+            layOut(MobileOs.ANDROID, off, on);
+            for (Switch control : new Switch[]{off, on}) {
+                var thumb = (Region) thumb(control);
+                String name = control.isSelected() ? "on" : "off";
+                assertEquals(2, track(control).getBackground().getFills().size(), name + " outline and fill");
+                assertEquals(2, thumb.getBackground().getFills().size(), name + " state layer and handle");
+                control.arm();
+                control.getScene().getRoot().applyCss();
+                assertEquals(2, thumb.getBackground().getFills().size(), name + " pressed");
+            }
+        });
+    }
+
+    // MaterialSwitch as measured on the S20, Android's Views scheme: the handle changes its size in about 70 ms where it
+    // is and its color with the track on the thumb's 250 ms across
+    @TestFx
+    public void androidHandleChangesOnItsWay() throws Exception {
+        var control = new Switch();
+        for (boolean reducedMotion : new boolean[]{false, true}) {
+            var scene = FxPlatform.showScene(() -> {
+                var content = new Scene(new VBox(control), 393, 600);
+                content.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+                return content;
+            }, 393, 600);
+            // once shown, where a MobileTheme that another test installed gives the scene its own
+            FxPlatform.runAndWait(() -> {
+                FxPlatform.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL);
+                FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS);
+            });
+            FxPlatform.waitForEvents();
+            for (boolean on : new boolean[]{true, false}) {
+                String what = (on ? "on" : "off") + (reducedMotion ? " without motion" : "");
+                var events = new ArrayList<TransitionEvent>();
+                EventHandler<TransitionEvent> onTransition = events::add;
+                var thumb = (Region) FxPlatform.runAndWait(() -> thumb(control));
+                FxPlatform.runAndWait(() -> {
+                    control.addEventHandler(TransitionEvent.ANY, onTransition);
+                    control.setSelected(on);
+                });
+                if (reducedMotion) {
+                    FxPlatform.waitForEvents();
+                    FxPlatform.runAndWait(() -> assertEquals(List.of(), events, what));
+                } else {
+                    FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() ->
+                            ended(events, thumb, "-fx-background-color") != null && ended(events, track(control), "-fx-background-color") != null));
+                    FxPlatform.runAndWait(() -> {
+                        assertEquals(Motion.SWITCH_HANDLE_GROW, ended(events, thumb, "-fx-scale-x"), what + " size");
+                        assertEquals(Motion.SWITCH_HANDLE_GROW, ended(events, thumb, "-fx-scale-y"), what + " size");
+                        assertEquals(Motion.SWITCH_SLIDE, ended(events, thumb, "-fx-background-color"), what + " handle's color");
+                        assertEquals(Motion.SWITCH_SLIDE, ended(events, track(control), "-fx-background-color"), what + " track");
+                    });
+                }
+                FxPlatform.runAndWait(() -> {
+                    control.removeEventHandler(TransitionEvent.ANY, onTransition);
+                    assertEquals(on ? 0.857 : 0.571, thumb.getScaleX(), what);
+                });
+            }
+        }
+    }
+
+    // Compose's Switch: colors at once, the handle's size on FastSpatial as the thumb across, which overshoots with
+    // the expressive scheme only. The size snaps while pressed (androidThumbGrowsInItsStateLayerWhileHeld).
+    @TestFx
+    public void androidSchemesSpringTheThumb() throws Exception {
+        for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
+            var control = FxPlatform.runAndWait(() -> new Switch());
+            var scene = FxPlatform.showScene(() -> {
+                var content = new Scene(new VBox(control), 393, 600);
+                content.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+                return content;
+            }, 393, 600);
+            FxPlatform.runAndWait(() -> {
+                FxPlatform.setAnimations(scene, Animations.FULL);
+                FxPlatform.setAndroidMotion(scene, scheme);
+            });
+            FxPlatform.waitForEvents();
+            var events = new ArrayList<TransitionEvent>();
+            var thumb = (Region) FxPlatform.runAndWait(() -> thumb(control));
+            double end = FxPlatform.runAndWait(() -> track(control).getWidth() - track(control).snappedLeftInset()
+                    - track(control).snappedRightInset() - thumb.getWidth());
+            double[] farthest = {0};
+            FxPlatform.runAndWait(() -> {
+                control.addEventHandler(TransitionEvent.ANY, events::add);
+                thumb.translateXProperty().addListener((obs, old, x) -> farthest[0] = Math.max(farthest[0], x.doubleValue()));
+                control.setSelected(true);
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() ->
+                    ended(events, thumb, "-fx-scale-x") != null && thumb.getTranslateX() == end));
+            FxPlatform.runAndWait(() -> {
+                var spring = Motion.Token.FAST_SPATIAL.spring(scheme, false);
+                var size = ended(events, thumb, "-fx-scale-x");
+                assertEquals(scheme == MobileTheme.AndroidMotion.STANDARD ? 165 : 350, size.toMillis(), scheme + " size");
+                assertNull(ended(events, thumb, "-fx-background-color"), scheme + " handle's color at once");
+                assertNull(ended(events, track(control), "-fx-background-color"), scheme + " track's color at once");
+                assertEquals(scheme == MobileTheme.AndroidMotion.EXPRESSIVE, farthest[0] > end + 0.5, scheme + " past the end " + farthest[0]
+                        + " of " + end + " with " + spring);
+                assertEquals(0.857, thumb.getScaleX(), scheme.name());
+            });
+        }
+    }
+
+    // UISwitch under Reduce Motion as measured on iOS 27: the knob slides as without it, settled about 0.39 s after
+    // the tap, only its stretch goes. MaterialSwitch has no such setting and slides as with full motion.
+    @TestFx
+    public void knobSlidesUnderReducedMotion() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var control = FxPlatform.runAndWait(() -> new Switch());
+            var scene = FxPlatform.showScene(() -> {
+                var content = new Scene(new VBox(control), 393, 600);
+                content.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                return content;
+            }, 393, 600);
+            FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, Animations.REDUCED));
+            FxPlatform.waitForEvents();
+            double end = FxPlatform.runAndWait(() -> track(control).getWidth() - track(control).snappedLeftInset()
+                    - track(control).snappedRightInset() - ((Region) thumb(control)).getWidth());
+            assertTrue(end > 0, platform.name());
+            FxPlatform.runAndWait(() -> {
+                assertTrue(Motion.isReduced(control), platform.name());
+                control.setSelected(true);
+                assertEquals(0, thumb(control).getTranslateX(), platform + " right after the change");
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> thumb(control).getTranslateX() == end));
+        }
+    }
+
+    // how long the node's transition of the CSS property took, null while it has not ended
+    private static Duration ended(List<TransitionEvent> events, Node node, String property) {
+        return events.stream()
+                .filter(event -> event.getEventType() == TransitionEvent.END && event.getTarget() == node
+                        && event.getPropertyName().equals(property))
+                .map(TransitionEvent::getElapsedTime)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static void layOut(MobileOs platform, Node... nodes) {
+        var root = new StackPane();
+        for (Node node : nodes) {
+            root.getChildren().add(new StackPane(node));
+        }
+        var scene = new Scene(root, 300, 200);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        // the thumb jumps
+        scene.getPreferences().setReducedMotion(true);
+        // the first pass creates the skin
+        root.applyCss();
+        root.applyCss();
+        root.layout();
+    }
+
+    private static StackPane track(ToggleButton control) {
+        return (StackPane) control.lookup(".track");
+    }
+
+    private static Node thumb(ToggleButton control) {
+        return control.lookup(".thumb");
+    }
+
+    // at x in the control, vertically in its middle, as the event carries scene coordinates
+    private static MouseEvent mouse(Node control, EventType<MouseEvent> type, double x) {
+        return mouse(control, type, x, control.getLayoutBounds().getHeight() / 2);
+    }
+
+    private static MouseEvent mouse(Node control, EventType<MouseEvent> type, double x, double y) {
+        var scene = control.localToScene(x, y);
+        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, true, false, false, null);
+    }
+
+}

@@ -41,7 +41,7 @@ $color-track: segment.$color-bg !default;
 $color-indicator: segment.$color-bg-selected !default;
 
 .tab-pane {
-  -fx-skin: "us.hebi.mobile.ui.controls.IndicatorTabPaneSkin";
+  -fx-skin: "us.hebi.mobilefx.controls.IndicatorTabPaneSkin";
   -mobile-tab-indicator: $indicator;
   -mobile-tab-mode: $mode;
   -mobile-tab-scrollable-padding: $scrollable-edge-padding;

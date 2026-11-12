@@ -1,0 +1,81 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.beans.DefaultProperty;
+import javafx.beans.property.StringProperty;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.css.PseudoClass;
+import javafx.scene.Node;
+import javafx.scene.layout.VBox;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+/**
+ * ListGroup as UITableView's inset-grouped section on iOS and Compose's segmented list items on Android: an optional
+ * header over rows that sit inset from the sides with rounded outer corners, as SwiftUI's Section("Header") { rows },
+ * with the style class list-group. The rows have the pseudo-classes first and last, and a page of groups the style
+ * class grouped for the grouped background.
+ *
+ * @author Florian Enner
+ * @since 23 Oct 2026
+ */
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+@DefaultProperty("rows")
+public class ListGroup extends VBox {
+
+    public ListGroup() {
+        this(null);
+    }
+
+    public ListGroup(String header, Node... rows) {
+        getStyleClass().add("list-group");
+        this.rows.getStyleClass().add("rows");
+        this.header.visibleProperty().bind(this.header.textProperty().isNotEmpty());
+        this.header.managedProperty().bind(this.header.visibleProperty());
+        getChildren().addAll(this.header, this.rows);
+        getRows().addListener((ListChangeListener<Node>) change -> {
+            while (change.next()) {
+                for (Node row : change.getRemoved()) {
+                    row.pseudoClassStateChanged(FIRST, false);
+                    row.pseudoClassStateChanged(LAST, false);
+                }
+            }
+            var list = change.getList();
+            for (int i = 0; i < list.size(); i++) {
+                list.get(i).pseudoClassStateChanged(FIRST, i == 0);
+                list.get(i).pseudoClassStateChanged(LAST, i == list.size() - 1);
+            }
+        });
+        setHeader(header);
+        getRows().addAll(rows);
+    }
+
+    /**
+     * The rows, the first and the last with the pseudo-classes first and last
+     */
+    public final ObservableList<Node> getRows() {
+        return rows.getChildren();
+    }
+
+    /**
+     * The text over the rows, none while null or empty
+     */
+    public final StringProperty headerProperty() {
+        return header.textProperty();
+    }
+
+    public final String getHeader() {
+        return header.getText();
+    }
+
+    public final void setHeader(String value) {
+        header.setText(value);
+    }
+
+    private final ListSection header = new ListSection();
+    private final VBox rows = new VBox();
+
+    private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");
+    private static final PseudoClass LAST = PseudoClass.getPseudoClass("last");
+
+}

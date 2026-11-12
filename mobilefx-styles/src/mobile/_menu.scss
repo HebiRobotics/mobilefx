@@ -384,7 +384,7 @@ $list-max-width: null !default;
 
     // UIMenu's checkmark in its column in front of the rows, as the ContextMenu's (CheckmarkListCellSkin)
     @if $ios {
-      -fx-skin: "us.hebi.mobile.ui.controls.CheckmarkListCellSkin";
+      -fx-skin: "us.hebi.mobilefx.controls.CheckmarkListCellSkin";
 
       > .left-container {
         -fx-padding: 0 $check-after 0 $check-before;
@@ -413,13 +413,13 @@ $list-max-width: null !default;
 
 // ComboBox's list stays open while a finger scrolls it
 .combo-box {
-  -fx-skin: "us.hebi.mobile.ui.controls.ScrollingComboBoxSkin";
+  -fx-skin: "us.hebi.mobilefx.controls.ScrollingComboBoxSkin";
 }
 
 // ChoiceBox's menu below the box, or above it without room, on iOS over it. AtlantaFX's arrow has no size and draws its shape
 // around the box's end, the open button keeps the ComboBox's gap to the label.
 .choice-box {
-  -fx-skin: "us.hebi.mobile.ui.controls.DropDownChoiceBoxSkin";
+  -fx-skin: "us.hebi.mobilefx.controls.DropDownChoiceBoxSkin";
 
   > .open-button {
     -fx-padding: 0 0 0 (2 * cfg.$padding-x);
@@ -429,7 +429,7 @@ $list-max-width: null !default;
 // A MenuButton's menu takes the finger that opened it on iOS and opens when the finger lifts on Android, as a
 // SplitMenuButton's from its arrow
 .menu-button, .split-menu-button {
-  -fx-skin: "us.hebi.mobile.ui.controls.TouchMenuButtonSkin";
+  -fx-skin: "us.hebi.mobilefx.controls.TouchMenuButtonSkin";
 }
 
 // UIKit's pop-up button is as wide as its selected title, Android's Spinner as its widest item. An editable

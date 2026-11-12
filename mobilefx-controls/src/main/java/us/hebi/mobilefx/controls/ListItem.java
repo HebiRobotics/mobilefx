@@ -1,0 +1,580 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.beans.InvalidationListener;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.SetChangeListener;
+import javafx.css.CssMetaData;
+import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableBooleanProperty;
+import javafx.css.StyleConverter;
+import javafx.css.Styleable;
+import javafx.css.StyleableBooleanProperty;
+import javafx.css.StyleableProperty;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+import javafx.geometry.HPos;
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
+import javafx.geometry.VPos;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
+import javafx.scene.Node;
+import javafx.scene.control.ButtonBase;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * ListItem as UITableViewCell and Material 3's list item: a two-line row with a leading slot (status dot or
+ * checkbox), the title over a muted subtitle, and a trailing node such as a tag or an icon button. The whole row is the touch target, unless it
+ * only shows state and its buttons are the targets. A tappable row is one button for a screen reader,
+ * which says the title and the subtitle, a row that only shows state with one switch or checkbox is that
+ * switch under the same words, as a settings row. Its height follows the lines it shows, the press and the
+ * separator are the platform's (a gray highlight and an inset separator on iOS, the ripple on Android).
+ *
+ * @author Florian Enner
+ * @since 07 Oct 2026
+ */
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+public class ListItem extends HBox {
+
+    /**
+     * The trailing end: DISCLOSURE is iOS's chevron of a row that opens a page and shows nothing on Android,
+     * CHECKMARK a check in the accent, DETAIL an info button that fires {@link #onDetailProperty()}
+     */
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    public enum Accessory {NONE, DISCLOSURE, CHECKMARK, DETAIL}
+
+    public ListItem() {
+        this(true);
+    }
+
+    public ListItem(boolean tappable) {
+        getStyleClass().add("list-item");
+        overline.getStyleClass().addAll("overline", TextRole.CAPTION_2.getStyleClass());
+        title.getStyleClass().addAll("title", TextRole.BODY.getStyleClass());
+        subtitle.getStyleClass().addAll("subtitle", TextRole.SECONDARY.getStyleClass());
+        leading.getStyleClass().add("leading");
+        // a row without a status dot or icon starts with its text
+        leading.managedProperty().bind(Bindings.isNotEmpty(leading.getChildren()));
+        trailing.getStyleClass().add("trailing");
+        trailing.managedProperty().bind(Bindings.isNotEmpty(trailing.getChildren()));
+        // at its own height in the middle, also an HBox of several
+        trailing.setFillHeight(false);
+        text.getStyleClass().add("text");
+        text.setMinWidth(0);
+        HBox.setHgrow(text, Priority.ALWAYS);
+        // an empty overline or subtitle takes no line
+        overline.managedProperty().bind(overline.textProperty().isNotEmpty());
+        overline.textProperty().addListener(obs -> updateLines());
+        subtitle.managedProperty().bind(subtitle.textProperty().isNotEmpty());
+        subtitle.textProperty().addListener(obs -> updateLines());
+        text.getChildren().addListener((InvalidationListener) obs -> updateLines());
+        accessory.getStyleClass().add("accessory");
+        // the theme hides the disclosure on Android
+        accessory.managedProperty().bind(accessory.visibleProperty().and(Bindings.isNotEmpty(accessory.getChildren())));
+        accessory.setMinWidth(Region.USE_PREF_SIZE);
+        divider.getStyleClass().add("divider");
+        divider.setManaged(false);
+        divider.setMouseTransparent(true);
+        getChildren().addAll(ripple, leading, text, trailing, accessory, divider);
+        // the ripple follows the corners of a grouped row while they morph, which lays out nothing
+        backgroundProperty().addListener(obs -> ripple.cover(getWidth(), getHeight(), getBackground()));
+        parentProperty().addListener((obs, old, parent) -> showsIn(old, parent));
+        gestures = tappable ? Gestures.install(this) : null;
+        if (tappable) {
+            gestures.afterTap(() -> fireEvent(new ActionEvent()));
+            setAccessibleRole(AccessibleRole.BUTTON);
+            addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+                pressX = event.getX();
+                pressY = event.getY();
+            });
+            getPseudoClassStates().addListener((SetChangeListener<PseudoClass>) change -> {
+                if (change.getElementAdded() == Gestures.ACTIVE && ripple.isVisible()) {
+                    ripple.press(pressX, pressY, Motion.isOn(this));
+                } else if (change.getElementRemoved() == Gestures.ACTIVE) {
+                    ripple.release(Motion.isOn(this));
+                }
+            });
+            addEventHandler(Gestures.CANCELED, event -> ripple.cancel());
+        }
+    }
+
+    public Gestures gestures() {
+        return gestures;
+    }
+
+    public final StringProperty titleProperty() {
+        return title.textProperty();
+    }
+
+    public final String getTitle() {
+        return title.getText();
+    }
+
+    public final void setTitle(String value) {
+        title.setText(value);
+    }
+
+    /**
+     * Compose's overlineContent, the small muted line above the title, which an empty one leaves out. iOS has no
+     * overline cell and shows the same line, a borrowed idiom.
+     */
+    public final StringProperty overlineProperty() {
+        return overline.textProperty();
+    }
+
+    public final String getOverline() {
+        return overline.getText();
+    }
+
+    public final void setOverline(String value) {
+        overline.setText(value);
+    }
+
+    /**
+     * The muted line under the title, which an empty one leaves out
+     */
+    public final StringProperty subtitleProperty() {
+        return subtitle.textProperty();
+    }
+
+    public final String getSubtitle() {
+        return subtitle.getText();
+    }
+
+    public final void setSubtitle(String value) {
+        subtitle.setText(value);
+    }
+
+    /**
+     * The title's label, e.g. to let a long title wrap
+     */
+    public Label getTitleLabel() {
+        return title;
+    }
+
+    public Label getSubtitleLabel() {
+        return subtitle;
+    }
+
+    public Label getOverlineLabel() {
+        return overline;
+    }
+
+    /**
+     * The status dot, icon or checkbox at the start, null for none
+     */
+    public final ObjectProperty<Node> leadingProperty() {
+        return leadingNode;
+    }
+
+    public final Node getLeading() {
+        return leadingNode.get();
+    }
+
+    public final void setLeading(Node node) {
+        leadingNode.set(node);
+    }
+
+    /**
+     * The node before the accessory, e.g. a tag or a switch, null for none. Several go in an HBox.
+     */
+    public final ObjectProperty<Node> trailingProperty() {
+        return trailingNode;
+    }
+
+    public final Node getTrailing() {
+        return trailingNode.get();
+    }
+
+    public final void setTrailing(Node node) {
+        trailingNode.set(node);
+    }
+
+    /**
+     * A node under the title and the subtitle, e.g. a slider or a progress bar, as a SwiftUI row with a Slider under its
+     * label and Compose's supportingContent with one; null for none. Several go in a VBox.
+     */
+    public final ObjectProperty<Node> contentProperty() {
+        return contentNode;
+    }
+
+    public final Node getContent() {
+        return contentNode.get();
+    }
+
+    public final void setContent(Node node) {
+        contentNode.set(node);
+    }
+
+    public final BooleanProperty selectedProperty() {
+        return selected;
+    }
+
+    public final boolean isSelected() {
+        return selected.get();
+    }
+
+    public final void setSelected(boolean value) {
+        selected.set(value);
+    }
+
+    public final ObjectProperty<Accessory> accessoryProperty() {
+        return accessoryType;
+    }
+
+    public final Accessory getAccessory() {
+        return accessoryType.get();
+    }
+
+    public final void setAccessory(Accessory value) {
+        accessoryType.set(value);
+    }
+
+    /**
+     * Fires on a tap of a tappable row, after the tap of its {@link #gestures()}, and for a screen reader's FIRE
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
+        return onAction;
+    }
+
+    public final EventHandler<ActionEvent> getOnAction() {
+        return onAction.get();
+    }
+
+    public final void setOnAction(EventHandler<ActionEvent> handler) {
+        onAction.set(handler);
+    }
+
+    private void applyAccessory(Accessory value) {
+        accessory.getStyleClass().setAll("accessory");
+        switch (value) {
+            case NONE -> accessory.getChildren().clear();
+            case DISCLOSURE -> accessory.getChildren().setAll(Icons.CHEVRON.create());
+            case CHECKMARK -> accessory.getChildren().setAll(Icons.CHECK.create());
+            case DETAIL -> accessory.getChildren().setAll(new IconButton(Icons.INFO, () -> {
+                if (getOnDetail() != null) {
+                    getOnDetail().handle(new ActionEvent(this, null));
+                }
+            }));
+        }
+        if (value != Accessory.NONE) {
+            accessory.getStyleClass().add(value.name().toLowerCase());
+        }
+    }
+
+    /**
+     * Called on a tap of the DETAIL accessory, which the row's own tap does not see
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onDetailProperty() {
+        return onDetail;
+    }
+
+    public final EventHandler<ActionEvent> getOnDetail() {
+        return onDetail.get();
+    }
+
+    public final void setOnDetail(EventHandler<ActionEvent> handler) {
+        onDetail.set(handler);
+    }
+
+    // the text wraps in the width layoutChildren leaves it, not in the one HBox would
+    @Override
+    protected double computePrefHeight(double width) {
+        if (width < 0 || !trailing.isManaged() || text.getContentBias() != Orientation.HORIZONTAL) {
+            return super.computePrefHeight(width);
+        }
+        Insets insets = getInsets();
+        double room = room(width);
+        double height = 0;
+        for (Node node : getManagedChildren()) {
+            if (node != text && node != trailing) {
+                height = Math.max(height, node.prefHeight(-1));
+            }
+        }
+        if (stacks(width)) {
+            double column = room + snapSpaceX(getSpacing());
+            double block = text.prefHeight(column) + trailing.prefHeight(valueWidth(column));
+            // the row grows by the lines past the first, as UIKit's cell keeps the margins of a one-line row
+            return Math.max(insets.getTop() + Math.max(height, block) + insets.getBottom(),
+                    minHeight(width) + block - text.prefHeight(-1));
+        }
+        double trailingWidth = trailingWidth(room);
+        height = Math.max(height, Math.max(text.prefHeight(room - trailingWidth), trailing.prefHeight(trailingWidth)));
+        return insets.getTop() + height + insets.getBottom();
+    }
+
+    @Override
+    protected void layoutChildren() {
+        if (stacks(getWidth())) {
+            layoutStacked();
+        } else if (trailing.isManaged()) {
+            // HBox lays it out at the width it shares with the text, not at its even split: moving it after HBox laid it
+            // out laid the row out again in every pulse
+            double trailingWidth = trailingWidth(room(getWidth()));
+            trailing.setMinWidth(trailingWidth);
+            trailing.setMaxWidth(trailingWidth);
+            super.layoutChildren();
+            trailing.setMinWidth(USE_COMPUTED_SIZE);
+            trailing.setMaxWidth(USE_COMPUTED_SIZE);
+        } else {
+            super.layoutChildren();
+        }
+        ripple.cover(getWidth(), getHeight(), getBackground());
+        // under the text, not under the leading icon
+        double x = text.getLayoutX();
+        double height = divider.prefHeight(-1);
+        divider.resizeRelocate(x, getHeight() - height, getWidth() - x, height);
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        var toggle = toggle();
+        if (attribute == AccessibleAttribute.TEXT && (gestures != null || toggle != null) && getAccessibleText() == null) {
+            String text = subtitle.getText();
+            return text == null || text.isEmpty() ? title.getText() : title.getText() + ", " + text;
+        }
+        if (toggle != null && attribute == AccessibleAttribute.CHILDREN) {
+            return FXCollections.emptyObservableList();
+        }
+        if (toggle != null && TOGGLE_ATTRIBUTES.contains(attribute)) {
+            return toggle.queryAccessibleAttribute(attribute, parameters);
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
+    }
+
+    @Override
+    public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+        var toggle = toggle();
+        if (toggle != null && action == AccessibleAction.FIRE) {
+            toggle.executeAccessibleAction(action, parameters);
+        } else if (!Gestures.fire(this, action)) {
+            super.executeAccessibleAction(action, parameters);
+        }
+    }
+
+    // The one switch or checkbox of a row that only shows state, which a screen reader then reads as the row with
+    // its title, as a native settings row. Null for a tappable row, none or a row with other buttons
+    private ButtonBase toggle() {
+        if (gestures != null) {
+            return null;
+        }
+        ButtonBase toggle = null;
+        for (var parts : List.of(leading.getChildren(), trailing.getChildren())) {
+            for (Node node : parts) {
+                if (node instanceof ButtonBase button && button.isVisible()) {
+                    if (toggle != null || !(button instanceof ToggleButton || button instanceof CheckBox)) {
+                        return null;
+                    }
+                    toggle = button;
+                }
+            }
+        }
+        return toggle;
+    }
+
+    // the value under the text at the text's start, both centered as one in the row, the others where HBox puts them
+    private void layoutStacked() {
+        Insets insets = getInsets();
+        double top = insets.getTop();
+        double height = getHeight() - top - insets.getBottom();
+        double spacing = snapSpaceX(getSpacing());
+        double column = room(getWidth()) + spacing;
+        double x = insets.getLeft();
+        for (Node node : getManagedChildren()) {
+            if (node == text) {
+                double textHeight = snapSizeY(text.prefHeight(column));
+                double valueWidth = valueWidth(column);
+                double valueHeight = snapSizeY(trailing.prefHeight(valueWidth));
+                double y = snapPositionY(top + (height - textHeight - valueHeight) / 2);
+                text.resizeRelocate(x, y, column, textHeight);
+                trailing.resizeRelocate(x, y + textHeight, valueWidth, valueHeight);
+                x += column + spacing;
+            } else if (node != trailing) {
+                double width = snapSizeX(node.prefWidth(-1));
+                layoutInArea(node, x, top, width, height, 0, HPos.LEFT, VPos.CENTER);
+                x += width + spacing;
+            }
+        }
+    }
+
+    // UIKit's valueCell: the value under the title where the two do not fit side by side in one line each
+    private boolean stacks(double width) {
+        return valueStacks.get() && width >= 0 && getPseudoClassStates().contains(VALUE) && text.prefWidth(-1) + trailing.prefWidth(-1) > room(width);
+    }
+
+    // at its own width up to the text's, so it starts where the text starts
+    private double valueWidth(double column) {
+        return snapSizeX(Math.min(trailing.prefWidth(-1), column));
+    }
+
+    // what the text and the trailing node share of a row this wide, beside the others at their own widths
+    private double room(double width) {
+        var managed = getManagedChildren();
+        double room = width - getInsets().getLeft() - getInsets().getRight() - snapSpaceX(getSpacing()) * (managed.size() - 1);
+        for (Node node : managed) {
+            if (node != text && node != trailing) {
+                room -= snapSizeX(node.prefWidth(-1));
+            }
+        }
+        return room;
+    }
+
+    // The trailing node's width beside the text in room: its own while the text keeps its width or half of the room,
+    // past that it gives way down to its minimum. A tag or a switch keeps its width beside a long title, a segmented
+    // control wider than the row no longer cuts the title down to "..."
+    private double trailingWidth(double room) {
+        double kept = Math.min(text.prefWidth(-1), room / 2);
+        return snapSizeX(Math.max(trailing.minWidth(-1), Math.min(trailing.prefWidth(-1), room - kept)));
+    }
+
+    private void updateLines() {
+        int lines = 1 + (isEmpty(overline.getText()) ? 0 : 1) + (isEmpty(subtitle.getText()) ? 0 : 1)
+                + (text.getChildren().size() > 3 ? 1 : 0);
+        pseudoClassStateChanged(TWO_LINE, lines == 2);
+        pseudoClassStateChanged(THREE_LINE, lines == 3);
+        // a title and a value beside it, UIKit's valueCell
+        pseudoClassStateChanged(VALUE, lines == 1 && getTrailing() instanceof Label && !(getTrailing() instanceof Tag));
+    }
+
+    // A ListView's cell that shows a row, as its graphic or in a SwipeRow, takes the pseudo-class list-item and with it
+    // the row's height and divider in place of its own. Set as the cell takes it, before the flow styles the cell.
+    static void showsIn(Node old, Node parent) {
+        if (old instanceof ListCell<?>) {
+            old.pseudoClassStateChanged(IN_CELL, false);
+        }
+        if (parent instanceof ListCell<?>) {
+            parent.pseudoClassStateChanged(IN_CELL, true);
+        }
+    }
+
+    private static boolean isEmpty(String value) {
+        return value == null || value.isEmpty();
+    }
+
+    private final StackPane leading = new StackPane();
+    private final Label overline = new Label();
+    private final Label title = new Label();
+    private final Label subtitle = new Label();
+    private final VBox text = new VBox(overline, title, subtitle);
+    private final HBox trailing = new HBox();
+    private final StackPane accessory = new StackPane();
+    private final Region divider = new Region();
+    private final Ripple ripple = new Ripple();
+    private final Gestures gestures;
+    private final ObjectProperty<Node> leadingNode = new SimpleObjectProperty<>(this, "leading") {
+        @Override
+        protected void invalidated() {
+            leading.getChildren().setAll(get() == null ? List.of() : List.of(get()));
+        }
+    };
+    private final ObjectProperty<Node> trailingNode = new SimpleObjectProperty<>(this, "trailing") {
+        @Override
+        protected void invalidated() {
+            trailing.getChildren().setAll(get() == null ? List.of() : List.of(get()));
+            updateLines();
+        }
+    };
+    private final ObjectProperty<Node> contentNode = new SimpleObjectProperty<>(this, "content") {
+        @Override
+        protected void invalidated() {
+            text.getChildren().remove(shown);
+            shown = get();
+            if (shown != null) {
+                text.getChildren().add(shown);
+            }
+        }
+
+        private Node shown;
+    };
+    private final BooleanProperty selected = new SimpleBooleanProperty(this, "selected") {
+        @Override
+        protected void invalidated() {
+            pseudoClassStateChanged(SELECTED, get());
+        }
+    };
+    private final ObjectProperty<Accessory> accessoryType = new SimpleObjectProperty<>(this, "accessory", Accessory.NONE) {
+        @Override
+        protected void invalidated() {
+            applyAccessory(Objects.requireNonNullElse(get(), Accessory.NONE));
+        }
+    };
+    private final ObjectProperty<EventHandler<ActionEvent>> onAction = new SimpleObjectProperty<>(this, "onAction") {
+        @Override
+        protected void invalidated() {
+            setEventHandler(ActionEvent.ACTION, get());
+        }
+    };
+    private final ObjectProperty<EventHandler<ActionEvent>> onDetail = new SimpleObjectProperty<>(this, "onDetail");
+    private final StyleableBooleanProperty valueStacks = new SimpleStyleableBooleanProperty(VALUE_STACKS, this, "valueStacks") {
+        @Override
+        protected void invalidated() {
+            requestLayout();
+        }
+    };
+    private double pressX;
+    private double pressY;
+
+    private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
+    private static final Set<AccessibleAttribute> TOGGLE_ATTRIBUTES = EnumSet.of(AccessibleAttribute.ROLE,
+            AccessibleAttribute.ROLE_DESCRIPTION, AccessibleAttribute.SELECTED, AccessibleAttribute.INDETERMINATE,
+            AccessibleAttribute.DISABLED);
+    private static final PseudoClass TWO_LINE = PseudoClass.getPseudoClass("two-line");
+    private static final PseudoClass THREE_LINE = PseudoClass.getPseudoClass("three-line");
+    private static final PseudoClass IN_CELL = PseudoClass.getPseudoClass("list-item");
+    private static final PseudoClass VALUE = PseudoClass.getPseudoClass("value");
+    private static final CssMetaData<ListItem, Boolean> VALUE_STACKS = new CssMetaData<>("-mobile-value-stacks",
+            StyleConverter.getBooleanConverter(), false) {
+        @Override
+        public boolean isSettable(ListItem row) {
+            return !row.valueStacks.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Boolean> getStyleableProperty(ListItem row) {
+            return row.valueStacks;
+        }
+    };
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(HBox.getClassCssMetaData());
+        list.add(VALUE_STACKS);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
+
+}

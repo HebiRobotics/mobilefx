@@ -1,0 +1,358 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
+import javafx.css.PseudoClass;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.util.List;
+
+/**
+ * FormField after Compose's TextField with its label, slots and supporting text: a labeled text field with its
+ * problem underneath, e.g. a malformed address. The slots sit inside its outline: an icon before the text, a node such as an IconButton after it, and a prefix and suffix. Under it a
+ * supporting text, which the problem replaces while there is one, and a counter of its characters. A placeholder in
+ * the empty field, Compose's placeholder and UITextField's, takes the name's place as its prompt.
+ * {@link #secure()} makes one for a password with Compose's eye button that shows it.
+ *
+ * @author Florian Enner
+ * @since 08 Oct 2026
+ */
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+public class FormField extends VBox {
+
+    public FormField() {
+        this(new TextField());
+    }
+
+    private FormField(TextField field) {
+        this.field = field;
+        getStyleClass().add("form-field");
+        name.getStyleClass().addAll("name", TextRole.SMALL.getStyleClass());
+        name.textProperty().addListener((obs, old, text) -> {
+            updatePrompt();
+            pseudoClassStateChanged(NAMED, text != null && !text.isEmpty());
+        });
+        field.skinProperty().addListener(obs -> updatePrompt());
+        // a screen reader says the name as the field's label, not once more before it
+        name.setLabelFor(field);
+        field.getStyleClass().add(TextRole.BODY.getStyleClass());
+        // focus only on a tap, a focused field at start would open the keyboard
+        field.setFocusTraversable(false);
+        problem.getStyleClass().addAll("problem", TextRole.SMALL.getStyleClass());
+        problem.setWrapText(true);
+        problem.visibleProperty().bind(problem.textProperty().isNotEmpty());
+        problem.managedProperty().bind(problem.visibleProperty());
+        problem.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(problem, Priority.ALWAYS);
+        supporting.getStyleClass().addAll("supporting", TextRole.SMALL.getStyleClass());
+        supporting.setWrapText(true);
+        supporting.visibleProperty().bind(supporting.textProperty().isNotEmpty().and(problem.visibleProperty().not()));
+        supporting.managedProperty().bind(supporting.visibleProperty());
+        supporting.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(supporting, Priority.ALWAYS);
+        counter.getStyleClass().addAll("counter", TextRole.SMALL.getStyleClass());
+        counter.visibleProperty().bind(counter.textProperty().isNotEmpty());
+        counter.managedProperty().bind(counter.visibleProperty());
+        field.textProperty().addListener(obs -> updateCounter());
+        footer.getStyleClass().add("footer");
+        footer.getChildren().addAll(problem, supporting, counter);
+        footer.visibleProperty().bind(problem.visibleProperty().or(supporting.visibleProperty()).or(counter.visibleProperty()));
+        footer.managedProperty().bind(footer.visibleProperty());
+        box.getStyleClass().add("box");
+        // Pos is logical, the slots mirror under RTL
+        box.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(field, Priority.ALWAYS);
+        leading.getStyleClass().add("leading");
+        trailing.getStyleClass().add("trailing");
+        prefix.getStyleClass().addAll("prefix", TextRole.BODY.getStyleClass());
+        suffix.getStyleClass().addAll("suffix", TextRole.BODY.getStyleClass());
+        prefix.textProperty().addListener(obs -> updateSlots());
+        suffix.textProperty().addListener(obs -> updateSlots());
+        box.getChildren().addAll(leading, prefix, field, suffix, trailing);
+        updateSlots();
+        getChildren().addAll(name, box, footer);
+    }
+
+    public FormField(String name, String value) {
+        this();
+        setText(value);
+        setName(name);
+    }
+
+    /**
+     * A field for a password, masked until the eye button after it shows the text
+     */
+    public static FormField secure() {
+        var form = new FormField(new PasswordField());
+        var reveal = new IconButton();
+        reveal.setIcon(Icons.VISIBILITY);
+        reveal.setOnAction(event -> {
+            boolean revealed = !form.field.getPseudoClassStates().contains(CaretTextFieldSkin.REVEALED);
+            form.field.pseudoClassStateChanged(CaretTextFieldSkin.REVEALED, revealed);
+            reveal.setIcon(revealed ? Icons.VISIBILITY_OFF : Icons.VISIBILITY);
+        });
+        form.setTrailing(reveal);
+        return form;
+    }
+
+    public TextField getField() {
+        return field;
+    }
+
+    /**
+     * The label above the field, also its prompt without a placeholder
+     */
+    public final StringProperty nameProperty() {
+        return name.textProperty();
+    }
+
+    public final String getName() {
+        return name.getText();
+    }
+
+    public final void setName(String value) {
+        name.setText(value);
+    }
+
+    /**
+     * A hint in the empty field, e.g. an example of the input, empty or null for the name there
+     */
+    public final StringProperty placeholderProperty() {
+        return placeholder;
+    }
+
+    public final String getPlaceholder() {
+        return placeholder.get();
+    }
+
+    public final void setPlaceholder(String text) {
+        placeholder.set(text);
+    }
+
+    /**
+     * The field's text as typed, {@link #getText} trims it
+     */
+    public final StringProperty textProperty() {
+        return field.textProperty();
+    }
+
+    /**
+     * The input without surrounding whitespace
+     */
+    public final String getText() {
+        return field.getText() == null ? "" : field.getText().trim();
+    }
+
+    public final void setText(String value) {
+        field.setText(value);
+    }
+
+    /**
+     * An icon before the text, null for none
+     */
+    public final ObjectProperty<Icon> leadingIconProperty() {
+        return leadingIcon;
+    }
+
+    public final Icon getLeadingIcon() {
+        return leadingIcon.get();
+    }
+
+    public final void setLeadingIcon(Icon icon) {
+        leadingIcon.set(icon);
+    }
+
+    /**
+     * A node after the text, e.g. an IconButton that clears it, null for none
+     */
+    public final ObjectProperty<Node> trailingProperty() {
+        return trailingNode;
+    }
+
+    public final Node getTrailing() {
+        return trailingNode.get();
+    }
+
+    public final void setTrailing(Node node) {
+        trailingNode.set(node);
+    }
+
+    /**
+     * Right before the input, e.g. a currency, empty or null for none
+     */
+    public final StringProperty prefixProperty() {
+        return prefix.textProperty();
+    }
+
+    public final String getPrefix() {
+        return prefix.getText();
+    }
+
+    public final void setPrefix(String text) {
+        prefix.setText(text);
+    }
+
+    /**
+     * Right after the input, e.g. a unit, empty or null for none
+     */
+    public final StringProperty suffixProperty() {
+        return suffix.textProperty();
+    }
+
+    public final String getSuffix() {
+        return suffix.getText();
+    }
+
+    public final void setSuffix(String text) {
+        suffix.setText(text);
+    }
+
+    /**
+     * A hint under the field, e.g. what the input is for, empty or null for none
+     */
+    public final StringProperty supportingProperty() {
+        return supporting.textProperty();
+    }
+
+    public final String getSupporting() {
+        return supporting.getText();
+    }
+
+    public final void setSupporting(String text) {
+        supporting.setText(text);
+    }
+
+    /**
+     * Caps the input at that many characters, which a counter under the field shows, e.g. "3/10". 0 for no cap
+     * and no counter.
+     */
+    public final IntegerProperty maxLengthProperty() {
+        return maxLength;
+    }
+
+    public final int getMaxLength() {
+        return maxLength.get();
+    }
+
+    public final void setMaxLength(int max) {
+        maxLength.set(max);
+    }
+
+    /**
+     * What is wrong with the input, null if nothing
+     */
+    public final StringProperty problemProperty() {
+        return problemMessage;
+    }
+
+    public final String getProblem() {
+        return problemMessage.get();
+    }
+
+    public final void setProblem(String message) {
+        problemMessage.set(message);
+    }
+
+    // Material's floating label is the prompt, so with a placeholder the skin floats the name instead
+    private void updatePrompt() {
+        boolean hint = getPlaceholder() != null && !getPlaceholder().isEmpty();
+        if (field.getSkin() instanceof MaterialTextFieldSkin skin) {
+            skin.setLabelText(hint ? (getName() == null ? "" : getName()) : null);
+        }
+        field.setPromptText(hint ? getPlaceholder() : getName());
+    }
+
+    private void updateCounter() {
+        int length = field.getText() == null ? 0 : field.getText().length();
+        int max = getMaxLength();
+        counter.setText(max <= 0 ? "" : Strings.format("field.counter", length, max));
+    }
+
+    // the box draws the outline while a slot shows, its pseudo-classes say which
+    private void updateSlots() {
+        show(leading, LEADING, !leading.getChildren().isEmpty());
+        show(prefix, PREFIX, prefix.getText() != null && !prefix.getText().isEmpty());
+        show(suffix, SUFFIX, suffix.getText() != null && !suffix.getText().isEmpty());
+        show(trailing, TRAILING, !trailing.getChildren().isEmpty());
+        box.pseudoClassStateChanged(SLOTS, leading.isVisible() || prefix.isVisible() || suffix.isVisible() || trailing.isVisible());
+    }
+
+    private void show(Node slot, PseudoClass state, boolean shown) {
+        slot.setVisible(shown);
+        slot.setManaged(shown);
+        box.pseudoClassStateChanged(state, shown);
+    }
+
+    private final Label name = new Label();
+    private final TextField field;
+    private final Label problem = new Label();
+    private final HBox box = new HBox();
+    private final StackPane leading = new StackPane();
+    private final Label prefix = new Label();
+    private final Label suffix = new Label();
+    private final StackPane trailing = new StackPane();
+    private final Label supporting = new Label();
+    private final Label counter = new Label();
+    private final HBox footer = new HBox();
+    private final ObjectProperty<Icon> leadingIcon = new SimpleObjectProperty<>(this, "leadingIcon") {
+        @Override
+        protected void invalidated() {
+            leading.getChildren().setAll(get() == null ? List.of() : List.of(get().create()));
+            updateSlots();
+        }
+    };
+    private final ObjectProperty<Node> trailingNode = new SimpleObjectProperty<>(this, "trailing") {
+        @Override
+        protected void invalidated() {
+            trailing.getChildren().setAll(get() == null ? List.of() : List.of(get()));
+            updateSlots();
+        }
+    };
+    private final IntegerProperty maxLength = new SimpleIntegerProperty(this, "maxLength") {
+        @Override
+        protected void invalidated() {
+            int max = get();
+            field.setTextFormatter(max <= 0 ? null : new TextFormatter<String>(
+                    change -> change.getControlNewText().length() <= max ? change : null));
+            updateCounter();
+        }
+    };
+    private final StringProperty placeholder = new SimpleStringProperty(this, "placeholder") {
+        @Override
+        protected void invalidated() {
+            updatePrompt();
+        }
+    };
+    private final StringProperty problemMessage = new SimpleStringProperty(this, "problem") {
+        @Override
+        protected void invalidated() {
+            problem.setText(get() == null ? "" : get());
+            field.pseudoClassStateChanged(INVALID, get() != null);
+            box.pseudoClassStateChanged(INVALID, get() != null);
+        }
+    };
+
+    private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
+    private static final PseudoClass NAMED = PseudoClass.getPseudoClass("named");
+    private static final PseudoClass SLOTS = PseudoClass.getPseudoClass("slots");
+    private static final PseudoClass LEADING = PseudoClass.getPseudoClass("leading");
+    private static final PseudoClass PREFIX = PseudoClass.getPseudoClass("prefix");
+    private static final PseudoClass SUFFIX = PseudoClass.getPseudoClass("suffix");
+    private static final PseudoClass TRAILING = PseudoClass.getPseudoClass("trailing");
+
+}

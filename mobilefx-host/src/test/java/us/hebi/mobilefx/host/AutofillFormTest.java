@@ -1,0 +1,193 @@
+package us.hebi.mobilefx.host;
+
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.InputTraits;
+import us.hebi.mobilefx.controls.InputTraits.ContentType;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Android's autofill form: the fields with a content type on the focused field's page, sheet or dialog, in the
+ * scene's order, each with its id, bounds and text, the service's values into the field of the id, and the commit
+ * after the last field's return key and when the form leaves the scene.
+ *
+ * @author Florian Enner
+ * @since 25 Oct 2026
+ */
+public class AutofillFormTest {
+
+    @BeforeAll
+    public static void startToolkit() throws Exception {
+        ControlTextTest.startToolkit();
+    }
+
+    @Test
+    public void collectsTheFieldsWithAContentTypeOfThePaneInOrder() {
+        var name = ControlTextTest.fx(TextField::new);
+        var plain = ControlTextTest.fx(TextField::new);
+        var email = ControlTextTest.fx(TextField::new);
+        var hidden = ControlTextTest.fx(TextField::new);
+        var disabled = ControlTextTest.fx(TextField::new);
+        var password = ControlTextTest.fx(PasswordField::new);
+        var onSheet = ControlTextTest.fx(PasswordField::new);
+        InputTraits.setContentType(name, ContentType.NAME);
+        InputTraits.setContentType(email, ContentType.USERNAME);
+        InputTraits.setContentType(hidden, ContentType.USERNAME);
+        InputTraits.setContentType(disabled, ContentType.USERNAME);
+        ControlTextTest.run(() -> {
+            hidden.setVisible(false);
+            disabled.setDisable(true);
+            var page = pane(new VBox(name, plain, email, hidden, disabled, password));
+            var sheet = pane(new VBox(onSheet));
+            new VBox(page, sheet);
+        });
+        assertEquals(List.of(name, email, password), ControlTextTest.fx(() -> AutofillForm.collect(email)),
+                "the page's, a password field's implied one too");
+        assertEquals(List.of(name, email, password), ControlTextTest.fx(() -> AutofillForm.collect(password)));
+        assertEquals(List.of(), ControlTextTest.fx(() -> AutofillForm.collect(plain)), "a field without one has none");
+        assertEquals(List.of(onSheet), ControlTextTest.fx(() -> AutofillForm.collect(onSheet)), "the sheet's");
+    }
+
+    // A form without a pane is the scene's
+    @Test
+    public void encodesIdsBoundsAndTexts() {
+        var email = ControlTextTest.fx(() -> new TextField("ada\\lovelace"));
+        var address = ControlTextTest.fx(() -> new TextArea("Main Street 1\nFlat 2"));
+        InputTraits.setContentType(email, ContentType.USERNAME);
+        InputTraits.setContentType(address, ContentType.STREET_ADDRESS);
+        var stage = show(new VBox(20, email, address));
+        try {
+            var form = ControlTextTest.fx(() -> AutofillForm.collect(address));
+            assertEquals(List.of(email, address), form);
+            var lines = ControlTextTest.fx(() -> AutofillForm.encode(form, address)).split("\n");
+            assertEquals(2, lines.length);
+            assertEquals(List.of(String.valueOf(AccessibleTree.idOf(email)), "1", "0"), List.of(lines[0].split("\t")).subList(0, 3));
+            assertEquals(List.of(String.valueOf(AccessibleTree.idOf(address)), "11", "1"), List.of(lines[1].split("\t")).subList(0, 3));
+            assertNotEquals(AccessibleTree.idOf(email), AccessibleTree.idOf(address));
+            assertEquals(screenBounds(address), List.of(lines[1].split("\t")).subList(3, 7));
+            assertEquals("ada\\\\lovelace", lines[0].split("\t")[7], "a backslash escaped");
+            assertEquals("Main Street 1\\nFlat 2", lines[1].split("\t")[7], "a line break escaped");
+        } finally {
+            ControlTextTest.run(stage::hide);
+        }
+    }
+
+    @Test
+    public void fillsTheFieldOfTheId() {
+        var email = ControlTextTest.fx(TextField::new);
+        var password = ControlTextTest.fx(PasswordField::new);
+        InputTraits.setContentType(email, ContentType.USERNAME);
+        var stage = show(new VBox(email, password));
+        try {
+            ControlTextTest.run(() -> {
+                email.requestFocus();
+                AutofillForm.offer(email);
+            });
+            ControlTextTest.run(() -> AutofillForm.fill(AccessibleTree.idOf(password), "secret"));
+            assertEquals("", ControlTextTest.fx(email::getText));
+            assertEquals("secret", ControlTextTest.fx(password::getText));
+            assertEquals(6, ControlTextTest.fx(password::getCaretPosition), "the caret at the end");
+            ControlTextTest.run(() -> AutofillForm.fill(AccessibleTree.idOf(email), "ada"));
+            assertEquals("ada", ControlTextTest.fx(email::getText));
+            ControlTextTest.run(() -> AutofillForm.fill(Integer.MAX_VALUE, "nobody"));
+            assertEquals("ada", ControlTextTest.fx(email::getText), "an id of no field");
+            assertEquals("secret", ControlTextTest.fx(password::getText));
+        } finally {
+            ControlTextTest.run(stage::hide);
+        }
+    }
+
+    // TextInput hands over each focused field, the commit comes after the last one's return key and when the page goes
+    @Test
+    public void commitsAfterTheLastFieldAndWhenTheFormGoes() {
+        var forms = new ArrayList<String>();
+        var commits = new int[1];
+        var email = ControlTextTest.fx(TextField::new);
+        var password = ControlTextTest.fx(PasswordField::new);
+        var search = ControlTextTest.fx(TextField::new);
+        InputTraits.setContentType(email, ContentType.USERNAME);
+        var page = ControlTextTest.fx(() -> pane(new VBox(email, password)));
+        var root = ControlTextTest.fx(() -> new StackPane(page));
+        var stage = ControlTextTest.fx(() -> {
+            var scene = new Scene(new VBox(root, search), 300, 400);
+            TextInput.watch(scene);
+            AutofillForm.jvmForms = forms::add;
+            AutofillForm.jvmCommits = () -> commits[0]++;
+            var shown = new Stage();
+            shown.setScene(scene);
+            shown.show();
+            email.requestFocus();
+            return shown;
+        });
+        try {
+            settle();
+            assertEquals(1, forms.size());
+            assertEquals("1", forms.getLast().split("\n")[0].split("\t")[2], "the email field focused");
+            ControlTextTest.run(() -> TextInput.press(email, KeyCode.ENTER));
+            assertEquals(0, commits[0], "not after the first field");
+            ControlTextTest.run(password::requestFocus);
+            settle();
+            assertEquals(2, forms.size());
+            assertEquals("1", forms.getLast().split("\n")[1].split("\t")[2], "the password field focused");
+            ControlTextTest.run(() -> TextInput.press(password, KeyCode.ENTER));
+            assertEquals(1, commits[0], "after the last field");
+            ControlTextTest.run(search::requestFocus);
+            settle();
+            assertEquals("", forms.getLast(), "a field without a content type has no form");
+            assertEquals(1, commits[0]);
+            ControlTextTest.run(() -> root.getChildren().clear());
+            assertEquals(2, commits[0], "the page went");
+        } finally {
+            ControlTextTest.run(() -> {
+                AutofillForm.jvmForms = null;
+                AutofillForm.jvmCommits = null;
+                stage.hide();
+            });
+        }
+    }
+
+    // with the role description of a page, sheet or dialog
+    private static <T extends Node> T pane(T node) {
+        node.setAccessibleRoleDescription("pane");
+        return node;
+    }
+
+    private static Stage show(VBox content) {
+        return ControlTextTest.fx(() -> {
+            var stage = new Stage();
+            stage.setScene(new Scene(content, 300, 400));
+            stage.show();
+            return stage;
+        });
+    }
+
+    private static List<String> screenBounds(Node node) {
+        Bounds bounds = ControlTextTest.fx(() -> node.localToScreen(node.getBoundsInLocal()));
+        return List.of(String.format(Locale.ROOT, "%.1f", bounds.getMinX()), String.format(Locale.ROOT, "%.1f", bounds.getMinY()),
+                String.format(Locale.ROOT, "%.1f", bounds.getWidth()), String.format(Locale.ROOT, "%.1f", bounds.getHeight()));
+    }
+
+    // the focus listener's runLater
+    private static void settle() {
+        for (int i = 0; i < 3; i++) {
+            ControlTextTest.run(() -> {
+            });
+        }
+    }
+
+}

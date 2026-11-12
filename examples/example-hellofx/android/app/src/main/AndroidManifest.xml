@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:label="Hello FX"
+        android:enableOnBackInvokedCallback="true">
+        <activity android:name="us.hebi.mobilefx.host.android.FxActivity">
+            <meta-data android:name="us.hebi.mobilefx.application" android:value="us.hebi.mobilefx.example.hello.HelloFx" />
+        </activity>
+    </application>
+
+</manifest>

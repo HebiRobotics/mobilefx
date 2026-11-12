@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- DeviceCheck asks for it when its button is pressed -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <application
+        android:label="Device Check"
+        android:enableOnBackInvokedCallback="true">
+        <activity
+            android:name="us.hebi.mobilefx.host.android.FxActivity"
+            android:launchMode="singleTask">
+            <meta-data android:name="us.hebi.mobilefx.application" android:value="us.hebi.mobilefx.example.devicecheck.DeviceCheck" />
+            <!-- Open with and Share of text files, which DeviceCheck's file open listener gets as copies. They need
+                 the singleTask above, or a second FxActivity would start in the other app's task -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

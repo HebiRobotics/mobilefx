@@ -1,0 +1,476 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.css.PseudoClass;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import org.junit.jupiter.api.BeforeAll;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The list beside its detail at the expanded width, each pane with its own bar, and the detail pushed onto the stack
+ * narrower: the bars that stay in their panes, the moves of the detail across the width, the order of back, the
+ * safe area and the drawer button of both bars, and the large title that collapses per pane
+ *
+ * @author Florian Enner
+ * @since 18 Oct 2026
+ */
+public class ListDetailPageTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    // Android's search field and actions, and the contextual color, end at the list's pane
+    @TestFx
+    public void androidListBarStaysInItsPane() {
+        FxPlatform.runAndWait(() -> {
+            var list = new CountingPage("Devices");
+            var bar = list.getTopAppBar();
+            bar.setSearch(new SearchBar());
+            bar.getActions().setAll(new IconButton(Icons.CHECK, () -> {
+            }), new IconButton(Icons.REFRESH, () -> {
+            }), new IconButton(Icons.ADD, () -> {
+            }));
+            list.setFab(new FloatingActionButton(Icons.ADD, () -> {
+            }));
+            var split = new ListDetailPage(list, new CountingPage(""));
+            var shell = shell(MobileOs.ANDROID, split, 1000);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            layOut(shell, 1000);
+
+            var pane = inScene(paneOf(list));
+            assertEquals(ListDetailPage.LIST_WIDTH, pane.getWidth());
+            assertEquals(inScene(shell.lookup(".rail")).getMaxX(), pane.getMinX(), "beside the rail");
+            assertTrue(inScene(bar.getSearch()).getMaxX() <= pane.getMaxX(), "search field " + inScene(bar.getSearch()));
+            assertTrue(inScene(bar.lookup(".actions")).getMaxX() <= pane.getMaxX(), "actions");
+            assertEquals(pane.getMaxX(), inScene(bar).getMaxX());
+            assertNotNull(shell.lookup(".rail").lookup(".fab"), "the list's FAB on the rail");
+            var divider = inScene(shell.lookup(".list-detail-divider"));
+            assertEquals(1, divider.getWidth());
+            assertEquals(divider.getMaxX(), inScene(paneOf(detail)).getMinX());
+
+            bar.setContextual(true);
+            layOut(shell, 1000);
+            assertTrue(inScene(bar).getMaxX() <= pane.getMaxX(), "contextual color");
+            assertFalse(detail.getTopAppBar().getPseudoClassStates().contains(PseudoClass.getPseudoClass("contextual")));
+            assertTrue(inScene(detail.getTopAppBar()).getMinX() > pane.getMaxX());
+        });
+    }
+
+    // the list's two-row large title and the detail's small one, each in its own pane
+    @TestFx
+    public void iosTitlesInTheirPanes() {
+        FxPlatform.runAndWait(() -> {
+            var list = new ScrollPage("Devices", TopAppBar.TitleSize.LARGE);
+            var detail = new ScrollPage("Module", TopAppBar.TitleSize.SMALL);
+            var split = new ListDetailPage(list, new CountingPage(""));
+            var shell = shell(MobileOs.IOS, split, 1000);
+            split.showDetail(detail);
+            layOut(shell, 1000);
+
+            var listPane = inScene(paneOf(list));
+            var detailPane = inScene(paneOf(detail));
+            var large = inScene(list.getTopAppBar().getLargeTitle());
+            assertTrue(large.getMinX() >= listPane.getMinX() && large.getMaxX() <= listPane.getMaxX(), "large title " + large);
+            var title = inScene(detail.getTopAppBar().lookup(".title"));
+            assertTrue(title.getMinX() >= detailPane.getMinX(), "detail title " + title);
+            assertEquals(detailPane.getCenterX(), title.getCenterX(), 1, "centered in its pane");
+            assertEquals(inScene(list.getTopAppBar()).getHeight(), inScene(detail.getTopAppBar()).getHeight(), "one row each");
+            assertTrue(large.getMinY() >= inScene(list.getTopAppBar()).getMaxY(), "below the list's bar");
+
+            // both scrollers run on under the floating tab bar
+            assertTrue(split.getContentInset() > 0);
+            assertEquals(split.getContentInset(), Page.contentInset(list.scroll));
+            assertEquals(split.getContentInset(), Page.contentInset(detail.scroll));
+        });
+    }
+
+    @TestFx
+    public void compactPushesTheDetail() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var list = new CountingPage("Devices");
+                var split = new ListDetailPage(list, new CountingPage(""));
+                var shell = shell(platform, split, 393);
+                var detail = new CountingPage("Module");
+                split.showDetail(detail);
+                assertSame(detail, shell.getCurrentPage(), platform.name());
+                assertSame(detail, split.getDetail());
+                assertTrue(detail.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+                assertEquals(1, list.hides, "the list under it");
+
+                // a second detail takes the first one's place
+                var other = new CountingPage("Other");
+                split.showDetail(other);
+                assertSame(other, shell.getCurrentPage());
+                assertSame(other, split.getDetail());
+                assertTrue(shell.back());
+                assertSame(split, shell.getCurrentPage());
+                assertNull(split.getDetail(), "back clears it");
+
+                split.showDetail(detail);
+                shell.popToRoot();
+                assertSame(split, shell.getCurrentPage());
+                assertNull(split.getDetail(), "popToRoot clears it");
+
+                split.showDetail(detail);
+                split.clearDetail();
+                assertSame(split, shell.getCurrentPage());
+                assertNull(split.getDetail());
+            });
+        }
+    }
+
+    // a pushed detail that swaps for its sibling, e.g. the next module, stays the page's detail and moves into the pane
+    @TestFx
+    public void siblingStaysTheDetail() {
+        FxPlatform.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.ANDROID, split, 393);
+            split.showDetail(new CountingPage("First"));
+            var second = new CountingPage("Second");
+            shell.replace(second, true);
+            assertSame(second, split.getDetail(), "by the shell's replace");
+            var third = new CountingPage("Third");
+            split.showDetail(third, true);
+            assertSame(third, shell.getCurrentPage(), "by showDetail as a replace");
+            assertSame(third, split.getDetail());
+            assertTrue(third.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+
+            layOut(shell, 1000);
+            assertSame(split, shell.getCurrentPage());
+            assertSame(third, split.getDetail());
+            var fourth = new CountingPage("Fourth");
+            split.showDetail(fourth, false);
+            assertSame(split, shell.getCurrentPage(), "in its pane");
+            assertNotNull(fourth.getTopAppBar().getScene());
+            assertNull(third.getTopAppBar().getScene());
+        });
+    }
+
+    @TestFx
+    public void widthMovesTheDetail() {
+        FxPlatform.runAndWait(() -> {
+            var list = new CountingPage("Devices");
+            var placeholder = new CountingPage("");
+            var split = new ListDetailPage(list, placeholder);
+            var shell = shell(MobileOs.ANDROID, split, 393);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            assertEquals(1, detail.shows);
+
+            layOut(shell, 1000);
+            assertSame(split, shell.getCurrentPage());
+            assertSame(detail, split.getDetail());
+            assertNull(detail.getTopAppBar().getNavigation(), "no back button beside the list");
+            assertNotNull(detail.getTopAppBar().getScene());
+            assertNotNull(list.getTopAppBar().getScene());
+            assertEquals(2, detail.shows, "shown once in its pane");
+            assertEquals(2, list.shows, "beside it");
+            assertEquals(0, placeholder.shows);
+
+            // MEDIUM is narrow as COMPACT
+            layOut(shell, 700);
+            assertSame(detail, shell.getCurrentPage());
+            assertTrue(detail.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+            assertNull(list.getTopAppBar().getScene());
+            assertEquals(3, detail.shows);
+            assertEquals(2, list.hides);
+            assertTrue(shell.back());
+            assertSame(split, shell.getCurrentPage());
+            assertNull(split.getDetail());
+        });
+    }
+
+    // a phone in landscape
+    @TestFx
+    public void tiledFromMedium() {
+        FxPlatform.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            split.setTiledFrom(Shell.WidthClass.MEDIUM);
+            var shell = shell(MobileOs.ANDROID, split, 700);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            assertSame(split, shell.getCurrentPage(), "in its pane");
+            assertNotNull(detail.getTopAppBar().getScene());
+            assertNull(detail.getTopAppBar().getNavigation());
+
+            layOut(shell, 393);
+            assertSame(detail, shell.getCurrentPage(), "pushed at COMPACT");
+
+            var other = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var defaultShell = shell(MobileOs.ANDROID, other, 700);
+            var pushed = new CountingPage("Module");
+            other.showDetail(pushed);
+            assertSame(pushed, defaultShell.getCurrentPage(), "pushed at MEDIUM by default");
+        });
+    }
+
+    // a large phone in landscape is EXPANDED
+    @TestFx
+    public void neverTiledWithoutTiledFrom() {
+        FxPlatform.runAndWait(() -> {
+            var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
+            var shell = shell(MobileOs.IOS, split, 852);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            assertSame(split, shell.getCurrentPage(), "in its pane at EXPANDED by default");
+
+            split.setTiledFrom(null);
+            assertSame(detail, shell.getCurrentPage(), "pushed");
+            assertTrue(detail.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+        });
+    }
+
+    @TestFx
+    public void tiledFromMovesTheDetail() {
+        FxPlatform.runAndWait(() -> {
+            var list = new CountingPage("Devices");
+            var split = new ListDetailPage(list, new CountingPage(""));
+            var shell = shell(MobileOs.ANDROID, split, 700);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            assertSame(detail, shell.getCurrentPage());
+
+            split.setTiledFrom(Shell.WidthClass.MEDIUM);
+            assertSame(split, shell.getCurrentPage(), "into the pane");
+            assertSame(detail, split.getDetail());
+            assertNull(detail.getTopAppBar().getNavigation(), "no back button beside the list");
+            assertNotNull(list.getTopAppBar().getScene());
+            assertEquals(2, detail.shows, "shown once in its pane");
+
+            split.setTiledFrom(Shell.WidthClass.EXPANDED);
+            assertSame(detail, shell.getCurrentPage(), "pushed again");
+            assertTrue(detail.getTopAppBar().getNavigation().getStyleClass().contains("back-button"));
+            assertNull(list.getTopAppBar().getScene());
+            assertEquals(3, detail.shows);
+            assertTrue(shell.back());
+            assertSame(split, shell.getCurrentPage());
+            assertNull(split.getDetail());
+        });
+    }
+
+    @TestFx
+    public void placeholderWithoutADetail() {
+        FxPlatform.runAndWait(() -> {
+            var placeholder = new CountingPage("");
+            var split = new ListDetailPage(new CountingPage("Devices"), placeholder);
+            var shell = shell(MobileOs.IOS, split, 1000);
+            assertNotNull(placeholder.getTopAppBar().getScene());
+            int shows = placeholder.shows;
+            assertTrue(shows > 0);
+
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            assertNull(placeholder.getTopAppBar().getScene());
+            assertEquals(placeholder.shows, placeholder.hides, "hidden for the detail");
+            assertEquals(1, detail.shows);
+            assertSame(split, shell.getCurrentPage());
+
+            split.clearDetail();
+            assertNotNull(placeholder.getTopAppBar().getScene());
+            assertEquals(1, detail.hides);
+            assertEquals(shows + 1, placeholder.shows);
+        });
+    }
+
+    // the detail, the list, the detail beside the list, then the shell
+    @TestFx
+    public void wideBackOrder() {
+        FxPlatform.runAndWait(() -> {
+            var list = new CountingPage("Devices");
+            var root = new CountingPage("Root");
+            var shell = new Shell();
+            shell.addTab("First", Icons.CHECK, root);
+            show(shell, MobileOs.ANDROID, 1000, null);
+            var split = new ListDetailPage(list, new CountingPage(""));
+            shell.push(split);
+            var detail = new CountingPage("Module");
+            split.showDetail(detail);
+            detail.consumeBack = true;
+            list.consumeBack = true;
+
+            assertTrue(shell.back());
+            assertEquals(1, detail.backs);
+            assertSame(detail, split.getDetail());
+            assertTrue(shell.back());
+            assertEquals(1, list.backs);
+            assertSame(detail, split.getDetail());
+            assertTrue(shell.back());
+            assertNull(split.getDetail());
+            assertSame(split, shell.getCurrentPage());
+            assertTrue(shell.back());
+            assertSame(root, shell.getCurrentPage());
+        });
+    }
+
+    @TestFx
+    public void bothBarsGetTheSafeArea() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var list = new CountingPage("Devices");
+                var split = new ListDetailPage(list, new CountingPage(""));
+                var shell = new Shell();
+                shell.addTab("First", Icons.CHECK, split);
+                show(shell, platform, 1000, new Insets(40, 0, 20, 0));
+                var detail = new CountingPage("Module");
+                split.showDetail(detail);
+                layOut(shell, 1000);
+                assertEquals(40, list.getTopAppBar().getPadding().getTop(), platform.name());
+                assertEquals(40, detail.getTopAppBar().getPadding().getTop(), platform.name());
+
+                shell.setChromeVisible(false);
+                assertFalse(list.getTopAppBar().isVisible());
+                assertFalse(detail.getTopAppBar().isVisible());
+                shell.setChromeVisible(true);
+                assertTrue(detail.getTopAppBar().isVisible());
+            });
+        }
+    }
+
+    @TestFx
+    public void drawerButtonOnTheListBar() {
+        FxPlatform.runAndWait(() -> {
+            var list = new CountingPage("Devices");
+            var split = new ListDetailPage(list, new CountingPage(""));
+            var shell = new Shell();
+            shell.addTab("First", Icons.CHECK, split);
+            var drawer = new NavigationDrawer("Title");
+            drawer.addItem("First", Icons.CHECK, () -> {
+            });
+            shell.setDrawer(drawer);
+            show(shell, MobileOs.ANDROID, 1000, null);
+            assertNotNull(list.getTopAppBar().getNavigation());
+            assertTrue(isIn(list.getTopAppBar().getNavigation(), paneOf(list)));
+        });
+    }
+
+    @TestFx
+    public void largeTitleCollapsesPerPane() {
+        FxPlatform.runAndWait(() -> {
+            var list = new ScrollPage("Devices", TopAppBar.TitleSize.LARGE);
+            var detail = new ScrollPage("Module", TopAppBar.TitleSize.LARGE);
+            var split = new ListDetailPage(list, new CountingPage(""));
+            var shell = shell(MobileOs.IOS, split, 1000);
+            split.showDetail(detail);
+            layOut(shell, 1000);
+            assertTrue(list.getTopAppBar().getLargeTitle().isVisible());
+            assertTrue(detail.getTopAppBar().getLargeTitle().isVisible());
+
+            double range = list.scroll.getContent().getLayoutBounds().getHeight() - list.scroll.getViewportBounds().getHeight();
+            list.scroll.setVvalue(200 / range);
+            shell.layout();
+            assertFalse(list.getTopAppBar().getLargeTitle().isVisible(), "collapsed in the list");
+            assertTrue(list.getTopAppBar().lookup(".title").isVisible());
+            assertTrue(detail.getTopAppBar().getLargeTitle().isVisible(), "still open in the detail");
+            assertFalse(detail.getTopAppBar().lookup(".title").isVisible());
+        });
+    }
+
+    private static Shell shell(MobileOs platform, Page page, double width) {
+        var shell = new Shell();
+        shell.addTab("First", Icons.CHECK, page);
+        return show(shell, platform, width, null);
+    }
+
+    private static Shell show(Shell shell, MobileOs platform, double width, Insets safeArea) {
+        var scene = new Scene(new MobileRoot(shell), width, 700);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        shell.safeAreaProperty().set(safeArea);
+        layOut(shell, width);
+        return shell;
+    }
+
+    private static void layOut(Shell shell, double width) {
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).resize(width, 700);
+        MobileRoot.of(shell).layout();
+        // the chrome that changed with the width class
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).layout();
+    }
+
+    // the view of the pane that holds the page's bar
+    private static Region paneOf(Page page) {
+        return (Region) page.getTopAppBar().getParent();
+    }
+
+    private static Bounds inScene(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    private static boolean isIn(Node node, Node parent) {
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (at == parent) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static class CountingPage extends Page {
+
+        CountingPage(String title) {
+            super(title, new StackPane());
+        }
+
+        @Override
+        public boolean onBack() {
+            backs++;
+            boolean consumed = consumeBack;
+            consumeBack = false;
+            return consumed;
+        }
+
+        @Override
+        public void onShow() {
+            shows++;
+        }
+
+        @Override
+        public void onHide() {
+            hides++;
+        }
+
+        int shows;
+        int hides;
+        int backs;
+        // once
+        boolean consumeBack;
+
+    }
+
+    private static class ScrollPage extends Page {
+
+        ScrollPage(String title, TopAppBar.TitleSize size) {
+            super(title);
+            getTopAppBar().setTitleSize(size);
+            for (int i = 0; i < 30; i++) {
+                var row = new Region();
+                row.setPrefHeight(60);
+                rows.getChildren().add(row);
+            }
+            scroll.setFitToWidth(true);
+        }
+
+        @Override
+        public Node getContent() {
+            return scroll;
+        }
+
+        final VBox rows = new VBox();
+        final ScrollPane scroll = new ScrollPane(rows);
+
+    }
+
+}

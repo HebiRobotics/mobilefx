@@ -42,7 +42,7 @@ static jclass activityClass; // FxActivity
 
 static jmethodID activityMethod(JNIEnv *env, const char *method, const char *signature) {
     if (activityClass == NULL) {
-        activityClass = mobile_platform_load_dalvik_class("us.hebi.mobile.ui.host.android.FxActivity");
+        activityClass = mobile_platform_load_dalvik_class("us.hebi.mobilefx.host.android.FxActivity");
     }
     return activityClass == NULL ? NULL : (*env)->GetStaticMethodID(env, activityClass, method, signature);
 }
@@ -167,7 +167,7 @@ void mobile_jfx_frame_counter(int on) {
     callActivity("frameCounter", "(Z)V", on != 0);
 }
 
-JNIEXPORT jlong JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeFrames(JNIEnv *env, jclass type) {
+JNIEXPORT jlong JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeFrames(JNIEnv *env, jclass type) {
     jlong presented = atomic_exchange(&presents, 0);
     return presented << 32 | (jlong) atomic_exchange(&pulses, 0);
 }
@@ -212,7 +212,7 @@ static int glyphArguments(JNIEnv *env, const jchar *chars, int length, const flo
 int mobile_jfx_glyph_measure(const jchar *chars, int length, float sizePx, const float *matrix, int flags, int *out) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxGlyphs", &glyphsClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxGlyphs", &glyphsClass,
             "measure", "(Ljava/lang/String;F[FI[I)Z", &id, &attached);
     if (env == NULL) {
         return 0;
@@ -240,7 +240,7 @@ void mobile_jfx_glyph_render(const jchar *chars, int length, float sizePx, const
                              jbyte *into, int size) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxGlyphs", &glyphsClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxGlyphs", &glyphsClass,
             "render", "(Ljava/lang/String;F[FI[B)V", &id, &attached);
     if (env == NULL) {
         return;
@@ -265,7 +265,7 @@ void mobile_jfx_glyph_render_id(int font, int glyph, float sizePx, const float *
                                 int width, int height, jbyte *into, int size) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxGlyphs", &glyphsClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxGlyphs", &glyphsClass,
             "renderGlyph", "(IIF[FIIIII[B)V", &id, &attached);
     if (env == NULL) {
         return;
@@ -298,7 +298,7 @@ int mobile_jfx_shape(const jchar *chars, int length, int rtl, const jchar *file,
                      int *ints, int intCount, float *floats, int floatCount) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxShaper", &shaperClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxShaper", &shaperClass,
             "shape", "(Ljava/lang/String;ZLjava/lang/String;FI[I[F)I", &id, &attached);
     if (env == NULL) {
         return -1;
@@ -332,7 +332,7 @@ static jclass clipboardClass; // FxClipboard
 long long mobile_jfx_clipboard_set(const jchar *chars, int length) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxClipboard", &clipboardClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxClipboard", &clipboardClass,
             "setText", "(Landroid/content/Context;Ljava/lang/String;)J", &id, &attached);
     if (env == NULL) {
         return 0;
@@ -353,7 +353,7 @@ long long mobile_jfx_clipboard_set(const jchar *chars, int length) {
 long long mobile_jfx_clipboard_stamp(void) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxClipboard", &clipboardClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxClipboard", &clipboardClass,
             "stamp", "(Landroid/content/Context;)J", &id, &attached);
     if (env == NULL) {
         return 0;
@@ -369,7 +369,7 @@ long long mobile_jfx_clipboard_stamp(void) {
 int mobile_jfx_clipboard_has_text(void) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxClipboard", &clipboardClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxClipboard", &clipboardClass,
             "hasText", "(Landroid/content/Context;)Z", &id, &attached);
     if (env == NULL) {
         return 0;
@@ -386,7 +386,7 @@ int mobile_jfx_clipboard_has_text(void) {
 int mobile_jfx_clipboard_text(jchar *chars, int capacity) {
     int attached;
     jmethodID id;
-    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobile.ui.host.android.FxClipboard", &clipboardClass,
+    JNIEnv *env = mobile_platform_find_dalvik("us.hebi.mobilefx.host.android.FxClipboard", &clipboardClass,
             "text", "(Landroid/content/Context;)Ljava/lang/String;", &id, &attached);
     if (env == NULL) {
         return -1;
@@ -404,33 +404,33 @@ int mobile_jfx_clipboard_text(jchar *chars, int capacity) {
     return length;
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeReader(JNIEnv *env, jclass type, jboolean on) {
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeReader(JNIEnv *env, jclass type, jboolean on) {
     mobile_jfx_reader(mobile_platform_thread(), on);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeReaderAction(JNIEnv *env, jclass type, jint id, jint action) {
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeReaderAction(JNIEnv *env, jclass type, jint id, jint action) {
     mobile_jfx_reader_action(mobile_platform_thread(), id, action);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeTextBack(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeTextBack(JNIEnv *env, jclass type) {
     mobile_jfx_text_back(mobile_platform_thread());
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeVsync(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeVsync(JNIEnv *env, jclass type) {
     mobile_jfx_vsync(mobile_platform_thread());
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeSafeArea(
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeSafeArea(
         JNIEnv *env, jclass type, jdouble top, jdouble right, jdouble bottom, jdouble left) {
     mobile_jfx_safe_area(mobile_platform_thread(), top, right, bottom, left);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeKeyboard(
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeKeyboard(
         JNIEnv *env, jclass type, jdouble height, jdouble seconds, jdouble x1, jdouble y1, jdouble x2, jdouble y2) {
     mobile_jfx_keyboard(mobile_platform_thread(), height, seconds, x1, y1, x2, y2);
 }
 
-JNIEXPORT jint JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeLaunch(
+JNIEXPORT jint JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeLaunch(
         JNIEnv *env, jclass type, jstring applicationClass) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
@@ -446,7 +446,7 @@ static ANativeWindow *window; // the host owns the reference ANativeWindow_fromS
 
 // Glass sizes its screen from the window's width and height, which after a resize report the old size until the
 // next buffer is queued. Set, they report the surface's size
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeSetSurface(
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeSetSurface(
         JNIEnv *env, jclass type, jobject surface, jint width, jint height, jfloat density) {
     ANativeWindow *previous = window;
     window = surface != NULL ? ANativeWindow_fromSurface(env, surface) : NULL;
@@ -460,11 +460,11 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeSetS
     androidJfx_setDensity(density);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeRedraw(JNIEnv *env, jclass type) {
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeRedraw(JNIEnv *env, jclass type) {
     androidJfx_requestGlassToRedraw();
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeTextEdited(
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeTextEdited(
         JNIEnv *env, jclass type, jint basedOn, jstring text, jint selectionStart, jint selectionEnd,
         jint composingStart, jint composingEnd) {
     const jchar *chars = (*env)->GetStringChars(env, text, NULL);
@@ -473,7 +473,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeText
     (*env)->ReleaseStringChars(env, text, chars);
 }
 
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeAutofilled(
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeAutofilled(
         JNIEnv *env, jclass type, jint id, jstring value) {
     const jchar *chars = (*env)->GetStringChars(env, value, NULL);
     mobile_jfx_autofilled(mobile_platform_thread(), id, chars, (*env)->GetStringLength(env, value));
@@ -490,7 +490,7 @@ static void describeException(const char *call) {
 }
 
 // Glass has nothing to send keys to before the first touch, which is an exception there
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeKey(
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeKey(
         JNIEnv *env, jclass type, jint action, jint key, jcharArray jchars, jint modifiers) {
     jchar *chars = (*env)->GetCharArrayElements(env, jchars, NULL);
     androidJfx_gotKeyEvent(action, key, chars, (*env)->GetArrayLength(env, jchars), modifiers);
@@ -499,7 +499,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeKey(
 }
 
 // A sample of the finger that JavaFX's mouse follows, which FxActivity sends before the event it is part of
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeTouchSample(
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeTouchSample(
         JNIEnv *env, jclass type, jint phase, jlong nanos, jdouble x, jdouble y) {
     mobile_jfx_touch(mobile_platform_thread(), phase, nanos, x, y);
 }
@@ -508,7 +508,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeTouc
 // one sends (AndroidInputDeviceRegistry.gotTouchEventFromNative). Android still lists a finger in its own lift,
 // which is left out here, or Monocle would release it only with the next move of a finger that stays. Otherwise
 // primary is the point that changed
-JNIEXPORT void JNICALL Java_us_hebi_mobile_ui_host_android_FxActivity_nativeTouch(
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeTouch(
         JNIEnv *env, jclass type, jint count, jintArray jactions, jintArray jids, jintArray jxs, jintArray jys) {
     jint *actions = (*env)->GetIntArrayElements(env, jactions, NULL);
     jint *ids = (*env)->GetIntArrayElements(env, jids, NULL);

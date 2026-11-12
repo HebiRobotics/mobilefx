@@ -15,7 +15,7 @@ $content-padding: 0 16px 8px 16px !default;
 $divider-width: 1px !default;
 
 .titled-pane {
-  -fx-skin: "us.hebi.mobile.ui.controls.DisclosureTitledPaneSkin";
+  -fx-skin: "us.hebi.mobilefx.controls.DisclosureTitledPaneSkin";
   -mobile-chevron-rotate: $chevron-rotate;
   -mobile-chevron-rotate-expanded: $chevron-rotate-expanded;
 
@@ -55,7 +55,7 @@ $divider-width: 1px !default;
 }
 
 .accordion {
-  -fx-skin: "us.hebi.mobile.ui.controls.DisclosureAccordionSkin";
+  -fx-skin: "us.hebi.mobilefx.controls.DisclosureAccordionSkin";
 
   > .titled-pane {
     -fx-border-color: -color-outline-variant;

@@ -1,0 +1,447 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.application.ColorScheme;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
+import javafx.geometry.Bounds;
+import javafx.geometry.NodeOrientation;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
+import org.junit.jupiter.api.BeforeAll;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * FormField's slots inside the field's outline, which the box around them draws then: Compose's 24 dp icon in its
+ * 48 dp target with the text 4 dp after it, a prefix and suffix 2 dp from the text, UITextField's views inside its rect
+ *
+ * @author Florian Enner
+ * @since 15 Oct 2026
+ */
+public class FormFieldTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxPlatform.startOrAttach();
+    }
+
+    @TestFx
+    public void withoutSlotsTheFieldDrawsTheOutline() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var form = new FormField("Name", "Ada");
+                layOut(platform, form);
+                assertFalse(box(form).getPseudoClassStates().contains(SLOTS), platform.name());
+                assertNull(box(form).getBackground(), platform + " no box");
+                assertFalse(transparent(form.getField()), platform + " the field's own outline");
+            }
+        });
+    }
+
+    @TestFx
+    public void slotsInsideTheOutline() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                String name = platform.name();
+                var form = new FormField("Weight", "3.5");
+                var clear = new IconButton(Icons.CLOSE, () -> {
+                });
+                form.setLeadingIcon(Icons.SEARCH);
+                form.setPrefix("~");
+                form.setSuffix("kg");
+                form.setTrailing(clear);
+                layOut(platform, form);
+                var box = box(form);
+                assertTrue(box.getPseudoClassStates().contains(SLOTS), name);
+                assertTrue(transparent(form.getField()), name + " the field without its outline");
+                assertEquals(2, box.getBackground().getFills().size(), name + " the outline on the box");
+                assertEquals(box.getHeight() - box.snappedTopInset(), form.getField().getHeight(), name + " the field as tall as the box's outline");
+                // leading, prefix, field, suffix, trailing from the start
+                var order = new Node[]{box.lookup(".leading"), box.lookup(".prefix"), form.getField(), box.lookup(".suffix"), clear};
+                for (int i = 1; i < order.length; i++) {
+                    assertTrue(minX(box, order[i - 1]) < minX(box, order[i]), name + " " + i);
+                }
+                double target = platform == MobileOs.IOS ? 44 : 48;
+                assertEquals(0, minX(box, order[0]), name + " the icon's target at the start");
+                assertEquals(target, ((Region) order[0]).getWidth(), name + " the icon's target");
+                assertEquals(target / 2, centerX(box, order[0].lookup(".icon")), 0.5, name + " the icon in its middle");
+                assertEquals(box.getWidth(), maxX(box, clear), name + " the trailing node at the end");
+            }
+        });
+    }
+
+    // Compose's text 16 dp from the outline, 4 dp after an icon's target, 2 dp after a prefix
+    @TestFx
+    public void androidTextFromTheSlots() {
+        FxPlatform.runAndWait(() -> {
+            var plain = new FormField("Name", "Ada");
+            var leading = new FormField("Name", "Ada");
+            leading.setLeadingIcon(Icons.SEARCH);
+            var prefix = new FormField("Name", "Ada");
+            prefix.setPrefix("$");
+            var trailing = new FormField("Name", "Ada");
+            trailing.setTrailing(new IconButton(Icons.CLOSE, () -> {
+            }));
+            var suffix = new FormField("Name", "Ada");
+            suffix.setSuffix("kg");
+            layOut(MobileOs.ANDROID, plain, leading, prefix, trailing, suffix);
+            assertEquals(16, plain.getField().getPadding().getLeft());
+            assertEquals(4, leading.getField().getPadding().getLeft());
+            assertEquals(16, leading.getField().getPadding().getRight());
+            assertEquals(2, prefix.getField().getPadding().getLeft());
+            assertEquals(16, minX(box(prefix), box(prefix).lookup(".prefix").lookup(".text")), 0.5, "the prefix 16 dp in");
+            assertEquals(4, trailing.getField().getPadding().getRight());
+            assertEquals(2, suffix.getField().getPadding().getRight());
+            assertEquals(plain.getField().getPadding().getTop() - plain.getField().getBackground().getFills().get(0).getInsets().getTop(),
+                    leading.getField().getPadding().getTop(), "the text as far below the outline");
+        });
+    }
+
+    @TestFx
+    public void slotsRemoved() {
+        FxPlatform.runAndWait(() -> {
+            var form = new FormField("Name", "Ada");
+            form.setLeadingIcon(Icons.SEARCH);
+            form.setPrefix("$");
+            layOut(MobileOs.ANDROID, form);
+            form.setLeadingIcon(null);
+            form.setPrefix(null);
+            form.applyCss();
+            form.layout();
+            assertFalse(box(form).getPseudoClassStates().contains(SLOTS));
+            assertFalse(box(form).lookup(".leading").isVisible());
+            assertFalse(box(form).lookup(".prefix").isManaged());
+            assertFalse(transparent(form.getField()));
+        });
+    }
+
+    @TestFx
+    public void slotsFollowBoundProperties() {
+        FxPlatform.runAndWait(() -> {
+            var form = new FormField("Weight", "3.5");
+            var unit = new SimpleStringProperty("kg");
+            var problem = new SimpleStringProperty();
+            form.suffixProperty().bind(unit);
+            form.problemProperty().bind(problem);
+            form.maxLengthProperty().set(5);
+            layOut(MobileOs.ANDROID, form);
+            assertTrue(box(form).lookup(".suffix").isVisible());
+            assertEquals("3/5", ((Label) form.lookup(".counter")).getText());
+            unit.set("");
+            problem.set("Too heavy");
+            assertFalse(box(form).lookup(".suffix").isManaged());
+            assertTrue(form.lookup(".problem").isVisible());
+            assertTrue(form.getField().getPseudoClassStates().contains(PseudoClass.getPseudoClass("invalid")));
+            problem.set(null);
+            assertFalse(form.lookup(".problem").isVisible());
+            assertNull(form.getProblem());
+        });
+    }
+
+    // the box draws the outline in the primary while the field has the focus
+    @TestFx
+    public void androidOutlineFocusedWithTheField() throws Exception {
+        var form = FxPlatform.runAndWait(() -> {
+            var created = new FormField("Name", "Ada");
+            created.setLeadingIcon(Icons.SEARCH);
+            return created;
+        });
+        FxPlatform.showScene(() -> scene(MobileOs.ANDROID, new VBox(form)), 300, 400);
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertEquals(8 + 1, box(form).getBackground().getFills().get(1).getInsets().getTop());
+            form.getField().requestFocus();
+            form.applyCss();
+            assertEquals(8 + 2, box(form).getBackground().getFills().get(1).getInsets().getTop());
+        });
+    }
+
+    @TestFx
+    public void slotsMirroredRightToLeft() {
+        FxPlatform.runAndWait(() -> {
+            var form = new FormField("Name", "Ada");
+            form.setLeadingIcon(Icons.SEARCH);
+            var root = new VBox(form);
+            root.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            var scene = scene(MobileOs.ANDROID, root);
+            root.applyCss();
+            root.layout();
+            Bounds icon = box(form).lookup(".leading").localToScene(box(form).lookup(".leading").getLayoutBounds());
+            Bounds field = form.getField().localToScene(form.getField().getLayoutBounds());
+            assertTrue(icon.getMinX() >= field.getMaxX(), "the icon at the trailing end on the screen: " + icon + " " + field);
+            assertEquals(scene.getWidth(), icon.getMaxX(), 0.5);
+        });
+    }
+
+    @TestFx
+    public void counterOfTheMaxLength() {
+        FxPlatform.runAndWait(() -> {
+            var form = new FormField("Name", "Ada");
+            form.setMaxLength(10);
+            layOut(MobileOs.ANDROID, form);
+            var counter = (Label) form.lookup(".counter");
+            assertTrue(counter.isVisible());
+            assertEquals("3/10", counter.getText());
+            for (int i = 0; i < 10; i++) {
+                form.getField().appendText("x");
+            }
+            assertEquals(10, form.getField().getLength(), "capped while typing");
+            assertEquals("10/10", counter.getText());
+            form.setMaxLength(0);
+            assertFalse(counter.isVisible());
+            form.getField().appendText("y");
+            assertEquals(11, form.getField().getLength(), "no cap");
+        });
+    }
+
+    // Compose's supporting text and counter on one line 16 dp from the outline's ends, the error text in its place
+    @TestFx
+    public void supportingTextGivesWayToTheProblem() {
+        FxPlatform.runAndWait(() -> {
+            var form = new FormField("Address", "10.0.0.");
+            form.setSupporting("The robot's address");
+            form.setMaxLength(15);
+            layOut(MobileOs.ANDROID, form);
+            var supporting = form.lookup(".supporting");
+            var problem = form.lookup(".problem");
+            var counter = form.lookup(".counter");
+            assertTrue(supporting.isVisible());
+            assertFalse(problem.isVisible());
+            Bounds field = form.sceneToLocal(form.getField().localToScene(form.getField().getLayoutBounds()));
+            Bounds line = form.sceneToLocal(supporting.localToScene(supporting.getLayoutBounds()));
+            assertEquals(16, line.getMinX() - field.getMinX(), 0.5, "16 dp from the start");
+            assertEquals(field.getMaxX() - 16, form.sceneToLocal(counter.localToScene(counter.getLayoutBounds())).getMaxX(), 0.5,
+                    "the counter 16 dp from the end");
+            form.setProblem("Not an IP address");
+            assertFalse(supporting.isVisible());
+            assertTrue(problem.isVisible());
+            assertTrue(counter.isVisible());
+            form.setProblem(null);
+            assertTrue(supporting.isVisible());
+            assertFalse(problem.isVisible());
+        });
+    }
+
+    // Compose's OutlinedTextField keeps the half of its label above the outline inside its bounds
+    // (topPaddingForLabelCutout), so the next field's label clears a supporting line as it clears a plain outline
+    @TestFx
+    public void androidLabelOnTheOutlineInsideTheField() {
+        FxPlatform.runAndWait(() -> {
+            var plain = new FormField("Name", "Ada");
+            var afterPlain = new FormField("Price", "12.50");
+            var described = new FormField("Description", "Arm");
+            described.setSupporting("Shown in the robot list");
+            described.setMaxLength(20);
+            var afterDescribed = new FormField("Password", "secret");
+            layOut(MobileOs.ANDROID, plain, afterPlain, described, afterDescribed);
+            for (FormField form : new FormField[]{plain, afterPlain, described, afterDescribed}) {
+                assertEquals(0, form.getPadding().getTop(), form.getName() + " nothing above the field");
+                assertEquals(8, form.getField().getBackground().getFills().get(0).getInsets().getTop(), form.getName() + " the outline");
+                assertTrue(bounds(label(form)).getMinY() >= bounds(form.getField()).getMinY() - 0.5,
+                        form.getName() + " label at " + bounds(label(form)) + " in " + bounds(form.getField()));
+            }
+            assertEquals(4, bounds(described.lookup(".footer")).getMinY() - bounds(described.getField()).getMaxY(), 0.5,
+                    "Compose's SupportingTopPadding");
+            double afterOutline = bounds(label(afterPlain)).getMinY() - bounds(plain.getField()).getMaxY();
+            double afterLine = bounds(label(afterDescribed)).getMinY() - bounds(described.lookup(".footer")).getMaxY();
+            assertTrue(afterLine > 0, "clear of the supporting line by " + afterLine);
+            assertEquals(afterOutline, afterLine, 0.5, "as far as from a plain outline");
+        });
+    }
+
+    // the box that draws the outline keeps the overhang, its field none
+    @TestFx
+    public void androidLabelOverhangInsideTheBox() {
+        FxPlatform.runAndWait(() -> {
+            var form = new FormField("Name", "Ada");
+            form.setLeadingIcon(Icons.SEARCH);
+            var nameless = new FormField();
+            nameless.setLeadingIcon(Icons.SEARCH);
+            layOut(MobileOs.ANDROID, form, nameless);
+            var box = box(form);
+            assertEquals(64, box.getHeight());
+            assertEquals(56, form.getField().getHeight());
+            assertEquals(8, box.getBackground().getFills().get(0).getInsets().getTop(), "the outline under the overhang");
+            assertEquals(bounds(box).getMinY() + 8, bounds(label(form)).getCenterY(), 0.5, "the floated label on the box's outline");
+            assertEquals(56, box(nameless).getHeight(), "no name, no overhang");
+        });
+    }
+
+    // Compose's OutlinedTextFieldMeasurePolicy places the floated label at the start padding, past a leading icon
+    @TestFx
+    public void androidLabelFloatsToTheOutlinesStart() {
+        FxPlatform.runAndWait(() -> {
+            var plain = new FormField("Name", "Ada");
+            var leading = new FormField("Name", "Ada");
+            leading.setLeadingIcon(Icons.SEARCH);
+            var prefix = new FormField("Price", "12.50");
+            prefix.setPrefix("$");
+            var both = new FormField("Price", "12.50");
+            both.setLeadingIcon(Icons.SEARCH);
+            both.setPrefix("$");
+            var empty = new FormField("Name", "");
+            empty.setLeadingIcon(Icons.SEARCH);
+            layOut(MobileOs.ANDROID, plain, leading, prefix, both, empty);
+            double inset = ((Region) label(plain)).snappedLeftInset();
+            double floated = minX(plain.getField(), label(plain));
+            assertEquals(16 - inset, floated, 0.5, "the plain field's");
+            for (FormField form : new FormField[]{leading, prefix, both}) {
+                assertEquals(floated, minX(box(form), label(form)), 0.5, form.getName() + " as far in as the plain field's");
+            }
+            assertEquals(minX(box(empty), empty.getField()) + empty.getField().snappedLeftInset() - inset,
+                    minX(box(empty), label(empty)), 0.5, "in the field at the text");
+        });
+    }
+
+    @TestFx
+    public void noLineUnderAPlainField() {
+        FxPlatform.runAndWait(() -> {
+            var form = new FormField("Name", "Ada");
+            layOut(MobileOs.IOS, form);
+            assertFalse(form.lookup(".footer").isManaged());
+            assertEquals(form.getField().getHeight() + form.lookup(".name").getLayoutBounds().getHeight() + form.getSpacing(),
+                    form.getHeight(), 0.5);
+        });
+    }
+
+    // Compose's visibility toggle of a password field, which Material's content descriptions name
+    @TestFx
+    public void eyeButtonRevealsThePassword() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                String name = platform.name();
+                var form = FormField.secure();
+                form.setName("Password");
+                form.setText("abc");
+                layOut(platform, form);
+                assertInstanceOf(PasswordField.class, form.getField());
+                var text = (Text) form.getField().lookup(".text");
+                var eye = (IconButton) form.lookup(".trailing > .icon-button");
+                assertEquals("\u2022\u2022\u2022", text.getText(), name + " masked");
+                assertEquals("Show password", eye.queryAccessibleAttribute(AccessibleAttribute.TEXT), name);
+                eye.fireEvent(new ActionEvent(eye, eye));
+                assertEquals("abc", text.getText(), name + " shown");
+                assertEquals("Hide password", eye.queryAccessibleAttribute(AccessibleAttribute.TEXT), name);
+                form.getField().appendText("d");
+                assertEquals("abcd", text.getText(), name + " shown while typing");
+                eye.fireEvent(new ActionEvent(eye, eye));
+                assertEquals("\u2022\u2022\u2022\u2022", text.getText(), name + " masked again");
+            }
+        });
+    }
+
+    // Compose's TextField(label, placeholder) shows the placeholder under the floated label, UITextField's under the name
+    @TestFx
+    public void placeholderUnderTheName() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            String name = platform.name();
+            var form = FxPlatform.runAndWait(() -> {
+                var created = new FormField("Address", "");
+                created.setPlaceholder("10.0.0.2");
+                return created;
+            });
+            FxPlatform.showScene(() -> scene(platform, new VBox(form)), 300, 400);
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> {
+                assertEquals("10.0.0.2", form.getField().getPromptText(), name);
+                if (platform == MobileOs.IOS) {
+                    assertTrue(form.lookup(".name").isVisible(), name);
+                    assertTrue(prompts(form, "10.0.0.2"), name + " in the field");
+                } else {
+                    assertEquals("Address", ((Label) label(form)).getText(), name + " the name floats");
+                    assertFalse(prompts(form, "10.0.0.2"), name + " none under the resting label");
+                    form.getField().requestFocus();
+                    form.applyCss();
+                    assertTrue(prompts(form, "10.0.0.2"), name + " under the floated label");
+                    form.getField().setText("10.0.0.3");
+                    form.applyCss();
+                    assertFalse(prompts(form, "10.0.0.2"), name + " none over the text");
+                    form.getField().setText("");
+                }
+                form.setPlaceholder(null);
+                form.applyCss();
+                assertEquals("Address", form.getField().getPromptText(), name + " the name without one");
+                assertFalse(prompts(form, "10.0.0.2"), name);
+                if (platform == MobileOs.ANDROID) {
+                    assertEquals("Address", ((Label) label(form)).getText(), name);
+                }
+            });
+        }
+    }
+
+    @TestFx
+    public void androidPlaceholderWithoutAName() {
+        FxPlatform.runAndWait(() -> {
+            var form = new FormField();
+            form.setPlaceholder("Search");
+            layOut(MobileOs.ANDROID, form);
+            assertFalse(label(form).isVisible(), "no label");
+            assertTrue(prompts(form, "Search"), "the placeholder at rest");
+        });
+    }
+
+    private static boolean prompts(FormField form, String text) {
+        return form.getField().lookupAll(".text").stream()
+                .anyMatch(node -> node instanceof Text prompt && text.equals(prompt.getText()) && prompt.isVisible());
+    }
+
+    private static Region box(FormField form) {
+        return (Region) form.lookup(".box");
+    }
+
+    private static boolean transparent(Region region) {
+        return region.getBackground() == null || region.getBackground().getFills().stream()
+                .allMatch(fill -> Color.TRANSPARENT.equals(fill.getFill()));
+    }
+
+    private static Node label(FormField form) {
+        return form.getField().lookup(".floating-label");
+    }
+
+    private static Bounds bounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    private static double minX(Region box, Node node) {
+        return box.sceneToLocal(node.localToScene(node.getLayoutBounds())).getMinX();
+    }
+
+    private static double maxX(Region box, Node node) {
+        return box.sceneToLocal(node.localToScene(node.getLayoutBounds())).getMaxX();
+    }
+
+    private static double centerX(Region box, Node node) {
+        return box.sceneToLocal(node.localToScene(node.getLayoutBounds())).getCenterX();
+    }
+
+    private static void layOut(MobileOs platform, FormField... forms) {
+        var root = new VBox(forms);
+        scene(platform, root);
+        root.applyCss();
+        root.layout();
+        root.applyCss();
+        root.layout();
+    }
+
+    private static Scene scene(MobileOs platform, Parent root) {
+        var scene = new Scene(root, 300, 600);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setColorScheme(ColorScheme.LIGHT);
+        scene.getPreferences().setReducedMotion(true);
+        FxPlatform.setAnimations(scene, MobileTheme.Animations.OFF);
+        return scene;
+    }
+
+    private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+    private static final PseudoClass SLOTS = PseudoClass.getPseudoClass("slots");
+
+}

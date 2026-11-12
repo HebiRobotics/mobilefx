@@ -1,0 +1,159 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.beans.DefaultProperty;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
+import javafx.scene.control.Control;
+import javafx.scene.control.Skin;
+import javafx.util.StringConverter;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.util.Collection;
+
+/**
+ * One column of values on a wheel that a finger spins and that settles on a row, UIPickerView's drum
+ * ({@link WheelPickerSkin}). Android has no wheel of its own and shows the same drum, a borrowed iOS
+ * idiom. The selection changes when the wheel comes to rest.
+ * Several side by side make a time or date picker. A screen reader sees a spinner that says the
+ * selected row and turns it a row at a time. The wheel ends at its first and last row unless it
+ * wraps around.
+ *
+ * @author Florian Enner
+ * @since 12 Oct 2026
+ */
+@DefaultProperty("items")
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+public class WheelPicker<T> extends Control {
+
+    public WheelPicker() {
+        getStyleClass().add("wheel-picker");
+        // the arrow keys turn it
+        setFocusTraversable(true);
+        setAccessibleRole(AccessibleRole.SPINNER);
+        selectedIndex.addListener(obs -> notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE_STRING));
+    }
+
+    public WheelPicker(Collection<T> items) {
+        this();
+        this.items.setAll(items);
+        if (!items.isEmpty()) {
+            setSelectedIndex(0);
+        }
+    }
+
+    public final ObservableList<T> getItems() {
+        return items;
+    }
+
+    /**
+     * The index of the row at rest in the middle, -1 without items
+     */
+    public final IntegerProperty selectedIndexProperty() {
+        return selectedIndex;
+    }
+
+    public final int getSelectedIndex() {
+        return selectedIndex.get();
+    }
+
+    public final void setSelectedIndex(int value) {
+        selectedIndex.set(value);
+    }
+
+    public final T getSelectedItem() {
+        int index = getSelectedIndex();
+        return index >= 0 && index < items.size() ? items.get(index) : null;
+    }
+
+    /**
+     * The text of a row, toString by default
+     */
+    public final ObjectProperty<StringConverter<T>> converterProperty() {
+        return converter;
+    }
+
+    public final StringConverter<T> getConverter() {
+        return converter.get();
+    }
+
+    public final void setConverter(StringConverter<T> value) {
+        converter.set(value);
+    }
+
+    /**
+     * Whether the wheel is endless, the first row following the last one, like the hours and minutes of
+     * UIDatePicker and a NumberPicker. False by default.
+     */
+    public final BooleanProperty wrapAroundProperty() {
+        return wrapAround;
+    }
+
+    public final boolean isWrapAround() {
+        return wrapAround.get();
+    }
+
+    public final void setWrapAround(boolean value) {
+        wrapAround.set(value);
+    }
+
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.VALUE_STRING) {
+            int index = getSelectedIndex();
+            return index >= 0 && index < items.size() ? getConverter().toString(items.get(index)) : "";
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
+    }
+
+    @Override
+    public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+        switch (action) {
+            case INCREMENT, DECREMENT -> {
+                if (!items.isEmpty()) {
+                    int index = getSelectedIndex() + (action == AccessibleAction.INCREMENT ? 1 : -1);
+                    if (isWrapAround()) {
+                        turns.set(turns.get() + Math.floorDiv(index, items.size()));
+                    }
+                    setSelectedIndex(isWrapAround() ? Math.floorMod(index, items.size()) : Math.max(0, Math.min(items.size() - 1, index)));
+                }
+            }
+            default -> super.executeAccessibleAction(action, parameters);
+        }
+    }
+
+    @Override
+    protected Skin<?> createDefaultSkin() {
+        return new WheelPickerSkin<>(this);
+    }
+
+    private final ObservableList<T> items = FXCollections.observableArrayList();
+    private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", -1);
+    private final BooleanProperty wrapAround = new SimpleBooleanProperty(this, "wrapAround");
+    // the times a finger, a fling or a step took an endless wheel on from its last row to its first, less the times
+    // back, for a picker whose wheels carry over. A selection set from outside turns the wheel without it.
+    final IntegerProperty turns = new SimpleIntegerProperty(this, "turns");
+    // the times the wheel came to rest on a row, also on the one it had selected, for a picker that waits for it
+    final IntegerProperty rests = new SimpleIntegerProperty(this, "rests");
+    private final ObjectProperty<StringConverter<T>> converter = new SimpleObjectProperty<>(this, "converter", new StringConverter<>() {
+        @Override
+        public String toString(T item) {
+            return item == null ? "" : item.toString();
+        }
+
+        @Override
+        public T fromString(String text) {
+            throw new UnsupportedOperationException();
+        }
+    });
+
+}

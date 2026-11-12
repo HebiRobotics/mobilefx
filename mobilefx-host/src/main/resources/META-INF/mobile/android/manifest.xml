@@ -3,7 +3,7 @@
      or more intent filters if it wants them) to the activity of the same name -->
 <application xmlns:android="http://schemas.android.com/apk/res/android">
     <activity
-        android:name="us.hebi.mobile.ui.host.android.FxActivity"
+        android:name="us.hebi.mobilefx.host.android.FxActivity"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
         android:exported="true">
         <intent-filter>

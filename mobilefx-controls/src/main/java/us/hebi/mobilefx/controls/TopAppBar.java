@@ -1,0 +1,951 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.animation.Interpolator;
+import javafx.animation.Transition;
+import javafx.beans.DefaultProperty;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+import javafx.geometry.HPos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
+import us.hebi.mobilefx.controls.motion.SpringTransition;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * TopAppBar as UINavigationBar and Material 3's top app bar: the bar of a page with an optional navigation button,
+ * the title, action buttons and an overflow menu. The contextual state
+ * turns it into the selection bar ("3 selected") in the accent color. A medium or large title
+ * sits on top of the page's scrolling content and collapses into the bar's own title as it scrolls. A
+ * {@link SearchBar} takes the title's place on Android and sits below the large title on iOS.
+ * For both it moves the content of the page's ScrollPane into a column of its own below the title, which is the
+ * ScrollPane's content from then on.
+ *
+ * @author Florian Enner
+ * @since 07 Oct 2026
+ */
+@DefaultProperty("actions")
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+public class TopAppBar extends HBox {
+
+    /**
+     * SMALL is the title in the bar. MEDIUM and LARGE are Material 3's medium and large top app bars on
+     * Android and both UINavigationBar's large title on iOS, which has one size.
+     */
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    public enum TitleSize {SMALL, MEDIUM, LARGE}
+
+    /**
+     * Material 3's scroll behaviors of the top app bar: PINNED stays, ENTER_ALWAYS hides with the finger as the
+     * page scrolls down and shows again with it on any scroll up, and at rest shows or hides whole, whichever is
+     * nearer, as Compose's enterAlwaysScrollBehavior, after going on with a fling that the page's end stopped. iOS
+     * keeps the bar pinned.
+     */
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    public enum ScrollBehavior {PINNED, ENTER_ALWAYS}
+
+    public TopAppBar() {
+        getStyleClass().add("top-app-bar");
+        this.title.getStyleClass().addAll("title", TextRole.TITLE.getStyleClass());
+        largeTitleText.textProperty().bind(this.title.textProperty());
+        // read as a heading, as UINavigationBar's title is, also on Android where Compose marks none (README)
+        this.title.setAccessibleRoleDescription(HEADING);
+        largeTitleText.setAccessibleRoleDescription(HEADING);
+        column.getStyleClass().add("large-title-content");
+        titleSize.addListener(obs -> {
+            applyTitleSize();
+            if (enterScroll != null) {
+                showScrolled();
+            }
+        });
+        scrollBehavior.addListener(obs -> {
+            setHeightOffset(heightOffset);
+            restWith();
+        });
+        applyTitleSize();
+        navigationButton.addListener(obs -> showNavigation());
+        actionButtons.addListener((ListChangeListener<Node>) change -> layoutActions());
+        overflowItems.addListener((ListChangeListener<MenuItem>) change -> layoutActions());
+        maxActions.addListener(obs -> requestLayout());
+        searchSlot.getStyleClass().add("search-slot");
+        search.addListener(obs -> placeSearch());
+        largeTitle.localToSceneTransformProperty().addListener(obs -> collapse());
+        largeTitle.heightProperty().addListener(obs -> collapse());
+        this.title.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(this.title, Priority.ALWAYS);
+        this.title.alignmentProperty().addListener(obs -> requestLayout());
+        this.title.graphicProperty().addListener(obs -> collapse());
+        subtitle.getStyleClass().addAll("subtitle", TextRole.CAPTION.getStyleClass());
+        largeSubtitleText.getStyleClass().add("subtitle");
+        largeSubtitleText.textProperty().bind(subtitle.textProperty());
+        subtitle.setManaged(false);
+        subtitle.setMouseTransparent(true);
+        subtitle.textProperty().addListener(obs -> {
+            collapse();
+            requestLayout();
+        });
+        navigation.getStyleClass().add("navigation");
+        actions.getStyleClass().add("actions");
+        // the title truncates, the buttons keep their size
+        navigation.setMinWidth(Region.USE_PREF_SIZE);
+        actions.setMinWidth(Region.USE_PREF_SIZE);
+        scrolledContainer.getStyleClass().add("scrolled-container");
+        scrolledContainer.setManaged(false);
+        scrolledContainer.setMouseTransparent(true);
+        scrolledContainer.setOpacity(0);
+        getChildren().addAll(scrolledContainer, navigation, this.title, subtitle, actions);
+        edgeFade.getStyleClass().add("top-edge-fade");
+        edgeFade.setManaged(false);
+        edgeFade.setMouseTransparent(true);
+    }
+
+    public TopAppBar(String title) {
+        this();
+        setTitle(title);
+    }
+
+    /**
+     * Back or close on the left, null for none. The contextual bar shows its own close in its place.
+     */
+    public final ObjectProperty<Node> navigationProperty() {
+        return navigationButton;
+    }
+
+    public final Node getNavigation() {
+        return navigationButton.get();
+    }
+
+    public final void setNavigation(Node button) {
+        navigationButton.set(button);
+    }
+
+    // the contextual bar's close in place of the navigation, which comes back with it
+    private void showNavigation() {
+        var button = contextual ? closeButton() : getNavigation();
+        if (button == null) {
+            navigation.getChildren().clear();
+        } else {
+            navigation.getChildren().setAll(button);
+        }
+        markSearchNeighbors();
+    }
+
+    private IconButton closeButton() {
+        if (close == null) {
+            close = new IconButton(Icons.CLOSE, this::closeContextual);
+        }
+        return close;
+    }
+
+    // the close button's action, also Back's while the bar is contextual
+    boolean closeContextual() {
+        if (!contextual) {
+            return false;
+        }
+        setContextual(false);
+        if (getOnContextualClose() != null) {
+            getOnContextualClose().handle(new ActionEvent(this, null));
+        }
+        return true;
+    }
+
+    /**
+     * The buttons on the right, before the FAB's action that a shell adds on iOS. Those beyond {@link #maxActionsProperty()}
+     * or the bar's width go into the overflow menu from the last, as Compose's AppBarRow and UINavigationBar's items do:
+     * an {@link IconButton}, a ToggleButton or a Button with words, any other node stays in the bar.
+     */
+    public final ObservableList<Node> getActions() {
+        return actionButtons;
+    }
+
+    // the page's FAB as the last action on iOS, from the shell
+    void setFabAction(Node button) {
+        fabAction = button;
+        layoutActions();
+    }
+
+    /**
+     * The most actions the bar shows, the others go into the overflow menu, Compose's maxItemCount. Unlimited by default.
+     */
+    public final IntegerProperty maxActionsProperty() {
+        return maxActions;
+    }
+
+    public final int getMaxActions() {
+        return maxActions.get();
+    }
+
+    public final void setMaxActions(int value) {
+        maxActions.set(value);
+    }
+
+    /**
+     * The items that are always in the overflow menu, after the actions that went there, UIKit's
+     * additionalOverflowItems
+     */
+    public final ObservableList<MenuItem> getOverflowItems() {
+        return overflowItems;
+    }
+
+    // Material's more_vert on Android and SF Symbols' ellipsis on iOS, each with its platform's words
+    private MenuButton overflowButton() {
+        if (overflow == null) {
+            overflow = new MenuButton();
+            overflow.getStyleClass().addAll("button-icon", "overflow");
+            overflow.graphicProperty().bind(Bindings.createObjectBinding(
+                    () -> (MobileTheme.getPlatform() == MobileOs.IOS ? Icons.MORE_HORIZ : Icons.MORE).create(),
+                    MobileTheme.platformProperty()));
+            overflow.accessibleTextProperty().bind(Bindings.createStringBinding(
+                    () -> Strings.get("overflow", MobileTheme.getPlatform() == MobileOs.IOS),
+                    MobileTheme.platformProperty()));
+        }
+        return overflow;
+    }
+
+    // The actions, the overflow button while there are actions or items, then the FAB's action. The layout only shows
+    // and hides them, so each is styled in the CSS pass before it.
+    private void layoutActions() {
+        // a removed action leaves shown, as it came
+        for (Node action : overflowed) {
+            if (!actionButtons.contains(action)) {
+                Chrome.setBarVisible(action, true);
+            }
+        }
+        overflowed.retainAll(actionButtons);
+        menuItems.keySet().retainAll(actionButtons);
+        var children = new ArrayList<Node>(actionButtons);
+        if (!actionButtons.isEmpty() || !overflowItems.isEmpty()) {
+            children.add(overflowButton());
+        }
+        if (fabAction != null) {
+            children.add(fabAction);
+        }
+        if (!actions.getChildren().equals(children)) {
+            actions.getChildren().setAll(children);
+        }
+        fillOverflow();
+        markSearchNeighbors();
+    }
+
+    // The overflow button while its menu has items. An open menu and its button stay while the items stay the same.
+    private void fillOverflow() {
+        var items = new ArrayList<MenuItem>();
+        for (Node action : overflowed) {
+            items.add(menuItems.computeIfAbsent(action, ActionMenuItem::of));
+        }
+        if (!items.isEmpty() && !overflowItems.isEmpty()) {
+            items.add(overflowSeparator);
+        }
+        items.addAll(overflowItems);
+        if (overflow != null) {
+            if (!overflow.getItems().equals(items)) {
+                overflow.getItems().setAll(items);
+            }
+            Chrome.setBarVisible(overflow, !items.isEmpty());
+        }
+    }
+
+    // From the last, the actions with a menu item go into the overflow menu beyond maxActions and while they would
+    // take more than the bar leaves them next to the navigation and the title's minimum. The widths of the buttons
+    // decide alone, so a layout ends where it started.
+    private void fitActions() {
+        var out = new ArrayList<Node>();
+        int shown = actionButtons.size();
+        for (int i = actionButtons.size() - 1; i >= 0 && shown > Math.max(0, getMaxActions()); i--) {
+            if (hasMenuItem(actionButtons.get(i))) {
+                out.add(actionButtons.get(i));
+                shown--;
+            }
+        }
+        double room = getWidth() - snappedLeftInset() - snappedRightInset() - snapSizeX(navigation.prefWidth(-1))
+                - TITLE_MIN_WIDTH - 2 * getSpacing() - actions.snappedLeftInset() - actions.snappedRightInset();
+        for (int i = actionButtons.size() - 1; i >= 0 && getWidth() > 0 && actionsWidth(out) > room; i--) {
+            if (!out.contains(actionButtons.get(i)) && hasMenuItem(actionButtons.get(i))) {
+                out.add(actionButtons.get(i));
+            }
+        }
+        var overflowed = new ArrayList<>(actionButtons);
+        overflowed.retainAll(out);
+        if (!overflowed.equals(this.overflowed)) {
+            for (Node action : this.overflowed) {
+                Chrome.setBarVisible(action, true);
+            }
+            for (Node action : overflowed) {
+                Chrome.setBarVisible(action, false);
+            }
+            this.overflowed = overflowed;
+            fillOverflow();
+        }
+    }
+
+    private boolean hasMenuItem(Node action) {
+        return menuItems.computeIfAbsent(action, ActionMenuItem::of) != null;
+    }
+
+    // [px] of the buttons that stay, the overflow button and the FAB's action, without the actions' insets
+    private double actionsWidth(List<Node> out) {
+        double width = 0;
+        int count = 0;
+        for (Node action : actionButtons) {
+            if (!out.contains(action)) {
+                width += widthOf(action);
+                count++;
+            }
+        }
+        if (!out.isEmpty() || !overflowItems.isEmpty()) {
+            width += overflowWidth();
+            count++;
+        }
+        // not the iOS twin that Android hides
+        if (fabAction != null && fabAction.isManaged()) {
+            width += widthOf(fabAction);
+            count++;
+        }
+        return width + Math.max(0, count - 1) * actions.getSpacing();
+    }
+
+    // styled in the bar also while it does not show
+    private double overflowWidth() {
+        return widthOf(overflowButton());
+    }
+
+    // as HBox lays it out, e.g. an icon button's 48 px target around a smaller icon
+    private double widthOf(Node node) {
+        return snapSizeX(Math.max(node.minWidth(-1), node.prefWidth(-1)));
+    }
+
+    public final StringProperty titleProperty() {
+        return title.textProperty();
+    }
+
+    public final String getTitle() {
+        return title.getText();
+    }
+
+    public final void setTitle(String text) {
+        title.setText(text);
+    }
+
+    /**
+     * A node in the bar's title, as UIKit's titleView and the title slot of Compose's and Flutter's app bars: in its
+     * place while the title is empty, before its text otherwise. With a medium or large title it shows alone in the bar
+     * at every offset, as UIKit's titleView, and the large title shows the text only, its band left blank while the
+     * title is empty. The contextual bar shows the text only, as the Files app's select mode.
+     */
+    public final ObjectProperty<Node> titleGraphicProperty() {
+        return title.graphicProperty();
+    }
+
+    public final Node getTitleGraphic() {
+        return title.getGraphic();
+    }
+
+    public final void setTitleGraphic(Node graphic) {
+        title.setGraphic(graphic);
+    }
+
+    /**
+     * A line below the title, UINavigationItem's subtitle and the subtitle of Compose's top app bars, null or empty for
+     * none. It shows below the bar's title, which gets smaller on iOS, and below the medium or large title, whose band
+     * grows for it. The contextual bar leaves it out, and so does a title graphic over a medium or large title.
+     */
+    public final StringProperty subtitleProperty() {
+        return subtitle.textProperty();
+    }
+
+    public final String getSubtitle() {
+        return subtitle.getText();
+    }
+
+    public final void setSubtitle(String text) {
+        subtitle.setText(text);
+    }
+
+    /**
+     * Takes effect when the page shows next, and only for a page whose content is a ScrollPane or a
+     * {@link PullToRefresh}'s area. Its content, also one set later, then gets wrapped in a VBox
+     * ("large-title-content") below the title.
+     */
+    public final ObjectProperty<TitleSize> titleSizeProperty() {
+        return titleSize;
+    }
+
+    public final TitleSize getTitleSize() {
+        return titleSize.get();
+    }
+
+    public final void setTitleSize(TitleSize size) {
+        titleSize.set(size);
+    }
+
+    /**
+     * A search bar in the app bar, null for none. On Android Compose's AppBarWithSearch: in place of the title
+     * between the navigation and the action buttons, also for a medium or large title, which it replaces. On iOS
+     * UINavigationItem's searchController stacked below the medium or large title, which needs a page whose content
+     * is a ScrollPane or a PullToRefresh's area: it scrolls away with the title as with hidesSearchBarWhenScrolling
+     * and both snap at rest. iOS leaves it out below a small title. The contextual bar replaces it on Android while
+     * it shows, iOS keeps it as in UIKit's edit mode.
+     */
+    public final ObjectProperty<SearchBar> searchProperty() {
+        return search;
+    }
+
+    public final SearchBar getSearch() {
+        return search.get();
+    }
+
+    public final void setSearch(SearchBar bar) {
+        search.set(bar);
+    }
+
+    // Compose's AppBarWithSearch on Android, under the large title in the page's column on iOS
+    private void placeSearch() {
+        var bar = getSearch();
+        if (placed != null && placed != bar) {
+            int at = getChildren().indexOf(placed);
+            if (at >= 0) {
+                getChildren().set(at, title);
+            }
+            searchSlot.getChildren().clear();
+            placed.pseudoClassStateChanged(AFTER_NAVIGATION, false);
+            placed.pseudoClassStateChanged(BEFORE_ACTIONS, false);
+        }
+        placed = bar;
+        markSearchNeighbors();
+        if (bar != null) {
+            HBox.setHgrow(bar, Priority.ALWAYS);
+            int at = getChildren().indexOf(isSearchInRow() ? title : bar);
+            if (at >= 0) {
+                getChildren().set(at, isSearchInRow() ? bar : title);
+            }
+            if (isSearchInBar()) {
+                searchSlot.getChildren().clear();
+            } else {
+                searchSlot.getChildren().setAll(bar);
+            }
+        }
+        largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar() && !transparent);
+        collapse();
+        // also from the shell's every chrome pass, which must not lay the page out anew
+        if (scroll != null && scroll.getContent() == column) {
+            var stacked = stacked(column.getChildren().getLast());
+            if (!column.getChildren().equals(stacked)) {
+                column.getChildren().setAll(stacked);
+            }
+        }
+    }
+
+    // Compose's AppBarWithSearch pads the search bar by SearchBarAsTopBarPadding beside the navigation icon and the
+    // actions, the bar's own padding at its ends
+    private void markSearchNeighbors() {
+        var bar = getSearch();
+        if (bar != null) {
+            bar.pseudoClassStateChanged(AFTER_NAVIGATION, isSearchInRow() && getNavigation() != null);
+            bar.pseudoClassStateChanged(BEFORE_ACTIONS, isSearchInRow() && !actions.getChildren().isEmpty());
+        }
+    }
+
+    private boolean isSearchInBar() {
+        return material && getSearch() != null;
+    }
+
+    // Material's contextual bar shows the title in the search bar's place, and keeps the large title out as it was
+    private boolean isSearchInRow() {
+        return isSearchInBar() && !contextual;
+    }
+
+    // the large title, iOS's search bar and the page's content
+    private List<Node> stacked(Node content) {
+        return searchSlot.getChildren().isEmpty() ? List.of(largeTitle, content) : List.of(largeTitle, searchSlot, content);
+    }
+
+    /**
+     * Only for a page whose content is a ScrollPane with the theme's skin, also in a PullToRefresh's area
+     */
+    public final ObjectProperty<ScrollBehavior> scrollBehaviorProperty() {
+        return scrollBehavior;
+    }
+
+    public final ScrollBehavior getScrollBehavior() {
+        return scrollBehavior.get();
+    }
+
+    public final void setScrollBehavior(ScrollBehavior behavior) {
+        scrollBehavior.set(behavior);
+    }
+
+    // The page's ScrollPane that ENTER_ALWAYS follows and :scrolled tells, once, from the shell
+    void enterWith(ScrollPane scroll) {
+        if (enterScroll != null) {
+            return;
+        }
+        enterScroll = scroll;
+        scrollOffset = Scrolling.getOffset(scroll);
+        scroll.vvalueProperty().addListener(obs -> {
+            // the content takes the bar along again
+            barFling.stop();
+            barSnap.stop();
+            double down = Scrolling.getOffset(scroll) - scrollOffset;
+            scrollOffset += down;
+            setHeightOffset(heightOffset - down);
+            showScrolled();
+        });
+        // a new range moves the pixels without a scroll
+        scroll.viewportBoundsProperty().addListener(obs -> {
+            scrollOffset = Scrolling.getOffset(scroll);
+            setHeightOffset(heightOffset);
+            showScrolled();
+        });
+        restWith();
+        showScrolled();
+    }
+
+    // Material's scrolled container color, as Compose's small bar once the content is under it by more than 1 % of the
+    // row. The medium and large bars blend it with the title's collapse, see blend.
+    private void showScrolled() {
+        double row = Math.max(0, getHeight() - snappedTopInset());
+        pseudoClassStateChanged(SCROLLED, getTitleSize() == TitleSize.SMALL
+                && Scrolling.getOffset(enterScroll) > SCROLLED_FRACTION * row);
+    }
+
+    // only with a bar that settles, a page's pane that may scroll sideways keeps its own otherwise (Scrolling.along)
+    private void restWith() {
+        if (enterScroll != null && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS) {
+            Scrolling.install(enterScroll).onRest(this::rest, this::getHeight).onEdgeFling(this::settle);
+        }
+    }
+
+    // Compose's settleAppBar after a fling that the page's end stopped: the bar alone goes on with the speed that
+    // was left on Android's fling spline, and snaps from where that ends
+    void settle(double velocity) {
+        if (!isPartWay()) {
+            return;
+        }
+        double way = -Motion.SCROLL_SPLINE.distance(velocity);
+        if (Math.abs(velocity) <= 1 || way == 0) {
+            snapBar();
+        } else if (!Motion.isOn(this)) {
+            setHeightOffset(heightOffset + way);
+            snapBar();
+        } else {
+            barFling.start(way);
+        }
+    }
+
+    // the bar alone to its nearer end from rest, as rest() does with the content
+    private void snapBar() {
+        if (!isPartWay()) {
+            return;
+        }
+        double row = Math.max(0, getHeight() - snappedTopInset());
+        double to = -heightOffset / row < ENTER_SNAP_FRACTION ? 0 : -row;
+        if (!Motion.isOn(this)) {
+            setHeightOffset(to);
+            return;
+        }
+        var scheme = enterScroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getScheme() : MobileTheme.AndroidMotion.STANDARD;
+        var spring = Motion.Token.DEFAULT_EFFECTS.spring(scheme, this);
+        barSnap.set(heightOffset);
+        if (spring != null) {
+            barSnap.animateTo(spring, to, 0);
+        } else {
+            barSnap.animateTo(to, Motion.topAppBarSnap(Math.abs(to - heightOffset), getHeight()), Motion.DECELERATE);
+        }
+    }
+
+    // Material's ENTER_ALWAYS bar between more than 1 % and all of its row hidden, which Compose's settleAppBar settles
+    private boolean isPartWay() {
+        double row = Math.max(0, getHeight() - snappedTopInset());
+        return material && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS && !transparent
+                && -heightOffset >= SETTLE_FRACTION * row && heightOffset > -row;
+    }
+
+    // whether the theme is Material's, from the shell
+    void setMaterial(boolean material) {
+        this.material = material;
+        setHeightOffset(heightOffset);
+        placeSearch();
+    }
+
+    // [px] between minus the row's height, the bar hidden up to the safe area's padding, and 0, as Compose's
+    // TopAppBarState.heightOffset. Never more than the page is scrolled, so the content's top shows under the bar.
+    private void setHeightOffset(double offset) {
+        boolean follows = material && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS && enterScroll != null
+                && enterScroll.getSkin() instanceof ScrollingScrollPaneSkin && !transparent;
+        double row = Math.max(0, getHeight() - snappedTopInset());
+        double clamped = follows ? Math.min(0, Math.max(offset, -Math.min(row, scrollOffset))) : 0;
+        if (clamped != heightOffset) {
+            heightOffset = clamped;
+            applyHeightOffset();
+        }
+    }
+
+    // The row goes up under the safe area's padding, which keeps the bar's color, and the content shows on in the
+    // room the row left
+    private void applyHeightOffset() {
+        double top = snappedTopInset();
+        for (Node child : getChildren()) {
+            if (child == scrolledContainer) {
+                continue;
+            }
+            child.setTranslateY(heightOffset);
+            if (heightOffset == 0 || top <= 0) {
+                child.setClip(null);
+            } else {
+                clipAbove(child, top - child.getLayoutY() - heightOffset);
+            }
+        }
+        if (heightOffset == 0) {
+            setClip(null);
+        } else {
+            barClip.setWidth(getWidth());
+            barClip.setHeight(getHeight() + heightOffset);
+            setClip(barClip);
+        }
+        if (enterScroll != null && enterScroll.getSkin() instanceof ScrollingScrollPaneSkin skin) {
+            skin.setAbove(-heightOffset);
+        }
+    }
+
+    private static void clipAbove(Node child, double y) {
+        var clip = child.getClip() instanceof Rectangle rectangle ? rectangle : new Rectangle();
+        child.setClip(clip);
+        var bounds = child.getLayoutBounds();
+        clip.setX(bounds.getMinX());
+        clip.setWidth(bounds.getWidth());
+        clip.setY(y);
+        clip.setHeight(Math.max(0, bounds.getMaxY() - y));
+    }
+
+    double getHeightOffset() {
+        return heightOffset;
+    }
+
+    private void applyTitleSize() {
+        largeTitle.getStyleClass().setAll("large-title", getTitleSize().name().toLowerCase());
+        largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar() && !transparent);
+        searchSlot.setManaged(!transparent);
+        searchSlot.setVisible(!transparent);
+        collapse();
+    }
+
+    // The large title on top of the page's scroll content, once, from the shell
+    void collapseWith(ScrollPane scroll) {
+        if (getTitleSize() == TitleSize.SMALL || this.scroll != null) {
+            return;
+        }
+        this.scroll = scroll;
+        scroll.contentProperty().addListener(obs -> wrap());
+        wrap();
+        Scrolling.install(scroll).onRest(this::rest, this::getHeight);
+    }
+
+    // UINavigationBar's large title shows whole or not at all once the page rests, and Material's ENTER_ALWAYS bar,
+    // as Compose's settleAppBar, by scrolling the content as far as the bar has to go. Package-private for the tests.
+    double rest(double offset) {
+        if (material) {
+            if (!isPartWay()) {
+                return offset;
+            }
+            double row = Math.max(0, getHeight() - snappedTopInset());
+            return offset + heightOffset + (-heightOffset / row < ENTER_SNAP_FRACTION ? 0 : row);
+        }
+        // with iOS's search bar below it, which scrolls away along, hidesSearchBarWhenScrolling
+        double height = largeTitle.getHeight() + (searchSlot.getParent() == column ? searchSlot.getHeight() : 0);
+        if (scroll == null || scroll.getContent() != column || transparent || offset <= 0 || offset >= height) {
+            return offset;
+        }
+        return offset < height * SNAP_FRACTION ? 0 : height;
+    }
+
+    // a new content of the page goes below the title as well, the column itself stays
+    private void wrap() {
+        var content = scroll.getContent();
+        if (content == null || content == column) {
+            return;
+        }
+        VBox.setVgrow(content, Priority.ALWAYS);
+        column.getChildren().setAll(stacked(content));
+        scroll.setContent(column);
+        collapse();
+    }
+
+    // The large title scrolls with the content, also past the top, and the bar's own title fades in over
+    // the second half of its way under the bar. Each shows to a screen reader only while it shows. A title graphic
+    // stays in the bar alone meanwhile, UIKit's titleView.
+    private void collapse() {
+        double height = largeTitle.getHeight();
+        if (scroll == null || getTitleSize() == TitleSize.SMALL || scroll.getContent() != column || isSearchInBar() || transparent) {
+            largeTitle.setVisible(false);
+            pseudoClassStateChanged(TITLE_VIEW, false);
+            markSubtitled(false);
+            showTitle(1);
+            blend(0);
+            return;
+        }
+        // through the property, which listens again only once it was read
+        var top = largeTitle.getLocalToSceneTransform().transform(0, 0);
+        double offset = scroll.snappedTopInset() - scroll.sceneToLocal(top).getY();
+        boolean titleView = getTitleGraphic() != null && !contextual;
+        largeTitle.setVisible(height <= 0 || offset < height);
+        pseudoClassStateChanged(TITLE_VIEW, titleView);
+        markSubtitled(titleView);
+        showTitle(titleView ? 1 : height <= 0 ? 0 : Math.max(0, Math.min(1, (offset / height - FADE_START) / (1 - FADE_START))));
+        blend(height <= 0 ? 0 : Math.max(0, Math.min(1, offset / height)));
+    }
+
+    // Compose's TwoRowsTopAppBar: lerp(containerColor, scrolledContainerColor, FastOutLinearInEasing(collapsedFraction)),
+    // here the scrolled color's layer over the bar's own, which the stylesheet colors on Android
+    private void blend(double collapsedFraction) {
+        scrolledContainer.setOpacity(material ? Motion.FAST_OUT_LINEAR_IN.interpolate(0.0, 1.0, collapsedFraction) : 0);
+    }
+
+    // the bar's subtitle below its title while that shows its text, never in the contextual bar, and the large title's
+    // whenever there is one
+    private void markSubtitled(boolean titleView) {
+        boolean any = getSubtitle() != null && !getSubtitle().isEmpty();
+        pseudoClassStateChanged(SUBTITLED, any && !titleView && !contextual && title.getParent() == this);
+        largeTitle.pseudoClassStateChanged(SUBTITLED, any);
+    }
+
+    private boolean isSubtitled() {
+        return getPseudoClassStates().contains(SUBTITLED);
+    }
+
+    private void showTitle(double opacity) {
+        title.setOpacity(opacity);
+        title.setVisible(opacity > 0);
+        subtitle.setOpacity(opacity);
+        subtitle.setVisible(opacity > 0 && isSubtitled());
+    }
+
+    // UIKit's scroll edge effect under the bar, which the shell puts over the top of the page's content
+    Region getEdgeFade() {
+        return edgeFade;
+    }
+
+    Region getLargeTitle() {
+        return largeTitle;
+    }
+
+    // Page.topAppBarTransparent, over the page's content, which runs on under it. A medium or large title shows as the
+    // small one meanwhile, under the bar it would cover the content's top, and iOS's search bar below it goes with it.
+    // An ENTER_ALWAYS bar stays put.
+    void setTransparent(boolean value) {
+        if (value == transparent) {
+            return;
+        }
+        transparent = value;
+        pseudoClassStateChanged(TRANSPARENT, value);
+        setViewOrder(value ? -1 : 0);
+        applyTitleSize();
+        setHeightOffset(heightOffset);
+    }
+
+    boolean isTransparent() {
+        return transparent;
+    }
+
+    /**
+     * A centered title (iOS) sits in the middle of the bar like UINavigationBar's. Where the buttons would cover it,
+     * iOS centers it between them and truncates it, Material moves it aside and truncates only what still does not fit.
+     */
+    @Override
+    protected void layoutChildren() {
+        fitActions();
+        super.layoutChildren();
+        scrolledContainer.resizeRelocate(0, 0, getWidth(), getHeight());
+        // within the row's new height, and the clips at the new places
+        setHeightOffset(heightOffset);
+        if (heightOffset != 0) {
+            applyHeightOffset();
+        }
+        if (title.getAlignment().getHpos() != HPos.CENTER || title.getParent() != this) {
+            title.setTranslateX(0);
+            placeSubtitle();
+            return;
+        }
+        double left = navigation.getLayoutX() + navigation.getWidth();
+        double right = actions.getLayoutX();
+        double width = Math.min(Math.max(title.prefWidth(-1), isSubtitled() ? subtitle.prefWidth(-1) : 0), right - left);
+        double center = snappedLeftInset() + (getWidth() - snappedLeftInset() - snappedRightInset()) / 2;
+        double x = Math.max(left, Math.min(center - width / 2, right - width));
+        if (!material && x != center - width / 2) {
+            x = left + (right - left - width) / 2;
+        }
+        // A managed child that is moved off HBox's place asks the bar for its next layout (Node.layoutX),
+        // which HBox then moves back: a layout on every pulse. A translation asks for none.
+        title.resize(snapSizeX(width), title.getHeight());
+        title.setTranslateX(snapPositionX(x) - title.getLayoutX());
+        placeSubtitle();
+    }
+
+    // over the title's place, whose padding leaves the subtitle its line
+    private void placeSubtitle() {
+        subtitle.resizeRelocate(title.getLayoutX() + title.getTranslateX(), title.getLayoutY(), title.getWidth(), title.getHeight());
+    }
+
+    /**
+     * The selection bar of Material 3's contextual top app bar, whose close button takes the place of the navigation,
+     * e.g. the shell's back button, until it ends. iOS has no such bar and gets the same one in place of UIKit's edit
+     * mode. The page sets the title, e.g. "3 selected".
+     */
+    public void setContextual(boolean value) {
+        contextual = value;
+        pseudoClassStateChanged(CONTEXTUAL, value);
+        showNavigation();
+        placeSearch();
+    }
+
+    public boolean isContextual() {
+        return contextual;
+    }
+
+    /**
+     * Called after the close button or the shell's Back ended the contextual bar, e.g. to clear the selection
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onContextualCloseProperty() {
+        return onContextualClose;
+    }
+
+    public final EventHandler<ActionEvent> getOnContextualClose() {
+        return onContextualClose.get();
+    }
+
+    public final void setOnContextualClose(EventHandler<ActionEvent> handler) {
+        onContextualClose.set(handler);
+    }
+
+    // The bar alone along a way on Android's fling spline, until the way is over or the bar stops at an end, then it
+    // snaps
+    final class BarFling extends Transition {
+
+        BarFling() {
+            setInterpolator(Interpolator.LINEAR);
+        }
+
+        /**
+         * @param way [px] for the bar's offset, negative hides
+         */
+        void start(double way) {
+            this.way = way;
+            done = 0;
+            setCycleDuration(Duration.seconds(Motion.SCROLL_SPLINE.seconds(way)));
+            playFromStart();
+        }
+
+        @Override
+        protected void interpolate(double fraction) {
+            double at = Motion.SCROLL_SPLINE.position(way, fraction * getCycleDuration().toSeconds());
+            double before = heightOffset;
+            setHeightOffset(heightOffset + at - done);
+            // as Compose's, which cancels once the bar takes half a pixel less than the step
+            boolean stopped = Math.abs(at - done - (heightOffset - before)) > 0.5;
+            done = at;
+            if (stopped || fraction >= 1) {
+                stop();
+                snapBar();
+            }
+        }
+
+        private double way;
+        private double done;
+
+    }
+
+    // under the bar's children, see blend
+    private final Region scrolledContainer = new Region();
+    // not a child, the shell's page view holds it below the bar
+    private final Region edgeFade = new Region();
+    private final StackPane navigation = new StackPane();
+    private final Label title = new Label();
+    private final Label subtitle = new Label();
+    private final HBox actions = new HBox();
+    private final ObjectProperty<Node> navigationButton = new SimpleObjectProperty<>(this, "navigation");
+    private final ObservableList<Node> actionButtons = FXCollections.observableArrayList();
+    private final IntegerProperty maxActions = new SimpleIntegerProperty(this, "maxActions", Integer.MAX_VALUE);
+    private final ObservableList<MenuItem> overflowItems = FXCollections.observableArrayList();
+    private MenuButton overflow;
+    // the actions in the overflow menu, in their order, as of the last fitActions
+    private List<Node> overflowed = new ArrayList<>();
+    private final Map<Node, MenuItem> menuItems = new IdentityHashMap<>();
+    private final SeparatorMenuItem overflowSeparator = new SeparatorMenuItem();
+    private Node fabAction;
+    private final Label largeTitleText = new Label();
+    private final Label largeSubtitleText = new Label();
+    private final StackPane largeTitle = new StackPane(largeTitleText, largeSubtitleText);
+    private final VBox column = new VBox();
+    private final ObjectProperty<SearchBar> search = new SimpleObjectProperty<>(this, "search");
+    // the bar's place below the large title on iOS
+    private final StackPane searchSlot = new StackPane();
+    // where placeSearch put it
+    private SearchBar placed;
+    private final ObjectProperty<TitleSize> titleSize = new SimpleObjectProperty<>(this, "titleSize", TitleSize.SMALL);
+    private ScrollPane scroll;
+    private final ObjectProperty<ScrollBehavior> scrollBehavior = new SimpleObjectProperty<>(this, "scrollBehavior", ScrollBehavior.PINNED);
+    private ScrollPane enterScroll;
+    // [px] of enterScroll, as of the last change
+    private double scrollOffset;
+    private double heightOffset;
+    private boolean material;
+    private boolean contextual;
+    private boolean transparent;
+    private IconButton close;
+    private final ObjectProperty<EventHandler<ActionEvent>> onContextualClose = new SimpleObjectProperty<>(this, "onContextualClose");
+    private final Rectangle barClip = new Rectangle();
+    // package-private for the tests, see settle
+    final BarFling barFling = new BarFling();
+    final SpringTransition barSnap = new SpringTransition(SNAP_PRECISION, this::setHeightOffset);
+
+    private static final PseudoClass CONTEXTUAL = PseudoClass.getPseudoClass("contextual");
+    private static final PseudoClass SCROLLED = PseudoClass.getPseudoClass("scrolled");
+    private static final PseudoClass TRANSPARENT = PseudoClass.getPseudoClass("transparent");
+    private static final PseudoClass TITLE_VIEW = PseudoClass.getPseudoClass("title-view");
+    private static final PseudoClass SUBTITLED = PseudoClass.getPseudoClass("subtitled");
+    private static final PseudoClass AFTER_NAVIGATION = PseudoClass.getPseudoClass("after-navigation");
+    private static final PseudoClass BEFORE_ACTIONS = PseudoClass.getPseudoClass("before-actions");
+    // of the large title's height under the bar before the bar's title starts to show
+    private static final double FADE_START = 0.5;
+    // of the large title's height under the bar from which it collapses at rest, not measured: UIKit's goes back
+    // after a held drag of 30 pt, which scrolls 20 of its 52 pt
+    private static final double SNAP_FRACTION = 0.5;
+    // of the row hidden from which the ENTER_ALWAYS bar hides at rest, Compose's collapsedFraction
+    private static final double ENTER_SNAP_FRACTION = 0.5;
+    // of the row hidden below which the ENTER_ALWAYS bar counts as shown, Compose's collapsedFraction
+    private static final double SETTLE_FRACTION = 0.01;
+    // [px]
+    private static final double SNAP_PRECISION = 0.5;
+    // of the row, Compose's overlappedFraction for the scrolled container color
+    private static final double SCROLLED_FRACTION = 0.01;
+    // [px] the title keeps beside the actions, two of Material's 48 dp targets: a short title or a few letters of a
+    // long one on a 360 dp phone with a navigation button and four actions
+    private static final double TITLE_MIN_WIDTH = 96;
+    private static final String HEADING = "heading"; // the role description AccessibleTree in mobilefx-host flags
+
+}

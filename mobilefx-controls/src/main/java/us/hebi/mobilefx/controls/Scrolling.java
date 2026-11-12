@@ -1,0 +1,1706 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.animation.Animation;
+import javafx.animation.AnimationTimer;
+import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.Transition;
+import javafx.beans.InvalidationListener;
+import javafx.beans.value.ChangeListener;
+import javafx.event.Event;
+import javafx.event.EventHandler;
+import javafx.geometry.Orientation;
+import javafx.scene.CacheHint;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.control.Control;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Skin;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.transform.Scale;
+import javafx.scene.transform.Translate;
+import javafx.util.Duration;
+import us.hebi.mobilefx.controls.motion.Fling;
+import us.hebi.mobilefx.controls.motion.Spring;
+import us.hebi.mobilefx.controls.motion.SpringTransition;
+
+import java.util.function.DoubleConsumer;
+import java.util.function.DoubleSupplier;
+import java.util.function.DoubleUnaryOperator;
+import java.util.function.LongSupplier;
+
+/**
+ * Finger scrolling for a ScrollPane, a ListView's cells through {@link ScrollingListViewSkin} or the rows of a
+ * menu in the scene ({@link MenuRows}), on mouse drags, which is what JavaFX synthesizes from touch:
+ * starts once a drag along the axis passes the touch slop, keeps going like the platform's fling and
+ * shows the scroll bar only while moving. Direct (touch) scroll events are dropped so they do not
+ * scroll a second time, the mouse wheel still works. A press during a fling stops it and does not
+ * count as a tap, a pressed row or button lets go once the drag scrolls ({@link Gestures#CANCELED}).
+ * With -mobile-motion ios a control that the finger rested on keeps the touch, as in a UIScrollView.
+ * A list of the same direction inside scrolls by itself when it overflows, e.g. the one in a sheet, a
+ * shorter one leaves the drag to the outer one, and so does one at its end for a drag that starts there. On Android the
+ * one inside keeps the drag also at its end and hands what it leaves to the nearest one around it of the same
+ * direction, which goes no further than its own edges, as Compose's nested scrolling, with every motion scheme.
+ * <p>
+ * Past an edge the content goes on like the theme's platform: UIScrollView's rubber band and bounce
+ * for -mobile-motion ios, also for a list shorter than the screen, and the stretch of Android 12's
+ * EdgeEffect for android, only when the content overflows. A fling that hits the edge carries its
+ * speed into either. Without one of the themes' skins {@link MobileTheme#getPlatform} decides.
+ *
+ * @author Florian Enner
+ * @since 08 Oct 2026
+ */
+public class Scrolling {
+
+    public interface Pull {
+
+        /**
+         * @param pixels how far the finger pulled down past the top, up to minus {@link #roomUp} when it let go of
+         *               the pull
+         */
+        void pulled(double pixels);
+
+        /**
+         * @param pixels         how far it was pulled when the finger lifted
+         * @param pixelsPerSecond downward speed of the finger at that moment
+         */
+        void released(double pixels, double pixelsPerSecond);
+
+        /**
+         * The finger left without lifting, e.g. to another gesture, and the pull goes back without acting on it.
+         * By default a release of nothing at rest.
+         *
+         * @param pixels how far it was pulled
+         */
+        default void canceled(double pixels) {
+            released(0, 0);
+        }
+
+        /**
+         * [px] how far a drag up goes to the pull before the content scrolls, e.g. a sheet below its largest detent.
+         * None by default.
+         */
+        default double roomUp() {
+            return 0;
+        }
+
+    }
+
+    public static Scrolling install(ScrollPane scroll) {
+        return install(scroll, false);
+    }
+
+    /**
+     * Sideways, e.g. a row of chips
+     */
+    public static Scrolling installHorizontal(ScrollPane scroll) {
+        return install(scroll, true);
+    }
+
+    // one per pane, the theme's skin finds the one of a sheet or a pull to refresh
+    private static Scrolling install(ScrollPane scroll, boolean horizontal) {
+        var installed = installed(scroll, horizontal);
+        return installed != null ? installed : new Scrolling(scroll, horizontal, new PaneTarget(scroll, horizontal));
+    }
+
+    static Scrolling install(ScrollingVirtualFlow<?> flow) {
+        var installed = installed(flow, !flow.isVertical());
+        return installed != null ? installed : new Scrolling(flow, !flow.isVertical(), new FlowTarget(flow));
+    }
+
+    // the rows of a menu in the scene
+    static Scrolling install(MenuRows rows) {
+        var installed = installed(rows, false);
+        return installed != null ? installed : new Scrolling(rows, false, new RowsTarget(rows));
+    }
+
+    private static Scrolling installed(Region scroll, boolean horizontal) {
+        if (scroll.getProperties().get(Scrolling.class) instanceof Scrolling installed) {
+            if (installed.horizontal == horizontal) {
+                return installed;
+            }
+            installed.uninstall();
+        }
+        return null;
+    }
+
+    /**
+     * The one for a pane that may show both bars, sideways while its content overflows only that way, e.g. a plot
+     * in a page. One with a pull or a rest stays as it is.
+     */
+    Scrolling along(ScrollPane scroll, boolean sideways) {
+        if (sideways == horizontal || pull != null || snap != null || scroll.getProperties().get(Scrolling.class) != this) {
+            return this;
+        }
+        var along = install(scroll, sideways);
+        along.textField = textField;
+        // the pane stays the finger's, uninstall gave this way's bar back opaque
+        hideBarNow.invalidated(null);
+        return along;
+    }
+
+    /**
+     * Without an overscroll of its own on Android, what a drag or a fling leaves at an edge that the
+     * scroller around it cannot take goes nowhere, as a Compose text field's (TextFieldScroll.android.kt)
+     */
+    Scrolling asTextField() {
+        textField = true;
+        return this;
+    }
+
+    /**
+     * Drags down at the top go here instead of being clamped, e.g. to drag a sheet away, and drags up before the content
+     * scrolls as far as {@link Pull#roomUp}
+     */
+    public Scrolling onPullDown(Pull pull) {
+        this.pull = pull;
+        return this;
+    }
+
+    /**
+     * Gives the top back to the content, unless another pull took it since, e.g. a sheet's on a list that stays
+     */
+    void removePull(Pull pull) {
+        if (this.pull == pull) {
+            this.pull = null;
+            pulled = 0;
+        }
+    }
+
+    /**
+     * Where the content settles once a finger let go of it without a fling or its fling ran out, e.g. a large title
+     * that shows whole or not at all
+     *
+     * @param snap   from the pixels the content is scrolled to the pixels it settles at
+     * @param height [px] of the top app bar that settles with it, for the time of the Views scheme's snap
+     */
+    Scrolling onRest(DoubleUnaryOperator snap, DoubleSupplier height) {
+        this.snap = snap;
+        snapHeight = height;
+        return this;
+    }
+
+    /**
+     * Gets the speed a fling still had where it stopped at an edge, e.g. a top app bar that goes on with it
+     *
+     * @param edgeFling [px/s] of the content, positive toward the end
+     */
+    Scrolling onEdgeFling(DoubleConsumer edgeFling) {
+        this.edgeFling = edgeFling;
+        return this;
+    }
+
+    /**
+     * Settles a bar that moves with the content but not the content itself, e.g. an exit always bottom app bar, as
+     * Compose's onPostFling does once the content is done
+     *
+     * @param barSettle [px/s] the speed a fling still had where an edge stopped it, positive toward the end, else 0
+     */
+    Scrolling onBarSettle(DoubleConsumer barSettle) {
+        this.barSettle = barSettle;
+        return this;
+    }
+
+    /**
+     * Drags along the axis that start on the node are the node's own, e.g. a wheel picker in a scrolling page.
+     * On a ScrollPane as with {@link #ownsDrags(Node)}
+     */
+    public static void ownsDrags(Node node, Orientation axis) {
+        uninstallFrom(node);
+        node.getProperties().put(Scrolling.class, axis);
+    }
+
+    /**
+     * Drags either way that start on the node are the node's own, e.g. a joystick in a scrolling page. A ScrollPane
+     * goes without the finger scrolling of {@link ScrollingScrollPaneSkin}, e.g. for an app's own drag scrolling,
+     * also when its skin installed it already
+     */
+    public static void ownsDrags(Node node) {
+        uninstallFrom(node);
+        node.getProperties().put(Scrolling.class, Boolean.TRUE);
+    }
+
+    private static void uninstallFrom(Node node) {
+        if (node.getProperties().get(Scrolling.class) instanceof Scrolling installed) {
+            installed.uninstall();
+        }
+    }
+
+    /**
+     * Pixels the content is scrolled down
+     */
+    public static double getOffset(ScrollPane scroll) {
+        return scroll.getVvalue() * range(scroll);
+    }
+
+    /**
+     * Scrolls just far enough that the node shows whole, e.g. a row that was just added
+     */
+    public static void reveal(ScrollPane scroll, Node node) {
+        double range = range(scroll);
+        if (range <= 0) {
+            return;
+        }
+        var bounds = scroll.getContent().sceneToLocal(node.localToScene(node.getLayoutBounds()));
+        double viewport = scroll.getViewportBounds().getHeight();
+        double top = Math.min(bounds.getMinY(), Math.max(getOffset(scroll), bounds.getMaxY() - viewport));
+        scroll.setVvalue(Math.max(0, Math.min(range, top)) / range);
+    }
+
+    private Scrolling(Region scroll, boolean horizontal, Target target) {
+        this.scroll = scroll;
+        this.horizontal = horizontal;
+        this.target = target;
+        finger = new DragVelocity(horizontal ? Orientation.HORIZONTAL : Orientation.VERTICAL);
+        settle = new SpringTransition(BOUNCE_PRECISION, offset -> target.move(offset - target.offset()));
+        toTop.setOnFinished(event -> toTopDone());
+        scroll.getProperties().put(Scrolling.class, this);
+        if (scroll instanceof Control control) {
+            control.skinProperty().addListener(hideBarNow);
+        }
+        hideBarNow.invalidated(null);
+        scroll.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        scroll.addEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
+        scroll.addEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        scroll.addEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, onEntered);
+        scroll.addEventFilter(Gestures.CANCELED, onCanceled);
+        scroll.addEventFilter(ScrollEvent.ANY, onScroll);
+    }
+
+    /**
+     * Leaves the drags to the node again, e.g. when the skin that installed it goes
+     */
+    void uninstall() {
+        if (scroll.getProperties().get(Scrolling.class) != this) {
+            return;
+        }
+        scroll.getProperties().remove(Scrolling.class);
+        stopKeepingTextFocus();
+        stopResampling();
+        fling.stop();
+        bounce.stop();
+        settle.stop();
+        toTop.stop();
+        hideBar.stop();
+        barFade.stop();
+        if (overscrolled != null) {
+            overscrolled.getTransforms().removeAll(shift, stretch);
+            overscrolled = null;
+        }
+        cache(null);
+        var bar = bar();
+        if (bar != null) {
+            bar.setOpacity(1);
+        }
+        if (scroll instanceof Control control) {
+            control.skinProperty().removeListener(hideBarNow);
+        }
+        scroll.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
+        scroll.removeEventFilter(MouseEvent.MOUSE_DRAGGED, onDragged);
+        scroll.removeEventFilter(MouseEvent.MOUSE_RELEASED, onReleased);
+        scroll.removeEventFilter(MouseEvent.MOUSE_ENTERED_TARGET, onEntered);
+        scroll.removeEventFilter(Gestures.CANCELED, onCanceled);
+        scroll.removeEventFilter(ScrollEvent.ANY, onScroll);
+        target.dispose();
+    }
+
+    /**
+     * Ends a fling, a bounce and a finger's drag where they are, with the content back inside its edges, e.g. for a
+     * menu's rows that are replaced
+     */
+    void stop() {
+        fling.stop();
+        bounce.stop();
+        settle.stop();
+        toTop.stop();
+        start = Double.NaN;
+        stopResampling();
+        dragging = false;
+        past = 0;
+        if (overscroll != 0) {
+            showOverscroll(0);
+        }
+    }
+
+    /**
+     * Scrolls the content back to its top from wherever it is or goes, e.g. on a tap on iOS's status bar
+     */
+    void scrollToTop() {
+        stop();
+        // a list's own offset stays 0, its cells sit in the viewport's coordinates
+        double offset = scroll instanceof ScrollingVirtualFlow<?> flow ? flow.getScrolled() : target.offset();
+        if (horizontal || offset <= 0) {
+            return;
+        }
+        showBar();
+        if (!Motion.isOn(scroll)) {
+            target.move(-offset);
+            toTopDone();
+            return;
+        }
+        aboveTop = offset;
+        toTop.start(offset);
+    }
+
+    private void towardTop(double above) {
+        target.move(above - aboveTop);
+        aboveTop = above;
+    }
+
+    // a list's estimate may be short of its top
+    private void toTopDone() {
+        if (scroll instanceof ScrollingVirtualFlow<?> flow) {
+            flow.setPosition(0);
+        }
+    }
+
+    /**
+     * Whether the current or last press scrolled or stopped a fling, e.g. so that a list's release picks nothing
+     */
+    boolean scrolledSincePress() {
+        return scrolled;
+    }
+
+    /**
+     * Whether a finger drags the content now, also one that holds it still
+     */
+    boolean isDragged() {
+        return dragging;
+    }
+
+    private void pressed(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        keepTextFocus(event);
+        nested = isInsideNested(event);
+        // content on its way goes on under a press on a list inside
+        if (nested && isMoving() || leavesDragToOuter()) {
+            start = Double.NaN;
+            scrolled = false;
+            return;
+        }
+        boolean wasFlinging = (fling.running && Math.abs(fling.velocity) > TAP_STOPS_FLING)
+                || (bounce.getStatus() == Animation.Status.RUNNING && Math.abs(bounce.getVelocity()) > TAP_STOPS_FLING)
+                // content past an end is on its way back, however slow at its turn
+                || overscroll != 0;
+        fling.stop();
+        // the finger catches a bounce where it is
+        bounce.stop();
+        settle.stop();
+        toTop.stop();
+        followTheme();
+        past = android ? overscroll : rubberBandOvershoot(overscroll, viewport());
+        start = along(event);
+        startAcross = across(event);
+        lastY = start;
+        stopResampling();
+        dragging = false;
+        scrolled = wasFlinging;
+        // a pull whose release never came, e.g. the app went to the background under the finger
+        cancelPull();
+        pressNanos = nanoTime.getAsLong();
+        finger.press(pressNanos, start, event.isSynthesized());
+        touchClock = Long.MAX_VALUE;
+        sampleAges = 0;
+        sampleClock(event);
+        if (wasFlinging) {
+            event.consume();
+        }
+    }
+
+    // ScrollPaneBehavior focuses the pane at the press, which took the focus and the keyboard from a text beside a drag.
+    // Android's stay under one that scrolls the page (the S20, Android 13), UIKit's and SwiftUI's too (the iPhone,
+    // iOS 27): the press ends below the pane, as the behavior would end it, and the pane takes the focus at the lift
+    // of a tap, which hides the keyboard.
+    private void keepTextFocus(MouseEvent event) {
+        stopKeepingTextFocus();
+        focusAtLift = false;
+        var scene = scroll.getScene();
+        if (!event.isSynthesized() || !(scroll instanceof ScrollPane) || scene == null
+                || !(scene.getFocusOwner() instanceof TextInputControl text)) {
+            return;
+        }
+        for (Node node = event.getTarget() instanceof Node at ? at : null; node != null && node != text; node = node.getParent()) {
+            if (node.getParent() == scroll) {
+                keptOn = node;
+                node.addEventHandler(MouseEvent.MOUSE_PRESSED, keepFocus);
+                return;
+            }
+        }
+    }
+
+    // InputTraits.setDismissKeyboardOnScroll: a native view resigns first responder, here the root takes the focus. Not
+    // for the scroll pane of a text area, which scrolls its text. A ScrollPane's, or a list's, set on its ListView.
+    private void dismissKeyboard(MouseEvent event) {
+        var scene = scroll.getScene();
+        var owner = scene == null ? null : scene.getFocusOwner();
+        Node traits = scroll instanceof ScrollPane ? scroll : scroll instanceof ScrollingVirtualFlow<?> ? scroll.getParent() : null;
+        if (event.isSynthesized() && traits != null && InputTraits.isDismissKeyboardOnScroll(traits) && !isInText(scroll)
+                && owner != null && KeyboardLift.takesText(owner) && MobileTheme.hasKeyboard(owner)) {
+            scene.getRoot().requestFocus();
+        }
+    }
+
+    private static boolean isInText(Node node) {
+        for (Node at = node.getParent(); at != null; at = at.getParent()) {
+            if (at instanceof TextInputControl) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void stopKeepingTextFocus() {
+        if (keptOn != null) {
+            keptOn.removeEventHandler(MouseEvent.MOUSE_PRESSED, keepFocus);
+            keptOn = null;
+        }
+    }
+
+    private void dragged(MouseEvent event) {
+        if (Double.isNaN(start)) {
+            return;
+        }
+        double y = along(event);
+        sampleClock(event);
+        if (!dragging) {
+            double dy = Math.abs(y - start);
+            if (dy <= Gestures.TOUCH_SLOP || dy < Math.abs(across(event) - startAcross)) {
+                return;
+            }
+            // A list inside keeps the drag, unless it starts at the list's end that way: then the content here goes on,
+            // with UIKit's motion also past its own edge, as on an iPhone (measured). Android's list keeps it also there,
+            // as Compose's, where the child that gets the touch owns the gesture and hands the rest on (outer), and not
+            // as the S20's Views, whose parent takes it. A control that took the finger since the press keeps it too,
+            // e.g. a range slider's thumb once it is dragged.
+            double toward = start - y;
+            if (isClaimed(event.getTarget() instanceof Node node ? node : null, scroll, horizontal, toward)
+                    || nested && (!target.overflows() || android)) {
+                start = Double.NaN;
+                return;
+            }
+            // the control's from here on, unless the press stopped a fling and never reached it
+            if (!android && !scrolled && Gestures.isKeptByControl(event.getTarget(), scroll, nanoTime.getAsLong() - pressNanos)) {
+                canceled();
+                return;
+            }
+            dragging = true;
+            scrolled = true;
+            focusAtLift = false;
+            dismissKeyboard(event);
+            lastY = y;
+            showBar();
+            // the row or button under the finger lets go of the press, like a cell once UIScrollView or an Android
+            // scroller takes the touch
+            Gestures.cancelPress(this, event.getTarget(), scroll);
+            startResampling();
+        }
+        if (!resampling) {
+            scrollBy(lastY - y, true);
+        }
+        lastY = y;
+        finger.add(nanoTime.getAsLong(), y);
+    }
+
+    // The touch clock against nanoTime's, from the newest sample at each event of the drag. Each handler runs some time
+    // after its sample, the least of these differences is the nearest to none.
+    private void sampleClock(MouseEvent event) {
+        var touch = resamples && event.isSynthesized() ? MobileTheme.getSystemTouch() : null;
+        if (touch != null && touch.nanos.length > 0) {
+            touchClock = Math.min(touchClock, nanoTime.getAsLong() - touch.nanos[touch.nanos.length - 1]);
+        }
+    }
+
+    // iOS hands the samples of a finger over as they come, not with the frames: at slow speeds a frame got none and the
+    // next two, and the content stepped 0 and 2 pixels. As Android's InputConsumer does for every app, the frames move it
+    // to where the finger was a little before each, from the drag's start on, the mouse events only keep count.
+    private void startResampling() {
+        var touch = touchClock != Long.MAX_VALUE ? MobileTheme.getSystemTouch() : null;
+        if (touch == null || touch.nanos.length == 0) {
+            return;
+        }
+        shown = fingerAt(touch, touchNanos(nanoTime.getAsLong()), RESAMPLE_LATENCY);
+        resampling = true;
+        resample.start();
+    }
+
+    private void stopResampling() {
+        if (resampling) {
+            resampling = false;
+            resample.stop();
+        }
+    }
+
+    /**
+     * Moves the content to where the finger was a little before the frame, while the frames move it
+     *
+     * @param nanos of the frame, on the clock of {@link #nanoTime}
+     */
+    void frame(long nanos) {
+        var touch = resampling ? MobileTheme.getSystemTouch() : null;
+        if (touch == null || touch.nanos.length == 0) {
+            return;
+        }
+        double at = fingerAt(touch, touchNanos(nanos), resampleLatency(touch));
+        scrollBy(shown - at, true);
+        shown = at;
+    }
+
+    // [ns] on the touch clock: the system's time of the frame, which the start of a pulse wobbles against, else the time
+    // through touchClock
+    private long touchNanos(long nanos) {
+        long frame = MobileTheme.getSystemFrameNanos();
+        return frame != 0 ? frame : nanos - touchClock;
+    }
+
+    // [ns] before the system's frame time that the frame shows the finger: the least age of the newest sample in the last
+    // frames and RESAMPLE_MARGIN. On iOS 27 (iPhone 14 Pro) it was 12 to 15 ms old in every frame, so Android's 5 ms
+    // predicted 7 to 10 ms in each and a frame whose sample came late stood still. Without the frame times RESAMPLE_LATENCY.
+    private long resampleLatency(TouchSamples touch) {
+        long frame = MobileTheme.getSystemFrameNanos();
+        if (frame == 0) {
+            return RESAMPLE_LATENCY;
+        }
+        sampleAge[sampleAges++ % sampleAge.length] = frame - touch.nanos[touch.nanos.length - 1];
+        if (sampleAges == 2 * sampleAge.length) {
+            sampleAges = sampleAge.length;
+        }
+        long least = Long.MAX_VALUE;
+        for (int i = Math.min(sampleAges, sampleAge.length) - 1; i >= 0; i--) {
+            least = Math.min(least, sampleAge[i]);
+        }
+        return least + RESAMPLE_MARGIN;
+    }
+
+    /**
+     * InputConsumer::resampleTouchState: the finger at the latency before the time, between the two samples around
+     * it, or past the newest along the last two by RESAMPLE_MAX_PREDICTION at most. Not by half their gap as Android,
+     * which a frame without a sample of a 120 Hz finger would outrun.
+     *
+     * @param nanos   on the clock of the touch samples
+     * @param latency [ns]
+     * @return [scene px] along the axis
+     */
+    private double fingerAt(TouchSamples touch, long nanos, long latency) {
+        long[] times = touch.nanos;
+        double[] positions = horizontal ? touch.x : touch.y;
+        long at = nanos - latency;
+        int i = times.length - 1;
+        while (i > 0 && times[i] > at) {
+            i--;
+        }
+        if (times[i] > at) {
+            return positions[0];
+        }
+        if (i < times.length - 1) {
+            long delta = times[i + 1] - times[i];
+            return delta < RESAMPLE_MIN_DELTA ? positions[i]
+                    : positions[i] + (positions[i + 1] - positions[i]) * (at - times[i]) / delta;
+        }
+        long delta = i > 0 ? times[i] - times[i - 1] : 0;
+        if (delta < RESAMPLE_MIN_DELTA || delta > RESAMPLE_MAX_DELTA) {
+            return positions[i];
+        }
+        long until = Math.min(at, times[i] + RESAMPLE_MAX_PREDICTION);
+        return positions[i] + (positions[i] - positions[i - 1]) * (until - times[i]) / delta;
+    }
+
+    private void released(MouseEvent event) {
+        if (event.getButton() == MouseButton.PRIMARY) {
+            stopKeepingTextFocus();
+            if (focusAtLift) {
+                focusAtLift = false;
+                scroll.requestFocus();
+            }
+        }
+        if (Double.isNaN(start) || event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        start = Double.NaN;
+        if (!dragging) {
+            settleOverscroll(0);
+            // a press that caught it on its way, Compose's top app bar settles only after a drag
+            if (!android) {
+                rest(0);
+            }
+            return;
+        }
+        dragging = false;
+        if (resampling) {
+            stopResampling();
+            // the way the frames had left to the last sample
+            var touch = MobileTheme.getSystemTouch();
+            if (touch != null && touch.nanos.length > 0) {
+                scrollBy(shown - (horizontal ? touch.x : touch.y)[touch.nanos.length - 1], true);
+            }
+        }
+        // [px/s] of the content, positive when scrolling down
+        double velocity = -finger.lift(nanoTime.getAsLong(), android ? Motion.Scheme.ANDROID : Motion.Scheme.IOS);
+        if (letGo(velocity)) {
+            return;
+        }
+        var outer = outer();
+        if (outer != null && outer.letGo(velocity)) {
+            hideBar.start(BAR_VISIBLE_AFTER);
+        } else if (Math.abs(velocity) > minFling()) {
+            fling.start(Math.max(-MAX_FLING, Math.min(MAX_FLING, velocity)));
+        } else {
+            rest(velocity);
+            // e.g. a top app bar's that the drag moved half way, Compose's onPostFling settles it
+            if (outer != null) {
+                outer.rest(velocity);
+            }
+            hideBar.start(BAR_VISIBLE_AFTER);
+        }
+    }
+
+    /**
+     * A pull or a stretch that the finger left goes back, false without one
+     *
+     * @param velocity [px/s] of the content, positive toward the end
+     */
+    private boolean letGo(double velocity) {
+        if (pulled != 0) {
+            double pixels = pulled;
+            pulled = 0;
+            pull.released(pixels, -velocity);
+        } else if (overscroll != 0) {
+            settleOverscroll(velocity);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    // the nearest scroller around this one that scrolls the same way and takes what it leaves at an edge on Android,
+    // null where each goes past its own edges, on iOS
+    private Scrolling outer() {
+        if (!android) {
+            return null;
+        }
+        for (var node = scroll.getParent(); node != null; node = node.getParent()) {
+            if (node.getProperties().get(Scrolling.class) instanceof Scrolling outer && outer.horizontal == horizontal) {
+                return outer;
+            }
+        }
+        return null;
+    }
+
+    // Compose's onPreScroll, a pull around this one goes back or a sheet below its largest detent goes up first
+    private boolean takesFirst(double pixels) {
+        return pull != null && (pulled != 0 || pixels > 0 && pull.roomUp() > 0);
+    }
+
+    /**
+     * Moves the content for a scroller inside, as Compose's onPostScroll (performRawScroll) without going past an edge,
+     * or into the pull at the top
+     *
+     * @return [px] that it could not take
+     */
+    private double takeNested(double pixels) {
+        if (pull != null && pixels < 0 && target.atEdge(-1)) {
+            scrollBy(pixels, true);
+            return 0;
+        }
+        showBar();
+        return target.move(pixels);
+    }
+
+    // whether a fling toward the side goes on here, Compose's onPostFling
+    private boolean takesFling(double side) {
+        return target.overflows() && !target.atEdge(side);
+    }
+
+    // [px/s] a slower release leaves the content where it is
+    private double minFling() {
+        return android ? Motion.SCROLL_SPLINE_MIN : Motion.SCROLL_DECAY_MIN;
+    }
+
+    /**
+     * Springs the content to where {@link #onRest} wants it, e.g. off a half collapsed large title
+     *
+     * @param velocity [px/s] of the content, positive toward the end
+     */
+    private void rest(double velocity) {
+        if (barSettle != null) {
+            barSettle.accept(0);
+        }
+        if (snap == null || overscroll != 0) {
+            return;
+        }
+        double offset = target.offset();
+        double to = snap.applyAsDouble(offset);
+        if (to == offset) {
+            return;
+        }
+        if (!Motion.isOn(scroll)) {
+            target.move(to - offset);
+            return;
+        }
+        settle.set(offset);
+        if (android) {
+            // Compose's snap from rest on the scheme's effects spring, Views' with the Views scheme
+            var spring = Motion.Token.DEFAULT_EFFECTS.spring(scheme(), scroll);
+            if (spring != null) {
+                settle.animateTo(spring, to, 0);
+            } else {
+                settle.animateTo(to, Motion.topAppBarSnap(Math.abs(to - offset), snapHeight.getAsDouble()), Motion.DECELERATE);
+            }
+        } else {
+            settle.animateTo(Motion.TITLE_SNAP, to, velocity);
+        }
+    }
+
+    private MobileTheme.AndroidMotion scheme() {
+        return scroll instanceof ScrollPane pane && pane.getSkin() instanceof ScrollingScrollPaneSkin skin
+                ? skin.getScheme() : MobileTheme.AndroidMotion.STANDARD;
+    }
+
+    private boolean isInsideNested(MouseEvent event) {
+        return isClaimed(event.getTarget() instanceof Node target ? target : null, scroll, horizontal);
+    }
+
+    /**
+     * Whether a drag along the axis that starts on the node belongs to it or a parent below the given one,
+     * a list that scrolls that way or a node left alone, e.g. for a swipe between tabs
+     */
+    static boolean isClaimed(Node start, Node below, boolean horizontal) {
+        return isClaimed(start, below, horizontal, 0);
+    }
+
+    /**
+     * @param toward positive for a drag that scrolls toward the end and negative toward the start, which a list at
+     *               that end leaves alone unless its press caught it on its way, 0 for either
+     */
+    private static boolean isClaimed(Node start, Node below, boolean horizontal, double toward) {
+        for (var node = start; node != null && node != below; node = node.getParent()) {
+            var own = node.getProperties().get(Scrolling.class);
+            if (own instanceof Scrolling nested && nested.horizontal == horizontal && nested.target.overflows()
+                    && (toward == 0 || nested.scrolled || !nested.target.atEdge(toward))
+                    || own instanceof Orientation axis && (axis == Orientation.HORIZONTAL) == horizontal || own == Boolean.TRUE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isMoving() {
+        return fling.running || bounce.getStatus() == Animation.Status.RUNNING
+                || settle.getStatus() == Animation.Status.RUNNING || toTop.getStatus() == Animation.Status.RUNNING
+                || overscroll != 0;
+    }
+
+    // a nested one that cannot move passes the drag up, like a UIScrollView in a scrolling one
+    private boolean leavesDragToOuter() {
+        if (target.overflows()) {
+            return false;
+        }
+        for (var node = scroll.getParent(); node != null; node = node.getParent()) {
+            if (node.getProperties().get(Scrolling.class) instanceof Scrolling outer && outer.horizontal == horizontal) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // A stock button stays pressed until the release and arms again when the finger comes back over it, at the lift
+    // after a step that outran the content or on the way back from past an edge
+    private void entered(MouseEvent event) {
+        if (dragging) {
+            event.consume();
+        }
+    }
+
+    private void canceled() {
+        if (Gestures.isCanceling(this)) {
+            return;
+        }
+        focusAtLift = false;
+        start = Double.NaN;
+        cancelPull();
+        settleOverscroll(0);
+        if (dragging) {
+            stopResampling();
+            dragging = false;
+            rest(0);
+            hideBar.start(BAR_VISIBLE_AFTER);
+        }
+    }
+
+    // as UIRefreshControl and SwipeRefreshLayout after a canceled touch, the pull goes back without a refresh
+    private void cancelPull() {
+        if (pulled != 0) {
+            double pixels = pulled;
+            pulled = 0;
+            pull.canceled(pixels);
+        }
+    }
+
+    // the stretch or the rubber band as the theme has it now, a press on content that is still past an edge keeps its own
+    private void followTheme() {
+        var motion = target.motion();
+        boolean stretches = motion != null ? motion == Motion.Scheme.ANDROID : MobileTheme.getPlatform() == MobileOs.ANDROID;
+        if (stretches == android || overscroll != 0) {
+            return;
+        }
+        android = stretches;
+        if (overscrolled != null) {
+            overscrolled.getTransforms().removeAll(shift, stretch);
+            overscrolled = null;
+        }
+    }
+
+    /**
+     * @param pixels positive scrolls the content down (finger moving up)
+     * @param finger whether a finger moves it, only a finger pulls or goes past an edge
+     * @return false when the content could not move any further that way
+     */
+    private boolean scrollBy(double pixels, boolean finger) {
+        // Compose's nested scrolling (ScrollingLogic.performScroll): the one around goes first for its pull, then this one
+        // and the one around for what this one leaves, and the rest past this one's edge
+        var outer = finger ? outer() : null;
+        if (outer != null && past == 0 && outer.pull != pull && outer.takesFirst(pixels)) {
+            return outer.scrollBy(pixels, true);
+        }
+        if (finger && pull != null && past == 0 && (pulled != 0 || (pixels < 0 && target.atEdge(-1)) || (pixels > 0 && pull.roomUp() > 0))) {
+            double top = -pull.roomUp();
+            double next = pulled - pixels;
+            pulled = Math.max(top, next);
+            pull.pulled(pulled);
+            // let go of at its top, the content takes the finger from here
+            if (pulled == top) {
+                pulled = 0;
+                // with the rest of a step up, as Compose's nested scrolling hands on what the sheet did not consume
+                if (top < 0 && next < top) {
+                    scrollBy(top - next, true);
+                }
+            }
+            return true;
+        }
+        if (finger && past != 0) {
+            // back toward the content takes the overscroll first
+            double next = past + pixels;
+            if (next * past > 0) {
+                past = next;
+                showOverscroll(android ? past : rubberBand(past, viewport()));
+                return true;
+            }
+            past = 0;
+            showOverscroll(0);
+            pixels = next;
+        }
+        double before = target.position();
+        // the pixels beyond the edge
+        double rest = target.move(pixels);
+        if (outer != null && rest != 0) {
+            rest = outer.takeNested(rest);
+        }
+        if (finger && rest != 0 && bouncesAt(rest, true)) {
+            past = rest;
+            showOverscroll(android ? past : rubberBand(past, viewport()));
+            return true;
+        }
+        return target.position() != before;
+    }
+
+    /**
+     * @param side   negative for the top or left edge
+     * @param finger whether a finger moves it, which a pull takes at the top, a fling goes past it there too
+     */
+    private boolean bouncesAt(double side, boolean finger) {
+        if (!Motion.isOn(scroll) || viewport() <= 0 || (finger && side < 0 && pull != null) || (textField && android)) {
+            return false;
+        }
+        // UIScrollView's alwaysBounceVertical, which lists set, but not where a pull owns the top
+        return target.overflows() || (!android && !horizontal && pull == null);
+    }
+
+    /**
+     * Springs the content back to the edge, with the finger's speed on iOS and only that of a flick
+     * back into the content on Android, whose release starts the stretch from rest
+     *
+     * @param velocity [px/s] of the content, positive toward the end
+     */
+    private void settleOverscroll(double velocity) {
+        past = 0;
+        if (overscroll == 0) {
+            return;
+        }
+        if (!Motion.isOn(scroll)) {
+            showOverscroll(0);
+        } else if (android) {
+            bounce(overscroll, velocity * overscroll < 0 ? velocity : 0);
+        } else {
+            // the bounce moves the rubber band's offset, which follows the finger slower the farther it is out
+            double dimension = viewport();
+            double slope = RUBBER_BAND / Math.pow(Math.abs(rubberBandOvershoot(overscroll, dimension)) * RUBBER_BAND / dimension + 1, 2);
+            bounce(overscroll, Math.max(-MAX_BOUNCE_VELOCITY, Math.min(MAX_BOUNCE_VELOCITY, velocity * slope)));
+        }
+        hideBar.start(BAR_VISIBLE_AFTER);
+    }
+
+    /**
+     * Fling into the edge, which goes past it with the speed it had
+     */
+    private void absorb(double velocity) {
+        bounce(0, android
+                ? velocity * ABSORB_VELOCITY_FACTOR
+                : Math.max(-MAX_BOUNCE_VELOCITY, Math.min(MAX_BOUNCE_VELOCITY, velocity)), Motion.ABSORB);
+    }
+
+    private void bounce(double from, double velocity) {
+        bounce(from, velocity, Motion.BOUNCE);
+    }
+
+    // with the spring for -mobile-motion ios
+    private void bounce(double from, double velocity, Spring ios) {
+        bounceSide = Math.signum(from != 0 ? from : velocity);
+        bounce.set(from);
+        bounce.animateTo(android ? Motion.STRETCH : ios, 0, velocity);
+    }
+
+    private void bounced(double value) {
+        if (value * bounceSide < 0) {
+            // a flick back into the content passed the edge and scrolls on from there
+            double velocity = bounce.getVelocity();
+            bounce.stop();
+            showOverscroll(0);
+            if (Math.abs(velocity) > minFling()) {
+                fling.start(Math.max(-MAX_FLING, Math.min(MAX_FLING, velocity)));
+            }
+        } else if (android && Math.abs(value) > viewport()) {
+            // EdgeEffect stops the stretch at a pulled viewport and recedes from rest
+            double stop = Math.signum(value) * viewport();
+            bounce.continueFrom(stop, 0);
+            showOverscroll(stop);
+        } else {
+            showOverscroll(value);
+        }
+    }
+
+    /**
+     * @param value pixels past the end, negative past the start, the content's offset on iOS and the
+     *              stretch's pull on Android
+     */
+    private void showOverscroll(double value) {
+        overscroll = value;
+        if (value == 0) {
+            // no transform and no hold at rest on content that the pane may replace
+            cache(null);
+            if (overscrolled != null) {
+                overscrolled.getTransforms().removeAll(shift, stretch);
+                overscrolled = null;
+            }
+            return;
+        }
+        var content = target.content();
+        var node = target.overscrolled();
+        var transform = android ? stretch : shift;
+        // before the transform, see cache
+        cache(node);
+        if (node != overscrolled) {
+            if (overscrolled != null) {
+                overscrolled.getTransforms().remove(transform);
+            }
+            overscrolled = node;
+            if (node != null) {
+                node.getTransforms().add(transform);
+            }
+        }
+        double dimension = viewport();
+        if (android) {
+            double scale = 1 + stretch(value, dimension);
+            double pivot = stretchPivot(value, node == content ? target.offset() : 0, dimension);
+            if (horizontal) {
+                stretch.setX(scale);
+                stretch.setPivotX(pivot);
+            } else {
+                stretch.setY(scale);
+                stretch.setPivotY(pivot);
+            }
+        } else if (horizontal) {
+            shift.setX(-value);
+        } else {
+            shift.setY(-value);
+        }
+    }
+
+    // a stretch repaints the whole viewport at each scale (45-80 ms a frame on the S20), a rubber band at each offset (a
+    // page of controls on the iPhone lagged), a cached one scales or moves a texture
+    // JavaFX draws a cache under a Scale along one axis off by the scale of its last repaint, see jfx-static-feature's bugfixes.CacheFilterScale
+    private void cache(Node node) {
+        if (node == cached) {
+            return;
+        }
+        if (cached != null) {
+            cached.setCache(wasCache);
+            cached.setCacheHint(wasHint);
+        }
+        if (clipped != null) {
+            clipped.setClip(null);
+            clipped = null;
+        }
+        // content the app caches itself stays as it is, a skin's viewport goes back to the stock skin's cache
+        cached = node != null && (!node.isCache() || node != target.content()) ? node : null;
+        if (cached != null) {
+            wasCache = cached.isCache();
+            wasHint = cached.getCacheHint();
+            cached.setCacheHint(CacheHint.SCALE);
+            cached.setCache(true);
+        }
+        // a viewport's own clip grows with it, its parent's keeps what shows where the viewport's clip is at rest
+        var parent = node == null || node == target.content() || node.getClip() == null ? null : node.getParent();
+        if (parent != null && parent.getClip() == null) {
+            var at = node.getClip().getBoundsInParent();
+            var bounds = parent.getLayoutBounds();
+            double minX = Math.min(bounds.getMinX(), node.getLayoutX() + at.getMinX());
+            double minY = Math.min(bounds.getMinY(), node.getLayoutY() + at.getMinY());
+            double maxX = Math.max(bounds.getMaxX(), node.getLayoutX() + at.getMaxX());
+            double maxY = Math.max(bounds.getMaxY(), node.getLayoutY() + at.getMaxY());
+            clipped = parent;
+            clipped.setClip(new Rectangle(minX, minY, maxX - minX, maxY - minY));
+        }
+    }
+
+    /**
+     * UIScrollView's rubber band, how far the content goes for a finger that pulls it past the edge
+     *
+     * @param overshoot finger pixels past the edge, either sign
+     * @param dimension of the viewport along the axis
+     */
+    static double rubberBand(double overshoot, double dimension) {
+        return Math.signum(overshoot) * (1 - 1 / (Math.abs(overshoot) * RUBBER_BAND / dimension + 1)) * dimension;
+    }
+
+    /**
+     * The finger pixels past the edge that show the content at an offset, the inverse of {@link #rubberBand}
+     */
+    static double rubberBandOvershoot(double offset, double dimension) {
+        double out = Math.min(Math.abs(offset), dimension * MAX_RUBBER_BAND_FRACTION);
+        return out == 0 ? 0 : Math.signum(offset) * dimension / RUBBER_BAND * out / (dimension - out);
+    }
+
+    /**
+     * EdgeEffect's dampStretchVector (Android 12), the content grows by this fraction along the axis
+     *
+     * @param pulled    pixels pulled past the edge, either sign
+     * @param dimension of the viewport along the axis
+     */
+    static double stretch(double pulled, double dimension) {
+        if (dimension <= 0) {
+            return 0;
+        }
+        double distance = Math.min(1, Math.abs(pulled) / dimension);
+        return STRETCH_LINEAR * distance
+                + STRETCH_EXPONENTIAL * (1 - Math.exp(-distance * Math.E / STRETCH_EXPONENTIAL_DISTANCE));
+    }
+
+    /**
+     * EdgeEffect keeps the pulled edge where it is and stretches the content away from it into the
+     * viewport, toward the finger
+     *
+     * @param pulled    pixels pulled past the end, negative past the start
+     * @param offset    pixels the content is scrolled
+     * @param dimension of the viewport along the axis
+     * @return the pulled edge of the viewport in the content's coordinates
+     */
+    static double stretchPivot(double pulled, double offset, double dimension) {
+        return pulled < 0 ? offset : offset + dimension;
+    }
+
+    private double viewport() {
+        return target.viewport();
+    }
+
+    private double along(MouseEvent event) {
+        return horizontal ? event.getSceneX() : event.getSceneY();
+    }
+
+    private double across(MouseEvent event) {
+        return horizontal ? event.getSceneY() : event.getSceneX();
+    }
+
+    private void showBar() {
+        hideBar.stop();
+        fade(bar(), 1, BAR_FADE_IN);
+        if (!dragging && !fling.running) {
+            hideBar.start(BAR_VISIBLE_AFTER);
+        }
+    }
+
+    private void hideBars() {
+        // also the other way's, which no finger scrolls, so the theme's opacity would leave it lit
+        for (Node node : scroll.getChildrenUnmodifiable()) {
+            if (node instanceof ScrollBar other) {
+                other.setOpacity(0);
+            }
+        }
+        var bar = bar();
+        if (bar != null) {
+            bar.setOpacity(0);
+        }
+    }
+
+    // looked up once per skin, a lookup parses the selector and collects a set
+    private ScrollBar bar() {
+        var skin = scroll instanceof Control control ? control.getSkin() : null;
+        if (bar != null && bar.getParent() != null && skin == barSkin) {
+            return bar;
+        }
+        bar = null;
+        barSkin = skin;
+        for (Node node : scroll.lookupAll(".scroll-bar")) {
+            var orientation = horizontal ? Orientation.HORIZONTAL : Orientation.VERTICAL;
+            if (node instanceof ScrollBar candidate && candidate.getOrientation() == orientation && candidate.getParent() != null) {
+                bar = candidate;
+                break;
+            }
+        }
+        return bar;
+    }
+
+    private void fade(Node node, double opacity, Duration duration) {
+        if (node == null) {
+            return;
+        }
+        barFade.stop();
+        if (!Motion.isOn(node)) {
+            node.setOpacity(opacity);
+            return;
+        }
+        barFade.setNode(node);
+        barFade.setDuration(duration);
+        barFade.setFromValue(node.getOpacity());
+        barFade.setToValue(opacity);
+        barFade.playFromStart();
+    }
+
+    private static double range(ScrollPane scroll) {
+        var content = scroll.getContent();
+        if (content == null || scroll.getViewportBounds() == null) {
+            return 0;
+        }
+        return Math.max(0, content.getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
+    }
+
+    private static double widthRange(ScrollPane scroll) {
+        var content = scroll.getContent();
+        if (content == null || scroll.getViewportBounds() == null) {
+            return 0;
+        }
+        return Math.max(0, content.getLayoutBounds().getWidth() - scroll.getViewportBounds().getWidth());
+    }
+
+    // the way to the top on UIScrollView's curve, also with Reduce Motion
+    final class ToTop extends Transition {
+
+        ToTop() {
+            setInterpolator(Interpolator.LINEAR);
+        }
+
+        /**
+         * @param way [px] above the top at the start
+         */
+        void start(double way) {
+            this.way = way;
+            setCycleDuration(Duration.seconds(Motion.SCROLL_TO_TOP.seconds(way)));
+            playFromStart();
+        }
+
+        @Override
+        protected void interpolate(double fraction) {
+            towardTop(way - Motion.SCROLL_TO_TOP.position(way, fraction * getCycleDuration().toSeconds()));
+        }
+
+        private double way;
+
+    }
+
+    /**
+     * Takes the content along the way of the platform's fling, {@link Motion#SCROLL_DECAY} for
+     * -mobile-motion ios and {@link Motion#SCROLL_SPLINE} for android, until the way is over or the
+     * content is at an edge, which it passes with the speed it has there where it bounces
+     */
+    final class Coast extends Transition {
+
+        Coast() {
+            setInterpolator(Interpolator.LINEAR);
+        }
+
+        /**
+         * @param velocity [px/s] of the content at the release, positive toward the end
+         */
+        void start(double velocity) {
+            start(velocity, null);
+        }
+
+        /**
+         * @param handedBy the scroller inside whose fling goes on here, null for this one's own
+         */
+        void start(double velocity, Scrolling handedBy) {
+            this.handedBy = handedBy;
+            curve = android ? Motion.SCROLL_SPLINE : Motion.SCROLL_DECAY;
+            way = curve.distance(velocity);
+            done = 0;
+            this.velocity = velocity;
+            setCycleDuration(Duration.seconds(curve.seconds(way)));
+            playFromStart();
+            running = true;
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            if (running) {
+                running = false;
+                hideBar.start(BAR_VISIBLE_AFTER);
+            }
+        }
+
+        @Override
+        protected void interpolate(double fraction) {
+            double seconds = fraction * getCycleDuration().toSeconds();
+            double at = curve.position(way, seconds);
+            double step = at - done;
+            // two pulses of one time are no stop
+            if (step == 0 && fraction < 1) {
+                return;
+            }
+            done = at;
+            velocity = (at - curve.position(way, seconds - SPEED_SECONDS)) / SPEED_SECONDS;
+            boolean moved = scroll.getScene() != null && scrollBy(step, false);
+            // goes on as the one's around at its edge, Compose's dispatchPostFling
+            var outer = fraction < 1 && target.atEdge(way) ? outer() : null;
+            if (outer != null && outer.takesFling(way)) {
+                stop();
+                outer.fling.start(velocity, Scrolling.this);
+                return;
+            }
+            // a jump to the end rests at the edge, and one that goes on for a scroller inside
+            // does not go past it (Compose's SideEffect scroll)
+            if (moved && fraction < 1 && target.atEdge(way) && (handedBy != null || bouncesAt(way, false))) {
+                stop();
+                if (edgeFling != null) {
+                    edgeFling.accept(velocity);
+                }
+                if (barSettle != null) {
+                    barSettle.accept(velocity);
+                }
+                // what this one cannot take goes back to the stretch of the one inside, Compose's applyToFling
+                if (handedBy == null) {
+                    absorb(velocity);
+                } else if (handedBy.bouncesAt(way, false)) {
+                    handedBy.absorb(velocity);
+                }
+                return;
+            }
+            if (!moved || fraction >= 1) {
+                stop();
+                rest(moved ? velocity : 0);
+            }
+        }
+
+        private Fling curve;
+        private Scrolling handedBy;
+        // [px] to where the fling ends, and how far along it the content is
+        private double way;
+        private double done;
+        // [px/s] as of the last pulse
+        double velocity;
+        boolean running;
+
+        // over which the speed is taken from the curve
+        private static final double SPEED_SECONDS = 0.001;
+
+    }
+
+    /**
+     * What a finger moves, a ScrollPane's content or a VirtualFlow's cells
+     */
+    private interface Target {
+
+        // returns the pixels past an edge that it could not move
+        double move(double pixels);
+
+        // changes whenever it moved
+        double position();
+
+        boolean atEdge(double side);
+
+        boolean overflows();
+
+        double viewport();
+
+        // pixels it is scrolled, in the coordinates of content()
+        double offset();
+
+        // what scrolls
+        Node content();
+
+        // what goes past an edge, the viewport in place of a content that a cache at a phone's 3x cannot hold, which
+        // then repaints each frame
+        Node overscrolled();
+
+        // -mobile-motion from the theme's skin, null without one
+        Motion.Scheme motion();
+
+        void dispose();
+
+    }
+
+    private static class PaneTarget implements Target {
+
+        PaneTarget(ScrollPane scroll, boolean horizontal) {
+            this.scroll = scroll;
+            this.horizontal = horizontal;
+            // With INPUT_TOUCH, i.e. on the phones, the skin pans by itself and on past the edges, so the drags end in the
+            // skin's pane that holds the content, which fills the viewport also beside short content, e.g. right of lines.
+            scroll.contentProperty().addListener(contentChanged);
+            endDragsAt(null, scroll.getContent());
+        }
+
+        @Override
+        public double move(double pixels) {
+            double range = range();
+            if (range <= 0) {
+                return pixels;
+            }
+            var position = horizontal ? scroll.hvalueProperty() : scroll.vvalueProperty();
+            double min = horizontal ? scroll.getHmin() : scroll.getVmin();
+            double max = horizontal ? scroll.getHmax() : scroll.getVmax();
+            double target = position.get() + pixels / range * (max - min);
+            double clamped = Math.max(min, Math.min(max, target));
+            position.set(clamped);
+            // what the clamp cut off, as a text area's skin reads the position back rounded through its scroll top
+            return (target - clamped) / (max - min) * range;
+        }
+
+        @Override
+        public double position() {
+            return horizontal ? scroll.getHvalue() : scroll.getVvalue();
+        }
+
+        @Override
+        public boolean atEdge(double side) {
+            return side > 0
+                    ? position() >= (horizontal ? scroll.getHmax() : scroll.getVmax())
+                    : position() <= (horizontal ? scroll.getHmin() : scroll.getVmin());
+        }
+
+        @Override
+        public boolean overflows() {
+            return range() > 0;
+        }
+
+        @Override
+        public double viewport() {
+            var viewport = scroll.getViewportBounds();
+            return viewport == null ? 0 : horizontal ? viewport.getWidth() : viewport.getHeight();
+        }
+
+        @Override
+        public double offset() {
+            return horizontal ? scroll.getHvalue() * range() : getOffset(scroll);
+        }
+
+        @Override
+        public Node content() {
+            return scroll.getContent();
+        }
+
+        @Override
+        public Node overscrolled() {
+            return scroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.viewport() : scroll.getContent();
+        }
+
+        @Override
+        public Motion.Scheme motion() {
+            return scroll.getSkin() instanceof ScrollingScrollPaneSkin skin ? skin.getMotion() : null;
+        }
+
+        @Override
+        public void dispose() {
+            scroll.contentProperty().removeListener(contentChanged);
+            endDragsAt(scroll.getContent(), null);
+        }
+
+        private double range() {
+            return horizontal ? widthRange(scroll) : Scrolling.range(scroll);
+        }
+
+        private void endDragsAt(Node old, Node content) {
+            if (old != null) {
+                old.parentProperty().removeListener(parentChanged);
+                parentChanged.changed(null, old.getParent(), null);
+            }
+            if (content != null) {
+                content.parentProperty().addListener(parentChanged);
+                parentChanged.changed(null, null, content.getParent());
+            }
+        }
+
+        private final ScrollPane scroll;
+        private final boolean horizontal;
+        private final EventHandler<MouseEvent> endDrag = MouseEvent::consume;
+        private final ChangeListener<Node> contentChanged = (obs, old, content) -> endDragsAt(old, content);
+        private final ChangeListener<Parent> parentChanged = (obs, old, parent) -> {
+            if (old != null) {
+                old.removeEventHandler(MouseEvent.MOUSE_DRAGGED, endDrag);
+            }
+            if (parent != null) {
+                parent.addEventHandler(MouseEvent.MOUSE_DRAGGED, endDrag);
+            }
+        };
+
+    }
+
+    private static class FlowTarget implements Target {
+
+        FlowTarget(ScrollingVirtualFlow<?> flow) {
+            this.flow = flow;
+        }
+
+        // the pixels it moved come back rounded, a rest counts only at an edge
+        @Override
+        public double move(double pixels) {
+            double moved = flow.scrollByUser(pixels);
+            return atEdge(pixels) ? pixels - moved : 0;
+        }
+
+        @Override
+        public double position() {
+            return flow.getPosition();
+        }
+
+        @Override
+        public boolean atEdge(double side) {
+            return !overflows() || (side > 0 ? flow.getPosition() >= 1 : flow.getPosition() <= 0);
+        }
+
+        @Override
+        public boolean overflows() {
+            return flow.overflows();
+        }
+
+        @Override
+        public double viewport() {
+            return flow.getViewportLength();
+        }
+
+        // the cells sit in the viewport's coordinates
+        @Override
+        public double offset() {
+            return 0;
+        }
+
+        @Override
+        public Node content() {
+            return flow.getSheet();
+        }
+
+        // the cells of the viewport only
+        @Override
+        public Node overscrolled() {
+            return flow.getSheet();
+        }
+
+        @Override
+        public Motion.Scheme motion() {
+            return flow.getMotion();
+        }
+
+        @Override
+        public void dispose() {
+        }
+
+        private final ScrollingVirtualFlow<?> flow;
+
+    }
+
+    private static class RowsTarget implements Target {
+
+        RowsTarget(MenuRows rows) {
+            this.rows = rows;
+        }
+
+        @Override
+        public double move(double pixels) {
+            return rows.scrollPixels(pixels);
+        }
+
+        @Override
+        public double position() {
+            return rows.getScroll();
+        }
+
+        @Override
+        public boolean atEdge(double side) {
+            return side > 0 ? rows.getScroll() >= rows.maxScroll() : rows.getScroll() <= 0;
+        }
+
+        @Override
+        public boolean overflows() {
+            return rows.maxScroll() > 0;
+        }
+
+        @Override
+        public double viewport() {
+            return rows.getHeight();
+        }
+
+        @Override
+        public double offset() {
+            return rows.getScroll();
+        }
+
+        @Override
+        public Node content() {
+            return rows.getContent();
+        }
+
+        @Override
+        public Node overscrolled() {
+            return rows.getViewport();
+        }
+
+        // the theme's, a menu has no skin
+        @Override
+        public Motion.Scheme motion() {
+            return null;
+        }
+
+        @Override
+        public void dispose() {
+        }
+
+        private final MenuRows rows;
+
+    }
+
+    private final Region scroll;
+    private final boolean horizontal;
+    private final Target target;
+    private final EventHandler<MouseEvent> onPressed = this::pressed;
+    private final EventHandler<MouseEvent> onDragged = this::dragged;
+    private final EventHandler<MouseEvent> onReleased = this::released;
+    private final EventHandler<MouseEvent> onEntered = this::entered;
+    private final EventHandler<Event> onCanceled = event -> canceled();
+    private final EventHandler<MouseEvent> keepFocus = event -> {
+        stopKeepingTextFocus();
+        event.consume();
+        focusAtLift = true;
+    };
+    private final EventHandler<ScrollEvent> onScroll = event -> {
+        if (event.isDirect()) {
+            event.consume();
+        } else {
+            showBar();
+        }
+    };
+    private final InvalidationListener hideBarNow = obs -> hideBars();
+    // package-private for the tests, which play them by hand
+    final Coast fling = new Coast();
+    final SpringTransition bounce = new SpringTransition(BOUNCE_PRECISION, this::bounced);
+    // to where the content rests, see onRest, package-private for the tests
+    final SpringTransition settle;
+    // [px] the content still has to go to its top, see scrollToTop
+    private final ToTop toTop = new ToTop();
+    private double aboveTop;
+    private final Translate shift = new Translate();
+    private final Scale stretch = new Scale();
+    private final FadeTransition barFade = new FadeTransition();
+    private final Delay hideBar = new Delay(() -> fade(bar(), 0, BAR_FADE_OUT));
+    private final DragVelocity finger;
+    // the ControlClock's, a test's own clock in its place
+    LongSupplier nanoTime = ControlClock::nanos;
+    // the system's samples of a finger come out of phase with the frames, see startResampling, a test's choice in its place
+    boolean resamples = MobileOs.current() == MobileOs.IOS;
+    private boolean resampling;
+    private final AnimationTimer resample = new AnimationTimer() {
+        @Override
+        public void handle(long now) {
+            frame(now);
+        }
+    };
+    // [ns] from the touch clock to nanoTime's, see sampleClock
+    private long touchClock;
+    // [ns] of the newest sample before the frame times of the drag's last frames, and how many were written, see
+    // resampleLatency
+    private final long[] sampleAge = new long[8];
+    private int sampleAges;
+    // [scene px] of the resampled finger that the content shows
+    private double shown;
+    private long pressNanos;
+    private ScrollBar bar;
+    private Skin<?> barSkin;
+    private Pull pull;
+    private DoubleUnaryOperator snap;
+    private DoubleSupplier snapHeight;
+    private DoubleConsumer edgeFling;
+    private DoubleConsumer barSettle;
+    private double start = Double.NaN;
+    // the press is on a list inside that scrolls the same way
+    private boolean nested;
+    private double startAcross;
+    private double lastY;
+    // [px] of the pull, down from where it started, negative up into its roomUp
+    private double pulled;
+    // finger pixels past an edge, negative before the start
+    private double past;
+    // what shows past an edge, see showOverscroll
+    private double overscroll;
+    private double bounceSide;
+    private Node overscrolled;
+    // while stretched, see cache
+    private Node cached;
+    private boolean wasCache;
+    private CacheHint wasHint;
+    private Parent clipped;
+    // stretches past an edge, see followTheme
+    private boolean android;
+    // see asTextField
+    private boolean textField;
+    private boolean dragging;
+    private boolean scrolled;
+    // the pane's child that ends a press beside a focused text, see keepTextFocus
+    private Node keptOn;
+    private boolean focusAtLift;
+
+    // [px/s] ViewConfiguration's maximum fling velocity on Android. On iOS the cap is ours, against a spiked sample
+    // of the finger: UIScrollView's way followed its speed up to the 7766 pt/s that were measured, no cap seen.
+    private static final double MAX_FLING = 8000;
+    private static final double TAP_STOPS_FLING = 100;
+    // [ns] AOSP InputConsumer's RESAMPLE_LATENCY, RESAMPLE_MIN_DELTA, RESAMPLE_MAX_DELTA and RESAMPLE_MAX_PREDICTION
+    private static final long RESAMPLE_LATENCY = 5_000_000;
+    private static final long RESAMPLE_MIN_DELTA = 2_000_000;
+    private static final long RESAMPLE_MAX_DELTA = 20_000_000;
+    private static final long RESAMPLE_MAX_PREDICTION = 8_000_000;
+    // [ns] past the newest sample's least age on the system's frame times, see resampleLatency
+    private static final long RESAMPLE_MARGIN = 3_000_000;
+    private static final Duration BAR_FADE_IN = Motion.SHORT;
+    private static final Duration BAR_FADE_OUT = Motion.LONG;
+    private static final Duration BAR_VISIBLE_AFTER = Duration.millis(600);
+    // UIScrollView's rubber band constant
+    private static final double RUBBER_BAND = 0.55;
+    // the inverse goes to infinity at a whole viewport
+    private static final double MAX_RUBBER_BAND_FRACTION = 0.99;
+    // [px/s] above the iOS fit's measured range (overshoot 0.033 s x v, up to about 2400 pt/s on an iPhone 14 Pro), a
+    // faster fling goes no farther than 27 px past the edge with the bounce spring and 133 px with the absorb's
+    private static final double MAX_BOUNCE_VELOCITY = 4000;
+    private static final double BOUNCE_PRECISION = 0.5;
+    // AOSP EdgeEffect (Android 12): LINEAR_STRETCH_INTENSITY, EXP_STRETCH_INTENSITY,
+    // SCROLL_DIST_AFFECTED_BY_EXP_STRETCH and ON_ABSORB_VELOCITY_ADJUSTMENT, the latter scales the
+    // fling's px/s into the start velocity of a spring that runs in pixels (mDistance * mHeight)
+    private static final double STRETCH_LINEAR = 0.016;
+    private static final double STRETCH_EXPONENTIAL = 0.016;
+    private static final double STRETCH_EXPONENTIAL_DISTANCE = 0.33;
+    static final double ABSORB_VELOCITY_FACTOR = 13;
+
+}

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>us.hebi.mobile</groupId>
+        <artifactId>mobile-examples</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>..</relativePath>
+    </parent>
+
+    <artifactId>example-hello</artifactId>
+    <name>example-hello</name>
+    <description>The hello library on mobile-platform, shown by the apps in android/ and ios/</description>
+
+    <properties>
+        <app.name>Hello</app.name>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>us.hebi.mobile</groupId>
+            <artifactId>mobile-platform</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.graalvm.sdk</groupId>
+            <artifactId>nativeimage</artifactId>
+        </dependency>
+    </dependencies>
+
+</project>

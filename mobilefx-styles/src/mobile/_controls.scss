@@ -396,7 +396,7 @@ $badge-offset-y: 9px !default;
 // Spinner through StepperSkin: the value, then both arrow buttons side by side, a minus and a plus of 14 px
 // with 2 px strokes as UIStepper's and as Material's remove and add
 .spinner {
-  -fx-skin: "us.hebi.mobile.ui.controls.StepperSkin";
+  -fx-skin: "us.hebi.mobilefx.controls.StepperSkin";
 
   > .increment-arrow-button, > .decrement-arrow-button {
     -fx-min-width: $spinner-button-width;
@@ -513,7 +513,7 @@ $badge-offset-y: 9px !default;
     }
 
     > .button-bar {
-      -fx-skin: "us.hebi.mobile.ui.controls.CupertinoButtonBarSkin";
+      -fx-skin: "us.hebi.mobilefx.controls.CupertinoButtonBarSkin";
 
       > .container {
         -fx-hgap: $alert-button-spacing;
@@ -588,7 +588,7 @@ $badge-offset-y: 9px !default;
   // nor a radio button, a single choice is a checkmark in the tint at the trailing edge of the selected row
   // (CheckmarkRadioButtonSkin), which is as wide as its parent lets it
   .radio-button {
-    -fx-skin: "us.hebi.mobile.ui.controls.CheckmarkRadioButtonSkin";
+    -fx-skin: "us.hebi.mobilefx.controls.CheckmarkRadioButtonSkin";
     -fx-background-color: -color-surface;
     -fx-max-width: infinity;
     -fx-label-padding: 0 10px 0 0;
@@ -668,7 +668,7 @@ $badge-offset-y: 9px !default;
   // UISlider through CupertinoSliderSkin: only the thumb moves the value, a value set by code springs it,
   // the track in the tint from its minimum up to the thumb
   .slider {
-    -fx-skin: "us.hebi.mobile.ui.controls.CupertinoSliderSkin";
+    -fx-skin: "us.hebi.mobilefx.controls.CupertinoSliderSkin";
 
     > .active-track {
       -fx-min-width: $slider-track-size;
@@ -811,11 +811,11 @@ $badge-offset-y: 9px !default;
   // the touch ripple of RippleButtonSkin and RippleToggleButtonSkin, Material 3's pressed state layer of
   // 10 % in the label's color
   .button {
-    -fx-skin: "us.hebi.mobile.ui.controls.RippleButtonSkin";
+    -fx-skin: "us.hebi.mobilefx.controls.RippleButtonSkin";
   }
 
   .toggle-button {
-    -fx-skin: "us.hebi.mobile.ui.controls.RippleToggleButtonSkin";
+    -fx-skin: "us.hebi.mobilefx.controls.RippleToggleButtonSkin";
   }
 
   // the stock skin in place of iOS's checkmark
@@ -853,7 +853,7 @@ $badge-offset-y: 9px !default;
   // 8 dp and 2 dp at the handle. Slider's own track is the touch area, without a radius, which SliderSkin
   // would add to its length.
   .slider {
-    -fx-skin: "us.hebi.mobile.ui.controls.MaterialSliderSkin";
+    -fx-skin: "us.hebi.mobilefx.controls.MaterialSliderSkin";
 
     > .track {
       -fx-background-color: transparent;
@@ -967,7 +967,7 @@ $badge-offset-y: 9px !default;
 
   // Material 3's dialogs end in text buttons, the confirming one last (MaterialButtonBarSkin)
   .dialog-pane > .button-bar {
-    -fx-skin: "us.hebi.mobile.ui.controls.MaterialButtonBarSkin";
+    -fx-skin: "us.hebi.mobilefx.controls.MaterialButtonBarSkin";
 
     > .container > .button {
       @include button.flat();
@@ -1138,15 +1138,15 @@ $badge-offset-y: 9px !default;
 
 // the caret in the tint, on iOS with UIKit's blink, through the skins of Caret
 .text-field, .password-field {
-  -fx-skin: if($ios, "us.hebi.mobile.ui.controls.CaretTextFieldSkin", "us.hebi.mobile.ui.controls.MaterialTextFieldSkin");
+  -fx-skin: if($ios, "us.hebi.mobilefx.controls.CaretTextFieldSkin", "us.hebi.mobilefx.controls.MaterialTextFieldSkin");
 }
 
 .combo-box-base > .text-field, .spinner > .text-field {
-  -fx-skin: "us.hebi.mobile.ui.controls.CaretTextFieldSkin";
+  -fx-skin: "us.hebi.mobilefx.controls.CaretTextFieldSkin";
 }
 
 .text-area {
-  -fx-skin: "us.hebi.mobile.ui.controls.CaretTextAreaSkin";
+  -fx-skin: "us.hebi.mobilefx.controls.CaretTextAreaSkin";
 }
 
 // EditText clips its scrolled text flat at the padding (S20), so the top and bottom padding is the viewport's, not the
@@ -1838,11 +1838,11 @@ $ios-safe-area-bottom: 34px !default;
 
 // a finger scrolls them like a Shell page, see Scrolling
 .scroll-pane {
-  -fx-skin: "us.hebi.mobile.ui.controls.ScrollingScrollPaneSkin";
+  -fx-skin: "us.hebi.mobilefx.controls.ScrollingScrollPaneSkin";
 }
 
 .list-view {
-  -fx-skin: "us.hebi.mobile.ui.controls.ScrollingListViewSkin";
+  -fx-skin: "us.hebi.mobilefx.controls.ScrollingListViewSkin";
   -fx-border-width: $list-border-width;
   -color-cell-bg: -color-surface;
 
@@ -1868,7 +1868,7 @@ $ios-safe-area-bottom: 34px !default;
   // ListReorder: the grip at the trailing edge, UITableView's three lines and Material's drag handle, and the
   // lifted row's shadow over the others
   &:reorderable .list-cell {
-    -fx-skin: "us.hebi.mobile.ui.controls.ReorderListCellSkin";
+    -fx-skin: "us.hebi.mobilefx.controls.ReorderListCellSkin";
   }
 
   .list-cell > .reorder-grip {
@@ -2224,7 +2224,7 @@ $ios-safe-area-bottom: 34px !default;
 // moves the thumb across the track's content width. UISwitch's classic 51 x 31 pt with a 27 pt knob, a
 // 52 x 32 dp MaterialSwitch.
 .toggle-button.switch {
-  -fx-skin: "us.hebi.mobile.ui.controls.SwitchSkin";
+  -fx-skin: "us.hebi.mobilefx.controls.SwitchSkin";
 
   &, &:hover, &:focused, &:armed, &:selected, &:selected:focused {
     -fx-background-color: transparent;

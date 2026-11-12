@@ -1,0 +1,133 @@
+package us.hebi.mobilefx.host;
+
+import javafx.application.Platform;
+import javafx.event.Event;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.MobileRoot;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Escape is the desktop's system back: the app's back goes instead of the root's and the shell's own Escape, and
+ * not for a press that a focused control took
+ *
+ * @author Florian Enner
+ * @since 18 Oct 2026
+ */
+public class MobileFxApplicationTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        System.setProperty("glass.platform", "Headless");
+        var started = new CountDownLatch(1);
+        try {
+            Platform.startup(started::countDown);
+        } catch (IllegalStateException alreadyRunning) {
+            started.countDown();
+        }
+        assertTrue(started.await(10, TimeUnit.SECONDS));
+        Platform.setImplicitExit(false);
+    }
+
+    @AfterEach
+    public void hide() {
+        MobileFxApplication.app = null;
+        onFx(() -> {
+            if (stage != null) {
+                stage.hide();
+            }
+            return null;
+        });
+    }
+
+    @Test
+    public void escapeIsTheAppsBack() {
+        var backs = new ArrayList<String>();
+        List<String> seen = onFx(() -> {
+            var field = new TextField();
+            var canceling = new TextField();
+            // e.g. a field whose formatter cancels the edit
+            canceling.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
+                if (event.getCode() == KeyCode.ESCAPE) {
+                    event.consume();
+                }
+            });
+            var root = show(new VBox(field, canceling));
+            MobileFxApplication.app = new MobileApplication() {
+                @Override
+                public void start(MobileRoot root) {
+                }
+
+                @Override
+                public boolean back(MobileRoot root) {
+                    backs.add("back");
+                    return true;
+                }
+            };
+            var reached = new ArrayList<String>();
+            root.getScene().addEventFilter(KeyEvent.KEY_RELEASED, event -> reached.add(event.getCode().getName()));
+            new MobileFxApplication().escapeGoesBack(stage, root);
+
+            press(field, KeyCode.ESCAPE);
+            assertEquals(List.of("back"), backs, "from a field that leaves Escape alone");
+            assertEquals(List.of(), reached, "not again by the root or the shell");
+
+            press(canceling, KeyCode.ESCAPE);
+            assertEquals(List.of("back"), backs, "the field took the press");
+
+            press(field, KeyCode.A);
+            press(root, KeyCode.ESCAPE);
+            assertEquals(List.of("back", "back"), backs, "on the root");
+            return reached;
+        });
+        assertEquals(List.of("A"), seen, "other keys go on");
+    }
+
+    private static void press(Node target, KeyCode key) {
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", key, false, false, false, false));
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", key, false, false, false, false));
+    }
+
+    private static MobileRoot show(Node content) {
+        stage = new Stage();
+        var root = new MobileRoot(content);
+        stage.setScene(new Scene(root, 360, 640));
+        stage.show();
+        return root;
+    }
+
+    private static <T> T onFx(Supplier<T> work) {
+        var result = new CompletableFuture<T>();
+        Platform.runLater(() -> {
+            try {
+                result.complete(work.get());
+            } catch (Throwable t) {
+                result.completeExceptionally(t);
+            }
+        });
+        try {
+            return result.get(10, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static Stage stage;
+
+}

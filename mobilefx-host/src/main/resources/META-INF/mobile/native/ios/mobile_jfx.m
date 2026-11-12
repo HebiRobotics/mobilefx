@@ -1451,7 +1451,7 @@ static void editorMoved(void) {
 }
 
 // The editor as the element of the field it stands in for, and as one of its own while the keyboard is up without a
-// tree, e.g. for XCUITest without -Dmobile.ui.screenReader, at the caret
+// tree, e.g. for XCUITest without -Dmobilefx.screenReader, at the caret
 @implementation MobileFxTextInput (Reader)
 
 - (BOOL)becomeFirstResponder {

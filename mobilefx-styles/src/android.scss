@@ -437,7 +437,7 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
 @use "mobile/date-picker-dialog";
 // Compose's TimePickerDialog, which the TimePicker's field opens, from Compose's tokens (the partial's defaults)
 @use "mobile/time-dial" with (
-  $skin: "us.hebi.mobile.ui.controls.DialTimePickerSkin"
+  $skin: "us.hebi.mobilefx.controls.DialTimePickerSkin"
 );
 // Compose's expandable list item: a one-line ListItem of 56 dp with the trailing expand_more in onSurfaceVariant that
 // turns to expand_less, from memory, not measured
