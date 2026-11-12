@@ -22,7 +22,6 @@ import java.time.chrono.IsoChronology;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -135,18 +134,18 @@ public final class MobilePlatform {
 
     /**
      * App-private storage that stays, also user.home: Android's filesDir, iOS's Library. The desktop's
-     * config directory named after the main class (%APPDATA%, ~/Library/Application Support or
-     * $XDG_CONFIG_HOME), which it creates, or user.dir without a main class
+     * data directory named after mobile.app.name (%APPDATA%, ~/Library/Application Support or
+     * $XDG_DATA_HOME), which it creates, or user.dir without it
      */
     public static Path getSupportDirectory() {
         Path directory = supportDirectory;
         if (directory == null) {
-            String mainClass = desktopMainClass(System.getProperty("sun.java.command", ""), Thread.getAllStackTraces().keySet());
-            if (mainClass == null) {
+            String name = System.getProperty("mobile.app.name");
+            if (name == null || name.isBlank()) {
                 return Path.of(System.getProperty("user.dir"));
             }
             directory = desktopSupportDirectory(System.getProperty("os.name", ""), System.getenv(),
-                    System.getProperty("user.home"), mainClass);
+                    System.getProperty("user.home"), name);
             try {
                 Files.createDirectories(directory);
             } catch (IOException e) {
@@ -157,42 +156,17 @@ public final class MobilePlatform {
         return directory;
     }
 
-    // The main class of sun.java.command, of its -jar file's manifest or the one exec:java runs inside Maven. Null for none
-    static String desktopMainClass(String command, Collection<Thread> threads) {
-        Matcher jarFile = JAR_COMMAND.matcher(command);
-        String main = command.split(" ", 2)[0];
-        if (jarFile.find()) {
-            try (JarFile jar = new JarFile(jarFile.group(1))) {
-                Manifest manifest = jar.getManifest();
-                return manifest == null ? null : manifest.getMainAttributes().getValue("Main-Class");
-            } catch (IOException e) {
-                return null;
-            }
-        } else if (main.equals(MAVEN_LAUNCHER)) {
-            // exec:java runs main on a thread "<class>.main()" of a thread group named after the class
-            for (Thread thread : threads) {
-                ThreadGroup group = thread.getThreadGroup();
-                if (group != null && thread.getName().equals(group.getName() + ".main()")) {
-                    return group.getName();
-                }
-            }
-            return null;
-        }
-        // -m names module/class
-        return main.isEmpty() ? null : main.substring(main.indexOf('/') + 1);
-    }
-
-    // The system's config directory for the app, named after its main class as a phone's app id is reverse-DNS
-    static Path desktopSupportDirectory(String os, Map<String, String> env, String home, String mainClass) {
+    // The system's data directory for the app, named after it
+    static Path desktopSupportDirectory(String os, Map<String, String> env, String home, String name) {
         if (os.startsWith("Windows")) {
             String appData = env.get("APPDATA");
-            return appData != null ? Path.of(appData, mainClass) : Path.of(home, "AppData", "Roaming", mainClass);
+            return appData != null ? Path.of(appData, name) : Path.of(home, "AppData", "Roaming", name);
         } else if (os.startsWith("Mac")) {
-            return Path.of(home, "Library", "Application Support", mainClass);
+            return Path.of(home, "Library", "Application Support", name);
         }
         // the XDG spec ignores a relative one
-        String config = env.get("XDG_CONFIG_HOME");
-        return config != null && config.startsWith("/") ? Path.of(config, mainClass) : Path.of(home, ".config", mainClass);
+        String data = env.get("XDG_DATA_HOME");
+        return data != null && data.startsWith("/") ? Path.of(data, name) : Path.of(home, ".local", "share", name);
     }
 
     /**

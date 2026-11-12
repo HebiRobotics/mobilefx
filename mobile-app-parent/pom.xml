@@ -24,6 +24,19 @@
                     <imageName>${app.name}</imageName>
                 </configuration>
             </plugin>
+            <!-- the JVM preview names the desktop's support directory after the app -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <configuration>
+                    <systemProperties>
+                        <systemProperty>
+                            <key>mobile.app.name</key>
+                            <value>${app.name}</value>
+                        </systemProperty>
+                    </systemProperties>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 

@@ -262,6 +262,26 @@ public class ListItemTest {
         }
     }
 
+    // the trailing node moved after HBox laid it out, which laid the sampler's chat list out again in every pulse
+    @TestFx
+    public void rowBesideATrailingNodeRests() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var time = row("Ada Lovelace", "A subtitle longer than the row, which ends in an ellipsis before the time");
+                time.setTrailing(new Label("9:41"));
+                var wider = new ListItem(false);
+                wider.setTitle("Color scheme");
+                wider.setTrailing(new SegmentedControl("System", "Light", "Dark", "High contrast"));
+                layOut(platform, time, wider);
+                // past the first pass, which moves every node from where it was created
+                time.getParent().layout();
+                for (var row : List.of(time, wider)) {
+                    assertFalse(row.isNeedsLayout(), platform + " " + row.getTitle());
+                }
+            });
+        }
+    }
+
     @TestFx
     public void separators() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

@@ -153,7 +153,7 @@ The lowest iOS version is set in one place, `ios.min.version` in the pom, from w
 
 ## Your own project
 
-The apps in this repository take their build from `mobile-app-parent` and `mobilefx-app-parent`. Those two serve only the examples here and are not meant to be inherited: an app of your own has a parent of its own, so its pom states every version and flag itself. The libraries are not published yet, so `mvn install -DskipTests` in a checkout of this repository puts them into the local Maven repository first.
+The apps in this repository take their build from `mobile-app-parent` and `mobilefx-app-parent`. Those two serve only the examples here and are not meant to be inherited: an app of your own has a parent of its own, so its pom states every version and flag itself. The libraries are not published yet, so `mvn install -DskipTests` in a checkout of this repository puts them into the local Maven repository first. On the desktop an app's settings land in the system's folder for app data, named after the system property `mobile.app.name`, which the examples' parents and the pom below set to `app.name` for the JVM preview and the desktop image. Without it they land in the working directory.
 
 This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyApp`, a `MobileApplication` like `mobilefx-example-hello/src/main/java/us/hebi/mobile/ui/example/hello/HelloFx.java`. `mobile-network` stands for any service module the app uses, and brings Android's `INTERNET` permission and the https URL protocol.
 
@@ -171,7 +171,7 @@ This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyA
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <app.name>MyApp</app.name> <!-- names the image: libmy_app.so in my_app.aar, MyApp.framework -->
+        <app.name>MyApp</app.name> <!-- names the image (libmy_app.so in my_app.aar, MyApp.framework) and the desktop's support directory -->
         <app.mainClass>com.example.myapp.MyApp</app.mainClass>
         <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- installed from graalvm-mobile-platform -->
         <graalvm.version>25.4.4.1.1</graalvm.version> <!-- the GraalVM that builds the image -->
@@ -218,6 +218,12 @@ This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyA
                 <version>3.6.3</version>
                 <configuration>
                     <mainClass>${app.mainClass}</mainClass>
+                    <systemProperties>
+                        <systemProperty>
+                            <key>mobile.app.name</key>
+                            <value>${app.name}</value>
+                        </systemProperty>
+                    </systemProperties>
                 </configuration>
             </plugin>
             <plugin>
@@ -412,6 +418,9 @@ This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyA
                         <artifactId>native-maven-plugin</artifactId>
                         <configuration>
                             <sharedLibrary>false</sharedLibrary>
+                            <buildArgs combine.children="append">
+                                <buildArg>-Dmobile.app.name=${app.name}</buildArg>
+                            </buildArgs>
                         </configuration>
                     </plugin>
                 </plugins>

@@ -80,6 +80,9 @@
                         <artifactId>native-maven-plugin</artifactId>
                         <configuration>
                             <sharedLibrary>false</sharedLibrary>
+                            <buildArgs combine.children="append">
+                                <buildArg>-Dmobile.app.name=${app.name}</buildArg>
+                            </buildArgs>
                         </configuration>
                     </plugin>
                 </plugins>

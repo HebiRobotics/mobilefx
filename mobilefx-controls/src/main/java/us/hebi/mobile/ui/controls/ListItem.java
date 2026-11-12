@@ -307,12 +307,10 @@ public class ListItem extends HBox {
             return super.computePrefHeight(width);
         }
         Insets insets = getInsets();
-        var managed = getManagedChildren();
-        double room = width - insets.getLeft() - insets.getRight() - snapSpaceX(getSpacing()) * (managed.size() - 1);
+        double room = room(width);
         double height = 0;
-        for (Node node : managed) {
+        for (Node node : getManagedChildren()) {
             if (node != text && node != trailing) {
-                room -= snapSizeX(node.prefWidth(-1));
                 height = Math.max(height, node.prefHeight(-1));
             }
         }
@@ -323,14 +321,17 @@ public class ListItem extends HBox {
 
     @Override
     protected void layoutChildren() {
-        super.layoutChildren();
         if (trailing.isManaged()) {
-            // between the two as the text and the trailing node share it, not HBox's even split
-            double room = text.getWidth() + trailing.getWidth();
-            double trailingWidth = trailingWidth(room);
-            text.resize(Math.max(0, room - trailingWidth), text.getHeight());
-            trailing.resizeRelocate(trailing.getLayoutX() + trailing.getWidth() - trailingWidth, trailing.getLayoutY(),
-                    trailingWidth, trailing.getHeight());
+            // HBox lays it out at the width it shares with the text, not at its even split: moving it after HBox laid it
+            // out laid the row out again in every pulse
+            double trailingWidth = trailingWidth(room(getWidth()));
+            trailing.setMinWidth(trailingWidth);
+            trailing.setMaxWidth(trailingWidth);
+            super.layoutChildren();
+            trailing.setMinWidth(USE_COMPUTED_SIZE);
+            trailing.setMaxWidth(USE_COMPUTED_SIZE);
+        } else {
+            super.layoutChildren();
         }
         ripple.cover(getWidth(), getHeight(), getBackground());
         // under the text, not under the leading icon
@@ -383,6 +384,18 @@ public class ListItem extends HBox {
             }
         }
         return toggle;
+    }
+
+    // what the text and the trailing node share of a row this wide, beside the others at their own widths
+    private double room(double width) {
+        var managed = getManagedChildren();
+        double room = width - getInsets().getLeft() - getInsets().getRight() - snapSpaceX(getSpacing()) * (managed.size() - 1);
+        for (Node node : managed) {
+            if (node != text && node != trailing) {
+                room -= snapSizeX(node.prefWidth(-1));
+            }
+        }
+        return room;
     }
 
     // The trailing node's width beside the text in room: its own while the text keeps its width or half of the room,
