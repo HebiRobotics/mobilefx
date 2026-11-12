@@ -14,14 +14,18 @@ import org.graalvm.nativeimage.c.type.CTypeConversion;
 
 import java.awt.Desktop;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.chrono.IsoChronology;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -130,11 +134,65 @@ public final class MobilePlatform {
     }
 
     /**
-     * App-private storage that stays, also user.home: Android's filesDir, iOS's Library. user.dir
-     * on the desktop
+     * App-private storage that stays, also user.home: Android's filesDir, iOS's Library. The desktop's
+     * config directory named after the main class (%APPDATA%, ~/Library/Application Support or
+     * $XDG_CONFIG_HOME), which it creates, or user.dir without a main class
      */
     public static Path getSupportDirectory() {
-        return orProperty(supportDirectory, "user.dir");
+        Path directory = supportDirectory;
+        if (directory == null) {
+            String mainClass = desktopMainClass(System.getProperty("sun.java.command", ""), Thread.getAllStackTraces().keySet());
+            if (mainClass == null) {
+                return Path.of(System.getProperty("user.dir"));
+            }
+            directory = desktopSupportDirectory(System.getProperty("os.name", ""), System.getenv(),
+                    System.getProperty("user.home"), mainClass);
+            try {
+                Files.createDirectories(directory);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            supportDirectory = directory;
+        }
+        return directory;
+    }
+
+    // The main class of sun.java.command, of its -jar file's manifest or the one exec:java runs inside Maven. Null for none
+    static String desktopMainClass(String command, Collection<Thread> threads) {
+        Matcher jarFile = JAR_COMMAND.matcher(command);
+        String main = command.split(" ", 2)[0];
+        if (jarFile.find()) {
+            try (JarFile jar = new JarFile(jarFile.group(1))) {
+                Manifest manifest = jar.getManifest();
+                return manifest == null ? null : manifest.getMainAttributes().getValue("Main-Class");
+            } catch (IOException e) {
+                return null;
+            }
+        } else if (main.equals(MAVEN_LAUNCHER)) {
+            // exec:java runs main on a thread "<class>.main()" of a thread group named after the class
+            for (Thread thread : threads) {
+                ThreadGroup group = thread.getThreadGroup();
+                if (group != null && thread.getName().equals(group.getName() + ".main()")) {
+                    return group.getName();
+                }
+            }
+            return null;
+        }
+        // -m names module/class
+        return main.isEmpty() ? null : main.substring(main.indexOf('/') + 1);
+    }
+
+    // The system's config directory for the app, named after its main class as a phone's app id is reverse-DNS
+    static Path desktopSupportDirectory(String os, Map<String, String> env, String home, String mainClass) {
+        if (os.startsWith("Windows")) {
+            String appData = env.get("APPDATA");
+            return appData != null ? Path.of(appData, mainClass) : Path.of(home, "AppData", "Roaming", mainClass);
+        } else if (os.startsWith("Mac")) {
+            return Path.of(home, "Library", "Application Support", mainClass);
+        }
+        // the XDG spec ignores a relative one
+        String config = env.get("XDG_CONFIG_HOME");
+        return config != null && config.startsWith("/") ? Path.of(config, mainClass) : Path.of(home, ".config", mainClass);
     }
 
     /**
