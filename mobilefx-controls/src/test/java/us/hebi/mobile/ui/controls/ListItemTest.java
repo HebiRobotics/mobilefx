@@ -6,7 +6,9 @@ import javafx.event.EventType;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.Slider;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Background;
@@ -14,6 +16,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Circle;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.util.List;
@@ -86,6 +89,51 @@ public class ListItemTest {
                 two.setOverline("");
                 assertFalse(two.getOverlineLabel().isManaged(), platform + " an empty overline takes no line");
                 assertEquals(Set.of(), lines(two), platform.name());
+            });
+        }
+    }
+
+    // a SwiftUI row with a Slider under its label, and Compose's supportingContent with one
+    @TestFx
+    public void contentUnderTheText() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var plain = new ListItem(false);
+                plain.setTitle("Plain");
+                var row = new ListItem(false);
+                row.setTitle("Volume");
+                row.setSubtitle("Of the alerts");
+                row.setTrailing(new Tag(Tag.Kind.MUTED, "50 %"));
+                var slider = new Slider(0, 100, 50);
+                row.setContent(slider);
+                var lined = new ListItem(false);
+                lined.setTitle("Lined");
+                var progress = new ProgressBar(0.5);
+                lined.addLine(progress);
+                var balance = new Slider();
+                lined.setContent(balance);
+                layOut(platform, plain, row, lined);
+                assertSame(slider, row.getContent());
+                assertSame(text(row), slider.getParent(), platform.name());
+                assertTrue(slider.getBoundsInParent().getMinY() >= row.getSubtitleLabel().getBoundsInParent().getMaxY(),
+                        platform + " under the subtitle");
+                assertTrue(progress.getBoundsInParent().getMinY() >= balance.getBoundsInParent().getMaxY(), platform + " above the lines");
+                assertEquals(text(row).getLayoutBounds().getWidth(), slider.getWidth(), 0.5, platform + " as wide as the text");
+                assertEquals(Set.of(PseudoClass.getPseudoClass("three-line")), lines(row), platform.name());
+
+                var other = new ProgressBar(0.2);
+                row.setContent(other);
+                assertNull(slider.getParent(), platform.name());
+                row.setSubtitle("");
+                row.setTrailing(null);
+                assertSame(text(row), other.getParent(), platform.name());
+                assertEquals(Set.of(PseudoClass.getPseudoClass("two-line")), lines(row), platform.name());
+                row.setContent(null);
+                assertNull(other.getParent(), platform.name());
+                assertEquals(Set.of(), lines(row), platform.name());
+                row.getParent().applyCss();
+                row.getParent().layout();
+                assertEquals(plain.getHeight(), row.getHeight(), 0.5, platform + " a row without one keeps its height");
             });
         }
     }
@@ -168,6 +216,50 @@ public class ListItemTest {
             row.accessoryProperty().set(ListItem.Accessory.CHECKMARK);
             assertNotNull(accessory(row).lookup(".icon-check"));
         });
+    }
+
+    // a trailing control too wide for the row gives way to the title, which a wide one cut down to "..." in the row
+    @TestFx
+    public void wideTrailingKeepsTheTitle() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var theme = new ListItem(false);
+                theme.setTitle("Theme");
+                theme.setTrailing(new SegmentedControl("Automatic", "Light", "Dark"));
+                var wider = new ListItem(false);
+                wider.setTitle("Color scheme");
+                wider.setTrailing(new SegmentedControl("System", "Light", "Dark", "High contrast"));
+                var wrapped = new ListItem(false);
+                wrapped.setTitle("Appearance of the whole app");
+                wrapped.getTitleLabel().setWrapText(true);
+                wrapped.setTrailing(new SegmentedControl("System", "Light", "Dark", "High contrast"));
+                var badge = row("A title much too long for one line of the row, which ellipsizes", null);
+                badge.setTrailing(new Tag(Tag.Kind.OK, "Beta"));
+                layOut(platform, theme, wider, wrapped, badge);
+                for (var row : new ListItem[]{theme, wider, wrapped}) {
+                    var trailing = row.getTrailing();
+                    assertEquals(393, row.getWidth(), 0.5, platform + " " + row.getTitle() + " within the screen");
+                    assertEquals(row.getWidth() - row.getPadding().getRight(),
+                            row.sceneToLocal(trailing.localToScene(trailing.getLayoutBounds())).getMaxX(), 0.5, platform.name());
+                    assertTrue(row.getTitleLabel().getBoundsInParent().getMaxX() <= trailing.getParent().getBoundsInParent().getMinX(),
+                            platform + " " + row.getTitle() + " beside the trailing");
+                }
+                assertEquals("Theme", shown(theme.getTitleLabel()), platform.name());
+                // Material's segments are wider, and the trailing gives way no further than its own minimum
+                if (platform == MobileOs.IOS) {
+                    assertEquals("Color scheme", shown(wider.getTitleLabel()), platform.name());
+                } else {
+                    assertEquals(wider.getTrailing().minWidth(-1), wider.getTrailing().getLayoutBounds().getWidth(), 1, platform.name());
+                }
+                var title = wrapped.getTitleLabel();
+                assertEquals("Appearance of the whole app", title.getText());
+                assertFalse(shown(title).contains("..."), platform + " " + shown(title));
+                assertTrue(title.getHeight() >= title.prefHeight(title.getWidth()) - 0.5, platform + " all its lines");
+                assertTrue(wrapped.getHeight() > theme.getHeight(), platform + " a taller row");
+                assertTrue(badge.getTrailing().getLayoutBounds().getWidth() >= badge.getTrailing().prefWidth(-1),
+                        platform + " a tag keeps its width beside a long title");
+            });
+        }
     }
 
     @TestFx
@@ -432,6 +524,11 @@ public class ListItemTest {
 
     private static Node text(ListItem row) {
         return row.lookup(".text");
+    }
+
+    // the label's text as it shows, with its ellipsis
+    private static String shown(Label label) {
+        return ((Text) label.lookup(".text")).getText();
     }
 
     private static Paint fill(Background background) {

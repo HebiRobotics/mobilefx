@@ -13,6 +13,8 @@ import javafx.collections.SetChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -73,8 +75,6 @@ public class ListItem extends HBox {
         trailing.managedProperty().bind(Bindings.isNotEmpty(trailing.getChildren()));
         // at its own height in the middle, also an HBox of several
         trailing.setFillHeight(false);
-        // the text gives way to badges and buttons, which would otherwise end up as "R..."
-        trailing.setMinWidth(Region.USE_PREF_SIZE);
         text.getStyleClass().add("text");
         text.setMinWidth(0);
         HBox.setHgrow(text, Priority.ALWAYS);
@@ -213,6 +213,22 @@ public class ListItem extends HBox {
         trailingNode.set(node);
     }
 
+    /**
+     * A node under the title and the subtitle, e.g. a slider or a progress bar, as a SwiftUI row with a Slider under its
+     * label and Compose's supportingContent with one; null for none
+     */
+    public final ObjectProperty<Node> contentProperty() {
+        return contentNode;
+    }
+
+    public final Node getContent() {
+        return contentNode.get();
+    }
+
+    public final void setContent(Node node) {
+        contentNode.set(node);
+    }
+
     public final BooleanProperty selectedProperty() {
         return selected;
     }
@@ -284,9 +300,38 @@ public class ListItem extends HBox {
         onDetail.set(handler);
     }
 
+    // the text wraps in the width layoutChildren leaves it, not in the one HBox would
+    @Override
+    protected double computePrefHeight(double width) {
+        if (width < 0 || !trailing.isManaged() || text.getContentBias() != Orientation.HORIZONTAL) {
+            return super.computePrefHeight(width);
+        }
+        Insets insets = getInsets();
+        var managed = getManagedChildren();
+        double room = width - insets.getLeft() - insets.getRight() - snapSpaceX(getSpacing()) * (managed.size() - 1);
+        double height = 0;
+        for (Node node : managed) {
+            if (node != text && node != trailing) {
+                room -= snapSizeX(node.prefWidth(-1));
+                height = Math.max(height, node.prefHeight(-1));
+            }
+        }
+        double trailingWidth = trailingWidth(room);
+        height = Math.max(height, Math.max(text.prefHeight(room - trailingWidth), trailing.prefHeight(trailingWidth)));
+        return insets.getTop() + height + insets.getBottom();
+    }
+
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
+        if (trailing.isManaged()) {
+            // between the two as the text and the trailing node share it, not HBox's even split
+            double room = text.getWidth() + trailing.getWidth();
+            double trailingWidth = trailingWidth(room);
+            text.resize(Math.max(0, room - trailingWidth), text.getHeight());
+            trailing.resizeRelocate(trailing.getLayoutX() + trailing.getWidth() - trailingWidth, trailing.getLayoutY(),
+                    trailingWidth, trailing.getHeight());
+        }
         ripple.cover(getWidth(), getHeight(), getBackground());
         // under the text, not under the leading icon
         double x = text.getLayoutX();
@@ -340,6 +385,14 @@ public class ListItem extends HBox {
         return toggle;
     }
 
+    // The trailing node's width beside the text in room: its own while the text keeps its width or half of the room,
+    // past that it gives way down to its minimum. A tag or a switch keeps its width beside a long title, a segmented
+    // control wider than the row no longer cuts the title down to "..."
+    private double trailingWidth(double room) {
+        double kept = Math.min(text.prefWidth(-1), room / 2);
+        return snapSizeX(Math.max(trailing.minWidth(-1), Math.min(trailing.prefWidth(-1), room - kept)));
+    }
+
     private void updateLines() {
         int lines = 1 + (isEmpty(overline.getText()) ? 0 : 1) + (isEmpty(subtitle.getText()) ? 0 : 1)
                 + (text.getChildren().size() > 3 ? 1 : 0);
@@ -383,6 +436,19 @@ public class ListItem extends HBox {
         protected void invalidated() {
             trailing.getChildren().setAll(get() == null ? List.of() : List.of(get()));
         }
+    };
+    private final ObjectProperty<Node> contentNode = new SimpleObjectProperty<>(this, "content") {
+        @Override
+        protected void invalidated() {
+            text.getChildren().remove(shown);
+            shown = get();
+            if (shown != null) {
+                // before the lines of addLine
+                text.getChildren().add(3, shown);
+            }
+        }
+
+        private Node shown;
     };
     private final BooleanProperty selected = new SimpleBooleanProperty(this, "selected") {
         @Override
