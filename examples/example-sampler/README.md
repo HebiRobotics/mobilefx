@@ -30,7 +30,7 @@ cd examples/example-sampler/android
 ./gradlew installDebug
 ```
 
-For iOS the build writes `target/iphoneos/Sampler.framework`, or `target/iphonesimulator/Sampler.framework` with `-Pios-simulator`, which `ios/SamplerHost.xcodeproj` embeds. Open the project, select your team under Signing & Capabilities and run it:
+For iOS the build writes `target/iphoneos/Sampler.framework`, or `target/iphonesimulator/Sampler.framework` with `-Pios-simulator`, which `ios/Sampler.xcodeproj` embeds. Open the project, select your team under Signing & Capabilities and run it:
 
 ```
 mvn -Pios package -pl examples/example-sampler -am

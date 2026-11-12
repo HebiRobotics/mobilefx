@@ -22,7 +22,7 @@ import java.util.function.DoubleConsumer;
  * Base of the skins whose parts move like the platform's: a spring for -mobile-motion ios, for android the
  * spring of -mobile-motion-scheme or with the Views scheme a duration and curve, nothing without motion, and with
  * reduced motion without a stretch or overshoot ({@link #isReduced}). CSS creates a skin named
- * in -fx-skin by reflection, so each subclass carries @Reachable(condition = <its control>.class). On the
+ * in -fx-skin by reflection, so each subclass carries {@code @Reachable(condition = <its control>.class)}. On the
  * skin itself the default condition, the skin, is never reached.
  *
  * @author Florian Enner

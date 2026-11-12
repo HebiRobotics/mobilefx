@@ -84,7 +84,7 @@ An uploaded build appears in TestFlight once App Store Connect has processed it.
 
 App Store Connect asks for the export compliance of every build until the app's `Info.plist` answers it with `ITSAppUsesNonExemptEncryption`. The image holds the JDK's own TLS and cryptography, so the answer is the app owner's to make. The sampler answers `false`, as it opens no connection and encrypts nothing itself.
 
-The sampler is a reference app for developers, which App Review tends to reject under the minimum functionality guideline (4.2). It goes to TestFlight testers, and an App Store release of it is not planned. Apps of your own are not affected by this.
+Tags and testing runs send the sampler to TestFlight testers. A production run also submits its build to App Store Connect for an App Store release, which App Review may hold to the minimum functionality guideline (4.2), since the sampler is a reference app for developers.
 
 ## GitHub
 

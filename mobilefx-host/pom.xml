@@ -15,6 +15,10 @@
     <name>mobilefx-host</name>
     <description>What a JavaFX app needs on top of mobile-platform: the launch entry point and the host's surface and touch glue</description>
 
+    <properties>
+        <maven.deploy.skip>false</maven.deploy.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>us.hebi.mobile</groupId>

@@ -14,6 +14,10 @@
     <name>mobile-network</name>
     <description>What UDP on the local network needs from the OS: Android's WiFi multicast lock and a receive buffer past the JDK's cap on iOS</description>
 
+    <properties>
+        <maven.deploy.skip>false</maven.deploy.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>us.hebi.mobile</groupId>

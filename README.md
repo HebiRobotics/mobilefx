@@ -130,13 +130,13 @@ mvn -Pios package -pl examples/example-hello -am
 mvn -Pios-simulator package -pl examples/example-hello -am
 ```
 
-That leaves `examples/example-hello/target/iphoneos/Hello.framework` and `target/iphonesimulator/Hello.framework`, named like the image by `app.name` in the app's pom. Then open `examples/example-hello/ios/HelloHost.xcodeproj`, select your team under Signing & Capabilities and run it. The project embeds `../target/$(PLATFORM_NAME)/Hello.framework`, with the same directory in its framework search paths, so it takes the build of the SDK it builds for. A `clean` removes both.
+That leaves `examples/example-hello/target/iphoneos/Hello.framework` and `target/iphonesimulator/Hello.framework`, named like the image by `app.name` in the app's pom. Then open `examples/example-hello/ios/Hello.xcodeproj`, select your team under Signing & Capabilities and run it. The project embeds `../target/$(PLATFORM_NAME)/Hello.framework`, with the same directory in its framework search paths, so it takes the build of the SDK it builds for. A `clean` removes both.
 
 The Xcode project, its `Info.plist` and the signing stay yours. A module can ask for entries in the app's `Info.plist`, a usage description for example, with a `META-INF/mobile/ios/Partial-Info.plist` in its jar. Each build collects what all modules on the class path ask for in `target/mobile/ios/Info.plist.sample`, which you copy into your project once as the target's `Info.plist` and edit from there, the wording of usage descriptions included. Xcode merges it with the keys that the build settings generate, where the build settings win.
 
 App Store Connect asks at every upload whether the app uses encryption, unless the `Info.plist` answers with `ITSAppUsesNonExemptEncryption`. No module sets it, since the answer is the app's. Of the examples only the sampler does, with `false`, as it opens no connection. An https connection of the image goes through the TLS of the JDK that built it, not through the system's.
 
-A JavaFX app's Xcode project has one source file, `main.swift`, with two lines, as in `examples/example-hellofx/ios/HelloFxHost/main.swift`:
+A JavaFX app's Xcode project has one source file, `main.swift`, with two lines, as in `examples/example-hellofx/ios/HelloFx/main.swift`:
 
 ```
 import MobileFxHost
@@ -454,7 +454,7 @@ The Xcode project embeds `../target/$(PLATFORM_NAME)/MyApp.framework` with Embed
 
 An app that calls C functions of its own through `@CFunction` adds `org.graalvm.sdk:nativeimage` at `${graalvm.version}` in the provided scope, and its C sources go where the section on native code in a module says. An app that declares its reflection metadata with `@Reachable` adds `us.hebi.graalvm:reachability-annotations` 1.0.0-RC5 in the provided scope and `reachability-processor` of the same version as an annotation processor of the compiler plugin, as the root `pom.xml` and `mobilefx-controls/pom.xml` set them up.
 
-An app without JavaFX, a library with entry points of its own like `example-hello`, uses the same pom without `mobilefx-host` and `javafx-controls`, without `app.mainClass`, the exec plugin and the `desktop` profile, and with only `jdk-mobile-libs` in its target profiles, as `examples/pom.xml` has them. It depends on `mobile-platform` and on `org.graalvm.sdk:nativeimage` in the provided scope for its `@CEntryPoint` functions. Its hosts start the library themselves: the activity calls `MobileHost.start(this)`, as `examples/example-hello/android/app/src/main/java/us/hebi/mobile/example/hello/MainActivity.java` does, and an iOS host `mobile_platform_start()`, as `examples/example-hello/ios/HelloHost/HelloApp.swift` does.
+An app without JavaFX, a library with entry points of its own like `example-hello`, uses the same pom without `mobilefx-host` and `javafx-controls`, without `app.mainClass`, the exec plugin and the `desktop` profile, and with only `jdk-mobile-libs` in its target profiles, as `examples/pom.xml` has them. It depends on `mobile-platform` and on `org.graalvm.sdk:nativeimage` in the provided scope for its `@CEntryPoint` functions. Its hosts start the library themselves: the activity calls `MobileHost.start(this)`, as `examples/example-hello/android/app/src/main/java/us/hebi/mobile/example/hello/MainActivity.java` does, and an iOS host `mobile_platform_start()`, as `examples/example-hello/ios/Hello/HelloApp.swift` does.
 
 ## Calling the library
 

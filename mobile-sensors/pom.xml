@@ -14,6 +14,10 @@
     <name>mobile-sensors</name>
     <description>The phone's motion sensors as callbacks on a thread of the image, which pulls the samples from the OS</description>
 
+    <properties>
+        <maven.deploy.skip>false</maven.deploy.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>us.hebi.mobile</groupId>

@@ -14,6 +14,10 @@
     <name>mobile-location</name>
     <description>The phone's location as callbacks on the OS's thread, about one fix a second while the app is in use</description>
 
+    <properties>
+        <maven.deploy.skip>false</maven.deploy.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>us.hebi.mobile</groupId>

@@ -14,6 +14,10 @@
     <name>mobile-files</name>
     <description>The system's share sheet for the app's files and its document picker, which copies what the user picks</description>
 
+    <properties>
+        <maven.deploy.skip>false</maven.deploy.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>us.hebi.mobile</groupId>
