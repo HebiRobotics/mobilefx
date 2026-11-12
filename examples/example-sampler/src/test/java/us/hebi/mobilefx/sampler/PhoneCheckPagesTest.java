@@ -106,7 +106,7 @@ public class PhoneCheckPagesTest {
     @TestFx
     public void shellPushesAPageToGoBackFrom() throws Exception {
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Tabs and pages");
+            var content = showInThePhoneSampler(phone, "Shell navigation");
             FxPlatform.runAndWait(() -> {
                 var shell = (Shell) content.lookup(".shell");
                 var first = shell.getCurrentPage();
@@ -135,7 +135,7 @@ public class PhoneCheckPagesTest {
     @TestFx
     public void shellOpensAnActionSheetOverThePage() throws Exception {
         for (Phone phone : Phone.values()) {
-            var content = showInThePhoneSampler(phone, "Tabs and pages");
+            var content = showInThePhoneSampler(phone, "Shell navigation");
             FxPlatform.runAndWait(() -> actions(content).fire());
             FxPlatform.waitForEvents();
             if (phone.platform == MobileOs.IOS) {
@@ -472,7 +472,7 @@ public class PhoneCheckPagesTest {
             double width = ios ? 852 : 800;
             double height = ios ? 393 : 360;
             var safeArea = ios ? new Insets(0, 59, 21, 59) : new Insets(24, 48, 0, 24);
-            var content = showInThePhoneSampler(platform, width, height, safeArea, safeArea.getTop() + (ios ? 60 : 74), "Tabs and pages");
+            var content = showInThePhoneSampler(platform, width, height, safeArea, safeArea.getTop() + (ios ? 60 : 74), "Shell navigation");
             FxPlatform.runAndWait(() -> {
                 var shell = (Shell) content.lookup(".shell");
                 var bar = shell.lookup(ios ? ".tab-bar" : ".rail");
@@ -591,7 +591,7 @@ public class PhoneCheckPagesTest {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Text fields");
             var field = FxPlatform.runAndWait(() -> content.lookupAll(".text-field").stream().map(TextInputControl.class::cast)
-                    .filter(control -> "Ada Lovelace".equals(control.getText())).findFirst().orElseThrow());
+                    .filter(control -> "Left arm".equals(control.getText())).findFirst().orElseThrow());
             var area = FxPlatform.runAndWait(() -> (TextInputControl) content.lookup(".text-area"));
             for (TextInputControl control : List.of(field, area)) {
                 String name = phone + " " + control.getClass().getSimpleName();
@@ -599,8 +599,8 @@ public class PhoneCheckPagesTest {
                 EventHandler<MouseEvent> onPressed = event -> picked.add(event.getPickResult().getIntersectedNode());
                 FxPlatform.runAndWait(() -> {
                     control.requestFocus();
-                    // "Lovelace" and "lines"
-                    control.selectRange(control == field ? 4 : 8, control == field ? 12 : 13);
+                    // "arm" and "runs"
+                    control.selectRange(control == field ? 5 : 6, control == field ? 8 : 10);
                     control.getScene().addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
                 });
                 FxPlatform.waitForEvents();
@@ -647,7 +647,7 @@ public class PhoneCheckPagesTest {
     @TestFx
     public void fieldHandlesComeWithADoubleTappedWord() throws Exception {
         var phone = Phone.IPHONE_14_PRO;
-        for (String value : List.of("Text", "Ada Lovelace")) {
+        for (String value : List.of("Gripper", "Left arm")) {
             var content = showInThePhoneSampler(phone, "Text fields");
             var field = FxPlatform.runAndWait(() -> content.lookupAll(".text-field").stream().map(TextInputControl.class::cast)
                     .filter(control -> value.equals(control.getText())).findFirst().orElseThrow());

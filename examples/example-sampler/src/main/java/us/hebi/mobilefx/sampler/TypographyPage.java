@@ -6,6 +6,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Font;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.TextRole;
@@ -70,8 +71,13 @@ final class TypographyPage {
         var size = new Label();
         size.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
         size.textProperty().bind(Bindings.createStringBinding(() -> px(sample.getFont().getSize())
-                + " px, " + sample.getFont().getStyle() + ", " + role.getStyleClass(), sample.fontProperty()));
+                + " px, " + weight(sample.getFont()) + ", " + role.getStyleClass(), sample.fontProperty()));
         return new VBox(2, sample, size);
+    }
+
+    // Android's Medium is a family of its own, Roboto Medium, whose style is Regular
+    private static String weight(Font font) {
+        return font.getFamily().endsWith(" Medium") ? "Medium" : font.getStyle();
     }
 
     // to a tenth, which the system's text size leaves on a scaled size

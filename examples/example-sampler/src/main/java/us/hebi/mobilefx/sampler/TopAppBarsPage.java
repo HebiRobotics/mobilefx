@@ -4,6 +4,7 @@ import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
@@ -66,7 +67,8 @@ final class TopAppBarsPage {
         return section("Subtitle and status", new VBox(bar, last));
     }
 
-    // the bar of a list in its editing state, as the Files app's select mode, over the rows it counts
+    // the bar of a list in its editing state, as the Files app's select mode, over the rows it counts: a check box
+    // leads each row, UITableView's circle on iOS, and the rows take no fill
     private static Region selection() {
         var last = lastAction();
         var bar = new TopAppBar();
@@ -78,36 +80,41 @@ final class TopAppBarsPage {
         bar.getActions().setAll(delete);
         var rows = new VBox();
         Runnable count = () -> {
-            long selected = rows.getChildren().stream().filter(row -> ((ListItem) row).isSelected()).count();
+            long selected = rows.getChildren().stream().filter(row -> mark(row).isSelected()).count();
             bar.setTitle(selected + " Selected");
             delete.setDisable(selected == 0);
         };
         for (String name : new String[]{"Base", "Shoulder", "Elbow"}) {
+            var mark = new CheckBox();
+            mark.setMouseTransparent(true);
+            mark.setFocusTraversable(false);
             var row = new ListItem();
             row.setTitle(name);
             row.setSubtitle("Connected");
+            row.setLeading(mark);
             row.setOnAction(event -> {
-                row.setSelected(!row.isSelected());
-                row.setAccessory(row.isSelected() ? ListItem.Accessory.CHECKMARK : ListItem.Accessory.NONE);
+                mark.setSelected(!mark.isSelected());
                 count.run();
             });
             rows.getChildren().add(row);
         }
         for (Node row : rows.getChildren().subList(0, 2)) {
-            ((ListItem) row).setSelected(true);
-            ((ListItem) row).setAccessory(ListItem.Accessory.CHECKMARK);
+            mark(row).setSelected(true);
         }
         count.run();
         cancel.setOnAction(event -> {
             for (Node row : rows.getChildren()) {
-                ((ListItem) row).setSelected(false);
-                ((ListItem) row).setAccessory(ListItem.Accessory.NONE);
+                mark(row).setSelected(false);
             }
             count.run();
             did(last, "Cancel");
         });
         delete.setOnAction(event -> did(last, "Delete " + bar.getTitle().replace(" Selected", "")));
         return section("Selection", new VBox(bar, rows, last));
+    }
+
+    private static CheckBox mark(Node row) {
+        return (CheckBox) ((ListItem) row).getLeading();
     }
 
     private static IconButton back(ListItem last) {
@@ -137,7 +144,7 @@ final class TopAppBarsPage {
         open.setOnAction(event -> {
             var first = new Label("Arm");
             first.getStyleClass().add(TextRole.LARGE_TITLE.getStyleClass());
-            var rows = new VBox(12, first, new Label("6 modules, firmware 15.2"), new Label("Last calibrated today at 9:41"));
+            var rows = new VBox(12, first, new Label("6 modules, firmware 2.4.1"), new Label("Last calibrated today at 9:41"));
             for (Node node : rows.getChildren()) {
                 ((Label) node).setTextFill(Color.WHITE);
             }

@@ -63,7 +63,9 @@ final class CatalogIcons {
             case "Popover compact" -> tile(POPOVER, Tint.ORANGE);
             case "Medium title scrolled" -> tile(BARS, Tint.INDIGO);
             case "Tab bar list" -> tile(SHELL, Tint.BLUE);
+            case "Shell navigation" -> tile(SHELL, Tint.GRAY);
             case "Text rendering" -> tile(TEXT, Tint.GRAY);
+            case "Input masks" -> tile(TEXT_INPUT, Tint.GRAY);
             case "Edit menu" -> tile(Icons.EDIT, Tint.ORANGE);
             case "Screen reader" -> tile(SCREEN_READER, Tint.BLUE);
             case "Open search view" -> tile(Icons.SEARCH, Tint.GRAY);

@@ -213,7 +213,7 @@ public class PhoneKeyboardOverlaysTest {
     // a page that scrolls is lifted and scrolls its field above the keyboard, and UIKit moves nothing
     @TestFx
     public void scrollingPageAndIosDoNotPan() throws Exception {
-        var scrolling = new PhoneSampler(Phone.GALAXY_S20, "Tabs and pages");
+        var scrolling = new PhoneSampler(Phone.GALAXY_S20, "Shell navigation");
         FxPlatform.runAndWait(() -> {
             scrolling.shell.lookupAll(".tab-bar .tab").stream().filter(tab -> "Large title".equals(((Label) tab.lookup(".label")).getText()))
                     .findFirst().orElseThrow().executeAccessibleAction(AccessibleAction.FIRE);

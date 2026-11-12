@@ -72,9 +72,9 @@ final class ColorPage {
             // declared on the avatar, the style below overrides its fill and shape
             swatch.getStyleClass().add("avatar");
         }
-        // outlined, so a token as light as the row still shows
+        // a hairline, so a token as light as the row still shows
         swatch.setStyle("-fx-background-color: " + token + "; -fx-background-radius: 6px;"
-                + " -fx-border-color: -color-outline; -fx-border-radius: 6px;");
+                + " -fx-border-color: -color-outline-variant; -fx-border-radius: 6px;");
         var row = new ListItem(false);
         row.setLeading(swatch);
         row.setTitle(token);

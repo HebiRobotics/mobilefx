@@ -157,7 +157,7 @@ public class SamplerPagesTest {
                 var demo = CatalogTest.openDemo(root);
                 FxPlatform.runAndWait(() -> {
                     var demoPane = paneOf(demo.getCurrentPage().getTopAppBar());
-                    assertEquals("First", demoPane.queryAccessibleAttribute(AccessibleAttribute.TEXT), "the demo's page");
+                    assertEquals("Robots", demoPane.queryAccessibleAttribute(AccessibleAttribute.TEXT), "the demo's page");
                     root.hideFullScreen(demo);
                 });
                 continue;
@@ -353,6 +353,7 @@ public class SamplerPagesTest {
             {"Joystick", "Sliders and joysticks", "Joystick"},
             {"Placeholders", "Progress and empty states", "Skeleton"},
             {"Pickers", "Pickers", null},
+            {"Pickers", "Picker variants", "Spinner"},
             {"Date and time", "Date and time", null},
             {"Calendar", "Date and time pickers", "CalendarView, 2024 to 2028"},
             {"Cards", "Cards and sections", null},
@@ -379,12 +380,12 @@ public class SamplerPagesTest {
             {"Library forms", "Text fields", "FormField"},
             {"Library forms", "Dialogs and snackbars", "Sheets"},
             {"Library forms", "Progress and empty states", "EmptyState"},
-            {"Shell", "Tabs and pages", null},
+            {"Shell", "Shell navigation", null},
             {"Navigation drawer", "Drawer and rail", null},
-            {"Side sheet", "Drawer and rail", "Side sheet"},
+            {"Side sheet", "Drawer and rail", "Modules"},
             // the bottom app bar's and the search's pages are pushed from the large title's tab
-            {"Bottom app bar", "Tabs and pages", "Large title"},
-            {"Large title", "Tabs and pages", "Large title"},
+            {"Bottom app bar", "Shell navigation", "Large title"},
+            {"Large title", "Shell navigation", "Large title"},
             {"Medium title scrolled", "Medium title scrolled", null},
             {"Tab bar list", "Tab bar list", null},
             {"Text", "Text rendering", null},
@@ -393,13 +394,15 @@ public class SamplerPagesTest {
             {"Popover", "Sheets and popovers", null},
             {"Popover compact", "Popover compact", null},
             {"Photo viewer", "Photos", null},
-            {"Sheet detents", "Sheets and popovers", "Sheet with two detents"},
+            {"Sheet detents", "Sheets and popovers", "Add a module"},
             {"Wide shell", "Drawer and rail", null},
             {"Edit menu", "Edit menu", null},
-            {"Search", "Tabs and pages", "Large title"},
+            {"Search", "Shell navigation", "Large title"},
             {"Open search view", "Open search view", null},
             {"FXML", "FXML", null},
             // pages since the groups
+            {"Tabs and pages", "Tabs and pages", null},
+            {"Input masks", "Input masks", null},
             {"Typography", "Typography", null},
             {"Color", "Color", null},
             {"Icons", "Icons", null},

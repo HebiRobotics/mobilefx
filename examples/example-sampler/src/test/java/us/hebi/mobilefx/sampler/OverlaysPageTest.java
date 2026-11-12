@@ -119,11 +119,12 @@ public class OverlaysPageTest {
         }
     }
 
-    // the demos that open with an overlay show it on the window's root above the demo, not in its shell
+    // the demos' overlays, as they open with the demo or from a button, show on the window's root above the demo, not in
+    // its shell
     @Test
     public void demosShowTheirOverlaysOnTheRoot() {
-        String[][] pages = {{"Drawer and rail", ".navigation-drawer"}, {"Sheets and popovers", ".scene-popover"},
-                {"Popover compact", ".overlay .popover-sheet"}};
+        String[][] pages = {{"Drawer and rail", ".navigation-drawer", null}, {"Sheets and popovers", ".scene-popover", "Filters"},
+                {"Popover compact", ".overlay .popover-sheet", null}};
         for (String[] page : pages) {
             FxPlatform.runAndWait(() -> {
                 var sample = SamplerPages.all().stream().filter(each -> each.getName().equals(page[0])).findFirst().orElseThrow();
@@ -133,6 +134,10 @@ public class OverlaysPageTest {
                 scene.getPreferences().setReducedMotion(true);
                 root.resize(sample.getWidth(), 700);
                 var shell = sample.openDemo(root.getContent());
+                if (page[2] != null) {
+                    root.applyCss();
+                    open(shell, page[2]).fire();
+                }
                 // a sheet's content has its parent once the scroll pane has its skin
                 root.applyCss();
                 assertNotNull(root.lookup(page[1]), page[0] + " on the root");

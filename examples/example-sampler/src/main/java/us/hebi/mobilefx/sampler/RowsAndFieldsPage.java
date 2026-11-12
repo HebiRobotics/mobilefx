@@ -45,9 +45,9 @@ final class RowsAndFieldsPage {
     private static Region titleGraphics() {
         var withTitle = new Button("Graphic and title");
         withTitle.setOnAction(event -> {
-            var avatar = new Avatar("Ada Lovelace");
+            var avatar = new Avatar("Maya K.");
             avatar.setSize(Avatar.Size.SMALL);
-            var page = pushedPage("Ada Lovelace", "Arm", "Gripper", "Mobile base");
+            var page = pushedPage("Maya K.", "Arm", "Gripper", "Mobile base");
             page.getTopAppBar().setTitleGraphic(avatar);
             Shell.of(withTitle).push(page);
         });
@@ -116,7 +116,7 @@ final class RowsAndFieldsPage {
     private static Region listItems() {
         var update = new ListItem(false);
         update.setTitle("Update");
-        update.setSubtitle("Downloading firmware 15.2");
+        update.setSubtitle("Downloading firmware 2.4.1");
         update.setContent(new ProgressBar(0.4));
         var modules = new Label("7 of 10 modules");
         modules.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");

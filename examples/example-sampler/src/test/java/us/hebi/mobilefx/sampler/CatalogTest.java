@@ -88,7 +88,7 @@ public class CatalogTest {
             assertEquals(List.of("# Navigation", "Drawer and rail - Drawer, side sheet, rail on tablets"),
                     lines(matches), "by name");
             catalog.search.setText("segments");
-            assertEquals(List.of("# Controls", "Selection - Check box, radio, switch, segments, chips"), lines(matches), "by what it shows");
+            assertEquals(List.of("# Controls", "Selection - Check box, switch, segments, chips"), lines(matches), "by what it shows");
             catalog.search.setText("RangeSlider");
             assertEquals(List.of("# Controls", "Sliders and joysticks - Sliders, range slider, joysticks"), lines(matches),
                     "by the class name without the space");
