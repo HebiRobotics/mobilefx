@@ -14,10 +14,9 @@
     <packaging>pom</packaging>
 
     <name>mobile-examples</name>
-    <description>The example apps and the target profiles they build an image with, the libraries have none. An app sets one CamelCase name, app.name, which names the image on every target. The files for the host apps derive from it: on Android lib&lt;snake_case&gt;.so in &lt;snake_case&gt;.aar, on iOS &lt;app.name&gt;.framework</description>
+    <description>The example apps, and the target profiles the JavaFX apps build an image with, with JavaFX linked into the image, and the desktop profile. example-hello carries its own profiles, the libraries have none. An app sets one CamelCase name, app.name, which names the image on every target. The files for the host apps derive from it: on Android lib&lt;snake_case&gt;.so in &lt;snake_case&gt;.aar, on iOS &lt;app.name&gt;.framework</description>
 
     <modules>
-        <module>fx-parent</module>
         <module>example-hello</module>
         <module>example-hellofx</module>
         <module>example-services</module>
@@ -64,6 +63,14 @@
             <dependencies>
                 <dependency>
                     <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-static-feature</artifactId>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-mobile-libs</artifactId>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
                     <artifactId>jdk-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
@@ -100,6 +107,14 @@
             <dependencies>
                 <dependency>
                     <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-static-feature</artifactId>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-mobile-libs</artifactId>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
                     <artifactId>jdk-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
@@ -129,6 +144,14 @@
             <dependencies>
                 <dependency>
                     <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-static-feature</artifactId>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-mobile-libs</artifactId>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
                     <artifactId>jdk-mobile-libs</artifactId>
                 </dependency>
             </dependencies>
@@ -144,6 +167,37 @@
                                 <buildArg>-Dmobile.ios.min=${ios.min.version}</buildArg>
                                 <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
                                 <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
+                            </buildArgs>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- An executable for the build host's OS, target/${app.name} -->
+        <profile>
+            <id>desktop</id>
+            <properties>
+                <skipNativeBuild>false</skipNativeBuild>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-static-feature</artifactId>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-static-libs</artifactId>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.graalvm.buildtools</groupId>
+                        <artifactId>native-maven-plugin</artifactId>
+                        <configuration>
+                            <sharedLibrary>false</sharedLibrary>
+                            <buildArgs combine.children="append">
+                                <buildArg>-Dmobile.app.name=${app.name}</buildArg>
                             </buildArgs>
                         </configuration>
                     </plugin>

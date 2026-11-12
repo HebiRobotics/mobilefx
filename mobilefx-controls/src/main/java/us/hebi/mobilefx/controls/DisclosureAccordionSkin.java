@@ -16,6 +16,7 @@ import java.util.List;
  * Accordion as a column of expandable sections ({@link DisclosureTitledPaneSkin}), each as tall as it is open, so the
  * column grows and shrinks with them inside a scrolling page, where the stock skin fills a fixed height with the open
  * one. Opening a section closes the one that was open, as the stock skin does, the expanded pane says which.
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 16 Oct 2026

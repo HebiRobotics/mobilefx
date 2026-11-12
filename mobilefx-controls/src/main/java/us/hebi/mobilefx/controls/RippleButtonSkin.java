@@ -11,6 +11,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * Button's own skin with Android's touch ripple ({@link Ripple}) between the background and the
  * label, from the touch point while armed by a finger, from the middle by a key. Without motion
  * the ripple is a plain press layer. Cached while the theme gives the button a shadow (the style class elevated).
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 11 Oct 2026

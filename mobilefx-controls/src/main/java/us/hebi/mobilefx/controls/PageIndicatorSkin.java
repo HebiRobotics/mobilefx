@@ -32,7 +32,7 @@ import java.util.List;
  * @since 16 Oct 2026
  */
 @Reachable(condition = PageIndicator.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class PageIndicatorSkin extends SkinBase<PageIndicator> {
+class PageIndicatorSkin extends SkinBase<PageIndicator> {
 
     public PageIndicatorSkin(PageIndicator control) {
         super(control);

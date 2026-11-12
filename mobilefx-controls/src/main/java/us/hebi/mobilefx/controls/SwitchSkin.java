@@ -21,7 +21,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * around mid-way, on Android with MaterialSwitch's 250 ms. The text is not shown, the row around it
  * says what the switch does. The themes select it for the style class "switch". A screen reader calls
  * the toggle button a switch. With reduced motion the iOS knob slides without its stretch, as UISwitch's
- * does, without motion it jumps.
+ * does, without motion it jumps. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 11 Oct 2026

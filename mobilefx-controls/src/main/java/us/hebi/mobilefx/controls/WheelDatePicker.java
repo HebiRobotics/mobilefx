@@ -11,7 +11,7 @@ import java.time.LocalDate;
 
 /**
  * WheelDatePicker as UIDatePicker's wheels, the iOS form, which Android borrows: a date on wheels for the month,
- * the day and the year under one band, in the order of the format locale ({@link WheelDatePickerSkin}). On Android
+ * the day and the year under one band, in the order of the format locale. On Android
  * prefer DatePicker, which opens Material 3's date picker. The compact alternative to the calendar of the stock DatePicker.
  * The value changes when a wheel comes to rest, a day past the end of the month moves to its last day
  * and a date outside the range to its bound.

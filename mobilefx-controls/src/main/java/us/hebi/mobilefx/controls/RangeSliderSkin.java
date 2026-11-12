@@ -42,7 +42,7 @@ import java.util.List;
  * @since 12 Oct 2026
  */
 @Reachable(condition = RangeSlider.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class RangeSliderSkin extends MotionSkin<RangeSlider> {
+class RangeSliderSkin extends MotionSkin<RangeSlider> {
 
     public RangeSliderSkin(RangeSlider control) {
         super(control);

@@ -10,7 +10,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 /**
  * ListCell's own skin with the column of a mark ("left-container" with "check") in front of the text, as
  * the rows of a ContextMenu have it. The iOS theme gives it to the rows of a ComboBox's list and shows
- * UIMenu's checkmark on the selected one.
+ * UIMenu's checkmark on the selected one. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

@@ -20,7 +20,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * A row of mutually exclusive choices of equal width, UISegmentedControl on iOS and Material 3's
- * segmented buttons on Android ({@link SegmentedControlSkin}). The segments are ToggleButtons with
+ * segmented buttons on Android. The segments are ToggleButtons with
  * the style class "segment" in the control's ToggleGroup, which keeps one selected once one is. A screen
  * reader gets each as a radio button, a selected button on iOS as UISegmentedControl's and a RadioButton on
  * Android as MaterialButtonToggleGroup's. With {@link SelectionMode#MULTIPLE} the segments leave the group and

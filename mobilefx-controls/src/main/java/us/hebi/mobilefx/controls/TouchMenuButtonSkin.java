@@ -38,6 +38,7 @@ import java.util.List;
  * label stays a button. With a {@link MobileRoot} above the button the menu shows in the scene
  * ({@link SceneMenu}), without one in the stock ContextMenu's window. The stock skins show that window from a
  * listener they keep private. Item accelerators and mnemonics are a desktop's and left out.
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

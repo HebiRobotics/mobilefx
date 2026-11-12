@@ -202,7 +202,8 @@ public class CssReferenceTest {
             }
             method.setAccessible(true);
             // an app styles the public classes, a skin's through the control it skins
-            boolean exposed = Modifier.isPublic(type.getModifiers()) && !Modifier.isAbstract(type.getModifiers());
+            Class<?> styled = skinned(type) != null ? skinned(type) : type;
+            boolean exposed = Modifier.isPublic(styled.getModifiers()) && !Modifier.isAbstract(type.getModifiers());
             String control = exposed ? controlName(type) : null;
             for (var metaData : (List<CssMetaData<? extends Styleable, ?>>) method.invoke(null)) {
                 if (metaData.getProperty().startsWith("-mobile-")) {

@@ -29,13 +29,13 @@
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <graalvm.version>25.4.4.1.1</graalvm.version> <!-- the GraalVM that builds the image -->
+        <graalvm.version>25.5.5.0.3</graalvm.version> <!-- the GraalVM that builds the image -->
         <reachability.version>1.0.0-RC5</reachability.version>
         <native.optimization>2</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
         <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->
         <maven.deploy.skip>true</maven.deploy.skip>
         <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>
-        <android.api>26</android.api>
+        <android.api>28</android.api>
         <android.sdk>${env.ANDROID_HOME}</android.sdk> <!-- for the Dalvik classes, the apps' android profiles pass it to the image build -->
         <ios.min.version>15.0</ios.min.version> <!-- the Xcode projects' IPHONEOS_DEPLOYMENT_TARGET has to follow -->
         <!-- JavaFX from Maven Central, the version HEBI-Java uses. The images add the classes and archives of jfx-mobile-libs,
@@ -44,7 +44,7 @@
         <javafx.group>org.openjfx</javafx.group>
         <javafx.version>${openjfx.version}</javafx.version>
         <jfx.static.version>27.0.1</jfx.static.version> <!-- jfx-mobile-libs, and jfx-static-libs of the desktop executables -->
-        <jfx.static.feature.version>1.1</jfx.static.feature.version>
+        <jfx.static.feature.version>1.1.1</jfx.static.feature.version>
         <junit.version>6.1.3</junit.version>
         <!-- what mobilefx-host's MobileFxLauncher sets on the phones, for the test JVM of -Ptouch -->
         <touch.argLine>-Dcom.sun.javafx.touch=true -Dcom.sun.javafx.multiTouch=true -Dcom.sun.javafx.isEmbedded=true -Dcom.sun.javafx.gestures.zoom=true -Dcom.sun.javafx.gestures.rotate=true -Dcom.sun.javafx.gestures.scroll=true</touch.argLine>
@@ -59,11 +59,11 @@
                 <version>${graalvm.version}</version>
                 <scope>provided</scope>
             </dependency>
-            <!-- MobileLinkFeature, Maven Central has no svm for the 25.4 line, 25.0.4 is the newest -->
+            <!-- MobileLinkFeature, Maven Central has no svm for the 25.5 line, 25.0.5 is the newest -->
             <dependency>
                 <groupId>org.graalvm.nativeimage</groupId>
                 <artifactId>svm</artifactId>
-                <version>25.0.4</version>
+                <version>25.0.5</version>
                 <scope>provided</scope>
             </dependency>
             <dependency>

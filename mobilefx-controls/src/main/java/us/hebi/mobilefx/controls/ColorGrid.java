@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * A color picked from a grid of swatches, like the grid of UIColorPickerViewController, on both
- * platforms ({@link ColorGridSkin}): a row of grays from white to black over the hues from dark to light.
+ * platforms: a row of grays from white to black over the hues from dark to light.
  * Android has no color picker of its own.
  *
  * @author Florian Enner

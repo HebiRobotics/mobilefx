@@ -19,7 +19,7 @@ import java.util.List;
  * wide with the dismissing one first, three or more, or two whose titles do not fit beside each other,
  * stacked over the bar's width with it last, the others as the app added them. ButtonBar picks its order
  * by the desktop OS, which this replaces, an order that the app set stays. The gaps are the theme's, on
- * the grid ("container").
+ * the grid ("container"). Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

@@ -6,9 +6,9 @@
 
     <parent>
         <groupId>us.hebi.mobile</groupId>
-        <artifactId>mobile-examples</artifactId>
+        <artifactId>mobile-platform-parent</artifactId>
         <version>0.1.0-SNAPSHOT</version>
-        <relativePath>..</relativePath>
+        <relativePath>../..</relativePath>
     </parent>
 
     <artifactId>example-hello</artifactId>
@@ -17,6 +17,8 @@
 
     <properties>
         <app.name>Hello</app.name>
+        <maven.install.skip>true</maven.install.skip> <!-- examples are only built -->
+        <maven.deploy.skip>true</maven.deploy.skip>
     </properties>
 
     <dependencies>
@@ -29,5 +31,128 @@
             <artifactId>nativeimage</artifactId>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.graalvm.buildtools</groupId>
+                <artifactId>native-maven-plugin</artifactId>
+                <configuration>
+                    <imageName>${app.name}</imageName>
+                </configuration>
+            </plugin>
+            <!-- the JVM preview names the desktop's support directory after the app -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <configuration>
+                    <systemProperties>
+                        <systemProperty>
+                            <key>mobile.app.name</key>
+                            <value>${app.name}</value>
+                        </systemProperty>
+                    </systemProperties>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- arm64-v8a, on a Linux host with the NDK in ANDROID_NDK_HOME -->
+        <profile>
+            <id>android</id>
+            <properties>
+                <skipNativeBuild>false</skipNativeBuild>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jdk-mobile-libs</artifactId>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.graalvm.buildtools</groupId>
+                        <artifactId>native-maven-plugin</artifactId>
+                        <configuration>
+                            <buildArgs combine.children="append">
+                                <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$ANDROID_AARCH64</buildArg>
+                                <buildArg>-H:CCompilerPath=${android.ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${android.api}-clang</buildArg>
+                                <buildArg>-Dmobile.android.sdk=${android.sdk}</buildArg>
+                                <buildArg>-Dmobile.android.minSdk=${android.api}</buildArg>
+                                <!-- FFM stubs follow the builder's calling convention, the JDK reads it before any feature runs -->
+                                <buildArg>-J-Djdk.internal.foreign.CABI=LINUX_AARCH_64</buildArg>
+                                <!-- 16 KB pages, which Google Play requires for Android 15 and later, also with an NDK before r28 that links for 4 KB -->
+                                <buildArg>-H:NativeLinkerOption=-Wl,-z,max-page-size=16384</buildArg>
+                                <!-- jdk-mobile-libs unpacks into the working directory otherwise, the reactor root of a -pl build -->
+                                <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
+                                <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
+                            </buildArgs>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- iPhones, on an arm64 Mac with Xcode -->
+        <profile>
+            <id>ios</id>
+            <properties>
+                <skipNativeBuild>false</skipNativeBuild>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jdk-mobile-libs</artifactId>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.graalvm.buildtools</groupId>
+                        <artifactId>native-maven-plugin</artifactId>
+                        <configuration>
+                            <buildArgs combine.children="append">
+                                <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
+                                <buildArg>-Dmobile.ios.min=${ios.min.version}</buildArg>
+                                <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
+                                <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
+                            </buildArgs>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- The arm64 simulator, on an arm64 Mac with Xcode -->
+        <profile>
+            <id>ios-simulator</id>
+            <properties>
+                <skipNativeBuild>false</skipNativeBuild>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jdk-mobile-libs</artifactId>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.graalvm.buildtools</groupId>
+                        <artifactId>native-maven-plugin</artifactId>
+                        <configuration>
+                            <buildArgs combine.children="append">
+                                <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
+                                <buildArg>-H:CCompilerOption=--target=arm64-apple-ios${ios.min.version}-simulator</buildArg>
+                                <buildArg>-Dmobile.ios.min=${ios.min.version}</buildArg>
+                                <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
+                                <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
+                            </buildArgs>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
 </project>

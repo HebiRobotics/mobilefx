@@ -35,7 +35,7 @@ import java.util.stream.IntStream;
  * the box with the selected item on it, as a desktop's popup button does. The closed box is as wide as
  * -mobile-width says ({@link BoxWidth}). With -mobile-group-titles false the menu leaves out the groups' titles
  * (a SeparatorMenuItem whose content has the style class title), as Material's menu, whose groups only a
- * divider parts.
+ * divider parts. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

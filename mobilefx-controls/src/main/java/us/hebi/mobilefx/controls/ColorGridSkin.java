@@ -25,7 +25,7 @@ import java.util.List;
  * @since 12 Oct 2026
  */
 @Reachable(condition = ColorGrid.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class ColorGridSkin extends SkinBase<ColorGrid> {
+class ColorGridSkin extends SkinBase<ColorGrid> {
 
     public ColorGridSkin(ColorGrid control) {
         super(control);

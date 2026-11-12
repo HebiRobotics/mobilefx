@@ -54,7 +54,7 @@ import java.util.function.LongSupplier;
  * @since 12 Oct 2026
  */
 @Reachable(condition = WheelPicker.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
+class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
 
     public WheelPickerSkin(WheelPicker<T> control) {
         super(control);

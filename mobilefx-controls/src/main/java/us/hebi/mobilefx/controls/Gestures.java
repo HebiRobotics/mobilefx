@@ -83,7 +83,7 @@ public class Gestures {
      *
      * @return false for another action or a node without a tap, which the caller passes on to super
      */
-    public static boolean fire(Node node, AccessibleAction action) {
+    static boolean fire(Node node, AccessibleAction action) {
         if (action != AccessibleAction.FIRE || !(node.getProperties().get(Gestures.class) instanceof Gestures gestures)
                 || !gestures.hasTap()) {
             return false;
@@ -331,7 +331,7 @@ public class Gestures {
     /**
      * The distance a touch may move and still be a tap, 8 dp, as both platforms' slop.
      */
-    public static final double TOUCH_SLOP = 8;
+    static final double TOUCH_SLOP = 8;
     // measured on UIScrollView: a finger that rests 0.10 s on a control leaves a 10 pt slop after about 0.14 s and
     // keeps the touch, one that rests 0.05 s leaves it after about 0.09 s and scrolls
     static final long CONTROL_REST_NANOS = 100_000_000;

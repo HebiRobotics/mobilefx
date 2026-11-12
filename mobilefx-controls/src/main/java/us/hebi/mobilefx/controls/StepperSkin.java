@@ -41,7 +41,7 @@ import java.util.function.LongSupplier;
  * its bound and does not wrap around, for the value factories with a known range.
  * The spinner gets :editable while its value can be typed, and asks for the keys of a number
  * ({@link InputTraits#setKeyboard}), whose characters are all that its editor takes
- * unless the app gave it a formatter.
+ * unless the app gave it a formatter. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 11 Oct 2026

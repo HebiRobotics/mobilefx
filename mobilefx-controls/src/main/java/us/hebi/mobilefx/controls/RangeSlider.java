@@ -12,7 +12,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * RangeSlider as Material 3's range slider, on iOS, which has none, two UISlider thumbs on one track: a range
- * between a low and a high value, e.g. a filter from 20 to 80 %, with a thumb for each ({@link RangeSliderSkin}). Low stays between min and high, high between low and max: a value
+ * between a low and a high value, e.g. a filter from 20 to 80 %, with a thumb for each. Low stays between min and high, high between low and max: a value
  * past the other stops there, so raise high before low when both move up.
  *
  * @author Florian Enner

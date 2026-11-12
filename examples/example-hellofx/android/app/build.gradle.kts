@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "us.hebi.mobilefx.example.hello"
-        minSdk = 26 // android.api in the Maven pom
+        minSdk = 28 // android.api in the Maven pom
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"

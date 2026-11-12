@@ -31,7 +31,7 @@ import java.util.function.LongSupplier;
  * @since 18 Oct 2026
  */
 @Reachable(condition = Pager.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class PagerSkin extends MotionSkin<Pager> {
+class PagerSkin extends MotionSkin<Pager> {
 
     public PagerSkin(Pager control) {
         super(control);

@@ -18,7 +18,7 @@ import java.util.function.Function;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-public enum BoxWidth {
+enum BoxWidth {
     // the selected value and the arrow, UIKit's pop-up button, which resizes with the selection
     SELECTED,
     // the widest item and the arrow, Android's Spinner, which keeps its width

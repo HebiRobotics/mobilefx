@@ -11,7 +11,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 /**
  * RadioButton's own skin as a row of a UIKit list with a single choice: the text at the leading edge
  * and the mark ("radio"), which the iOS theme draws as a checkmark on the selected row, at the
- * trailing edge
+ * trailing edge. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

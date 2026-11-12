@@ -58,6 +58,7 @@ import java.util.function.LongSupplier;
  * top share the header's width as Material 3's fixed tabs, for scrollable each is as wide as its label
  * on Android at least -mobile-tab-scrollable-min-width with its padding in a row that scrolls with
  * -mobile-tab-scrollable-padding at its ends and brings the selected tab to the middle, as Compose's ScrollableTabRow.
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

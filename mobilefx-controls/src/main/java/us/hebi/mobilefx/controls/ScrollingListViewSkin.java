@@ -30,6 +30,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * is reorderable ({@link ListReorder}). An item that is a sticky {@link ListSection} pins at its top, as in a plain
  * UITableView and Compose's stickyHeader, and a tap on a header or its pinned copy selects nothing. With
  * {@link #stackFromEndProperty() stackFromEnd} its rows stack from the end like a chat's.
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

@@ -46,7 +46,7 @@ import java.util.function.LongSupplier;
  * @since 12 Oct 2026
  */
 @Reachable(condition = Carousel.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class CarouselSkin extends MotionSkin<Carousel> {
+class CarouselSkin extends MotionSkin<Carousel> {
 
     public CarouselSkin(Carousel control) {
         super(control);

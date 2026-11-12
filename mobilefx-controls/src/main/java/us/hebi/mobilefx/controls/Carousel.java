@@ -21,7 +21,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Collection;
 
 /**
- * Carousel as Material 3's carousel on both platforms ({@link CarouselSkin}): a row of items, e.g.
+ * Carousel as Material 3's carousel on both platforms: a row of items, e.g.
  * image cards, that a finger scrolls sideways. The contained layouts come to rest on an item, uncontained
  * scrolls freely. iOS has no carousel of its own and gets the same one with its radius and its
  * scroll view's paging. A screen reader sees a list whose items it can reach and that scrolls an

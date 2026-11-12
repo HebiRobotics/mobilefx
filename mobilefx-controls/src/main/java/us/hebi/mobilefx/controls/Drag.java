@@ -45,7 +45,7 @@ public class Drag {
     /**
      * Tells {@link #isWithin} that the node follows a finger with handlers of its own, e.g. a slider's skin
      */
-    public static void mark(Node node) {
+    static void mark(Node node) {
         mark(node, Boolean.TRUE);
     }
 
@@ -53,7 +53,7 @@ public class Drag {
      * As {@link #mark(Node)} by an owner, e.g. a skin, that takes the mark back with
      * {@code getProperties().remove(Drag.class, owner)} and so leaves the mark of the skin after it
      */
-    public static void mark(Node node, Object owner) {
+    static void mark(Node node, Object owner) {
         node.getProperties().put(Drag.class, owner);
     }
 
@@ -61,7 +61,7 @@ public class Drag {
      * Whether the node or one of its parents follows a finger itself, e.g. a slider that the edge
      * swipe back leaves alone
      */
-    public static boolean isWithin(Node node) {
+    static boolean isWithin(Node node) {
         for (var parent = node; parent != null; parent = parent.getParent()) {
             if (parent.getProperties().containsKey(Drag.class)) {
                 return true;

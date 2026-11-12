@@ -17,7 +17,7 @@ import java.util.List;
  * confirming ones, all at the trailing edge, each as wide as its label. Buttons that do not fit side
  * by side go onto rows below, the confirming one on top, as the FlowRow of Compose's AlertDialog.
  * ButtonBar picks its order and the least width by the desktop OS and makes the buttons equally wide,
- * which this replaces, an order that the app set stays.
+ * which this replaces, an order that the app set stays. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 13 Oct 2026

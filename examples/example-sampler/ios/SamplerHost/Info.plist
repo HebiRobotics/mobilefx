@@ -23,5 +23,8 @@
             </array>
         </dict>
     </dict>
+    <!-- Export compliance: the sampler opens no connection and encrypts nothing, so uploads skip the question -->
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
 </dict>
 </plist>

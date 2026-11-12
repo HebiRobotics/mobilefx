@@ -15,7 +15,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * PageIndicator as UIPageControl, the dots that Compose apps draw under a HorizontalPager on Android: a dot per page
- * with the current one marked ({@link PageIndicatorSkin}), for a {@link Carousel} through {@link #setCarousel}, a
+ * with the current one marked, for a {@link Carousel} through {@link #setCarousel}, a
  * {@link Pager} through {@link #setPager} or for any other pager through its page count and selected index. A tap
  * beside the current dot moves a page to that side, a finger along the dots moves page by page. A screen reader sees
  * an adjustable "Page 2 of 5".

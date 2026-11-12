@@ -21,8 +21,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.Collection;
 
 /**
- * One column of values on a wheel that a finger spins and that settles on a row, UIPickerView's drum
- * ({@link WheelPickerSkin}). Android has no wheel of its own and shows the same drum, a borrowed iOS
+ * One column of values on a wheel that a finger spins and that settles on a row, UIPickerView's drum.
+ * Android has no wheel of its own and shows the same drum, a borrowed iOS
  * idiom. The selection changes when the wheel comes to rest.
  * Several side by side make a time or date picker. A screen reader sees a spinner that says the
  * selected row and turns it a row at a time. The wheel ends at its first and last row unless it

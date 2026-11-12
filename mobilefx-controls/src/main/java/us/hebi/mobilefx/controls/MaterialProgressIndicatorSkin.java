@@ -20,7 +20,7 @@ import java.util.List;
  * (style class "indicator") clockwise from the top, the rest of the circle as the track ("track").
  * Indeterminate, the arc turns while it grows and shrinks, as Compose's CircularProgressIndicator with the
  * standard and expressive schemes, or while its head runs ahead and its tail catches up, as Views'
- * CircularProgressIndicator (Material Components 1.13) with the Views scheme.
+ * CircularProgressIndicator (Material Components 1.13) with the Views scheme. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

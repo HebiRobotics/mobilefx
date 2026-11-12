@@ -12,6 +12,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * ProgressIndicator as UIActivityIndicatorView: eight spokes (style class "spoke") whose brightness
  * steps round once a second. UIKit has no determinate one, so a known progress fills a ring (an arc
  * "indicator" over a full "track") clockwise from the top, as the App Store's download button.
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

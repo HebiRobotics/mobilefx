@@ -5,12 +5,13 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>us.hebi.mobilefx</groupId>
-        <artifactId>fx-parent</artifactId>
+        <groupId>us.hebi.mobile</groupId>
+        <artifactId>mobile-examples</artifactId>
         <version>0.1.0-SNAPSHOT</version>
-        <relativePath>../fx-parent</relativePath>
+        <relativePath>..</relativePath>
     </parent>
 
+    <groupId>us.hebi.mobilefx</groupId>
     <artifactId>example-hellofx</artifactId>
     <name>example-hellofx</name>
     <description>The smallest MobileFX app, hosted by the apps in android/ and ios/</description>

@@ -21,6 +21,7 @@ import java.util.List;
  * progress, a gap, the track ("track") with a stop dot ("stop") at its end. Indeterminate, two bars
  * run across with the timing of Compose's LinearProgressIndicator with the standard and expressive schemes,
  * of Views' LinearProgressIndicator (Material Components 1.13) with the Views scheme.
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

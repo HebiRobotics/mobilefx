@@ -12,7 +12,7 @@ android {
 
     defaultConfig {
         applicationId = "us.hebi.mobilefx.sampler"
-        minSdk = 26 // android.api in the Maven pom
+        minSdk = 28 // android.api in the Maven pom
         targetSdk = 36
         versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(1)
         versionName = providers.gradleProperty("versionName").getOrElse("0.0.0-dev")

@@ -27,7 +27,7 @@ import java.util.stream.IntStream;
  * @since 12 Oct 2026
  */
 @Reachable(condition = WheelDatePicker.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class WheelDatePickerSkin extends WheelsSkin<WheelDatePicker> {
+class WheelDatePickerSkin extends WheelsSkin<WheelDatePicker> {
 
     public WheelDatePickerSkin(WheelDatePicker control) {
         super(control);

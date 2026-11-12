@@ -25,6 +25,7 @@ import java.util.Objects;
  * phones' handles at the ends of a selection ({@link SelectionHandles}) and their touch editing with the
  * edit menu ({@link TextTouch}), and iOS's inline prediction like the placeholder ({@link PredictionPaint}).
  * PasswordField uses it too, with the phones' dot, and shows its text while it has the pseudo-class "revealed".
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 11 Oct 2026

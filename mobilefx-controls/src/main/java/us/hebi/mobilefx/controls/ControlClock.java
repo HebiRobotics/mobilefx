@@ -43,7 +43,7 @@ public final class ControlClock {
      * A test's time from now on, standing still until {@link #advance}, or the system's again. The timers of the
      * other time are dropped.
      */
-    public static void step(boolean on) {
+    static void step(boolean on) {
         stepped = on;
         steppedNanos = System.nanoTime();
         timers.clear();
@@ -52,7 +52,7 @@ public final class ControlClock {
     /**
      * Moves the stepped time on and runs the timers it passes, in their order, each at its own time
      */
-    public static void advance(long nanos) {
+    static void advance(long nanos) {
         long end = steppedNanos + nanos;
         while (true) {
             var next = timers.stream().filter(timer -> timer.due <= end).min(ORDER).orElse(null);

@@ -45,7 +45,7 @@ import java.util.Map;
  * @since 12 Oct 2026
  */
 @Reachable(condition = SegmentedControl.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
+class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
 
     public SegmentedControlSkin(SegmentedControl control) {
         super(control);

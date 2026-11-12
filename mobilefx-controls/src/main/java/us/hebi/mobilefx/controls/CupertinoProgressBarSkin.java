@@ -9,7 +9,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 /**
  * ProgressBar as UIProgressView: the bar (style class "bar") over the track ("track") up to the
  * progress, both as thick as the theme makes the track. UIKit has no indeterminate one, so a third
- * of the track slides across it, eased at either end.
+ * of the track slides across it, eased at either end. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

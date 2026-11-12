@@ -48,16 +48,16 @@ There is no web view, since JavaFX's web module is not built for the phones. `Mo
 
 The text does not follow the system's text size yet. The themes give every size in px, and following Dynamic Type or Android's font scale means scaling all of them.
 
-On Android, emoji and the characters that the app's font lacks, such as Chinese or Japanese, come from Android's own fonts. An emoji made of several, such as a family, a skin tone, a flag or a keycap, is one emoji from Android 12 on and shows its parts side by side on Android 8 to 11. Scripts that join or reorder their letters, such as Arabic, Hebrew, Thai or Devanagari, are laid out by Android's own shaper from Android 12 on. On Android 8 to 11 they are drawn a character at a time, in the right order but with their letters unjoined and marks that may sit off.
+On Android, emoji and the characters that the app's font lacks, such as Chinese or Japanese, come from Android's own fonts. An emoji made of several, such as a family, a skin tone, a flag or a keycap, is one emoji from Android 12 on and shows its parts side by side on Android 9 to 11. Scripts that join or reorder their letters, such as Arabic, Hebrew, Thai or Devanagari, are laid out by Android's own shaper from Android 12 on. On Android 9 to 11 they are drawn a character at a time, in the right order but with their letters unjoined and marks that may sit off.
 
 `TableView` keeps JavaFX's own skin. On a phone it moves with the stock pan of a touch screen, without the fling, the bounce and the stretch that lists and scroll panes have.
 
 ## Android
 
-The library builds on a Linux x86_64 host with Oracle GraalVM 25.4 and the Android NDK r29. `ANDROID_HOME` is an Android SDK with at least one platform, and the modules' Android classes compile against the `android.jar` of its newest one when the image is built. Run Maven from the repository root:
+The library builds on a Linux x86_64 host with Oracle GraalVM 25.5 and the Android NDK r29. `ANDROID_HOME` is an Android SDK with at least one platform, and the modules' Android classes compile against the `android.jar` of its newest one when the image is built. Run Maven from the repository root:
 
 ```
-export JAVA_HOME=/path/to/graalvm-25.4
+export JAVA_HOME=/path/to/graalvm-25.5
 export ANDROID_NDK_HOME=/path/to/android-ndk-r29
 export ANDROID_HOME=/path/to/android-sdk
 mvn package -Pandroid -pl examples/example-hello -am
@@ -122,10 +122,10 @@ The screen reader bridge of `mobilefx-host` (`AccessibleTree` and `ScreenReader`
 
 ## iOS
 
-The library builds on an Apple Silicon Mac with Xcode and Oracle GraalVM 25.4. The `ios` profile builds it for iPhones and `ios-simulator` for the arm64 simulator, each into a framework of its SDK, for iOS 15.0 and later, `ios.min.version` of the root pom, which the Xcode projects repeat as their deployment target:
+The library builds on an Apple Silicon Mac with Xcode and Oracle GraalVM 25.5. The `ios` profile builds it for iPhones and `ios-simulator` for the arm64 simulator, each into a framework of its SDK, for iOS 15.0 and later, `ios.min.version` of the root pom, which the Xcode projects repeat as their deployment target:
 
 ```
-export JAVA_HOME=/path/to/graalvm-25.4/Contents/Home
+export JAVA_HOME=/path/to/graalvm-25.5/Contents/Home
 mvn -Pios package -pl examples/example-hello -am
 mvn -Pios-simulator package -pl examples/example-hello -am
 ```
@@ -134,7 +134,7 @@ That leaves `examples/example-hello/target/iphoneos/Hello.framework` and `target
 
 The Xcode project, its `Info.plist` and the signing stay yours. A module can ask for entries in the app's `Info.plist`, a usage description for example, with a `META-INF/mobile/ios/Partial-Info.plist` in its jar. Each build collects what all modules on the class path ask for in `target/mobile/ios/Info.plist.sample`, which you copy into your project once as the target's `Info.plist` and edit from there, the wording of usage descriptions included. Xcode merges it with the keys that the build settings generate, where the build settings win.
 
-App Store Connect asks at every upload whether the app uses encryption, unless the `Info.plist` answers with `ITSAppUsesNonExemptEncryption`. No module sets it and none of the examples does, since the answer is the app's. An https connection of the image goes through the TLS of the JDK that built it, not through the system's.
+App Store Connect asks at every upload whether the app uses encryption, unless the `Info.plist` answers with `ITSAppUsesNonExemptEncryption`. No module sets it, since the answer is the app's. Of the examples only the sampler does, with `false`, as it opens no connection. An https connection of the image goes through the TLS of the JDK that built it, not through the system's.
 
 A JavaFX app's Xcode project has one source file, `main.swift`, with two lines, as in `examples/example-hellofx/ios/HelloFxHost/main.swift`:
 
@@ -151,7 +151,7 @@ The lowest iOS version is set in one place, `ios.min.version` in the pom, from w
 
 ## Your own project
 
-The apps in this repository take their build from `examples/pom.xml` and, for the JavaFX apps, its child `examples/fx-parent`. Those two serve only the examples here and are not meant to be inherited: an app of your own has a parent of its own, so its pom states every version and flag itself. The libraries are not published yet, so `mvn install -DskipTests` in a checkout of this repository puts them into the local Maven repository first. On the desktop an app's settings land in the system's folder for app data, named after the system property `mobile.app.name`, which the examples' parents and the pom below set to `app.name` for the JVM preview and the desktop image. Without it they land in the working directory.
+The JavaFX apps in this repository take their build from `examples/pom.xml`, while the pom of `example-hello` is complete on its own apart from the versions it takes from the root pom. `examples/pom.xml` serves only the examples here and is not meant to be inherited: an app of your own has a parent of its own, so its pom states every version and flag itself. The libraries are not published yet, so `mvn install -DskipTests` in a checkout of this repository puts them into the local Maven repository first. On the desktop an app's settings land in the system's folder for app data, named after the system property `mobile.app.name`, which the examples' poms and the pom below set to `app.name` for the JVM preview and the desktop image. Without it they land in the working directory.
 
 This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyApp`, a `MobileApplication` like `examples/example-hellofx/src/main/java/us/hebi/mobilefx/example/hello/HelloFx.java`. `mobile-network` stands for any service module the app uses, and brings Android's `INTERNET` permission and the https URL protocol.
 
@@ -172,14 +172,14 @@ This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyA
         <app.name>MyApp</app.name> <!-- names the image (libmy_app.so in my_app.aar, MyApp.framework) and the desktop's support directory -->
         <app.mainClass>com.example.myapp.MyApp</app.mainClass>
         <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- installed from graalvm-mobile-platform -->
-        <graalvm.version>25.4.4.1.1</graalvm.version> <!-- the GraalVM that builds the image -->
+        <graalvm.version>25.5.5.0.3</graalvm.version> <!-- the GraalVM that builds the image -->
         <openjfx.version>27.0.1</openjfx.version>
         <jfx.static.version>27.0.1</jfx.static.version> <!-- jfx-mobile-libs and jfx-static-libs -->
-        <jfx.static.feature.version>1.1</jfx.static.feature.version>
+        <jfx.static.feature.version>1.1.1</jfx.static.feature.version>
         <native.optimization>2</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
         <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->
         <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>
-        <android.api>26</android.api> <!-- the minSdk of the aar and the Gradle project -->
+        <android.api>28</android.api> <!-- the minSdk of the aar and the Gradle project -->
         <android.sdk>${env.ANDROID_HOME}</android.sdk>
         <ios.min.version>15.0</ios.min.version> <!-- the Xcode project's IPHONEOS_DEPLOYMENT_TARGET has to follow -->
     </properties>
@@ -498,7 +498,7 @@ Permissions that Android grants at run time, location or the camera for example,
 
 The convention has no place for an activity, a service or a provider of a module. Such a module ships an `.aar` with a manifest of its own.
 
-The base jar brings its own native-image arguments, so an app passes none for MobileLinkFeature or MobilePackageFeature. The libraries are plain dependencies without target profiles. The apps that build an image get one profile per target from their parent: `example-hello` from `examples/pom.xml`, the three JavaFX apps (`example-hellofx`, `example-services` and `example-sampler`) from its child `examples/fx-parent`. A profile adds `jdk-mobile-libs` (and for JavaFX `jfx-static-feature` and `jfx-mobile-libs`) and passes what a jar cannot know: the target platform, on Android the NDK's compiler, its API level as the library's `minSdk`, the SDK and the builder's FFM calling convention, on iOS the lowest version, and the simulator's target triple. `fx-parent` also has the `desktop` profile, which links JavaFX from `jfx-static-libs` into an executable for the build host, `target/<app.name>`. An app's own pom sets its main class and one CamelCase name, `app.name`, which names the image on every target, and every file the host projects use is named after it, so there is nothing to keep in sync by hand. For `Services` these are:
+The base jar brings its own native-image arguments, so an app passes none for MobileLinkFeature or MobilePackageFeature. The libraries are plain dependencies without target profiles. The apps that build an image have one profile per target: the three JavaFX apps (`example-hellofx`, `example-services` and `example-sampler`) take theirs from their parent `examples/pom.xml`, `example-hello` has its own in its pom. A profile adds `jdk-mobile-libs` (and for JavaFX `jfx-static-feature` and `jfx-mobile-libs`) and passes what a jar cannot know: the target platform, on Android the NDK's compiler, its API level as the library's `minSdk`, the SDK and the builder's FFM calling convention, on iOS the lowest version, and the simulator's target triple. `examples/pom.xml` also has the `desktop` profile, which links JavaFX from `jfx-static-libs` into an executable for the build host, `target/<app.name>`. An app's own pom sets its main class and one CamelCase name, `app.name`, which names the image on every target, and every file the host projects use is named after it, so there is nothing to keep in sync by hand. For `Services` these are:
 
 | Target | Image in `target/` | For the host project |
 |---|---|---|

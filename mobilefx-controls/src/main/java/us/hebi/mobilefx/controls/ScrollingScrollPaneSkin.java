@@ -28,6 +28,7 @@ import java.util.List;
  * Either goes past an edge by the skin's -mobile-motion. As a {@link Page}'s content it shows on under a bar
  * that floats over its end and scrolls the end clear of the bar, and on above its top where Material's top app
  * bar scrolled away. A list header with the style class sticky pins at its top, as in a plain UITableView.
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

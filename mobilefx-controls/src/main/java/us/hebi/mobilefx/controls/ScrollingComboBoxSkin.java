@@ -32,6 +32,7 @@ import java.util.List;
  * in the scene ({@link SceneMenu}), where it drops like {@link DropDownChoiceBoxSkin}'s menu and for
  * -mobile-motion ios lies over the box as UIMenu over its button, else in the stock popup's window where the
  * stock skin puts it. The closed box is as wide as -mobile-width says ({@link BoxWidth}).
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

@@ -6,14 +6,14 @@ Some of the setup happens once by hand in Play Console and App Store Connect, si
 
 ## What a build needs
 
-The Android build runs on Linux x86_64 with Oracle GraalVM of `graalvm.version` in the root pom (25.4), the Android NDK r29 in `ANDROID_NDK_HOME` and an Android SDK in `ANDROID_HOME`, as the README's Android section describes. The iOS build runs on an Apple Silicon Mac with Xcode 26 or later, which App Store Connect requires for uploads, and the same GraalVM for macOS. The JDK and JavaFX parts of the images, `jdk-mobile-libs`, `jfx-mobile-libs` and `jfx-static-feature`, come from Maven Central. Both scripts stop when `JAVA_HOME` is a different GraalVM than the pom names, since jdk-mobile-libs only fits the one it was built for.
+The Android build runs on Linux x86_64 with Oracle GraalVM of `graalvm.version` in the root pom (25.5), the Android NDK r29 in `ANDROID_NDK_HOME` and an Android SDK in `ANDROID_HOME`, as the README's Android section describes. The iOS build runs on an Apple Silicon Mac with Xcode 26 or later, which App Store Connect requires for uploads, and the same GraalVM for macOS. The JDK and JavaFX parts of the images, `jdk-mobile-libs`, `jfx-mobile-libs` and `jfx-static-feature`, come from Maven Central. Both scripts stop when `JAVA_HOME` is a different GraalVM than the pom names, since jdk-mobile-libs only fits the one it was built for.
 
 The workflows use the HebiRobotics organization's larger runners: `ubuntu-22.04-8core` for Android and `macos-15-xlarge` for iOS, with Xcode 26.3 selected, because the image's default is still Xcode 16. GraalVM comes from `graalvm/setup-graalvm` and the NDK from the runner's `sdkmanager`. A fork outside the organization changes `runs-on` to runners it has.
 
 Locally the scripts take the same environment variables as in CI:
 
 ```
-export JAVA_HOME=/path/to/graalvm-25.4
+export JAVA_HOME=/path/to/graalvm-25.5
 export ANDROID_NDK_HOME=/path/to/android-ndk-r29
 export ANDROID_HOME=/path/to/android-sdk
 scripts/ci/android-release.sh examples/example-sampler
@@ -82,7 +82,7 @@ The workflow signs with Xcode's automatic signing and the API key, so no certifi
 
 An uploaded build appears in TestFlight once App Store Connect has processed it. Internal testers are users of the App Store Connect team, up to 100, and get builds without a review. External testers, up to 10,000, are invited by email or a public link, and the first build of each version goes through Beta App Review before they get it. A public link belongs to an external group and works once a build of the group passed that review. A group with automatic distribution gets each new build without a click.
 
-App Store Connect asks for the export compliance of every build until the app's `Info.plist` answers it with `ITSAppUsesNonExemptEncryption`. The image holds the JDK's own TLS and cryptography, so the answer is the app owner's to make.
+App Store Connect asks for the export compliance of every build until the app's `Info.plist` answers it with `ITSAppUsesNonExemptEncryption`. The image holds the JDK's own TLS and cryptography, so the answer is the app owner's to make. The sampler answers `false`, as it opens no connection and encrypts nothing itself.
 
 The sampler is a reference app for developers, which App Review tends to reject under the minimum functionality guideline (4.2). It goes to TestFlight testers, and an App Store release of it is not planned. Apps of your own are not affected by this.
 

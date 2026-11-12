@@ -62,7 +62,7 @@ import java.util.stream.IntStream;
  * @since 12 Oct 2026
  */
 @Reachable(condition = CalendarView.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class CalendarViewSkin extends MotionSkin<CalendarView> {
+class CalendarViewSkin extends MotionSkin<CalendarView> {
 
     /**
      * The value of -mobile-year-picker, what a tap on the title shows: UIKit's month and year wheels or Material's

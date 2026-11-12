@@ -27,6 +27,7 @@ import java.util.List;
  * thumb there in 200 ms. A slider that snaps to its ticks has the value it will snap to in a bubble
  * ("value-indicator", :showing while pressed) over the handle, which the theme shows with the Views scheme as
  * Views' Slider and hides with the standard and expressive ones, as Compose's Slider has none by default.
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 11 Oct 2026

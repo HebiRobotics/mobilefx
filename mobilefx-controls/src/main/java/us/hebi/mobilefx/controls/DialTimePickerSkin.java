@@ -23,7 +23,7 @@ import java.util.Locale;
  * tap on which opens Compose's {@link TimePickerDialog} on the dial, and OK takes the time. Compose has no field of
  * its own for a time, this one is its read-only OutlinedTextField. The time is the system's short time where the
  * picker keeps the locale's clock, else the locale's hours and minutes on the picker's. Without a
- * {@link MobileRoot} above it the field opens nothing.
+ * {@link MobileRoot} above it the field opens nothing. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 16 Oct 2026

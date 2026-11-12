@@ -30,7 +30,7 @@ import java.util.List;
  * expand_less, and under it the content ("content"), which a tap on the title or Space shows and hides. The height
  * springs open and shut while the chevron turns, both jump without motion or for a TitledPane that is not animated.
  * One that is not collapsible has no chevron and takes no tap. In an Accordion one section is open at a time
- * ({@link DisclosureAccordionSkin}).
+ * ({@link DisclosureAccordionSkin}). Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 16 Oct 2026

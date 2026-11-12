@@ -23,7 +23,7 @@ import java.util.List;
  * TextArea's own skin with the caret in the tint, blinking by -mobile-motion ({@link Caret}), the
  * phones' handles at the ends of a selection ({@link SelectionHandles}) and their touch editing with the
  * edit menu ({@link TextTouch}), iOS's inline prediction like the placeholder ({@link PredictionPaint}) and the rows
- * that grow with the text up to {@link InputTraits#setMaxRows}
+ * that grow with the text up to {@link InputTraits#setMaxRows}. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 11 Oct 2026

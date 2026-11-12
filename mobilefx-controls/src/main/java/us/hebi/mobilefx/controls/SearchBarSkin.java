@@ -37,7 +37,7 @@ import java.util.List;
  * @since 12 Oct 2026
  */
 @Reachable(condition = SearchBar.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class SearchBarSkin extends SkinBase<SearchBar> {
+class SearchBarSkin extends SkinBase<SearchBar> {
 
     public SearchBarSkin(SearchBar control) {
         super(control);

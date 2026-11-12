@@ -20,6 +20,7 @@ import java.util.stream.IntStream;
  * The hour, minute and AM/PM wheels of a {@link TimePicker} under one band, AM/PM before the hour
  * where the format locale writes it first. The hours and the minutes go around, AM/PM ends and
  * changes when the hours pass between 11 and 12. Each wheel is a {@link WheelPicker} ("wheel-picker").
+ * Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

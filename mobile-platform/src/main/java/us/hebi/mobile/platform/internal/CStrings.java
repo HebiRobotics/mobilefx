@@ -6,6 +6,7 @@ import org.graalvm.nativeimage.c.type.CCharPointerPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import org.graalvm.nativeimage.c.type.CTypeConversion.CCharPointerHolder;
 import org.graalvm.nativeimage.c.type.CTypeConversion.CCharPointerPointerHolder;
+import org.graalvm.word.WordFactory;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -19,7 +20,7 @@ import java.util.Arrays;
 public final class CStrings {
 
     /**
-     * @return CTypeConversion.toCString in an image. On a JVM a holder of null, which the services'
+     * @return CTypeConversion.toCString in an image. On a JVM a holder of the null pointer, which the services'
      * plain Java methods take without reading it
      */
     public static CCharPointerHolder toCString(CharSequence string) {
@@ -27,7 +28,7 @@ public final class CStrings {
     }
 
     /**
-     * @return CTypeConversion.toCStrings in an image, on a JVM a holder of null as toCString's
+     * @return CTypeConversion.toCStrings in an image, on a JVM a holder of the null pointer as toCString's
      */
     public static CCharPointerPointerHolder toCStrings(CharSequence[] strings) {
         return Natives.inImage() ? CTypeConversion.toCStrings(strings) : JVM_POINTER_HOLDER;
@@ -89,7 +90,7 @@ public final class CStrings {
     private static final CCharPointerHolder JVM_HOLDER = new CCharPointerHolder() {
         @Override
         public CCharPointer get() {
-            return null;
+            return WordFactory.nullPointer();
         }
 
         @Override
@@ -100,7 +101,7 @@ public final class CStrings {
     private static final CCharPointerPointerHolder JVM_POINTER_HOLDER = new CCharPointerPointerHolder() {
         @Override
         public CCharPointerPointer get() {
-            return null;
+            return WordFactory.nullPointer();
         }
 
         @Override

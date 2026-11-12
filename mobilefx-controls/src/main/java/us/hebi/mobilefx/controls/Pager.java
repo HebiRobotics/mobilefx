@@ -23,7 +23,7 @@ import java.util.Collection;
 
 /**
  * Pager as Compose's HorizontalPager and UIPageViewController's scroll style: pages as wide as the pager, one at a
- * time, that a finger drags sideways onto the next ({@link PagerSkin}). Its dots are a {@link PageIndicator}. Unlike
+ * time, that a finger drags sideways onto the next. Its dots are a {@link PageIndicator}. Unlike
  * JavaFX's Pagination it keeps every page in the scene at the full size, the ones out of sight hidden. A screen
  * reader reads the page that shows and scrolls a page at a time.
  *

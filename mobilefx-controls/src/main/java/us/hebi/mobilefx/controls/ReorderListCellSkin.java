@@ -10,7 +10,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 /**
  * ListCell's own skin with UITableViewCell's reorder control at the trailing edge, the column "reorder-grip" with
  * "lines", which takes room only while it is visible. The themes give it to the rows of a reorderable list
- * ({@link ListReorder}) and show the grip there.
+ * ({@link ListReorder}) and show the grip there. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 24 Oct 2026

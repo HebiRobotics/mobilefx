@@ -18,7 +18,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * @since 16 Oct 2026
  */
 @Reachable(condition = Joystick.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
-public class JoystickSkin extends MotionSkin<Joystick> {
+class JoystickSkin extends MotionSkin<Joystick> {
 
     public JoystickSkin(Joystick control) {
         super(control);
