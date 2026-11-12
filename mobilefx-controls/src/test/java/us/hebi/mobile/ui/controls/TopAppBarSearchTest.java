@@ -192,6 +192,27 @@ public class TopAppBarSearchTest {
         });
     }
 
+    // under a transparent bar it goes with the large title, and comes back with it
+    @TestFx
+    public void hiddenWhileTransparentOnIos() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
+            page.setTopAppBarTransparent(true);
+            var shell = shell(MobileOs.IOS, page);
+            var slot = (Region) page.search.getParent();
+            assertFalse(slot.isVisible());
+            assertFalse(slot.isManaged());
+            assertEquals(0, page.rows.localToScene(0, 0).getY(), 0.5, "the content from the top");
+
+            page.setTopAppBarTransparent(false);
+            shell.applyCss();
+            shell.layout();
+            assertTrue(slot.isVisible());
+            assertTrue(slot.isManaged());
+            assertTrue(page.getTopAppBar().getLargeTitle().isVisible());
+        });
+    }
+
     private static Shell shell(MobileOs platform, Page page) {
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, page);

@@ -175,6 +175,30 @@ public class EnterAlwaysTest {
         });
     }
 
+    // a transparent bar stays put as its large title does, and follows again once it has its background
+    @TestFx
+    public void transparentStays() {
+        FxPlatform.runAndWait(() -> {
+            var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+            var shell = phone(MobileOs.ANDROID, page);
+            var bar = page.getTopAppBar();
+            scrollTo(shell, page.scroll, 400);
+            assertEquals(-64, bar.getHeightOffset());
+            page.setTopAppBarTransparent(true);
+            layOut(shell);
+            assertEquals(0, bar.getHeightOffset(), "back in place");
+            assertNull(bar.getClip());
+            scrollTo(shell, page.scroll, 500);
+            assertEquals(0, bar.getHeightOffset());
+            assertEquals(500, bar.rest(500), "nothing to settle");
+            page.setTopAppBarTransparent(false);
+            layOut(shell);
+            // the page's vvalue stays as its viewport shrinks below the bar
+            scrollTo(shell, page.scroll, Scrolling.getOffset(page.scroll) + 20);
+            assertEquals(-20, bar.getHeightOffset(), 0.5);
+        });
+    }
+
     // a release with the bar part way springs the page, and the bar with it 1:1, to the bar's nearer end, from rest on
     // the scheme's effects spring, with the Views scheme as Views' AppBarLayout, and jumps there without motion
     @TestFx

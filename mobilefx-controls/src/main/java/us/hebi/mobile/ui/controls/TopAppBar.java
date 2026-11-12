@@ -17,6 +17,7 @@ import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.HPos;
 import javafx.scene.Node;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
@@ -344,7 +345,8 @@ public class TopAppBar extends HBox {
 
     /**
      * A node in the bar's title, as UIKit's titleView and the title slot of Compose's and Flutter's app bars: in its
-     * place while the title is empty, before its text otherwise. The medium and large titles show the text only.
+     * place while the title is empty, before its text otherwise. The medium and large titles show the text only, and so
+     * does the contextual bar, as the Files app's select mode.
      */
     public final ObjectProperty<Node> titleGraphicProperty() {
         return title.graphicProperty();
@@ -553,7 +555,7 @@ public class TopAppBar extends HBox {
     // Material's ENTER_ALWAYS bar between more than 1 % and all of its row hidden, which Compose's settleAppBar settles
     private boolean isPartWay() {
         double row = Math.max(0, getHeight() - snappedTopInset());
-        return material && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS
+        return material && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS && !transparent
                 && -heightOffset >= SETTLE_FRACTION * row && heightOffset > -row;
     }
 
@@ -568,7 +570,7 @@ public class TopAppBar extends HBox {
     // TopAppBarState.heightOffset. Never more than the page is scrolled, so the content's top shows under the bar.
     private void setHeightOffset(double offset) {
         boolean follows = material && getScrollBehavior() == ScrollBehavior.ENTER_ALWAYS && enterScroll != null
-                && enterScroll.getSkin() instanceof ScrollingScrollPaneSkin;
+                && enterScroll.getSkin() instanceof ScrollingScrollPaneSkin && !transparent;
         double row = Math.max(0, getHeight() - snappedTopInset());
         double clamped = follows ? Math.min(0, Math.max(offset, -Math.min(row, scrollOffset))) : 0;
         if (clamped != heightOffset) {
@@ -621,6 +623,8 @@ public class TopAppBar extends HBox {
     private void applyTitleSize() {
         largeTitle.getStyleClass().setAll("large-title", getTitleSize().name().toLowerCase());
         largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar() && !transparent);
+        searchSlot.setManaged(!transparent);
+        searchSlot.setVisible(!transparent);
         collapse();
     }
 
@@ -704,7 +708,8 @@ public class TopAppBar extends HBox {
     }
 
     // Page.topAppBarTransparent, over the page's content, which runs on under it. A medium or large title shows as the
-    // small one meanwhile, under the bar it would cover the content's top.
+    // small one meanwhile, under the bar it would cover the content's top, and iOS's search bar below it goes with it.
+    // An ENTER_ALWAYS bar stays put.
     void setTransparent(boolean value) {
         if (value == transparent) {
             return;
@@ -713,6 +718,7 @@ public class TopAppBar extends HBox {
         pseudoClassStateChanged(TRANSPARENT, value);
         setViewOrder(value ? -1 : 0);
         applyTitleSize();
+        setHeightOffset(heightOffset);
     }
 
     boolean isTransparent() {
@@ -759,6 +765,7 @@ public class TopAppBar extends HBox {
     public void setContextual(boolean value) {
         contextual = value;
         pseudoClassStateChanged(CONTEXTUAL, value);
+        title.setContentDisplay(value ? ContentDisplay.TEXT_ONLY : ContentDisplay.LEFT);
         showNavigation();
         placeSearch();
     }

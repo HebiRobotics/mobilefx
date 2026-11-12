@@ -64,6 +64,40 @@ public class TopAppBarTitleGraphicTest {
         });
     }
 
+    // the Files app's select mode shows the close, the count and the actions only
+    @TestFx
+    public void hiddenWhileContextual() {
+        FxPlatform.runAndWait(() -> {
+            for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                var bar = new TopAppBar("Modules");
+                var graphic = new Rectangle(20, 20);
+                bar.setTitleGraphic(graphic);
+                layout(bar, platform);
+                assertTrue(isShown(graphic, bar), platform.toString());
+
+                bar.setContextual(true);
+                bar.setTitle("3 selected");
+                layout(bar, platform);
+                assertFalse(isShown(graphic, bar), platform + " contextual");
+
+                bar.setContextual(false);
+                bar.setTitle("Modules");
+                layout(bar, platform);
+                assertTrue(isShown(graphic, bar), platform + " back with the title");
+                assertSame(graphic, bar.getTitleGraphic(), platform.toString());
+            }
+        });
+    }
+
+    private static boolean isShown(Node node, TopAppBar bar) {
+        for (Node at = node; at != bar; at = at.getParent()) {
+            if (at == null || !at.isVisible()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static void layout(TopAppBar bar, MobileOs platform) {
         var root = new VBox(bar);
         new Scene(root, 393, 700).setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
