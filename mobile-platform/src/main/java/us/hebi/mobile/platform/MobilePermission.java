@@ -1,6 +1,7 @@
 package us.hebi.mobile.platform;
 
 import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
+import us.hebi.mobile.platform.internal.PendingRequests;
 
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;

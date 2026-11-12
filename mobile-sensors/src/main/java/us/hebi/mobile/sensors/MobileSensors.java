@@ -13,6 +13,7 @@ import org.graalvm.word.WordFactory;
 import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
+import us.hebi.mobile.platform.internal.Natives;
 
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
@@ -284,13 +285,13 @@ public final class MobileSensors {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0(int sensor) {
-        MobilePlatform.missingNative();
+        Natives.missing();
         return 0;
     }
 
     // Writes up to capacity records and returns their number, fewer than capacity once none are pending
     private static int read0(VoidPointer records, int capacity) {
-        MobilePlatform.missingNative();
+        Natives.missing();
         return 0;
     }
 
@@ -308,20 +309,20 @@ public final class MobileSensors {
 
     // The memory of a direct buffer, freed with the buffer
     private static VoidPointer address0(ByteBuffer direct) {
-        MobilePlatform.missingNative();
+        Natives.missing();
         return WordFactory.nullPointer();
     }
 
     private static void setPeriod0(int sensor, int periodMicros) {
-        MobilePlatform.missingNative();
+        Natives.missing();
     }
 
     private static void await0(int timeoutMillis) {
-        MobilePlatform.missingNative();
+        Natives.missing();
     }
 
     private static void close0() {
-        MobilePlatform.missingNative();
+        Natives.missing();
     }
 
 }

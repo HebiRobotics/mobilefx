@@ -7,7 +7,7 @@ import javafx.scene.layout.VBox;
 import us.hebi.mobile.settings.MobileSettings;
 
 /**
- * mobile-settings: puts one value of each type, reads them back with wrong-type gets mixed in,
+ * MobileSettings: puts one value of each type, reads them back with wrong-type gets mixed in,
  * lists the keys, and removes or clears them. Put, kill the app and get again for persistence.
  *
  * @author Florian Enner

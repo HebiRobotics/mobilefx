@@ -226,7 +226,7 @@ public class CatalogTest {
     }
 
     /**
-     * The sampler as MobileFxApplication starts it on the desktop, in a scene of the size
+     * The sampler as HostApplication starts it on the desktop, in a scene of the size
      */
     static MobileRoot startSampler(double width, double height) throws Exception {
         var root = FxPlatform.runAndWait(() -> new MobileRoot());

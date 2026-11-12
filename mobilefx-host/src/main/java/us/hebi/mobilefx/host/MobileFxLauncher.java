@@ -6,6 +6,7 @@ import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobilefx.host.internal.HostApplication;
 
 /**
  * Starts a JavaFX application in a library the host app loaded. The host calls mobilefx_host_launch
@@ -20,8 +21,9 @@ public final class MobileFxLauncher {
      * Launches the app from its main on every OS, blocks for the lifetime of the application
      */
     public static void launch(MobileApplication app, String[] args) {
-        MobileFxApplication.app = app;
-        Application.launch(MobileFxApplication.class, args);
+        HostApplication.app = app;
+        HostApplication.systemSettings = HostBridge::setSystemSettings;
+        Application.launch(HostApplication.class, args);
     }
 
     /**

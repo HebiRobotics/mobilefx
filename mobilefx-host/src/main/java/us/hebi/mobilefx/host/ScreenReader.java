@@ -17,7 +17,7 @@ import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.word.PointerBase;
-import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.internal.Natives;
 import us.hebi.mobilefx.host.AccessibleTree.Element;
 
 import java.util.List;
@@ -222,12 +222,12 @@ final class ScreenReader {
 
     // The host reports whether the reader runs now and from then on each change
     private static void observe0() {
-        MobilePlatform.missingNative();
+        Natives.missing();
     }
 
     // UTF-16, the encoded elements
     private static void tree0(PointerBase chars, int length) {
-        MobilePlatform.missingNative();
+        Natives.missing();
     }
 
 }

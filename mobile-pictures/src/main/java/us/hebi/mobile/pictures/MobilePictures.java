@@ -9,9 +9,10 @@ import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
-import us.hebi.mobile.platform.CStrings;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.platform.PendingRequests;
+import us.hebi.mobile.platform.internal.CStrings;
+import us.hebi.mobile.platform.internal.Natives;
+import us.hebi.mobile.platform.internal.PendingRequests;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -93,13 +94,13 @@ public final class MobilePictures {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobilePlatform.missingNative();
+        Natives.missing();
         return 0;
     }
 
     // 0 when no camera is shown, onPicture is not called then
     private static int takePicture0(CCharPointer path, long request) {
-        MobilePlatform.missingNative();
+        Natives.missing();
         return 0;
     }
 

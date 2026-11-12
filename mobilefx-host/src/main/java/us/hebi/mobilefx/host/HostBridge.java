@@ -16,8 +16,11 @@ import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.internal.Natives;
 import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.TouchSamples;
 import us.hebi.mobilefx.host.MobileFx.Keyboard;
 
 /**
@@ -112,6 +115,31 @@ final class HostBridge {
         return TextInput.keyboardOwnerProperty();
     }
 
+    // a desktop's come from JavaFX, its color scheme too
+    static void setSystemSettings() {
+        MobileTheme.setSystemDark(MobileFx.darkProperty());
+        MobileTheme.setSystemAppearance(appearance -> MobilePlatform.setAppearance(MobilePlatform.Appearance.valueOf(appearance.name())));
+        MobileTheme.setSystemReducedMotion(MobileFx.reducedMotionProperty());
+        MobileTheme.setSystemCrossFade(MobileFx.crossFadeProperty());
+        MobileTheme.setSystemSafeArea(MobileFx.safeAreaProperty());
+        MobileTheme.setSystemTouch(() -> {
+            var touch = getTouch();
+            return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
+        });
+        if (MobilePlatform.isIos()) {
+            MobileTheme.setSystemFrameNanos(HostBridge::getFrameNanos);
+            MobileTheme.setSystemStatusBarHidden(HostBridge::setStatusBarHidden);
+        }
+        // TextInput watches the phones' scenes only
+        if (MobilePlatform.isAndroid() || MobilePlatform.isIos()) {
+            MobileTheme.setSystemShowKeyboard(HostBridge::showKeyboard);
+            MobileTheme.setSystemHideKeyboard(HostBridge::hideKeyboard);
+            MobileTheme.setSystemKeyboardOwner(keyboardOwnerProperty());
+        }
+        MobileTheme.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
+        MobileTheme.setSystemHaptics(kind -> MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name())));
+    }
+
     @CEntryPoint(name = "mobilefx_host_safe_area")
     static void safeArea(IsolateThread thread, double top, double right, double bottom, double left) {
         Insets insets = new Insets(top, right, bottom, left);
@@ -201,7 +229,7 @@ final class HostBridge {
     // The host sends the safe area now and from then on what changes, each report with the reporting
     // thread's own handle. A desktop has no safe area and no software keyboard
     private static void observe0() {
-        MobilePlatform.missingNative();
+        Natives.missing();
     }
 
     // mobilefx_host.m on iOS

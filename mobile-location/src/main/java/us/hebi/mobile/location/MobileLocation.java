@@ -7,10 +7,11 @@ import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
-import us.hebi.mobile.platform.Listeners;
 import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
+import us.hebi.mobile.platform.internal.Listeners;
+import us.hebi.mobile.platform.internal.Natives;
 
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -265,38 +266,38 @@ public final class MobileLocation {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        MobilePlatform.missingNative();
+        Natives.missing();
         return 0;
     }
 
     private static int isEnabled0() {
-        MobilePlatform.missingNative();
+        Natives.missing();
         return 0;
     }
 
     // Android only: either of the two permissions
     private static int isGranted0() {
-        MobilePlatform.missingNative();
+        Natives.missing();
         return 0;
     }
 
     private static void start0() {
-        MobilePlatform.missingNative();
+        Natives.missing();
     }
 
     private static void stop0() {
-        MobilePlatform.missingNative();
+        Natives.missing();
     }
 
     // iOS only: the ordinal of PermissionStatus
     private static int permission0() {
-        MobilePlatform.missingNative();
+        Natives.missing();
         return PermissionStatus.DENIED.ordinal();
     }
 
     // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows
     private static int request0(long request) {
-        MobilePlatform.missingNative();
+        Natives.missing();
         return 0;
     }
 

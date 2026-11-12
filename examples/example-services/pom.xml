@@ -49,14 +49,6 @@
             <artifactId>mobile-pictures</artifactId>
         </dependency>
         <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-settings</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-secure-storage</artifactId>
-        </dependency>
-        <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-controls</artifactId>
         </dependency>

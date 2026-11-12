@@ -11,6 +11,9 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CCharPointerPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
+import us.hebi.mobile.platform.internal.CStrings;
+import us.hebi.mobile.platform.internal.Listeners;
+import us.hebi.mobile.platform.internal.Natives;
 
 import java.awt.Desktop;
 import java.io.IOException;
@@ -113,15 +116,6 @@ public final class MobilePlatform {
     // call. True by MobilePlatformSubstitutions
     static boolean inImage() {
         return false;
-    }
-
-    /**
-     * First line of a native's plain-Java stub: throws on a phone, whose image should have linked the native
-     */
-    public static void missingNative() {
-        if (isAndroid() || isIos()) {
-            throw new IllegalStateException("native not linked");
-        }
     }
 
     /**
@@ -888,41 +882,41 @@ public final class MobilePlatform {
 
     // Android only: 1 all granted, -1 nobody to ask, 0 the answer comes as mobile_platform_permission_result
     private static int requestPermissions0(CCharPointerPointer names, int count, long request) {
-        missingNative();
+        Natives.missing();
         return -1;
     }
 
     // Android only: the ordinal of PermissionStatus, from any thread
     private static int checkPermission0(CCharPointer name) {
-        missingNative();
+        Natives.missing();
         return PermissionStatus.DENIED.ordinal();
     }
 
     // From any thread
     private static long clockNanos0() {
-        missingNative();
+        Natives.missing();
         return System.nanoTime();
     }
 
     // The length of the UTF-8 pattern written to chars, 0 for none or one longer than capacity
     private static int dateTimePattern0(int dateStyle, int timeStyle, CCharPointer chars, int capacity) {
-        missingNative();
+        Natives.missing();
         return 0;
     }
 
     // The ordinal of Haptic, from any thread
     private static void haptic0(int kind) {
-        missingNative();
+        Natives.missing();
     }
 
     // From any thread
     private static void openAppSettings0() {
-        missingNative();
+        Natives.missing();
     }
 
     // From any thread
     private static void launchUrl0(CCharPointer url) {
-        missingNative();
+        Natives.missing();
     }
 
     // The desktop's openUrl
@@ -941,17 +935,17 @@ public final class MobilePlatform {
 
     // The ordinal of OrientationLock, from any thread
     private static void orientationLock0(int lock) {
-        missingNative();
+        Natives.missing();
     }
 
     // From any thread
     private static void keepScreenOn0(int on) {
-        missingNative();
+        Natives.missing();
     }
 
     // From any thread: 1 dark, 0 light, -1 as the system
     private static void appDark0(int dark) {
-        missingNative();
+        Natives.missing();
     }
 
     // Android only, from any thread

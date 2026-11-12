@@ -41,7 +41,7 @@ public class SamplerPageSwitchTest {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
-            // as MobileFxApplication starts it on the desktop
+            // as HostApplication starts it on the desktop
             var root = new MobileRoot();
             stage = new Stage();
             stage.setScene(new Scene(root, 420, 900));
