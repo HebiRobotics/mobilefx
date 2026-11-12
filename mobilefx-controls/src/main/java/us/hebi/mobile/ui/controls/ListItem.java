@@ -118,13 +118,6 @@ public class ListItem extends HBox {
         return gestures;
     }
 
-    /**
-     * Adds a node below the subtitle, e.g. a progress bar
-     */
-    public void addLine(Node node) {
-        text.getChildren().add(node);
-    }
-
     public final StringProperty titleProperty() {
         return title.textProperty();
     }
@@ -215,7 +208,7 @@ public class ListItem extends HBox {
 
     /**
      * A node under the title and the subtitle, e.g. a slider or a progress bar, as a SwiftUI row with a Slider under its
-     * label and Compose's supportingContent with one; null for none
+     * label and Compose's supportingContent with one; null for none. Several go in a VBox.
      */
     public final ObjectProperty<Node> contentProperty() {
         return contentNode;
@@ -456,8 +449,7 @@ public class ListItem extends HBox {
             text.getChildren().remove(shown);
             shown = get();
             if (shown != null) {
-                // before the lines of addLine
-                text.getChildren().add(3, shown);
+                text.getChildren().add(shown);
             }
         }
 

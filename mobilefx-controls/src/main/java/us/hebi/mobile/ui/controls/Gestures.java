@@ -11,6 +11,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextInputControl;
@@ -111,7 +112,7 @@ public class Gestures {
 
     /**
      * Whether a press stays with the control under it, as a touch that rested on a UIControl in a UIScrollView:
-     * a button, switch, segment, stepper or text field, not a row or a text area
+     * a button, switch, segment, stepper, slider, range slider or text field, not a row or a text area
      *
      * @param below     the scroller around it, which then leaves the touch alone for good
      * @param restNanos from the press to the drag that left the touch slop by the handlers' times, in place of which it
@@ -122,7 +123,7 @@ public class Gestures {
             return false;
         }
         for (var node = pressed instanceof Node hit ? hit : null; node != null && node != below; node = node.getParent()) {
-            if (node instanceof ButtonBase || node instanceof SegmentedControl || node instanceof Spinner
+            if (node instanceof ButtonBase || node instanceof SegmentedControl || node instanceof Spinner || node instanceof Slider || node instanceof RangeSlider
                     || node instanceof TextInputControl && !(node instanceof TextArea)) {
                 return true;
             }

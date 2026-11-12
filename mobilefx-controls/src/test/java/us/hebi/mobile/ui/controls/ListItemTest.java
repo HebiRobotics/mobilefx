@@ -49,7 +49,7 @@ public class ListItemTest {
                 var one = row("One", null);
                 var two = row("Two", "A subtitle");
                 var three = row("Three", "A subtitle");
-                three.addLine(new ProgressBar(0.5));
+                three.setContent(new ProgressBar(0.5));
                 layOut(platform, one, two, three);
                 boolean ios = platform == MobileOs.IOS;
                 // UITableViewCell's 69.33 pt lands on a whole pixel here and on a third of a point on the phone
@@ -109,15 +109,14 @@ public class ListItemTest {
                 var lined = new ListItem(false);
                 lined.setTitle("Lined");
                 var progress = new ProgressBar(0.5);
-                lined.addLine(progress);
                 var balance = new Slider();
-                lined.setContent(balance);
+                lined.setContent(new VBox(balance, progress));
                 layOut(platform, plain, row, lined);
                 assertSame(slider, row.getContent());
                 assertSame(text(row), slider.getParent(), platform.name());
                 assertTrue(slider.getBoundsInParent().getMinY() >= row.getSubtitleLabel().getBoundsInParent().getMaxY(),
                         platform + " under the subtitle");
-                assertTrue(progress.getBoundsInParent().getMinY() >= balance.getBoundsInParent().getMaxY(), platform + " above the lines");
+                assertTrue(progress.getBoundsInParent().getMinY() >= balance.getBoundsInParent().getMaxY(), platform + " several in a VBox");
                 assertEquals(text(row).getLayoutBounds().getWidth(), slider.getWidth(), 0.5, platform + " as wide as the text");
                 assertEquals(Set.of(PseudoClass.getPseudoClass("three-line")), lines(row), platform.name());
 
@@ -134,6 +133,47 @@ public class ListItemTest {
                 row.getParent().applyCss();
                 row.getParent().layout();
                 assertEquals(plain.getHeight(), row.getHeight(), 0.5, platform + " a row without one keeps its height");
+            });
+        }
+    }
+
+    // a press or a drag on a slider in a tappable row is the slider's, as a button's: no highlight, ripple or tap
+    @TestFx
+    public void sliderInATappableRow() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var actions = new AtomicInteger();
+                var content = row("Volume", "Of the alerts");
+                var below = new Slider(0, 100, 50);
+                content.setContent(below);
+                var trailing = row("Balance", null);
+                var beside = new Slider(0, 100, 50);
+                beside.setPrefWidth(150);
+                trailing.setTrailing(beside);
+                for (var row : List.of(content, trailing)) {
+                    row.setOnAction(event -> actions.incrementAndGet());
+                }
+                layOut(platform, content, trailing);
+                for (var row : List.of(content, trailing)) {
+                    var slider = row == content ? below : beside;
+                    var thumb = slider.lookup(".thumb");
+                    double x = thumb.getLayoutBounds().getWidth() / 2;
+                    double y = thumb.getLayoutBounds().getHeight() / 2;
+                    thumb.fireEvent(mouse(thumb, MouseEvent.MOUSE_PRESSED, x, y));
+                    assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE), platform + " " + row.getTitle());
+                    assertEquals(0, ((Circle) row.lookup(".wave")).getOpacity(), platform + " " + row.getTitle());
+                    thumb.fireEvent(mouse(thumb, MouseEvent.MOUSE_RELEASED, x, y));
+                    assertEquals(0, actions.get(), platform + " " + row.getTitle() + " a tap on the thumb");
+
+                    thumb.fireEvent(mouse(thumb, MouseEvent.MOUSE_PRESSED, x, y));
+                    thumb.fireEvent(mouse(thumb, MouseEvent.MOUSE_DRAGGED, x + 30, y));
+                    assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE), platform + " " + row.getTitle());
+                    thumb.fireEvent(mouse(thumb, MouseEvent.MOUSE_RELEASED, x + 30, y));
+                    assertTrue(slider.getValue() > 50, platform + " " + row.getTitle() + " " + slider.getValue());
+                    assertEquals(0, actions.get(), platform + " " + row.getTitle() + " a drag");
+                }
+                tap(content, 2);
+                assertEquals(1, actions.get(), platform + " the row beside its slider");
             });
         }
     }

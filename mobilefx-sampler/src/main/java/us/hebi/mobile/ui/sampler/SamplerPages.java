@@ -1396,7 +1396,7 @@ public class SamplerPages {
         var gripper = listItem("Gripper", null, ListItem.Accessory.NONE);
         var module = listItem("Module", "Two lines with a detail button", ListItem.Accessory.DETAIL);
         var update = listItem("Update", "Three lines, a progress bar below", ListItem.Accessory.DISCLOSURE);
-        update.addLine(new ProgressBar(0.4));
+        update.setContent(new ProgressBar(0.4));
         var firmware = listItem("Firmware", "Three lines, an overline above", ListItem.Accessory.DISCLOSURE);
         firmware.setOverline("Overline");
         var dividers = new VBox(listItem("First", "With dividers", ListItem.Accessory.NONE),

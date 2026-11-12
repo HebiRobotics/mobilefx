@@ -325,6 +325,47 @@ public class ScrollingTest {
         });
     }
 
+    // the slider in a tappable row keeps its press and drag in a scroller, on iOS also a rested press that then moves
+    // down, as a UISlider in a UIScrollView
+    @TestFx
+    public void sliderInARowKeepsThePress() throws Exception {
+        FxPlatform.startOrAttach();
+        for (MobileOs platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                int[] actions = new int[1];
+                var row = new ListItem();
+                row.setTitle("Volume");
+                row.setOnAction(event -> actions[0]++);
+                var slider = new Slider(0, 100, 50);
+                row.setContent(slider);
+                var scroll = page(platform, row);
+                long[] nanos = clock(scroll);
+                var thumb = slider.lookup(".thumb");
+                var at = thumb.localToScene(thumb.getLayoutBounds().getCenterX(), thumb.getLayoutBounds().getCenterY());
+                fire(thumb, MouseEvent.MOUSE_PRESSED, at);
+                assertFalse(isPressed(row), platform.name());
+                assertFalse(isRippling(row), platform.name());
+                nanos[0] += 120_000_000;
+                fire(thumb, MouseEvent.MOUSE_DRAGGED, at.add(40, 0));
+                fire(thumb, MouseEvent.MOUSE_RELEASED, at.add(40, 0));
+                assertTrue(slider.getValue() > 50, platform + " " + slider.getValue());
+                assertEquals(0, actions[0], platform.name());
+                assertEquals(0, Scrolling.getOffset(scroll), platform.name());
+                if (platform == MobileOs.IOS) {
+                    at = thumb.localToScene(thumb.getLayoutBounds().getCenterX(), thumb.getLayoutBounds().getCenterY());
+                    fire(thumb, MouseEvent.MOUSE_PRESSED, at);
+                    nanos[0] += 120_000_000;
+                    for (double dy = 10; dy <= 80; dy += 10) {
+                        fire(thumb, MouseEvent.MOUSE_DRAGGED, at.add(0, -dy));
+                    }
+                    assertEquals(0, Scrolling.getOffset(scroll), "kept by the slider");
+                    fire(thumb, MouseEvent.MOUSE_RELEASED, at.add(0, -80));
+                    assertEquals(0, actions[0]);
+                }
+            });
+        }
+    }
+
     @TestFx
     public void controlsThatKeepARestedPress() throws Exception {
         FxPlatform.startOrAttach();
@@ -337,10 +378,10 @@ public class ScrollingTest {
             var area = new TextArea("Area");
             var scroll = page(MobileOs.IOS, new Button("Button"), new ToggleButton("Toggle"), new CheckBox("Check"),
                     new RadioButton("Radio"), new MenuButton("Menu"), new FilterChip("Chip"), new Switch(), segments, spinner, new TextField("Field"), new PasswordField(), row, area,
-                    new Label("Label"), new Slider());
+                    new Label("Label"), new Slider(), new RangeSlider());
             long rest = Gestures.CONTROL_REST_NANOS;
             for (Node node : ((VBox) scroll.getContent()).getChildren()) {
-                boolean control = node instanceof ButtonBase || node instanceof TextField
+                boolean control = node instanceof ButtonBase || node instanceof TextField || node instanceof Slider || node instanceof RangeSlider
                         || node == segments || node == spinner;
                 assertEquals(control, Gestures.isKeptByControl(node, scroll, rest), node.toString());
                 assertFalse(Gestures.isKeptByControl(node, scroll, rest - 1), "sooner " + node);
