@@ -4194,6 +4194,7 @@ Text {
 }
 .top-app-bar:contextual > .title {
   -fx-text-fill: -color-on-primary;
+  -fx-content-display: text-only;
 }
 .top-app-bar:contextual > .navigation .icon, .top-app-bar:contextual > .actions .icon {
   -fx-border-color: -color-on-primary;

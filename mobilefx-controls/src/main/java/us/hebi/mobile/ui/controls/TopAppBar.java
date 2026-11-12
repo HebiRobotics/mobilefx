@@ -17,7 +17,6 @@ import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.HPos;
 import javafx.scene.Node;
-import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
@@ -765,7 +764,6 @@ public class TopAppBar extends HBox {
     public void setContextual(boolean value) {
         contextual = value;
         pseudoClassStateChanged(CONTEXTUAL, value);
-        title.setContentDisplay(value ? ContentDisplay.TEXT_ONLY : ContentDisplay.LEFT);
         showNavigation();
         placeSearch();
     }

@@ -1644,8 +1644,10 @@ $ios-safe-area-bottom: 34px !default;
   &:contextual {
     -fx-background-color: -color-primary;
 
+    // the count without the title graphic, as the Files app's select mode
     > .title {
       -fx-text-fill: -color-on-primary;
+      -fx-content-display: text-only;
     }
 
     > .navigation, > .actions {
