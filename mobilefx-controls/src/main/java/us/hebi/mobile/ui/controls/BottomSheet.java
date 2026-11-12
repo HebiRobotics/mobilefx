@@ -34,8 +34,8 @@ import java.util.function.ToDoubleFunction;
 /**
  * BottomSheet as UISheetPresentationController's sheet and Material 3's modal bottom sheet: a sheet that slides
  * over the bottom of the screen, shown by {@link #show}. Holds grouped
- * actions (the selection's action sheet), a message with buttons (a confirmation) or a list that
- * scrolls below a fixed top (Add robot). It rests at its {@link #detents(Detent...)}, the whole sheet by default.
+ * actions (the selection's action sheet), a message with buttons (a confirmation), a list that
+ * scrolls below a fixed top (Add robot) or {@link #content(Node)} of its own. It rests at its {@link #detents(Detent...)}, the whole sheet by default.
  * {@link Page#setBottomSheet} docks it on a page instead, as the standard bottom sheet of Compose's BottomSheetScaffold.
  *
  * @author Florian Enner
@@ -297,6 +297,15 @@ public class BottomSheet extends VBox {
             }
         }
         getChildren().add(row);
+        return this;
+    }
+
+    /**
+     * Any node below what came before, as the content of Compose's ModalBottomSheet and a SwiftUI sheet. It spans the
+     * sheet edge to edge without the rows' inset and scrolls with the sheet.
+     */
+    public BottomSheet content(Node node) {
+        getChildren().add(Objects.requireNonNull(node, "node"));
         return this;
     }
 
