@@ -55,6 +55,11 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
 @use "mobile/controls" with (
   $bar-height: 64px,
   $bar-title-padding: 0 0 0 12px,
+  // Compose's TopAppBar with a subtitle (material3 1.4.0, AppBar.kt): the title's 28 dp line of Title Large on the
+  // subtitle's 16 dp of Label Medium, no gap, centered in the 64 dp row
+  $bar-subtitled-title-padding: 0 0 16px 12px,
+  $bar-subtitle-padding: 28px 0 0 12px,
+  $bar-subtitle-alignment: center-left,
   // Material's common buttons, pills of 40 dp
   $button-height: 40px,
   $button-radius: 20px,
@@ -461,14 +466,25 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
 // Material 3's medium and large top app bars, 112 and 152 dp with the 64 dp row. The medium title's baseline
 // 15.7 dp above the bar's bottom and its cap 78 dp below the top, as Material Components 1.13 on the S20
 // (Android 13) and the Android 16 phone.
+// With a subtitle, Compose's medium and large flexible bars (material3 1.4.0): 136 and 152 dp, the subtitle in Label
+// Large (20 dp line) and Title Medium (24 dp) with its baseline 24 and 28 dp above the bottom, the title's line (32 and
+// 36 dp) on the subtitle's, each text centered in its line as with Roboto's ascent and descent (0.928, 0.244 em).
 @use "mobile/large-title" with (
   $font-weight: normal,
   $medium-height: 48px,
   $medium-role: display,
   $medium-padding: 0 16px 10px 16px,
+  $medium-subtitled-height: 72px,
+  $medium-subtitled-title-padding: 1.2px 0 38.8px 0,
+  $medium-subtitle-role: label,
+  $medium-subtitle-padding: 33.2px 0 18.8px 0,
   $large-height: 88px,
   $large-role: large-title,
-  $large-padding: 0 16px 28px 16px
+  $large-padding: 0 16px 28px 16px,
+  $large-subtitled-height: 88px,
+  $large-subtitled-title-padding: 6.5px 0 45.5px 0,
+  $large-subtitle-role: title-3,
+  $large-subtitle-padding: 42.5px 0 21.5px 0
 );
 // Material 3 has no popover, a menu's surface without the arrow
 @use "mobile/popover" with (

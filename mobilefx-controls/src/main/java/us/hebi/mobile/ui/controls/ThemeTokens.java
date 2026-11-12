@@ -161,6 +161,7 @@ public final class ThemeTokens {
             "-mobile-track-gap",
             "-mobile-trailing-marks",
             "-mobile-value-gap",
+            "-mobile-value-stacks",
             "-mobile-year-picker");
 
     private ThemeTokens() {

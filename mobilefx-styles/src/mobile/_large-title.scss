@@ -1,22 +1,42 @@
 // TopAppBar's medium and large title on top of a page's scrolling content, below the bar's row: UINavigationBar's
 // large title on iOS, 34 pt bold at the start of a 52 pt band, one size for both; the expanded part of
 // Material 3's medium and large top app bars on Android, 48 and 88 dp under the 64 dp row (112 and 152 dp),
-// Headline Small and Medium. The text sits at the band's bottom start.
+// Headline Small and Medium. The text sits at the band's bottom start. With a subtitle (:subtitled) the band takes
+// its own height, and the title and the subtitle fill it, the paddings leaving each the line it is centered in.
+@use "sass:list";
+@use "platform";
 @use "type" as *;
 
 $font-weight: bold !default;
 $medium-height: 52px !default;
 $medium-role: large-title !default;
 $medium-padding: 0 16px 8px 16px !default;
+$medium-subtitled-height: 52px !default;
+$medium-subtitled-title-padding: 0 0 8px 0 !default;
+$medium-subtitle-role: caption !default;
+$medium-subtitle-padding: 0 !default;
 $large-height: 52px !default;
 $large-role: large-title !default;
 $large-padding: 0 16px 8px 16px !default;
+$large-subtitled-height: 52px !default;
+$large-subtitled-title-padding: 0 0 8px 0 !default;
+$large-subtitle-role: caption !default;
+$large-subtitle-padding: 0 !default;
 
 .large-title {
   -fx-alignment: bottom-left;
 
   > .label {
     -fx-font-weight: $font-weight;
+  }
+
+  > .subtitle {
+    -fx-text-fill: -color-on-surface-variant;
+    @if platform.$platform == android {
+      @include medium;
+    } @else {
+      -fx-font-weight: 500;
+    }
   }
 
   &.medium {
@@ -27,6 +47,23 @@ $large-padding: 0 16px 8px 16px !default;
     > .label {
       @include type($medium-role);
     }
+
+    &:subtitled {
+      -fx-min-height: $medium-subtitled-height;
+      -fx-max-height: $medium-subtitled-height;
+      -fx-padding: 0 list.nth($medium-padding, 2) 0 list.nth($medium-padding, 4);
+
+      > .label {
+        -fx-min-height: $medium-subtitled-height;
+        -fx-alignment: center-left;
+        -fx-padding: $medium-subtitled-title-padding;
+      }
+    }
+
+    > .subtitle, &:subtitled > .subtitle {
+      -fx-padding: $medium-subtitle-padding;
+      @include type($medium-subtitle-role);
+    }
   }
 
   &.large {
@@ -36,6 +73,23 @@ $large-padding: 0 16px 8px 16px !default;
 
     > .label {
       @include type($large-role);
+    }
+
+    &:subtitled {
+      -fx-min-height: $large-subtitled-height;
+      -fx-max-height: $large-subtitled-height;
+      -fx-padding: 0 list.nth($large-padding, 2) 0 list.nth($large-padding, 4);
+
+      > .label {
+        -fx-min-height: $large-subtitled-height;
+        -fx-alignment: center-left;
+        -fx-padding: $large-subtitled-title-padding;
+      }
+    }
+
+    > .subtitle, &:subtitled > .subtitle {
+      -fx-padding: $large-subtitle-padding;
+      @include type($large-subtitle-role);
     }
   }
 }

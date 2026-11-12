@@ -56,8 +56,9 @@ import java.util.function.LongSupplier;
  * times or the photo's own pixels, past them with a rubber band that springs back, a double tap zooms into its point
  * and back, and a zoomed photo pans to its edges, from where the drag goes on to the next photo. At the fit a drag
  * down follows the finger, shrinks the photo and fades the backdrop ("backdrop"), and closes it past a distance or
- * with a flick, as back does. A tap shows or hides the app's top bar ("top-bar", :immersive while hidden). The system
- * bars turn light on dark over the black backdrop through {@link MobileTheme#setSystemAppearance}.
+ * with a flick, as back does. A tap shows or hides the app's top bar ("top-bar", :immersive while hidden). Android's
+ * system bars turn light on dark over the black backdrop through {@link MobileTheme#setSystemAppearance}, iOS's status
+ * bar hides with the top bar through {@link MobileTheme#setSystemStatusBarHidden}.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -229,12 +230,19 @@ public class PhotoViewer extends Region implements Overlay {
         updateSystemBars();
     }
 
-    // Light system bars over the black backdrop, on iOS only once it is black (:immersive), the app's again as it leaves
+    // Light system bars over the black backdrop on Android. iOS keeps the app's status bar with the top bar and hides it
+    // once it is black (:immersive), as Photos does. The app's again as it leaves.
     private void updateSystemBars() {
-        boolean dark = isShowing() && (motion.get() != Motion.Scheme.IOS || !chromeShowing);
+        boolean ios = motion.get() == Motion.Scheme.IOS;
+        boolean dark = isShowing() && !ios;
         if (dark != darkSystemBars) {
             darkSystemBars = dark;
             MobileTheme.overrideSystemAppearance(dark ? MobileTheme.Appearance.DARK : null);
+        }
+        boolean hidden = isShowing() && ios && !chromeShowing;
+        if (hidden != hiddenStatusBar) {
+            hiddenStatusBar = hidden;
+            MobileTheme.hideSystemStatusBar(hidden);
         }
     }
 
@@ -993,6 +1001,7 @@ public class PhotoViewer extends Region implements Overlay {
     private boolean opening;
     private boolean closing;
     private boolean darkSystemBars;
+    private boolean hiddenStatusBar;
     private Node focusBefore;
 
     private final EventHandler<MouseEvent> onMouse = this::mouse;

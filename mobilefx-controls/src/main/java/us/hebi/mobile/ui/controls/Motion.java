@@ -208,6 +208,12 @@ public class Motion {
     // UITabBar's capsule to the minimized one of iOS 26 and back, not measured, under Reduce Motion without the overshoot
     static final Spring TAB_BAR_MINIMIZE = new Spring(0.40, 0.85);
     static final Spring TAB_BAR_MINIMIZE_REDUCED = new Spring(0.40, 1.0);
+    // UITabBar under a pushed page that hides it fades out in place, measured on iOS 27 as 1.00 until about 90 ms after
+    // the push, then 0.41, 0.12 and 0.02 at 150, 230 and 330 ms and 0 from about 400 ms, here 0.40, 0.11 and 0.01 with
+    // an rms of 0.006
+    static final Duration TAB_BAR_FADE_DELAY = Duration.millis(90);
+    static final Duration TAB_BAR_FADE = Duration.millis(400);
+    static final Interpolator TAB_BAR_FADE_CURVE = Interpolator.SPLINE(0.2, 0.3, 0, 1);
     // UISearchController's presentation and dismissal: the field, the page under it, the large title and the bar
     // buttons on one spring, measured on the iPhone 14 Pro, iOS 27 at 30 fps as about 200 ms to the target with a
     // 1.5 % overshoot and settled after about 480 ms, here a response and damping from that, not a fit

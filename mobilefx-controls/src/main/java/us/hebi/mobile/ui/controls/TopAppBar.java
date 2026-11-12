@@ -100,6 +100,16 @@ public class TopAppBar extends HBox {
         this.title.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(this.title, Priority.ALWAYS);
         this.title.alignmentProperty().addListener(obs -> requestLayout());
+        this.title.graphicProperty().addListener(obs -> collapse());
+        subtitle.getStyleClass().addAll("subtitle", TextRole.CAPTION.getStyleClass());
+        largeSubtitleText.getStyleClass().add("subtitle");
+        largeSubtitleText.textProperty().bind(subtitle.textProperty());
+        subtitle.setManaged(false);
+        subtitle.setMouseTransparent(true);
+        subtitle.textProperty().addListener(obs -> {
+            collapse();
+            requestLayout();
+        });
         navigation.getStyleClass().add("navigation");
         actions.getStyleClass().add("actions");
         // the title truncates, the buttons keep their size
@@ -109,7 +119,7 @@ public class TopAppBar extends HBox {
         scrolledContainer.setManaged(false);
         scrolledContainer.setMouseTransparent(true);
         scrolledContainer.setOpacity(0);
-        getChildren().addAll(scrolledContainer, navigation, this.title, actions);
+        getChildren().addAll(scrolledContainer, navigation, this.title, subtitle, actions);
         edgeFade.getStyleClass().add("top-edge-fade");
         edgeFade.setManaged(false);
         edgeFade.setMouseTransparent(true);
@@ -344,8 +354,9 @@ public class TopAppBar extends HBox {
 
     /**
      * A node in the bar's title, as UIKit's titleView and the title slot of Compose's and Flutter's app bars: in its
-     * place while the title is empty, before its text otherwise. The medium and large titles show the text only, and so
-     * does the contextual bar, as the Files app's select mode.
+     * place while the title is empty, before its text otherwise. With a medium or large title it shows alone in the bar
+     * at every offset, as UIKit's titleView, and the large title shows the text only, its band left blank while the
+     * title is empty. The contextual bar shows the text only, as the Files app's select mode.
      */
     public final ObjectProperty<Node> titleGraphicProperty() {
         return title.graphicProperty();
@@ -357,6 +368,23 @@ public class TopAppBar extends HBox {
 
     public final void setTitleGraphic(Node graphic) {
         title.setGraphic(graphic);
+    }
+
+    /**
+     * A line below the title, UINavigationItem's subtitle and the subtitle of Compose's top app bars, null or empty for
+     * none. It shows below the bar's title, which gets smaller on iOS, and below the medium or large title, whose band
+     * grows for it. The contextual bar leaves it out, and so does a title graphic over a medium or large title.
+     */
+    public final StringProperty subtitleProperty() {
+        return subtitle.textProperty();
+    }
+
+    public final String getSubtitle() {
+        return subtitle.getText();
+    }
+
+    public final void setSubtitle(String text) {
+        subtitle.setText(text);
     }
 
     /**
@@ -669,11 +697,14 @@ public class TopAppBar extends HBox {
     }
 
     // The large title scrolls with the content, also past the top, and the bar's own title fades in over
-    // the second half of its way under the bar. Each shows to a screen reader only while it shows.
+    // the second half of its way under the bar. Each shows to a screen reader only while it shows. A title graphic
+    // stays in the bar alone meanwhile, UIKit's titleView.
     private void collapse() {
         double height = largeTitle.getHeight();
         if (scroll == null || getTitleSize() == TitleSize.SMALL || scroll.getContent() != column || isSearchInBar() || transparent) {
             largeTitle.setVisible(false);
+            pseudoClassStateChanged(TITLE_VIEW, false);
+            markSubtitled(false);
             showTitle(1);
             blend(0);
             return;
@@ -681,8 +712,11 @@ public class TopAppBar extends HBox {
         // through the property, which listens again only once it was read
         var top = largeTitle.getLocalToSceneTransform().transform(0, 0);
         double offset = scroll.snappedTopInset() - scroll.sceneToLocal(top).getY();
+        boolean titleView = getTitleGraphic() != null && !contextual;
         largeTitle.setVisible(height <= 0 || offset < height);
-        showTitle(height <= 0 ? 0 : Math.max(0, Math.min(1, (offset / height - FADE_START) / (1 - FADE_START))));
+        pseudoClassStateChanged(TITLE_VIEW, titleView);
+        markSubtitled(titleView);
+        showTitle(titleView ? 1 : height <= 0 ? 0 : Math.max(0, Math.min(1, (offset / height - FADE_START) / (1 - FADE_START))));
         blend(height <= 0 ? 0 : Math.max(0, Math.min(1, offset / height)));
     }
 
@@ -692,9 +726,23 @@ public class TopAppBar extends HBox {
         scrolledContainer.setOpacity(material ? Motion.FAST_OUT_LINEAR_IN.interpolate(0.0, 1.0, collapsedFraction) : 0);
     }
 
+    // the bar's subtitle below its title while that shows its text, never in the contextual bar, and the large title's
+    // whenever there is one
+    private void markSubtitled(boolean titleView) {
+        boolean any = getSubtitle() != null && !getSubtitle().isEmpty();
+        pseudoClassStateChanged(SUBTITLED, any && !titleView && !contextual && title.getParent() == this);
+        largeTitle.pseudoClassStateChanged(SUBTITLED, any);
+    }
+
+    private boolean isSubtitled() {
+        return getPseudoClassStates().contains(SUBTITLED);
+    }
+
     private void showTitle(double opacity) {
         title.setOpacity(opacity);
         title.setVisible(opacity > 0);
+        subtitle.setOpacity(opacity);
+        subtitle.setVisible(opacity > 0 && isSubtitled());
     }
 
     // UIKit's scroll edge effect under the bar, which the shell puts over the top of the page's content
@@ -740,11 +788,12 @@ public class TopAppBar extends HBox {
         }
         if (title.getAlignment().getHpos() != HPos.CENTER || title.getParent() != this) {
             title.setTranslateX(0);
+            placeSubtitle();
             return;
         }
         double left = navigation.getLayoutX() + navigation.getWidth();
         double right = actions.getLayoutX();
-        double width = Math.min(title.prefWidth(-1), right - left);
+        double width = Math.min(Math.max(title.prefWidth(-1), isSubtitled() ? subtitle.prefWidth(-1) : 0), right - left);
         double center = snappedLeftInset() + (getWidth() - snappedLeftInset() - snappedRightInset()) / 2;
         double x = Math.max(left, Math.min(center - width / 2, right - width));
         if (!material && x != center - width / 2) {
@@ -754,6 +803,12 @@ public class TopAppBar extends HBox {
         // which HBox then moves back: a layout on every pulse. A translation asks for none.
         title.resize(snapSizeX(width), title.getHeight());
         title.setTranslateX(snapPositionX(x) - title.getLayoutX());
+        placeSubtitle();
+    }
+
+    // over the title's place, whose padding leaves the subtitle its line
+    private void placeSubtitle() {
+        subtitle.resizeRelocate(title.getLayoutX() + title.getTranslateX(), title.getLayoutY(), title.getWidth(), title.getHeight());
     }
 
     /**
@@ -830,6 +885,7 @@ public class TopAppBar extends HBox {
     private final Region edgeFade = new Region();
     private final StackPane navigation = new StackPane();
     private final Label title = new Label();
+    private final Label subtitle = new Label();
     private final HBox actions = new HBox();
     private final ObjectProperty<Node> navigationButton = new SimpleObjectProperty<>(this, "navigation");
     private final ObservableList<Node> actionButtons = FXCollections.observableArrayList();
@@ -842,7 +898,8 @@ public class TopAppBar extends HBox {
     private final SeparatorMenuItem overflowSeparator = new SeparatorMenuItem();
     private Node fabAction;
     private final Label largeTitleText = new Label();
-    private final StackPane largeTitle = new StackPane(largeTitleText);
+    private final Label largeSubtitleText = new Label();
+    private final StackPane largeTitle = new StackPane(largeTitleText, largeSubtitleText);
     private final VBox column = new VBox();
     private final ObjectProperty<SearchBar> search = new SimpleObjectProperty<>(this, "search");
     // the bar's place below the large title on iOS
@@ -869,6 +926,8 @@ public class TopAppBar extends HBox {
     private static final PseudoClass CONTEXTUAL = PseudoClass.getPseudoClass("contextual");
     private static final PseudoClass SCROLLED = PseudoClass.getPseudoClass("scrolled");
     private static final PseudoClass TRANSPARENT = PseudoClass.getPseudoClass("transparent");
+    private static final PseudoClass TITLE_VIEW = PseudoClass.getPseudoClass("title-view");
+    private static final PseudoClass SUBTITLED = PseudoClass.getPseudoClass("subtitled");
     private static final PseudoClass AFTER_NAVIGATION = PseudoClass.getPseudoClass("after-navigation");
     private static final PseudoClass BEFORE_ACTIONS = PseudoClass.getPseudoClass("before-actions");
     // of the large title's height under the bar before the bar's title starts to show

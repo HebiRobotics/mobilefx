@@ -3,6 +3,9 @@ package us.hebi.mobile.ui.controls;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
@@ -14,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The title graphic in the title's place while the title is empty, centered on iOS as UIKit's titleView, and before
- * the title's text otherwise
+ * the title's text otherwise, alone in the bar over a medium or large title
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -89,6 +92,37 @@ public class TopAppBarTitleGraphicTest {
         });
     }
 
+    // UIKit's titleView stays alone in the bar at every offset, the large title below shows the text or a blank band
+    @TestFx
+    public void aloneInTheBarOverALargeTitle() {
+        FxPlatform.runAndWait(() -> {
+            for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                for (var text : List.of("", "Modules")) {
+                    var page = new ScrollPage(text);
+                    var graphic = new Rectangle(60, 20);
+                    page.getTopAppBar().setTitleGraphic(graphic);
+                    var shell = shell(platform, page);
+                    var bar = page.getTopAppBar();
+                    var title = (Label) bar.lookup(".title");
+                    var large = bar.getLargeTitle();
+                    String of = platform + " \"" + text + "\"";
+                    assertEquals(platform == MobileOs.IOS ? 52 : 88, large.getHeight(), of + " band kept");
+                    assertEquals(text, ((Label) large.lookup(".label")).getText(), of);
+                    for (double pixels : new double[]{0, large.getHeight() / 2, large.getHeight() + 1}) {
+                        page.scroll.setVvalue(pixels / (page.scroll.getContent().getLayoutBounds().getHeight()
+                                - page.scroll.getViewportBounds().getHeight()));
+                        shell.layout();
+                        String at = of + " at " + pixels;
+                        assertTrue(isShown(graphic, bar) && title.isVisible(), at + " graphic shown");
+                        assertEquals(1, title.getOpacity(), at);
+                        assertEquals(ContentDisplay.GRAPHIC_ONLY, title.getContentDisplay(), at + " without the text");
+                        assertEquals(pixels < large.getHeight(), large.isVisible(), at + " large title");
+                    }
+                }
+            }
+        });
+    }
+
     private static boolean isShown(Node node, TopAppBar bar) {
         for (Node at = node; at != bar; at = at.getParent()) {
             if (at == null || !at.isVisible()) {
@@ -107,6 +141,44 @@ public class TopAppBarTitleGraphicTest {
 
     private static Bounds boundsInBar(TopAppBar bar, Node node) {
         return bar.sceneToLocal(node.localToScene(node.getBoundsInLocal()));
+    }
+
+    private static Shell shell(MobileOs platform, Page page) {
+        var shell = new Shell();
+        shell.addTab("First", Icons.CHECK, page);
+        var root = new MobileRoot(shell);
+        var scene = new Scene(root, 393, 700);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        root.applyCss();
+        root.layout();
+        // the next pulse styles what the first layout set
+        root.applyCss();
+        root.layout();
+        return shell;
+    }
+
+    private static class ScrollPage extends Page {
+
+        ScrollPage(String title) {
+            super(title);
+            getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
+            for (int i = 0; i < 30; i++) {
+                var row = new Region();
+                row.setPrefHeight(60);
+                rows.getChildren().add(row);
+            }
+            scroll.setFitToWidth(true);
+        }
+
+        @Override
+        public Node getContent() {
+            return scroll;
+        }
+
+        final VBox rows = new VBox();
+        final ScrollPane scroll = new ScrollPane(rows);
+
     }
 
 }

@@ -388,35 +388,56 @@ public class PhotoViewerTest {
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getParent() == null));
     }
 
-    // Android's navigation bar kept its dark icons over the black viewer. On iOS the bars go light with the black of
-    // :immersive, and both give the app's appearance back as the viewer goes.
+    // Android's navigation bar kept its dark icons over the black viewer. On iOS the status bar keeps the app's
+    // appearance with the top bar and hides with the black of :immersive, as in Photos, and both give the app's
+    // appearance back as the viewer goes.
     @Test
     public void systemBarsTurnLightOverTheBlack() throws Exception {
         var told = new ArrayList<MobileTheme.Appearance>();
+        var hidden = new ArrayList<Boolean>();
         var app = FxPlatform.runAndWait(MobileTheme::getAppearance);
         try {
             FxPlatform.runAndWait(() -> {
                 MobileTheme.setSystemAppearance(told::add);
+                MobileTheme.setSystemStatusBarHidden(hidden::add);
+                assertEquals(List.of(false), hidden, "the state when set");
+                hidden.clear();
                 var viewer = still(MobileOs.ANDROID);
                 assertEquals(List.of(app, MobileTheme.Appearance.DARK), told, "shown");
                 assertTrue(MobileRoot.of(viewer.getParent()).back());
                 assertEquals(List.of(app, MobileTheme.Appearance.DARK, app), told, "closed");
+                assertEquals(List.of(), hidden, "Android keeps its status bar");
                 told.clear();
             });
             var viewer = shown(MobileOs.IOS);
             FxPlatform.waitForRest(viewer.getScene());
             FxPlatform.runAndWait(() -> {
                 assertEquals(List.of(), told, "on the system background");
+                assertEquals(List.of(), hidden, "with the top bar");
                 tap(viewer, 196.5, 426);
             });
             FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !viewer.isChromeShowing()));
             FxPlatform.runAndWait(() -> {
-                assertEquals(List.of(MobileTheme.Appearance.DARK), told, "immersive");
+                assertEquals(List.of(), told, "immersive");
+                assertEquals(List.of(true), hidden, "immersive");
+                tap(viewer, 196.5, 426);
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(viewer::isChromeShowing));
+            FxPlatform.runAndWait(() -> {
+                assertEquals(List.of(true, false), hidden, "the top bar again");
+                tap(viewer, 196.5, 426);
+            });
+            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !viewer.isChromeShowing()));
+            FxPlatform.runAndWait(() -> {
                 viewer.hide();
-                assertEquals(List.of(MobileTheme.Appearance.DARK, app), told, "leaving");
+                assertEquals(List.of(true, false, true, false), hidden, "leaving");
+                assertEquals(List.of(), told, "leaving");
             });
         } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.setSystemAppearance(null));
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setSystemAppearance(null);
+                MobileTheme.setSystemStatusBarHidden(null);
+            });
         }
     }
 

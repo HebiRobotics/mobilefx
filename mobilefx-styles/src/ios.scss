@@ -32,6 +32,13 @@
 @use "mobile/controls" with (
   $bar-height: 44px,
   $bar-title-padding: 0 8px,
+  // UINavigationItem's subtitle (iOS 27) in UINavigationBar's 54 pt: the title 15 pt semibold with its baseline 20.17 pt
+  // below the top, the subtitle 12 pt in secondaryLabel 15.1 pt below it. Their lines are centered on the baselines
+  // less half of SF's ascent less descent (0.953 and 0.241 em, not measured).
+  $bar-subtitled-height: 54px,
+  $bar-subtitled-title-padding: 0 8px 24.3px 8px,
+  $bar-subtitled-title-role: secondary,
+  $bar-subtitle-padding: 8px 8px 0 8px,
   // UIButton's capsule
   $button-height: 34px,
   $button-radius: shape.$radius-full,
@@ -403,15 +410,25 @@
   $item-size: 48px,
   $item-outline-width: math.div(2px, 3)
 );
-// UINavigationBar's large title, one size, in SF Bold: 800 on iOS, where bold is SF Semibold
+// UINavigationBar's large title, one size, in SF Bold: 800 on iOS, where bold is SF Semibold. With UINavigationItem's
+// subtitle (iOS 27) the band is 71.33 pt, the title's baseline 39.09 pt below its top and the subtitle's, 11 pt medium
+// in secondaryLabel, 55.58 pt, their lines centered as in the bar's row.
 @use "mobile/large-title" with (
   $font-weight: 800,
   $medium-height: 52px,
   $medium-role: large-title,
   $medium-padding: 0 16px 8px 16px,
+  $medium-subtitled-height: 71.33px,
+  $medium-subtitled-title-padding: 0 0 17.4px 0,
+  $medium-subtitle-role: caption-2,
+  $medium-subtitle-padding: 32px 0 0 0,
   $large-height: 52px,
   $large-role: large-title,
-  $large-padding: 0 16px 8px 16px
+  $large-padding: 0 16px 8px 16px,
+  $large-subtitled-height: 71.33px,
+  $large-subtitled-title-padding: 0 0 17.4px 0,
+  $large-subtitle-role: caption-2,
+  $large-subtitle-padding: 32px 0 0 0
 );
 @use "mobile/popover" with (
   $radius: 13px,

@@ -4170,9 +4170,32 @@ Text {
   -fx-font-size: 22px;
 }
 
+.top-app-bar > .subtitle {
+  -fx-padding: 28px 0 0 12px;
+  -fx-alignment: center-left;
+  -fx-text-fill: -color-on-surface-variant;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+}
+.top-app-bar > .subtitle, .type-caption {
+  -fx-font-size: 12px;
+}
+
+.top-app-bar:subtitled > .title {
+  -fx-min-height: 64px;
+  -fx-pref-height: 64px;
+  -fx-padding: 0 0 16px 12px;
+}
 .top-app-bar.center-aligned > .title {
   -fx-alignment: center;
   -fx-padding: 0 12px;
+}
+.top-app-bar.center-aligned:subtitled > .title {
+  -fx-padding: 0 12px 16px 12px;
+}
+.top-app-bar.center-aligned > .subtitle {
+  -fx-alignment: center;
+  -fx-padding: 28px 12px 0 12px;
 }
 .top-app-bar:scrolled {
   -fx-background-color: -color-surface-container;
@@ -4188,6 +4211,9 @@ Text {
 }
 .top-app-bar:transparent > .scrolled-container {
   visibility: hidden;
+}
+.top-app-bar:title-view > .title {
+  -fx-content-display: graphic-only;
 }
 .top-app-bar:contextual {
   -fx-background-color: -color-primary;
@@ -6743,6 +6769,11 @@ Text {
 .large-title > .label {
   -fx-font-weight: normal;
 }
+.large-title > .subtitle {
+  -fx-text-fill: -color-on-surface-variant;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+}
 .large-title.medium {
   -fx-min-height: 48px;
   -fx-max-height: 48px;
@@ -6752,6 +6783,23 @@ Text {
   -fx-font-size: 24px;
 }
 
+.large-title.medium:subtitled {
+  -fx-min-height: 72px;
+  -fx-max-height: 72px;
+  -fx-padding: 0 16px 0 16px;
+}
+.large-title.medium:subtitled > .label {
+  -fx-min-height: 72px;
+  -fx-alignment: center-left;
+  -fx-padding: 1.2px 0 38.8px 0;
+}
+.large-title.medium > .subtitle, .large-title.medium:subtitled > .subtitle {
+  -fx-padding: 33.2px 0 18.8px 0;
+}
+.large-title.medium > .subtitle, .large-title.medium:subtitled > .subtitle, .type-label {
+  -fx-font-size: 14px;
+}
+
 .large-title.large {
   -fx-min-height: 88px;
   -fx-max-height: 88px;
@@ -6759,6 +6807,23 @@ Text {
 }
 .large-title.large > .label, .type-large-title {
   -fx-font-size: 28px;
+}
+
+.large-title.large:subtitled {
+  -fx-min-height: 88px;
+  -fx-max-height: 88px;
+  -fx-padding: 0 16px 0 16px;
+}
+.large-title.large:subtitled > .label {
+  -fx-min-height: 88px;
+  -fx-alignment: center-left;
+  -fx-padding: 6.5px 0 45.5px 0;
+}
+.large-title.large > .subtitle, .large-title.large:subtitled > .subtitle {
+  -fx-padding: 42.5px 0 21.5px 0;
+}
+.large-title.large > .subtitle, .large-title.large:subtitled > .subtitle, .type-title-3 {
+  -fx-font-size: 16px;
 }
 
 .scene-popover {

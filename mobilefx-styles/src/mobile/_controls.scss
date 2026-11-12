@@ -15,6 +15,12 @@ $min-target: platform.$min-target;
 // the top app bar's row and the space around its title
 $bar-height: 44px !default;
 $bar-title-padding: 0 8px !default;
+// TopAppBar's subtitle and its title meanwhile: both fill the row, the paddings leave each the line it is centered in
+$bar-subtitled-height: $bar-height !default;
+$bar-subtitled-title-padding: 0 8px 16px 8px !default;
+$bar-subtitled-title-role: null !default;
+$bar-subtitle-padding: 28px 8px 0 8px !default;
+$bar-subtitle-alignment: center !default;
 // a stock button's capsule inside the minimum target, its corners and the space beside its text
 $button-height: 34px !default;
 $button-radius: shape.$radius-full !default;
@@ -1601,12 +1607,44 @@ $ios-safe-area-bottom: 34px !default;
     @include type(title);
   }
 
+  // UINavigationItem's subtitle and the subtitle of Compose's top app bar in the secondary color, over the title's
+  // place, below the title's line
+  > .subtitle {
+    -fx-padding: $bar-subtitle-padding;
+    -fx-alignment: $bar-subtitle-alignment;
+    -fx-text-fill: -color-on-surface-variant;
+    @if not $ios {
+      @include medium;
+    }
+    @include type(caption);
+  }
+
+  &:subtitled > .title {
+    -fx-min-height: $bar-subtitled-height;
+    -fx-pref-height: $bar-subtitled-height;
+    -fx-padding: $bar-subtitled-title-padding;
+    @if $bar-subtitled-title-role {
+      @include type($bar-subtitled-title-role);
+    }
+  }
+
   // Compose's CenterAlignedTopAppBar: the style class center-aligned centers the title on the bar as on iOS, where
   // it changes nothing
   &.center-aligned > .title {
     -fx-alignment: center;
     // the start inset on both sides, Material's sits only before a title at the start
     -fx-padding: 0 list.nth($bar-title-padding, -1);
+  }
+
+  &.center-aligned:subtitled > .title {
+    -fx-padding: list.nth($bar-subtitled-title-padding, 1) list.nth($bar-title-padding, -1)
+        list.nth($bar-subtitled-title-padding, 3) list.nth($bar-title-padding, -1);
+  }
+
+  &.center-aligned > .subtitle {
+    -fx-alignment: center;
+    -fx-padding: list.nth($bar-subtitle-padding, 1) list.nth($bar-title-padding, -1)
+        list.nth($bar-subtitle-padding, 3) list.nth($bar-title-padding, -1);
   }
 
   @if $ios {
@@ -1639,6 +1677,11 @@ $ios-safe-area-bottom: 34px !default;
     > .scrolled-container {
       visibility: hidden;
     }
+  }
+
+  // the title graphic alone over a medium or large title, UIKit's titleView, the text shows in the large title
+  &:title-view > .title {
+    -fx-content-display: graphic-only;
   }
 
   &:contextual {

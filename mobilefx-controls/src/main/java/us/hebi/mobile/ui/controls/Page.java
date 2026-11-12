@@ -159,7 +159,8 @@ public class Page {
     }
 
     /**
-     * @return true to hide the tab bar while the page shows, e.g. a camera view
+     * @return true to hide the tab bar while the page shows, e.g. a camera view, as hidesBottomBarWhenPushed: on iOS
+     * it fades out in place after a push and shows at once on the way back
      */
     public boolean isFullScreen() {
         return false;

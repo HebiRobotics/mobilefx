@@ -3,6 +3,7 @@ package us.hebi.mobile.ui.sampler;
 import javafx.application.Application;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The 0.1 checks page opened from Settings: its sheet with content, the contextual bar of a pushed page, the pushed
- * page under a transparent bar, and the menu and the sheet of its dark-scheme container
+ * page with a subtitle, the one under a transparent bar, and the menu and the sheet of its dark-scheme container
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -87,6 +88,17 @@ public class ReleaseChecksPageTest {
                     assertSame(page, shell.getCurrentPage(), platform + " on the page");
                     assertFalse(page.getTopAppBar().isContextual(), platform + " not contextual");
                     assertFalse(((Switch) page.getContent().lookup(".switch")).isSelected(), platform + " the switch off");
+                    assertTrue(shell.back(), platform + " back to the checks");
+                });
+                FxPlatform.waitForEvents();
+
+                fire(content, "Subtitle");
+                FxPlatform.runAndWait(() -> {
+                    var page = shell.getCurrentPage();
+                    assertEquals("20 online", page.getTopAppBar().getSubtitle(), platform + " pushed");
+                    var below = (Label) page.getContent().lookup(".large-title > .subtitle");
+                    assertEquals("20 online", below.getText(), platform + " below the large title");
+                    assertTrue(below.getParent().isVisible(), platform + " at rest");
                     assertTrue(shell.back(), platform + " back to the checks");
                 });
                 FxPlatform.waitForEvents();

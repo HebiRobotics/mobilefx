@@ -782,7 +782,11 @@ public class Shell extends StackPane {
         shownView = view;
         double width = pages.getWidth();
         // UITabBarController swaps a tab's content at once, at every motion level
-        if (move == Move.NONE || move == Move.FADE && !isMaterial() || !Motion.isOn(this) || outgoing == null || width <= 0) {
+        boolean atOnce = move == Move.NONE || move == Move.FADE && !isMaterial() || !Motion.isOn(this) || outgoing == null || width <= 0;
+        if (move == Move.FORWARD && !atOnce && !isMaterial()) {
+            chrome.fadeOutTabBar();
+        }
+        if (atOnce) {
             pages.getChildren().setAll(view);
         } else if (Motion.isCrossFade(this)) {
             // UIKit's cross-fade in place of a push or pop, also for Material's moves
@@ -1291,6 +1295,11 @@ public class Shell extends StackPane {
         edgeFinger.add(nanoTime.getAsLong(), x);
         pages.getChildren().addAll(0, List.of(edgeUnder, pageDim));
         slide(Move.BACK, edgeUnder, shownView, 0);
+        // UIKit shows the tab bar of the page under at once, whatever the finger's progress
+        if (!isMaterial() && getCurrentPage().isFullScreen() && !under.isFullScreen() && bottomPane(under).getBottomBar() == null) {
+            chrome.holdTabBar(true);
+            applyChrome();
+        }
     }
 
     private void edgeReleased(MouseEvent event) {
@@ -1314,9 +1323,17 @@ public class Shell extends StackPane {
         double fingerPixelsPerSecond = edgeFinger.lift(nanoTime.getAsLong(), Motion.Scheme.IOS);
         double velocity = Math.max(-MAX_EDGE_VELOCITY, Math.min(MAX_EDGE_VELOCITY, fingerPixelsPerSecond)) / width;
         var outgoing = shownView;
+        chrome.holdTabBar(false);
         // where the page would coast to, as UIKit decides it. A page that handles back itself stays.
         if (progress + velocity * EDGE_PROJECTION_SECONDS <= 0.5 || getCurrentPage().onBack()) {
             springPages(Move.BACK, under, outgoing, Motion.EDGE_SWIPE, progress, velocity, false);
+            // a tab bar that showed for the page under fades out again
+            if (getCurrentPage().isFullScreen() && chrome.getTabBar().isVisible()) {
+                if (Motion.isOn(this)) {
+                    chrome.fadeOutTabBar();
+                }
+                applyChrome();
+            }
             return;
         }
         pop();
@@ -1332,6 +1349,7 @@ public class Shell extends StackPane {
         edgeStart = null;
         if (edgeUnder != null) {
             edgeUnder = null;
+            chrome.holdTabBar(false);
             keepOnly(shownView);
         }
     }
@@ -1423,7 +1441,7 @@ public class Shell extends StackPane {
         }
     }
 
-    private void applyChrome() {
+    void applyChrome() {
         var page = getCurrentPage();
         if (page == null) {
             return;

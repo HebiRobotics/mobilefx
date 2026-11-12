@@ -585,6 +585,29 @@ __attribute__((constructor)) static void stagesFollowWindow(void) {
             method_getTypeEncoding(layout));
 }
 
+/* Status bar */
+
+// Hidden over the PhotoViewer's black as in Photos. Glass's controller has no prefersStatusBarHidden of its own, and
+// with view controller based status bars, the default, UIApplication's statusBarHidden that glass sets does nothing.
+// Main thread only
+static BOOL statusBarHidden;
+
+static BOOL prefersStatusBarHidden(UIViewController *controller, SEL _cmd) {
+    return statusBarHidden;
+}
+
+__attribute__((constructor)) static void statusBarFollowsApp(void) {
+    class_replaceMethod(objc_getClass("GlassViewController"), @selector(prefersStatusBarHidden), (IMP) prefersStatusBarHidden, "B@:");
+}
+
+// HostBridge.setStatusBarHidden in the image calls this directly
+void mobile_jfx_status_bar_hidden(int hidden) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        statusBarHidden = hidden != 0;
+        [glassWindow().rootViewController setNeedsStatusBarAppearanceUpdate];
+    });
+}
+
 /* Focus */
 
 // Glass's main window takes the focus from its JavaFX window whenever a keyboard has gone, which also ends a

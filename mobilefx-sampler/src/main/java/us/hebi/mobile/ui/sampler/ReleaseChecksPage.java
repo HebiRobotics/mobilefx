@@ -9,6 +9,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.Background;
@@ -34,12 +35,13 @@ import us.hebi.mobile.ui.controls.Shell;
 import us.hebi.mobile.ui.controls.Snackbar;
 import us.hebi.mobile.ui.controls.Switch;
 import us.hebi.mobile.ui.controls.TextRole;
+import us.hebi.mobile.ui.controls.TopAppBar;
 
 /**
  * The 0.1 additions as an app uses them, a section each, which can move to a page of its own once it has proven
  * itself: the placeholder of a FormField, the action of an EmptyState, the content and wide trailing nodes of a
- * ListItem, a BottomSheet's content, the title graphic and the transparent top app bar of a pushed page, overlays from
- * a dark-scheme container, and a PhotoViewer from a thumbnail
+ * ListItem, a BottomSheet's content, the title graphic, the subtitle and the transparent top app bar of a pushed page,
+ * overlays from a dark-scheme container, and a PhotoViewer from a thumbnail
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -110,8 +112,8 @@ final class ReleaseChecksPage {
         return section("BottomSheet content", SamplerPages.column(open));
     }
 
-    // pushed pages: a graphic before the title, a graphic in place of an empty title, and a switch that turns the bar
-    // contextual, which hides the graphic
+    // pushed pages: a graphic before the title, a graphic in place of an empty title, a switch that turns the bar
+    // contextual, which hides the graphic, and a subtitle below a large title that collapses into the bar's
     private static Region titleGraphics() {
         var withTitle = new Button("Graphic and title");
         withTitle.setOnAction(event -> {
@@ -143,7 +145,24 @@ final class ReleaseChecksPage {
             bar.setOnContextualClose(closed -> selecting.setSelected(false));
             Shell.of(selection).push(page);
         });
-        return section("TopAppBar title graphic", SamplerPages.column(SamplerPages.flow(withTitle, withoutTitle, selection)));
+        var subtitled = new Button("Subtitle");
+        subtitled.setOnAction(event -> {
+            var rows = new VBox();
+            for (int i = 1; i <= 20; i++) {
+                var row = new ListItem(false);
+                row.setTitle("Module " + i);
+                rows.getChildren().add(row);
+            }
+            var scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            var page = new Page("Modules", scroll);
+            page.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
+            page.getTopAppBar().setSubtitle("20 online");
+            Shell.of(subtitled).push(page);
+        });
+        return section("TopAppBar title graphic and subtitle",
+                SamplerPages.column(SamplerPages.flow(withTitle, withoutTitle, selection, subtitled)));
     }
 
     private static Page pushedPage(String title) {

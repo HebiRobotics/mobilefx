@@ -59,6 +59,7 @@ public final class MobileFxApplication extends Application {
         });
         if (MobilePlatform.isIos()) {
             MobileTheme.setSystemFrameNanos(HostBridge::getFrameNanos);
+            MobileTheme.setSystemStatusBarHidden(HostBridge::setStatusBarHidden);
         }
         // TextInput watches the phones' scenes only
         if (MobilePlatform.isAndroid() || MobilePlatform.isIos()) {

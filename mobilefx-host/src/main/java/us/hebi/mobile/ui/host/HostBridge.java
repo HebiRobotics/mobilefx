@@ -73,6 +73,13 @@ final class HostBridge {
     }
 
     /**
+     * Hides iOS's status bar or shows it again, as the glass controller's prefersStatusBarHidden. Nothing elsewhere
+     */
+    static void setStatusBarHidden(boolean hidden) {
+        statusBarHidden0(hidden ? 1 : 0);
+    }
+
+    /**
      * Lets the software keyboard edit a node that has its own text model while that node has the
      * focus, null takes it away again. JavaFX's text controls need none
      */
@@ -202,6 +209,10 @@ final class HostBridge {
         return 0;
     }
 
+    // mobile_jfx.m on iOS
+    private static void statusBarHidden0(int hidden) {
+    }
+
 }
 
 // see META-INF/mobile/native/android/mobile_jfx.c and ios/mobile_jfx.m
@@ -223,5 +234,9 @@ final class HostBridgeIos {
     @Substitute
     @CFunction("mobile_jfx_frame_nanos")
     private static native long frameNanos0();
+
+    @Substitute
+    @CFunction("mobile_jfx_status_bar_hidden")
+    private static native void statusBarHidden0(int hidden);
 
 }

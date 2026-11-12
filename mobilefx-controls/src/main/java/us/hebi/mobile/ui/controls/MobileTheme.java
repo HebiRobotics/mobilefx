@@ -343,6 +343,28 @@ public final class MobileTheme {
         tellAppearance();
     }
 
+    /**
+     * Hides iOS's status bar, as UIViewController's prefersStatusBarHidden, e.g. over the PhotoViewer's black as Photos
+     * does. Takes effect at once and gets the current state when set.
+     *
+     * @param hidden gets true to hide it and false to show it again, on the FX thread. Null for none, as on the desktop
+     *               and on Android, whose status bar the overlays do not hide
+     */
+    public static void setSystemStatusBarHidden(Consumer<Boolean> hidden) {
+        systemStatusBarHidden = hidden;
+        if (hidden != null) {
+            hidden.accept(statusBarHidden);
+        }
+    }
+
+    // true while an overlay such as the PhotoViewer shows without a status bar
+    static void hideSystemStatusBar(boolean hidden) {
+        statusBarHidden = hidden;
+        if (systemStatusBarHidden != null) {
+            systemStatusBarHidden.accept(hidden);
+        }
+    }
+
     private static void tellAppearance() {
         if (systemAppearance != null) {
             systemAppearance.accept(systemOverride != null ? systemOverride : appearance.get());
@@ -821,6 +843,8 @@ public final class MobileTheme {
     private static ObservableBooleanValue systemDark;
     private static Consumer<Appearance> systemAppearance;
     private static Appearance systemOverride;
+    private static Consumer<Boolean> systemStatusBarHidden;
+    private static boolean statusBarHidden;
     private static ObservableBooleanValue systemReducedMotion;
     private static ObservableBooleanValue systemCrossFade;
     private static final ReadOnlyObjectWrapper<Insets> systemSafeArea = new ReadOnlyObjectWrapper<>();

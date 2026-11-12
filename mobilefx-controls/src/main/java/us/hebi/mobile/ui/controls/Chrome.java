@@ -1,5 +1,8 @@
 package us.hebi.mobile.ui.controls;
 
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
@@ -53,6 +56,11 @@ class Chrome {
         // only what the theme draws of it, the page takes the touches beside and below UITabBar's capsule
         tabBar.setPickOnBounds(false);
         frame.setBottom(tabBar);
+        // then hidden as without the fade
+        tabBarFade.setOnFinished(e -> {
+            tabBarFading = false;
+            shell.applyChrome();
+        });
         rail.getStyleClass().add("rail");
         railFab.getStyleClass().add("fab-slot");
         railItems.getStyleClass().add("items");
@@ -70,10 +78,11 @@ class Chrome {
         return body;
     }
 
-    // [px] how far the bar and the system's bar below it cover the end of the pages, 0 for one below them
+    // [px] how far the bar and the system's bar below it cover the end of the pages, 0 for one below them and for a
+    // tab bar over a page that hides it
     double getFloatingHeight() {
         var bar = floating.getBottom();
-        if (bar == null || !bar.isVisible()) {
+        if (bar == null || !bar.isVisible() || bar == tabBar && tabBarOver) {
             return 0;
         }
         var margin = BorderPane.getMargin(bar);
@@ -93,6 +102,17 @@ class Chrome {
     // see TabBarMinimize
     void minimizeTabBar(double progress, Node selected) {
         tabBar.minimize(progress, selected);
+    }
+
+    // UITabBarController's tab bar shows at once at the start of a swipe back to a page with it, true until the
+    // swipe ends. Takes effect with the next apply.
+    void holdTabBar(boolean held) {
+        tabBarHeld = held;
+    }
+
+    // UITabBarController's tab bar fades out in place under a pushed page that hides it, from the next apply
+    void fadeOutTabBar() {
+        fadeTabBar = true;
     }
 
     void addTab(Node button) {
@@ -137,6 +157,19 @@ class Chrome {
             (showRail ? railItems : tabBar).getChildren().setAll(tabButtons);
         }
         boolean bottomVisible = visible && (bottomBar != null || !showRail && !page.isFullScreen());
+        // a tab bar over a page that hides it keeps its place, at full opacity while it is held or as it fades out
+        tabBarOver = bottom == tabBar && visible && !showRail && !bottomVisible
+                && (tabBarHeld || tabBarFading || fadeTabBar && tabBar.isVisible());
+        fadeTabBar = false;
+        if (tabBarOver && !tabBarHeld && !tabBarFading) {
+            tabBarFading = true;
+            tabBarFade.playFromStart();
+        } else if (!tabBarOver || tabBarHeld) {
+            tabBarFading = false;
+            tabBarFade.stop();
+            tabBar.setOpacity(1);
+        }
+        bottomVisible |= tabBarOver;
         setBarVisible(bottom, bottomVisible);
         setBarVisible(rail, visible && showRail && !page.isFullScreen());
         // the FAB on top of the rail, as a twin without the label, the list's beside its detail
@@ -474,6 +507,14 @@ class Chrome {
     // the current page's top bar's, which the shell puts under it
     private Region topEdgeFade;
     private final TabBar tabBar = new TabBar();
+    private final Timeline tabBarFade = new Timeline(
+            new KeyFrame(Motion.TAB_BAR_FADE_DELAY, new KeyValue(tabBar.opacityProperty(), 1)),
+            new KeyFrame(Motion.TAB_BAR_FADE, new KeyValue(tabBar.opacityProperty(), 0, Motion.TAB_BAR_FADE_CURVE)));
+    // the tab bar shows over a page that hides it, held for a swipe back or fading out
+    private boolean tabBarOver;
+    private boolean tabBarHeld;
+    private boolean tabBarFading;
+    private boolean fadeTabBar;
     // takes the tab buttons from the tab bar while it shows
     private final VBox rail = new VBox();
     private final StackPane railFab = new StackPane();
