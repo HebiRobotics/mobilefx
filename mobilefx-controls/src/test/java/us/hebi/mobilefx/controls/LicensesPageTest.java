@@ -5,7 +5,10 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,7 +33,10 @@ public class LicensesPageTest {
             page.getLicenses().add(new LicensesPage.License("Android robot", "Creative Commons Attribution 3.0", "Google", null));
             shell(page, 400);
 
-            var rows = rows(page);
+            var rows = new ArrayList<>(rows(page));
+            if (LicensesPage.graalVm(System.getProperty("java.vendor.version", "")) != null) {
+                assertTrue(rows.remove(3).getTitle().contains("GraalVM"), "the GraalVM that runs the tests after OpenJDK");
+            }
             assertEquals(List.of("MobileFX", "OpenJFX", "OpenJDK", "material-color-utilities", "AtlantaFX", "Roboto", "Android robot"),
                     rows.stream().map(ListItem::getTitle).toList());
             assertEquals(List.of("Apache License 2.0", "GPLv2 with Classpath Exception", "GPLv2 with Classpath Exception",
@@ -71,8 +77,41 @@ public class LicensesPageTest {
         });
     }
 
+    @Test
+    public void graalVmRowFollowsTheBuilder() {
+        var oracle = LicensesPage.graalVm("Oracle GraalVM 25.5.5.0.3+1.1");
+        assertEquals("GraalVM Free Terms and Conditions", oracle.getLicenseName());
+        assertTrue(oracle.getText().contains("GraalVM Free Terms and Conditions (GFTC)"));
+        assertEquals("GPLv2 with Classpath Exception", LicensesPage.graalVm("GraalVM CE 25.0.1+8.1").getLicenseName());
+        assertNull(LicensesPage.graalVm("Temurin-25.0.1+8"));
+        assertNull(LicensesPage.graalVm(""));
+    }
+
+    @Test
+    public void textsAreReadOnce() {
+        var licenses = new LicensesPage.License[]{
+                LicensesPage.License.fromResource("OpenJFX", "", null, LicensesPage.class, "licenses/gpl-2.0-classpath-exception.txt"),
+                LicensesPage.License.fromResource("OpenJDK", "", null, LicensesPage.class, "licenses/gpl-2.0-classpath-exception.txt")};
+        assertSame(licenses[0].getText(), licenses[1].getText());
+        assertThrows(UncheckedIOException.class, () -> LicensesPage.License.fromResource("", "", null, LicensesPage.class, "licenses/missing.txt"));
+    }
+
+    @Test
+    public void reflowKeepsHeadersAndBlocks() {
+        assertTrue(reflow("licenses/apache-2.0.txt").startsWith("Apache License\nVersion 2.0, January 2004\nhttp://www.apache.org/licenses/\n\n"));
+        assertTrue(reflow("licenses/gpl-2.0-classpath-exception.txt").contains("Foundation, Inc.\n51 Franklin Street"));
+        var ofl = reflow("theme/fonts/OFL.txt");
+        assertTrue(ofl.contains("\n\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n\nPREAMBLE\n\n"
+                + "The goals of the Open Font License (OFL) are to stimulate worldwide development"), ofl);
+        assertFalse(ofl.contains("---"));
+    }
+
     private static List<ListItem> rows(LicensesPage page) {
         return page.getList().getContent().lookupAll(".list-item").stream().map(ListItem.class::cast).toList();
+    }
+
+    private static String reflow(String resource) {
+        return LicensesPage.reflow(LicensesPage.License.fromResource("", "", null, LicensesPage.class, resource).getText());
     }
 
     private static Shell shell(Page page, double width) {

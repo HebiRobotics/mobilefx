@@ -13,8 +13,12 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /**
  * The app's open source licenses, as Flutter's LicensePage, Android's oss-licenses screen and the Acknowledgements of
@@ -43,12 +47,26 @@ public class LicensesPage extends ListDetailPage {
         getList().setContent(Page.groupedScrollPane(new VBox(header, group)));
         licenses.addListener((Observable observable) -> showRows());
         licenses.setAll(
-                new License("MobileFX", "Apache License 2.0", "Copyright 2026 HEBI Robotics", text(LicensesPage.class, "licenses/apache-2.0.txt")),
-                new License("OpenJFX", "GPLv2 with Classpath Exception", ORACLE, text(LicensesPage.class, "licenses/gpl-2.0-classpath-exception.txt")),
-                new License("OpenJDK", "GPLv2 with Classpath Exception", ORACLE, text(LicensesPage.class, "licenses/gpl-2.0-classpath-exception.txt")),
-                new License("material-color-utilities", "Apache License 2.0", "Copyright 2021 Google LLC", text(LicensesPage.class, "licenses/apache-2.0.txt")),
-                new License("AtlantaFX", "MIT License", "Copyright (c) 2022 mkpaz", text(LicensesPage.class, "licenses/mit-atlantafx.txt")),
-                new License("Roboto", "SIL Open Font License 1.1", null, text(LicensesPage.class, "theme/fonts/OFL.txt")));
+                License.fromResource("MobileFX", "Apache License 2.0", "Copyright 2026 HEBI Robotics", LicensesPage.class, "licenses/apache-2.0.txt"),
+                License.fromResource("OpenJFX", "GPLv2 with Classpath Exception", ORACLE, LicensesPage.class, "licenses/gpl-2.0-classpath-exception.txt"),
+                License.fromResource("OpenJDK", "GPLv2 with Classpath Exception", ORACLE, LicensesPage.class, "licenses/gpl-2.0-classpath-exception.txt"),
+                License.fromResource("material-color-utilities", "Apache License 2.0", "Copyright 2021 Google LLC", LicensesPage.class, "licenses/apache-2.0.txt"),
+                License.fromResource("AtlantaFX", "MIT License", "Copyright (c) 2022 mkpaz", LicensesPage.class, "licenses/mit-atlantafx.txt"),
+                License.fromResource("Roboto", "SIL Open Font License 1.1", null, LicensesPage.class, "theme/fonts/OFL.txt"));
+        License graalVm = graalVm(System.getProperty("java.vendor.version", ""));
+        if (graalVm != null) {
+            licenses.add(3, graalVm);
+        }
+    }
+
+    // the GraalVM that built the image, which keeps its java.vendor.version: Oracle GraalVM or the Community Edition
+    static License graalVm(String vendorVersion) {
+        if (vendorVersion.startsWith("Oracle GraalVM")) {
+            return License.fromResource("Oracle GraalVM", "GraalVM Free Terms and Conditions", ORACLE, LicensesPage.class, "licenses/graalvm-free-terms.txt");
+        } else if (vendorVersion.contains("GraalVM")) {
+            return License.fromResource("GraalVM Community Edition", "GPLv2 with Classpath Exception", ORACLE, LicensesPage.class, "licenses/gpl-2.0-classpath-exception.txt");
+        }
+        return null;
     }
 
     /**
@@ -58,24 +76,18 @@ public class LicensesPage extends ListDetailPage {
         return licenses;
     }
 
-    /**
-     * Reads a UTF-8 text file next to the anchor class, e.g. a license that the app carries
-     */
-    public static String text(Class<?> anchor, String resource) {
-        try (InputStream in = anchor.getResourceAsStream(resource)) {
-            if (in == null) {
-                throw new IOException("Missing resource " + resource + " of " + anchor.getName());
-            }
+    private static String read(URL resource) {
+        try (InputStream in = resource.openStream()) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
         } catch (IOException e) {
-            throw new UncheckedIOException(resource, e);
+            throw new UncheckedIOException(resource.toString(), e);
         }
     }
 
     private void showRows() {
         group.getRows().clear();
         for (License license : licenses) {
-            group.getRows().add(ListItem.disclosure(license.getName(), license.getLicense(), row -> showDetail(detail(license))));
+            group.getRows().add(ListItem.disclosure(license.getName(), license.getLicenseName(), row -> showDetail(detail(license))));
         }
     }
 
@@ -91,11 +103,32 @@ public class LicensesPage extends ListDetailPage {
         return new Page(license.getName(), Page.scrollPane(column));
     }
 
-    // license files break their lines at about 80 columns, the label wraps them at the page's width instead
+    // license files break their lines at about 80 columns, the label wraps them at the page's width instead. Rules of
+    // dashes end a paragraph, a short first line in capitals is a heading, and a paragraph whose lines all stop well
+    // short of the usual width, a title block or an address, keeps its lines
     static String reflow(String text) {
+        if (text.isBlank()) {
+            return "";
+        }
+        var lines = new ArrayList<>(text.strip().lines().map(String::stripTrailing).toList());
+        int[] lengths = lines.stream().filter(line -> !line.isBlank()).mapToInt(String::length).sorted().toArray();
+        int width = lengths[lengths.length / 2];
+        lines.add("");
         var paragraphs = new ArrayList<String>();
-        for (String paragraph : text.strip().split("\n\\s*\n")) {
-            paragraphs.add(String.join(" ", paragraph.strip().split("\\s*\n\\s*")));
+        var paragraph = new ArrayList<String>();
+        for (String line : lines) {
+            if (!line.isBlank() && !RULE.matcher(line).matches()) {
+                paragraph.add(line);
+                continue;
+            }
+            if (!paragraph.isEmpty()) {
+                if (paragraph.size() > 1 && paragraph.getFirst().chars().noneMatch(Character::isLowerCase) && paragraph.getFirst().strip().length() * 2 < width) {
+                    paragraphs.add(paragraph.removeFirst().strip());
+                }
+                boolean wrapped = paragraph.subList(0, paragraph.size() - 1).stream().anyMatch(each -> each.length() * 5 >= width * 4);
+                paragraphs.add(String.join(wrapped ? " " : "\n", paragraph.stream().map(String::strip).toList()));
+                paragraph.clear();
+            }
         }
         return String.join("\n\n", paragraphs);
     }
@@ -115,11 +148,27 @@ public class LicensesPage extends ListDetailPage {
      */
     public static final class License {
 
-        public License(String name, String license, String notice, String text) {
+        public License(String name, String licenseName, String notice, String text) {
+            this(name, licenseName, notice, text, null);
+        }
+
+        private License(String name, String licenseName, String notice, String text, URL resource) {
             this.name = name;
-            this.license = license;
+            this.licenseName = licenseName;
             this.notice = notice;
             this.text = text;
+            this.resource = resource;
+        }
+
+        /**
+         * A license whose full text is a UTF-8 file next to the anchor class, read once when a row first opens it
+         */
+        public static License fromResource(String name, String licenseName, String notice, Class<?> anchor, String resource) {
+            URL url = anchor.getResource(resource);
+            if (url == null) {
+                throw new UncheckedIOException(new IOException("Missing resource " + resource + " of " + anchor.getName()));
+            }
+            return new License(name, licenseName, notice, null, url);
         }
 
         public String getName() {
@@ -129,8 +178,8 @@ public class LicensesPage extends ListDetailPage {
         /**
          * The license's short name, e.g. Apache License 2.0, which the row shows under the name
          */
-        public String getLicense() {
-            return license;
+        public String getLicenseName() {
+            return licenseName;
         }
 
         /**
@@ -144,13 +193,14 @@ public class LicensesPage extends ListDetailPage {
          * The license's full text, or null
          */
         public String getText() {
-            return text;
+            return resource == null ? text : TEXTS.computeIfAbsent(resource.toExternalForm(), key -> read(resource));
         }
 
         private final String name;
-        private final String license;
+        private final String licenseName;
         private final String notice;
         private final String text;
+        private final URL resource;
 
     }
 
@@ -158,5 +208,7 @@ public class LicensesPage extends ListDetailPage {
     private final ListGroup group = new ListGroup(null);
 
     private static final String ORACLE = "Copyright Oracle and/or its affiliates";
+    private static final Pattern RULE = Pattern.compile("\\s*[-=]{3,}\\s*");
+    private static final Map<String, String> TEXTS = new ConcurrentHashMap<>();
 
 }
