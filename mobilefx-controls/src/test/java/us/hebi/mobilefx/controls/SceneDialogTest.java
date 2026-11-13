@@ -5,6 +5,7 @@ import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
 import javafx.event.EventType;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
@@ -190,8 +191,9 @@ public class SceneDialogTest {
         });
     }
 
-    // UIAlertController's two text fields of iOS 27 (r257): 48 pt each, stacked without a gap 16.3 pt from the card's
-    // sides, as one block whose outer corners round and whose line between is the upper field's
+    // UIAlertController's two text fields of iOS 27 (r257, r258): 48 pt each, stacked without a gap 16.3 pt from the
+    // card's sides, as one filled block without an outline whose outer corners round, the 1 pt line between them the
+    // upper field's, inset as its 17 pt text
     @TestFx
     public void iosAlertFieldsAsOneBlock() throws Exception {
         FxPlatform.runAndWait(() -> {
@@ -219,9 +221,21 @@ public class SceneDialogTest {
             assertEquals(sceneY(user) + user.getHeight(), sceneY(password), "no gap");
             var top = user.getBackground().getFills().get(0).getRadii();
             var bottom = password.getBackground().getFills().get(0).getRadii();
-            assertTrue(top.getTopLeftHorizontalRadius() > 0 && top.getBottomLeftHorizontalRadius() == 0, "the upper's corners");
-            assertTrue(bottom.getTopLeftHorizontalRadius() == 0 && bottom.getBottomLeftHorizontalRadius() > 0, "the lower's corners");
-            assertEquals(0, password.getBackground().getFills().get(1).getInsets().getTop(), "no line of its own above");
+            assertEquals(23, top.getTopLeftHorizontalRadius(), "the upper's corners");
+            assertEquals(0, top.getBottomLeftHorizontalRadius(), "the upper's corners");
+            assertEquals(0, bottom.getTopLeftHorizontalRadius(), "the lower's corners");
+            assertEquals(23, bottom.getBottomLeftHorizontalRadius(), "the lower's corners");
+            assertEquals(Insets.EMPTY, user.getBackground().getFills().get(0).getInsets(), "filled, no outline");
+            var line = user.getBackground().getFills().get(1).getInsets();
+            assertEquals(47, line.getTop(), 0.01, "the line along the upper's bottom");
+            assertEquals(44 / 3.0, line.getLeft(), 0.01);
+            assertEquals(44 / 3.0, line.getRight(), 0.01);
+            assertEquals(1, password.getBackground().getFills().size(), "no line below the last");
+            assertTrue(user.getBorder() == null || user.getBorder().isEmpty(), "no outline");
+            for (var field : List.of(user, password)) {
+                assertEquals(44 / 3.0, field.getPadding().getLeft(), 0.01, "the text at the line's inset");
+                assertEquals(17, field.getFont().getSize(), field.getClass().getSimpleName());
+            }
         });
     }
 

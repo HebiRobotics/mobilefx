@@ -122,6 +122,7 @@ public final class ThemeTokens {
     static final Set<String> INTERNAL_ROOT_COLORS = Set.of(
             "-color-tint-1", "-color-tint-2", "-color-tint-3", "-color-tint-4",
             "-color-tint-5", "-color-tint-6", "-color-tint-7", "-color-tint-8",
+            "-color-alert-field-bg", "-color-alert-field-line",
             "-color-avatar-1", "-color-avatar-2", "-color-avatar-3", "-color-avatar-4",
             "-color-avatar-5", "-color-avatar-6", "-color-avatar-7", "-color-avatar-8",
             "-color-avatar-1-fg", "-color-avatar-2-fg", "-color-avatar-3-fg", "-color-avatar-4-fg",

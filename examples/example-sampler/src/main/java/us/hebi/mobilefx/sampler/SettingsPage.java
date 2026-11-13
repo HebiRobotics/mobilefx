@@ -3,7 +3,6 @@ package us.hebi.mobilefx.sampler;
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ObservableValue;
 import javafx.scene.Node;
-import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -19,7 +18,6 @@ import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Switch;
-import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
@@ -43,7 +41,7 @@ final class SettingsPage extends Page {
         super("Settings");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         var developer = new ListGroup("Developer", frameCounter(), checks(checks));
-        Catalog.footer(developer, "Single-behavior pages that the automated tests open. Some look bare on purpose.");
+        developer.setFooter("Single-behavior pages that the automated tests open. Some look bare on purpose.");
         var rows = new VBox(
                 new ListGroup("Appearance",
                         choices("Platform", MobileTheme.platformProperty(), MobileTheme::setPlatform, List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Android"),
@@ -57,24 +55,18 @@ final class SettingsPage extends Page {
                                 List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Classic (Views)")),
                 developer,
                 new ListGroup("About", version(), about(), attributions()));
-        scroll = new ScrollPane(rows);
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll = Page.scrollPane(rows);
         scroll.getStyleClass().add("grouped");
     }
 
     // The current value at the end, a tap opens a sheet with a check at it, as iOS's settings and Android's preference
     // dialogs pick one of a few. Nothing at the end for a value set elsewhere that has no choice, e.g. another accent
     private static <T> ListItem choices(String title, ObservableValue<T> property, Consumer<T> onChosen, List<T> values, String... texts) {
-        var value = new Label();
-        value.getStyleClass().add(TextRole.SECONDARY.getStyleClass());
-        value.textProperty().bind(Bindings.createStringBinding(() -> {
+        var row = new ListItem(title);
+        row.valueProperty().bind(Bindings.createStringBinding(() -> {
             int index = values.indexOf(property.getValue());
             return index >= 0 ? texts[index] : "";
         }, property));
-        var row = new ListItem();
-        row.setTitle(title);
-        row.setTrailing(value);
         row.setOnAction(event -> {
             var sheet = new BottomSheet(title);
             for (int i = 0; i < values.size(); i++) {
@@ -97,44 +89,30 @@ final class SettingsPage extends Page {
 
     // the test pages in a catalog of their own, pushed on the tab, whose rows push their pages
     private static ListItem checks(List<SamplerPage> pages) {
-        var row = new ListItem();
-        row.setTitle("Test pages");
-        row.setAccessory(ListItem.Accessory.DISCLOSURE);
-        row.setOnAction(event -> {
+        return ListItem.disclosure("Test pages", row -> {
             var shell = Shell.of(row);
             var catalog = new Catalog("Test pages", pages);
             catalog.setOnOpen(sample -> shell.push(Sampler.detail(sample)));
             shell.push(catalog);
         });
-        return row;
     }
 
     // the store build's version and build number, none on the desktop outside a jar
     private static ListItem version() {
-        var value = new Label(MobilePlatform.getAppVersion()
-                .map(version -> MobilePlatform.getAppBuild().map(build -> version + " (" + build + ")").orElse(version))
-                .orElse("Development build"));
-        value.getStyleClass().add(TextRole.SECONDARY.getStyleClass());
         var row = new ListItem(false);
         row.setTitle("Version");
-        row.setTrailing(value);
+        row.setValue(MobilePlatform.getAppVersion()
+                .map(version -> MobilePlatform.getAppBuild().map(build -> version + " (" + build + ")").orElse(version))
+                .orElse("Development build"));
         return row;
     }
 
     private static ListItem about() {
-        var row = new ListItem();
-        row.setTitle("What this app is");
-        row.setAccessory(ListItem.Accessory.DISCLOSURE);
-        row.setOnAction(event -> new BottomSheet("What this app is").message(Sampler.ABOUT).show(row));
-        return row;
+        return ListItem.disclosure("What this app is", row -> new BottomSheet("What this app is").message(Sampler.ABOUT).show(row));
     }
 
     private static ListItem attributions() {
-        var row = new ListItem();
-        row.setTitle("Attributions");
-        row.setAccessory(ListItem.Accessory.DISCLOSURE);
-        row.setOnAction(event -> new BottomSheet("Attributions").message(Sampler.ATTRIBUTIONS).show(row));
-        return row;
+        return ListItem.disclosure("Attributions", row -> new BottomSheet("Attributions").message(Sampler.ATTRIBUTIONS).show(row));
     }
 
     @Override

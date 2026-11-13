@@ -7,6 +7,7 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -33,7 +34,11 @@ public class ListGroup extends VBox {
         this.rows.getStyleClass().add("rows");
         this.header.visibleProperty().bind(this.header.textProperty().isNotEmpty());
         this.header.managedProperty().bind(this.header.visibleProperty());
-        getChildren().addAll(this.header, this.rows);
+        footer.getStyleClass().addAll(TextRole.SMALL.getStyleClass(), "list-footer");
+        footer.setWrapText(true);
+        footer.visibleProperty().bind(footer.textProperty().isNotEmpty());
+        footer.managedProperty().bind(footer.visibleProperty());
+        getChildren().addAll(this.header, this.rows, footer);
         getRows().addListener((ListChangeListener<Node>) change -> {
             while (change.next()) {
                 for (Node row : change.getRemoved()) {
@@ -89,7 +94,24 @@ public class ListGroup extends VBox {
         header.setText(value);
     }
 
+    /**
+     * The muted text under the rows, as UITableView's section footer and the summary under a Compose preference
+     * category, which wraps; none while null or empty
+     */
+    public final StringProperty footerProperty() {
+        return footer.textProperty();
+    }
+
+    public final String getFooter() {
+        return footer.getText();
+    }
+
+    public final void setFooter(String value) {
+        footer.setText(value);
+    }
+
     private final ListSection header = new ListSection();
+    private final Label footer = new Label();
     private final VBox rows = new VBox();
     private final InvalidationListener siblings = obs -> follow();
 

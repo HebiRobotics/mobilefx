@@ -19,6 +19,7 @@ import javafx.scene.shape.Circle;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -322,6 +323,58 @@ public class ListItemTest {
         }
     }
 
+    // a row from its title and subtitle is tappable, a disclosure row has the chevron and hands its action the row
+    @TestFx
+    public void disclosureRow() {
+        FxPlatform.runAndWait(() -> {
+            var plain = new ListItem("Module", "Connected");
+            assertEquals("Module", plain.getTitle());
+            assertEquals("Connected", plain.getSubtitle());
+            assertNotNull(plain.gestures());
+            assertNull(new ListItem("Module").getSubtitle());
+
+            var opened = new ArrayList<ListItem>();
+            var row = ListItem.disclosure("Attributions", opened::add);
+            assertEquals("Attributions", row.getTitle());
+            assertEquals(ListItem.Accessory.DISCLOSURE, row.getAccessory());
+            layOut(MobileOs.IOS, row);
+            tap(row, 0);
+            assertEquals(List.of(row), opened);
+            row.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(List.of(row, row), opened, "for a screen reader");
+            assertEquals("Units", ListItem.disclosure("Network", "Units", opened::add).getSubtitle());
+        });
+    }
+
+    // the value at the end as a label in the secondary role, a valueCell as a label set as the trailing node is, which a
+    // trailing node replaces until it goes and an empty value leaves out
+    @TestFx
+    public void valueAtTheEnd() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var row = new ListItem(false);
+            row.setTitle("Version");
+            row.setValue("1.0 (12)");
+            layOut(MobileOs.IOS, row);
+            var value = (Label) trailing(row).lookup(".value");
+            assertEquals("1.0 (12)", value.getText());
+            assertTrue(value.getStyleClass().contains(TextRole.SECONDARY.getStyleClass()));
+            assertTrue(row.getPseudoClassStates().contains(PseudoClass.getPseudoClass("value")));
+            assertNull(row.getTrailing());
+
+            var on = new Switch();
+            row.setTrailing(on);
+            assertSame(on, trailing(row).getChildrenUnmodifiable().getFirst());
+            assertNull(value.getParent());
+            assertFalse(row.getPseudoClassStates().contains(PseudoClass.getPseudoClass("value")));
+
+            row.setTrailing(null);
+            assertSame(value, trailing(row).getChildrenUnmodifiable().getFirst());
+            row.valueProperty().set("");
+            assertFalse(trailing(row).isManaged());
+            assertFalse(row.getPseudoClassStates().contains(PseudoClass.getPseudoClass("value")));
+        });
+    }
+
     // UIKit's valueCell on a 393 pt screen, 2026-11-12 rulings: no ellipsis, the value under the title where the two do not
     // fit side by side and both wrap, rows of 53, 75.7, 97.7 and 119.7 pt for one to four lines at UIKit's 22 pt line.
     // JavaFX's System font has its own line, so the rows compare at UIKit's; Android keeps its split
@@ -428,8 +481,8 @@ public class ListItemTest {
         });
     }
 
-    // UITableView's header of a section in a plain list, Headline in a 28 pt band, and Material's list subheader,
-    // Title Small in Medium in a 48 dp band
+    // UITableView's header of a section in a plain list, Headline in a 28 pt band below the air of the first on a page,
+    // and Material's list subheader, Title Small in Medium in a 48 dp band
     @TestFx
     public void listHeader() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -440,7 +493,7 @@ public class ListItemTest {
                 header.setSticky(false);
                 assertEquals(List.of("label", "list-header"), header.getStyleClass(), platform.name());
                 layOut(platform, header);
-                assertEquals(ios ? 28 : 48, header.getHeight(), platform.name());
+                assertEquals(ios ? 28 : 48, header.getHeight() - header.snappedTopInset(), platform.name());
                 assertEquals(16, header.lookup(".text").getBoundsInParent().getMinX(), 0.5, platform.name());
                 assertEquals(ios ? 17 : 14, header.getFont().getSize(), platform.name());
                 assertEquals(ios, header.getFont().getStyle().toLowerCase().contains("bold"), platform + " " + header.getFont());
@@ -633,6 +686,10 @@ public class ListItemTest {
 
     private static Region accessory(ListItem row) {
         return (Region) row.lookup(".accessory");
+    }
+
+    private static Region trailing(ListItem row) {
+        return (Region) row.lookup(".trailing");
     }
 
     private static Region divider(ListItem row) {

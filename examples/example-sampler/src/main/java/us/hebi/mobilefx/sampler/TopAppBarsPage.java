@@ -131,24 +131,21 @@ final class TopAppBarsPage {
 
     // a row that names what the bar above it did
     private static ListItem lastAction() {
-        var value = new Label("None");
-        value.getStyleClass().add(TextRole.SECONDARY.getStyleClass());
         var row = new ListItem(false);
         row.setTitle("Last action");
-        row.setTrailing(value);
+        row.setValue("None");
         return row;
     }
 
     private static void did(ListItem lastAction, String text) {
-        ((Label) lastAction.getTrailing()).setText(text);
+        lastAction.setValue(text);
     }
 
     // a pushed page whose content runs up under the bar, its first row below the bar's inset
     private static Region transparentBar() {
         var open = new Button("Transparent bar");
         open.setOnAction(event -> {
-            var first = new Label("Transparent bar");
-            first.getStyleClass().add(TextRole.LARGE_TITLE.getStyleClass());
+            var first = TextRole.LARGE_TITLE.label("Transparent bar");
             var rows = new VBox(12, first, new Label("Its rows start below the bar"),
                     new Label("The gradient runs up under the bar and the status bar."));
             for (Node node : rows.getChildren()) {

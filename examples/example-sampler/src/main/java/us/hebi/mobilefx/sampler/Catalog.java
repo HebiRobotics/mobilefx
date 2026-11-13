@@ -1,8 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.geometry.Insets;
 import javafx.scene.Node;
-import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.EmptyState;
@@ -11,8 +9,6 @@ import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SearchBar;
-import us.hebi.mobilefx.controls.Styles;
-import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 
@@ -32,9 +28,7 @@ final class Catalog extends Page {
     Catalog(String title, List<SamplerPage> pages) {
         super(title);
         this.pages = pages;
-        var results = new ScrollPane(matches);
-        results.setFitToWidth(true);
-        results.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        var results = Page.scrollPane(matches);
         results.getStyleClass().add("grouped");
         search.setPromptText("Search " + title.toLowerCase(Locale.ROOT));
         search.setResults(results);
@@ -42,9 +36,7 @@ final class Catalog extends Page {
         match();
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         getTopAppBar().setSearch(search);
-        scroll = new ScrollPane(top);
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll = Page.scrollPane(top);
         scroll.getStyleClass().add("grouped");
     }
 
@@ -72,23 +64,19 @@ final class Catalog extends Page {
                 group = new ListGroup(page.getGroup());
                 rows.getChildren().add(group);
             }
-            var row = new ListItem();
-            row.setLeading(CatalogIcons.tile(page));
-            row.setTitle(page.getName());
-            row.setSubtitle(page.getDescription());
-            row.setAccessory(ListItem.Accessory.DISCLOSURE);
-            row.setOnAction(event -> {
+            var row = ListItem.disclosure(page.getName(), page.getDescription(), item -> {
                 search.setExpanded(false);
                 if (page.isDemo()) {
-                    page.openDemo(row);
+                    page.openDemo(item);
                 } else {
                     onOpen.accept(page);
                 }
             });
+            row.setLeading(CatalogIcons.tile(page));
             group.getRows().add(row);
         }
         if (rows == this.rows && footer != null) {
-            footer(group, footer);
+            group.setFooter(footer);
         }
     }
 
@@ -105,17 +93,6 @@ final class Catalog extends Page {
     void setFooter(String text) {
         footer = text;
         match();
-    }
-
-    /**
-     * Adds a line below the group's rows, as the footer of a settings screen's group
-     */
-    static void footer(ListGroup group, String text) {
-        var footer = new Label(text);
-        footer.getStyleClass().addAll(TextRole.SMALL.getStyleClass(), Styles.TEXT_MUTED);
-        footer.setWrapText(true);
-        footer.setPadding(new Insets(6, 16, 0, 16));
-        group.getChildren().add(footer);
     }
 
     /**

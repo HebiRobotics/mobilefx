@@ -140,10 +140,10 @@ public class SafeAreaPaddingTest {
             // the tab bar's padding of the portrait screen and then of the landscape one
             var android = phone(MobileOs.ANDROID, 393, 700, null);
             var tabBar = (Region) android.lookup(".tab-bar");
-            assertEquals(new Insets(4, 0, 34, 0), tabBar.getPadding());
+            assertEquals(new Insets(0, 0, 34, 0), tabBar.getPadding());
             android.safeAreaProperty().set(new Insets(24, 0, 1, 0));
             layOut(android);
-            assertEquals(new Insets(4, 0, 8, 0), tabBar.getPadding());
+            assertEquals(new Insets(0, 0, 1, 0), tabBar.getPadding());
             MobileRoot.of(android).resize(700, 393);
             // and the chrome that changed with it
             layOut(android);

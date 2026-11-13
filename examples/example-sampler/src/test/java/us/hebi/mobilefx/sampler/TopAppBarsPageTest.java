@@ -66,18 +66,18 @@ public class TopAppBarsPageTest {
             var content = ((Shell) root.getContent()).getCurrentPage().getContent();
             var bars = content.lookupAll(".top-app-bar").stream().map(TopAppBar.class::cast).toList();
             var lasts = content.lookupAll(".list-item").stream().map(ListItem.class::cast)
-                    .filter(row -> "Last action".equals(row.getTitle())).map(row -> (Label) row.getTrailing()).toList();
+                    .filter(row -> "Last action".equals(row.getTitle())).toList();
             assertEquals(3, bars.size());
-            assertEquals(List.of("None", "None", "None"), lasts.stream().map(Label::getText).toList());
+            assertEquals(List.of("None", "None", "None"), lasts.stream().map(ListItem::getValue).toList());
             ((IconButton) bars.get(0).getNavigation()).fire();
-            assertEquals("Back", lasts.get(0).getText());
+            assertEquals("Back", lasts.get(0).getValue());
             ((IconButton) bars.get(0).getActions().getFirst()).fire();
-            assertEquals("Action", lasts.get(0).getText());
+            assertEquals("Action", lasts.get(0).getValue());
             bars.get(0).getOverflowItems().getFirst().fire();
-            assertEquals("Rename", lasts.get(0).getText());
+            assertEquals("Rename", lasts.get(0).getValue());
             assertEquals("Subtitle", bars.get(1).getSubtitle());
             ((IconButton) bars.get(1).getNavigation()).fire();
-            assertEquals("Back", lasts.get(1).getText());
+            assertEquals("Back", lasts.get(1).getValue());
 
             var selection = bars.get(2);
             assertEquals("2 selected", selection.getTitle());
@@ -86,11 +86,11 @@ public class TopAppBarsPageTest {
             third.fireEvent(new ActionEvent());
             assertEquals("3 selected", selection.getTitle());
             ((Button) selection.getActions().getFirst()).fire();
-            assertEquals("Delete 3", lasts.get(2).getText());
+            assertEquals("Delete 3", lasts.get(2).getValue());
             ((Button) selection.getNavigation()).fire();
             assertEquals("0 selected", selection.getTitle());
             assertTrue(selection.getActions().getFirst().isDisabled(), "nothing to delete");
-            assertEquals("Cancel", lasts.get(2).getText());
+            assertEquals("Cancel", lasts.get(2).getValue());
             root.getScene().getWindow().hide();
         });
     }

@@ -124,9 +124,7 @@ public class Sampler implements MobileApplication {
         logMenuItems(content);
         var page = new StackPane(content);
         page.setAlignment(Pos.TOP_CENTER);
-        var scroll = new ScrollPane(page);
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        var scroll = Page.scrollPane(page);
         // the bar takes a grouped page's background from the page's own content
         if (content.getStyleClass().contains("grouped")) {
             scroll.getStyleClass().add("grouped");

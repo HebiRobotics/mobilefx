@@ -75,12 +75,14 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     public void scrollTo(int index) {
         super.scrollTo(index);
         jumped = true;
+        jumpedTo = index;
     }
 
     @Override
     public void scrollToTop(int index) {
         super.scrollToTop(index);
         jumped = true;
+        jumpedTo = index;
     }
 
     /**
@@ -162,13 +164,15 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         super.layoutChildren();
         if (keep) {
             keepAt(kept, keptOffset);
-        } else if (stackFromEnd && jumped) {
+        } else if (stackFromEnd && jumped && (jumpedTo < 0 || jumpedTo < getCellCount() - 1)) {
             setAtEnd(endShows());
-        } else if (stackFromEnd && atEnd) {
+        } else if (stackFromEnd && (atEnd || jumped)) {
+            // also a jump to the last row, which VirtualFlow places from its estimates and may leave ending below
             toEnd();
         }
         kept = -1;
         jumped = false;
+        jumpedTo = -1;
         if (stackFromEnd) {
             sitAtEnd();
         }
@@ -267,6 +271,11 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
             return;
         }
         var cell = getVisibleCell(last);
+        // VirtualFlow adds the rows below as it scrolls, so a last row just below comes in, also where a jump to it would
+        // place it below again from the same estimates
+        if (cell == null && scrollPixels(getViewportLength()) != 0) {
+            cell = getVisibleCell(last);
+        }
         double gap = cell == null ? 0 : start(cell) + length(cell) - getViewportLength();
         if (cell == null || gap > 0.5 && Math.abs(scrollPixels(gap) - gap) > 0.5) {
             super.scrollToTop(last);
@@ -381,6 +390,8 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     private boolean atEnd = true;
     // whether the app scrolled to a row since the last layout, after which the end shows or not
     private boolean jumped;
+    // the row it scrolled to, -1 for a bar's drag
+    private int jumpedTo = -1;
     // the row to keep where it shows, -1 for none, and [px] where
     private int kept = -1;
     private double keptOffset;

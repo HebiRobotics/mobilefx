@@ -32,6 +32,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 
@@ -175,7 +176,7 @@ public class ShellNavigationTest {
                 MobileTheme.setSystemSafeArea(system);
                 var shell = phone(MobileOs.ANDROID, 393, 862, null);
                 var bar = (Region) shell.lookup(".tab-bar");
-                assertEquals(8, bar.getPadding().getBottom(), "the theme's without it");
+                assertEquals(0, bar.getPadding().getBottom(), "the theme's without it");
                 system.set(new Insets(41, 0, 42, 0));
                 MobileRoot.of(shell).applyCss();
                 MobileRoot.of(shell).layout();
@@ -244,6 +245,23 @@ public class ShellNavigationTest {
         }
     }
 
+    // Compose's NavigationBar, not ShortNavigationBar: 80 dp above the system bar, the indicator 12 dp below the top, the
+    // label 4 dp below the indicator and 16 dp above the bottom
+    @TestFx
+    public void androidTabBarIsComposesNavigationBar() {
+        FxPlatform.runAndWait(() -> {
+            var shell = phone(MobileOs.ANDROID, 393, 852, new Insets(41, 0, 24, 0));
+            var bar = inScene(shell.lookup(".tab-bar"));
+            var pill = inScene(shell.lookup("#tab-one .pill"));
+            var label = inScene(shell.lookup("#tab-one .label"));
+            assertEquals(80 + 24, bar.getHeight());
+            assertEquals(12, pill.getMinY() - bar.getMinY());
+            assertEquals(32, pill.getHeight());
+            assertEquals(4, label.getMinY() - pill.getMaxY());
+            assertEquals(16, bar.getMinY() + 80 - label.getMaxY());
+        });
+    }
+
     // NavigationBarItem(alwaysShowLabel = false): the selected tab's label alone, the others' icons in the middle of the
     // item, which a select swaps. UITabBar keeps its labels.
     @TestFx
@@ -270,7 +288,7 @@ public class ShellNavigationTest {
                 assertEquals(android ? 0 : 1, one.lookup(".label").getOpacity(), platform + " after the select");
                 assertEquals(1, two.lookup(".label").getOpacity(), platform + " after the select");
                 assertEquals(inScene(one.lookup(".pill")).getCenterY(), inScene(two.lookup(".pill")).getCenterY()
-                        + (android ? inScene(two.lookup(".label")).getHeight() / 2 : 0), 1, platform.toString());
+                        + (android ? (inScene(two.lookup(".label")).getHeight() + ((VBox) two).getSpacing()) / 2 : 0), 1, platform.toString());
 
                 shell.setAlwaysShowTabLabels(true);
                 MobileRoot.of(shell).layout();

@@ -15,7 +15,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * The header of a section of rows, UITableView's section header and the header of Compose's lists, with the
  * style class list-header. A sticky one pins at the top of a scrolling pane until the next one pushes it up. As an
  * item of a ListView its cell has the pseudo-class header and is no list item, so a tap on it selects nothing. After
- * other nodes of its pane it has the pseudo-class following, which iOS spaces as a header after rows.
+ * other nodes of its pane it has the pseudo-class following, which iOS spaces as a header after rows, and as the
+ * first node of its pane the pseudo-class first, which iOS spaces as the first header under the bar.
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -75,12 +76,15 @@ public class ListSection extends Label {
     private final BooleanProperty sticky = new SimpleBooleanProperty(this, "sticky");
 
     private void place() {
-        pseudoClassStateChanged(FOLLOWING, getParent() instanceof Pane pane && pane.getChildren().indexOf(this) > 0);
+        int index = getParent() instanceof Pane pane ? pane.getChildren().indexOf(this) : -1;
+        pseudoClassStateChanged(FIRST, index == 0);
+        pseudoClassStateChanged(FOLLOWING, index > 0);
     }
 
     private final InvalidationListener placed = obs -> place();
 
     private static final PseudoClass HEADER = PseudoClass.getPseudoClass("header");
+    private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");
     private static final PseudoClass FOLLOWING = PseudoClass.getPseudoClass("following");
 
 }

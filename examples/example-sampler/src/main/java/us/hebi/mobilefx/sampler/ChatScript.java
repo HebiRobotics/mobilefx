@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Chat demo's history: a lab with a Rosie, a Tready and an inchworm asking HEBI Support over three days
+ * The Chat demo's history: a lab with a Rosie and a Tready asking HEBI Support over three days
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -135,21 +135,18 @@ final class ChatScript {
                 .support("9:39", "If you only need it while standing still, the accelerometer alone also works, it's mostly gravity then")
                 .you("9:41", "good to know")
                 .you("15:12", "last one for today, promise")
-                .you("15:12", "the student project with the inchworm")
+                .you("15:12", "saw this robot on your website")
                 .photo(true, "15:13", "inchworm.jpg")
-                .you("15:14", "it climbs up the steel wall in the lab. the end that's attached to the wall changes with every step")
-                .you("15:14", "so the base changes too")
-                .support("15:17", "Nice! Same idea as on the Tready, only that down is sideways for most of the time")
-                .support("15:18", "Use one robot model for each end and switch when the other foot grabs")
-                .support("15:18", "And point imu_feedback_index at the module next to whichever foot holds the wall")
-                .you("15:20", "makes sense. the module at the foot knows where down is")
-                .support("15:20", "Right")
-                .you("15:21", "and the frame offset? the feet are mounted at an angle")
-                .support("15:23", "imu_rotation_offset in the plugin, it takes the rotation between the module and the frame you want")
-                .you("15:24", "ok I'll try that tomorrow")
-                .you("15:24", "thanks for all the help this week!")
-                .support("15:25", "Anytime. Send a video when it walks up the wall 🙂")
-                .you("15:26", "will do!")
+                .you("15:13", "what actuators are those? they look different from ours")
+                .support("15:16", "Those are H-Series. Sealed, and geared more traditionally, so no series elastic spring like in your T-Series")
+                .support("15:16", "That one's built for nuclear inspection, so sealed matters a lot there")
+                .you("15:18", "makes sense")
+                .you("15:18", "does the gravity thing work the same way on it? it walks around upside down half the time")
+                .support("15:21", "Same idea as on your Tready. Whichever end is attached is the base, and the IMUs tell you where down is")
+                .you("15:22", "cool. not for us right now, the Tready keeps us busy 😄")
+                .you("15:22", "thanks for all the help this week!")
+                .support("15:23", "Anytime. Send a video of the Tready on the hill 🙂")
+                .you("15:24", "will do!")
                 .messages;
     }
 

@@ -219,6 +219,8 @@ Text {
   -color-joystick-fill-active: rgba(29, 27, 32, 0.16);
   -color-segment-border-disabled: rgba(121, 116, 126, 0.12);
   -color-segment-fg-disabled: rgba(29, 27, 32, 0.38);
+  -color-alert-field-bg: transparent;
+  -color-alert-field-line: transparent;
   -color-menu-separator: -color-outline-variant;
   -color-list-cell-selected: -color-secondary-container;
   -color-tab-label-selected: -color-secondary;
@@ -318,6 +320,8 @@ Text {
     -color-joystick-fill-active: rgba(230, 224, 233, 0.24);
     -color-segment-border-disabled: rgba(147, 143, 153, 0.12);
     -color-segment-fg-disabled: rgba(230, 224, 233, 0.38);
+    -color-alert-field-bg: transparent;
+    -color-alert-field-line: transparent;
     -color-text-menu-hairline: #48464c;
     -color-edge-fade: rgba(20, 18, 24, 0);
     -color-edge-fade-grouped: rgba(20, 18, 24, 0);
@@ -392,6 +396,8 @@ Text {
   -color-joystick-fill-active: rgba(230, 224, 233, 0.24);
   -color-segment-border-disabled: rgba(147, 143, 153, 0.12);
   -color-segment-fg-disabled: rgba(230, 224, 233, 0.38);
+  -color-alert-field-bg: transparent;
+  -color-alert-field-line: transparent;
   -color-text-menu-hairline: #48464c;
   -color-edge-fade: rgba(20, 18, 24, 0);
   -color-edge-fade-grouped: rgba(20, 18, 24, 0);
@@ -476,6 +482,8 @@ Text {
   -color-joystick-fill-active: rgba(29, 27, 32, 0.16);
   -color-segment-border-disabled: rgba(121, 116, 126, 0.12);
   -color-segment-fg-disabled: rgba(29, 27, 32, 0.38);
+  -color-alert-field-bg: transparent;
+  -color-alert-field-line: transparent;
   -color-menu-separator: -color-outline-variant;
   -color-list-cell-selected: -color-secondary-container;
   -color-tab-label-selected: -color-secondary;
@@ -4090,7 +4098,7 @@ Text {
 
 .tab-bar {
   -fx-background-color: -color-surface-container;
-  -fx-padding: 4px 0 8px 0;
+  -fx-padding: 0;
 }
 
 .tab-bar .tab, .rail .tab {
@@ -4131,6 +4139,15 @@ Text {
 }
 .tab-bar .tab .icon, .rail .tab .icon {
   -fx-border-color: -color-on-surface-variant;
+}
+
+.tab-bar .tab {
+  -fx-spacing: 4px;
+  -fx-min-height: 80px;
+  -fx-padding: 12px 0 16px 0;
+}
+.tab-bar .tab .label {
+  -fx-min-height: 16px;
 }
 
 .shell:compact .tab-bar .tab {
@@ -5097,6 +5114,10 @@ Text {
 .list-group > .list-header {
   -fx-min-height: 0;
   -fx-padding: 0 16px 16px 16px;
+  -fx-text-fill: -color-on-surface-variant;
+}
+.list-group > .list-footer {
+  -fx-padding: 6px 16px 0 16px;
   -fx-text-fill: -color-on-surface-variant;
 }
 .list-group > .rows {

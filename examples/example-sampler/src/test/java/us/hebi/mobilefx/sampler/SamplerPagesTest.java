@@ -213,6 +213,34 @@ public class SamplerPagesTest {
         });
     }
 
+    // UIKit's plain list puts the first header's cap 39.0 pt below the bar's controls, ours sat 6.3 pt below on the
+    // Lists and Dialogs pages (iPhone r258): the band 32 px below the bar on iOS, the header after rows as before
+    @Test
+    public void firstHeaderSitsBelowTheBar() throws Exception {
+        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+            var root = CatalogTest.startSampler(393, 852);
+            var split = CatalogTest.split(root);
+            var shell = (Shell) root.getContent();
+            for (String name : List.of("Lists", "Dialogs and snackbars")) {
+                CatalogTest.open(split, name);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var page = shell.getCurrentPage();
+                    var bar = page.getTopAppBar();
+                    double below = bar.localToScene(bar.getLayoutBounds()).getMaxY();
+                    var headers = page.getContent().lookupAll(".list-header").stream().map(Region.class::cast).toList();
+                    var first = headers.getFirst();
+                    assertEquals(platform == MobileOs.IOS ? 32 : 0, first.localToScene(0, first.snappedTopInset()).getY() - below, 0.5,
+                            platform + " " + name);
+                    assertEquals(platform == MobileOs.IOS ? 22 : 0, headers.get(1).snappedTopInset(), 0.5, platform + " " + name + " after rows");
+                });
+            }
+        }
+        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.SYSTEM));
+    }
+
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
     // display's rate with nothing to draw. The loading page's indeterminate progress turns and its skeleton shimmers, as
     // the platforms' do. All pages of a platform in one window first, page by page only to name the ones that pulse,

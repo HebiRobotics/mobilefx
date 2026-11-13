@@ -147,12 +147,16 @@
   // valueCell() never ellipsizes: when the title and the value do not fit side by side the value moves under the
   // title, both wrapping, 2026-11-12 rulings
   $value-stacks: true,
+  // value1's detail text in secondaryLabel
+  $value-color: -color-on-surface-variant,
   $divider-width: 1px,
   $divider-insets: 0 16px 0 0,
   $header-height: 28px,
   // a plain UITableView's header after rows, its cap 30.3 pt below the last row (iOS 27): the band has 8 pt above
   // SF's 17 pt cap, the rest is air above the band
   $header-spacing: 22px,
+  // the first header of a page, its cap 39.0 pt below the bar's controls (iOS 27, MotionRef RowsPlain, r258)
+  $header-first-spacing: 32px,
   $header-pinned-bg: -color-list-grouped-background,
   // iOS 26 Settings' inset-grouped sections, community-measured: 16 pt from the sides, 26 pt outer corners, the header
   // 17 pt semibold in secondaryLabel 16 pt in from the group and 10 pt above it, on systemGroupedBackground
@@ -329,12 +333,18 @@
   $content-padding-top: 7.67px,
   $content-padding-x: 30px,
   $buttons-padding: 20.33px 16px 16px 16px,
-  // UIAlertController's fields of iOS 27, 48 pt each and stacked without a gap
+  // UIAlertController's fields of iOS 27, 48 pt each and stacked without a gap, filled with 23 pt outer corners (a
+  // circle fitted to the edge), a 1 pt line between them 14.67 pt in from the sides, Body (MotionRef AlertFields, r258)
   $field-height: 48px,
   $field-radius: shape.$radius-small,
   $field-border-width: math.div(1px, 3),
   $field-padding-x: 6px,
-  $field-content-padding-x: 16px
+  $field-content-padding-x: 16px,
+  $field-bg: -color-alert-field-bg,
+  $fields-radius: 23px,
+  $field-line: -color-alert-field-line,
+  $field-line-width: 1px,
+  $field-line-inset: math.div(44px, 3)
 );
 // UIPickerView: rows of 32 pt under a band of 34 pt, the row in the band in 23.5 pt, the others in 21 pt at
 // alpha 0.35, the band a capsule, measured on iOS 27

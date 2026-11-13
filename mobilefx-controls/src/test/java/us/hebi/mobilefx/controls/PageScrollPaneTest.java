@@ -1,0 +1,37 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A page's ScrollPane lays its rows out at its own width and has no horizontal bar
+ *
+ * @author Florian Enner
+ * @since 13 Nov 2026
+ */
+public class PageScrollPaneTest {
+
+    @TestFx
+    public void rowsAtThePageWidth() {
+        var rows = new VBox();
+        for (int i = 1; i <= 20; i++) {
+            rows.getChildren().add(new ListItem("Module " + i));
+        }
+        var scroll = Page.scrollPane(rows);
+        assertSame(rows, scroll.getContent());
+        assertEquals(ScrollPane.ScrollBarPolicy.NEVER, scroll.getHbarPolicy());
+
+        var root = new StackPane(scroll);
+        var scene = new Scene(root, 393, 400);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+        root.applyCss();
+        root.layout();
+        assertEquals(scroll.getViewportBounds().getWidth(), rows.getWidth(), 0.5);
+        assertTrue(rows.getHeight() > scroll.getViewportBounds().getHeight(), "scrolls up and down");
+    }
+
+}

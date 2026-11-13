@@ -22,6 +22,8 @@ $title-font-weight: bold !default;
 // a row with a value label (pseudo-class value): both wrap and the value moves under the title where they do not
 // fit side by side, else the value gets what the title leaves it
 $value-stacks: false !default;
+// the value label's fill, null for the foreground
+$value-color: null !default;
 // the overline in Caption 2, in the medium weight where true; iOS has no overline cell, its size and weight are
 // provisional, see native-gaps-to-measure.md
 $overline-medium: false !default;
@@ -38,6 +40,8 @@ $header-height: null !default;
 $header-role: body !default;
 // above a header that follows other content in its pane, null for none
 $header-spacing: null !default;
+// above a header that is the first node of its pane, as the first under a page's bar, null for none
+$header-first-spacing: null !default;
 // of a sticky header pinned at the top of a scrolled pane, over the rows
 $header-pinned-bg: -color-surface !default;
 // UITableViewCell's systemGray4 highlight by default, also for the press
@@ -101,6 +105,12 @@ $index-padding-y: 1px !default;
   .subtitle {
     -fx-text-fill: -color-on-surface-variant;
     @include type(secondary);
+  }
+
+  @if $value-color {
+    .value {
+      -fx-text-fill: $value-color;
+    }
   }
 
   .trailing {
@@ -215,6 +225,14 @@ $index-padding-y: 1px !default;
     }
   }
 
+  // before .list-group's header, which keeps its own padding
+  @if $header-first-spacing {
+    .list-header:first {
+      -fx-min-height: $header-height + $header-first-spacing;
+      -fx-padding: $header-first-spacing $padding-x 0 $padding-x;
+    }
+  }
+
   // a ListSection that is an item of a ListView, the band in place of a row, without the row's padding and line
   .list-view .list-cell:header,
   .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:header {
@@ -250,6 +268,12 @@ $index-padding-y: 1px !default;
     -fx-min-height: 0;
     -fx-padding: 0 $padding-x $group-header-gap $padding-x;
     -fx-text-fill: $group-header-color;
+  }
+
+  // under the rows at the header's margin, the sampler's 6 px above it, not measured
+  > .list-footer {
+    -fx-padding: 6px $padding-x 0 $padding-x;
+    -fx-text-fill: -color-on-surface-variant;
   }
 
   > .rows {

@@ -136,6 +136,14 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $tab-bar-hairline: false,
   $tab-pill-padding: 4px 16px,
   $tab-pill-width: 56px,
+  // Compose's NavigationBar, not the short one: 80 dp (TallContainerHeight) above the system bar's insets, the indicator
+  // 12 dp below the top (IndicatorVerticalOffset), the Label Medium label 4 dp below it
+  // (NavigationBarIndicatorToLabelPadding) and 16 dp of the 80 below its 16 dp line (NavigationBar.kt, androidx-main f3b675e)
+  $tab-bar-padding: 0,
+  $tab-bar-item-height: 80px,
+  $tab-bar-item-padding: 12px 0 16px 0,
+  $tab-bar-item-spacing: 4px,
+  $tab-bar-label-height: 16px,
   // NavigationBarTokens.ContainerColor SurfaceContainer
   $tab-bar-bg: -color-surface-container,
   // NavigationBarTokens and NavigationRailColorTokens: secondaryContainer under onSecondaryContainer, the label in

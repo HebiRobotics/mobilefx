@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 
 import java.util.Locale;
 import java.util.Objects;
@@ -85,6 +86,15 @@ public enum TextRole {
         if (!styleClass.contains(role.styleClass)) {
             styleClass.add(role.styleClass);
         }
+    }
+
+    /**
+     * A label of the text in this role, e.g. TextRole.CAPTION.label("12 modules")
+     */
+    public Label label(String text) {
+        var label = new Label(text);
+        label.getStyleClass().add(styleClass);
+        return label;
     }
 
     int basePx(MobileOs platform) {

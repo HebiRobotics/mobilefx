@@ -6,7 +6,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -84,10 +83,7 @@ final class RowsAndFieldsPage {
                 row.setTitle("Module " + i);
                 rows.getChildren().add(row);
             }
-            var scroll = new ScrollPane(rows);
-            scroll.setFitToWidth(true);
-            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-            var page = new Page("Modules", scroll);
+            var page = new Page("Modules", Page.scrollPane(rows));
             page.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
             page.getTopAppBar().setSubtitle("20 online");
             Shell.of(subtitled).push(page);
@@ -119,8 +115,8 @@ final class RowsAndFieldsPage {
         update.setTitle("Update");
         update.setSubtitle("A progress bar as the content");
         update.setContent(new ProgressBar(0.4));
-        var modules = new Label("7 of 10 modules");
-        modules.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), Styles.TEXT_MUTED);
+        var modules = TextRole.CAPTION.label("7 of 10 modules");
+        modules.getStyleClass().add(Styles.TEXT_MUTED);
         var two = new ListItem(false);
         two.setTitle("Firmware");
         two.setContent(new VBox(4, new ProgressBar(0.7), modules));

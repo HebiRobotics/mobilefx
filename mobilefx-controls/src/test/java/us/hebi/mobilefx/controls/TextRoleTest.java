@@ -48,6 +48,13 @@ public class TextRoleTest {
         }
     }
 
+    @TestFx
+    public void labelInARole() {
+        var label = TextRole.CAPTION.label("12 modules");
+        assertEquals("12 modules", label.getText());
+        assertEquals(List.of("label", "type-caption"), label.getStyleClass());
+    }
+
     // A node has one role, which apply sets once and replaces, the node's other classes stay
     @TestFx
     public void applySetsOneRole() {

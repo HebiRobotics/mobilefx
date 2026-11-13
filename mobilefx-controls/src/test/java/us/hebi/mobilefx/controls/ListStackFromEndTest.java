@@ -136,6 +136,28 @@ public class ListStackFromEndTest {
         }
     }
 
+    // a chat's send, where the row before loses its receipt, a row comes in at the end and the app jumps to it, which
+    // the flow places from its estimates
+    @TestFx
+    public void aJumpToANewRowAtTheEndKeepsItInView() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var list = list(60);
+            var root = layOut(platform, list);
+            var flow = flow(list);
+            var skin = (ScrollingListViewSkin<?>) list.getSkin();
+            for (int round = 0; round < 5; round++) {
+                int count = list.getItems().size();
+                String sent = list.getItems().get(count - 1);
+                list.getItems().set(count - 1, "Sent " + (count - 1) + " " + (height(sent) - 37));
+                list.getItems().addAll(rows(count, 1));
+                list.scrollTo(count);
+                root.layout();
+                assertTrue(skin.isAtEnd(), platform + " round " + round);
+                assertEquals(flow.getViewportLength(), end(list, count), 0.5, platform + " round " + round);
+            }
+        }
+    }
+
     // rows of their own heights, so the flow's estimates of the rows it has not measured are off
     private static ListView<String> list(int rows) {
         var list = new ListView<>(FXCollections.observableArrayList(rows(0, rows)));
@@ -145,11 +167,16 @@ public class ListStackFromEndTest {
             protected void updateItem(String row, boolean empty) {
                 super.updateItem(row, empty);
                 setText(row);
-                setPrefHeight(empty ? USE_COMPUTED_SIZE : Double.parseDouble(row.substring(row.lastIndexOf(' ') + 1)));
+                setPrefHeight(empty ? USE_COMPUTED_SIZE : height(row));
             }
         });
         list.skinProperty().addListener((obs, old, skin) -> ((ScrollingListViewSkin<?>) skin).setStackFromEnd(true));
         return list;
+    }
+
+    // [px] the row's height, the last word of its name
+    private static double height(String row) {
+        return Double.parseDouble(row.substring(row.lastIndexOf(' ') + 1));
     }
 
     // rows by name, each with its height

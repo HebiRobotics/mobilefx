@@ -117,7 +117,7 @@ public class SettingsPageTest {
             var developer = (ListGroup) row(rows, "Test pages").getParent().getParent();
             assertEquals("Single-behavior pages that the automated tests open. Some look bare on purpose.",
                     ((Label) developer.getChildren().getLast()).getText());
-            assertFalse(((Label) row(rows, "Version").getTrailing()).getText().isEmpty());
+            assertFalse(row(rows, "Version").getValue().isEmpty());
             row(rows, "What this app is").fireEvent(new ActionEvent());
         });
         FxPlatform.waitForEvents();
@@ -242,8 +242,8 @@ public class SettingsPageTest {
     private static List<String> values(VBox rows) {
         var values = new ArrayList<String>();
         for (ListItem row : items(rows)) {
-            if (row.getOnAction() != null && row.getTrailing() instanceof Label value) {
-                values.add(value.getText());
+            if (row.getOnAction() != null && !row.getValue().isEmpty()) {
+                values.add(row.getValue());
             }
         }
         return values;

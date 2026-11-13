@@ -760,12 +760,9 @@ public class SamplerPages {
 
     // a row with a control's name and its value, above the control
     private static ListItem valueRow(String name, ObservableValue<String> value) {
-        var text = new Label();
-        text.textProperty().bind(value);
-        text.getStyleClass().add(TextRole.SECONDARY.getStyleClass());
         var row = new ListItem(false);
         row.setTitle(name);
-        row.setTrailing(text);
+        row.valueProperty().bind(value);
         return row;
     }
 
@@ -1096,8 +1093,7 @@ public class SamplerPages {
         held.setContextMenu(menu);
         var previewed = new Button("Press and hold for a preview");
         previewed.setContextMenu(menu);
-        var name = new Label("Preview");
-        name.getStyleClass().add(TextRole.TITLE_3.getStyleClass());
+        var name = TextRole.TITLE_3.label("Preview");
         var preview = new VBox(4, name, new Label("The preview that the app gives its menu"), new Label("A title and two lines"));
         preview.setPadding(new Insets(24));
         Menus.setPreview(previewed, preview);
@@ -1130,8 +1126,8 @@ public class SamplerPages {
         }
         var scroll = new ScrollPane(lines);
         scroll.setPrefHeight(112);
-        var fullPage = new Label("Sticky headers on a full page: the Tabs and pages demo's Second tab");
-        fullPage.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), Styles.TEXT_MUTED);
+        var fullPage = TextRole.CAPTION.label("Sticky headers on a full page: the Tabs and pages demo's Second tab");
+        fullPage.getStyleClass().add(Styles.TEXT_MUTED);
         fullPage.setWrapText(true);
         // wider than a phone, for the bar of a sideways scroll
         var strip = new HBox(8);
@@ -1482,11 +1478,9 @@ public class SamplerPages {
 
     // a reading's name and its value at the end of the row
     private static ListItem reading(String name, String value) {
-        var text = new Label(value);
-        text.getStyleClass().add(TextRole.SECONDARY.getStyleClass());
         var row = new ListItem(false);
         row.setTitle(name);
-        row.setTrailing(text);
+        row.setValue(value);
         return row;
     }
 
@@ -1735,8 +1729,7 @@ public class SamplerPages {
             sheet.setCentered(true);
             sheet.show(shell);
         });
-        var push = listItem("Push a page", null, ListItem.Accessory.DISCLOSURE);
-        push.gestures().onTap(() -> shell.push(new SamplePage("Pushed")));
+        var push = ListItem.disclosure("Push a page", row -> shell.push(new SamplePage("Pushed")));
         var minimize = new ListItem(false);
         minimize.setTitle("Minimize the tab bar on scroll");
         var minimizes = new Switch();
@@ -1772,9 +1765,7 @@ public class SamplerPages {
         var shell = new Shell();
         var robots = new SamplePage("Robots", 0);
         for (String[] robot : ROSTER) {
-            var row = listItem(robot[0], robot[1], ListItem.Accessory.DISCLOSURE);
-            row.gestures().onTap(() -> shell.push(robotPage(robot[0])));
-            robots.content.getChildren().add(row);
+            robots.content.getChildren().add(ListItem.disclosure(robot[0], robot[1], row -> shell.push(robotPage(robot[0]))));
         }
         robots.setFab(new FloatingActionButton(Icons.ADD, () -> undoSnackbar("Robot added").show(shell)));
         var modules = new SamplePage("Modules", 0);
@@ -1817,9 +1808,7 @@ public class SamplerPages {
                 {"Elbow", "T8-9, firmware 2.4.1", "36 °C"}, {"Wrist 1", "T5-1, firmware 2.4.1", "31 °C"},
                 {"Wrist 2", "T5-1, firmware 2.4.1", "30 °C"}, {"Gripper", "T5-1, firmware 2.4.1", "Not responding"}}) {
             var row = listItem(module[0], module[1], ListItem.Accessory.NONE);
-            var state = new Label(module[2]);
-            state.getStyleClass().add(TextRole.SECONDARY.getStyleClass());
-            row.setTrailing(state);
+            row.setValue(module[2]);
             modules.content.getChildren().add(row);
         }
         var filters = new Button("Filters");
@@ -1986,13 +1975,10 @@ public class SamplerPages {
                 new MenuItem("Export all"));
         var entering = new ScrollPage("Enter always", TopAppBar.TitleSize.SMALL);
         entering.getTopAppBar().setScrollBehavior(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
-        var push = listItem("With a bottom app bar", null, ListItem.Accessory.DISCLOSURE);
-        push.gestures().onTap(() -> shell.push(toolbar));
-        var pushEntering = listItem("With a bar that enters always", null, ListItem.Accessory.DISCLOSURE);
-        pushEntering.gestures().onTap(() -> shell.push(entering));
+        var push = ListItem.disclosure("With a bottom app bar", row -> shell.push(toolbar));
+        var pushEntering = ListItem.disclosure("With a bar that enters always", row -> shell.push(entering));
         var search = new SearchPage();
-        var pushSearch = listItem("With a search bar", null, ListItem.Accessory.DISCLOSURE);
-        pushSearch.gestures().onTap(() -> shell.push(search));
+        var pushSearch = ListItem.disclosure("With a search bar", row -> shell.push(search));
         modules.rows.getChildren().addAll(0, List.of(push, pushEntering, pushSearch));
         var updates = new IconButton(Icons.REFRESH, () -> {
         });
@@ -2142,9 +2128,7 @@ public class SamplerPages {
             row.setTitle("Row " + (i + 1) + " " + emoji);
             rows.getChildren().add(row);
         }
-        var scroll = new ScrollPane(rows);
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        var scroll = Page.scrollPane(rows);
         var page = new Page("Emoji list") {
             @Override
             public Node getContent() {
@@ -2291,9 +2275,7 @@ public class SamplerPages {
             note.setPromptText("Note");
             VBox.setMargin(note, new Insets(16));
             rows.getChildren().add(note);
-            scroll = new ScrollPane(rows);
-            scroll.setFitToWidth(true);
-            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            scroll = Page.scrollPane(rows);
         }
 
         @Override
@@ -2318,9 +2300,7 @@ public class SamplerPages {
                 rows.getChildren().add(listItem("Module " + i, "A row of the page", ListItem.Accessory.NONE));
             }
             var matches = new VBox();
-            var results = new ScrollPane(matches);
-            results.setFitToWidth(true);
-            results.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            var results = Page.scrollPane(matches);
             search.setPromptText("Search modules");
             search.getScopes().setAll("All", "Connected", "Offline");
             search.setResults(results);
@@ -2328,9 +2308,7 @@ public class SamplerPages {
             match(matches);
             getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
             getTopAppBar().setSearch(search);
-            scroll = new ScrollPane(rows);
-            scroll.setFitToWidth(true);
-            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            scroll = Page.scrollPane(rows);
         }
 
         private void match(VBox matches) {
@@ -2370,10 +2348,7 @@ public class SamplerPages {
                 rows.getChildren().add(row);
             }
             content = rows;
-            // as a table view's rows, which also scroll on a phone in landscape
-            scroll = new ScrollPane(rows);
-            scroll.setFitToWidth(true);
-            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            scroll = Page.scrollPane(rows);
         }
 
         @Override
@@ -2404,8 +2379,8 @@ public class SamplerPages {
     }
 
     private static Label section(String text) {
-        var label = new Label(text);
-        label.getStyleClass().addAll(TextRole.SECTION.getStyleClass(), Styles.TEXT_MUTED);
+        var label = TextRole.SECTION.label(text);
+        label.getStyleClass().add(Styles.TEXT_MUTED);
         label.setPadding(new Insets(8, 0, 0, 0));
         return label;
     }
@@ -2428,11 +2403,9 @@ public class SamplerPages {
     }
 
     private static Region card(String title, String text, String action, Card.Kind kind) {
-        var heading = new Label(title);
-        heading.getStyleClass().add(TextRole.TITLE_3.getStyleClass());
         var body = new Label(text);
         body.setWrapText(true);
-        return new Card(kind, heading, body, flow(new Button(action)));
+        return new Card(kind, TextRole.TITLE_3.label(title), body, flow(new Button(action)));
     }
 
     private static Carousel carousel(Carousel.Layout layout, double height) {
@@ -2468,13 +2441,9 @@ public class SamplerPages {
     private static List<Node> robotPages(double height) {
         var pages = new ArrayList<Node>();
         for (int i = 0; i < 6; i++) {
-            var title = new Label(SamplePhotos.captions().get(i));
-            title.getStyleClass().add(TextRole.EMPHASIS.getStyleClass());
-            var line = new Label("Page " + (i + 1));
-            line.getStyleClass().add(TextRole.SECONDARY.getStyleClass());
             var picture = picture(i, height);
             picture.getStyleClass().add("robot-picture");
-            pages.add(new VBox(4, picture, title, line));
+            pages.add(new VBox(4, picture, TextRole.EMPHASIS.label(SamplePhotos.captions().get(i)), TextRole.SECONDARY.label("Page " + (i + 1))));
         }
         return pages;
     }

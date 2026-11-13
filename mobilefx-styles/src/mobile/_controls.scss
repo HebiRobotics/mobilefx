@@ -202,6 +202,12 @@ $tab-item-min-width: 64px !default;
 $tab-item-height: 60px !default;
 $tab-item-padding: 6px 0 2px 0 !default;
 $tab-item-spacing: 2px !default;
+// the edge-to-edge bar's items where they differ from the rail's: least height, padding, gap and the label's line,
+// null to share them
+$tab-bar-item-height: null !default;
+$tab-bar-item-padding: null !default;
+$tab-bar-item-spacing: null !default;
+$tab-bar-label-height: null !default;
 $tab-pill-padding: 4px 18px !default;
 $tab-pill-width: 64px !default;
 // the selected tab's pill, icon and label
@@ -1410,6 +1416,18 @@ $ios-safe-area-bottom: 34px !default;
 
   .icon {
     -fx-border-color: -color-on-surface-variant;
+  }
+}
+
+@if $tab-bar-item-height {
+  .tab-bar .tab {
+    -fx-spacing: $tab-bar-item-spacing;
+    -fx-min-height: $tab-bar-item-height;
+    -fx-padding: $tab-bar-item-padding;
+
+    .label {
+      -fx-min-height: $tab-bar-label-height;
+    }
   }
 }
 

@@ -10,6 +10,7 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
@@ -240,6 +241,17 @@ public class Page {
         var column = new StackPane(content);
         column.setAlignment(Pos.TOP_CENTER);
         return column;
+    }
+
+    /**
+     * A page's content in a ScrollPane at the page's width that scrolls only up and down, as a table view's rows,
+     * which also scroll on a phone in landscape. A page of ListGroups gives it the style class grouped.
+     */
+    public static ScrollPane scrollPane(Node content) {
+        var scroll = new ScrollPane(content);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        return scroll;
     }
 
     private final TopAppBar topAppBar;

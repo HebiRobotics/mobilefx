@@ -26,6 +26,13 @@ $field-radius: null !default;
 $field-border-width: null !default;
 $field-padding-x: null !default;
 $field-content-padding-x: null !default;
+// the fields of an alert-fields block: their fill, the block's outer corners, the line between two and its inset from
+// the sides, the text's too
+$field-bg: null !default;
+$fields-radius: null !default;
+$field-line: null !default;
+$field-line-width: null !default;
+$field-line-inset: null !default;
 $color-bg: -color-surface-container !default;
 
 // the card's shape and the padding of its parts
@@ -55,7 +62,7 @@ $color-bg: -color-surface-container !default;
   }
 
   // the fields as the app puts them into the content, in a VBox with the style class alert-fields, joined into one
-  // block: the outline between two is the upper one's, the outer corners round and a focused field keeps its outline
+  // filled block: the line between two is the upper one's, the outer corners round
   @if $field-height {
     > .content {
       -fx-padding: $content-padding-top $field-content-padding-x 0 $field-content-padding-x;
@@ -80,23 +87,24 @@ $color-bg: -color-surface-container !default;
     }
 
     > .content.alert-fields > .text-field, > .content .alert-fields > .text-field {
-      -fx-background-color: -color-input-border, -color-input-bg;
-      -fx-background-insets: 0, 0 $field-border-width $field-border-width $field-border-width;
+      -fx-background-color: $field-bg, $field-line;
+      -fx-background-insets: 0, ($field-height - $field-line-width) $field-line-inset 0 $field-line-inset;
       -fx-background-radius: 0;
+      -fx-padding: 0 $field-line-inset;
+      @include type(body);
 
       &:first {
-        -fx-background-insets: 0, $field-border-width;
-        -fx-background-radius: $field-radius $field-radius 0 0,
-        ($field-radius - $field-border-width) ($field-radius - $field-border-width) 0 0;
+        -fx-background-radius: $fields-radius $fields-radius 0 0, 0;
       }
 
       &:last {
-        -fx-background-radius: 0 0 $field-radius $field-radius,
-        0 0 ($field-radius - $field-border-width) ($field-radius - $field-border-width);
+        -fx-background-color: $field-bg;
+        -fx-background-insets: 0;
+        -fx-background-radius: 0 0 $fields-radius $fields-radius;
       }
 
       &:first:last {
-        -fx-background-radius: $field-radius, $field-radius - $field-border-width;
+        -fx-background-radius: $fields-radius;
       }
     }
   }

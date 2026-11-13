@@ -78,9 +78,33 @@ public class ListGroupTest {
         assertFalse(header.isVisible());
         assertFalse(header.isManaged());
 
-        assertEquals(List.of("list-header", "rows"), group.getChildrenUnmodifiable().stream()
+        assertEquals(List.of("list-header", "rows", "list-footer"), group.getChildrenUnmodifiable().stream()
                 .map(node -> node.getStyleClass().getLast()).toList());
         assertTrue(new ListGroup("Motion").lookup(".list-header").isVisible());
+    }
+
+    // a footer under the rows only with a text, which wraps at the header's margin
+    @TestFx
+    public void footer() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var group = new ListGroup("Developer", row("Test pages"));
+            var footer = (Label) group.lookup(".list-footer");
+            assertFalse(footer.isManaged());
+
+            group.setFooter("Single-behavior pages that the automated tests open. Some look bare on purpose.");
+            layOut(platform, group);
+            assertTrue(footer.isVisible());
+            assertTrue(footer.isManaged());
+            assertTrue(footer.isWrapText());
+            assertTrue(footer.getStyleClass().contains(TextRole.SMALL.getStyleClass()));
+            assertEquals(bottom(group.getRows().getLast()), top(footer), 0.5, platform.name());
+            assertEquals(6, footer.getPadding().getTop(), 0.5, platform.name());
+            assertEquals(16, footer.getPadding().getLeft(), 0.5, platform.name());
+            assertEquals(16, footer.getPadding().getRight(), 0.5, platform.name());
+
+            group.footerProperty().set("");
+            assertFalse(footer.isManaged());
+        }
     }
 
     // as much air above the first header as a group gives the next one's, also under a bar (Android 16 round c8ac0841), and

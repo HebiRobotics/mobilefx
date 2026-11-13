@@ -54,6 +54,8 @@ $light: map.merge((
   segment-fg-disabled: rgba(60, 60, 67, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
   menu-separator: #ebebeb, // UIMenu's group line, measured about 8 % darker than its card on iOS 27
   list-cell-selected: #d1d1d6, // systemGray4, UITableViewCell's highlight, resolved on the iPhone, iOS 27
+  alert-field-bg: #d4d4d4, // UIAlertController's text fields on the alert's card, measured on the iPhone, iOS 27
+  alert-field-line: #949494, // the line between two of them, measured on the iPhone, iOS 27
   // UIKit's edit menu, a dark bar in both appearances
   text-menu-bg: #3a3a3c,
   text-menu-pressed: #48484a,
@@ -106,6 +108,8 @@ $dark: (
   segment-fg-disabled: rgba(235, 235, 245, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
   menu-separator: #38383a, // not measured, the light one's contrast to the card, lighter as the dark lines are
   list-cell-selected: #3a3a3c, // systemGray4, resolved on the iPhone, iOS 27
+  alert-field-bg: #3a3a3c, // systemGray4, the nearest system color to the light fill, not measured
+  alert-field-line: #8e8e93, // systemGray, the nearest system color to the light line, not measured
   text-menu-bg: #2c2c2e,
   text-menu-pressed: #3a3a3c,
   text-menu-hairline: #48484a,

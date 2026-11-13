@@ -736,7 +736,7 @@ public class ScrollingSkinsTest {
                     assertEquals(textX, sceneX(copy.lookup(".text")), 0.5, where + " text");
 
                     // the second's band 10 px below the top pushes it up, not the air above it on iOS
-                    double height = first.getHeight();
+                    double height = first.getHeight() - first.snappedTopInset();
                     assertTrue(height > 20, where + " header " + height + " px");
                     double band = second.getBoundsInParent().getMinY() + second.snappedTopInset();
                     scrollTo(scroll, band - 10);
@@ -756,8 +756,8 @@ public class ScrollingSkinsTest {
         });
     }
 
-    // A plain UITableView's header after rows has 22 pt of air above its band, the first on a page none, and
-    // Compose's list subheader none
+    // A plain UITableView's header after rows has 22 pt of air above its band, the first on a page 32 pt (iPhone r258),
+    // and Compose's list subheader none
     @TestFx
     public void headerAfterRowsIsSpacedOnIos() throws Exception {
         FxPlatform.runAndWait(() -> {
@@ -770,7 +770,9 @@ public class ScrollingSkinsTest {
                 layOut(platform, content);
                 assertFalse(isFollowing(first), platform.name());
                 assertTrue(isFollowing(second), platform.name());
-                assertEquals(platform == MobileOs.IOS ? 22 : 0, second.getHeight() - first.getHeight(), 0.5, platform.name());
+                assertEquals(platform == MobileOs.IOS ? 32 : 0, first.snappedTopInset(), 0.5, platform.name());
+                assertEquals(platform == MobileOs.IOS ? 22 : 0, second.snappedTopInset(), 0.5, platform.name());
+                assertEquals(first.getHeight() - first.snappedTopInset(), second.getHeight() - second.snappedTopInset(), 0.5, platform.name());
 
                 content.getChildren().remove(second);
                 content.getChildren().add(0, second);

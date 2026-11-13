@@ -171,11 +171,11 @@ final class ChatPage extends Page {
     private static final String STYLESHEET = ChatPage.class.getResource("chat.css").toExternalForm();
 
     // the script's clock, a minute after its last message
-    private static final int NOW = 15 * 60 + 27;
+    private static final int NOW = 15 * 60 + 25;
     private static final int RUN_MINUTES = 5;
     private static final String[] REPLIES = {"Anything else I can help with?",
             "Noted, I added it to your ticket.",
-            "Let me know how the climbing goes 👍"};
+            "Let me know how the hill goes 👍"};
 
     private final List<Message> messages = new ArrayList<>();
     private final ListView<Row> list = new ListView<>();

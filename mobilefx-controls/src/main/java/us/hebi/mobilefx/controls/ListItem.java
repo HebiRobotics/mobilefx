@@ -47,6 +47,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * ListItem as UITableViewCell and Material 3's list item: a two-line row with a leading slot (status dot or
@@ -73,6 +74,16 @@ public class ListItem extends HBox {
         this(true);
     }
 
+    public ListItem(String title) {
+        this(title, null);
+    }
+
+    public ListItem(String title, String subtitle) {
+        this(true);
+        setTitle(title);
+        setSubtitle(subtitle);
+    }
+
     public ListItem(boolean tappable) {
         getStyleClass().add("list-item");
         overline.getStyleClass().addAll("overline", TextRole.CAPTION_2.getStyleClass());
@@ -82,6 +93,8 @@ public class ListItem extends HBox {
         // a row without a status dot or icon starts with its text
         leading.managedProperty().bind(Bindings.isNotEmpty(leading.getChildren()));
         trailing.getStyleClass().add("trailing");
+        value.getStyleClass().addAll("value", TextRole.SECONDARY.getStyleClass());
+        value.textProperty().addListener(obs -> updateTrailing());
         trailing.managedProperty().bind(Bindings.isNotEmpty(trailing.getChildren()));
         // at its own height in the middle, also an HBox of several
         trailing.setFillHeight(false);
@@ -122,6 +135,21 @@ public class ListItem extends HBox {
             });
             addEventHandler(Gestures.CANCELED, event -> ripple.cancel());
         }
+    }
+
+    /**
+     * A tappable row with the DISCLOSURE accessory that opens a page or a sheet, as a settings row with iOS's chevron,
+     * which calls onAction with the row on a tap and for a screen reader's FIRE
+     */
+    public static ListItem disclosure(String title, Consumer<ListItem> onAction) {
+        return disclosure(title, null, onAction);
+    }
+
+    public static ListItem disclosure(String title, String subtitle, Consumer<ListItem> onAction) {
+        var row = new ListItem(title, subtitle);
+        row.setAccessory(Accessory.DISCLOSURE);
+        row.setOnAction(event -> onAction.accept(row));
+        return row;
     }
 
     public Gestures gestures() {
@@ -214,6 +242,22 @@ public class ListItem extends HBox {
 
     public final void setTrailing(Node node) {
         trailingNode.set(node);
+    }
+
+    /**
+     * The value at the end of the row in the secondary text role, as UITableViewCell's value1 detail and Compose's
+     * trailingContent text, which an empty one leaves out and a trailing node takes the place of
+     */
+    public final StringProperty valueProperty() {
+        return value.textProperty();
+    }
+
+    public final String getValue() {
+        return value.getText();
+    }
+
+    public final void setValue(String text) {
+        value.setText(text);
     }
 
     /**
@@ -462,13 +506,24 @@ public class ListItem extends HBox {
         return snapSizeX(Math.max(trailing.minWidth(-1), Math.min(trailing.prefWidth(-1), room - kept)));
     }
 
+    // the trailing node, else the value while it has a text
+    private Node trailingShown() {
+        return getTrailing() != null ? getTrailing() : isEmpty(value.getText()) ? null : value;
+    }
+
+    private void updateTrailing() {
+        var shown = trailingShown();
+        trailing.getChildren().setAll(shown == null ? List.of() : List.of(shown));
+        updateLines();
+    }
+
     private void updateLines() {
         int lines = 1 + (isEmpty(overline.getText()) ? 0 : 1) + (isEmpty(subtitle.getText()) ? 0 : 1)
                 + (text.getChildren().size() > 3 ? 1 : 0);
         pseudoClassStateChanged(TWO_LINE, lines == 2);
         pseudoClassStateChanged(THREE_LINE, lines == 3);
         // a title and a value beside it, UIKit's valueCell
-        pseudoClassStateChanged(VALUE, lines == 1 && getTrailing() instanceof Label && !(getTrailing() instanceof Tag));
+        pseudoClassStateChanged(VALUE, lines == 1 && trailingShown() instanceof Label label && !(label instanceof Tag));
     }
 
     // A ListView's cell that shows a row, as its graphic or in a SwipeRow, takes the pseudo-class list-item and with it
@@ -492,6 +547,7 @@ public class ListItem extends HBox {
     private final Label subtitle = new Label();
     private final VBox text = new VBox(overline, title, subtitle);
     private final HBox trailing = new HBox();
+    private final Label value = new Label();
     private final StackPane accessory = new StackPane();
     private final Region divider = new Region();
     private final Ripple ripple = new Ripple();
@@ -505,8 +561,7 @@ public class ListItem extends HBox {
     private final ObjectProperty<Node> trailingNode = new SimpleObjectProperty<>(this, "trailing") {
         @Override
         protected void invalidated() {
-            trailing.getChildren().setAll(get() == null ? List.of() : List.of(get()));
-            updateLines();
+            updateTrailing();
         }
     };
     private final ObjectProperty<Node> contentNode = new SimpleObjectProperty<>(this, "content") {

@@ -215,6 +215,8 @@ Text {
   -color-segment-fg-disabled: rgba(60, 60, 67, 0.298);
   -color-menu-separator: #ebebeb;
   -color-list-cell-selected: #d1d1d6;
+  -color-alert-field-bg: #d4d4d4;
+  -color-alert-field-line: #949494;
   -color-text-menu-bg: #3a3a3c;
   -color-text-menu-pressed: #48484a;
   -color-text-menu-hairline: #636366;
@@ -312,6 +314,8 @@ Text {
     -color-segment-fg-disabled: rgba(235, 235, 245, 0.298);
     -color-menu-separator: #38383a;
     -color-list-cell-selected: #3a3a3c;
+    -color-alert-field-bg: #3a3a3c;
+    -color-alert-field-line: #8e8e93;
     -color-text-menu-bg: #2c2c2e;
     -color-text-menu-pressed: #3a3a3c;
     -color-text-menu-hairline: #48484a;
@@ -372,6 +376,8 @@ Text {
   -color-segment-fg-disabled: rgba(235, 235, 245, 0.298);
   -color-menu-separator: #38383a;
   -color-list-cell-selected: #3a3a3c;
+  -color-alert-field-bg: #3a3a3c;
+  -color-alert-field-line: #8e8e93;
   -color-text-menu-bg: #2c2c2e;
   -color-text-menu-pressed: #3a3a3c;
   -color-text-menu-hairline: #48484a;
@@ -441,6 +447,8 @@ Text {
   -color-segment-fg-disabled: rgba(60, 60, 67, 0.298);
   -color-menu-separator: #ebebeb;
   -color-list-cell-selected: #d1d1d6;
+  -color-alert-field-bg: #d4d4d4;
+  -color-alert-field-line: #949494;
   -color-text-menu-bg: #3a3a3c;
   -color-text-menu-pressed: #48484a;
   -color-text-menu-hairline: #636366;
@@ -4910,6 +4918,9 @@ Text {
   -fx-font-size: 15px;
 }
 
+.list-item .value {
+  -fx-text-fill: -color-on-surface-variant;
+}
 .list-item .trailing {
   -fx-alignment: center-right;
   -fx-spacing: 6px;
@@ -4977,6 +4988,11 @@ Text {
   -fx-padding: 22px 16px 0 16px;
 }
 
+.list-header:first {
+  -fx-min-height: 60px;
+  -fx-padding: 32px 16px 0 16px;
+}
+
 .list-view .list-cell:header,
 .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:header {
   -fx-cell-size: 28px;
@@ -5002,6 +5018,10 @@ Text {
 .list-group > .list-header {
   -fx-min-height: 0;
   -fx-padding: 0 16px 10px 16px;
+  -fx-text-fill: -color-on-surface-variant;
+}
+.list-group > .list-footer {
+  -fx-padding: 6px 16px 0 16px;
   -fx-text-fill: -color-on-surface-variant;
 }
 .list-group > .rows {
@@ -5976,19 +5996,25 @@ Text {
 }
 
 .dialog-pane > .content.alert-fields > .text-field, .dialog-pane > .content .alert-fields > .text-field {
-  -fx-background-color: -color-input-border, -color-input-bg;
-  -fx-background-insets: 0, 0 0.3333333333px 0.3333333333px 0.3333333333px;
+  -fx-background-color: -color-alert-field-bg, -color-alert-field-line;
+  -fx-background-insets: 0, 47px 14.6666666667px 0 14.6666666667px;
   -fx-background-radius: 0;
+  -fx-padding: 0 14.6666666667px;
 }
+.dialog-pane > .content.alert-fields > .text-field, .dialog-pane > .content .alert-fields > .text-field, .type-body {
+  -fx-font-size: 17px;
+}
+
 .dialog-pane > .content.alert-fields > .text-field:first, .dialog-pane > .content .alert-fields > .text-field:first {
-  -fx-background-insets: 0, 0.3333333333px;
-  -fx-background-radius: 6px 6px 0 0, 5.6666666667px 5.6666666667px 0 0;
+  -fx-background-radius: 23px 23px 0 0, 0;
 }
 .dialog-pane > .content.alert-fields > .text-field:last, .dialog-pane > .content .alert-fields > .text-field:last {
-  -fx-background-radius: 0 0 6px 6px, 0 0 5.6666666667px 5.6666666667px;
+  -fx-background-color: -color-alert-field-bg;
+  -fx-background-insets: 0;
+  -fx-background-radius: 0 0 23px 23px;
 }
 .dialog-pane > .content.alert-fields > .text-field:first:last, .dialog-pane > .content .alert-fields > .text-field:first:last {
-  -fx-background-radius: 6px, 5.6666666667px;
+  -fx-background-radius: 23px;
 }
 .dialog-pane > .expandable-content {
   -fx-padding: 1em 30px;
@@ -6049,19 +6075,25 @@ Text {
 }
 
 .scene-dialog > .dialog-pane > .content.alert-fields > .text-field, .scene-dialog > .dialog-pane > .content .alert-fields > .text-field {
-  -fx-background-color: -color-input-border, -color-input-bg;
-  -fx-background-insets: 0, 0 0.3333333333px 0.3333333333px 0.3333333333px;
+  -fx-background-color: -color-alert-field-bg, -color-alert-field-line;
+  -fx-background-insets: 0, 47px 14.6666666667px 0 14.6666666667px;
   -fx-background-radius: 0;
+  -fx-padding: 0 14.6666666667px;
 }
+.scene-dialog > .dialog-pane > .content.alert-fields > .text-field, .scene-dialog > .dialog-pane > .content .alert-fields > .text-field, .type-body {
+  -fx-font-size: 17px;
+}
+
 .scene-dialog > .dialog-pane > .content.alert-fields > .text-field:first, .scene-dialog > .dialog-pane > .content .alert-fields > .text-field:first {
-  -fx-background-insets: 0, 0.3333333333px;
-  -fx-background-radius: 6px 6px 0 0, 5.6666666667px 5.6666666667px 0 0;
+  -fx-background-radius: 23px 23px 0 0, 0;
 }
 .scene-dialog > .dialog-pane > .content.alert-fields > .text-field:last, .scene-dialog > .dialog-pane > .content .alert-fields > .text-field:last {
-  -fx-background-radius: 0 0 6px 6px, 0 0 5.6666666667px 5.6666666667px;
+  -fx-background-color: -color-alert-field-bg;
+  -fx-background-insets: 0;
+  -fx-background-radius: 0 0 23px 23px;
 }
 .scene-dialog > .dialog-pane > .content.alert-fields > .text-field:first:last, .scene-dialog > .dialog-pane > .content .alert-fields > .text-field:first:last {
-  -fx-background-radius: 6px, 5.6666666667px;
+  -fx-background-radius: 23px;
 }
 .scene-dialog > .dialog-pane > .expandable-content {
   -fx-padding: 1em 30px;
