@@ -221,7 +221,7 @@ Text {
   -color-segment-fg-disabled: rgba(29, 27, 32, 0.38);
   -color-menu-separator: -color-outline-variant;
   -color-list-cell-selected: -color-secondary-container;
-  -color-tab-label-selected: #625b71;
+  -color-tab-label-selected: -color-secondary;
   -color-text-menu-bg: -color-surface-container;
   -color-text-menu-pressed: -color-pressed;
   -color-text-menu-hairline: #605d64;
@@ -318,7 +318,6 @@ Text {
     -color-joystick-fill-active: rgba(230, 224, 233, 0.24);
     -color-segment-border-disabled: rgba(147, 143, 153, 0.12);
     -color-segment-fg-disabled: rgba(230, 224, 233, 0.38);
-    -color-tab-label-selected: #ccc2dc;
     -color-text-menu-hairline: #48464c;
     -color-edge-fade: rgba(20, 18, 24, 0);
     -color-edge-fade-grouped: rgba(20, 18, 24, 0);
@@ -393,7 +392,6 @@ Text {
   -color-joystick-fill-active: rgba(230, 224, 233, 0.24);
   -color-segment-border-disabled: rgba(147, 143, 153, 0.12);
   -color-segment-fg-disabled: rgba(230, 224, 233, 0.38);
-  -color-tab-label-selected: #ccc2dc;
   -color-text-menu-hairline: #48464c;
   -color-edge-fade: rgba(20, 18, 24, 0);
   -color-edge-fade-grouped: rgba(20, 18, 24, 0);
@@ -480,7 +478,7 @@ Text {
   -color-segment-fg-disabled: rgba(29, 27, 32, 0.38);
   -color-menu-separator: -color-outline-variant;
   -color-list-cell-selected: -color-secondary-container;
-  -color-tab-label-selected: #625b71;
+  -color-tab-label-selected: -color-secondary;
   -color-text-menu-bg: -color-surface-container;
   -color-text-menu-pressed: -color-pressed;
   -color-text-menu-hairline: #605d64;
@@ -5092,6 +5090,9 @@ Text {
 
 .list-group {
   -fx-padding: 0 16px 16px 16px;
+}
+.list-group:first {
+  -fx-padding: 16px 16px 16px 16px;
 }
 .list-group > .list-header {
   -fx-min-height: 0;

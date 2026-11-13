@@ -14,12 +14,14 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.ListChangeListener;
 import javafx.css.CssMetaData;
+import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -53,6 +55,8 @@ import java.util.function.Consumer;
  * the root without one. On Android one without a text field leaves the focus and the keyboard with a text
  * field that has it. UIAlertController's preferredAction is the pane's default button:
  * {@link Button#setDefaultButton} on {@code lookupButton(type)}, and false on the one its ButtonData made default.
+ * The fields in a box with the style class alert-fields have the pseudo-classes first and last as it shows, which
+ * iOS joins into one block as UIAlertController's.
  * The node ("scene-dialog") fills the root's dialog layer, the scrim ("scrim") lies under the pane. An app's own
  * Dialog or Alert shows in one through {@link #show(Dialog, Node, Consumer)} and closes by its own rules.
  * It finds its root from the node given to show, so a service made before the first scene keeps no target and
@@ -385,6 +389,7 @@ public class SceneDialog extends StackPane {
         focusBefore = MobileRoot.focusOwner(host);
         MobileRoot.takeScheme(this, from);
         host.show(this);
+        placeFields();
         // Styled as it joins, as MobileRoot.setContent does, and its motion style decides its motion. The stock ButtonBarSkin gives its default button the
         // focus as this pass makes it, which a hidden one cannot take.
         pane.setVisible(!(focusBefore instanceof TextInputControl));
@@ -425,6 +430,16 @@ public class SceneDialog extends StackPane {
             MobileTheme.showKeyboard(field);
         } else {
             (button != null ? button : pane).requestFocus();
+        }
+    }
+
+    private void placeFields() {
+        for (Node fields : pane.lookupAll(".alert-fields")) {
+            var children = ((Parent) fields).getChildrenUnmodifiable();
+            for (int i = 0; i < children.size(); i++) {
+                children.get(i).pseudoClassStateChanged(FIRST, i == 0);
+                children.get(i).pseudoClassStateChanged(LAST, i == children.size() - 1);
+            }
         }
     }
 
@@ -712,6 +727,8 @@ public class SceneDialog extends StackPane {
     private static final double PRECISION = 0.002;
     // between a prompt's message and its field
     private static final double SPACING = 8;
+    private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");
+    private static final PseudoClass LAST = PseudoClass.getPseudoClass("last");
     private static final CssMetaData<SceneDialog, Motion.Scheme> MOTION = Motion.styleMetaData(dialog -> dialog.motion);
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 

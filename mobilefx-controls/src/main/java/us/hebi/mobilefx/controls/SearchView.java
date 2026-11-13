@@ -174,6 +174,8 @@ final class SearchView extends Region implements Overlay {
             skin.takeBack();
         }
         host.children().remove(this);
+        // a focus on the results, e.g. their scroll pane's after a tap, would go to the bar's field, which selects all
+        MobileRoot.returnFocus(host, null, style.get());
     }
 
     // UISearchController's segmented control on iOS, single-choice filter chips on Android, from two titles on
@@ -389,10 +391,18 @@ final class SearchView extends Region implements Overlay {
     // the shell's page under iOS's header by the field's way up, negative
     private void lift(Node page, double translateY) {
         if (lifted != null && lifted != page) {
-            lifted.setTranslateY(0);
+            lift(lifted, Shell.of(lifted), 0);
         }
         lifted = page;
         if (page != null) {
+            lift(page, Shell.of(page), translateY);
+        }
+    }
+
+    private static void lift(Node page, Shell shell, double translateY) {
+        if (shell != null) {
+            shell.lift(page, translateY);
+        } else {
             page.setTranslateY(translateY);
         }
     }

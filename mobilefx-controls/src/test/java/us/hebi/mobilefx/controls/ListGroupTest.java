@@ -4,11 +4,13 @@ import javafx.css.PseudoClass;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
@@ -19,8 +21,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * ListGroup's rows know their place, first and last, also after rows come and go, the outer corners and the gaps
- * of the platform follow it, on Android also the morph of a pressed or selected row's corners, and its header shows
- * only with a text
+ * of the platform follow it, on Android also the morph of a pressed or selected row's corners, its header shows
+ * only with a text, and the first group in a list has the air above its header that a group before gives the next
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -79,6 +81,28 @@ public class ListGroupTest {
         assertEquals(List.of("list-header", "rows"), group.getChildrenUnmodifiable().stream()
                 .map(node -> node.getStyleClass().getLast()).toList());
         assertTrue(new ListGroup("Motion").lookup(".list-header").isVisible());
+    }
+
+    // as much air above the first header as a group gives the next one's, also under a bar (Android 16 round c8ac0841), and
+    // only where no group is before it
+    @TestFx
+    public void firstHeaderHasTheAirOfTheOthers() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var first = new ListGroup("First", row("One"));
+            var second = new ListGroup("Second", row("Two"));
+            var after = new ListGroup("After", row("Three"));
+            var list = new VBox(first, second, new Label("Between"), after);
+            layOut(platform, list);
+            assertTrue(first.getPseudoClassStates().contains(FIRST), platform.name());
+            assertFalse(second.getPseudoClassStates().contains(FIRST), platform.name());
+            assertTrue(after.getPseudoClassStates().contains(FIRST), platform + " after another node");
+            double above = top(first.lookup(".list-header")) - top(list);
+            double between = top(second.lookup(".list-header")) - bottom(first.getRows().getLast());
+            assertEquals(ios(platform) ? 24 : 16, between, 0.5, platform.name());
+            assertEquals(between, above, 0.5, platform.name());
+            list.getChildren().remove(first);
+            assertTrue(second.getPseudoClassStates().contains(FIRST), platform + " once it is the first");
+        }
     }
 
     // iOS's rows without a gap on one card with 26 pt corners, Compose's 16 dp outer and 4 dp inner corners 2 dp apart
@@ -168,7 +192,7 @@ public class ListGroupTest {
                 false, false, false, false, true, false, false, true, false, false, null);
     }
 
-    private static void layOut(MobileOs platform, ListGroup group) {
+    private static void layOut(MobileOs platform, Region group) {
         var root = new StackPane(group);
         var scene = new Scene(root, 393, 400);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -196,6 +220,18 @@ public class ListGroupTest {
         boolean first = row.getPseudoClassStates().contains(FIRST);
         boolean last = row.getPseudoClassStates().contains(LAST);
         assertEquals(place, first && last ? "both" : first ? "first" : last ? "last" : "none", row.toString());
+    }
+
+    private static boolean ios(MobileOs platform) {
+        return platform == MobileOs.IOS;
+    }
+
+    private static double top(Node node) {
+        return node.localToScene(node.getLayoutBounds()).getMinY();
+    }
+
+    private static double bottom(Node node) {
+        return node.localToScene(node.getLayoutBounds()).getMaxY();
     }
 
     private static ListItem row(String title) {

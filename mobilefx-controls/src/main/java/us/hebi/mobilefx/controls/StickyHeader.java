@@ -46,7 +46,8 @@ final class StickyHeader {
                     if (!isSticky(node)) {
                         continue;
                     }
-                    double y = viewport.sceneToLocal(node.localToScene(0, 0)).getY();
+                    // by its band, below the air above a header that follows rows
+                    double y = viewport.sceneToLocal(node.localToScene(0, ((Region) node).snappedTopInset())).getY();
                     if (y >= top) {
                         next = y;
                         break search;
@@ -55,7 +56,7 @@ final class StickyHeader {
                 }
             }
         }
-        pin(header, header == null ? 0 : header.getHeight(), viewport.getLayoutY() + next,
+        pin(header, header == null ? 0 : header.getHeight() - header.snappedTopInset(), viewport.getLayoutY() + next,
                 viewport.getLayoutX(), viewport.getLayoutY() + top, viewport.getWidth());
     }
 

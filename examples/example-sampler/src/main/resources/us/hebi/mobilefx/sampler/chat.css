@@ -331,8 +331,13 @@
     -fx-padding: 4px;
 }
 
+/* the theme's padding of an Android text area is the scroll pane's, where the scrolled text clips */
+.root:android .chat-field > .text-area > .scroll-pane {
+    -fx-padding: 10px 0 10px 0;
+}
+
 .root:android .chat-field > .text-area .content {
-    -fx-padding: 10px 4px 10px 4px;
+    -fx-padding: 0 4px 0 4px;
 }
 
 .root:android .chat-composer > .send {

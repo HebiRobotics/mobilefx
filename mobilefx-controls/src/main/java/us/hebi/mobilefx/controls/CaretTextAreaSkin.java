@@ -77,16 +77,23 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         double pref = super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
         TextArea area = getSkinnable();
         int maxRows = InputTraits.getMaxRows(area);
-        if (maxRows <= 0 || handles == null || !(getChildren().get(0) instanceof ScrollPane scrollPane)
+        // the text before the first layout too, a parent asks for the pref before it and keeps the answer
+        if (text == null) {
+            text = SelectionHandles.findText(getChildren());
+        }
+        if (maxRows <= 0 || text == null || !(getChildren().get(0) instanceof ScrollPane scrollPane)
                 || !(scrollPane.getContent() instanceof Region content)) {
             return pref;
         }
-        Text text = handles.text();
         lines.setFont(text.getFont());
         lines.setBoundsType(text.getBoundsType());
         int prefRows = area.getPrefRowCount();
         double rows = Math.min(Math.max(text.getLayoutBounds().getHeight(), rowsHeight(prefRows)), rowsHeight(Math.max(maxRows, prefRows)));
-        return pref - scrollPane.getPrefViewportHeight() + content.snappedTopInset() + rows + content.snappedBottomInset();
+        // wrapped text never scrolls sideways, but the stock pref keeps room for the horizontal scroll bar
+        double chrome = area.isWrapText()
+                ? topInset + scrollPane.snappedTopInset() + scrollPane.snappedBottomInset() + bottomInset
+                : pref - scrollPane.getPrefViewportHeight();
+        return chrome + content.snappedTopInset() + rows + content.snappedBottomInset();
     }
 
     // the scroll pane's min can be taller than the capped pref and changes with earlier layouts
@@ -140,6 +147,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     private SelectionHandles handles;
     private TextTouch touch;
     private PredictionPaint prediction;
+    private Text text;
     private final Text lines = new Text();
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableBooleanProperty handlesCross = TextTouch.crossProperty(this, HANDLES_CROSS);

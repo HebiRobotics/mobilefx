@@ -150,6 +150,9 @@
   $divider-width: 1px,
   $divider-insets: 0 16px 0 0,
   $header-height: 28px,
+  // a plain UITableView's header after rows, its cap 30.3 pt below the last row (iOS 27): the band has 8 pt above
+  // SF's 17 pt cap, the rest is air above the band
+  $header-spacing: 22px,
   $header-pinned-bg: -color-list-grouped-background,
   // iOS 26 Settings' inset-grouped sections, community-measured: 16 pt from the sides, 26 pt outer corners, the header
   // 17 pt semibold in secondaryLabel 16 pt in from the group and 10 pt above it, on systemGroupedBackground
@@ -326,7 +329,8 @@
   $content-padding-top: 7.67px,
   $content-padding-x: 30px,
   $buttons-padding: 20.33px 16px 16px 16px,
-  $field-height: 30px,
+  // UIAlertController's fields of iOS 27, 48 pt each and stacked without a gap
+  $field-height: 48px,
   $field-radius: shape.$radius-small,
   $field-border-width: math.div(1px, 3),
   $field-padding-x: 6px,

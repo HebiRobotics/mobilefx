@@ -602,7 +602,7 @@ public class SamplerPages {
         // Compose's slots inside the outline, after the rows above too
         var search = new FormField("Search", "");
         search.setLeadingIcon(Icons.SEARCH);
-        var clearable = new FormField("Operator", "Maya K.");
+        var clearable = new FormField("Robot", "Tready");
         var clear = new IconButton(Icons.CLOSE, () -> clearable.setText(""));
         clear.visibleProperty().bind(clearable.textProperty().isNotEmpty());
         clear.managedProperty().bind(clear.visibleProperty());
@@ -1012,14 +1012,12 @@ public class SamplerPages {
     }
 
     private static Region carousels() {
-        var end = carousel(Carousel.Layout.MULTI_BROWSE, 160);
-        end.setSelectedIndex(end.getItems().size() - 1);
         // last, so the carousels above stay where the phone scripts find them
         var paged = carousel(Carousel.Layout.HERO, 200);
         var pager = new Pager(robotPages(200));
+        pager.getStylesheets().add(PAGER_PICTURES);
         return column(
                 section("Carousel, multi-browse"), carousel(Carousel.Layout.MULTI_BROWSE, 160),
-                section("Carousel, multi-browse at the end"), end,
                 section("Carousel, hero"), carousel(Carousel.Layout.HERO, 200),
                 section("Carousel, uncontained"), carousel(Carousel.Layout.UNCONTAINED, 120),
                 section("Carousel, hero, with a PageIndicator"), paged, new StackPane(new PageIndicator(paged)),
@@ -1512,7 +1510,7 @@ public class SamplerPages {
         small.setSize(Avatar.Size.SMALL);
         var large = avatar("Rosie");
         large.setSize(Avatar.Size.LARGE);
-        var initials = new Avatar("Arm 2");
+        var initials = new Avatar("Mobile Base");
         initials.getStyleClass().add("by-name");
         initials.setSize(Avatar.Size.LARGE);
         var sizes = new HBox(16, small, avatar("Maggie"), large, initials);
@@ -1673,7 +1671,7 @@ public class SamplerPages {
         var field = new FormField("Address", "10.0.0.");
         field.setProblem("Not an IP address");
         // Compose's filled TextField on Android, iOS's one field; last, so the rows above stay where they are
-        var filledName = new TextField("Maya K.");
+        var filledName = new TextField("Maggie");
         filledName.setPromptText("Name");
         var filledEmail = new TextField();
         filledEmail.setPromptText("Email");
@@ -2193,7 +2191,7 @@ public class SamplerPages {
         var area = new TextArea(String.join("\n", IntStream.rangeClosed(1, 60).mapToObj(i -> "Text line " + i).toList()));
         area.setMinHeight(600);
         area.setMaxHeight(600);
-        return column(new TextField("Ada Lovelace"), area);
+        return column(new TextField("Rosie on bench 2"), area);
     }
 
     // A page that cannot scroll, which Android moves up bars and all for the field that the keyboard covers and
@@ -2402,9 +2400,15 @@ public class SamplerPages {
 
     }
 
+    // list rows reach the page's sides, they bring the side inset themselves
     static Region column(Node... nodes) {
         var column = new VBox(8, nodes);
         column.setPadding(new Insets(16));
+        for (Node node : nodes) {
+            if (node instanceof ListItem) {
+                VBox.setMargin(node, new Insets(0, -16, 0, -16));
+            }
+        }
         column.getStyleClass().add("page");
         return column;
     }
@@ -2451,11 +2455,13 @@ public class SamplerPages {
         return carousel;
     }
 
-    // the robots' pictures, each as a carousel item
+    // the robots' CAD renders, each as a carousel item, without the photographs that the tall items would crop
     private static List<Node> pictures(double height) {
         var pictures = new ArrayList<Node>();
         for (int i = 0; i < SamplePhotos.all().size(); i++) {
-            pictures.add(picture(i, height));
+            if (!SamplePhotos.PHOTOGRAPHED.contains(SamplePhotos.captions().get(i))) {
+                pictures.add(picture(i, height));
+            }
         }
         return pictures;
     }
@@ -2483,7 +2489,9 @@ public class SamplerPages {
             title.getStyleClass().add(TextRole.EMPHASIS.getStyleClass());
             var line = new Label(lines.get(i));
             line.getStyleClass().add(TextRole.SECONDARY.getStyleClass());
-            pages.add(new VBox(4, picture(i, height), title, line));
+            var picture = picture(i, height);
+            picture.getStyleClass().add("robot-picture");
+            pages.add(new VBox(4, picture, title, line));
         }
         return pages;
     }
@@ -2588,6 +2596,10 @@ public class SamplerPages {
     // a titled pane over list rows, which bring the content's side inset themselves
     private static final String ROWS_CONTENT = "data:text/css;base64," + Base64.getEncoder().encodeToString(
             ".titled-pane > .content { -fx-padding: 0 0 8px 0; }".getBytes(StandardCharsets.UTF_8));
+    // the pager's pictures rounded as the carousel's items, shape's radius-large of each platform
+    private static final String PAGER_PICTURES = "data:text/css;base64," + Base64.getEncoder().encodeToString((
+            ".root:ios .robot-picture { -fx-background-radius: 18px; }"
+                    + " .root:android .robot-picture { -fx-background-radius: 28px; }").getBytes(StandardCharsets.UTF_8));
 
     private SamplerPages() {
     }

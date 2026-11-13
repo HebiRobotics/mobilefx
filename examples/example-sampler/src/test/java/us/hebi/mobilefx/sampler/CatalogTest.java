@@ -1,13 +1,19 @@
 package us.hebi.mobilefx.sampler;
 
+import com.sun.javafx.scene.SceneHelper;
+import javafx.animation.Interpolator;
 import javafx.application.Application;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.ActionEvent;
+import javafx.geometry.Insets;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -26,6 +32,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.TestFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 
 import java.util.ArrayList;
@@ -119,6 +126,80 @@ public class CatalogTest {
             long components = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).count();
             assertEquals(components, items(rows(catalog)).size(), "all again once it is cleared");
         });
+    }
+
+    // A tap on a result ends the search and pushes the page, the field's handles and selection go with the search's
+    // focus at once, as Compose's and UIKit's do, and stay gone while the view leaves: JavaFX gave a focus that left
+    // with the view's results to the scene's first control, the bar's field, which selected all its text (Android 16 round
+    // c8ac0841)
+    @TestFx
+    public void aTappedResultTakesTheSelectionAlong() throws Exception {
+        try {
+            for (var platform : List.of(MobileOs.ANDROID, MobileOs.IOS)) {
+                MobileTheme.setPlatform(platform);
+                var root = startSampler(393, 852);
+                var catalog = (Catalog) split(root).getList();
+                var editor = catalog.search.getEditor();
+                catalog.search.setExpanded(true);
+                FxPlatform.finishTransitions();
+                editor.requestFocus();
+                editor.replaceSelection("button");
+                editor.selectRange(0, 3);
+                FxPlatform.waitForEvents();
+                assertEquals(2, visibleHandles(root), platform + " the selection's handles");
+                var row = items((VBox) ((ScrollPane) catalog.search.getResults()).getContent()).getFirst();
+                var at = row.localToScene(row.getLayoutBounds());
+                for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
+                    SceneHelper.processMouseEvent(root.getScene(), new MouseEvent(type, at.getCenterX(), at.getCenterY(),
+                            at.getCenterX(), at.getCenterY(), MouseButton.PRIMARY, 1, false, false, false, false,
+                            type == MouseEvent.MOUSE_PRESSED, false, false, true, false, type == MouseEvent.MOUSE_CLICKED, null));
+                }
+                assertFalse(catalog.search.isExpanded(), platform.toString());
+                var shell = (Shell) root.getContent();
+                for (int frame = 0; frame < 90; frame++) {
+                    FxPlatform.advance(Duration.millis(1));
+                    assertFalse(editor.isFocused(), platform + " frame " + frame);
+                    assertEquals(0, visibleHandles(root), platform + " frame " + frame);
+                    assertFalse(editor.lookup(".selection-highlight").isVisible(), platform + " frame " + frame);
+                }
+                assertEquals(row.getTitle(), shell.getCurrentPage().getTopAppBar().getTitle(), platform + " pushed");
+            }
+        } finally {
+            MobileTheme.setPlatform(MobileOs.IOS);
+        }
+    }
+
+    // iOS's search moves the page up with its field and leaves its bottom where it was, on the keyboard or at the
+    // screen's end: the page had ended that far above them over the root's background (Android 16 round c8ac0841, the iOS look)
+    @TestFx
+    public void iosSearchKeepsThePageDownToTheKeyboard() throws Exception {
+        try {
+            MobileTheme.setPlatform(MobileOs.IOS);
+            MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(24, 0, 48, 0)));
+            var root = startSampler(360, 800);
+            var catalog = (Catalog) split(root).getList();
+            var shell = (Shell) root.getContent();
+            var page = shell.lookup(".page");
+            double bottom = bottom(page);
+            catalog.search.setExpanded(true);
+            FxPlatform.finishTransitions();
+            assertTrue(page.getTranslateY() < -50, "up with the field " + page.getTranslateY());
+            assertEquals(bottom, bottom(page), 0.5, "at the screen's end");
+            root.applyKeyboard(342, Duration.millis(200), Interpolator.LINEAR);
+            FxPlatform.finishTransitions();
+            assertEquals(800 - 342, bottom(page), 0.5, "on the keyboard");
+            root.applyKeyboard(0, Duration.millis(200), Interpolator.LINEAR);
+            catalog.search.setExpanded(false);
+            FxPlatform.finishTransitions();
+            assertEquals(0, page.getTranslateY());
+            assertEquals(bottom, bottom(page), 0.5, "back");
+        } finally {
+            MobileTheme.setSystemSafeArea(null);
+        }
+    }
+
+    private static double bottom(Node node) {
+        return node.localToScene(node.getLayoutBounds()).getMaxY();
     }
 
     // iOS Settings' rounded square, Material's circle, switched with the platform, and the same in the search results
@@ -335,6 +416,10 @@ public class CatalogTest {
     // in the scroll pane, below the large title and the search bar that the app bar puts above them
     private static VBox rows(Catalog catalog) {
         return (VBox) catalog.getContent().lookup(".list-group").getParent();
+    }
+
+    private static long visibleHandles(MobileRoot root) {
+        return root.lookupAll(".text-handle").stream().filter(Node::isVisible).count();
     }
 
     private static List<ListItem> items(VBox rows) {

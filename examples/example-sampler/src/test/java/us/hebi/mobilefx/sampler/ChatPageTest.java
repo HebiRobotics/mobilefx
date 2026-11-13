@@ -2,6 +2,7 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
+import javafx.scene.layout.Region;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -104,6 +105,30 @@ public class ChatPageTest {
             assertEquals(before, page.getList().getItems());
             assertEquals("   ", page.getComposer().getField().getText());
         });
+    }
+
+    // one line while empty as in Google Messages, the pill as tall as the send button beside it, and growing with text
+    @Test
+    public void theEmptyFieldIsOneLine() throws Exception {
+        MobileOs before = FxPlatform.runAndWait(MobileTheme::getPlatform);
+        try {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(MobileOs.ANDROID);
+                Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            });
+            var page = show();
+            var field = FxPlatform.runAndWait(() -> (Region) page.getComposer().lookup(".chat-field"));
+            var send = FxPlatform.runAndWait(() -> (Region) page.getComposer().lookup(".chat-composer > .send"));
+            FxPlatform.runAndWait(() -> assertEquals(send.getHeight(), field.getHeight(), 0.5));
+            FxPlatform.runAndWait(() -> page.getComposer().getField().setText("The wrist\nand the elbow"));
+            FxPlatform.waitForEvents();
+            FxPlatform.runAndWait(() -> assertTrue(field.getHeight() > send.getHeight() + 10, "a second line at " + field.getHeight()));
+        } finally {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.setPlatform(before);
+                Application.setUserAgentStylesheet(MobileTheme.getStylesheet(before));
+            });
+        }
     }
 
     private static ChatPage show() throws Exception {

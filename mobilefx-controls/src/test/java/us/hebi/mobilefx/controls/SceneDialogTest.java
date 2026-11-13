@@ -190,6 +190,41 @@ public class SceneDialogTest {
         });
     }
 
+    // UIAlertController's two text fields of iOS 27 (r257): 48 pt each, stacked without a gap 16.3 pt from the card's
+    // sides, as one block whose outer corners round and whose line between is the upper field's
+    @TestFx
+    public void iosAlertFieldsAsOneBlock() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var host = new MobileRoot();
+            host.setMinHeight(400);
+            var scene = new Scene(new VBox(host), 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            var user = new TextField();
+            var password = new PasswordField();
+            var fields = new VBox(user, password);
+            fields.getStyleClass().add("alert-fields");
+            var pane = new DialogPane();
+            pane.setHeaderText("Sign in");
+            pane.setContent(fields);
+            pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            shown(new SceneDialog(pane), host);
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+
+            for (var field : List.of(user, password)) {
+                assertEquals(48, field.getHeight(), field.getClass().getSimpleName());
+                assertEquals(16, sceneX(field) - sceneX(pane), 0.5, field.getClass().getSimpleName());
+            }
+            assertEquals(sceneY(user) + user.getHeight(), sceneY(password), "no gap");
+            var top = user.getBackground().getFills().get(0).getRadii();
+            var bottom = password.getBackground().getFills().get(0).getRadii();
+            assertTrue(top.getTopLeftHorizontalRadius() > 0 && top.getBottomLeftHorizontalRadius() == 0, "the upper's corners");
+            assertTrue(bottom.getTopLeftHorizontalRadius() == 0 && bottom.getBottomLeftHorizontalRadius() > 0, "the lower's corners");
+            assertEquals(0, password.getBackground().getFills().get(1).getInsets().getTop(), "no line of its own above");
+        });
+    }
+
     // UIAlertController's placeholder and UIAlertAction's titles on the secure prompt
     @TestFx
     public void securePromptWithItsPlaceholderAndLabels() throws Exception {

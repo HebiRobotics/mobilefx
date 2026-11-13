@@ -36,6 +36,8 @@ $release: 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99) !default;
 // the band of a section's header, the style class list-header on a label, which a theme without it leaves alone
 $header-height: null !default;
 $header-role: body !default;
+// above a header that follows other content in its pane, null for none
+$header-spacing: null !default;
 // of a sticky header pinned at the top of a scrolled pane, over the rows
 $header-pinned-bg: -color-surface !default;
 // UITableViewCell's systemGray4 highlight by default, also for the press
@@ -43,7 +45,8 @@ $color-bg-selected: -color-list-cell-selected !default;
 // the title of a selected row, which a theme without it leaves alone
 $color-fg-selected: null !default;
 // ListGroup, rows inset from the sides with rounded outer corners: the inset, the corners at the group's top and
-// bottom and between rows, the gap between rows, the rows' fill and the air between one group and the next header
+// bottom and between rows, the gap between rows, the rows' fill and the air between one group and the next header,
+// also above the first
 $group-inset: 16px !default;
 $group-radius: 26px !default;
 $group-inner-radius: 0 !default;
@@ -205,6 +208,13 @@ $index-padding-y: 1px !default;
     }
   }
 
+  @if $header-spacing {
+    .list-header:following {
+      -fx-min-height: $header-height + $header-spacing;
+      -fx-padding: $header-spacing $padding-x 0 $padding-x;
+    }
+  }
+
   // a ListSection that is an item of a ListView, the band in place of a row, without the row's padding and line
   .list-view .list-cell:header,
   .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:header {
@@ -229,6 +239,12 @@ $index-padding-y: 1px !default;
 // group, the press and the selection fill the same shape, the divider only between rows
 .list-group {
   -fx-padding: 0 $group-inset $group-spacing $group-inset;
+
+  // the air above its header that a group before would give it, also under a top bar, which has none below it (Compose's
+  // AppBarWithSearch ends 4 dp below its field)
+  &:first {
+    -fx-padding: $group-spacing $group-inset $group-spacing $group-inset;
+  }
 
   > .list-header {
     -fx-min-height: 0;

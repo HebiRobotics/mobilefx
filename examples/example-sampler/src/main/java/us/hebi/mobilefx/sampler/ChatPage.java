@@ -156,21 +156,21 @@ final class ChatPage extends Page {
     }
 
     private static List<Message> script() {
-        var photo = SamplePhotos.all().get(1);
+        var photo = SamplePhotos.avatar("R-Series");
         return List.of(
                 you(9, 41, "Hi, the gripper on our 6-DoF arm stopped responding after I updated the firmware this morning."),
                 you(9, 41, "The Arm modules are fine, only the Gripper is missing in Scope."),
-                support(9, 43, "Hi, thanks for reaching out. Which module is the gripper? An X5-1?"),
-                you(9, 44, "X5-1, serial number on the label ends in 0842."),
-                support(9, 45, "Can you send a photo of the wiring at the end of the arm? Next to the gripper's power connector."),
+                support(9, 43, "Hi, thanks for reaching out. Which module is the gripper? An R8-16?"),
+                you(9, 44, "R8-16, serial number on the label ends in 0842."),
+                support(9, 45, "Can you send a photo of the actuator? The side with its connectors."),
                 new Message(true, 9 * 60 + 47, null, photo, Delivery.READ),
                 you(9, 47, "Here it is"),
                 support(9, 49, "The connector is seated, good. The module has probably stayed at the old bootloader version. "
                         + "Its firmware is 2.4.1, the rest of the Arm is on 2.5.0."),
-                support(9, 49, "Please power-cycle it, then in Scope select the X5-1 and press Update firmware. It takes about a minute."),
+                support(9, 49, "Please power-cycle it, then in Scope select the R8-16 and press Update firmware. It takes about a minute."),
                 you(9, 50, "Doing it now."),
                 you(9, 54, "It's back. Temperature reads 31\u00A0°C and the gripper opens and closes again."),
-                support(9, 55, "Great to hear! The X5 modules on the old firmware sometimes drop off the bus after a mixed update. "
+                support(9, 55, "Great to hear! The R-Series modules on the old firmware sometimes drop off the bus after a mixed update. "
                         + "2.5.0 on all modules avoids it."),
                 you(9, 56, "Thanks, that was quick! 🎉"));
     }

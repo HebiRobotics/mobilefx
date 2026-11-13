@@ -664,7 +664,7 @@ final class SelectionHandles {
 
     // The text, the only Text whose selection fill TextFieldSkin and TextAreaSkin bind. The last one: a skin that
     // replaces another is built after the nodes of the old one, which the control still has then
-    private static Text findText(List<Node> nodes) {
+    static Text findText(List<Node> nodes) {
         for (int i = nodes.size() - 1; i >= 0; i--) {
             Node node = nodes.get(i);
             if (node instanceof Text text && text.selectionFillProperty().isBound()) {

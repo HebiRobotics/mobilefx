@@ -1572,6 +1572,17 @@ public class Shell extends StackPane {
         return false;
     }
 
+    // The page's view up by iOS's search field on its way (SearchView), its bottom where it was: on the keyboard or
+    // under the tab bar, as UIKit's table view stays
+    void lift(Node view, double by) {
+        view.setTranslateY(by);
+        lifted = by != 0 ? view : null;
+        if (view.getParent() == pages) {
+            double height = pages.getHeight() - pages.snappedTopInset() - pages.snappedBottomInset();
+            view.resize(view.getLayoutBounds().getWidth(), height - Math.min(0, by));
+        }
+    }
+
     // the page's view around the node, null outside the pages
     Node pageOf(Node node) {
         for (Node parent = node; parent != null; parent = parent.getParent()) {
@@ -1809,7 +1820,17 @@ public class Shell extends StackPane {
 
     }
 
-    private final StackPane pages = new StackPane();
+    private final StackPane pages = new StackPane() {
+        @Override
+        protected void layoutChildren() {
+            super.layoutChildren();
+            if (lifted != null) {
+                lift(lifted, lifted.getTranslateY());
+            }
+        }
+    };
+    // the page's view that iOS's search moved up, see lift
+    private Node lifted;
     private final Chrome chrome;
     // darkens the page under a slide on iOS
     private final Region pageDim = new Region();

@@ -1,18 +1,21 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.css.PseudoClass;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.layout.Pane;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * The header of a section of rows, UITableView's section header and the header of Compose's lists, with the
  * style class list-header. A sticky one pins at the top of a scrolling pane until the next one pushes it up. As an
- * item of a ListView its cell has the pseudo-class header and is no list item, so a tap on it selects nothing.
+ * item of a ListView its cell has the pseudo-class header and is no list item, so a tap on it selects nothing. After
+ * other nodes of its pane it has the pseudo-class following, which iOS spaces as a header after rows.
  *
  * @author Florian Enner
  * @since 17 Oct 2026
@@ -44,6 +47,13 @@ public class ListSection extends Label {
                 parent.pseudoClassStateChanged(HEADER, true);
                 parent.setAccessibleRole(AccessibleRole.TEXT);
             }
+            if (old instanceof Pane) {
+                old.getChildrenUnmodifiable().removeListener(placed);
+            }
+            if (parent instanceof Pane) {
+                parent.getChildrenUnmodifiable().addListener(placed);
+            }
+            place();
         });
     }
 
@@ -64,6 +74,13 @@ public class ListSection extends Label {
 
     private final BooleanProperty sticky = new SimpleBooleanProperty(this, "sticky");
 
+    private void place() {
+        pseudoClassStateChanged(FOLLOWING, getParent() instanceof Pane pane && pane.getChildren().indexOf(this) > 0);
+    }
+
+    private final InvalidationListener placed = obs -> place();
+
     private static final PseudoClass HEADER = PseudoClass.getPseudoClass("header");
+    private static final PseudoClass FOLLOWING = PseudoClass.getPseudoClass("following");
 
 }

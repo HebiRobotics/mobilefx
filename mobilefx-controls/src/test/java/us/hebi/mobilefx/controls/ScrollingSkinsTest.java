@@ -735,21 +735,47 @@ public class ScrollingSkinsTest {
                             .anyMatch(fill -> fill.getFill() instanceof Color color && color.getOpacity() == 1), where + " background");
                     assertEquals(textX, sceneX(copy.lookup(".text")), 0.5, where + " text");
 
-                    // the second 10 px below the top pushes it up
+                    // the second's band 10 px below the top pushes it up, not the air above it on iOS
                     double height = first.getHeight();
                     assertTrue(height > 20, where + " header " + height + " px");
-                    scrollTo(scroll, second.getBoundsInParent().getMinY() - 10);
+                    double band = second.getBoundsInParent().getMinY() + second.snappedTopInset();
+                    scrollTo(scroll, band - 10);
                     assertEquals("First", copy.getText(), where);
                     assertEquals(viewport.getLayoutY() - (height - 10), copy.getLayoutY(), 0.5, where + " pushed up");
 
-                    // and takes its place above the top
-                    scrollTo(scroll, second.getBoundsInParent().getMinY() + 10);
+                    // and takes its place above the top, as tall as its band
+                    scrollTo(scroll, band + 10);
                     assertEquals("Second", copy.getText(), where);
                     assertEquals(viewport.getLayoutY(), copy.getLayoutY(), 0.5, where);
+                    assertEquals(height, copy.getHeight(), 0.5, where + " band");
 
                     scrollTo(scroll, 0);
                     assertNull(pinned(scroll), where + " back at rest");
                 }
+            }
+        });
+    }
+
+    // A plain UITableView's header after rows has 22 pt of air above its band, the first on a page none, and
+    // Compose's list subheader none
+    @TestFx
+    public void headerAfterRowsIsSpacedOnIos() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var first = header("First", false);
+                var second = header("Second", false);
+                var content = rows(2);
+                content.getChildren().add(0, first);
+                content.getChildren().add(second);
+                layOut(platform, content);
+                assertFalse(isFollowing(first), platform.name());
+                assertTrue(isFollowing(second), platform.name());
+                assertEquals(platform == MobileOs.IOS ? 22 : 0, second.getHeight() - first.getHeight(), 0.5, platform.name());
+
+                content.getChildren().remove(second);
+                content.getChildren().add(0, second);
+                assertFalse(isFollowing(second), platform + " moved to the top");
+                assertTrue(isFollowing(first), platform + " moved down");
             }
         });
     }
@@ -916,6 +942,10 @@ public class ScrollingSkinsTest {
         var header = new ListSection(text);
         header.setSticky(sticky);
         return header;
+    }
+
+    private static boolean isFollowing(Node header) {
+        return header.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("following"));
     }
 
     // [px] of the content above the viewport

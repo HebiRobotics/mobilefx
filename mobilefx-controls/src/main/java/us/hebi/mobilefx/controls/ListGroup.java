@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.beans.DefaultProperty;
+import javafx.beans.InvalidationListener;
 import javafx.beans.property.StringProperty;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -13,8 +14,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 /**
  * ListGroup as UITableView's inset-grouped section on iOS and Compose's segmented list items on Android: an optional
  * header over rows that sit inset from the sides with rounded outer corners, as SwiftUI's Section("Header") { rows },
- * with the style class list-group. The rows have the pseudo-classes first and last, and a page of groups the style
- * class grouped for the grouped background.
+ * with the style class list-group. The rows have the pseudo-classes first and last, a group that follows no other
+ * group in its parent the pseudo-class first, and a page of groups the style class grouped for the grouped background.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -48,6 +49,22 @@ public class ListGroup extends VBox {
         });
         setHeader(header);
         getRows().addAll(rows);
+        parentProperty().addListener((obs, old, parent) -> {
+            if (old != null) {
+                old.getChildrenUnmodifiable().removeListener(siblings);
+            }
+            if (parent != null) {
+                parent.getChildrenUnmodifiable().addListener(siblings);
+            }
+            follow();
+        });
+    }
+
+    // the air above its header that the group before gives the next one's, the first gets itself
+    private void follow() {
+        var siblings = getParent() == null ? null : getParent().getChildrenUnmodifiable();
+        int index = siblings == null ? -1 : siblings.indexOf(this);
+        pseudoClassStateChanged(FIRST, index <= 0 || !(siblings.get(index - 1) instanceof ListGroup));
     }
 
     /**
@@ -74,6 +91,7 @@ public class ListGroup extends VBox {
 
     private final ListSection header = new ListSection();
     private final VBox rows = new VBox();
+    private final InvalidationListener siblings = obs -> follow();
 
     private static final PseudoClass FIRST = PseudoClass.getPseudoClass("first");
     private static final PseudoClass LAST = PseudoClass.getPseudoClass("last");

@@ -42,7 +42,9 @@ The colors are looked-up colors named after Material 3's color roles, the same n
 | `-color-shadow` | the color of shadows | a light gray, black in dark |
 | `-color-pressed` | the overlay on a control while it is pressed | black at 8 %, white at 10 % in dark, the same on Android |
 
-Material 3's other roles are not defined: `-color-surface-dim`, `-color-surface-bright`, `-color-surface-container-lowest`, `-color-surface-tint`, `-color-secondary`, `-color-on-secondary`, the tertiary roles, `-color-error-container` and `-color-on-error-container`. No control of the library uses them. An app that needs one defines it in its own stylesheet, for both platforms and in dark.
+Android also defines `-color-secondary` and `-color-on-secondary`, under a selected tonal icon toggle and for the navigation bar's selected label. iOS does not define them: its selected tonal toggle is on-surface-variant under inverse-on-surface and its tab bar's selected label is the primary.
+
+Material 3's other roles are not defined: `-color-surface-dim`, `-color-surface-bright`, `-color-surface-container-lowest`, `-color-surface-tint`, the tertiary roles, `-color-error-container` and `-color-on-error-container`. No control of the library uses them. An app that needs one defines it in its own stylesheet, for both platforms and in dark.
 
 iOS has two neutral tones for containers where Material has five, so its ladder is flat: low and highest are the gray #f2f2f7 and container and high the white in light, and in dark low is #1c1c1e and the others #2c2c2e. A container on a container therefore does not always step on iOS. A raised card on a grouped page is `-color-card-elevated`, on a plain page `-color-surface-container-highest`, both as UIKit draws them. `-color-secondary-container` is translucent on iOS, as tertiarySystemFill is, so two of them stacked are darker there and not on Android. Use it for one fill on a surface, not for nesting.
 

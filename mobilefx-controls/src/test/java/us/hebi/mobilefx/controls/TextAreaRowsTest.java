@@ -4,6 +4,7 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.TextArea;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import org.junit.jupiter.api.BeforeAll;
@@ -89,6 +90,25 @@ public class TextAreaRowsTest {
             double pref = area.prefHeight(area.getWidth());
             assertTrue(area.minHeight(area.getWidth()) <= pref, platform + " min within the pref");
             assertEquals(area.snapSizeY(pref), area.getHeight(), 0.01, platform + " laid out at the pref");
+        }
+    }
+
+    // a wrapped text never shows the horizontal scroll bar, whose room the stock pref height keeps under the last row
+    @TestFx
+    public void oneRowIsOneLineTall() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var area = area();
+            InputTraits.setMaxRows(area, 6);
+            FxPlatform.showScene(() -> {
+                var scene = new Scene(new VBox(area), 300, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                return scene;
+            }, 300, 400);
+            FxPlatform.waitForEvents();
+            var content = (Region) area.lookup(".content");
+            var text = content.lookup(".text");
+            double line = content.snappedTopInset() + text.getLayoutBounds().getHeight() + content.snappedBottomInset();
+            assertEquals(line, content.getHeight(), 1, platform + " no room under the line");
         }
     }
 

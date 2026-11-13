@@ -54,8 +54,8 @@ $color-bg: -color-surface-container !default;
     -fx-padding: $content-padding-top $content-padding-x 0 $content-padding-x;
   }
 
-  // the fields as the app puts them into the content, in a VBox with the style class alert-fields whose
-  // outlines overlap, so that they read as one group
+  // the fields as the app puts them into the content, in a VBox with the style class alert-fields, joined into one
+  // block: the outline between two is the upper one's, the outer corners round and a focused field keeps its outline
   @if $field-height {
     > .content {
       -fx-padding: $content-padding-top $field-content-padding-x 0 $field-content-padding-x;
@@ -66,7 +66,7 @@ $color-bg: -color-surface-container !default;
     }
 
     > .content.alert-fields, > .content .alert-fields {
-      -fx-spacing: -$field-border-width;
+      -fx-spacing: 0;
     }
 
     > .content .text-field {
@@ -77,6 +77,27 @@ $color-bg: -color-surface-container !default;
       -fx-background-radius: $field-radius, $field-radius - $field-border-width;
       -fx-padding: 0 $field-padding-x;
       @include type(small);
+    }
+
+    > .content.alert-fields > .text-field, > .content .alert-fields > .text-field {
+      -fx-background-color: -color-input-border, -color-input-bg;
+      -fx-background-insets: 0, 0 $field-border-width $field-border-width $field-border-width;
+      -fx-background-radius: 0;
+
+      &:first {
+        -fx-background-insets: 0, $field-border-width;
+        -fx-background-radius: $field-radius $field-radius 0 0,
+        ($field-radius - $field-border-width) ($field-radius - $field-border-width) 0 0;
+      }
+
+      &:last {
+        -fx-background-radius: 0 0 $field-radius $field-radius,
+        0 0 ($field-radius - $field-border-width) ($field-radius - $field-border-width);
+      }
+
+      &:first:last {
+        -fx-background-radius: $field-radius, $field-radius - $field-border-width;
+      }
     }
   }
 

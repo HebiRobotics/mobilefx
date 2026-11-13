@@ -57,7 +57,7 @@ $light: map.merge((
   segment-fg-disabled: rgba(29, 27, 32, 0.38), // onSurface at DisabledLabelTextOpacity
   menu-separator: -color-outline-variant, // as the menus declare it, not measured
   list-cell-selected: -color-secondary-container,
-  tab-label-selected: #625b71, // the navigation bar's selected label, NavigationBarTokens.ActiveLabelTextColor Secondary
+  tab-label-selected: -color-secondary, // the navigation bar's selected label, NavigationBarTokens.ActiveLabelTextColor Secondary
   // the floating text selection toolbar
   text-menu-bg: -color-surface-container,
   text-menu-pressed: -color-pressed,
@@ -108,7 +108,6 @@ $dark: (
   joystick-fill-active: rgba(230, 224, 233, 0.24),
   segment-border-disabled: rgba(147, 143, 153, 0.12),
   segment-fg-disabled: rgba(230, 224, 233, 0.38),
-  tab-label-selected: #ccc2dc,
   text-menu-hairline: #48464c,
 
   edge-fade: rgba(20, 18, 24, 0),
