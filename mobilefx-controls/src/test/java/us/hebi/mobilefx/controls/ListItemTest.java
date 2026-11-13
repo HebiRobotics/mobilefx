@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
@@ -181,7 +182,9 @@ public class ListItemTest {
                 var slider = new Slider(0, 100, 40);
                 var single = ListItem.slider("Speed", slider, value -> String.format("%.0f %%", value));
                 var range = new RangeSlider(-180, 180, -90, 120);
-                var limits = ListItem.slider("Limits", range, (low, high) -> String.format("%.0f to %.0f", low, high));
+                var limits = new ListItem("Limits");
+                limits.setContent(range);
+                limits.valueProperty().bind(Bindings.format("%.0f to %.0f", range.lowProperty(), range.highProperty()));
                 layOut(platform, single, limits);
                 var value = (Label) limits.lookup(".title-line > .value");
                 assertEquals("-90 to 120", value.getText(), platform.name());
@@ -189,6 +192,43 @@ public class ListItemTest {
                 assertTrue(scene(value).getMaxY() <= scene(range).getMinY(), platform + " above the slider");
                 range.setHigh(150);
                 assertEquals("-90 to 150", value.getText(), platform.name());
+            });
+        }
+    }
+
+    // a row with content shows its value at the end of the title line in the title's text, else at the trailing end;
+    // a trailing node takes its place in both
+    @TestFx
+    public void valueOfAContentRow() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var row = new ListItem("Volume");
+                row.setValue("50 %");
+                var slider = new Slider(0, 100, 50);
+                row.setContent(slider);
+                layOut(platform, row);
+                var value = (Label) row.lookup(".title-line > .value");
+                assertNotNull(value, platform + " in the title line");
+                assertEquals("50 %", value.getText(), platform.name());
+                assertTrue(value.getStyleClass().contains(TextRole.BODY.getStyleClass()), platform + " in the title's text");
+                assertEquals(row.getTitleLabel().getFont(), value.getFont(), platform.name());
+                assertEquals(scene(text(row)).getMaxX(), scene(value).getMaxX(), 0.5, platform + " at the end of the title line");
+
+                row.setContent(null);
+                assertNull(row.lookup(".title-line"), platform + " title back in the text");
+                assertSame(text(row), row.getTitleLabel().getParent(), platform.name());
+                assertSame(row.lookup(".trailing"), value.getParent(), platform + " at the trailing end");
+                assertTrue(value.getStyleClass().contains(TextRole.VALUE.getStyleClass()), platform + " in the value's text");
+                assertFalse(value.getStyleClass().contains(TextRole.BODY.getStyleClass()), platform.name());
+
+                row.setContent(slider);
+                var tag = new Tag(Tag.Kind.MUTED, "Muted");
+                row.setTrailing(tag);
+                assertNull(row.lookup(".title-line"), platform + " a trailing node wins");
+                assertNull(value.getParent(), platform.name());
+                assertSame(row.lookup(".trailing"), tag.getParent(), platform.name());
+                row.setTrailing(null);
+                assertSame(row.lookup(".title-line"), value.getParent(), platform + " back in the title line");
             });
         }
     }

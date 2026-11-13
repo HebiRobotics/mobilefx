@@ -7,7 +7,6 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
-import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.SetChangeListener;
@@ -53,7 +52,6 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.IntStream;
@@ -207,33 +205,8 @@ public class ListItem extends HBox {
      * A slider row with valueText of the slider's value at the end of the title line
      */
     public static ListItem slider(String title, Slider slider, Function<Double, String> valueText) {
-        return withValueLine(slider(title, slider), Bindings.createStringBinding(() -> valueText.apply(slider.getValue()),
-                slider.valueProperty()));
-    }
-
-    /**
-     * A row with the range slider full width under its title and valueText of its low and high value at the end of the
-     * title line
-     */
-    public static ListItem slider(String title, RangeSlider slider, BiFunction<Double, Double, String> valueText) {
-        var row = new ListItem(title);
-        row.setContent(slider);
-        return withValueLine(row, Bindings.createStringBinding(() -> valueText.apply(slider.getLow(), slider.getHigh()),
-                slider.lowProperty(), slider.highProperty()));
-    }
-
-    private static ListItem withValueLine(ListItem row, ObservableValue<String> text) {
-        var value = new Label();
-        value.getStyleClass().add("value");
-        TextRole.BODY.apply(value);
-        value.setMinWidth(Region.USE_PREF_SIZE);
-        value.textProperty().bind(text);
-        var line = new HBox();
-        line.getStyleClass().add("title-line");
-        row.text.getChildren().set(row.text.getChildren().indexOf(row.title), line);
-        line.getChildren().addAll(row.title, value);
-        row.title.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(row.title, Priority.ALWAYS);
+        var row = slider(title, slider);
+        row.valueProperty().bind(Bindings.createStringBinding(() -> valueText.apply(slider.getValue()), slider.valueProperty()));
         return row;
     }
 
@@ -375,7 +348,8 @@ public class ListItem extends HBox {
 
     /**
      * The value at the end of the row in the secondary text role, as UITableViewCell's value1 detail and Compose's
-     * trailingContent text, which an empty one leaves out and a trailing node takes the place of
+     * trailingContent text, which an empty one leaves out and a trailing node takes the place of. A row with content
+     * shows it at the end of the title line in the title's size, else at the trailing end.
      */
     public final StringProperty valueProperty() {
         return value.textProperty();
@@ -666,14 +640,41 @@ public class ListItem extends HBox {
         return snapSizeX(Math.max(trailing.minWidth(-1), Math.min(trailing.prefWidth(-1), room - kept)));
     }
 
-    // the trailing node, else the value while it has a text
+    // the trailing node, else the value while it has a text and is not on the title line
     private Node trailingShown() {
-        return getTrailing() != null ? getTrailing() : isEmpty(value.getText()) ? null : value;
+        return getTrailing() != null ? getTrailing() : isEmpty(value.getText()) || valueOnTitleLine() ? null : value;
+    }
+
+    // a row with content and no trailing node shows its value at the end of the title line, as a slider row's
+    private boolean valueOnTitleLine() {
+        return getContent() != null && getTrailing() == null && !isEmpty(value.getText());
     }
 
     private void updateTrailing() {
         var shown = trailingShown();
         trailing.getChildren().setAll(shown == null ? List.of() : List.of(shown));
+        if (valueOnTitleLine()) {
+            TextRole.BODY.apply(value);
+            value.setMinWidth(Region.USE_PREF_SIZE);
+            if (titleLine == null) {
+                titleLine = new HBox();
+                titleLine.getStyleClass().add("title-line");
+                HBox.setHgrow(title, Priority.ALWAYS);
+            }
+            if (title.getParent() != titleLine) {
+                title.setMaxWidth(Double.MAX_VALUE);
+                text.getChildren().set(text.getChildren().indexOf(title), titleLine);
+                titleLine.getChildren().setAll(title, value);
+            }
+        } else {
+            TextRole.VALUE.apply(value);
+            value.setMinWidth(Region.USE_COMPUTED_SIZE);
+            if (titleLine != null && title.getParent() == titleLine) {
+                titleLine.getChildren().clear();
+                title.setMaxWidth(Region.USE_COMPUTED_SIZE);
+                text.getChildren().set(text.getChildren().indexOf(titleLine), title);
+            }
+        }
         updateLines();
     }
 
@@ -708,6 +709,7 @@ public class ListItem extends HBox {
     private final VBox text = new VBox(overline, title, subtitle);
     private final HBox trailing = new HBox();
     private final Label value = new Label();
+    private HBox titleLine; // the title and the value of a row with content
     private final StackPane accessory = new StackPane();
     private final Region divider = new Region();
     private final Ripple ripple = new Ripple();
@@ -735,6 +737,7 @@ public class ListItem extends HBox {
             if (shown != null) {
                 text.getChildren().add(shown);
             }
+            updateTrailing();
         }
 
         private Node shown;

@@ -759,11 +759,13 @@ public class SamplerPages {
         force.setMajorTickUnit(25);
         force.setSnapToTicks(true);
         var limits = new RangeSlider(-180, 180, -90, 120);
+        var range = new ListItem("Range slider");
+        range.setContent(limits);
+        range.valueProperty().bind(Bindings.format("%.0f° to %.0f°", limits.lowProperty(), limits.highProperty()));
         return column(
                 section("Slider"), ListItem.slider("Slider", new Slider(0, 100, 40), SamplerPages::percent),
                 ListItem.slider("Slider with ticks", force, SamplerPages::percent),
-                section("RangeSlider"),
-                ListItem.slider("Range slider", limits, (low, high) -> String.format("%.0f° to %.0f°", low, high)));
+                section("RangeSlider"), range);
     }
 
     private static String percent(double value) {
