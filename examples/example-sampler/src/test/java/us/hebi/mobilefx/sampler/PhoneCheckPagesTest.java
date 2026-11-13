@@ -794,7 +794,7 @@ public class PhoneCheckPagesTest {
 
     // the phone sampler's back, from its area
     private static boolean back(Node content) {
-        return Sampler.systemBack(content.getScene().getRoot());
+        return new Sampler().back((MobileRoot) content.getScene().getRoot());
     }
 
     // a sheet, dialog, popover or menu that back would close before the demo

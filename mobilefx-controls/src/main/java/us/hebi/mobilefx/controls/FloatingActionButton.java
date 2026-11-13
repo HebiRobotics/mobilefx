@@ -193,8 +193,7 @@ public class FloatingActionButton extends Button {
             var title = new Label();
             title.getStyleClass().addAll("title", TextRole.BODY.getStyleClass());
             title.textProperty().bind(textProperty());
-            title.visibleProperty().bind(textProperty().isNotEmpty());
-            title.managedProperty().bind(title.visibleProperty());
+            Nodes.bindShown(title, textProperty().isNotEmpty());
             title.setMinWidth(Region.USE_PREF_SIZE);
             toolbarButton = new IconButton(null, this::fire) {
                 @Override

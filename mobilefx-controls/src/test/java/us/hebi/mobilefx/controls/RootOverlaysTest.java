@@ -411,7 +411,7 @@ public class RootOverlaysTest {
                     layOut(root);
                     var dialogOk = pane.lookupButton(ButtonType.OK);
                     assertSame(android ? dialogOk : dialogField, scene.getFocusOwner(), platform + " while the dialog with a field shows");
-                    assertSame(field, dialog.focusBefore, platform.name());
+                    assertSame(field, dialog.focusReturn.before(), platform.name());
                     press(scene, dialogOk);
                     assertSame(field, scene.getFocusOwner(), platform + " back after the dialog with a field");
                     assertEquals(android ? List.of() : List.of(field, dialogField, field), withKeyboard,
@@ -505,8 +505,8 @@ public class RootOverlaysTest {
                 row.setPrefHeight(60);
                 rows.getChildren().add(row);
             }
-            var list = new ScrollPane(rows);
-            var bottomSheet = new BottomSheet("Sheet").scrollArea(list);
+            var bottomSheet = new BottomSheet("Sheet").scrollArea(rows);
+            var list = bottomSheet.getScrollArea();
             ModalSheet.show(content, bottomSheet, null).hide();
             content.getChildren().add(bottomSheet);
             layOut(root);
@@ -693,9 +693,9 @@ public class RootOverlaysTest {
                 scene.getPreferences().setReducedMotion(false);
                 var closed = new ArrayList<String>();
                 var first = new BottomSheet("Settings").message("Message")
-                        .action(Icons.CHECK, "One", null, () -> closed.add("One"))
-                        .action(Icons.CHECK, "Two", null, () -> closed.add("Two"))
-                        .action(Icons.CHECK, "Three", null, () -> closed.add("Three"));
+                        .action(Icons.CHECK, "One", () -> closed.add("One"))
+                        .action(Icons.CHECK, "Two", () -> closed.add("Two"))
+                        .action(Icons.CHECK, "Three", () -> closed.add("Three"));
                 shell.showSheet(first, () -> closed.add("Settings"));
                 var lower = ModalSheet.of(first);
                 lower.finishMotion();

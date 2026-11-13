@@ -36,6 +36,7 @@ import us.hebi.mobilefx.controls.motion.SpringTransitions;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1061,6 +1062,29 @@ public class ScrollingTest {
             double offset = Scrolling.getOffset(scroll);
             assertTrue(offset > 0, "scrolled");
             assertEquals(offset + scroll.getViewportBounds().getHeight(), bounds.getMaxY(), 0.5, "the row at the bottom");
+        });
+    }
+
+    // e.g. a log whose text grew in the same event, before the layout that gives it its height
+    @TestFx
+    public void revealsTheEndOfTextJustSet() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            var log = new Label("first line");
+            log.setWrapText(true);
+            var scroll = new ScrollPane(log);
+            scroll.setFitToWidth(true);
+            var scene = new Scene(new MobileRoot(scroll), 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            FxPlatform.layoutPulse(scene);
+            FxPlatform.layoutPulse(scene);
+            log.setText(String.join("\n", Collections.nCopies(100, "a line")));
+            Scrolling.revealEnd(scroll);
+            FxPlatform.layoutPulse(scene);
+            double offset = Scrolling.getOffset(scroll);
+            assertTrue(offset > 0, "scrolled");
+            double end = log.getHeight() - scroll.getViewportBounds().getHeight();
+            assertEquals(end, offset, 0.5, "the last line at the bottom");
         });
     }
 

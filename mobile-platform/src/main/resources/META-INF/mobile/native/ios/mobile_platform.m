@@ -49,6 +49,8 @@ static void addLocaleParams(void) {
     // "en" alone gets the region of the current locale, as in the JDK's java_props_macosx.c
     addLocalePart(@"country", display.countryCode ?: format.countryCode ?: @"", format.countryCode ?: @"");
     addLocalePart(@"script", display.scriptCode ?: @"", format.scriptCode ?: @"");
+    // All preferred languages in order, for AppLanguages
+    addProperty(@"mobile.user.languages", [NSLocale.preferredLanguages componentsJoinedByString:@","]);
     // 24-Hour Time is no part of the locale's names. Its "j" pattern follows the setting, "HH 'Uhr'" or "h a",
     // and becomes the format locale's hour cycle. An app's user.extensions stands for the format one too
     if (!mobile_platform_has_start_param("-Duser.extensions=")) {

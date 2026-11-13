@@ -60,15 +60,15 @@ public class SamplerBackTest {
             created.getItems().addAll("One", "Two");
             return created;
         });
-        var page = FxPlatform.runAndWait(() -> new StackPane(new VBox(combo)));
-        show(page);
+        var page = FxPlatform.runAndWait(() -> new MobileRoot(new VBox(combo)));
+        show(new StackPane(page));
         FxPlatform.runAndWait(combo::show);
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
             assertTrue(combo.isShowing());
-            assertTrue(Sampler.systemBack(page));
+            assertTrue(new Sampler().back(page));
             assertFalse(combo.isShowing(), "told by its onAutoHide");
-            assertFalse(Sampler.systemBack(page), "nothing left, the app leaves");
+            assertFalse(new Sampler().back(page), "nothing left, the app leaves");
         });
     }
 
@@ -87,25 +87,25 @@ public class SamplerBackTest {
         FxPlatform.runAndWait(() -> {
             assertTrue(choice.isShowing());
             assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), "in the scene");
-            assertTrue(Sampler.systemBack(area));
+            assertTrue(new Sampler().back(area));
             assertFalse(choice.isShowing());
-            assertFalse(Sampler.systemBack(area), "nothing left, the app leaves");
+            assertFalse(new Sampler().back(area), "nothing left, the app leaves");
         });
     }
 
     @Test
     public void closesTheDialogOfAPageWithoutShell() throws Exception {
-        var page = FxPlatform.runAndWait(() -> new StackPane());
-        show(page);
+        var page = FxPlatform.runAndWait(() -> new MobileRoot());
+        show(new StackPane(page));
         FxPlatform.runAndWait(() -> {
             var dialog = new Dialog<ButtonType>();
             dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
             dialog.initOwner(page.getScene().getWindow());
             dialog.show();
-            assertTrue(Sampler.systemBack(page));
+            assertTrue(new Sampler().back(page));
             assertFalse(dialog.isShowing());
             assertEquals(ButtonType.CANCEL, dialog.getResult());
-            assertFalse(Sampler.systemBack(page), "nothing left, the app leaves");
+            assertFalse(new Sampler().back(page), "nothing left, the app leaves");
         });
     }
 
@@ -121,10 +121,10 @@ public class SamplerBackTest {
             opener.requestFocus();
             SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), opener, results::add);
             assertNotSame(opener, area.getScene().getFocusOwner(), "in the alert");
-            assertTrue(Sampler.systemBack(area));
+            assertTrue(new Sampler().back(area));
             assertEquals(List.of(ButtonType.CANCEL), results);
             assertNull(area.lookup(".scene-dialog"));
-            assertFalse(Sampler.systemBack(area), "nothing left, the app leaves");
+            assertFalse(new Sampler().back(area), "nothing left, the app leaves");
         });
         FxPlatform.waitForEvents();
         assertSame(opener, FxPlatform.runAndWait(() -> area.getScene().getFocusOwner()), "the focus is back, not on the page's first field");
@@ -141,7 +141,7 @@ public class SamplerBackTest {
             var page = opened.getContent();
             int samples = page.lookupAll(".scene-dialog").size();
             assertTrue(samples > 0, "with its samples");
-            assertTrue(Sampler.systemBack(root));
+            assertTrue(new Sampler().back(root));
             assertNotSame(opened, shell.getCurrentPage(), "the page goes");
             assertEquals(samples, page.lookupAll(".scene-dialog").size(), "the samples stay");
         });
@@ -153,14 +153,14 @@ public class SamplerBackTest {
         var detail = FxPlatform.runAndWait(() -> page(new Label("Detail")));
         var page = FxPlatform.runAndWait(() -> {
             shell.addTab("Root", Icons.CHECK, page(new Label("Root")));
-            return new StackPane(shell);
+            return new MobileRoot(shell);
         });
-        show(page);
+        show(new StackPane(page));
         FxPlatform.runAndWait(() -> {
             shell.push(detail);
-            assertTrue(Sampler.systemBack(page));
+            assertTrue(new Sampler().back(page));
             assertNotSame(detail, shell.getCurrentPage(), "popped");
-            assertFalse(Sampler.systemBack(page), "at the first tab's root");
+            assertFalse(new Sampler().back(page), "at the first tab's root");
         });
     }
 
@@ -179,12 +179,12 @@ public class SamplerBackTest {
         FxPlatform.runAndWait(() -> {
             var detail = split.getDetail();
             assertTrue(menu.isShowing());
-            assertTrue(Sampler.systemBack(root));
+            assertTrue(new Sampler().back(root));
             assertFalse(menu.isShowing(), "the page's menu first");
             assertSame(detail, shell.getCurrentPage());
-            assertTrue(Sampler.systemBack(root));
+            assertTrue(new Sampler().back(root));
             assertSame(split, shell.getCurrentPage(), "then the shell");
-            assertFalse(Sampler.systemBack(root), "then the app leaves");
+            assertFalse(new Sampler().back(root), "then the app leaves");
         });
     }
 

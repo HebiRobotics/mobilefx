@@ -516,20 +516,15 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         }
         double sceneX = event.getSceneX();
         if (!swiping) {
-            double dx = Math.abs(sceneX - pressX);
-            double dy = Math.abs(event.getSceneY() - pressY);
-            if (Math.max(dx, dy) <= Gestures.TOUCH_SLOP) {
+            var claim = Gestures.claimHorizontal(event, this, getSkinnable(), pressX, pressY, false, 0);
+            if (claim == Gestures.Claim.WAIT) {
                 return;
             }
-            if (dx <= dy) {
+            if (claim == Gestures.Claim.YIELD) {
                 // the content's, which scrolls
                 pressX = Double.NaN;
                 return;
             }
-            // The pressed node and a scroller around it forget the press, as for the carousel. This drag goes on to
-            // them, the next ones and the release are the swipe's.
-            Gestures.cancel(this, event.getTarget());
-            Gestures.disarm(event.getTarget(), getSkinnable());
             swiping = true;
             pressX = sceneX;
             spring.stop();

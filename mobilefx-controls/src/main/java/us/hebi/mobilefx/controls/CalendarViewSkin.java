@@ -83,7 +83,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
         title.getStyleClass().add("title");
         title.setGraphic(Icons.CHEVRON.create());
         title.setContentDisplay(ContentDisplay.RIGHT);
-        Gestures.install(title).onTap(() -> showYears(!yearsShowing));
+        Gestures.target(title).onTap(() -> showYears(!yearsShowing));
         previous.getStyleClass().add("previous");
         previous.setAccessibleText(Strings.get("calendar.previous"));
         next.getStyleClass().add("next");
@@ -544,7 +544,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
         };
         day.getStyleClass().addAll("day", TextRole.BODY.getStyleClass());
         day.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
-        Gestures.install(day).onTap(() -> pick(grid.dates[index]));
+        Gestures.target(day).onTap(() -> pick(grid.dates[index]));
         return day;
     }
 
@@ -591,7 +591,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
                 var year = Gestures.buttonLabel("");
                 year.getStyleClass().addAll("year", TextRole.BODY.getStyleClass());
                 int index = buttons.size();
-                Gestures.install(year).onTap(() -> pickYear(this.first + index));
+                Gestures.target(year).onTap(() -> pickYear(this.first + index));
                 buttons.add(year);
             }
             for (int i = 0; i < count; i++) {

@@ -250,6 +250,18 @@ public class Scrolling {
         }
     }
 
+    /**
+     * Scrolls to the end once the content has its new size, e.g. a log after new text
+     */
+    public static void revealEnd(ScrollPane scroll) {
+        // after the layout, as ScrollPaneSkin rescales vvalue when the content's height changes, which would undo it
+        if (scroll.isNeedsLayout()) {
+            MobileRoot.afterNextLayout(scroll, () -> scroll.setVvalue(scroll.getVmax()));
+        } else {
+            scroll.setVvalue(scroll.getVmax());
+        }
+    }
+
     private static void revealLaidOut(ScrollPane scroll, Node node) {
         double range = range(scroll);
         if (range <= 0) {

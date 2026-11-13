@@ -88,7 +88,7 @@ final class TextMenu {
                 // as wide as the overflow's column
                 label.setMaxWidth(Double.MAX_VALUE);
             }
-            Gestures.install(label).onTap(() -> {
+            Gestures.target(label).onTap(() -> {
                 hide();
                 item.getValue().run();
             });
@@ -138,7 +138,7 @@ final class TextMenu {
         overflowing = open;
         if (open) {
             var children = new ArrayList<Node>(items.subList(overflowFrom, items.size()));
-            children.forEach(item -> shown(item, true));
+            children.forEach(item -> Nodes.setShown(item, true));
             children.add(back);
             column.getChildren().setAll(children);
             kept = true;
@@ -213,16 +213,16 @@ final class TextMenu {
         page = Math.max(0, Math.min(page, starts.size() - 1));
         int from = starts.get(page);
         int to = page + 1 < starts.size() ? starts.get(page + 1) : items.size();
-        shown(previous, page > 0);
-        shown(hairlines.get(0), page > 0);
+        Nodes.setShown(previous, page > 0);
+        Nodes.setShown(hairlines.get(0), page > 0);
         for (int i = 0; i < items.size(); i++) {
-            shown(items.get(i), i >= from && i < to);
+            Nodes.setShown(items.get(i), i >= from && i < to);
             if (i > 0) {
-                shown(hairlines.get(i), i > from && i < to);
+                Nodes.setShown(hairlines.get(i), i > from && i < to);
             }
         }
-        shown(hairlines.get(items.size()), to < items.size());
-        shown(next, to < items.size());
+        Nodes.setShown(hairlines.get(items.size()), to < items.size());
+        Nodes.setShown(next, to < items.size());
     }
 
     // FloatingToolbar's layoutMainPanelItems: the leading items that fit beside the overflow button, the last also
@@ -242,9 +242,9 @@ final class TextMenu {
         }
         overflowFrom = fit;
         for (int i = 0; i < items.size(); i++) {
-            shown(items.get(i), i < fit);
+            Nodes.setShown(items.get(i), i < fit);
         }
-        shown(more, fit < items.size());
+        Nodes.setShown(more, fit < items.size());
     }
 
     // FloatingToolbar's direction of the overflow, the arrow back at the row's edge it opens from: up where the row went
@@ -281,11 +281,6 @@ final class TextMenu {
         return new Point2D(x, Math.max(rowTop, Math.min(y, rowBottom - height)));
     }
 
-    private static void shown(Node node, boolean shown) {
-        node.setVisible(shown);
-        node.setManaged(shown);
-    }
-
     private static Region hairline() {
         var hairline = new Region();
         hairline.getStyleClass().add("hairline");
@@ -299,7 +294,7 @@ final class TextMenu {
         pager.setGraphic(Icons.CHEVRON.create());
         pager.setMinWidth(Region.USE_PREF_SIZE);
         pager.setAccessibleText(Strings.get(forward ? "edit.more.ios" : "edit.previous.ios"));
-        Gestures.install(pager).onTap(() -> turn(forward ? 1 : -1));
+        Gestures.target(pager).onTap(() -> turn(forward ? 1 : -1));
         return pager;
     }
 
@@ -311,7 +306,7 @@ final class TextMenu {
         button.setGraphic(icon.create());
         button.setMinWidth(Region.USE_PREF_SIZE);
         button.setAccessibleText(Strings.get(open ? "edit.more.android" : "edit.close-overflow.android"));
-        Gestures.install(button).onTap(() -> overflow(open));
+        Gestures.target(button).onTap(() -> overflow(open));
         return button;
     }
 

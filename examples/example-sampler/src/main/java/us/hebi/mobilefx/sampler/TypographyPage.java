@@ -9,6 +9,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 
@@ -59,8 +60,7 @@ final class TypographyPage {
     private static Region scale(MobileOs platform, Node... steps) {
         var column = new VBox(12, steps);
         column.setPadding(new Insets(16));
-        column.visibleProperty().bind(MobileTheme.platformProperty().isEqualTo(platform));
-        column.managedProperty().bind(column.visibleProperty());
+        Nodes.bindShown(column, MobileTheme.platformProperty().isEqualTo(platform));
         return column;
     }
 

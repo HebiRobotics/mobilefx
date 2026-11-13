@@ -19,6 +19,8 @@ public enum TextRole {
     BODY(17, 16),
     /** Subheadline on iOS, Body Medium on Android, e.g. the subtitle of a list item */
     SECONDARY(15, 14),
+    /** A list item's value, Subheadline on iOS, Label Small in medium on Android */
+    VALUE(15, 11, Weight.REGULAR, Weight.MEDIUM),
     /** Flat buttons and swipe actions */
     LABEL(15, 14),
     CHIP(13, 14),

@@ -120,12 +120,18 @@ public class CardTest {
 
                 card.setOnAction(null);
                 assertEquals(AccessibleRole.PARENT, card.getAccessibleRole(), platform.name());
+                assertFalse(card.getProperties().containsKey(Gestures.class), platform + " gestures taken back");
+                assertFalse(card.getStyleClass().contains(Gestures.TAPPABLE), platform.name());
                 card.fireEvent(mouse(card, MouseEvent.MOUSE_PRESSED));
                 FxPlatform.layoutPulse(card.getScene());
                 assertEquals(1, card.getBackground().getFills().size(), platform + " no feedback without one");
                 card.fireEvent(mouse(card, MouseEvent.MOUSE_RELEASED));
                 card.executeAccessibleAction(AccessibleAction.FIRE);
                 assertEquals(2, fired.size(), platform.name());
+
+                card.setOnAction(event -> fired.add("again"));
+                card.executeAccessibleAction(AccessibleAction.FIRE);
+                assertEquals(List.of("action", "action", "again"), fired, platform + " a handler set again");
             });
         }
     }

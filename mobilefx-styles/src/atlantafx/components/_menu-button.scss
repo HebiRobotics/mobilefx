@@ -123,7 +123,7 @@ $separator-width:    0.75px !default;
     @include button.success();
   }
 
-  &.danger {
+  &.destructive {
     @include button.danger();
   }
 
@@ -194,7 +194,7 @@ $separator-width:    0.75px !default;
   &:default:hover,
   &.accent:hover,
   &.success:hover,
-  &.danger:hover {
+  &.destructive:hover {
     >.arrow-button {
       -fx-background-color: -color-on-primary;
 
@@ -213,7 +213,7 @@ $separator-width:    0.75px !default;
     &:default,
     &.accent,
     &.success,
-    &.danger {
+    &.destructive {
       >.arrow-button {
         -color-button-fg: -color-on-primary;
       }

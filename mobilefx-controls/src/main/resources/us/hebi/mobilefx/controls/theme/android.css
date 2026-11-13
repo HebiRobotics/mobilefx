@@ -78,6 +78,12 @@ Text {
   -fx-font-size: 14px;
 }
 
+.type-value {
+  -fx-font-size: 11px;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+}
+
 .type-label {
   -fx-font-size: 14px;
 }
@@ -2881,8 +2887,8 @@ Text {
   -color-button-fg: -color-success;
   -color-button-bg-hover: transparent;
 }
-.menu-button.danger,
-.split-menu-button.danger {
+.menu-button.destructive,
+.split-menu-button.destructive {
   -color-button-bg: -color-error;
   -color-button-fg: -color-on-error;
   -color-button-border: -color-error;
@@ -2896,15 +2902,15 @@ Text {
   -color-button-fg-pressed: -color-on-error;
   -color-button-border-pressed: transparent;
 }
-.menu-button.danger.button-outlined,
-.split-menu-button.danger.button-outlined {
+.menu-button.destructive.button-outlined,
+.split-menu-button.destructive.button-outlined {
   -color-button-bg: -color-surface;
   -color-button-fg: -color-error;
   -color-button-bg-hover: -color-error;
   -color-button-fg-hover: -color-on-primary;
 }
-.menu-button.danger.flat,
-.split-menu-button.danger.flat {
+.menu-button.destructive.flat,
+.split-menu-button.destructive.flat {
   -color-button-fg: -color-error;
   -color-button-bg-hover: transparent;
 }
@@ -2964,16 +2970,16 @@ Text {
   -fx-background-color: -color-on-primary;
   -fx-opacity: 1;
 }
-.split-menu-button:default:hover > .arrow-button, .split-menu-button.accent:hover > .arrow-button, .split-menu-button.success:hover > .arrow-button, .split-menu-button.danger:hover > .arrow-button {
+.split-menu-button:default:hover > .arrow-button, .split-menu-button.accent:hover > .arrow-button, .split-menu-button.success:hover > .arrow-button, .split-menu-button.destructive:hover > .arrow-button {
   -fx-background-color: -color-on-primary;
 }
-.split-menu-button:default:hover > .arrow-button > .arrow, .split-menu-button.accent:hover > .arrow-button > .arrow, .split-menu-button.success:hover > .arrow-button > .arrow, .split-menu-button.danger:hover > .arrow-button > .arrow {
+.split-menu-button:default:hover > .arrow-button > .arrow, .split-menu-button.accent:hover > .arrow-button > .arrow, .split-menu-button.success:hover > .arrow-button > .arrow, .split-menu-button.destructive:hover > .arrow-button > .arrow {
   -fx-background-color: -color-button-bg-hover;
 }
 .split-menu-button.button-outlined:hover > .arrow-button, .split-menu-button.button-outlined:focused > .arrow-button {
   -color-button-fg: -color-on-surface;
 }
-.split-menu-button.button-outlined:hover:default > .arrow-button, .split-menu-button.button-outlined:hover.accent > .arrow-button, .split-menu-button.button-outlined:hover.success > .arrow-button, .split-menu-button.button-outlined:hover.danger > .arrow-button, .split-menu-button.button-outlined:focused:default > .arrow-button, .split-menu-button.button-outlined:focused.accent > .arrow-button, .split-menu-button.button-outlined:focused.success > .arrow-button, .split-menu-button.button-outlined:focused.danger > .arrow-button {
+.split-menu-button.button-outlined:hover:default > .arrow-button, .split-menu-button.button-outlined:hover.accent > .arrow-button, .split-menu-button.button-outlined:hover.success > .arrow-button, .split-menu-button.button-outlined:hover.destructive > .arrow-button, .split-menu-button.button-outlined:focused:default > .arrow-button, .split-menu-button.button-outlined:focused.accent > .arrow-button, .split-menu-button.button-outlined:focused.success > .arrow-button, .split-menu-button.button-outlined:focused.destructive > .arrow-button {
   -color-button-fg: -color-on-primary;
 }
 .split-menu-button > .arrow-button {
@@ -3562,12 +3568,12 @@ Text {
   -fx-font-size: 14px;
 }
 
-.split-menu-button:hover > .arrow-button, .split-menu-button:focused:hover > .arrow-button, .split-menu-button:default:hover > .arrow-button, .split-menu-button.accent:hover > .arrow-button, .split-menu-button.success:hover > .arrow-button, .split-menu-button.danger:hover > .arrow-button {
+.split-menu-button:hover > .arrow-button, .split-menu-button:focused:hover > .arrow-button, .split-menu-button:default:hover > .arrow-button, .split-menu-button.accent:hover > .arrow-button, .split-menu-button.success:hover > .arrow-button, .split-menu-button.destructive:hover > .arrow-button {
   -fx-background-color: transparent;
   -fx-border-color: -color-button-fg;
   -fx-opacity: 1;
 }
-.split-menu-button:hover > .arrow-button > .arrow, .split-menu-button:focused:hover > .arrow-button > .arrow, .split-menu-button:default:hover > .arrow-button > .arrow, .split-menu-button.accent:hover > .arrow-button > .arrow, .split-menu-button.success:hover > .arrow-button > .arrow, .split-menu-button.danger:hover > .arrow-button > .arrow {
+.split-menu-button:hover > .arrow-button > .arrow, .split-menu-button:focused:hover > .arrow-button > .arrow, .split-menu-button:default:hover > .arrow-button > .arrow, .split-menu-button.accent:hover > .arrow-button > .arrow, .split-menu-button.success:hover > .arrow-button > .arrow, .split-menu-button.destructive:hover > .arrow-button > .arrow {
   -fx-background-color: -color-button-fg;
 }
 
@@ -4992,6 +4998,7 @@ Text {
   -fx-spacing: 16px;
   -fx-padding: 8px 16px;
   -fx-background-color: -color-surface;
+  -mobile-row-toggles: true;
 }
 .list-item:two-line {
   -fx-min-height: 72px;
@@ -5028,15 +5035,13 @@ Text {
 
 .list-item .value {
   -fx-text-fill: -color-on-surface-variant;
-  -fx-font-family: "Roboto Medium";
-  -fx-font-weight: normal;
 }
-.list-item .value, .type-caption-2 {
-  -fx-font-size: 11px;
-}
-
 .list-item .trailing {
   -fx-alignment: center-right;
+  -fx-spacing: 6px;
+}
+.list-item .title-line {
+  -fx-alignment: baseline-left;
   -fx-spacing: 6px;
 }
 .list-item > .accessory {

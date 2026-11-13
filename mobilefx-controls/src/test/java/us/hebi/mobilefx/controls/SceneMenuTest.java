@@ -1202,6 +1202,8 @@ public class SceneMenuTest {
                             // a calendar is too wide for that
                             assertEquals(left(box, card, page.root), card.getMinX(), 0.5, where + ": from the control's left");
                             assertTrue(kind.equals("DatePicker") || card.getMinX() == box.getMinX(), where);
+                        } else if (ios && at.getX() == 280) {
+                            assertEquals(box.getMaxX(), card.getMaxX(), 0.5, where + ": UIMenu ends at the trailing edge of a control in the trailing half");
                         } else {
                             assertEquals(at.getX() == 0 ? 8 : page.root.getWidth() - 8, at.getX() == 0 ? card.getMinX() : card.getMaxX(), 0.5, where);
                         }

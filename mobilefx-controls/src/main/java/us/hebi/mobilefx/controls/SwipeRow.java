@@ -226,7 +226,7 @@ public class SwipeRow extends StackPane {
         }
         button.setAccessibleRole(AccessibleRole.BUTTON);
         button.setAccessibleText(text);
-        Gestures.install(button).onTap(() -> run(action));
+        Gestures.target(button).onTap(() -> run(action));
         if (edge) {
             HBox.setHgrow(button, Priority.ALWAYS);
         }
@@ -447,8 +447,7 @@ public class SwipeRow extends StackPane {
         var buttons = side.getChildren();
         var others = side == actions ? buttons.subList(0, buttons.size() - 1) : buttons.subList(1, buttons.size());
         for (var button : others) {
-            button.setVisible(visible);
-            button.setManaged(visible);
+            Nodes.setShown(button, visible);
         }
     }
 

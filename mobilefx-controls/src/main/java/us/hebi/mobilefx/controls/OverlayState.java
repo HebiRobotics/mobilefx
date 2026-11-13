@@ -31,11 +31,39 @@ final class OverlayState {
         if (onHidden.get() != null) {
             onHidden.get().handle(new ActionEvent(bean, null));
         }
+        runAfterHidden();
+    }
+
+    // the action of hideThen, also when a new sheet took the content over, which is no hide to the app
+    void runAfterHidden() {
+        var then = afterHidden;
+        afterHidden = null;
+        if (then != null) {
+            then.run();
+        }
+    }
+
+    /**
+     * Closes the overlay and runs the action once it has gone, as a tapped row of a native sheet, at once without
+     * motion and when the overlay stays, e.g. a docked sheet
+     */
+    void hideThen(Overlay overlay, Runnable action) {
+        if (overlay == null || !overlay.isShowing()) {
+            action.run();
+            return;
+        }
+        afterHidden = action;
+        overlay.hide();
+        if (overlay.isShowing()) {
+            afterHidden = null;
+            action.run();
+        }
     }
 
     private final Object bean;
     private final BooleanSupplier isShowing;
     final ReadOnlyBooleanWrapper showing;
     final ObjectProperty<EventHandler<ActionEvent>> onHidden;
+    private Runnable afterHidden;
 
 }

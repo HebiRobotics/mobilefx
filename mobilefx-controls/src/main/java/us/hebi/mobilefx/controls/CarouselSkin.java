@@ -317,23 +317,18 @@ class CarouselSkin extends MotionSkin<Carousel> {
         }
         double sceneX = event.getSceneX();
         if (!tracking) {
-            double dx = Math.abs(sceneX - pressX);
-            double dy = Math.abs(event.getSceneY() - pressY);
-            if (Math.max(dx, dy) <= Gestures.TOUCH_SLOP) {
+            var claim = Gestures.claimHorizontal(event, this, getSkinnable(), pressX, pressY,
+                    getMotion() == Motion.Scheme.IOS, nanoTime.getAsLong() - pressNanos);
+            if (claim == Gestures.Claim.WAIT) {
                 return;
             }
-            boolean kept = getMotion() == Motion.Scheme.IOS
-                    && Gestures.isKeptByControl(event.getTarget(), getSkinnable(), nanoTime.getAsLong() - pressNanos);
-            if (dx <= dy || kept) {
+            if (claim == Gestures.Claim.YIELD) {
                 // the page's, which scrolls, or that of a control in an item
                 pressX = Double.NaN;
                 settle(0);
                 return;
             }
-            // The pressed node and a vertical scroller around it forget the press, before tracking as it passes
-            // this filter too. This drag goes on to them, the next ones and the release are the carousel's.
-            Gestures.cancel(this, event.getTarget());
-            Gestures.disarm(event.getTarget(), getSkinnable());
+            // before tracking, as the cancel passes this filter too
             tracking = true;
             pressX = sceneX;
             pressPosition = position;

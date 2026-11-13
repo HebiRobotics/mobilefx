@@ -11,6 +11,7 @@ $medium-font-weight: bold !default;
 $type-ios: (
   body: 17px, // Body
   secondary: 15px, // Subheadline
+  value: 15px, // Subheadline as the subtitle, a list item's value, not measured
   label: 15px, // Subheadline, flat buttons and swipe actions
   chip: 13px, // Footnote like a segmented control, three chips fit 360 px
   button: 17px, // Body, UIButton's medium size
@@ -37,6 +38,7 @@ $type-ios: (
 $type-android: (
   body: 16px, // Body Large
   secondary: 14px, // Body Medium
+  value: 11px, // Label Small, a list item's trailing text, medium
   label: 14px, // Label Large
   chip: 14px, // Label Large
   button: 14px, // Label Large
@@ -67,6 +69,7 @@ $weight-ios: (
 );
 
 $weight-android: (
+  value: medium,
   title-3: medium,
   emphasis: medium,
 );

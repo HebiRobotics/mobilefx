@@ -181,12 +181,39 @@ public class MobilePackageFeatureTest {
                     </array>
                 </dict>
                 </plist>
-                """, MobilePackageFeature.infoPlist("libhello.dylib", fragments));
+                """, MobilePackageFeature.infoPlist("libhello.dylib", "", fragments));
+    }
+
+    @Test
+    public void declaredLanguagesAreTheLocalizations() {
+        assertEquals("""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+                <!-- A sample for the app that hosts libhello.dylib: copy it into the Xcode project once as the target's Info.plist
+                     (INFOPLIST_FILE), from then on it is yours, the wording of the usage descriptions too. Xcode merges it
+                     with the keys the build settings generate. -->
+                <plist version="1.0">
+                <dict>
+                    <key>CFBundleLocalizations</key>
+                    <array>
+                        <string>en</string>
+                        <string>de</string>
+                        <string>pt-PT</string>
+                        <string>zh-Hant</string>
+                    </array>
+                    <key>NSCameraUsageDescription</key>
+                    <string>Takes pictures.</string>
+                </dict>
+                </plist>
+                """, MobilePackageFeature.infoPlist("libhello.dylib", "en,de,pt-PT,zh-Hant", Map.of("mobile-pictures", plist("""
+                    <key>NSCameraUsageDescription</key>
+                    <string>Takes pictures.</string>
+                """))));
     }
 
     @Test
     public void fragmentsWithoutDictAreRefused() {
-        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.infoPlist("libhello.dylib",
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.infoPlist("libhello.dylib", "",
                 Map.of("module", "<plist version=\"1.0\"><array/></plist>".getBytes(StandardCharsets.UTF_8))));
         assertEquals("module!META-INF/mobile/ios/Partial-Info.plist has no <dict> of keys for the app's Info.plist", refused.getMessage());
     }

@@ -4,6 +4,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.VBox?>
 <?import us.hebi.mobilefx.controls.ListItem?>
+<?import us.hebi.mobilefx.controls.Styles?>
 <?import us.hebi.mobilefx.controls.Switch?>
 
 <!-- The sampler's FXML page, see FxmlPage -->
@@ -11,7 +12,11 @@
     <ListItem title="Arm" subtitle="Loaded from fxml-page.fxml" accessory="DISCLOSURE"/>
     <VBox style="-fx-spacing: 8; -fx-padding: 16">
         <Switch selected="true"/>
-        <Button text="Tap" onAction="#tap"/>
+        <Button text="Tap" onAction="#tap">
+            <styleClass>
+                <Styles fx:constant="ACCENT"/>
+            </styleClass>
+        </Button>
         <Label fx:id="status" text="Not tapped"/>
     </VBox>
 </VBox>

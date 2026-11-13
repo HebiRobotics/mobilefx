@@ -58,8 +58,7 @@ public class NavigationDrawer extends SideSheet {
         var headline = new Label();
         headline.getStyleClass().addAll("headline", TextRole.SECTION.getStyleClass());
         headline.textProperty().bind(titleProperty());
-        headline.managedProperty().bind(titleProperty().isNotEmpty());
-        headline.visibleProperty().bind(headline.managedProperty());
+        Nodes.bindShown(headline, titleProperty().isNotEmpty());
         getBody().getChildren().add(headline);
         contentProperty().addListener((obs, old, node) -> {
             getBody().getChildren().remove(old);
@@ -105,7 +104,7 @@ public class NavigationDrawer extends SideSheet {
         item.setAccessibleText(name);
         item.setMaxWidth(Double.MAX_VALUE);
         var handle = new Item(name, icon, item);
-        Gestures.install(item).onTap(() -> {
+        Gestures.target(item).onTap(() -> {
             select(handle);
             hide();
             action.run();

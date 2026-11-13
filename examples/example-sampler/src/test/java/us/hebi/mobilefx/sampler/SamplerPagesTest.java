@@ -461,5 +461,6 @@ public class SamplerPagesTest {
             {"Dialog over the keyboard", "Focus and keyboard", null},
             {"Rows and fields", "Bars, rows and fields", null},
             {"Custom content in a sheet", "Dialogs and snackbars", "Custom content in a sheet"},
-            {"List rows with controls", "Lists", "Disclosure and switch"}};
+            {"List rows with controls", "Lists", "Disclosure and switch"},
+            {"Orientation lock", "Orientation lock", "Push a landscape page with the screen on"}};
 }

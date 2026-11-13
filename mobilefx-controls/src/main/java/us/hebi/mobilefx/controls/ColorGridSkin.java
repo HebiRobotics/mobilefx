@@ -51,7 +51,7 @@ class ColorGridSkin extends SkinBase<ColorGrid> {
             swatch.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
             swatch.setAccessibleText(ColorGrid.SWATCH_NAMES.get(i));
             swatch.setBackground(Background.fill(color));
-            Gestures.install(swatch).onTap(() -> control.setValue(color));
+            Gestures.target(swatch).onTap(() -> control.setValue(color));
             swatches.add(swatch);
         }
         outline.getStyleClass().add("outline");

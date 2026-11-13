@@ -162,6 +162,7 @@ public final class ThemeTokens {
             "-mobile-max-dots",
             "-mobile-page-spacing",
             "-mobile-placeholder-fill",
+            "-mobile-row-toggles",
             "-mobile-selected-scale",
             "-mobile-shimmer-color",
             "-mobile-shimmer-opacity",

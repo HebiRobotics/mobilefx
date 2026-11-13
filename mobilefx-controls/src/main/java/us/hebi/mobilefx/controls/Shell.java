@@ -178,6 +178,7 @@ public class Shell extends StackPane {
                 scene.widthProperty().addListener(sceneResized);
                 scene.heightProperty().addListener(sceneResized);
                 followScene();
+                followPage(getCurrentPage());
             }
         });
     }
@@ -331,7 +332,7 @@ public class Shell extends StackPane {
         }
         var tab = new Tab(name, icon, root);
         // tapping the tab that is already showing goes back to its root, as on both platforms
-        Gestures.install(tab.button).onTap(() -> {
+        Gestures.target(tab.button).onTap(() -> {
             if (tabBarMinimize.expand()) {
                 return;
             }
@@ -483,11 +484,13 @@ public class Shell extends StackPane {
     public void showSheet(Region content, Runnable onClose) {
         var sheet = ModalSheet.show(this, content, () -> {
             sheets.removeIf(shown -> !shown.isShowing());
+            sheetShowing.set(!sheets.isEmpty());
             if (onClose != null) {
                 onClose.run();
             }
         });
         sheets.add(sheet);
+        sheetShowing.set(true);
     }
 
     /**
@@ -499,8 +502,15 @@ public class Shell extends StackPane {
         }
     }
 
-    public boolean isSheetShowing() {
-        return !sheets.isEmpty();
+    /**
+     * True from showSheet until its last sheet went away
+     */
+    public final ReadOnlyBooleanProperty sheetShowingProperty() {
+        return sheetShowing.getReadOnlyProperty();
+    }
+
+    public final boolean isSheetShowing() {
+        return sheetShowing.get();
     }
 
     /**
@@ -508,7 +518,14 @@ public class Shell extends StackPane {
      * tab's first page and by a swipe from the start edge there. Null for none.
      */
     public void setDrawer(NavigationDrawer drawer) {
+        if (this.drawer != null) {
+            this.drawer.showingProperty().removeListener(drawerChanged);
+        }
         this.drawer = drawer;
+        if (drawer != null) {
+            drawer.showingProperty().addListener(drawerChanged);
+        }
+        drawerShowing.set(drawer != null && drawer.isShowing());
         for (Tab tab : tabs) {
             if (!tab.stack.isEmpty()) {
                 tab.stack.getLast().getTopAppBar().setNavigation(drawer == null ? null : menuButton());
@@ -536,8 +553,15 @@ public class Shell extends StackPane {
         }
     }
 
-    public boolean isDrawerShowing() {
-        return drawer != null && drawer.isShowing();
+    /**
+     * Follows the drawer's {@link SideSheet#showingProperty() showing}, false without one
+     */
+    public final ReadOnlyBooleanProperty drawerShowingProperty() {
+        return drawerShowing.getReadOnlyProperty();
+    }
+
+    public final boolean isDrawerShowing() {
+        return drawerShowing.get();
     }
 
     /**
@@ -550,11 +574,19 @@ public class Shell extends StackPane {
             return;
         }
         chrome.setVisible(visible);
+        chromeVisible.set(visible);
         applyChrome();
     }
 
+    /**
+     * False from setChromeVisible(false) until the next navigation or setChromeVisible(true)
+     */
+    public final ReadOnlyBooleanProperty chromeVisibleProperty() {
+        return chromeVisible.getReadOnlyProperty();
+    }
+
     public final boolean isChromeVisible() {
-        return chrome.isVisible();
+        return chromeVisible.get();
     }
 
     /**
@@ -785,12 +817,23 @@ public class Shell extends StackPane {
         selectedTab.set(tab);
     }
 
+    // the phone's orientation lock and screen-on come from the shell that shows, not one built ahead or covered
+    private void followPage(Page page) {
+        if (page == null || getScene() == null) {
+            return;
+        }
+        var root = MobileRoot.of(this);
+        if (root == null || !FullScreenCover.isCovered(root, this)) {
+            MobileTheme.followPage(page);
+        }
+    }
+
     private void show(Page page, Move move) {
         var previous = currentPage.get();
         if (previous == page) {
             return;
         }
-        MobileTheme.followPage(page);
+        followPage(page);
         cancelEdgeSwipe();
         finishPageMotion();
         leave(previous);
@@ -888,9 +931,10 @@ public class Shell extends StackPane {
                 logThrown("onHide", previous, e);
             }
             for (Page pane : panes(previous)) {
-                Chrome.setBarVisible(pane.getTopAppBar(), true);
+                Nodes.setShown(pane.getTopAppBar(), true);
             }
             chrome.setVisible(true);
+            chromeVisible.set(true);
         }
     }
 
@@ -1384,7 +1428,7 @@ public class Shell extends StackPane {
             return;
         }
         pop();
-        MobileTheme.followPage(current.stack.peek());
+        followPage(current.stack.peek());
         leave(getCurrentPage());
         shownView = under;
         outgoing.setMouseTransparent(true);
@@ -1900,7 +1944,7 @@ public class Shell extends StackPane {
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
     private final ChangeListener<Object> barsChanged = this::onBarsChanged;
     private final InvalidationListener behaviorChanged = obs -> applyChrome();
-    private final InvalidationListener systemChanged = obs -> MobileTheme.followPage(getCurrentPage());
+    private final InvalidationListener systemChanged = obs -> followPage(getCurrentPage());
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>();
     private final BooleanProperty alwaysShowTabLabels = new SimpleBooleanProperty(this, "alwaysShowTabLabels", true);
     private final BooleanProperty tabBarMinimizesOnScroll = new SimpleBooleanProperty(this, "tabBarMinimizesOnScroll");
@@ -1924,9 +1968,13 @@ public class Shell extends StackPane {
     private VBox shownView;
     // the sheets of showSheet until they close, from the lowest
     private final List<ModalSheet> sheets = new ArrayList<>();
+    private final ReadOnlyBooleanWrapper sheetShowing = new ReadOnlyBooleanWrapper();
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private NavigationDrawer drawer;
+    private final ReadOnlyBooleanWrapper drawerShowing = new ReadOnlyBooleanWrapper();
+    private final ChangeListener<Boolean> drawerChanged = (obs, old, showing) -> drawerShowing.set(showing);
+    private final ReadOnlyBooleanWrapper chromeVisible = new ReadOnlyBooleanWrapper(true);
     private Point2D drawerStart;
     private boolean drawerSwiping;
     // a drawer swipe from anywhere on the page, which waits one drag for the controls under the finger

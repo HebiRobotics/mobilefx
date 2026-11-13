@@ -180,14 +180,14 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $padding-y: 8px,
   $spacing: 16px,
   $title-font-weight: normal,
+  // a tap anywhere on a settings row with a switch flips it, as Samsung's settings, E41
+  $row-toggles: true,
   // ListTokens.kt ItemOverlineFont LabelSmall (TypeScaleTokens.kt: 11 sp, WeightMedium), ItemOverlineColor
   // OnSurfaceVariant
   $overline-medium: true,
   // ListItem.kt's trailingContent: ListTokens.ItemTrailingSupportingTextFont LabelSmall (11 sp, WeightMedium),
   // ListItemDefaults.kt's trailing color OnSurfaceVariant
   $value-color: -color-on-surface-variant,
-  $value-role: caption-2,
-  $value-medium: true,
   $divider-width: 1px,
   $header-height: 48px,
   $header-role: section,

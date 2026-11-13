@@ -191,22 +191,17 @@ class PagerSkin extends MotionSkin<Pager> {
         }
         double sceneX = event.getSceneX();
         if (!tracking) {
-            double dx = Math.abs(sceneX - pressX);
-            double dy = Math.abs(event.getSceneY() - pressY);
-            if (Math.max(dx, dy) <= Gestures.TOUCH_SLOP) {
+            var claim = Gestures.claimHorizontal(event, this, getSkinnable(), pressX, pressY,
+                    getMotion() == Motion.Scheme.IOS, nanoTime.getAsLong() - pressNanos);
+            if (claim == Gestures.Claim.WAIT) {
                 return;
             }
-            boolean kept = getMotion() == Motion.Scheme.IOS
-                    && Gestures.isKeptByControl(event.getTarget(), getSkinnable(), nanoTime.getAsLong() - pressNanos);
-            if (dx <= dy || kept) {
+            if (claim == Gestures.Claim.YIELD) {
                 // the page's own, which scrolls, or that of a control on the page
                 pressX = Double.NaN;
                 settle(0, 0);
                 return;
             }
-            // as in CarouselSkin: the pressed node and a vertical scroller around it forget the press
-            Gestures.cancel(this, event.getTarget());
-            Gestures.disarm(event.getTarget(), getSkinnable());
             tracking = true;
             pressX = sceneX;
             pressPosition = position;

@@ -117,7 +117,7 @@ public class CatalogTest {
         });
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            assertTrue(Sampler.systemBack(root));
+            assertTrue(new Sampler().back(root));
             assertFalse(catalog.search.isExpanded());
             assertEquals("drawer", catalog.search.getText());
             assertEquals(List.of("# Navigation", "Drawer and rail - Drawer, side sheet, rail on tablets"),
@@ -279,9 +279,9 @@ public class CatalogTest {
         FxPlatform.runAndWait(() -> {
             assertSame(split.getDetail(), shell.getCurrentPage(), "pushed on a phone");
             assertEquals("Buttons", shell.getCurrentPage().getTopAppBar().getTitle());
-            assertTrue(Sampler.systemBack(root));
+            assertTrue(new Sampler().back(root));
             assertSame(split, shell.getCurrentPage(), "back at the catalog");
-            assertFalse(Sampler.systemBack(root), "the app leaves");
+            assertFalse(new Sampler().back(root), "the app leaves");
         });
     }
 
@@ -302,10 +302,10 @@ public class CatalogTest {
         });
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            assertTrue(Sampler.systemBack(root));
+            assertTrue(new Sampler().back(root));
             assertSame(demoRoot, demo.getCurrentPage(), "the demo's page went");
             assertTrue(root.isFullScreenShowing(), "the demo stays");
-            assertTrue(Sampler.systemBack(root));
+            assertTrue(new Sampler().back(root));
             assertFalse(root.isFullScreenShowing(), "then it closes");
             assertSame(split, shell.getCurrentPage(), "over the catalog");
         });
@@ -345,7 +345,7 @@ public class CatalogTest {
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
             assertEquals("Long list", shell.getCurrentPage().getTopAppBar().getTitle(), "pushed over the checks");
-            assertTrue(Sampler.systemBack(root));
+            assertTrue(new Sampler().back(root));
             assertSame(checks, shell.getCurrentPage(), "back at the checks");
         });
     }

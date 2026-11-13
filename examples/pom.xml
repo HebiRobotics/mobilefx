@@ -26,6 +26,8 @@
     <properties>
         <maven.install.skip>true</maven.install.skip> <!-- examples are only built -->
         <maven.deploy.skip>true</maven.deploy.skip>
+        <!-- The languages of the app's texts, the fallback first (en,de), none for English -->
+        <app.languages/>
     </properties>
 
     <build>
@@ -35,9 +37,12 @@
                 <artifactId>native-maven-plugin</artifactId>
                 <configuration>
                     <imageName>${app.name}</imageName>
+                    <buildArgs combine.children="append">
+                        <buildArg>-Dmobile.app.languages=${app.languages}</buildArg>
+                    </buildArgs>
                 </configuration>
             </plugin>
-            <!-- the JVM preview names the desktop's support directory after the app -->
+            <!-- the JVM preview names the desktop's support directory after the app and shows its languages -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
@@ -46,6 +51,10 @@
                         <systemProperty>
                             <key>mobile.app.name</key>
                             <value>${app.name}</value>
+                        </systemProperty>
+                        <systemProperty>
+                            <key>mobile.app.languages</key>
+                            <value>${app.languages}</value>
                         </systemProperty>
                     </systemProperties>
                 </configuration>

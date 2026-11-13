@@ -22,17 +22,14 @@ final class FullScreenCover extends StackPane {
         Node focusBefore = null;
         for (Node node : host.snapshot()) {
             if (node instanceof FullScreenCover previous && previous.content == content) {
-                focusBefore = previous.focusBefore;
+                focusBefore = previous.focusReturn.take();
                 previous.progress.stop();
                 host.children().remove(previous);
             }
         }
         root.closeForNavigation();
-        if (focusBefore == null) {
-            focusBefore = MobileRoot.focusOwner(host);
-        }
         var cover = new FullScreenCover(root, content);
-        cover.focusBefore = focusBefore;
+        cover.focusReturn.capture(host, focusBefore);
         root.show(MobileRoot.Layer.FULL_SCREEN, cover);
         cover.appear();
     }
@@ -69,7 +66,41 @@ final class FullScreenCover extends StackPane {
         // what is below takes taps while it leaves
         setMouseTransparent(true);
         root.cover();
+        followBelow();
         animate(0, this::remove);
+    }
+
+    // a cover that shows above the node, whose page has the phone's orientation lock and screen-on
+    static boolean isCovered(MobileRoot root, Node node) {
+        Node own = node;
+        while (own != null && !(own instanceof FullScreenCover) && own != root.getContent()) {
+            own = own.getParent();
+        }
+        if (own == null) {
+            // in a layer above the covers
+            return false;
+        }
+        boolean above = own == root.getContent();
+        for (Node child : root.getLayer(MobileRoot.Layer.FULL_SCREEN).children()) {
+            if (above && child instanceof FullScreenCover cover && cover.isShowing()) {
+                return true;
+            }
+            above |= child == own;
+        }
+        return false;
+    }
+
+    // the page that shows below takes the phone's orientation lock and screen-on back, as on a navigation
+    private void followBelow() {
+        Node below = root.getContent();
+        for (Node node : root.getLayer(MobileRoot.Layer.FULL_SCREEN).children()) {
+            if (node instanceof FullScreenCover cover && cover.isShowing()) {
+                below = cover;
+            }
+        }
+        if (below != null && below.lookup(".shell") instanceof Shell shell && shell.getCurrentPage() != null) {
+            MobileTheme.followPage(shell.getCurrentPage());
+        }
     }
 
     private void appear() {
@@ -123,10 +154,10 @@ final class FullScreenCover extends StackPane {
         var host = root.getLayer(MobileRoot.Layer.FULL_SCREEN);
         if (getParent() == host) {
             host.children().remove(this);
-            MobileRoot.returnFocus(host, focusBefore, root.getMotion());
+            focusReturn.restore(host, root.getMotion());
         }
         // a cover that the app keeps would hold on to the node below
-        focusBefore = null;
+        focusReturn.clear();
     }
 
     private final MobileRoot root;
@@ -137,7 +168,7 @@ final class FullScreenCover extends StackPane {
     private boolean material;
     private boolean fades;
     // the focus owner before the show, which gets the focus back
-    private Node focusBefore;
+    private final FocusReturn focusReturn = new FocusReturn();
 
     private static final double PRECISION = 0.001;
     // of the screen's height, from where Android's comes up

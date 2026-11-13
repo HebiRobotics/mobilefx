@@ -65,7 +65,7 @@ class Chrome {
         railFab.getStyleClass().add("fab-slot");
         railItems.getStyleClass().add("items");
         rail.getChildren().addAll(railFab, railItems);
-        setBarVisible(rail, false);
+        Nodes.setShown(rail, false);
         frame.setLeft(rail);
     }
 
@@ -172,13 +172,13 @@ class Chrome {
             tabBar.setOpacity(1);
         }
         bottomVisible |= tabBarOver;
-        setBarVisible(bottom, bottomVisible);
-        setBarVisible(rail, visible && showRail && page.isTabBarVisible());
+        Nodes.setShown(bottom, bottomVisible);
+        Nodes.setShown(rail, visible && showRail && page.isTabBarVisible());
         // the FAB on top of the rail, as a twin without the label, the list's beside its detail
         var first = panes.getFirst();
         boolean fabInRail = showRail && first.getFab() != null && first.getBottomBar() == null;
         for (Page pane : panes) {
-            setBarVisible(pane.getTopAppBar(), visible && pane.isTopAppBarVisible());
+            Nodes.setShown(pane.getTopAppBar(), visible && pane.isTopAppBarVisible());
             pane.getTopAppBar().setMaterial(material);
             if (pane.getTopAppBar().isTransparent() != pane.isTopAppBarTransparent() && pane.getContent().getParent() instanceof Parent area) {
                 pane.getTopAppBar().setTransparent(pane.isTopAppBarTransparent());
@@ -187,13 +187,13 @@ class Chrome {
             }
             if (pane.getFab() != null) {
                 pane.getFab().setMaterial(material);
-                setBarVisible(pane.getFab(),
+                Nodes.setShown(pane.getFab(),
                         visible ? material && !(fabInRail && pane == first) : pane.isFabVisibleWithoutChrome());
-                setBarVisible(pane.getFab().toolbarButton(), !material);
+                Nodes.setShown(pane.getFab().toolbarButton(), !material);
             }
         }
         railFab.getChildren().setAll(fabInRail ? List.of(first.getFab().railButton()) : List.of());
-        setBarVisible(railFab, fabInRail);
+        Nodes.setShown(railFab, fabInRail);
         topEdgeFade = Shell.bottomPane(page).getTopAppBar().getEdgeFade();
         followEdge(Shell.scroller(Shell.bottomPane(page).getScroller()));
         edgeFade.pseudoClassStateChanged(Shell.GROUPED, Shell.bottomPane(page).isGrouped());
@@ -317,11 +317,6 @@ class Chrome {
             }
         }
         return null;
-    }
-
-    static void setBarVisible(Node bar, boolean visible) {
-        bar.setVisible(visible);
-        bar.setManaged(visible);
     }
 
     // Pads the node per side with the larger of the stylesheet's padding and the inset, which takes the edge it

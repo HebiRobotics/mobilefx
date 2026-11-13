@@ -25,4 +25,10 @@ interface SheetContent {
      */
     void removed();
 
+    /**
+     * The sheet that held it has gone while a new one shows it again, which is no hide to the app
+     */
+    default void handedOver() {
+    }
+
 }

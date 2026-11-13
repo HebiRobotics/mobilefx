@@ -54,14 +54,15 @@ class ModalSheet extends StackPane implements Overlay {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
         var overlays = host.children();
         Node focusBefore = null;
+        boolean handedOver = false;
         for (Node node : host.snapshot()) {
             if (node instanceof ModalSheet previous && previous.content == content) {
                 // the content's sheet shown before goes at once, and the new one gives the focus back in its place, also
                 // for one that is still on its way out
-                focusBefore = previous.focusBefore;
-                previous.focusBefore = null;
+                focusBefore = previous.focusReturn.take();
                 // the content stays with the new sheet, so the app sees no hide
                 previous.handedOver = true;
+                handedOver = true;
                 previous.finishMotion();
                 previous.closed();
                 if (previous.getParent() != null) {
@@ -69,11 +70,8 @@ class ModalSheet extends StackPane implements Overlay {
                 }
             }
         }
-        if (focusBefore == null) {
-            focusBefore = MobileRoot.focusOwner(host);
-        }
         var sheet = new ModalSheet(from, host, host, content, onClose);
-        sheet.focusBefore = focusBefore;
+        sheet.focusReturn.capture(host, focusBefore);
         MobileRoot.takeScheme(sheet, from);
         host.show(sheet);
         // styled as it joins, as MobileRoot.setContent does, and its motion style decides what it is, where and how it
@@ -81,6 +79,10 @@ class ModalSheet extends StackPane implements Overlay {
         sheet.applyCss();
         sheet.appear();
         sheet.shownChanged();
+        var shown = SheetContent.of(content);
+        if (handedOver && shown != null) {
+            shown.handedOver();
+        }
         return sheet;
     }
 
@@ -151,7 +153,6 @@ class ModalSheet extends StackPane implements Overlay {
         this.onClose = onClose;
         bottomSheet = content instanceof BottomSheet sheet ? sheet : null;
         getStyleClass().add("overlay");
-        scrim.getStyleClass().add(Gestures.TAPPABLE);
         // scrolls when taller than the screen, e.g. the action sheet on a phone in landscape
         scroll = new ScrollPane(content) {
             @Override
@@ -525,19 +526,18 @@ class ModalSheet extends StackPane implements Overlay {
             host.children().remove(this);
             // a sheet above that leaves after this one, e.g. both on a navigation, gives the focus back in its place
             for (Node node : host.children()) {
-                if (node instanceof ModalSheet above && above.focusBefore != null && of(above.focusBefore) == this) {
-                    above.focusBefore = focusBefore;
-                    focusBefore = null;
+                if (node instanceof ModalSheet above && above.focusReturn.before() != null && of(above.focusReturn.before()) == this) {
+                    focusReturn.handOver(above.focusReturn);
                 }
             }
-            MobileRoot.returnFocus(host, focusBefore, style.get());
+            focusReturn.restore(host, style.get());
             var shown = SheetContent.of(content);
             if (shown != null && !handedOver) {
                 shown.removed();
             }
         }
         // a sheet that the app keeps would hold on to the page's node
-        focusBefore = null;
+        focusReturn.clear();
         // a BottomSheet that the app keeps would drag the sheet that went
         if (list != null) {
             list.removePull(pull);
@@ -941,7 +941,7 @@ class ModalSheet extends StackPane implements Overlay {
     // [px] the keyboard's overlap of the root
     private double keyboard;
     // the scene's focus owner when it was shown, until it has gone
-    private Node focusBefore;
+    private final FocusReturn focusReturn = new FocusReturn();
     // on the way in or out, also for the tests
     Animation motion;
     private SpringTransition progress;

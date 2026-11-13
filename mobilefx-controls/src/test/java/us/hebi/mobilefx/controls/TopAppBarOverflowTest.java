@@ -185,12 +185,12 @@ public class TopAppBarOverflowTest {
             double fits = 393 - bar.lookup(".title").getLayoutBounds().getWidth() + 96;
             var twin = new IconButton(Icons.ADD, () -> {
             });
-            Chrome.setBarVisible(twin, false);
+            Nodes.setShown(twin, false);
             bar.setFabAction(twin);
             resize(bar, fits);
             assertEquals(List.of(search, refresh), shown(actions), "as Android hides it");
 
-            Chrome.setBarVisible(twin, true);
+            Nodes.setShown(twin, true);
             resize(bar, fits);
             assertEquals(List.of(bar.lookup(".overflow"), twin), shown(actions), "both make room for it");
         });

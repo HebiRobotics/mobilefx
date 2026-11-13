@@ -25,7 +25,7 @@ import java.util.Objects;
  * it without Cancel, which grows out of it and shrinks back, without one ({@link #centeredProperty()}) the alert's
  * card in the middle with the title, the message and the actions as stacked capsules, Cancel the last, which moves
  * as the alert. On Android the sheet with the actions as rows and no Cancel either way: a tap on the scrim, a drag
- * or back dismisses it. A tapped action closes it, then runs.
+ * or back dismisses it. A tapped action closes it and runs once it has gone.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -45,6 +45,11 @@ public class ActionSheet extends VBox {
             public void removed() {
                 overlayState.fireHidden();
             }
+
+            @Override
+            public void handedOver() {
+                overlayState.runAfterHidden();
+            }
         });
         group.getStyleClass().add("group");
         header.getStyleClass().add("header");
@@ -52,7 +57,7 @@ public class ActionSheet extends VBox {
         messageLabel.textProperty().addListener(obs -> layoutHeader());
         cancel.getStyleClass().add("cancel");
         cancel.setMaxWidth(Double.MAX_VALUE);
-        Gestures.install(cancel).onTap(this::hide);
+        Gestures.target(cancel).onTap(this::hide);
         actions.addListener((InvalidationListener) obs -> layoutActions());
         var body = new VBox(group, cancel);
         body.getStyleClass().add("body");
@@ -133,7 +138,8 @@ public class ActionSheet extends VBox {
     }
 
     /**
-     * The actions in their order, of which it shows the text and the styles. A tapped one closes the sheet, then runs.
+     * The actions in their order, of which it shows the text and the styles. A tapped one closes the sheet and runs
+     * once it has gone.
      */
     public final ObservableList<Action> getActions() {
         return actions;
@@ -155,10 +161,7 @@ public class ActionSheet extends VBox {
             row.getStyleClass().add("action");
             row.setWrapText(true);
             row.setMaxWidth(Double.MAX_VALUE);
-            Gestures.install(row).onTap(() -> {
-                hide();
-                action.getOnAction().run();
-            });
+            Gestures.target(row).onTap(() -> overlayState.hideThen(overlay(), action.getOnAction()));
             for (ActionStyle style : action.getStyles()) {
                 switch (style) {
                     case DESTRUCTIVE -> row.getStyleClass().add("destructive");

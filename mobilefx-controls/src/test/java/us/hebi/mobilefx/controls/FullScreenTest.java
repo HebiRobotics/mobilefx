@@ -20,6 +20,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,7 +28,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * A full-screen content over the root: slides up on iOS and comes up fading on Android, leaves its layer after its
  * exit, hides what it covers once at rest, shows its shell's sheets above it, takes back before the content's shell
- * and gives the focus back. A shell in it gets the system's safe area and the keyboard's lift.
+ * and gives the focus and the phone's orientation lock back. A shell in it gets the system's safe area and the
+ * keyboard's lift.
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -221,6 +223,74 @@ public class FullScreenTest {
             assertTrue(content.isVisible());
             FxPlatform.advance(Duration.seconds(1));
             assertTrue(root.getLayer(Layer.FULL_SCREEN).children().isEmpty());
+        });
+    }
+
+    // a landscape cover that closes over a portrait page leaves the phone free to turn again and the screen to dim
+    @TestFx
+    public void pageBelowTakesOverAsItHides() {
+        FxPlatform.runAndWait(() -> {
+            var locks = new ArrayList<Page.Orientation>();
+            var screenOn = new ArrayList<Boolean>();
+            try {
+                MobileTheme.Host.setSystemOrientationLock(locks::add);
+                MobileTheme.Host.setSystemKeepScreenOn(screenOn::add);
+                var content = shell("Content");
+                var root = root(MobileOs.IOS, content);
+                var first = shell("First");
+                first.getCurrentPage().setKeepScreenOn(true);
+                var second = shell("Second");
+                second.getCurrentPage().setOrientationLock(Page.Orientation.LANDSCAPE);
+                root.showFullScreen(first);
+                root.showFullScreen(second);
+
+                locks.clear();
+                screenOn.clear();
+                root.hideFullScreen(second);
+                assertEquals(List.of(Page.Orientation.ANY), locks, "the first cover's page below");
+                assertEquals(List.of(true), screenOn);
+
+                locks.clear();
+                screenOn.clear();
+                root.hideFullScreen(first);
+                assertEquals(List.of(false), screenOn, "the content's page");
+            } finally {
+                MobileTheme.Host.setSystemOrientationLock(null);
+                MobileTheme.Host.setSystemKeepScreenOn(null);
+            }
+        });
+    }
+
+    // e.g. a timer on a page below that turns the screen-on off while the cover's page asks for it
+    @TestFx
+    public void coveredShellKeepsItsPageToItself() {
+        FxPlatform.runAndWait(() -> {
+            var locks = new ArrayList<Page.Orientation>();
+            var screenOn = new ArrayList<Boolean>();
+            try {
+                MobileTheme.Host.setSystemOrientationLock(locks::add);
+                MobileTheme.Host.setSystemKeepScreenOn(screenOn::add);
+                var content = shell("Content");
+                var root = root(MobileOs.IOS, content);
+                var app = shell("App");
+                app.getCurrentPage().setKeepScreenOn(true);
+                root.showFullScreen(app);
+
+                locks.clear();
+                screenOn.clear();
+                content.getCurrentPage().setKeepScreenOn(true);
+                content.getCurrentPage().setKeepScreenOn(false);
+                content.getCurrentPage().setOrientationLock(Page.Orientation.LANDSCAPE);
+                assertEquals(List.of(), screenOn, "the cover's page keeps the screen on");
+                assertEquals(List.of(), locks);
+
+                root.hideFullScreen(app);
+                assertEquals(List.of(Page.Orientation.LANDSCAPE), locks, "the content's page once it shows");
+                assertEquals(List.of(false), screenOn);
+            } finally {
+                MobileTheme.Host.setSystemOrientationLock(null);
+                MobileTheme.Host.setSystemKeepScreenOn(null);
+            }
         });
     }
 

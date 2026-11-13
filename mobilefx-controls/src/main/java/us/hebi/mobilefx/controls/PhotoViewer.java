@@ -196,7 +196,7 @@ public class PhotoViewer extends Region implements Overlay {
         updateShowing();
         setMouseTransparent(false);
         if (getParent() != host) {
-            focusBefore = MobileRoot.focusOwner(host);
+            focusReturn.capture(host, null);
         }
         MobileRoot.takeScheme(this, from);
         host.show(this);
@@ -902,9 +902,9 @@ public class PhotoViewer extends Region implements Overlay {
         setMouseTransparent(false);
         if (getParent() instanceof MobileRoot.LayerRegion host) {
             host.children().remove(this);
-            MobileRoot.returnFocus(host, focusBefore, motion.get());
+            focusReturn.restore(host, motion.get());
         }
-        focusBefore = null;
+        focusReturn.clear();
         overlayState.fireHidden();
     }
 
@@ -1054,7 +1054,7 @@ public class PhotoViewer extends Region implements Overlay {
     private boolean closing;
     private boolean darkSystemBars;
     private boolean hiddenStatusBar;
-    private Node focusBefore;
+    private final FocusReturn focusReturn = new FocusReturn();
 
     private final EventHandler<MouseEvent> onMouse = this::mouse;
     private final EventHandler<TouchEvent> onTouch = this::touched;

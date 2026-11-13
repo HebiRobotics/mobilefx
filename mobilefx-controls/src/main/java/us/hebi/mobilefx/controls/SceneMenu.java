@@ -570,7 +570,10 @@ final class SceneMenu extends Region implements Overlay {
         height = resized(height);
         // rows and a list scroll in their room, a calendar cannot shrink and lies over its field rather than the bars
         height = Math.max(Math.min(height, over ? area.getHeight() : Math.max(0, down ? below : above)), card.minHeight(-1));
-        double x = Math.max(area.getMinX() + TextMenu.MARGIN, Math.min(box.getMinX(), area.getMaxX() - TextMenu.MARGIN - width));
+        // UIMenu over a control in the trailing half ends at its trailing edge
+        boolean trailing = over && box.getCenterX() > area.getMinX() + area.getWidth() / 2;
+        double x = Math.max(area.getMinX() + TextMenu.MARGIN,
+                Math.min(trailing ? box.getMaxX() - width : box.getMinX(), area.getMaxX() - TextMenu.MARGIN - width));
         double y = Math.max(area.getMinY(), Math.min(down ? box.getMaxY() : box.getMinY() - height, area.getMaxY() - height));
         if (over) {
             y = Math.max(area.getMinY(), Math.min(down ? drawn.getMinY() : drawn.getMaxY() - height, area.getMaxY() - height));

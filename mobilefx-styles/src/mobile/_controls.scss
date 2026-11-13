@@ -308,7 +308,7 @@ $badge-offset-y: 9px !default;
 
 // a touch leaves :hover on the split button, where AtlantaFX fills the arrow's half in a dark block
 .split-menu-button {
-  &:hover, &:focused:hover, &:default:hover, &.accent:hover, &.success:hover, &.danger:hover {
+  &:hover, &:focused:hover, &:default:hover, &.accent:hover, &.success:hover, &.destructive:hover {
     > .arrow-button {
       -fx-background-color: transparent;
       -fx-border-color: -color-button-fg;

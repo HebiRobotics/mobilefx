@@ -1,9 +1,9 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.application.Application;
-import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
@@ -19,6 +19,7 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.AndroidMotion;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.SceneDialog;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.host.MobileFx;
@@ -31,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The sampler's Settings tab: a row per setting under its section, a sheet's choice sets its property,
+ * The sampler's Settings tab: a row per setting under its section, a choice sets its property,
  * and every row follows the properties when they change elsewhere
  *
  * @author Florian Enner
@@ -67,7 +68,7 @@ public class SettingsPageTest {
         for (MobileOs start : PLATFORMS) {
             MobileOs other = start == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS;
             var root = startOnSettings(start, Animations.SYSTEM);
-            // the system's reduced motion, so a sheet is there and gone at once
+            // the system's reduced motion, so a menu or a dialog is there and gone at once
             FxPlatform.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
             FxPlatform.waitForEvents();
             var rows = rows(root);
@@ -180,27 +181,33 @@ public class SettingsPageTest {
         return root;
     }
 
-    // a tap on the row opens a sheet with a check at the current value, a tap on a choice sets it and closes the sheet
+    // A tap on the row opens the platform's choice with a check at the current value, the menu at the value on iOS
+    // and the dialog with its title on Android, and a tap on a choice sets it and closes it
     private static void choose(MobileRoot root, VBox rows, String title, List<String> choices, String checked, String choice) throws Exception {
+        boolean ios = FxPlatform.runAndWait(() -> MobileTheme.getPlatform() == MobileOs.IOS);
+        String form = ios ? ".scene-menu" : ".scene-dialog";
         FxPlatform.runAndWait(() -> row(rows, title).fireEvent(new ActionEvent()));
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            var sheet = root.lookup(".bottom-sheet");
-            assertEquals(title, ((Label) sheet.lookup(".title")).getText());
-            var shown = new ArrayList<String>();
+            var shown = root.lookup(form);
+            if (!ios) {
+                assertEquals(title, ((SceneDialog) shown).getDialogPane().getHeaderText());
+            }
+            var shownChoices = new ArrayList<String>();
             var checks = new ArrayList<String>();
-            for (Node row : sheet.lookupAll(".choice")) {
-                shown.add(row.getAccessibleText());
-                if (row.getPseudoClassStates().contains(SELECTED)) {
-                    checks.add(row.getAccessibleText());
+            for (Node row : shown.lookupAll(ios ? ".menu-item" : ".radio-button")) {
+                shownChoices.add((String) row.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+                if (Boolean.TRUE.equals(row.queryAccessibleAttribute(AccessibleAttribute.SELECTED))) {
+                    checks.add((String) row.queryAccessibleAttribute(AccessibleAttribute.TEXT));
                 }
             }
-            assertEquals(choices, shown, title);
+            assertEquals(choices, shownChoices, title);
             assertEquals(List.of(checked), checks, title);
-            sheet.lookupAll(".choice").stream().filter(row -> choice.equals(row.getAccessibleText())).findFirst().orElseThrow()
+            shown.lookupAll(ios ? ".menu-item" : ".radio-button").stream()
+                    .filter(row -> choice.equals(row.queryAccessibleAttribute(AccessibleAttribute.TEXT))).findFirst().orElseThrow()
                     .executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> root.lookup(".bottom-sheet") == null));
+        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> root.lookup(form) == null));
     }
 
     private static VBox rows(MobileRoot root) {
@@ -238,7 +245,7 @@ public class SettingsPageTest {
         return platform == MobileOs.IOS ? "iOS" : "Android";
     }
 
-    // the value at the end of each row that opens a sheet
+    // the value at the end of each row that opens a choice
     private static List<String> values(VBox rows) {
         var values = new ArrayList<String>();
         for (ListItem row : items(rows)) {
@@ -250,6 +257,5 @@ public class SettingsPageTest {
     }
 
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
-    private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
 
 }

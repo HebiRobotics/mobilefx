@@ -186,14 +186,14 @@ public class ShellNavigationTest {
                 locks.clear();
                 screenOn.clear();
                 shell.push(pushed);
-                assertEquals(List.of(Page.Orientation.LANDSCAPE), locks, "the pushed page's alone");
-                assertEquals(List.of(false), screenOn);
+                assertEquals(List.of(), locks, "landscape stays");
+                assertEquals(List.of(false), screenOn, "the pushed page's alone");
 
                 locks.clear();
                 screenOn.clear();
                 assertTrue(shell.back());
-                assertEquals(List.of(Page.Orientation.LANDSCAPE), locks, "the root's alone");
-                assertEquals(List.of(true), screenOn);
+                assertEquals(List.of(), locks, "landscape stays");
+                assertEquals(List.of(true), screenOn, "the root's alone");
 
                 locks.clear();
                 root.setOrientationLock(Page.Orientation.PORTRAIT);
@@ -203,7 +203,60 @@ public class ShellNavigationTest {
                 pushed.setOrientationLock(Page.Orientation.ANY);
                 root.setKeepScreenOn(false);
                 assertEquals(List.of(false), screenOn, "the page that shows, not the one that left");
-                assertEquals(List.of(Page.Orientation.PORTRAIT, Page.Orientation.PORTRAIT), locks);
+                assertEquals(List.of(Page.Orientation.PORTRAIT), locks);
+            } finally {
+                MobileTheme.Host.setSystemOrientationLock(null);
+                MobileTheme.Host.setSystemKeepScreenOn(null);
+            }
+        });
+    }
+
+    // e.g. a cover's shell built ahead, which turns the phone when it shows, not when it is built
+    @TestFx
+    public void followsItsPageOnceInAScene() {
+        FxPlatform.runAndWait(() -> {
+            var locks = new ArrayList<Page.Orientation>();
+            try {
+                MobileTheme.followPage(page("Any"));
+                MobileTheme.Host.setSystemOrientationLock(locks::add);
+                locks.clear();
+
+                var landscape = page("Landscape");
+                landscape.setOrientationLock(Page.Orientation.LANDSCAPE);
+                var shell = new Shell(landscape);
+                assertEquals(List.of(), locks, "not in a scene yet");
+                show(shell, MobileOs.IOS, 393, true);
+                assertEquals(List.of(Page.Orientation.LANDSCAPE), locks, "as it joins one");
+            } finally {
+                MobileTheme.Host.setSystemOrientationLock(null);
+            }
+        });
+    }
+
+    // e.g. an app that locks to portrait once at the start, which its pages with the defaults leave as it is
+    @TestFx
+    public void defaultsLeaveTheAppsOwnLock() {
+        FxPlatform.runAndWait(() -> {
+            var locks = new ArrayList<Page.Orientation>();
+            var screenOn = new ArrayList<Boolean>();
+            try {
+                var shell = show(new Shell(page("Root")), MobileOs.IOS, 393, true);
+                MobileTheme.Host.setSystemOrientationLock(locks::add);
+                MobileTheme.Host.setSystemKeepScreenOn(screenOn::add);
+                locks.clear();
+                screenOn.clear();
+
+                var pushed = page("Pushed");
+                shell.push(pushed);
+                assertTrue(shell.back());
+                assertEquals(List.of(), locks, "a navigation between pages with the defaults");
+                assertEquals(List.of(), screenOn);
+
+                pushed.setKeepScreenOn(true);
+                shell.push(pushed);
+                assertTrue(shell.back());
+                assertEquals(List.of(true, false), screenOn, "a page that asks for it");
+                assertEquals(List.of(), locks);
             } finally {
                 MobileTheme.Host.setSystemOrientationLock(null);
                 MobileTheme.Host.setSystemKeepScreenOn(null);
@@ -838,6 +891,56 @@ public class ShellNavigationTest {
             assertSame(pushed, shell.getCurrentPage());
             assertTrue(shell.back());
             assertNotSame(pushed, shell.getCurrentPage());
+        });
+    }
+
+    @TestFx
+    public void sheetShowingProperty() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var seen = new ArrayList<Boolean>();
+            shell.sheetShowingProperty().addListener((obs, old, value) -> seen.add(value == shell.isSheetShowing() ? value : null));
+            shell.showSheet(new StackPane(new Label("Lower")));
+            shell.showSheet(new StackPane(new Label("Upper")));
+            assertEquals(List.of(true), seen, "once for both");
+            shell.hideSheet();
+            assertEquals(List.of(true, false), seen);
+            assertFalse(shell.isSheetShowing());
+        });
+    }
+
+    @TestFx
+    public void drawerShowingProperty() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var seen = new ArrayList<Boolean>();
+            shell.drawerShowingProperty().addListener((obs, old, value) -> seen.add(value == shell.isDrawerShowing() ? value : null));
+            var drawer = drawer(shell);
+            shell.showDrawer();
+            fire(drawer.lookup("#drawer-second"));
+            assertEquals(List.of(true, false), seen, "closed by the tap");
+            shell.showDrawer();
+            shell.setDrawer(null);
+            assertEquals(List.of(true, false, true, false), seen, "none without a drawer");
+            shell.hideDrawer();
+            drawer.hide();
+            assertEquals(4, seen.size(), "the old drawer no longer counts");
+        });
+    }
+
+    @TestFx
+    public void chromeVisibleProperty() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var seen = new ArrayList<Boolean>();
+            shell.chromeVisibleProperty().addListener((obs, old, value) -> seen.add(value == shell.isChromeVisible() ? value : null));
+            shell.setChromeVisible(false);
+            shell.setChromeVisible(true);
+            assertEquals(List.of(false, true), seen);
+            shell.setChromeVisible(false);
+            shell.push(page("Detail"));
+            assertEquals(List.of(false, true, false, true), seen, "back with the navigation");
+            assertTrue(shell.isChromeVisible());
         });
     }
 

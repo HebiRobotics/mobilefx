@@ -147,6 +147,8 @@
   // valueCell() never ellipsizes: when the title and the value do not fit side by side the value moves under the
   // title, both wrapping, 2026-11-12 rulings
   $value-stacks: true,
+  // Settings flips a switch only on a tap on the switch, E41
+  $row-toggles: false,
   // value1's detail text in secondaryLabel
   $value-color: -color-on-surface-variant,
   $divider-width: 1px,

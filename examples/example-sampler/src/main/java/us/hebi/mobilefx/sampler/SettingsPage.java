@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.beans.binding.Bindings;
-import javafx.beans.value.ObservableValue;
+import javafx.beans.property.ObjectProperty;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import us.hebi.mobile.platform.MobilePlatform;
@@ -20,12 +19,10 @@ import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
-import java.util.function.Consumer;
 
 /**
- * The sampler's settings as a phone's settings screen: the look and the motion as values that open a sheet of
- * choices, the host's frame counter, the test pages that the tests and the device scripts open, and the app's version
+ * The sampler's settings as a phone's settings screen: the look and the motion as values that open their
+ * platform's choice, the host's frame counter, the test pages that the tests and the device scripts open, and the app's version
  * and what it is, with its attributions
  *
  * @author Florian Enner
@@ -40,37 +37,23 @@ final class SettingsPage extends Page {
         developer.setFooter("Single-behavior pages that the automated tests open. Some look bare on purpose.");
         var rows = new VBox(
                 new ListGroup("Appearance",
-                        choices("Platform", MobileTheme.platformProperty(), MobileTheme::setPlatform, List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Android"),
-                        choices("Light or dark", MobileTheme.appearanceProperty(), MobileTheme.appearanceProperty()::set,
+                        choices("Platform", MobileTheme.platformProperty(), List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Android"),
+                        choices("Light or dark", MobileTheme.appearanceProperty(),
                                 List.of(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK), "System", "Light", "Dark"),
-                        choices("Accent", MobileTheme.accentProperty(), MobileTheme::setAccent, Arrays.asList(null, FIELD_ORANGE), "Default", "Orange")),
+                        choices("Accent", MobileTheme.accentProperty(), Arrays.asList(null, FIELD_ORANGE), "Default", "Orange")),
                 new ListGroup("Motion",
-                        choices("Animations", MobileTheme.animationsProperty(), MobileTheme.animationsProperty()::set, List.of(Animations.SYSTEM,
+                        choices("Animations", MobileTheme.animationsProperty(), List.of(Animations.SYSTEM,
                                 Animations.FULL, Animations.REDUCED, Animations.CROSS_FADE, Animations.OFF), "System", "Full", "Reduced", "Cross-fade", "Off"),
-                        choices("Android motion", MobileTheme.androidMotionProperty(), MobileTheme.androidMotionProperty()::set,
+                        choices("Android motion", MobileTheme.androidMotionProperty(),
                                 List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Classic (Views)")),
                 developer,
                 new ListGroup("About", version(), about(), attributions()));
         setContent(Page.groupedScrollPane(rows));
     }
 
-    // The current value at the end, a tap opens a sheet with a check at it, as iOS's settings and Android's preference
-    // dialogs pick one of a few. Nothing at the end for a value set elsewhere that has no choice, e.g. another accent
-    private static <T> ListItem choices(String title, ObservableValue<T> property, Consumer<T> onChosen, List<T> values, String... texts) {
-        var row = new ListItem(title);
-        row.valueProperty().bind(Bindings.createStringBinding(() -> {
-            int index = values.indexOf(property.getValue());
-            return index >= 0 ? texts[index] : "";
-        }, property));
-        row.setOnAction(event -> {
-            var sheet = new BottomSheet(title);
-            for (int i = 0; i < values.size(); i++) {
-                T choice = values.get(i);
-                sheet.choice(texts[i], Objects.equals(choice, property.getValue()), () -> onChosen.accept(choice));
-            }
-            sheet.show(row);
-        });
-        return row;
+    // the values' texts in their order
+    private static <T> ListItem choices(String title, ObjectProperty<T> property, List<T> values, String... texts) {
+        return ListItem.choice(title, values, value -> texts[values.indexOf(value)], property);
     }
 
     private static ListItem frameCounter() {

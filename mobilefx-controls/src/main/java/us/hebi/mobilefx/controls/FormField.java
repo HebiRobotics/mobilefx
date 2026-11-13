@@ -55,24 +55,20 @@ public class FormField extends VBox {
         field.setFocusTraversable(false);
         problem.getStyleClass().addAll("problem", TextRole.SMALL.getStyleClass());
         problem.setWrapText(true);
-        problem.visibleProperty().bind(problem.textProperty().isNotEmpty());
-        problem.managedProperty().bind(problem.visibleProperty());
+        Nodes.bindShown(problem, problem.textProperty().isNotEmpty());
         problem.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(problem, Priority.ALWAYS);
         supporting.getStyleClass().addAll("supporting", TextRole.SMALL.getStyleClass());
         supporting.setWrapText(true);
-        supporting.visibleProperty().bind(supporting.textProperty().isNotEmpty().and(problem.visibleProperty().not()));
-        supporting.managedProperty().bind(supporting.visibleProperty());
+        Nodes.bindShown(supporting, supporting.textProperty().isNotEmpty().and(problem.visibleProperty().not()));
         supporting.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(supporting, Priority.ALWAYS);
         counter.getStyleClass().addAll("counter", TextRole.SMALL.getStyleClass());
-        counter.visibleProperty().bind(counter.textProperty().isNotEmpty());
-        counter.managedProperty().bind(counter.visibleProperty());
+        Nodes.bindShown(counter, counter.textProperty().isNotEmpty());
         field.textProperty().addListener(obs -> updateCounter());
         footer.getStyleClass().add("footer");
         footer.getChildren().addAll(problem, supporting, counter);
-        footer.visibleProperty().bind(problem.visibleProperty().or(supporting.visibleProperty()).or(counter.visibleProperty()));
-        footer.managedProperty().bind(footer.visibleProperty());
+        Nodes.bindShown(footer, problem.visibleProperty().or(supporting.visibleProperty()).or(counter.visibleProperty()));
         box.getStyleClass().add("box");
         // Pos is logical, the slots mirror under RTL
         box.setAlignment(Pos.CENTER_LEFT);
@@ -293,8 +289,7 @@ public class FormField extends VBox {
     }
 
     private void show(Node slot, PseudoClass state, boolean shown) {
-        slot.setVisible(shown);
-        slot.setManaged(shown);
+        Nodes.setShown(slot, shown);
         box.pseudoClassStateChanged(state, shown);
     }
 

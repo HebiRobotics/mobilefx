@@ -265,14 +265,13 @@ public class SideSheet extends StackPane implements Overlay {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, from);
         if (getParent() != host) {
             var overlays = host.children();
-            focusBefore = MobileRoot.focusOwner(host);
+            focusReturn.capture(host, null);
             for (var node : host.snapshot()) {
                 if (node instanceof SideSheet previous) {
                     previous.stopMotion();
                     previous.closing = false;
                     // gives the focus back in its place
-                    focusBefore = previous.focusBefore;
-                    previous.focusBefore = null;
+                    previous.focusReturn.handOver(focusReturn);
                     overlays.remove(previous);
                 }
             }
@@ -386,9 +385,9 @@ public class SideSheet extends StackPane implements Overlay {
         setMouseTransparent(false);
         if (getParent() instanceof MobileRoot.LayerRegion host) {
             host.children().remove(this);
-            MobileRoot.returnFocus(host, focusBefore, motion.get());
+            focusReturn.restore(host, motion.get());
         }
-        focusBefore = null;
+        focusReturn.clear();
     }
 
     // 0 has the panel just outside its edge, 1 shows it, and the scrim follows it
@@ -468,7 +467,7 @@ public class SideSheet extends StackPane implements Overlay {
     private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
     private double keyboard;
     // the scene's focus owner when it was shown, until it has gone
-    private Node focusBefore;
+    private final FocusReturn focusReturn = new FocusReturn();
     // 0 hidden, 1 showing
     private final DoubleProperty progress = new SimpleDoubleProperty();
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);

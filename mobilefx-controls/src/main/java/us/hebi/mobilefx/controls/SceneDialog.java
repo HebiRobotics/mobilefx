@@ -27,8 +27,10 @@ import javafx.scene.control.DialogEvent;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -299,6 +301,30 @@ public class SceneDialog extends StackPane {
         return dialog;
     }
 
+    // A radio button per choice and Cancel, as Material's single-choice dialog of a ListPreference, for ListItem.choice
+    // on Android. A tap on a choice closes it and calls onChoice, a cancel does not. Selected -1 checks none.
+    static SceneDialog choose(Node from, String title, List<String> choices, int selected, Consumer<Integer> onChoice) {
+        var dialog = new SceneDialog(title, null, ButtonType.CANCEL);
+        var group = new ToggleGroup();
+        var rows = new VBox();
+        rows.getStyleClass().add("choices");
+        for (int i = 0; i < choices.size(); i++) {
+            var radio = new RadioButton(choices.get(i));
+            radio.setMnemonicParsing(false);
+            radio.setToggleGroup(group);
+            radio.setSelected(i == selected);
+            radio.setOnAction(event -> dialog.close(ButtonType.OK));
+            rows.getChildren().add(radio);
+        }
+        dialog.getDialogPane().setContent(rows);
+        dialog.show(from, result -> {
+            if (result == ButtonType.OK) {
+                onChoice.accept(group.getToggles().indexOf(group.getSelectedToggle()));
+            }
+        });
+        return dialog;
+    }
+
     /**
      * Shows an app's Dialog or Alert in the scene instead of its window, with its pane, buttons, result
      * converter and filters, and gives the pane back afterwards. dialog.isShowing() stays false, the pane's
@@ -390,13 +416,13 @@ public class SceneDialog extends StackPane {
         replacing = false;
         overlayState.update();
         this.onResult = onResult;
-        focusBefore = MobileRoot.focusOwner(host);
+        focusReturn.capture(host, null);
         MobileRoot.takeScheme(this, from);
         host.show(this);
         placeFields();
         // Styled as it joins, as MobileRoot.setContent does, and its motion style decides its motion. The stock ButtonBarSkin gives its default button the
         // focus as this pass makes it, which a hidden one cannot take.
-        pane.setVisible(!(focusBefore instanceof TextInputControl));
+        pane.setVisible(!(focusReturn.before() instanceof TextInputControl));
         applyCss();
         pane.setVisible(true);
         stopMotion();
@@ -415,8 +441,8 @@ public class SceneDialog extends StackPane {
             }
         }
         if (leavesKeyboard()) {
-            focusBefore.getProperties().remove(MobileRoot.class);
-            focusBefore = null;
+            focusReturn.before().getProperties().remove(MobileRoot.class);
+            focusReturn.clear();
             // a traversable button takes the focus at its press
             for (Node each : pane.lookupAll(".button")) {
                 if (each.isFocusTraversable()) {
@@ -623,16 +649,16 @@ public class SceneDialog extends StackPane {
     // MaterialAlertDialog without a field of its own leaves the keyboard up over a focused field and typing goes
     // on after it (S20), so the focus stays where it is. UIKit's alert takes the keyboard down until it closed.
     private boolean leavesKeyboard() {
-        return motion.get() == Motion.Scheme.ANDROID && focusBefore instanceof TextInputControl
+        return motion.get() == Motion.Scheme.ANDROID && focusReturn.before() instanceof TextInputControl
                 && pane.lookupAll(".text-input").isEmpty();
     }
 
     private void returnFocus(MobileRoot.LayerRegion host) {
         untraversable.forEach(button -> button.setFocusTraversable(true));
         untraversable.clear();
-        MobileRoot.returnFocus(host, focusBefore, motion.get());
+        focusReturn.restore(host, motion.get());
         // a dialog that the app keeps would hold on to the page's node
-        focusBefore = null;
+        focusReturn.clear();
     }
 
     private Button defaultButton() {
@@ -695,7 +721,7 @@ public class SceneDialog extends StackPane {
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private Consumer<ButtonType> onResult;
     // the scene's focus owner when it was shown, until it closes, also for the tests
-    Node focusBefore;
+    final FocusReturn focusReturn = new FocusReturn();
     // the buttons that leave the focus with the page's field while it shows
     private final List<Node> untraversable = new ArrayList<>();
     // on the way in or out, also for the tests

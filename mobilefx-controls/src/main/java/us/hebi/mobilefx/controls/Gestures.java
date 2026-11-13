@@ -38,16 +38,19 @@ public class Gestures {
 
     public enum Swipe {LEFT, RIGHT, UP, DOWN}
 
+    // see claimHorizontal
+    enum Claim {WAIT, YIELD, CLAIMED}
+
     /**
-     * Makes the node a touch target of at least the platform's minimum size
+     * Makes the node a touch target with the style class tappable, e.g. for a card's pressed state
      */
-    public static Gestures install(Node node) {
+    public static Gestures target(Node node) {
         node.getStyleClass().add(TAPPABLE);
         return new Gestures(node);
     }
 
     /**
-     * Swipes on an area that is not itself a button, e.g. the page between its buttons
+     * Leaves the node a plain area without the tappable class, e.g. the page between its buttons
      */
     public static Gestures area(Node node) {
         return new Gestures(node);
@@ -155,6 +158,28 @@ public class Gestures {
     static void cancelPress(Object by, EventTarget target, Node below) {
         disarm(target, below);
         cancel(by, target);
+    }
+
+    /**
+     * Whether a drag past the touch slop is a horizontal swipe of the owner's, which then takes the press from the
+     * pressed node and a vertical scroller around it. This drag goes on to them, the next ones and the release are
+     * the owner's.
+     *
+     * @param checkKept whether a control that the finger rested on keeps the press, see isKeptByControl
+     */
+    static Claim claimHorizontal(MouseEvent event, Object by, Node owner, double pressX, double pressY, boolean checkKept, long restNanos) {
+        double dx = Math.abs(event.getSceneX() - pressX);
+        double dy = Math.abs(event.getSceneY() - pressY);
+        if (Math.max(dx, dy) <= TOUCH_SLOP) {
+            return Claim.WAIT;
+        }
+        boolean kept = checkKept && isKeptByControl(event.getTarget(), owner, restNanos);
+        if (dx <= dy || kept) {
+            return Claim.YIELD;
+        }
+        cancel(by, event.getTarget());
+        disarm(event.getTarget(), owner);
+        return Claim.CLAIMED;
     }
 
     static boolean isCanceling(Object by) {

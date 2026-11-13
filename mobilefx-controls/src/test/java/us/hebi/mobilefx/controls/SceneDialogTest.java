@@ -16,6 +16,7 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.skin.ButtonBarSkin;
@@ -141,6 +142,28 @@ public class SceneDialogTest {
             SceneDialog.choose(shell, "Mode", List.of("Position", "Velocity"), results::add).cancel();
 
             assertEquals(List.of("Left arm", "ok", 1), results);
+        });
+    }
+
+    // Material's single-choice dialog: the current one checked, a tap on another closes it with that one
+    @TestFx
+    public void chooseWithASelectionShowsRadioButtons() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var shell = new Shell();
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+            var results = new ArrayList<Integer>();
+
+            var choice = SceneDialog.choose(shell, "Mode", List.of("Position", "Velocity", "Effort"), 1, results::add);
+            var radios = choice.lookupAll(".radio-button").stream().map(RadioButton.class::cast).toList();
+            assertEquals(List.of(false, true, false), radios.stream().map(RadioButton::isSelected).toList());
+            assertEquals(List.of(ButtonType.CANCEL), choice.getDialogPane().getButtonTypes());
+            radios.get(2).fire();
+            assertNull(choice.getParent(), "closed by the tap");
+            SceneDialog.choose(shell, "Mode", List.of("Position", "Velocity"), 0, results::add).cancel();
+
+            assertEquals(List.of(2), results);
         });
     }
 
@@ -1208,17 +1231,17 @@ public class SceneDialogTest {
             opener.requestFocus();
             var dialog = new SceneDialog(null, "Delete?", ButtonType.OK, ButtonType.CANCEL);
             shown(dialog, host);
-            assertSame(opener, dialog.focusBefore, "while it shows");
+            assertSame(opener, dialog.focusReturn.before(), "while it shows");
             dialog.close(ButtonType.OK);
             assertNull(dialog.getParent());
             assertSame(opener, scene.getFocusOwner(), "the focus is back");
-            assertNull(dialog.focusBefore, "closed by a button");
+            assertNull(dialog.focusReturn.before(), "closed by a button");
 
             shown(dialog, host);
-            assertSame(opener, dialog.focusBefore, "shown again");
+            assertSame(opener, dialog.focusReturn.before(), "shown again");
             shown(new SceneDialog(null, "With its modules?", ButtonType.OK), host);
             assertNull(dialog.getParent());
-            assertNull(dialog.focusBefore, "replaced by another dialog");
+            assertNull(dialog.focusReturn.before(), "replaced by another dialog");
         });
     }
 

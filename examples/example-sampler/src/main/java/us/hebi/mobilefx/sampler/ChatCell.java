@@ -19,6 +19,7 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.Gestures;
 import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.PhotoViewer;
 import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.sampler.ChatPage.Delivery;
@@ -115,24 +116,24 @@ final class ChatCell extends ListCell<Row> {
         row.pseudoClassStateChanged(PENDING, delivery == Delivery.PENDING);
         row.pseudoClassStateChanged(READ, delivery == Delivery.READ);
 
-        show(dots, typing);
+        Nodes.setShown(dots, typing);
         if (typing) {
             dotsMotion.play();
         } else {
             dotsMotion.stop();
         }
         boolean hasPhoto = !typing && message.photo() != null;
-        show(photoBox, hasPhoto);
+        Nodes.setShown(photoBox, hasPhoto);
         if (hasPhoto) {
             showPhoto(message);
         } else {
             photo.setImage(null);
         }
-        show(body, !typing && message.text() != null);
+        Nodes.setShown(body, !typing && message.text() != null);
         body.setText(typing ? null : message.text());
         time.setText(typing ? null : ChatPage.time(message.minute()));
-        show(clock, delivery == Delivery.PENDING);
-        show(ticks, delivery != null && delivery != Delivery.PENDING);
+        Nodes.setShown(clock, delivery == Delivery.PENDING);
+        Nodes.setShown(ticks, delivery != null && delivery != Delivery.PENDING);
         status.setText(delivery == Delivery.READ ? "Read " + time.getText() : "Delivered");
         setGraphic(row);
     }
@@ -151,11 +152,6 @@ final class ChatCell extends ListCell<Row> {
         photoClip.setWidth(width);
         photoClip.setHeight(height);
         photo.setImage(image);
-    }
-
-    private static void show(Node node, boolean shown) {
-        node.setVisible(shown);
-        node.setManaged(shown);
     }
 
     // Lays out the bubble at most most of the width, own messages at the trailing side, its tail at the bottom corner

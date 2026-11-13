@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -60,7 +61,8 @@ import java.util.zip.ZipOutputStream;
  * simulator)                     Modules/module.modulemap, the module of those headers
  *                                Info.plist
  * mobile/ios/Info.plist.sample   an app Info.plist with the keys of all ios/Partial-Info.plist,
- *                                to copy once and own from then on
+ *                                and -Dmobile.app.languages as its localizations, to copy once and
+ *                                own from then on
  * </pre>
  * The Dalvik sources of all jars are compiled together, against the android.jar of the newest
  * platform in the SDK that -Dmobile.android.sdk names and the libraries of -Dmobile.android.classpath.
@@ -473,7 +475,7 @@ public class MobilePackageFeature implements Feature {
         });
         Path directory = target.resolve("mobile").resolve("ios");
         clear(directory);
-        Files.writeString(directory.resolve("Info.plist.sample"), infoPlist(fileName, fragments));
+        Files.writeString(directory.resolve("Info.plist.sample"), infoPlist(fileName, System.getProperty("mobile.app.languages", ""), fragments));
     }
 
     private static String frameworkPlist(String name, String platform) {
@@ -506,8 +508,9 @@ public class MobilePackageFeature implements Feature {
     }
 
     // The top-level keys of the modules' Partial-Info.plist by class path entry name, of a key in several the one of
-    // the last name. The app's Info.plist is the app author's, this only shows what the modules ask for
-    static String infoPlist(String image, Map<String, byte[]> fragments) {
+    // the last name. The app's Info.plist is the app author's, this only shows what the modules ask for. The declared
+    // languages go first as CFBundleLocalizations, without which iOS takes the app as English only
+    static String infoPlist(String image, String languages, Map<String, byte[]> fragments) {
         Map<String, Element> entries = new LinkedHashMap<>();
         fragments.forEach((source, fragment) -> {
             Element dict = topDict(source + "!" + MOBILE + PARTIAL_INFO_PLIST, fragment);
@@ -532,6 +535,12 @@ public class MobilePackageFeature implements Feature {
                 <plist version="1.0">
                 <dict>
                 """.formatted(image));
+        List<Locale> localizations = AppLanguages.tags(languages);
+        if (!localizations.isEmpty()) {
+            plist.append("    <key>CFBundleLocalizations</key>\n    <array>\n");
+            localizations.forEach(language -> plist.append("        <string>").append(language.toLanguageTag()).append("</string>\n"));
+            plist.append("    </array>\n");
+        }
         entries.forEach((key, value) -> {
             if (key.endsWith("UsageDescription") && value.getTextContent().isBlank()) {
                 System.out.println("MobilePackageFeature: App Store review rejects the empty " + key + " of a module");

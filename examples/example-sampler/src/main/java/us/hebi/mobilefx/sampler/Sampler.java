@@ -3,7 +3,6 @@ package us.hebi.mobilefx.sampler;
 import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
@@ -39,8 +38,8 @@ import java.util.Locale;
  * shows, a demo with a shell of its own full screen over it, and whose Settings tab is the {@link SettingsPage}, in a
  * phone-sized window on the desktop. On a phone with the system's dark mode, reduced motion and touches from the
  * platform library, and the host's frame counter in the settings. At the start it logs the locale and time zone it
- * started with, then every change of the scene's color scheme and reduced motion. JavaFX's stock texts are in English
- * as its own, dates and numbers in the phone's format. A stylesheet pushed into the theme directory of its files
+ * started with, then every change of the scene's color scheme and reduced motion. JavaFX's and the controls' stock
+ * texts are in the phone's language where the library has it, dates and numbers in the phone's format. A stylesheet pushed into the theme directory of its files
  * replaces the theme's ({@link CssReload}).
  *
  * @author Florian Enner
@@ -50,16 +49,7 @@ public class Sampler implements MobileApplication {
 
     // the native image's main class, the host launches it by name
     public static void main(String[] args) {
-        useEnglishTexts();
         MobileFxLauncher.launch(new Sampler(), args);
-    }
-
-    // JavaFX's stock texts in English as the sampler's own, ResourceBundle reads the default locale, while dates and
-    // numbers keep the phone's format
-    static void useEnglishTexts() {
-        var format = Locale.getDefault(Locale.Category.FORMAT);
-        Locale.setDefault(Locale.ENGLISH);
-        Locale.setDefault(Locale.Category.FORMAT, format);
     }
 
     @Override
@@ -87,24 +77,6 @@ public class Sampler implements MobileApplication {
         scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));
         log(scene);
         logLocale();
-    }
-
-    @Override
-    public boolean back(MobileRoot root) {
-        return systemBack(root);
-    }
-
-    // Android's back on the phone: an open popup closes, then a menu or a dialog in the scene, then an open demo goes
-    // back or closes (MobileRoot.back), then the sampler's shell. The Overlays page's dialogs on roots of their own
-    // are samples on the page, not open.
-    static boolean systemBack(Parent page) {
-        if (page.getScene() != null && MobileTheme.hidePopup(page.getScene().getWindow())) {
-            return true;
-        }
-        if (MobileRoot.of(page) instanceof MobileRoot root && root.back()) {
-            return true;
-        }
-        return page.lookup(".shell") instanceof Shell shell && shell.back();
     }
 
     // the catalog beside a placeholder, or alone with the page pushed above it

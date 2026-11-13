@@ -22,11 +22,10 @@ $title-font-weight: bold !default;
 // a row with a value label (pseudo-class value): both wrap and the value moves under the title where they do not
 // fit side by side, else the value gets what the title leaves it
 $value-stacks: false !default;
+// a tap anywhere on a toggle row (ListItem.toggle) flips its switch, else only a tap on the switch
+$row-toggles: true !default;
 // the value label's fill, null for the foreground
 $value-color: null !default;
-// the value label's role, null for the secondary one it carries, in the medium weight where true
-$value-role: null !default;
-$value-medium: false !default;
 // the overline in Caption 2, in the medium weight where true; iOS has no overline cell, its size and weight are
 // provisional, see native-gaps-to-measure.md
 $overline-medium: false !default;
@@ -78,6 +77,7 @@ $index-padding-y: 1px !default;
   -fx-spacing: $spacing;
   -fx-padding: $padding-y $padding-x;
   -fx-background-color: -color-surface;
+  -mobile-row-toggles: $row-toggles;
 
   &:two-line {
     -fx-min-height: $height-two;
@@ -114,16 +114,16 @@ $index-padding-y: 1px !default;
     @if $value-color {
       -fx-text-fill: $value-color;
     }
-    @if $value-medium {
-      @include medium;
-    }
-    @if $value-role {
-      @include type($value-role);
-    }
   }
 
   .trailing {
     -fx-alignment: center-right;
+    -fx-spacing: $trailing-spacing;
+  }
+
+  // a slider row's title and its value
+  .title-line {
+    -fx-alignment: baseline-left;
     -fx-spacing: $trailing-spacing;
   }
 

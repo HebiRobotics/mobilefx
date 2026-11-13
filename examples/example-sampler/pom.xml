@@ -18,6 +18,8 @@
 
     <properties>
         <app.name>Sampler</app.name>
+        <!-- Every language of the controls' words, so the stock texts show as in an app localized into them -->
+        <app.languages>en,ca,cs,da,de,el,es,fi,fr,hi,hr,hu,id,it,ja,ko,ms,nb,nl,pl,pt,pt-PT,ro,sk,sv,th,tr,uk,vi,zh-Hans,zh-Hant</app.languages>
         <!-- The locales the phone app formats dates, times and numbers for, an image has en and en-US only otherwise.
              German, English, Spanish, French, Japanese and Chinese with every region the JDK has for them
              (Locale.getAvailableLocales), since a region that is missing formats as its language does: en-DE as en-US.

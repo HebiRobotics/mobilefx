@@ -142,6 +142,7 @@ final class HostBridge {
             case ANY -> MobilePlatform.OrientationLock.NONE;
             case PORTRAIT -> MobilePlatform.OrientationLock.PORTRAIT;
             case LANDSCAPE -> MobilePlatform.OrientationLock.LANDSCAPE;
+            case ALL -> MobilePlatform.OrientationLock.ALL;
         }));
         MobileTheme.Host.setSystemKeepScreenOn(MobilePlatform::setKeepScreenOn);
     }

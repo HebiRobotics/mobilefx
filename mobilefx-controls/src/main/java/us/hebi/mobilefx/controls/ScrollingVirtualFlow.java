@@ -45,10 +45,17 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         }
         boolean user = byUser;
         byUser = false;
+        var row = placed() ? heldRow() : null;
+        int held = row == null ? -1 : row.getIndex();
+        double heldStart = row == null ? 0 : start(row);
         double moved = super.scrollPixels(delta);
+        if (held >= 0 && moved != 0) {
+            holdAt(held, heldStart - moved);
+        }
         if (stackFromEnd) {
             setAtEnd(endShows());
         }
+        placedPosition = getPosition();
         cellsMoved();
         if (user && moved != 0 && onUserScroll != null) {
             onUserScroll.run();
@@ -161,6 +168,9 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         if (keep) {
             super.scrollToTop(kept);
         }
+        var row = keep || jumped || stackFromEnd && atEnd || !placed() ? null : heldRow();
+        int held = row == null ? -1 : row.getIndex();
+        double heldStart = row == null ? 0 : start(row);
         super.layoutChildren();
         if (keep) {
             keepAt(kept, keptOffset);
@@ -169,10 +179,16 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         } else if (stackFromEnd && (atEnd || jumped)) {
             // also a jump to the last row, which VirtualFlow places from its estimates and may leave ending below
             toEnd();
+        } else if (held >= 0) {
+            holdAt(held, heldStart);
         }
         kept = -1;
         jumped = false;
         jumpedTo = -1;
+        placedPosition = getPosition();
+        placedCount = getCellCount();
+        placedWidth = getWidth();
+        placedHeight = getHeight();
         if (stackFromEnd) {
             sitAtEnd();
         }
@@ -260,6 +276,50 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
         var cell = getVisibleCell(index);
         if (cell != null) {
             scrollPixels(start(cell) - offset);
+        }
+    }
+
+    // whether the rows are where the last layout or scroll left them, else the app, a bar's drag or a resize moved them
+    private boolean placed() {
+        return getPosition() == placedPosition && getCellCount() == placedCount
+                && getWidth() == placedWidth && getHeight() == placedHeight;
+    }
+
+    // The first row that starts in view, as LazyColumn keeps its first visible item. A row that a scroll added above it
+    // may grow in the next layout, which must not push the rows below down.
+    private T heldRow() {
+        var row = getFirstVisibleCell();
+        while (row != null && start(row) < 0 && getVisibleCell(row.getIndex() + 1) != null) {
+            row = getVisibleCell(row.getIndex() + 1);
+        }
+        return row;
+    }
+
+    // The row where a layout or scroll should have left it. VirtualFlow places the rows anew from its estimates of the
+    // rows it has not measured yet, which moved them by a few px on the first pass through rows of different heights.
+    private void holdAt(int index, double start) {
+        // a scroll by the error measures more rows and so may place them anew again, by less, and a px or two not at all
+        for (int i = 0; i < 3; i++) {
+            var cell = getVisibleCell(index);
+            if (cell == null || Math.abs(start(cell) - start) < 1 || super.scrollPixels(start(cell) - start) == 0) {
+                break;
+            }
+        }
+        var cell = getVisibleCell(index);
+        if (cell != null && Math.abs(start(cell) - start) >= 1) {
+            double shift = start - start(cell);
+            for (var row = getFirstVisibleCell(); row != null; row = getVisibleCell(row.getIndex() + 1)) {
+                if (isVertical()) {
+                    row.setLayoutY(row.getLayoutY() + shift);
+                } else {
+                    row.setLayoutX(row.getLayoutX() + shift);
+                }
+            }
+        }
+        // and no gap above the first row
+        var first = getFirstVisibleCell();
+        if (first != null && first.getIndex() == 0 && start(first) > 0.5) {
+            super.scrollPixels(start(first));
         }
     }
 
@@ -395,6 +455,11 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     // the row to keep where it shows, -1 for none, and [px] where
     private int kept = -1;
     private double keptOffset;
+    // where the last layout or scroll left the flow, see placed
+    private double placedPosition = Double.NaN;
+    private int placedCount = -1;
+    private double placedWidth;
+    private double placedHeight;
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
 
     private static final CssMetaData<ScrollingVirtualFlow<?>, Motion.Scheme> MOTION = Motion.styleMetaData(flow -> flow.motion);

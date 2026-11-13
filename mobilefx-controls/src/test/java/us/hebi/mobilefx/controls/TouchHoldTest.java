@@ -843,8 +843,8 @@ public class TouchHoldTest {
         var scene = show(MobileOs.IOS, row, held);
         var finger = FxPlatform.runAndWait(() -> new Finger(scene));
         FxPlatform.runAndWait(() -> {
-            Gestures.install(row).onTap(taps::incrementAndGet);
-            Gestures.install(held).onTap(taps::incrementAndGet).onLongPress(longPresses::incrementAndGet);
+            Gestures.target(row).onTap(taps::incrementAndGet);
+            Gestures.target(held).onTap(taps::incrementAndGet).onLongPress(longPresses::incrementAndGet);
             finger.down(center(row));
             finger.longPress();
             assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE), "active while held");

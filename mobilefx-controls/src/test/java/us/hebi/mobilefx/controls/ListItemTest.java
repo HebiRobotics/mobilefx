@@ -1,9 +1,11 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -11,6 +13,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.Slider;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -137,6 +140,35 @@ public class ListItemTest {
                 row.getParent().applyCss();
                 row.getParent().layout();
                 assertEquals(plain.getHeight(), row.getHeight(), 0.5, platform + " a row without one keeps its height");
+            });
+        }
+    }
+
+    // iOS Settings' brightness row and Android's SeekBarPreference: the slider under the title as wide as the text,
+    // the value at the end of the title line following the slider, and no tap on the row
+    @TestFx
+    public void sliderRow() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var plain = ListItem.slider("Brightness", new Slider(0, 100, 40));
+                var slider = new Slider(0, 100, 40);
+                var valued = ListItem.slider("Speed", slider, value -> String.format("%.0f %%", value));
+                layOut(platform, plain, valued);
+                for (var row : List.of(plain, valued)) {
+                    var content = row.getContent();
+                    var title = row.getTitleLabel();
+                    assertTrue(scene(content).getMinY() >= scene(title).getMaxY(), platform + " " + row.getTitle() + " under the title");
+                    assertEquals(text(row).getLayoutBounds().getWidth(), content.getLayoutBounds().getWidth(), 0.5,
+                            platform + " " + row.getTitle() + " as wide as the text");
+                    assertNotEquals(AccessibleRole.BUTTON, row.getAccessibleRole(), platform + " " + row.getTitle());
+                }
+                assertNull(plain.lookup(".title-line"), platform + " no value");
+                var value = (Label) valued.lookup(".title-line > .value");
+                assertEquals("40 %", value.getText());
+                assertEquals(scene(text(valued)).getMaxX(), scene(value).getMaxX(), 0.5, platform + " at the end of the title line");
+                assertTrue(scene(value).getMaxY() <= scene(slider).getMinY(), platform + " above the slider");
+                slider.setValue(75);
+                assertEquals("75 %", value.getText(), platform.name());
             });
         }
     }
@@ -391,6 +423,24 @@ public class ListItemTest {
         });
     }
 
+    // an app's handler replaces the flip and gives it back as it goes
+    @TestFx
+    public void androidToggleRowFlipsAgainWithoutTheAppsHandler() {
+        FxPlatform.runAndWait(() -> {
+            var on = new SimpleBooleanProperty(false);
+            var row = ListItem.toggle("Wi-Fi", on);
+            layOut(MobileOs.ANDROID, row);
+            var taps = new AtomicInteger();
+            row.setOnAction(event -> taps.incrementAndGet());
+            tap(row.getTitleLabel(), 1);
+            assertFalse(on.get(), "the app's handler alone");
+            assertEquals(1, taps.get());
+            row.setOnAction(null);
+            tap(row.getTitleLabel(), 1);
+            assertTrue(on.get(), "the row's own flip");
+        });
+    }
+
     // only the switch of an iOS toggle row reacts, as in Settings
     @TestFx
     public void iosToggleRowFlipsOnTheSwitch() {
@@ -455,7 +505,7 @@ public class ListItemTest {
             press(row);
             assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE), "without it again");
             release(row);
-            assertNotEquals(AccessibleRole.BUTTON, row.queryAccessibleAttribute(AccessibleAttribute.ROLE));
+            assertEquals(AccessibleRole.PARENT, row.queryAccessibleAttribute(AccessibleAttribute.ROLE), "as a plain row");
 
             row.gestures();
             press(row);
@@ -464,7 +514,7 @@ public class ListItemTest {
         });
     }
 
-    // the value at the end as a label in the secondary role, a valueCell as a label set as the trailing node is, which a
+    // the value at the end as a label in the value role, a valueCell as a label set as the trailing node is, which a
     // trailing node replaces until it goes and an empty value leaves out
     @TestFx
     public void valueAtTheEnd() throws Exception {
@@ -475,7 +525,7 @@ public class ListItemTest {
             layOut(MobileOs.IOS, row);
             var value = (Label) trailing(row).lookup(".value");
             assertEquals("1.0 (12)", value.getText());
-            assertTrue(value.getStyleClass().contains(TextRole.SECONDARY.getStyleClass()));
+            assertTrue(value.getStyleClass().contains(TextRole.VALUE.getStyleClass()));
             assertTrue(row.getPseudoClassStates().contains(PseudoClass.getPseudoClass("value")));
             assertNull(row.getTrailing());
 
@@ -608,6 +658,33 @@ public class ListItemTest {
             assertNotEquals(row.getTitleLabel().getTextFill(), value.getTextFill());
             assertEquals(11, value.getFont().getSize());
         });
+    }
+
+    // also under the FontScaleSheet an installed theme gives each scene, at the default text size and a larger one
+    @TestFx
+    public void androidValueScalesFromLabelSmall() throws Exception {
+        var row = row("Version", "A subtitle");
+        row.setValue("1.0 (12)");
+        FxPlatform.runAndWait(MobileTheme::install);
+        FxPlatform.showScene(() -> new Scene(new VBox(row)), 393, 600);
+        try {
+            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+            FxPlatform.waitForEvents();
+            assertEquals(11, valueSize(row), "at 1.0");
+
+            FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemFontScale(1.3));
+            FxPlatform.waitForEvents();
+            assertEquals(14, valueSize(row), "at 1.3");
+        } finally {
+            FxPlatform.runAndWait(() -> {
+                MobileTheme.Host.setSystemFontScale(1);
+                MobileTheme.setPlatform(MobileOs.IOS);
+            });
+        }
+    }
+
+    private static double valueSize(ListItem row) {
+        return FxPlatform.runAndWait(() -> ((Label) trailing(row).lookup(".value")).getFont().getSize());
     }
 
     // UITableView's header of a section in a plain list, Headline in a 28 pt band below the air of the first on a page,
@@ -791,6 +868,68 @@ public class ListItemTest {
         }
     }
 
+    // SwiftUI's Picker in a list: UIMenu over the value from its top, ending at its trailing edge, a checkmark on the
+    // current one, and a tap that closes it with the value set
+    @TestFx
+    public void iosChoiceOpensAMenuAtTheValue() throws Exception {
+        var mode = new SimpleObjectProperty<>("Velocity");
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.IOS);
+            var row = ListItem.choice("Mode", List.of("Position", "Velocity", "Effort"), String::toUpperCase, mode);
+            var root = new MobileRoot(new VBox(row));
+            var scene = new Scene(root, 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            root.applyCss();
+            root.layout();
+            assertEquals("VELOCITY", row.getValue());
+
+            row.executeAccessibleAction(AccessibleAction.FIRE);
+            var menu = (SceneMenu) root.getLayer(MobileRoot.Layer.MENU).children().get(0);
+            root.applyCss();
+            root.layout();
+            var items = List.copyOf(menu.getCard().lookupAll(".menu-item"));
+            assertEquals(List.of(false, true, false), items.stream().map(item -> item.queryAccessibleAttribute(AccessibleAttribute.SELECTED)).toList());
+            var value = row.lookup(".value");
+            var at = value.localToScene(value.getLayoutBounds());
+            var card = menu.getCard().localToScene(menu.getCard().getLayoutBounds());
+            assertEquals(at.getMaxX(), card.getMaxX(), 0.5, "trailing edges aligned");
+            assertEquals(at.getMinY(), card.getMinY(), 0.5, "from the value's top");
+
+            items.get(2).executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals("Effort", mode.get());
+            assertEquals("EFFORT", row.getValue());
+            assertFalse(menu.isShowing());
+        });
+    }
+
+    // a settings choice on Android is Material's single-choice dialog with radio buttons
+    @TestFx
+    public void androidChoiceOpensADialog() throws Exception {
+        var mode = new SimpleObjectProperty<>("Velocity");
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            var row = ListItem.choice("Mode", List.of("Position", "Velocity", "Effort"), String::toUpperCase, mode);
+            var root = new MobileRoot(new VBox(row));
+            var scene = new Scene(root, 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+
+            row.executeAccessibleAction(AccessibleAction.FIRE);
+            var dialog = (SceneDialog) root.getLayer(MobileRoot.Layer.DIALOG).children().get(0);
+            assertEquals("Mode", dialog.getDialogPane().getHeaderText());
+            var radios = dialog.lookupAll(".radio-button").stream().map(RadioButton.class::cast).toList();
+            assertEquals(List.of("POSITION", "VELOCITY", "EFFORT"), radios.stream().map(RadioButton::getText).toList());
+            assertTrue(radios.get(1).isSelected());
+
+            radios.get(2).fire();
+            assertEquals("Effort", mode.get());
+            assertEquals("EFFORT", row.getValue());
+            assertFalse(dialog.isShowing());
+            MobileTheme.setPlatform(MobileOs.IOS);
+        });
+    }
+
     private static ListItem row(String title, String subtitle) {
         var row = new ListItem();
         row.setTitle(title);
@@ -833,6 +972,10 @@ public class ListItemTest {
 
     private static Node text(ListItem row) {
         return row.lookup(".text");
+    }
+
+    private static Bounds scene(Node node) {
+        return node.localToScene(node.getLayoutBounds());
     }
 
     // the label's text as it shows, with its ellipsis

@@ -50,7 +50,7 @@ public class IconButton extends StackPane {
                 getChildren().add(badgeLabel);
             }
         });
-        Gestures.install(this).onTap(this::fire);
+        Gestures.target(this).onTap(this::fire);
     }
 
     public IconButton(Icon icon, Runnable action) {

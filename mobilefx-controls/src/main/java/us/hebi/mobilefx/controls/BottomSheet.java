@@ -128,6 +128,11 @@ public class BottomSheet extends VBox {
             public void removed() {
                 overlayState.fireHidden();
             }
+
+            @Override
+            public void handedOver() {
+                overlayState.runAfterHidden();
+            }
         });
         var grab = new Region() {
             @Override
@@ -200,10 +205,7 @@ public class BottomSheet extends VBox {
             header.getStyleClass().add("header");
             getChildren().add(index, header);
         }
-        closeButton.setOnAction(event -> {
-            action.run();
-            hide();
-        });
+        closeButton.setOnAction(event -> overlayState.hideThen(ModalSheet.of(this), action));
         return this;
     }
 
@@ -214,7 +216,22 @@ public class BottomSheet extends VBox {
         return this;
     }
 
+    /**
+     * A row that closes the sheet and runs once it has gone, at once on a docked sheet, which stays
+     */
+    public BottomSheet action(Icon icon, String text, Runnable action, ActionStyle... styles) {
+        return action(icon, text, null, action, styles);
+    }
+
+    /**
+     * @param hint a second line at the trailing end, also read as the row's help
+     */
     public BottomSheet action(Icon icon, String text, String hint, Runnable action, ActionStyle... styles) {
+        Objects.requireNonNull(action, "action");
+        return addRow(icon, text, hint, () -> overlayState.hideThen(ModalSheet.of(this), action), styles);
+    }
+
+    private BottomSheet addRow(Icon icon, String text, String hint, Runnable tap, ActionStyle... styles) {
         var row = new HBox(icon.create()) {
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
@@ -244,7 +261,7 @@ public class BottomSheet extends VBox {
             hintLabel.getStyleClass().addAll("hint", TextRole.SECONDARY.getStyleClass());
             row.getChildren().add(hintLabel);
         }
-        Gestures.install(row).onTap(action);
+        Gestures.target(row).onTap(tap);
         for (ActionStyle style : styles) {
             switch (style) {
                 case DESTRUCTIVE -> row.getStyleClass().add("destructive");
@@ -257,19 +274,24 @@ public class BottomSheet extends VBox {
     }
 
     /**
-     * One of several values to pick from, the current one checked. A tap moves the check, runs and closes the sheet.
+     * One of several values to pick from, the current one checked. A tap moves the check, closes the sheet and runs
+     * once it has gone.
      */
     public BottomSheet choice(String text, boolean selected, Runnable action) {
+        return choice(text, null, selected, action);
+    }
+
+    public BottomSheet choice(String text, String hint, boolean selected, Runnable action) {
+        Objects.requireNonNull(action, "action");
         var row = new Node[1];
-        action(Icons.CHECK, text, null, () -> {
+        addRow(Icons.CHECK, text, hint, () -> {
             for (Node child : getChildren()) {
                 if (child.getStyleClass().contains("choice")) {
                     child.pseudoClassStateChanged(SELECTED, child == row[0]);
                     child.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
                 }
             }
-            action.run();
-            hide();
+            overlayState.hideThen(ModalSheet.of(this), action);
         });
         row[0] = lastAction;
         lastAction.getStyleClass().add("choice");
@@ -312,7 +334,8 @@ public class BottomSheet extends VBox {
      * A list below what came before, which stays put while the list scrolls. The list fills the rest
      * of the sheet, and a drag down at its top drags the sheet.
      */
-    public BottomSheet scrollArea(ScrollPane scroll) {
+    public BottomSheet scrollArea(Node content) {
+        var scroll = new ScrollPane(Objects.requireNonNull(content, "content"));
         scroll.getStyleClass().add("sheet-list");
         Skins.verticalOnly(scroll);
         VBox.setVgrow(scroll, Priority.ALWAYS);

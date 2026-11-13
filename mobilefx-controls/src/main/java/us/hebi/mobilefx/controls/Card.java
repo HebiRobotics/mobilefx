@@ -105,18 +105,17 @@ public class Card extends VBox {
 
     // tappable while it has a handler
     private void setTappable(boolean value) {
-        if (gestures == null) {
-            if (!value) {
-                return;
-            }
-            gestures = Gestures.install(this);
-        } else if (!value) {
-            getStyleClass().remove(Gestures.TAPPABLE);
-        } else if (!getStyleClass().contains(Gestures.TAPPABLE)) {
-            getStyleClass().add(Gestures.TAPPABLE);
+        if (value == (gestures != null)) {
+            return;
         }
-        gestures.afterTap(value ? () -> fireEvent(new ActionEvent()) : null);
-        setAccessibleRole(value ? AccessibleRole.BUTTON : AccessibleRole.PARENT);
+        if (value) {
+            gestures = Gestures.target(this).afterTap(() -> fireEvent(new ActionEvent()));
+            setAccessibleRole(AccessibleRole.BUTTON);
+        } else {
+            gestures.uninstall();
+            gestures = null;
+            setAccessibleRole(AccessibleRole.PARENT);
+        }
     }
 
     private void cacheShadow(Effect effect) {

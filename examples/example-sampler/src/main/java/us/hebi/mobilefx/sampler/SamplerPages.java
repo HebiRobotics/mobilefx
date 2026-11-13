@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.animation.Animation;
 import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
@@ -69,6 +70,7 @@ import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.CalendarView;
 import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.Carousel;
+import us.hebi.mobilefx.controls.ChipGroup;
 import us.hebi.mobilefx.controls.ColorGrid;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.FilterChip;
@@ -94,6 +96,7 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.NavigationDrawer;
+import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.OneTimeCodeField;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PageIndicator;
@@ -224,7 +227,7 @@ public class SamplerPages {
                 // one overlay at a time: the drawer that the demo opened with closes for the intro
                 shell.hideDrawer();
                 // whole at its large detent, which Material's medium one cut in half below half the screen
-                var sheet = new BottomSheet(name).scrollArea(new ScrollPane(intro()));
+                var sheet = new BottomSheet(name).scrollArea(intro());
                 // the intro's grouped background behind the title too, as a sheet of inset-grouped sections on iOS
                 sheet.getStyleClass().add(Styles.GROUPED);
                 sheet.show(shell);
@@ -404,6 +407,12 @@ public class SamplerPages {
                         "Type to filter the modules, the scopes narrow them",
                         "Back or Cancel ends the search before the page",
                         "Close, or back on the first tab, leaves the demo"),
+                new SamplerPage(CHECKS, "Orientation lock", "Landscape pages, screen on, a portrait cover",
+                        SamplerPages::orientationLock,
+                        "The demo turns to landscape and stays there as its pages push each other",
+                        "The second page keeps the screen on, back from it lets the screen dim again",
+                        "The portrait cover turns the phone to portrait, closing it turns back to landscape",
+                        "Close leaves the demo, and the sampler turns as the phone is held again"),
                 new SamplerPage(CHECKS, "Text rendering", "Font sizes, weights, scripts and emoji", SamplerPages::text),
                 new SamplerPage(CHECKS, "Input masks", "Card number, IBAN and phone masks", SamplerPages::inputMasks),
                 new SamplerPage(CHECKS, "Edit menu", "Text field and a tall text area", SamplerPages::editMenu),
@@ -499,8 +508,8 @@ public class SamplerPages {
         accent.getStyleClass().add(Styles.ACCENT);
         var success = new Button("Success");
         success.getStyleClass().add(Styles.SUCCESS);
-        var danger = new Button("Danger");
-        danger.getStyleClass().add(Styles.DESTRUCTIVE);
+        var destructive = new Button("Destructive");
+        destructive.getStyleClass().add(Styles.DESTRUCTIVE);
         var flat = new Button("Flat");
         flat.getStyleClass().add(Styles.FLAT);
         var tonal = new Button("Tonal");
@@ -522,8 +531,10 @@ public class SamplerPages {
         large.getStyleClass().addAll(Styles.ACCENT, Styles.LARGE);
         var page = new ArrayList<Node>(List.of(
                 section("Button"), pickerRow("Standard", new Button("Standard")), pickerRow("Default", defaultButton),
-                pickerRow("Accent", accent), pickerRow("Success", success), pickerRow("Danger", danger), pickerRow("Flat", flat),
+                pickerRow("Accent", accent), pickerRow("Success", success), pickerRow("Destructive", destructive),
+                pickerRow("Flat", flat),
                 pickerRow("Tonal", tonal), pickerRow("Elevated", elevated), pickerRow("Disabled", disabled),
+                pickerRow("Busy", busy("Submit")),
                 section("ToggleButton, MenuButton, SplitMenuButton"), flow(toggle, new ToggleButton("Off"), menu, split),
                 section("Sizes: small, regular, large"), flow(small, regular, large),
                 section("Hyperlink"), flow(new Hyperlink("Link"), visited(new Hyperlink("Visited link"))),
@@ -550,6 +561,20 @@ public class SamplerPages {
                         fab(FloatingActionButton.Size.LARGE), new FloatingActionButton(Icons.ADD, "Action", () -> {
                         }))));
         return column(page.toArray(Node[]::new));
+    }
+
+    // UIButton's showsActivityIndicator: an indicator as the graphic for a few seconds after a tap, the title stays
+    private static Button busy(String text) {
+        var button = new Button(text);
+        button.getStyleClass().add(Styles.ACCENT);
+        var done = new PauseTransition(Duration.seconds(3));
+        done.setOnFinished(event -> button.setGraphic(null));
+        button.disableProperty().bind(done.statusProperty().isEqualTo(Animation.Status.RUNNING));
+        button.setOnAction(event -> {
+            button.setGraphic(new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+            done.playFromStart();
+        });
+        return button;
     }
 
     private static FloatingActionButton fab(FloatingActionButton.Size size) {
@@ -584,8 +609,7 @@ public class SamplerPages {
         search.setLeadingIcon(Icons.SEARCH);
         var clearable = new FormField("Clearable", "Text");
         var clear = new IconButton(Icons.CLOSE, () -> clearable.setText(""));
-        clear.visibleProperty().bind(clearable.textProperty().isNotEmpty());
-        clear.managedProperty().bind(clear.visibleProperty());
+        Nodes.bindShown(clear, clearable.textProperty().isNotEmpty());
         clearable.setTrailing(clear);
         var price = new FormField("Prefix", "12.50");
         price.setPrefix("$");
@@ -690,6 +714,9 @@ public class SamplerPages {
                     && input.getText().equals(text))));
         }
         tokens.getChildren().add(new AssistChip(Icons.ADD, "Assist", () -> {}));
+        // one chip always on, null for all as in a filter
+        var joints = new ChipGroup<>(Arrays.asList(null, "Base", "Elbow", "Wrist"),
+                joint -> joint == null ? "All" : joint);
         // Compose's elevated chips on Android, the same capsules on iOS
         var elevated = new FlowPane(8, 8, chip("Selected", true), chip("Elevated", false), new AssistChip(Icons.REFRESH, "Assist", () -> {}));
         elevated.getChildren().forEach(chip -> chip.getStyleClass().add(Styles.ELEVATED));
@@ -712,6 +739,7 @@ public class SamplerPages {
                 section("SegmentedControl with icons"), modes, icons,
                 section("TabPane"), tabs,
                 section("FilterChip"), flow(chip("Selected", true), chip("Unselected", false), chip("Selected", true)),
+                section("ChipGroup"), flow(joints.getChips().toArray(Node[]::new)),
                 section("InputChip and AssistChip"), tokens,
                 section("Elevated chips"), elevated,
                 section("MenuChip"), flow(size));
@@ -726,17 +754,20 @@ public class SamplerPages {
 
     // each slider under its value
     private static Region sliders() {
-        var speed = new Slider(0, 100, 40);
         var force = new Slider(0, 100, 75);
         force.setShowTickMarks(true);
         force.setMajorTickUnit(25);
         force.setSnapToTicks(true);
         var limits = new RangeSlider(-180, 180, -90, 120);
         return column(
-                section("Slider"), valueRow("Slider", Bindings.format("%.0f %%", speed.valueProperty())), speed,
-                valueRow("Slider with ticks", Bindings.format("%.0f %%", force.valueProperty())), force,
+                section("Slider"), ListItem.slider("Slider", new Slider(0, 100, 40), SamplerPages::percent),
+                ListItem.slider("Slider with ticks", force, SamplerPages::percent),
                 section("RangeSlider"),
                 valueRow("Range slider", Bindings.format("%.0f° to %.0f°", limits.lowProperty(), limits.highProperty())), limits);
+    }
+
+    private static String percent(double value) {
+        return String.format("%.0f %%", value);
     }
 
     // a row with a control's name and its value, above the control
@@ -756,8 +787,7 @@ public class SamplerPages {
         var indeterminateIndicator = new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS);
         var running = briefly();
         for (Node node : new Node[]{indeterminateBar, indeterminateIndicator}) {
-            node.visibleProperty().bind(running.selectedProperty());
-            node.managedProperty().bind(running.selectedProperty());
+            Nodes.bindShown(node, running.selectedProperty());
         }
         var scanning = ListItem.control("Indeterminate", running);
         return column(
@@ -1608,9 +1638,9 @@ public class SamplerPages {
                 .section("Section header")
                 .action(Icons.REFRESH, "Action with detail", "Detail", () -> {
                 })
-                .action(Icons.EDIT, "Action", null, () -> {
+                .action(Icons.EDIT, "Action", () -> {
                 })
-                .action(Icons.CLOSE, "Destructive action", null, () -> {
+                .action(Icons.CLOSE, "Destructive action", () -> {
                 }, ActionStyle.DESTRUCTIVE);
         var actions = new ActionSheet("Action sheet", "Message")
                 .action("Action", () -> {
@@ -1807,7 +1837,7 @@ public class SamplerPages {
             thumbnail.setPrefSize(86, 86);
             thumbnail.setStyle("-color-image-region-bg: -color-surface-container-high;");
             thumbnail.setAccessibleText(SamplePhotos.captions().get(i));
-            Gestures.install(thumbnail).onTap(() -> {
+            Gestures.target(thumbnail).onTap(() -> {
                 full.setSelectedIndex(index);
                 full.show(thumbnail);
             });
@@ -2097,6 +2127,36 @@ public class SamplerPages {
         sheet.setOnAction(event -> new BottomSheet("Sheet").message("The field has the focus back when it closes.").show(shell));
         dialog.setOnAction(event -> SceneDialog.alert(shell, "Dialog", "The field has the focus back when it closes."));
         return shell;
+    }
+
+    // pages locked to landscape that push each other, so landscape to landscape does not turn through portrait
+    private static Shell orientationLock() {
+        var shell = new Shell();
+        shell.addTab("Landscape", Icons.CHECK, landscapePage(shell, false));
+        return shell;
+    }
+
+    // the other one pushes with the screen on or off, and a cover locked to portrait opens over it
+    private static Page landscapePage(Shell shell, boolean screenOn) {
+        var push = ListItem.disclosure(screenOn ? "Push a landscape page" : "Push a landscape page with the screen on",
+                row -> shell.push(landscapePage(shell, !screenOn)));
+        var cover = listItem("Open a portrait cover", null, ListItem.Accessory.NONE);
+        cover.setOnAction(event -> portraitCover(MobileRoot.of(shell)));
+        var page = new Page(screenOn ? "Screen on" : "Landscape", new VBox(push, cover));
+        page.setOrientationLock(Page.Orientation.LANDSCAPE);
+        page.setKeepScreenOn(screenOn);
+        return page;
+    }
+
+    private static void portraitCover(MobileRoot root) {
+        var close = new Button("Close");
+        close.getStyleClass().add(Styles.FLAT);
+        var page = new Page("Portrait", new VBox());
+        page.setOrientationLock(Page.Orientation.PORTRAIT);
+        page.getTopAppBar().getActions().setAll(close);
+        var cover = new Shell(page);
+        close.setOnAction(event -> root.hideFullScreen(cover));
+        root.showFullScreen(cover);
     }
 
     private static Shell titleShell(Page page) {

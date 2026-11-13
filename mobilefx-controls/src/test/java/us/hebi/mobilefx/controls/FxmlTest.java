@@ -9,6 +9,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Cell;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -335,7 +336,9 @@ public class FxmlTest {
                 String className = MobileRoot.class.getPackageName() + "." + name.substring(0, name.length() - ".class".length());
                 var type = Class.forName(className, false, MobileRoot.class.getClassLoader());
                 if (Modifier.isPublic(type.getModifiers()) && !Modifier.isAbstract(type.getModifiers())
-                        && Node.class.isAssignableFrom(type) && type.getConstructors().length > 0) {
+                        && Node.class.isAssignableFrom(type) && type.getConstructors().length > 0
+                        // a cell comes from a ListView's cell factory, not from a file, e.g. ListItemCell
+                        && !Cell.class.isAssignableFrom(type)) {
                     controls.add(type);
                 }
             }

@@ -22,6 +22,7 @@ import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.LocaleList;
 import android.os.Looper;
 import android.os.Parcelable;
 import android.os.PowerManager;
@@ -131,6 +132,8 @@ public final class MobileHost {
         nativeAddStartParam("-Duser.language=" + locale.getLanguage());
         nativeAddStartParam("-Duser.country=" + locale.getCountry());
         nativeAddStartParam("-Duser.script=" + locale.getScript());
+        // All of the phone's languages in order, for AppLanguages
+        nativeAddStartParam("-Dmobile.user.languages=" + LocaleList.getDefault().toLanguageTags());
         // The 24 hour setting as the format locale's hour cycle, which an app's user.extensions replaces as
         // well. The locale's own extension (fw, nu, ca since Android 14) is not passed yet
         boolean extensions = false;

@@ -22,7 +22,7 @@ The library's own CSS properties that an app may set, 11 of them, with the value
 
 ### May change
 
-The properties the themes set for the controls' own use, 25 of them. They carry no compatibility promise and may change or go in any release.
+The properties the themes set for the controls' own use, 26 of them. They carry no compatibility promise and may change or go in any release.
 
 | Property | Values | Default | Inherits | Controls |
 |---|---|---|---|---|
@@ -38,6 +38,7 @@ The properties the themes set for the controls' own use, 25 of them. They carry 
 | `-mobile-max-dots` | integer | `7.0` | no | PageIndicator |
 | `-mobile-page-spacing` | double | `20.0` (ios), `16.0` (android) | no | PhotoViewer |
 | `-mobile-placeholder-fill` | color | `-color-skeleton-bg` | no | Skeleton |
+| `-mobile-row-toggles` | `true`, `false` | `false` (ios), `true` (android) | no | ListItem |
 | `-mobile-selected-scale` | double | `1.119047619` (ios), `1.0` (android) | no | WheelPicker |
 | `-mobile-shimmer-color` | color | `-color-skeleton-shimmer` | no | Skeleton |
 | `-mobile-shimmer-opacity` | double | `0.75` | no | Skeleton |

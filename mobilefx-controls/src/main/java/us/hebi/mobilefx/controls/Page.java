@@ -235,9 +235,16 @@ public class Page {
      * What {@link #orientationLockProperty()} keeps to, which mobilefx-host maps to the phone's lock
      */
     public enum Orientation {
+        /**
+         * As the phone is held, within the orientations the app declares
+         */
         ANY,
         PORTRAIT,
-        LANDSCAPE
+        LANDSCAPE,
+        /**
+         * Every orientation as the phone is held, upside down too
+         */
+        ALL
     }
 
     /**

@@ -32,7 +32,11 @@ import javafx.scene.control.ButtonBase;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.Slider;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -49,6 +53,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.IntStream;
 
 /**
  * ListItem as UITableViewCell and Material 3's list item: a two-line row with a leading slot (status dot or
@@ -97,7 +103,7 @@ public class ListItem extends HBox {
         leading.managedProperty().bind(Bindings.isNotEmpty(leading.getChildren()));
         trailing.getStyleClass().add("trailing");
         value.getStyleClass().add("value");
-        TextRole.SECONDARY.apply(value);
+        TextRole.VALUE.apply(value);
         value.textProperty().addListener(obs -> updateTrailing());
         trailing.managedProperty().bind(Bindings.isNotEmpty(trailing.getChildren()));
         // at its own height in the middle, also an HBox of several
@@ -165,7 +171,7 @@ public class ListItem extends HBox {
 
     /**
      * A settings row with a Switch at its trailing end, bound both ways to selected, as SwiftUI's Toggle in a list,
-     * which a tap anywhere on the row flips on Android and only a tap on the switch on iOS
+     * which a tap anywhere on the row flips on Android and only a tap on the switch on iOS (-mobile-row-toggles)
      */
     public static ListItem toggle(String title, BooleanProperty selected) {
         return toggle(title, null, selected);
@@ -182,15 +188,76 @@ public class ListItem extends HBox {
                 on.fire();
             }
         };
-        // the theme shows the ripple on Android, whose settings rows toggle as a whole
-        row.setOnAction(row.flip);
-        row.ripple.visibleProperty().addListener((obs, old, material) -> {
-            // an app's own handler stays
-            if (row.getOnAction() == null || row.getOnAction() == row.flip) {
-                row.setOnAction(material ? row.flip : null);
+        row.updateAction();
+        return row;
+    }
+
+    /**
+     * A row with the slider full width under its title, as iOS Settings' brightness row and Android's SeekBarPreference
+     */
+    public static ListItem slider(String title, Slider slider) {
+        var row = new ListItem(title);
+        row.setContent(slider);
+        return row;
+    }
+
+    /**
+     * A slider row with valueText of the slider's value at the end of the title line
+     */
+    public static ListItem slider(String title, Slider slider, Function<Double, String> valueText) {
+        var row = slider(title, slider);
+        var value = new Label();
+        value.getStyleClass().add("value");
+        TextRole.BODY.apply(value);
+        value.setMinWidth(Region.USE_PREF_SIZE);
+        value.textProperty().bind(Bindings.createStringBinding(() -> valueText.apply(slider.getValue()),
+                slider.valueProperty()));
+        var line = new HBox();
+        line.getStyleClass().add("title-line");
+        row.text.getChildren().set(row.text.getChildren().indexOf(row.title), line);
+        line.getChildren().addAll(row.title, value);
+        row.title.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(row.title, Priority.ALWAYS);
+        return row;
+    }
+
+    /**
+     * A settings row with the current value's text at its trailing end, as SwiftUI's Picker in a list: a tap opens
+     * UIMenu's pull-down at the value with a checkmark on the current one on iOS and Material's single-choice dialog
+     * on Android, and picking one sets value. A value that is none of the values shows no text.
+     */
+    public static <T> ListItem choice(String title, List<T> values, Function<T, String> text, ObjectProperty<T> value) {
+        var row = new ListItem(title);
+        row.valueProperty().bind(Bindings.createStringBinding(
+                () -> indexOf(values, value.get()) >= 0 ? text.apply(value.get()) : "", value));
+        row.setOnAction(event -> {
+            int current = indexOf(values, value.get());
+            var root = MobileRoot.of(row);
+            if (MobileTheme.getPlatform() == MobileOs.ANDROID) {
+                SceneDialog.choose(row, title, values.stream().map(text).toList(), current,
+                        index -> value.set(values.get(index)));
+            } else if (root != null) {
+                var group = new ToggleGroup();
+                var items = new ArrayList<MenuItem>();
+                for (T each : values) {
+                    var item = new RadioMenuItem(text.apply(each));
+                    item.setMnemonicParsing(false);
+                    item.setToggleGroup(group);
+                    item.setSelected(Objects.equals(each, value.get()));
+                    item.setOnAction(chosen -> value.set(each));
+                    items.add(item);
+                }
+                new SceneMenu(row.value, false, () -> {
+                }).show(root, items, current, true);
             }
         });
         return row;
+    }
+
+    // a null value among List.of's values, whose indexOf throws for it
+    private static int indexOf(List<?> values, Object value) {
+        return IntStream.range(0, values.size()).filter(i -> Objects.equals(values.get(i), value))
+                .findFirst().orElse(-1);
     }
 
     /**
@@ -482,7 +549,7 @@ public class ListItem extends HBox {
     // its title, as a native settings row. Null for a tappable row other than a toggle row on Android, none or a row
     // with other buttons
     private ButtonBase onlyToggle() {
-        if (gestures != null && (gesturesUsed || getOnAction() != flip)) {
+        if (gestures != null && (gesturesUsed || getOnAction() != null)) {
             return null;
         }
         ButtonBase toggle = null;
@@ -499,14 +566,24 @@ public class ListItem extends HBox {
         return toggle;
     }
 
+    private void updateAction() {
+        setEventHandler(ActionEvent.ACTION, action());
+        updateTappable();
+    }
+
+    // the app's handler, else a toggle row's flip where the theme has the whole row toggle
+    private EventHandler<ActionEvent> action() {
+        return getOnAction() == null && flip != null && rowToggles.get() ? flip : getOnAction();
+    }
+
     // A row is tappable while it has a handler or its gestures are used: the press, the button role and the tap
     private void updateTappable() {
-        boolean tappable = getOnAction() != null || gesturesUsed;
+        boolean tappable = action() != null || gesturesUsed;
         if (tappable == (gestures != null)) {
             return;
         }
         if (tappable) {
-            gestures = Gestures.install(this).afterTap(() -> fireEvent(new ActionEvent()));
+            gestures = Gestures.target(this).afterTap(() -> fireEvent(new ActionEvent()));
             setAccessibleRole(AccessibleRole.BUTTON);
             // after the gestures' own, which release the press first
             addEventHandler(Gestures.CANCELED, rippleCancel);
@@ -514,7 +591,7 @@ public class ListItem extends HBox {
             removeEventHandler(Gestures.CANCELED, rippleCancel);
             gestures.uninstall();
             gestures = null;
-            setAccessibleRole(AccessibleRole.NODE);
+            setAccessibleRole(AccessibleRole.PARENT);
         }
     }
 
@@ -661,8 +738,7 @@ public class ListItem extends HBox {
     private final ObjectProperty<EventHandler<ActionEvent>> onAction = new SimpleObjectProperty<>(this, "onAction") {
         @Override
         protected void invalidated() {
-            setEventHandler(ActionEvent.ACTION, get());
-            updateTappable();
+            updateAction();
         }
     };
     private final ObjectProperty<EventHandler<ActionEvent>> onDetail = new SimpleObjectProperty<>(this, "onDetail");
@@ -670,6 +746,12 @@ public class ListItem extends HBox {
         @Override
         protected void invalidated() {
             requestLayout();
+        }
+    };
+    private final StyleableBooleanProperty rowToggles = new SimpleStyleableBooleanProperty(ROW_TOGGLES, this, "rowToggles", true) {
+        @Override
+        protected void invalidated() {
+            updateAction();
         }
     };
     private double pressX;
@@ -695,11 +777,24 @@ public class ListItem extends HBox {
             return row.valueStacks;
         }
     };
+    private static final CssMetaData<ListItem, Boolean> ROW_TOGGLES = new CssMetaData<>("-mobile-row-toggles",
+            StyleConverter.getBooleanConverter(), true) {
+        @Override
+        public boolean isSettable(ListItem row) {
+            return !row.rowToggles.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Boolean> getStyleableProperty(ListItem row) {
+            return row.rowToggles;
+        }
+    };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(HBox.getClassCssMetaData());
         list.add(VALUE_STACKS);
+        list.add(ROW_TOGGLES);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

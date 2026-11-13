@@ -388,11 +388,14 @@ public class MobileRoot extends Region {
     }
 
     private void runAfterLayout() {
-        // by index, so an action that adds one runs it in the same pass
-        for (int i = 0; i < afterLayout.size(); i++) {
-            afterLayout.get(i).run();
+        try {
+            // by index, so an action that adds one runs it in the same pass
+            for (int i = 0; i < afterLayout.size(); i++) {
+                afterLayout.get(i).run();
+            }
+        } finally {
+            afterLayout.clear();
         }
-        afterLayout.clear();
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {

@@ -3,13 +3,15 @@ package us.hebi.mobilefx.controls;
 import javafx.beans.property.SimpleObjectProperty;
 import org.junit.jupiter.api.BeforeAll;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Exactly one chip on from the start, a tap on another moving it and one on the selected chip keeping it, the value
- * bound both ways
+ * bound both ways, and bound one way a tap that only fires the action
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -61,6 +63,49 @@ public class ChipGroupTest {
             group.getChips().getFirst().fire();
             assertEquals(Part.BASE, model.get());
             assertSelected(group, 0);
+        });
+    }
+
+    // as the bound FilterChip: the tap is a request that the app answers through the model
+    @TestFx
+    public void boundOneWayTapFiresOnly() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var group = new ChipGroup<>(List.of(Part.BASE, Part.ELBOW, Part.WRIST), Part::text);
+            var model = new SimpleObjectProperty<>(Part.ELBOW);
+            group.valueProperty().bind(model);
+            var actions = new AtomicInteger();
+            group.getChips().get(2).setOnAction(event -> actions.incrementAndGet());
+
+            group.getChips().get(2).fire();
+            assertEquals(1, actions.get());
+            assertEquals(Part.ELBOW, group.getValue());
+            assertSelected(group, 1);
+
+            model.set(Part.WRIST);
+            assertSelected(group, 2);
+        });
+    }
+
+    // e.g. "All" beside the series names of a filter
+    @TestFx
+    public void nullIsAValue() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var group = new ChipGroup<>(Arrays.asList(null, Part.BASE, Part.ELBOW),
+                    part -> part == null ? "All" : part.text());
+            assertEquals(List.of("All", "Base", "Elbow"), group.getChips().stream().map(FilterChip::getText).toList());
+            assertNull(group.getValue());
+            assertSelected(group, 0);
+
+            group.getChips().get(2).fire();
+            assertEquals(Part.ELBOW, group.getValue());
+            group.getChips().getFirst().fire();
+            assertNull(group.getValue());
+            assertSelected(group, 0);
+
+            group.setValue(Part.BASE);
+            group.setValue(null);
+            assertSelected(group, 0);
+            assertThrows(IllegalArgumentException.class, () -> group.setValue(Part.WRIST));
         });
     }
 

@@ -84,14 +84,14 @@ public class Snackbar extends StackPane {
         actionButton.textProperty().bind(actionText);
         // keeps its whole label, the message wraps beside it as in Compose
         actionButton.setMinWidth(Region.USE_PREF_SIZE);
-        Gestures.install(actionButton).onTap(() -> {
+        Gestures.target(actionButton).onTap(() -> {
             if (isShowing()) {
                 close(Result.ACTION_PERFORMED);
             }
         });
         actionText.addListener((InvalidationListener) obs -> layoutBar());
         dismissAction.addListener((InvalidationListener) obs -> layoutBar());
-        Gestures.install(bar).onSwipe(swipe -> hide());
+        Gestures.target(bar).onSwipe(swipe -> hide());
         // Material's pauseTimeout and restoreTimeoutIfPaused, which starts the duration over
         bar.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
             if (timeout.isPending()) {

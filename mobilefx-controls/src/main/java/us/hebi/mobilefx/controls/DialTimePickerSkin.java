@@ -48,7 +48,7 @@ public class DialTimePickerSkin extends SkinBase<TimePicker> {
                 open();
             }
         });
-        Gestures.install(field).onTap(this::open);
+        Gestures.target(field).onTap(this::open);
         getChildren().setAll(field);
         updateText();
         registerChangeListener(control.valueProperty(), obs -> updateText());

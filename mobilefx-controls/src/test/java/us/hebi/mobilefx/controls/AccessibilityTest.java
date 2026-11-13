@@ -261,7 +261,7 @@ public class AccessibilityTest {
             var runs = new AtomicInteger();
             var shell = shell();
             var sheet = new BottomSheet("Robot")
-                    .action(Icons.REFRESH, "Reboot", null, runs::incrementAndGet)
+                    .action(Icons.REFRESH, "Reboot", runs::incrementAndGet)
                     .action(Icons.CLOSE, "Remove", "Not connected", runs::incrementAndGet, ActionStyle.DISABLED)
                     .choice("Fast", true, runs::incrementAndGet)
                     .choice("Slow", false, runs::incrementAndGet);
@@ -481,7 +481,7 @@ public class AccessibilityTest {
             layOut(shell);
             assertTrue(children(root).contains(shell), "a snackbar is not modal");
 
-            var sheet = new BottomSheet("Robot").action(Icons.REFRESH, "Reboot", null, () -> {
+            var sheet = new BottomSheet("Robot").action(Icons.REFRESH, "Reboot", () -> {
             });
             shell.showSheet(sheet);
             layOut(shell);

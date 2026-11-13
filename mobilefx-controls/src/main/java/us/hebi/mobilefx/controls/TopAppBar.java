@@ -257,7 +257,7 @@ public class TopAppBar extends HBox {
         // a removed action leaves shown, as it came
         for (Node action : overflowed) {
             if (!actionButtons.contains(action)) {
-                Chrome.setBarVisible(action, true);
+                Nodes.setShown(action, true);
             }
         }
         overflowed.retainAll(actionButtons);
@@ -290,7 +290,7 @@ public class TopAppBar extends HBox {
             if (!overflow.getItems().equals(items)) {
                 overflow.getItems().setAll(items);
             }
-            Chrome.setBarVisible(overflow, !items.isEmpty());
+            Nodes.setShown(overflow, !items.isEmpty());
         }
     }
 
@@ -317,10 +317,10 @@ public class TopAppBar extends HBox {
         overflowed.retainAll(out);
         if (!overflowed.equals(this.overflowed)) {
             for (Node action : this.overflowed) {
-                Chrome.setBarVisible(action, true);
+                Nodes.setShown(action, true);
             }
             for (Node action : overflowed) {
-                Chrome.setBarVisible(action, false);
+                Nodes.setShown(action, false);
             }
             this.overflowed = overflowed;
             fillOverflow();
@@ -673,8 +673,7 @@ public class TopAppBar extends HBox {
     private void applyTitleSize() {
         largeTitle.getStyleClass().setAll("large-title", getTitleSize().name().toLowerCase());
         largeTitle.setManaged(getTitleSize() != TitleSize.SMALL && !isSearchInBar() && !transparent);
-        searchSlot.setManaged(!transparent);
-        searchSlot.setVisible(!transparent);
+        Nodes.setShown(searchSlot, !transparent);
         collapse();
     }
 

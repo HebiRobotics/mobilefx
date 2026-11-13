@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * A page's standard bottom sheet, as Compose's BottomSheetScaffold: it shows with the page at its peek without a scrim
  * while the content behind it takes taps, a drag moves it between its detents and never away, it rests where it did
  * when the page shows again, and a null takes it off. A tapped choice moves its check and runs, a shown sheet's also
- * closes, and so does the close button.
+ * closes and runs once it has gone, and so does an action. The close button runs and closes.
  *
  * @author Florian Enner
  * @since 25 Oct 2026
@@ -246,6 +246,93 @@ public class PageBottomSheetTest {
         }
     }
 
+    // as Compose's ModalBottomSheet and UIAlertController: the check moves at once, the callback runs once the sheet
+    // has gone
+    @TestFx
+    public void choiceRunsOnceTheSheetHasGone() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var chosen = new ArrayList<String>();
+                var shell = phone(platform, new Page("Map", new StackPane()));
+                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+                var sheet = choices(chosen);
+                shell.showSheet(sheet);
+                var modal = ModalSheet.of(sheet);
+                modal.finishMotion();
+                layOut(shell);
+                var rows = sheet.lookupAll(".choice").toArray(Node[]::new);
+                tap(rows[2]);
+                assertEquals(List.of(false, false, true), checked(rows), platform.name());
+                assertFalse(sheet.isShowing(), platform + " closes");
+                assertEquals(List.of(), chosen, platform + " while it leaves");
+                modal.finishMotion();
+                assertEquals(List.of("Three"), chosen, platform + " once it has gone");
+                modal.finishMotion();
+                assertEquals(List.of("Three"), chosen, platform + " once");
+            });
+        }
+    }
+
+    @TestFx
+    public void actionClosesAndRunsAtOnceWithoutMotion() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var runs = new int[1];
+                var shell = phone(platform, new Page("Map", new StackPane()));
+                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.OFF);
+                var sheet = new BottomSheet("Robot").action(Icons.REFRESH, "Reboot", () -> runs[0]++);
+                shell.showSheet(sheet);
+                layOut(shell);
+                tap(sheet.lookup(".action"));
+                assertFalse(sheet.isShowing(), platform + " closes");
+                assertEquals(1, runs[0], platform + " at once without motion");
+            });
+        }
+    }
+
+    @TestFx
+    public void actionRunsAndStaysDocked() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var runs = new int[1];
+                var page = new Page("Map", new StackPane());
+                var sheet = new BottomSheet("Robot").action(Icons.REFRESH, "Reboot", () -> runs[0]++);
+                page.setBottomSheet(sheet);
+                var shell = phone(platform, page);
+                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+                tap(sheet.lookup(".action"));
+                assertEquals(1, runs[0], platform + " at once");
+                assertTrue(sheet.isShowing(), platform + " docked");
+            });
+        }
+    }
+
+    // the push closes the overlays once more, which finds the sheet gone
+    @TestFx
+    public void actionThatPushesAPage() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var runs = new int[1];
+                var shell = phone(platform, new Page("Map", new StackPane()));
+                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+                var detail = new Page("Detail", new StackPane());
+                var sheet = new BottomSheet("Robot").action(Icons.REFRESH, "Details", () -> {
+                    runs[0]++;
+                    shell.push(detail);
+                });
+                shell.showSheet(sheet);
+                var modal = ModalSheet.of(sheet);
+                modal.finishMotion();
+                layOut(shell);
+                tap(sheet.lookup(".action"));
+                modal.finishMotion();
+                assertEquals(1, runs[0], platform + " once");
+                assertSame(detail, shell.currentPageProperty().get(), platform + " pushed");
+                assertFalse(shell.isSheetShowing(), platform.name());
+            });
+        }
+    }
+
     @TestFx
     public void closeButtonRunsAndStaysDocked() {
         for (var platform : PLATFORMS) {
@@ -284,7 +371,7 @@ public class PageBottomSheetTest {
         for (var text : List.of("One", "Two", "Three")) {
             sheet.choice(text, text.equals("One"), () -> chosen.add(text));
             if (text.equals("One")) {
-                sheet.action(Icons.REFRESH, "Refresh", null, () -> {
+                sheet.action(Icons.REFRESH, "Refresh", () -> {
                 });
             }
         }

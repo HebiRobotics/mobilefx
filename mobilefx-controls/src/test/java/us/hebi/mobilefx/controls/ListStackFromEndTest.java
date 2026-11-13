@@ -3,6 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.application.ColorScheme;
 import javafx.collections.FXCollections;
 import javafx.scene.Scene;
+import javafx.scene.control.IndexedCell;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.VBox;
@@ -158,6 +159,60 @@ public class ListStackFromEndTest {
         }
     }
 
+    // VirtualFlow places the rows anew in each scroll and layout from estimates of the rows it has not measured yet, which
+    // moved the rows in view by a few px on the first pass through the list
+    @TestFx
+    public void theRowsMoveWithTheFingerOnTheFirstPass() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var list = list(100);
+            var root = layOut(platform, list);
+            var flow = flow(list);
+            var skin = (ScrollingListViewSkin<?>) list.getSkin();
+            var jumps = new ArrayList<String>();
+            var summary = new ArrayList<String>();
+            for (String pass : List.of("up 1", "down 1", "up 2", "down 2")) {
+                double step = pass.startsWith("up") ? -7 : 7;
+                int index = -1;
+                int count = 0;
+                double y = 0;
+                double most = 0;
+                for (int i = 0; i < 2000; i++) {
+                    var row = index < 0 ? null : flow.getVisibleCell(index);
+                    if (row == null || row.getLayoutY() < 50 || row.getLayoutY() > flow.getViewportLength() - 50 - row.getHeight()) {
+                        row = middleRow(flow);
+                        index = row.getIndex();
+                        y = row.localToScene(0, 0).getY();
+                    }
+                    double moved = flow.scrollByUser(step);
+                    root.layout();
+                    if (moved == 0) {
+                        break;
+                    }
+                    row = flow.getVisibleCell(index);
+                    double now = row == null ? Double.NaN : row.localToScene(0, 0).getY();
+                    if (!(Math.abs(now - y + moved) <= 0.5)) {
+                        jumps.add(platform + " " + pass + " step " + i + " row " + index + " by " + (now - y + moved));
+                        count++;
+                        most = Math.max(most, Math.abs(now - y + moved));
+                    }
+                    y = now;
+                }
+                summary.add(platform + " " + pass + ": " + count + " jumps, at most " + most + " px");
+                var first = flow.getFirstVisibleCell();
+                var last = flow.getLastVisibleCell();
+                double end = last.getLayoutY() + last.getHeight() - flow.getViewportLength();
+                if (step < 0 && (first.getIndex() != 0 || Math.abs(first.getLayoutY()) > 0.5)) {
+                    jumps.add(platform + " " + pass + " ends with row " + first.getIndex() + " at " + first.getLayoutY());
+                } else if (step > 0 && !skin.isAtEnd()) {
+                    jumps.add(platform + " " + pass + " ends short of the end");
+                } else if (step > 0 && (last.getIndex() != flow.getCellCount() - 1 || Math.abs(end) > 0.5)) {
+                    jumps.add(platform + " " + pass + " ends with row " + last.getIndex() + " off the end by " + end);
+                }
+            }
+            assertEquals(List.of(), jumps, String.join(", ", summary));
+        }
+    }
+
     // rows of their own heights, so the flow's estimates of the rows it has not measured are off
     private static ListView<String> list(int rows) {
         var list = new ListView<>(FXCollections.observableArrayList(rows(0, rows)));
@@ -196,6 +251,15 @@ public class ListStackFromEndTest {
 
     private static ScrollingVirtualFlow<?> flow(ListView<?> list) {
         return (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
+    }
+
+    // the row nearest the middle of the flow, which stays in view for many steps
+    private static IndexedCell<?> middleRow(ScrollingVirtualFlow<?> flow) {
+        var row = flow.getFirstVisibleCell();
+        while (row.getLayoutY() + row.getHeight() < flow.getViewportLength() / 2) {
+            row = flow.getVisibleCell(row.getIndex() + 1);
+        }
+        return row;
     }
 
     private static ListCell<?> cell(ListView<?> list, int index) {

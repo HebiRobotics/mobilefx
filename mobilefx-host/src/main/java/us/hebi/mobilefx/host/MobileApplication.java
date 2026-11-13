@@ -2,6 +2,7 @@ package us.hebi.mobilefx.host;
 
 import javafx.geometry.Dimension2D;
 import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Shell;
 
 /**
@@ -54,12 +55,14 @@ public interface MobileApplication {
 
     /**
      * Android's system back as MobilePlatform's back handler, on the FX thread, true if the app went back itself.
-     * Without, the app goes to the background. By default the root's last overlay closes, else its topmost full-screen
-     * content goes back ({@link MobileRoot#back}), else the root's shell.
+     * Without, the app goes to the background. By default an open popup window of JavaFX closes
+     * ({@link MobileTheme#hidePopup}), else the root's last overlay, else its topmost full-screen content goes back
+     * ({@link MobileRoot#back}), else the root's shell.
      * On the desktop Escape calls it, unless a focused control took the key's press
      */
     default boolean back(MobileRoot root) {
-        return root.back() || root.lookup(".shell") instanceof Shell shell && shell.back();
+        return root.getScene() != null && MobileTheme.hidePopup(root.getScene().getWindow())
+                || root.back() || root.lookup(".shell") instanceof Shell shell && shell.back();
     }
 
     /**

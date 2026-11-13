@@ -464,15 +464,20 @@ public final class MobileTheme {
         TOGGLE_OFF
     }
 
-    // the page that shows or that a navigation goes to, from the shell
+    // the page that shows or that a navigation goes to, from the shell. Only a change goes on, so a lock or screen-on
+    // that the app set itself stays while its pages keep the defaults
     static void followPage(Page page) {
-        orientationLock = page.getOrientationLock();
-        keepScreenOn = page.isKeepScreenOn();
-        if (systemOrientationLock != null) {
-            systemOrientationLock.accept(orientationLock);
+        if (orientationLock != page.getOrientationLock()) {
+            orientationLock = page.getOrientationLock();
+            if (systemOrientationLock != null) {
+                systemOrientationLock.accept(orientationLock);
+            }
         }
-        if (systemKeepScreenOn != null) {
-            systemKeepScreenOn.accept(keepScreenOn);
+        if (keepScreenOn != page.isKeepScreenOn()) {
+            keepScreenOn = page.isKeepScreenOn();
+            if (systemKeepScreenOn != null) {
+                systemKeepScreenOn.accept(keepScreenOn);
+            }
         }
     }
 

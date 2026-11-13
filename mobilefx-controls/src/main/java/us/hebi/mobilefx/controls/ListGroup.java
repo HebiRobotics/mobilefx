@@ -32,12 +32,10 @@ public class ListGroup extends VBox {
     public ListGroup(String header, Node... rows) {
         getStyleClass().add("list-group");
         this.rows.getStyleClass().add("rows");
-        this.header.visibleProperty().bind(this.header.textProperty().isNotEmpty());
-        this.header.managedProperty().bind(this.header.visibleProperty());
+        Nodes.bindShown(this.header, this.header.textProperty().isNotEmpty());
         footer.getStyleClass().addAll(TextRole.SMALL.getStyleClass(), "list-footer");
         footer.setWrapText(true);
-        footer.visibleProperty().bind(footer.textProperty().isNotEmpty());
-        footer.managedProperty().bind(footer.visibleProperty());
+        Nodes.bindShown(footer, footer.textProperty().isNotEmpty());
         getChildren().addAll(this.header, this.rows, footer);
         getRows().addListener((ListChangeListener<Node>) change -> {
             while (change.next()) {

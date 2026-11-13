@@ -46,11 +46,10 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
         text.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(text, Priority.ALWAYS);
         arrow.getStyleClass().add("arrow-button");
-        arrow.visibleProperty().bind(control.collapsibleProperty());
-        arrow.managedProperty().bind(control.collapsibleProperty());
+        Nodes.bindShown(arrow, control.collapsibleProperty());
         title.getStyleClass().add("title");
         title.setAlignment(Pos.CENTER_LEFT);
-        Gestures.install(title).onTap(this::toggle);
+        Gestures.target(title).onTap(this::toggle);
         content.getStyleClass().add("content");
         content.setClip(clip);
         updateContent();

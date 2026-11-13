@@ -4,8 +4,9 @@ import org.graalvm.nativeimage.hosted.Feature;
 import org.graalvm.nativeimage.hosted.RuntimeSystemProperties;
 
 /**
- * Carries the build's -Dmobile.app.name into the image's system properties, which a -D of
- * native-image does not reach on its own. The desktop's support directory is named after it.
+ * Carries the build's -Dmobile.app.name and -Dmobile.app.languages into the image's system properties, which a -D
+ * of native-image does not reach on its own. The desktop's support directory is named after the first, the
+ * texts' language comes from the second.
  * <p>
  * Named in --features, not API.
  *
@@ -19,6 +20,10 @@ public class MobileAppNameFeature implements Feature {
         String name = System.getProperty("mobile.app.name");
         if (name != null) {
             RuntimeSystemProperties.register("mobile.app.name", name);
+        }
+        String languages = System.getProperty("mobile.app.languages");
+        if (languages != null) {
+            RuntimeSystemProperties.register("mobile.app.languages", languages);
         }
     }
 

@@ -49,13 +49,11 @@ class SearchBarSkin extends SkinBase<SearchBar> {
         leading.getStyleClass().add("leading");
         clear.getStyleClass().add("clear");
         clear.setAccessibleText(Strings.get("search.clear"));
-        clear.visibleProperty().bind(editor.textProperty().isNotEmpty());
-        clear.managedProperty().bind(clear.visibleProperty());
+        Nodes.bindShown(clear, editor.textProperty().isNotEmpty());
         trailing.getStyleClass().add("trailing");
         Bindings.bindContent(trailing.getChildren(), control.getActions());
         // no spacing after the clear button without the app's nodes
-        trailing.visibleProperty().bind(Bindings.isNotEmpty(trailing.getChildren()));
-        trailing.managedProperty().bind(trailing.visibleProperty());
+        Nodes.bindShown(trailing, Bindings.isNotEmpty(trailing.getChildren()));
         HBox.setHgrow(editor, Priority.ALWAYS);
         field.getStyleClass().add("field");
         field.getChildren().addAll(leading, editor, clear, trailing);

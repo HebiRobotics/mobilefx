@@ -150,6 +150,7 @@ public class ActionSheetTest {
         }
     }
 
+    // as UIAlertController, whose handler runs once the sheet has gone
     @TestFx
     public void actionClosesAndRuns() throws Exception {
         var runs = new AtomicInteger();
@@ -169,11 +170,49 @@ public class ActionSheetTest {
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
             assertTrue(shell.isSheetShowing());
+            var modal = ModalSheet.of(sheet);
+            modal.finishMotion();
             var action = sheet.lookup(".action");
             action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
             action.fireEvent(mouse(action, MouseEvent.MOUSE_RELEASED));
-            assertEquals(1, runs.get());
             assertFalse(shell.isSheetShowing());
+            assertEquals(0, runs.get(), "while it leaves");
+            modal.finishMotion();
+            assertEquals(1, runs.get(), "once it has gone");
+        });
+    }
+
+    // shown again while it leaves, the new sheet takes the content over and the tapped action does not wait for it
+    @TestFx
+    public void actionRunsOnTheHandOver() throws Exception {
+        var runs = new AtomicInteger();
+        var shell = FxPlatform.runAndWait(() -> new Shell());
+        var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
+        FxPlatform.showScene(() -> {
+            shell.addTab("Page", Icons.CHECK, page);
+            var scene = new Scene(new MobileRoot(shell));
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            return scene;
+        }, 393, 700);
+        var sheet = FxPlatform.runAndWait(() -> new ActionSheet(null, null).action("Share", runs::incrementAndGet));
+        FxPlatform.runAndWait(() -> {
+            sheet.setCentered(true);
+            sheet.show(shell);
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            ModalSheet.of(sheet).finishMotion();
+            var action = sheet.lookup(".action");
+            action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
+            action.fireEvent(mouse(action, MouseEvent.MOUSE_RELEASED));
+            assertEquals(0, runs.get(), "while it leaves");
+            sheet.show(shell);
+            assertTrue(sheet.isShowing());
+            assertEquals(1, runs.get(), "as the new sheet takes over");
+            var second = ModalSheet.of(sheet);
+            sheet.hide();
+            second.finishMotion();
+            assertEquals(1, runs.get(), "not again as the new one goes");
         });
     }
 

@@ -6,6 +6,7 @@ import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.internal.AppLanguages;
 import us.hebi.mobilefx.host.internal.HostApplication;
 
 /**
@@ -18,9 +19,11 @@ import us.hebi.mobilefx.host.internal.HostApplication;
 public final class MobileFxLauncher {
 
     /**
-     * Launches the app from its main on every OS, blocks for the lifetime of the application
+     * Launches the app from its main on every OS, blocks for the lifetime of the application. The default locale
+     * becomes the app's language of -Dmobile.app.languages for the phone's, English when it declares none
      */
     public static void launch(MobileApplication app, String[] args) {
+        AppLanguages.setDefaultLocale();
         HostApplication.app = app;
         HostApplication.systemSettings = HostBridge::setSystemSettings;
         Application.launch(HostApplication.class, args);
