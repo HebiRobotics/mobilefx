@@ -528,7 +528,7 @@ public class PhoneCheckPagesTest {
             });
 
             var overlays = showInThePhoneSampler(phone, "Dialogs and snackbars");
-            FxPlatform.runAndWait(() -> button(overlays, "Update firmware").fire());
+            FxPlatform.runAndWait(() -> button(overlays, "Open a dialog").fire());
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
                 var root = MobileRoot.of(overlays);
@@ -591,7 +591,7 @@ public class PhoneCheckPagesTest {
         for (Phone phone : Phone.values()) {
             var content = showInThePhoneSampler(phone, "Text fields");
             var field = FxPlatform.runAndWait(() -> content.lookupAll(".text-field").stream().map(TextInputControl.class::cast)
-                    .filter(control -> "Left arm".equals(control.getText())).findFirst().orElseThrow());
+                    .filter(control -> "Label".equals(control.getPromptText())).findFirst().orElseThrow());
             var area = FxPlatform.runAndWait(() -> (TextInputControl) content.lookup(".text-area"));
             for (TextInputControl control : List.of(field, area)) {
                 String name = phone + " " + control.getClass().getSimpleName();
@@ -599,8 +599,8 @@ public class PhoneCheckPagesTest {
                 EventHandler<MouseEvent> onPressed = event -> picked.add(event.getPickResult().getIntersectedNode());
                 FxPlatform.runAndWait(() -> {
                     control.requestFocus();
-                    // "arm" and "runs"
-                    control.selectRange(control == field ? 5 : 6, control == field ? 8 : 10);
+                    // "Text", from the field's start, and "area"
+                    control.selectRange(control == field ? 0 : 5, control == field ? 4 : 9);
                     control.getScene().addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
                 });
                 FxPlatform.waitForEvents();
@@ -618,14 +618,15 @@ public class PhoneCheckPagesTest {
                     var selected = control.lookup(".selection-highlight");
                     assertTrue(bar.localToScreen(bar.getLayoutBounds()).getMaxY() <= selected.localToScreen(selected.getLayoutBounds()).getMinY() - 8,
                             name + " menu above the selected text");
-                    // the S20's page ends in the area's end handle
+                    // the S20's page ends in the area's end handle, the screen's left edge cuts the field's start handle at
+                    // its first character on the iPhone
                     var page = sceneBounds(control.getScene().lookup(".scroll-pane"));
                     // picked and kept from the controls, since an iOS tap beside the knob ends the selection
                     EventHandler<MouseEvent> kept = Event::consume;
                     control.getScene().addEventFilter(MouseEvent.ANY, kept);
                     for (Node target : targets) {
                         var inScene = target.localToScene(target.getBoundsInLocal());
-                        for (double x = inScene.getMinX() + 1; x < inScene.getMaxX(); x += 6) {
+                        for (double x = Math.max(inScene.getMinX(), page.getMinX()) + 1; x < inScene.getMaxX(); x += 6) {
                             for (double y = inScene.getMinY() + 1; y < Math.min(inScene.getMaxY(), page.getMaxY()); y += 4) {
                                 picked.clear();
                                 press(control.getScene(), x, y);
@@ -647,10 +648,13 @@ public class PhoneCheckPagesTest {
     @TestFx
     public void fieldHandlesComeWithADoubleTappedWord() throws Exception {
         var phone = Phone.IPHONE_14_PRO;
-        for (String value : List.of("Gripper", "Left arm")) {
+        // the plain field and the one with a floating label
+        for (String prompt : new String[]{"", "Label"}) {
+            String value = "Text";
             var content = showInThePhoneSampler(phone, "Text fields");
             var field = FxPlatform.runAndWait(() -> content.lookupAll(".text-field").stream().map(TextInputControl.class::cast)
-                    .filter(control -> value.equals(control.getText())).findFirst().orElseThrow());
+                    .filter(control -> "Text".equals(control.getText()) && prompt.equals(control.getPromptText()))
+                    .findFirst().orElseThrow());
             var scene = FxPlatform.runAndWait(field::getScene);
             var scroll = FxPlatform.runAndWait(() -> (ScrollPane) scene.lookup(".scroll-pane"));
             var picked = new ArrayList<Node>();

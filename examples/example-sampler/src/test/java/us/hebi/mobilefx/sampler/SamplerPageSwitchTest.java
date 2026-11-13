@@ -85,7 +85,7 @@ public class SamplerPageSwitchTest {
     @Test
     public void theNextPageClosesADialogOnTheSamplersRoot() throws Exception {
         var frame = FxPlatform.runAndWait(() -> (MobileRoot) stage.getScene().lookup(".mobile-root"));
-        for (String button : new String[]{"Update firmware", "Reconnect"}) {
+        for (String button : new String[]{"Open a dialog", "Open an alert"}) {
             open("Dialogs and snackbars");
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {

@@ -73,7 +73,7 @@ public class SettingsPageTest {
             var rows = rows(root);
             FxPlatform.runAndWait(() -> {
                 assertEquals(List.of("# Appearance", "Platform", "Light or dark", "Accent", "# Motion", "Animations", "Android motion",
-                        "# Developer", "Frame counter", "Test pages", "# About", "Version", "What this app is"), lines(rows), start.name());
+                        "# Developer", "Frame counter", "Test pages", "# About", "Version", "What this app is", "Attributions"), lines(rows), start.name());
                 assertEquals(List.of(text(start), "System", "Default", "System", "Standard"), values(rows), start.name());
             });
             choose(root, rows, "Platform", List.of("iOS", "Android"), text(start), text(other));
@@ -108,7 +108,7 @@ public class SettingsPageTest {
         }
     }
 
-    // the test pages under a line on what they are, and the app's version and what it is
+    // the test pages under a line on what they are, and the app's version, what it is and its attributions
     @Test
     public void saysWhatTheTestPagesAndTheAppAre() throws Exception {
         var root = startOnSettings(MobileOs.IOS, Animations.OFF);
@@ -124,6 +124,12 @@ public class SettingsPageTest {
         FxPlatform.runAndWait(() -> {
             var sheet = root.lookup(".bottom-sheet");
             assertTrue(sheet.lookupAll(".label").stream().anyMatch(label -> Sampler.ABOUT.equals(((Label) label).getText())));
+            row(rows, "Attributions").fireEvent(new ActionEvent());
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            assertTrue(root.lookupAll(".bottom-sheet").stream().anyMatch(sheet -> sheet.lookupAll(".label").stream()
+                    .anyMatch(label -> Sampler.ATTRIBUTIONS.equals(((Label) label).getText()))));
             root.getScene().getWindow().hide();
         });
     }

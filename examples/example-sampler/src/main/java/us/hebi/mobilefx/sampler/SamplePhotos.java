@@ -42,6 +42,13 @@ final class SamplePhotos {
         return robot.toLowerCase() + suffix + (PHOTOGRAPHED.contains(robot) ? ".jpg" : ".png");
     }
 
+    /**
+     * Any picture of the photos directory by its file name
+     */
+    static Image photo(String file) {
+        return load(file);
+    }
+
     private static Image load(String file) {
         var url = SamplePhotos.class.getResource("photos/" + file);
         if (url == null) {

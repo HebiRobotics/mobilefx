@@ -38,8 +38,9 @@ import java.util.Locale;
  * shows, a demo with a shell of its own full screen over it, and whose Settings tab is the {@link SettingsPage}, in a
  * phone-sized window on the desktop. On a phone with the system's dark mode, reduced motion and touches from the
  * platform library, and the host's frame counter in the settings. At the start it logs the locale and time zone it
- * started with, then every change of the scene's color scheme and reduced motion. A stylesheet pushed into the theme
- * directory of its files replaces the theme's ({@link CssReload}).
+ * started with, then every change of the scene's color scheme and reduced motion. JavaFX's stock texts are in English
+ * as its own, dates and numbers in the phone's format. A stylesheet pushed into the theme directory of its files
+ * replaces the theme's ({@link CssReload}).
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -48,7 +49,16 @@ public class Sampler implements MobileApplication {
 
     // the native image's main class, the host launches it by name
     public static void main(String[] args) {
+        useEnglishTexts();
         MobileFxLauncher.launch(new Sampler(), args);
+    }
+
+    // JavaFX's stock texts in English as the sampler's own, ResourceBundle reads the default locale, while dates and
+    // numbers keep the phone's format
+    static void useEnglishTexts() {
+        var format = Locale.getDefault(Locale.Category.FORMAT);
+        Locale.setDefault(Locale.ENGLISH);
+        Locale.setDefault(Locale.Category.FORMAT, format);
     }
 
     @Override
@@ -168,8 +178,11 @@ public class Sampler implements MobileApplication {
     }
 
     static final String ABOUT = "JavaFX controls that follow UIKit on iOS and Material 3 on Android. Every control in this app"
-            + " is drawn by JavaFX. The Android robot is reproduced or modified from work created and shared by Google and used"
-            + " according to terms described in the Creative Commons 3.0 Attribution License. Android is a trademark of Google LLC.";
+            + " is drawn by JavaFX.";
+
+    static final String ATTRIBUTIONS = "The Android robot is reproduced or modified from work created and shared by Google and"
+            + " used according to terms described in the Creative Commons 3.0 Attribution License. Android is a trademark of"
+            + " Google LLC.";
 
     // four rounded squares, as the catalogs' own icon for their components
     private static final Icon COMPONENTS = Icon.ofPath("components", "Components",

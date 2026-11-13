@@ -111,6 +111,7 @@ import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SideSheet;
 import us.hebi.mobilefx.controls.Skeleton;
 import us.hebi.mobilefx.controls.Snackbar;
+import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.SwipeRow;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.Tag;
@@ -270,8 +271,8 @@ public class SamplerPages {
     }
 
     // A way out of a demo on iOS, which has no system back: a close button at the start of each tab's first page, or
-    // among its actions where the drawer's button is, and the look's menu and the demo's intro behind an info button
-    // after its actions
+    // first among its actions where the drawer's button is, so the overflow takes the others before it, and the look's
+    // menu and the demo's intro behind an info button after its actions
     private static void closeButtons(Shell shell, Runnable close, Runnable info) {
         shell.currentPageProperty().addListener((obs, old, page) -> closeButton(page, close, info));
         closeButton(shell.getCurrentPage(), close, info);
@@ -293,7 +294,7 @@ public class SamplerPages {
         if (navigation == null) {
             bar.setNavigation(button);
         } else {
-            bar.getActions().add(button);
+            bar.getActions().addFirst(button);
         }
         var about = new IconButton(Icons.INFO, info);
         about.getStyleClass().add(INFO);
@@ -323,8 +324,8 @@ public class SamplerPages {
                 new SamplerPage(CONTROLS, "Menus", "Menu button and context menu",
                         () -> joined(new ListSection("Menus"), menus(), new ListSection("Context menu"), contextMenu())),
                 new SamplerPage(CONTENT, "Lists", "Rows, sections, swipe, reorder",
-                        () -> refreshing(joined(sticky("Modules"), moduleRoster(), sticky("Connection"), connectionRows(),
-                                sticky("Units"), unitRows(), sticky("Swipe and reorder"), swipeAndReorder(),
+                        () -> refreshing(joined(sticky("Rows with tags"), statusRows(), sticky("Disclosure and switch"),
+                                connectionRows(), sticky("Checkmarks"), unitRows(), sticky("Swipe and reorder"), swipeAndReorder(),
                                 sticky("Index"), sectionIndex()))),
                 new SamplerPage(CONTENT, "Avatars and tags", "Avatars, avatar group, status tags",
                         () -> joined(new ListSection("Avatars"), avatars(), new ListSection("Tags in rows"), tagRows())),
@@ -350,7 +351,7 @@ public class SamplerPages {
                 new SamplerPage(DIALOGS, "Sheets and popovers", "Bottom sheets, detents, popover",
                         SamplerPages::sheetsAndPopovers, TABLET_WIDTH,
                         "Filters opens a popover that points at it on a tablet, a bottom sheet on a phone",
-                        "Add a module opens a sheet halfway, drag it up for the whole list",
+                        "Sheet with two detents opens a sheet halfway, drag it up for the whole list",
                         "Drag Nearby modules up from the bottom of the page and back down"),
                 new SamplerPage(STYLES, "Color", "The theme's colors by role", ColorPage::create),
                 new SamplerPage(STYLES, "Typography", "The platform's text styles", TypographyPage::create),
@@ -509,48 +510,47 @@ public class SamplerPages {
                 () -> Objects.requireNonNullElse(safeArea.getValue(), Insets.EMPTY), safeArea));
     }
 
-    // a module's actions in each style by name, its torque and brake as toggles, and its plot's visibility as the icon
-    // toggles' styles off and on
+    // each style by name, and the icon toggles' styles off and on
     private static Region buttons() {
-        var defaultButton = new Button("Connect");
+        var defaultButton = new Button("Default");
         defaultButton.setDefaultButton(true);
-        var accent = new Button("Calibrate");
-        accent.getStyleClass().add("accent");
-        var success = new Button("Enable");
-        success.getStyleClass().add("success");
-        var danger = new Button("Stop");
-        danger.getStyleClass().add("danger");
-        var flat = new Button("Cancel");
-        flat.getStyleClass().add("flat");
-        var tonal = new Button("Update firmware");
-        tonal.getStyleClass().add("tonal");
-        var elevated = new Button("Export log");
-        elevated.getStyleClass().add("elevated");
-        var disabled = new Button("Disconnect");
+        var accent = new Button("Accent");
+        accent.getStyleClass().add(Styles.ACCENT);
+        var success = new Button("Success");
+        success.getStyleClass().add(Styles.SUCCESS);
+        var danger = new Button("Danger");
+        danger.getStyleClass().add(Styles.DANGER);
+        var flat = new Button("Flat");
+        flat.getStyleClass().add(Styles.FLAT);
+        var tonal = new Button("Tonal");
+        tonal.getStyleClass().add(Styles.TONAL);
+        var elevated = new Button("Elevated");
+        elevated.getStyleClass().add(Styles.ELEVATED);
+        var disabled = new Button("Disabled");
         disabled.setDisable(true);
-        var torque = new ToggleButton("Torque");
-        torque.setSelected(true);
-        var menu = new MenuButton("Control mode", null, new MenuItem("Position"), new MenuItem("Velocity"), new MenuItem("Effort"));
-        var split = new SplitMenuButton(new MenuItem("As CSV"), new MenuItem("As MAT file"));
-        split.setText("Export");
+        var toggle = new ToggleButton("Toggle");
+        toggle.setSelected(true);
+        var menu = new MenuButton("Menu", null, new MenuItem("One"), new MenuItem("Two"), new MenuItem("Three"));
+        var split = new SplitMenuButton(new MenuItem("One"), new MenuItem("Two"));
+        split.setText("Split");
         var small = new Button("Small");
-        small.getStyleClass().addAll("accent", "small");
+        small.getStyleClass().addAll(Styles.ACCENT, Styles.SMALL);
         var regular = new Button("Regular");
-        regular.getStyleClass().add("accent");
+        regular.getStyleClass().add(Styles.ACCENT);
         var large = new Button("Large");
-        large.getStyleClass().addAll("accent", "large");
+        large.getStyleClass().addAll(Styles.ACCENT, Styles.LARGE);
         var page = new ArrayList<Node>(List.of(
-                section("Button"), pickerRow("Standard", new Button("Scan")), pickerRow("Default", defaultButton),
+                section("Button"), pickerRow("Standard", new Button("Standard")), pickerRow("Default", defaultButton),
                 pickerRow("Accent", accent), pickerRow("Success", success), pickerRow("Danger", danger), pickerRow("Flat", flat),
                 pickerRow("Tonal", tonal), pickerRow("Elevated", elevated), pickerRow("Disabled", disabled),
-                section("ToggleButton, MenuButton, SplitMenuButton"), flow(torque, new ToggleButton("Brake"), menu, split),
+                section("ToggleButton, MenuButton, SplitMenuButton"), flow(toggle, new ToggleButton("Off"), menu, split),
                 section("Sizes: small, regular, large"), flow(small, regular, large),
-                section("Hyperlink"), flow(new Hyperlink("Release notes"), visited(new Hyperlink("Documentation"))),
+                section("Hyperlink"), flow(new Hyperlink("Link"), visited(new Hyperlink("Visited link"))),
                 section("IconButton"), flow(new IconButton(Icons.REFRESH, () -> {
                 })),
                 section("IconButton toggles")));
         // off and on, in Compose's standard, filled, tonal and outlined looks
-        for (String[] variant : new String[][]{{null, "Standard"}, {"filled", "Filled"}, {"tonal", "Tonal"}, {"outlined", "Outlined"}}) {
+        for (String[] variant : new String[][]{{null, "Standard"}, {Styles.FILLED, "Filled"}, {Styles.TONAL, "Tonal"}, {Styles.OUTLINED, "Outlined"}}) {
             var pair = new HBox(8);
             for (boolean selected : new boolean[]{false, true}) {
                 var button = new IconButton(Icons.VISIBILITY, () -> {
@@ -566,7 +566,7 @@ public class SamplerPages {
         }
         page.addAll(List.of(section("FloatingActionButton"),
                 flow(fab(FloatingActionButton.Size.SMALL), fab(FloatingActionButton.Size.REGULAR), fab(FloatingActionButton.Size.MEDIUM),
-                        fab(FloatingActionButton.Size.LARGE), new FloatingActionButton(Icons.ADD, "Record", () -> {
+                        fab(FloatingActionButton.Size.LARGE), new FloatingActionButton(Icons.ADD, "Action", () -> {
                         }))));
         return column(page.toArray(Node[]::new));
     }
@@ -578,41 +578,40 @@ public class SamplerPages {
         return fab;
     }
 
-    // a robot's name, serial and notes, an operator's login, and a module's limits in the form fields' slots
     private static Region textInput() {
         var prompt = new TextField();
-        prompt.setPromptText("Serial number");
+        prompt.setPromptText("Prompt text");
         // with text, so Android's floating label sits on the outline
-        var labeled = new TextField("Left arm");
-        labeled.setPromptText("Robot name");
-        var disabled = new TextField("Firmware 2.4.1");
+        var labeled = new TextField("Text");
+        labeled.setPromptText("Label");
+        var disabled = new TextField("Disabled");
         disabled.setDisable(true);
         var password = new PasswordField();
         password.setText("secret");
-        var area = new TextArea("Elbow runs warm\nafter an hour");
+        var area = new TextArea("Text area\nwith two lines");
         area.setPrefRowCount(3);
         var query = new SearchBar();
-        query.setText("Arm");
+        query.setText("Query");
         // last, so the rows above stay where the phone scripts find them
-        var readOnly = new TextField("Serial 1187-0042");
+        var readOnly = new TextField("Read-only field");
         readOnly.setEditable(false);
-        var readOnlyArea = new TextArea("Last fault: over temperature\nat 14:02 on the elbow,\ncleared by a restart");
+        var readOnlyArea = new TextArea("Read-only text area\nwith three lines");
         readOnlyArea.setEditable(false);
         readOnlyArea.setPrefRowCount(3);
         // Compose's slots inside the outline, after the rows above too
         var search = new FormField("Search", "");
         search.setLeadingIcon(Icons.SEARCH);
-        var clearable = new FormField("Robot", "Tready");
+        var clearable = new FormField("Clearable", "Text");
         var clear = new IconButton(Icons.CLOSE, () -> clearable.setText(""));
         clear.visibleProperty().bind(clearable.textProperty().isNotEmpty());
         clear.managedProperty().bind(clear.visibleProperty());
         clearable.setTrailing(clear);
-        var price = new FormField("Price", "4,900.00");
+        var price = new FormField("Prefix", "12.50");
         price.setPrefix("$");
-        var weight = new FormField("Payload", "3.5");
+        var weight = new FormField("Suffix", "3.5");
         weight.setSuffix("kg");
-        var description = new FormField("Description", "Arm");
-        description.setSupporting("Shown in the robot list");
+        var description = new FormField("With supporting text", "Arm");
+        description.setSupporting("Supporting text");
         description.setMaxLength(20);
         var secret = FormField.secure();
         secret.setName("Password");
@@ -621,9 +620,9 @@ public class SamplerPages {
         var code = new OneTimeCodeField();
         code.setAccessibleText("Verification code");
         code.setOnComplete(event -> code.setInvalid(code.getCode().equals("000000")));
-        var serial = new FormField("Serial number", "11870042");
+        var serial = new FormField("Pattern mask", "11870042");
         InputMasks.install(serial.getField(), InputMasks.pattern("####-####"));
-        var phone = new FormField("Support line", "+41 79 123 45 67");
+        var phone = new FormField("Phone mask", "+41 79 123 45 67");
         InputMasks.install(phone.getField(), InputMasks.phone());
         // a form whose return key moves on to the next field, after the rows above too, with a name in words and a
         // login the system fills in
@@ -640,20 +639,20 @@ public class SamplerPages {
         formPassword.setName("Password");
         InputTraits.setReturnKey(formPassword.getField(), InputTraits.ReturnKey.DONE);
         // a chat composer, after the rows above too
-        var composer = new TextArea("The gripper camera is\nback online");
+        var composer = new TextArea("Growing text area\nwith two lines");
         composer.setWrapText(true);
         composer.setPrefRowCount(1);
         InputTraits.setMaxRows(composer, 4);
         return column(
-                section("TextField"), new TextField("Gripper"), prompt, labeled, disabled,
+                section("TextField"), new TextField("Text"), prompt, labeled, disabled,
                 section("PasswordField"), password,
                 section("TextArea"), area,
                 section("SearchBar"), new SearchBar(), query,
                 section("Read only"), readOnly, readOnlyArea,
                 section("FormField slots"), search, clearable, price, weight, description, secret,
-                section("One-time code"), code,
+                section("One-time code, 000000 is wrong"), code,
                 section("InputMasks"), serial, phone,
-                section("Return keys"), formName, formEmail, formPassword,
+                section("Return keys: Next, Next, Done"), formName, formEmail, formPassword,
                 section("Growing TextArea"), composer);
     }
 
@@ -668,31 +667,30 @@ public class SamplerPages {
         return column(section("InputMasks: card, IBAN, phone"), card, iban, phone);
     }
 
-    // what a module logs and shows, how it is driven, and the filters of a module list
     private static Region selection() {
-        var all = new CheckBox("All feedback");
-        all.setAllowIndeterminate(true);
-        all.setIndeterminate(true);
-        var position = new CheckBox("Position");
-        position.setSelected(true);
+        var indeterminate = new CheckBox("Indeterminate");
+        indeterminate.setAllowIndeterminate(true);
+        indeterminate.setIndeterminate(true);
+        var checked = new CheckBox("Checked");
+        checked.setSelected(true);
         var radios = new ToggleGroup();
-        var degrees = new RadioButton("Degrees");
-        degrees.setToggleGroup(radios);
-        degrees.setSelected(true);
-        var radians = new RadioButton("Radians");
-        radians.setToggleGroup(radios);
+        var selected = new RadioButton("Selected");
+        selected.setToggleGroup(radios);
+        selected.setSelected(true);
+        var unselected = new RadioButton("Unselected");
+        unselected.setToggleGroup(radios);
         var toggles = new ToggleGroup();
-        var joints = new ToggleButton("Joints");
-        joints.setToggleGroup(toggles);
-        joints.setSelected(true);
-        var cartesian = new ToggleButton("Cartesian");
-        cartesian.setToggleGroup(toggles);
-        var hold = new Switch();
-        hold.setSelected(true);
+        var selectedToggle = new ToggleButton("Selected");
+        selectedToggle.setToggleGroup(toggles);
+        selectedToggle.setSelected(true);
+        var unselectedToggle = new ToggleButton("Unselected");
+        unselectedToggle.setToggleGroup(toggles);
+        var on = new Switch();
+        on.setSelected(true);
         var segments = new SegmentedControl("Day", "Week", "Month");
         segments.select(1);
-        var order = new SegmentedControl("Newest", "Oldest");
-        order.select(0);
+        var ends = new SegmentedControl("First", "Last");
+        ends.select(0);
         var views = new SegmentedControl("Charts", "3D", "Video");
         views.setSelectionMode(SelectionMode.MULTIPLE);
         views.getSegments().get(0).setSelected(true);
@@ -702,40 +700,40 @@ public class SamplerPages {
         modes.select(0);
         var icons = new SegmentedControl(Icons.MENU, Icons.CALENDAR, Icons.SEARCH);
         icons.select(0);
-        var tabs = new TabPane(new Tab("Status", tabText("Connected, 41 °C, firmware 2.4.1")),
-                new Tab("Limits", tabText("±180° at up to 3 rad/s")), new Tab("Logs", tabText("Last log today at 9:41")));
+        var tabs = new TabPane(new Tab("First", tabText("The first tab")), new Tab("Second", tabText("The second tab")),
+                new Tab("Third", tabText("The third tab")));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         var tokens = new FlowPane(8, 8);
-        for (String text : List.of("Arm", "Gripper")) {
+        for (String text : List.of("Input chip", "Removable")) {
             tokens.getChildren().add(new InputChip(text, () -> tokens.getChildren().removeIf(chip -> chip instanceof InputChip input
                     && input.getText().equals(text))));
         }
-        tokens.getChildren().add(new AssistChip(Icons.ADD, "Add module", () -> {}));
+        tokens.getChildren().add(new AssistChip(Icons.ADD, "Assist", () -> {}));
         // Compose's elevated chips on Android, the same capsules on iOS
-        var elevated = new FlowPane(8, 8, chip("Online", true), chip("Updates", false), new AssistChip(Icons.REFRESH, "Scan", () -> {}));
-        elevated.getChildren().forEach(chip -> chip.getStyleClass().add("elevated"));
-        // Compose's filter chip with a drop-down menu, its text the chosen family
-        var family = new MenuChip("Any family");
-        for (String text : List.of("X5", "X8", "R8")) {
+        var elevated = new FlowPane(8, 8, chip("Selected", true), chip("Elevated", false), new AssistChip(Icons.REFRESH, "Assist", () -> {}));
+        elevated.getChildren().forEach(chip -> chip.getStyleClass().add(Styles.ELEVATED));
+        // Compose's filter chip with a drop-down menu, its text the chosen size
+        var size = new MenuChip("Any size");
+        for (String text : List.of("Small", "Medium", "Large")) {
             var item = new CheckMenuItem(text);
             item.setOnAction(event -> {
-                family.getItems().stream().filter(other -> other != item).forEach(other -> ((CheckMenuItem) other).setSelected(false));
-                family.setText(item.isSelected() ? text : "Any family");
+                size.getItems().stream().filter(other -> other != item).forEach(other -> ((CheckMenuItem) other).setSelected(false));
+                size.setText(item.isSelected() ? text : "Any size");
             });
-            family.getItems().add(item);
+            size.getItems().add(item);
         }
         return column(
-                section("CheckBox"), all, position, new CheckBox("Effort"),
-                section("RadioButton"), degrees, radians,
-                section("ToggleButton in a group"), flow(joints, cartesian),
-                section("Switch"), pickerRow("Hold position", hold), pickerRow("Reduced speed", new Switch()),
-                section("SegmentedControl"), segments, order, views,
+                section("CheckBox"), indeterminate, checked, new CheckBox("Unchecked"),
+                section("RadioButton"), selected, unselected,
+                section("ToggleButton in a group"), flow(selectedToggle, unselectedToggle),
+                section("Switch"), pickerRow("On", on), pickerRow("Off", new Switch()),
+                section("SegmentedControl"), segments, ends, views,
                 section("SegmentedControl with icons"), modes, icons,
                 section("TabPane"), tabs,
-                section("FilterChip"), flow(chip("Modules", true), chip("Arms", false), chip("Grippers", true)),
+                section("FilterChip"), flow(chip("Selected", true), chip("Unselected", false), chip("Selected", true)),
                 section("InputChip and AssistChip"), tokens,
                 section("Elevated chips"), elevated,
-                section("MenuChip"), flow(family));
+                section("MenuChip"), flow(size));
     }
 
     // a tab's content, padded as a page's text
@@ -745,7 +743,7 @@ public class SamplerPages {
         return label;
     }
 
-    // a module's speed limit, its gripper's force in steps and a joint's limits, each under its value
+    // each slider under its value
     private static Region sliders() {
         var speed = new Slider(0, 100, 40);
         var force = new Slider(0, 100, 75);
@@ -754,10 +752,10 @@ public class SamplerPages {
         force.setSnapToTicks(true);
         var limits = new RangeSlider(-180, 180, -90, 120);
         return column(
-                section("Slider"), valueRow("Speed limit", Bindings.format("%.0f %%", speed.valueProperty())), speed,
-                valueRow("Gripper force", Bindings.format("%.0f %%", force.valueProperty())), force,
+                section("Slider"), valueRow("Slider", Bindings.format("%.0f %%", speed.valueProperty())), speed,
+                valueRow("Slider with ticks", Bindings.format("%.0f %%", force.valueProperty())), force,
                 section("RangeSlider"),
-                valueRow("Elbow limits", Bindings.format("%.0f° to %.0f°", limits.lowProperty(), limits.highProperty())), limits);
+                valueRow("Range slider", Bindings.format("%.0f° to %.0f°", limits.lowProperty(), limits.highProperty())), limits);
     }
 
     // a row with a control's name and its value, above the control
@@ -771,7 +769,7 @@ public class SamplerPages {
         return row;
     }
 
-    // a firmware update and a log download as far as they got, and a scan that shows its bar and ring while it runs
+    // progress as far as it got, and a bar and ring that show while the switch is on
     private static Region progress() {
         var bar = new ProgressBar(0.4);
         bar.setMaxWidth(Double.MAX_VALUE);
@@ -784,10 +782,10 @@ public class SamplerPages {
             node.managedProperty().bind(running.selectedProperty());
         }
         var scanning = new ListItem(false);
-        scanning.setTitle("Scan for modules");
+        scanning.setTitle("Indeterminate");
         scanning.setTrailing(running);
         return column(
-                section("ProgressBar"), reading("Updating the arm", "40%"), bar, scanning, indeterminateBar,
+                section("ProgressBar"), reading("Determinate", "40%"), bar, scanning, indeterminateBar,
                 section("ProgressIndicator"), flow(new ProgressIndicator(0.6), indeterminateIndicator));
     }
 
@@ -812,36 +810,32 @@ public class SamplerPages {
         var steer = new Joystick();
         steer.setAxis(Joystick.Axis.HORIZONTAL);
         var large = new Joystick();
-        large.getStyleClass().add("large");
+        large.getStyleClass().add(Styles.LARGE);
         // the large one wraps below on a phone
         var sticks = new FlowPane(24, 16, withValues(drive), withValues(steer), withValues(large));
         sticks.setAlignment(Pos.CENTER);
         var anywhere = new Joystick();
         anywhere.setDynamic(true);
         anywhere.setPrefHeight(200);
-        var hint = new Label("Pan and tilt");
-        hint.getStyleClass().add("text-muted");
+        var hint = new Label("Drag anywhere");
+        hint.getStyleClass().add(Styles.TEXT_MUTED);
         var area = new StackPane(hint, anywhere);
         area.getStyleClass().add("card");
         return column(
-                section("Teleop"), teleop(),
+                section("Two joysticks over a view"), teleop(),
                 section("Joystick, both axes, horizontal and large"), sticks,
                 section("Joystick, dynamic in the card"), area, values(anywhere));
     }
 
-    // two thumbs over a camera view, a gradient standing in for the image, held as a robot's deadman
+    // two thumbs over a view, held as a robot's deadman
     private static Region teleop() {
         var throttle = new Joystick();
         throttle.setAxis(Joystick.Axis.VERTICAL);
         var steer = new Joystick();
         steer.setAxis(Joystick.Axis.HORIZONTAL);
-        for (Joystick stick : new Joystick[]{throttle, steer}) {
-            stick.getStyleClass().add("on-media");
-        }
         var held = new Label();
         held.textProperty().bind(Bindings.when(throttle.activeProperty().or(steer.activeProperty()))
-                .then("Driving").otherwise("Idle"));
-        held.setStyle("-fx-text-fill: rgba(255, 255, 255, 0.9);");
+                .then("Active").otherwise("Joystick overlay"));
         StackPane.setAlignment(held, Pos.TOP_CENTER);
         StackPane.setAlignment(throttle, Pos.BOTTOM_LEFT);
         StackPane.setAlignment(steer, Pos.BOTTOM_RIGHT);
@@ -849,14 +843,13 @@ public class SamplerPages {
         view.setPadding(new Insets(16));
         view.setPrefHeight(220);
         view.setMinHeight(220);
-        view.setStyle("-fx-background-color: radial-gradient(center 50% 35%, radius 75%, #4a5a62, #12191d);"
-                + " -fx-background-radius: 12px;");
+        view.setStyle("-fx-background-color: -color-surface-container-highest; -fx-background-radius: 12px;");
         var speed = new Label();
         speed.textProperty().bind(Bindings.format("Throttle %.2f", throttle.yProperty()));
         var turn = new Label();
         turn.textProperty().bind(Bindings.format("Steer %.2f", steer.xProperty()));
         for (Label value : new Label[]{speed, turn}) {
-            value.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
+            value.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), Styles.TEXT_MUTED);
         }
         var readout = new HBox(24, speed, turn);
         readout.setAlignment(Pos.CENTER);
@@ -872,17 +865,17 @@ public class SamplerPages {
     private static Label values(Joystick stick) {
         var values = new Label();
         values.textProperty().bind(Bindings.format("x %.2f, y %.2f", stick.xProperty(), stick.yProperty()));
-        values.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
+        values.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), Styles.TEXT_MUTED);
         return values;
     }
 
     // rows that load: the placeholders stand in for their text and icons while the switch is on
     private static Region placeholders() {
         var rows = new VBox();
-        for (String[] text : new String[][]{{"Arm", "6 modules, firmware 2.4.1"}, {"Gripper", "1 module"}, {"Mobile base", "4 modules"}}) {
+        for (int i = 0; i < 3; i++) {
             var row = new ListItem(false);
-            row.setTitle(text[0]);
-            row.setSubtitle(text[1]);
+            row.setTitle("Row title");
+            row.setSubtitle("Row subtitle");
             row.setLeading(Icons.CHECK.create());
             rows.getChildren().add(row);
         }
@@ -901,33 +894,32 @@ public class SamplerPages {
         var again = briefly();
         again.selectedProperty().addListener((obs, was, on) -> state.getChildren().setAll(on ? spinner : search));
         searching.setTrailing(again);
-        var empty = new EmptyState(Icons.SCHEDULE, "No logs yet", "Logs show here after the first run.");
+        var empty = new EmptyState(Icons.SCHEDULE, "EmptyState", "Nothing to show yet.");
         var retry = new Button("Try again");
-        retry.getStyleClass().add("flat");
+        retry.getStyleClass().add(Styles.FLAT);
         retry.setOnAction(event -> System.out.println("sampler: try again"));
-        var offline = new EmptyState(Icons.REFRESH, "No modules", "None answered on this network.");
+        var offline = new EmptyState(Icons.REFRESH, "EmptyState with an action", "Nothing to show yet.");
         offline.setAction(retry);
         return column(section("Skeleton"), loading, skeleton, section("EmptyState.loading() and search()"), searching, state,
                 section("EmptyState"), empty, section("EmptyState with an action"), offline);
     }
 
-    // a module's order: its family, how many, the gear ratio typed or picked, and how it is driven
     private static Region pickers() {
-        var family = new ComboBox<>(FXCollections.observableArrayList("X5", "X8", "R8"));
-        family.getSelectionModel().select(1);
+        var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
+        combo.getSelectionModel().select(1);
         // a list longer than its ten visible rows, to drag
-        var quantity = new ComboBox<>(FXCollections.observableArrayList(IntStream.rangeClosed(1, 30).boxed().toList()));
-        quantity.getSelectionModel().select(3);
-        var ratio = new ComboBox<>(FXCollections.observableArrayList("272:1", "762:1", "1742:1"));
-        ratio.setEditable(true);
-        ratio.setValue("762:1");
-        ratio.getEditor().setPrefColumnCount(6);
-        var mode = new ChoiceBox<>(FXCollections.observableArrayList("Position", "Velocity", "Effort"));
-        mode.getSelectionModel().select(0);
+        var tall = new ComboBox<>(FXCollections.observableArrayList(IntStream.rangeClosed(1, 30).mapToObj(i -> "Item " + i).toList()));
+        tall.getSelectionModel().select(3);
+        var editable = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
+        editable.setEditable(true);
+        editable.setValue("Banana");
+        editable.getEditor().setPrefColumnCount(6);
+        var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three"));
+        choice.getSelectionModel().select(0);
         return column(
-                section("ComboBox"), pickerRow("Family", family), pickerRow("Quantity", quantity), pickerRow("Gear ratio", ratio),
-                section("ChoiceBox"), pickerRow("Control mode", mode),
-                section("Spinner"), pickerRow("Retries", new Spinner<>(0, 10, 3)),
+                section("ComboBox"), pickerRow("ComboBox", combo), pickerRow("Tall list", tall), pickerRow("Editable", editable),
+                section("ChoiceBox"), pickerRow("ChoiceBox", choice),
+                section("Spinner"), pickerRow("Spinner", new Spinner<>(0, 10, 3)),
                 section("WheelPicker"), wheels(),
                 section("ColorGrid"), colors());
     }
@@ -953,16 +945,15 @@ public class SamplerPages {
         return row;
     }
 
-    // a service visit's time and date, with the calendar of the week it falls in
     private static Region dateAndTime() {
         return column(
-                section("Start time"), new TimePicker(LocalTime.of(9, 40)),
-                section("Service date"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
-                section("Calibration due"), new DatePicker(LocalDate.of(2026, 12, 31)));
+                section("TimePicker, the locale's clock"), new TimePicker(LocalTime.of(9, 40)),
+                section("WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
+                section("DatePicker"), new DatePicker(LocalDate.of(2026, 12, 31)));
     }
 
     private static Region calendar() {
-        return column(section("Next service"), new CalendarView(LocalDate.of(2026, 10, 14)));
+        return column(section("CalendarView"), new CalendarView(LocalDate.of(2026, 10, 14)));
     }
 
     // The variants of the pickers, and the DatePicker whose calendar the phone checks open whole on the screen, as the
@@ -1002,13 +993,11 @@ public class SamplerPages {
                 section("CalendarView, 2024 to 2028"), calendar);
     }
 
-    // a robot's modules as cards, each with what it needs next
     private static Region cards() {
         return column(
-                section("Card"), card("Arm", "6 modules, all connected. Calibrated today at 9:41.", "Open", Card.Kind.FILLED),
-                section("Card outlined"), card("Gripper", "X5-1 at 38 °C, firmware 2.4.1.", "Calibrate", Card.Kind.OUTLINED),
-                section("Card elevated"), card("Mobile base", "R8-16 is not responding, last seen 5 minutes ago.", "Reconnect",
-                        Card.Kind.ELEVATED));
+                section("Card"), card("Filled", "The platform's card surface with the medium radius.", "Action", Card.Kind.FILLED),
+                section("Card outlined"), card("Outlined", "On the page color with a border.", "Action", Card.Kind.OUTLINED),
+                section("Card elevated"), card("Elevated", "Raised from the page by a shadow.", "Action", Card.Kind.ELEVATED));
     }
 
     private static Region carousels() {
@@ -1024,22 +1013,22 @@ public class SamplerPages {
                 section("Pager with a PageIndicator"), pager, new StackPane(new PageIndicator(pager)));
     }
 
-    // a module's row with its menu at the end, a submenu and the destructive item last
+    // a row with its menu at the end, a submenu and the destructive item last
     private static Region menus() {
-        var update = new MenuItem("Update firmware");
-        update.setDisable(true);
-        var move = new Menu("Move to", null, new MenuItem("Arm"), new MenuItem("Mobile base"));
+        var disabled = new MenuItem("Disabled");
+        disabled.setDisable(true);
+        var sort = new Menu("Sort by", null, new MenuItem("Name"), new MenuItem("Date"), new MenuItem("Size"));
         var delete = new MenuItem("Delete");
-        delete.getStyleClass().add("destructive");
-        var menu = new MenuButton(null, null, new MenuItem("Rename"), new MenuItem("Duplicate"), move,
-                update, new SeparatorMenuItem(), delete);
+        delete.getStyleClass().add(Styles.DESTRUCTIVE);
+        var menu = new MenuButton(null, null, new MenuItem("Copy"), new MenuItem("Duplicate"), sort,
+                disabled, new SeparatorMenuItem(), delete);
         // the ellipsis on iOS and more_vert on Android, as the top app bar's overflow
-        menu.getStyleClass().add("button-icon");
+        menu.getStyleClass().add(Styles.BUTTON_ICON);
         menu.graphicProperty().bind(Bindings.createObjectBinding(
                 () -> (MobileTheme.getPlatform() == MobileOs.IOS ? Icons.MORE_HORIZ : Icons.MORE).create(),
                 MobileTheme.platformProperty()));
         menu.setAccessibleText("More");
-        var row = listItem("Gripper", "X5-1, firmware 2.4.1", ListItem.Accessory.NONE);
+        var row = listItem("Row with a menu", "Trailing menu button", ListItem.Accessory.NONE);
         row.setTrailing(menu);
         var content = new VBox(row);
         content.getStyleClass().add("page");
@@ -1101,18 +1090,18 @@ public class SamplerPages {
     // left bottom corner
     private static Region contextMenu() {
         var delete = new MenuItem("Delete");
-        delete.getStyleClass().add("destructive");
+        delete.getStyleClass().add(Styles.DESTRUCTIVE);
         var menu = new ContextMenu(new MenuItem("Rename"), new MenuItem("Duplicate"), new SeparatorMenuItem(), delete);
-        var held = new Button("Gripper");
+        var held = new Button("Press and hold");
         held.setContextMenu(menu);
-        var previewed = new Button("Mobile base");
+        var previewed = new Button("Press and hold for a preview");
         previewed.setContextMenu(menu);
-        var name = new Label("Mobile base");
+        var name = new Label("Preview");
         name.getStyleClass().add(TextRole.TITLE_3.getStyleClass());
-        var preview = new VBox(4, name, new Label("R8-16, firmware 2.3.0"), new Label("Not responding"));
+        var preview = new VBox(4, name, new Label("The preview that the app gives its menu"), new Label("A title and two lines"));
         preview.setPadding(new Insets(24));
         Menus.setPreview(previewed, preview);
-        var shows = new Button("Options");
+        var shows = new Button("Show the menu");
         shows.setOnAction(event -> {
             var corner = shows.localToScene(0, shows.getHeight());
             Menus.show(menu, shows, corner.getX(), corner.getY());
@@ -1142,7 +1131,7 @@ public class SamplerPages {
         var scroll = new ScrollPane(lines);
         scroll.setPrefHeight(112);
         var fullPage = new Label("Sticky headers on a full page: the Tabs and pages demo's Second tab");
-        fullPage.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
+        fullPage.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), Styles.TEXT_MUTED);
         fullPage.setWrapText(true);
         // wider than a phone, for the bar of a sideways scroll
         var strip = new HBox(8);
@@ -1209,50 +1198,50 @@ public class SamplerPages {
 
     private static Region overlays() {
         var withTooltip = new Button("Hold for a tooltip");
-        withTooltip.setTooltip(new Tooltip("Firmware 2.4.1 is up to date"));
+        withTooltip.setTooltip(new Tooltip("A tooltip"));
         // the look of a tooltip and a dialog without their windows, so the snapshots show them, the dialog as
         // SceneDialog.confirm's destructive one
-        var tooltip = new Label("Firmware 2.4.1 is up to date");
+        var tooltip = new Label("A tooltip");
         tooltip.getStyleClass().add("tooltip");
         var pane = new DialogPane();
-        pane.setHeaderText("Delete Arm?");
-        pane.setContentText("This removes 3 modules from the group.");
+        pane.setHeaderText("Delete item?");
+        pane.setContentText("This cannot be undone.");
         var deleteType = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
         pane.getButtonTypes().addAll(deleteType, ButtonType.CANCEL);
         var deleteButton = (Button) pane.lookupButton(deleteType);
-        deleteButton.getStyleClass().add("destructive");
+        deleteButton.getStyleClass().add(Styles.DESTRUCTIVE);
         deleteButton.setDefaultButton(false);
         var cancelButton = (Button) pane.lookupButton(ButtonType.CANCEL);
         cancelButton.getStyleClass().add("cancel");
         cancelButton.setDefaultButton(true);
-        var update = new Button("Update firmware");
+        var update = new Button("Open a dialog");
         update.setOnAction(event -> {
             var dialog = new Dialog<ButtonType>();
-            dialog.setTitle("Firmware update");
-            dialog.setHeaderText("Firmware update available");
-            dialog.setContentText("Version 2.4.2 for the arm's 3 modules. The arm holds still while they update.");
-            dialog.getDialogPane().getButtonTypes().addAll(new ButtonType("Update", ButtonBar.ButtonData.OK_DONE), ButtonType.CANCEL);
+            dialog.setTitle("Dialog");
+            dialog.setHeaderText("A dialog");
+            dialog.setContentText("Its content, with the buttons below.");
+            dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
             // in the scene as on a phone, which has no windows
             closeWithPage(update, SceneDialog.show(dialog, update, result -> {
             }));
         });
         // an app's Alert in the scene
-        var alert = new Button("Reconnect");
+        var alert = new Button("Open an alert");
         alert.setOnAction(event -> closeWithPage(alert, SceneDialog.show(
-                new Alert(Alert.AlertType.CONFIRMATION, "Reconnect to the arm's 3 modules? The arm stops until they answer."),
+                new Alert(Alert.AlertType.CONFIRMATION, "Its content, with the buttons below."),
                 alert, result -> {
                 })));
-        var delete = new Button("Delete Arm");
-        delete.setOnAction(event -> closeWithPage(delete, SceneDialog.confirm(delete, "Delete Arm?", "This removes 3 modules from the group.",
+        var delete = new Button("Delete");
+        delete.setOnAction(event -> closeWithPage(delete, SceneDialog.confirm(delete, "Destructive", "Body text",
                 "Delete", null, () -> System.out.println("sampler: deleted"), ActionStyle.DESTRUCTIVE)));
-        var rename = new Button("Rename module");
-        rename.setOnAction(event -> closeWithPage(rename, SceneDialog.prompt(rename, "Rename module", "The gripper's new name", "Left gripper",
+        var rename = new Button("Rename");
+        rename.setOnAction(event -> closeWithPage(rename, SceneDialog.prompt(rename, "Prompt", "Name", "Text",
                 text -> System.out.println("sampler: renamed to " + text))));
-        var secure = new Button("Sign in");
-        secure.setOnAction(event -> closeWithPage(secure, SceneDialog.securePrompt(secure, "Sign in", "The robot's password",
+        var secure = new Button("Password");
+        secure.setOnAction(event -> closeWithPage(secure, SceneDialog.securePrompt(secure, "Secure prompt", "Password",
                 text -> System.out.println("sampler: signed in"))));
-        var message = new Button("Save settings");
-        message.setOnAction(event -> closeWithPage(message, SceneDialog.message(message, "Settings saved", "The arm uses them from its next start.",
+        var message = new Button("Message");
+        message.setOnAction(event -> closeWithPage(message, SceneDialog.message(message, "Message", "Saved",
                 result -> System.out.println("sampler: dismissed with " + result))));
         return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), pane,
                 flow(update, alert, delete, rename, secure, message));
@@ -1374,13 +1363,13 @@ public class SamplerPages {
         return alert;
     }
 
-    // an arm's joints with their state at the end: one warm, one in fault and one switched off
+    // rows with their state at the end: one warm, one in fault and one switched off
     private static Region tagRows() {
-        var shoulder = listItem("Shoulder", "X8-9, firmware 2.4.1", ListItem.Accessory.NONE);
+        var shoulder = listItem("Row", "OK and warning tags", ListItem.Accessory.NONE);
         shoulder.setTrailing(new HBox(6, new Tag(Tag.Kind.OK, "OK"), new Tag(Tag.Kind.WARNING, "40 °C")));
-        var elbow = listItem("Elbow", "X8-9, motor fault", ListItem.Accessory.NONE);
+        var elbow = listItem("Row", "Error tag", ListItem.Accessory.NONE);
         elbow.setTrailing(new Tag(Tag.Kind.ERROR, "ERR"));
-        var wrist = listItem("Wrist", "X5-1, disabled", ListItem.Accessory.NONE);
+        var wrist = listItem("Row", "Muted tag", ListItem.Accessory.NONE);
         wrist.setTrailing(new Tag(Tag.Kind.MUTED, "OFF"));
         var content = new VBox(shoulder, elbow, wrist);
         content.getStyleClass().add("page");
@@ -1388,20 +1377,20 @@ public class SamplerPages {
     }
 
     // A row that swipes either way, and UITableView's reorder in its editing state, on Android the drag handle as a
-    // borrowed idiom: five of the arm's eight joints, so a lifted one scrolls the rest in at the edge
+    // borrowed idiom: five of the eight rows, so a lifted one scrolls the rest in at the edge
     private static Region swipeAndReorder() {
-        var gripper = listItem("Gripper", "X5-1, not responding", ListItem.Accessory.NONE);
+        var swipeContent = listItem("SwipeRow", "Drag it either way", ListItem.Accessory.NONE);
         // a stock button that a swipe from it must not fire
-        var blink = new Button("Blink");
-        blink.getStyleClass().add("flat");
-        blink.setOnAction(event -> System.out.println("sampler: blink the gripper"));
-        gripper.setTrailing(blink);
-        var swipe = new SwipeRow(gripper)
-                .action(Icons.CLOSE, "Remove", () -> {
+        var open = new Button("Open");
+        open.getStyleClass().add(Styles.FLAT);
+        open.setOnAction(event -> System.out.println("sampler: swipe row button"));
+        swipeContent.setTrailing(open);
+        var swipe = new SwipeRow(swipeContent)
+                .action(Icons.CLOSE, "Delete", () -> {
                 }, ActionStyle.DESTRUCTIVE)
-                .action(Icons.REFRESH, "Reboot", () -> {
+                .action(Icons.REFRESH, "Again", () -> {
                 })
-                .leadingAction(Icons.EDIT, "Rename", () -> {
+                .leadingAction(Icons.EDIT, "Done", () -> {
                 });
         var list = new ListView<>(FXCollections.observableArrayList("Base", "Shoulder", "Elbow", "Wrist 1",
                 "Wrist 2", "Wrist 3", "Gripper", "Camera"));
@@ -1425,24 +1414,22 @@ public class SamplerPages {
         var reorder = new ToggleButton("Reorder");
         reorder.setSelected(true);
         reorder.selectedProperty().addListener((obs, old, on) -> ListReorder.setReorderable(list, on));
-        var content = new VBox(swipe, column(section("Joint order"), reorder), list);
+        var content = new VBox(swipe, column(section("ListReorder, the grip lifts a row"), reorder), list);
         content.getStyleClass().add("page");
         return content;
     }
 
-    // UITableView's section index over a robot's modules by name, on Android the strip as a borrowed idiom
+    // UITableView's section index over rows by letter, on Android the strip as a borrowed idiom
     private static Region sectionIndex() {
         var sections = new ArrayList<ListSection>();
         var rows = new VBox();
-        String letter = null;
-        for (String name : INDEXED_MODULES) {
-            if (!name.substring(0, 1).equals(letter)) {
-                letter = name.substring(0, 1);
-                var header = new ListSection(letter);
-                sections.add(header);
-                rows.getChildren().add(header);
+        for (char letter = 'A'; letter <= 'H'; letter++) {
+            var header = new ListSection(String.valueOf(letter));
+            sections.add(header);
+            rows.getChildren().add(header);
+            for (int i = 1; i <= 4; i++) {
+                rows.getChildren().add(listItem(letter + " " + i, null, ListItem.Accessory.NONE));
             }
-            rows.getChildren().add(listItem(name, null, ListItem.Accessory.NONE));
         }
         var scroll = new ScrollPane(rows);
         scroll.setFitToWidth(true);
@@ -1450,7 +1437,7 @@ public class SamplerPages {
         var indexed = new StackPane(scroll, index);
         StackPane.setAlignment(index, Pos.CENTER_RIGHT);
         indexed.setPrefHeight(240);
-        var content = new VBox(column(section("Modules by name")), indexed);
+        var content = new VBox(column(section("SectionIndex, a tap or a drag jumps to a section")), indexed);
         content.getStyleClass().add("page");
         return content;
     }
@@ -1476,20 +1463,20 @@ public class SamplerPages {
         return column(section("SectionIndex, a tap or a drag jumps to a section"), indexed);
     }
 
-    // TitledPane and Accordion as expandable sections: a module's readings, and a robot's parts
+    // TitledPane and Accordion as expandable sections
     private static Region sections() {
-        var diagnostics = new TitledPane("Diagnostics", new VBox(reading("Temperature", "41 °C"), reading("Voltage", "24.1 V"),
-                reading("Errors", "None")));
-        diagnostics.getStylesheets().add(ROWS_CONTENT);
-        var firmware = new TitledPane("Firmware", new Label("2.4.1, up to date"));
-        firmware.setExpanded(false);
+        var open = new TitledPane("TitledPane, open", new VBox(reading("Its content under the title", "Value"),
+                reading("A second row", "Value"), reading("A third row", "Value")));
+        open.getStylesheets().add(ROWS_CONTENT);
+        var closed = new TitledPane("TitledPane, closed", new Label("Shown after a tap on the title"));
+        closed.setExpanded(false);
         var accordion = new Accordion(
-                new TitledPane("Arm", new Label("Six modules")),
-                new TitledPane("Gripper", new Label("One module")),
-                new TitledPane("Mobile base", new Label("Four modules")));
+                new TitledPane("Section 1", new Label("Content")),
+                new TitledPane("Section 2", new Label("Content")),
+                new TitledPane("Section 3", new Label("Content")));
         accordion.setExpandedPane(accordion.getPanes().get(0));
         return column(
-                section("TitledPane"), diagnostics, firmware,
+                section("TitledPane"), open, closed,
                 section("Accordion, one section open at a time"), accordion);
     }
 
@@ -1519,25 +1506,25 @@ public class SamplerPages {
         for (String name : SamplePhotos.ACTUATORS) {
             actuators.getChildren().add(avatar(name));
         }
-        var robot = listItem("Treadward", "Calibrated the mast today at 9:41", ListItem.Accessory.DISCLOSURE);
+        var robot = listItem("Treadward", "Avatar in a row", ListItem.Accessory.DISCLOSURE);
         robot.setLeading(avatar("Treadward"));
         var group = new AvatarGroup(SamplePhotos.captions().stream().map(SamplerPages::avatar).toArray(Avatar[]::new));
         return column(
                 section("Avatar, small, medium, large and initials colored by name"), sizes,
                 section("Avatar of an actuator"), actuators,
                 section("Avatar in a ListItem"), robot,
-                section("AvatarGroup, six robots"), group);
+                section("AvatarGroup, six avatars"), group);
     }
 
     static Avatar avatar(String name) {
         return new Avatar(name, SamplePhotos.avatar(name));
     }
 
-    // A robot's modules as an app lists them, family and firmware below the name and whether it answers at the end.
-    // A tap opens the module, so the rows take no selection, which a tapped row would keep after the way back.
-    private static Region moduleRoster() {
-        var list = new ListView<>(FXCollections.observableArrayList(ROSTER));
-        ScrollingListViewSkin.setVisibleRowCount(list, ROSTER.length);
+    // Rows with a subtitle below the title and a status tag at the end. A tap opens the row, so the rows take no
+    // selection, which a tapped row would keep after the way back.
+    private static Region statusRows() {
+        var list = new ListView<>(FXCollections.observableArrayList(STATUS_ROWS));
+        ScrollingListViewSkin.setVisibleRowCount(list, STATUS_ROWS.length);
         list.setSelectionModel(null);
         list.setFocusModel(null);
         list.setCellFactory(view -> new ListCell<>() {
@@ -1559,8 +1546,7 @@ public class SamplerPages {
                 }
                 row.setTitle(item[0]);
                 row.setSubtitle(item[1]);
-                boolean answers = item[2].equals("Connected");
-                status.setKind(answers ? Tag.Kind.OK : Tag.Kind.ERROR);
+                status.setKind(item[2].equals("OK") ? Tag.Kind.OK : Tag.Kind.ERROR);
                 status.setText(item[2]);
                 setGraphic(row);
             }
@@ -1572,31 +1558,31 @@ public class SamplerPages {
 
     // a settings screen's rows that open a page, with what is set at the end, and one with a switch
     private static Region connectionRows() {
-        var network = new Label("Lab Wi-Fi");
-        network.getStyleClass().add("text-muted");
+        var network = new Label("Value");
+        network.getStyleClass().add(Styles.TEXT_MUTED);
         var wifi = listItem("Wi-Fi", null, ListItem.Accessory.DISCLOSURE);
         wifi.setLeading(Icons.WIFI.create());
         wifi.setTrailing(network);
         var off = new Label("Off");
-        off.getStyleClass().add("text-muted");
+        off.getStyleClass().add(Styles.TEXT_MUTED);
         var bluetooth = listItem("Bluetooth", null, ListItem.Accessory.DISCLOSURE);
         bluetooth.setLeading(Icons.BLUETOOTH.create());
         bluetooth.setTrailing(off);
         var on = new Switch();
         on.setSelected(true);
-        var reconnect = new ListItem(false);
-        reconnect.setTitle("Reconnect");
-        reconnect.setSubtitle("When the modules come back");
-        reconnect.setTrailing(on);
-        var content = new VBox(wifi, bluetooth, reconnect);
+        var toggle = new ListItem(false);
+        toggle.setTitle("Switch");
+        toggle.setSubtitle("Subtitle");
+        toggle.setTrailing(on);
+        var content = new VBox(wifi, bluetooth, toggle);
         content.getStyleClass().add("page");
         return content;
     }
 
     // one of a few choices, checked
     private static Region unitRows() {
-        var content = new VBox(listItem("Degrees", null, ListItem.Accessory.CHECKMARK),
-                listItem("Radians", null, ListItem.Accessory.NONE));
+        var content = new VBox(listItem("Checkmark", null, ListItem.Accessory.CHECKMARK),
+                listItem("No checkmark", null, ListItem.Accessory.NONE));
         content.getStyleClass().add("page");
         return content;
     }
@@ -1628,7 +1614,7 @@ public class SamplerPages {
             private final ListItem row = new ListItem();
 
             {
-                time.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
+                time.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), Styles.TEXT_MUTED);
                 row.setLeading(avatar);
                 row.setTrailing(time);
                 row.setAccessory(ListItem.Accessory.DISCLOSURE);
@@ -1671,39 +1657,39 @@ public class SamplerPages {
         var field = new FormField("Address", "10.0.0.");
         field.setProblem("Not an IP address");
         // Compose's filled TextField on Android, iOS's one field; last, so the rows above stay where they are
-        var filledName = new TextField("Maggie");
-        filledName.setPromptText("Name");
+        var filledName = new TextField("Text");
+        filledName.setPromptText("Label");
         var filledEmail = new TextField();
         filledEmail.setPromptText("Email");
         var filledPassword = new PasswordField();
         filledPassword.setPromptText("Password");
         for (TextField filled : List.of(filledName, filledEmail, filledPassword)) {
-            filled.getStyleClass().add("filled");
+            filled.getStyleClass().add(Styles.FILLED);
         }
         // example text in the empty field, as Compose's placeholder, after the rows above too
-        var address = new FormField("Robot address", "");
+        var address = new FormField("Address", "");
         address.setPlaceholder("10.0.0.1");
-        var robot = new FormField("Robot name", "");
-        robot.setPlaceholder("Left arm");
+        var name = new FormField("Name", "");
+        name.setPlaceholder("Example text");
         return column(section("FormField"), new FormField("Name", "Arm"), field,
                 section("TextField, filled"), filledName, filledEmail, filledPassword,
-                section("Form field with example text"), address, robot);
+                section("Form field with example text"), address, name);
     }
 
     // the look of the sheets without their overlays, so the snapshots show them
     private static Region sheets() {
-        var sheet = new BottomSheet("Gripper")
-                .section("X5-1, firmware 2.4.1")
-                .action(Icons.REFRESH, "Reboot", "2 h ago", () -> {
+        var sheet = new BottomSheet("Bottom sheet")
+                .section("Section header")
+                .action(Icons.REFRESH, "Action with detail", "Detail", () -> {
                 })
-                .action(Icons.EDIT, "Rename", null, () -> {
+                .action(Icons.EDIT, "Action", null, () -> {
                 })
-                .action(Icons.CLOSE, "Remove from group", null, () -> {
+                .action(Icons.CLOSE, "Destructive action", null, () -> {
                 }, ActionStyle.DESTRUCTIVE);
-        var actions = new ActionSheet("Arm", "3 modules, firmware 2.4.1")
-                .action("Share log", () -> {
+        var actions = new ActionSheet("Action sheet", "Message")
+                .action("Action", () -> {
                 })
-                .action("Delete Arm", () -> {
+                .action("Destructive action", () -> {
                 }, ActionStyle.DESTRUCTIVE);
         var content = new VBox(16, sheet, actions);
         content.getStyleClass().add("page");
@@ -1713,9 +1699,9 @@ public class SamplerPages {
     // The look of the snackbar, also with its dismiss action, without its overlay. Within the page's margins, the bar
     // keeps 8 px of its own to the screen's sides on iOS and 16 on Android.
     private static Region snackbars() {
-        var snackbar = new Snackbar("Arm deleted").action("Undo", () -> {
+        var snackbar = new Snackbar("Snackbar with action").action("Undo", () -> {
         });
-        var dismissible = new Snackbar("Log saved").action("View", () -> {
+        var dismissible = new Snackbar("Snackbar with dismiss").action("View", () -> {
         });
         dismissible.setDismissAction(true);
         var content = new VBox(snackbar, dismissible);
@@ -1726,12 +1712,12 @@ public class SamplerPages {
 
     // a sheet whose content is the app's own, chips to filter by
     private static Region sheetContent() {
-        var open = new Button("Filter by type");
+        var open = new Button("Chips in a sheet");
         open.setOnAction(event -> {
             var chips = new FlowPane(8, 8, chip("Actuators", true), chip("I/O boards", false), chip("Grippers", true),
                     chip("Cameras", false), chip("Mobile bases", false), chip("Arms", false), chip("Sensors", false));
             chips.setPadding(new Insets(8, 16, 8, 16));
-            new BottomSheet("Module types").content(chips).show(open);
+            new BottomSheet("Chips").content(chips).show(open);
         });
         return column(open);
     }
@@ -1764,7 +1750,7 @@ public class SamplerPages {
         label.setTrailing(selectedOnly);
         first.content.getChildren().addAll(centered, push, minimize, label);
         var actions = new Button("Actions");
-        actions.getStyleClass().add("flat");
+        actions.getStyleClass().add(Styles.FLAT);
         actions.setOnAction(event -> actionSheet().show(actions));
         first.getTopAppBar().getActions().setAll(actions);
         addBarsTab(shell);
@@ -1827,9 +1813,9 @@ public class SamplerPages {
     private static Shell drawerAndRail() {
         var shell = new Shell();
         var modules = new SamplePage("Modules", 0);
-        for (String[] module : new String[][]{{"Arm base", "X8-16, firmware 2.4.1", "34 °C"}, {"Shoulder", "X8-16, firmware 2.4.1", "38 °C"},
-                {"Elbow", "X8-9, firmware 2.4.1", "36 °C"}, {"Wrist 1", "X5-1, firmware 2.4.1", "31 °C"},
-                {"Wrist 2", "X5-1, firmware 2.4.1", "30 °C"}, {"Gripper", "X5-1, firmware 2.4.1", "Not responding"}}) {
+        for (String[] module : new String[][]{{"Arm base", "T8-16, firmware 2.4.1", "34 °C"}, {"Shoulder", "T8-16, firmware 2.4.1", "38 °C"},
+                {"Elbow", "T8-9, firmware 2.4.1", "36 °C"}, {"Wrist 1", "T5-1, firmware 2.4.1", "31 °C"},
+                {"Wrist 2", "T5-1, firmware 2.4.1", "30 °C"}, {"Gripper", "T5-1, firmware 2.4.1", "Not responding"}}) {
             var row = listItem(module[0], module[1], ListItem.Accessory.NONE);
             var state = new Label(module[2]);
             state.getStyleClass().add(TextRole.SECONDARY.getStyleClass());
@@ -1837,7 +1823,7 @@ public class SamplerPages {
             modules.content.getChildren().add(row);
         }
         var filters = new Button("Filters");
-        filters.getStyleClass().add("flat");
+        filters.getStyleClass().add(Styles.FLAT);
         filters.setOnAction(event -> filtersSheet().show(shell));
         modules.getTopAppBar().getActions().setAll(filters);
         modules.setFab(new FloatingActionButton(Icons.ADD, () -> undoSnackbar("Module added").show(shell)));
@@ -1868,10 +1854,10 @@ public class SamplerPages {
 
     // a sheet with a medium and a large detent, which opens at the medium one
     private static BottomSheet detentSheet() {
-        var sheet = new BottomSheet("Add a module").detents(BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
-                .message("16 modules found on the network");
-        for (int i = 0; i < 16; i++) {
-            sheet.choice(INDEXED_MODULES[i], i == 0, () -> {
+        var sheet = new BottomSheet("Sheet with detents").detents(BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
+                .message("Drag up for the whole list, which scrolls from there.");
+        for (int i = 1; i <= 16; i++) {
+            sheet.choice("Item " + i, i == 1, () -> {
             });
         }
         return sheet;
@@ -2191,7 +2177,7 @@ public class SamplerPages {
         var area = new TextArea(String.join("\n", IntStream.rangeClosed(1, 60).mapToObj(i -> "Text line " + i).toList()));
         area.setMinHeight(600);
         area.setMaxHeight(600);
-        return column(new TextField("Rosie on bench 2"), area);
+        return column(new TextField("Text field"), area);
     }
 
     // A page that cannot scroll, which Android moves up bars and all for the field that the keyboard covers and
@@ -2247,14 +2233,14 @@ public class SamplerPages {
         content.setPadding(new Insets(16));
         var popover = new Popover(content);
         var filters = new Button("Filters");
-        filters.getStyleClass().add("flat");
+        filters.getStyleClass().add(Styles.FLAT);
         filters.setOnAction(event -> popover.show(filters));
         var page = new SamplePage("Modules");
         page.getTopAppBar().getActions().setAll(filters);
         shell.addTab("Modules", MODULE, page);
         shell.addTab("Logs", LOGS, logsPage());
         if (rows) {
-            var add = listItem("Add a module", null, ListItem.Accessory.NONE);
+            var add = listItem("Sheet with two detents", null, ListItem.Accessory.NONE);
             add.gestures().onTap(() -> detentSheet().show(shell));
             page.content.getChildren().add(add);
             page.setBottomSheet(standardSheet());
@@ -2419,7 +2405,7 @@ public class SamplerPages {
 
     private static Label section(String text) {
         var label = new Label(text);
-        label.getStyleClass().addAll(TextRole.SECTION.getStyleClass(), "text-muted");
+        label.getStyleClass().addAll(TextRole.SECTION.getStyleClass(), Styles.TEXT_MUTED);
         label.setPadding(new Insets(8, 0, 0, 0));
         return label;
     }
@@ -2478,16 +2464,13 @@ public class SamplerPages {
         return picture;
     }
 
-    // a robot's picture with its name and state below, as an app's tour of its robots shows them
+    // a robot's picture with its name and the page's number below
     private static List<Node> robotPages(double height) {
-        var lines = List.of("4 flippers, all connected. Calibrated today at 9:41.", "On the wall, magnets on, 32 °C.",
-                "R8-16 is not responding, last seen 5 minutes ago.", "18 modules, firmware 2.4.1.", "Mast down, 38 °C.",
-                "Both feet on the wall.");
         var pages = new ArrayList<Node>();
-        for (int i = 0; i < lines.size(); i++) {
+        for (int i = 0; i < 6; i++) {
             var title = new Label(SamplePhotos.captions().get(i));
             title.getStyleClass().add(TextRole.EMPHASIS.getStyleClass());
-            var line = new Label(lines.get(i));
+            var line = new Label("Page " + (i + 1));
             line.getStyleClass().add(TextRole.SECONDARY.getStyleClass());
             var picture = picture(i, height);
             picture.getStyleClass().add("robot-picture");
@@ -2541,10 +2524,16 @@ public class SamplerPages {
             "Great, thanks!",
             "The logs are in the shared folder if you want to compare them with yesterday's run."};
 
-    // the Lists page's modules: name, family and firmware, status
+    // the Lists page's rows: title, subtitle, status
+    private static final String[][] STATUS_ROWS = {
+            {"Row title", "Subtitle", "OK"},
+            {"Row title", "Subtitle", "OK"},
+            {"Row title", "Subtitle", "Error"}};
+
+    // the demo's robots: name, family and firmware, status
     private static final String[][] ROSTER = {
-            {"Arm", "X8-9 and X5-4, firmware 2.4.1", "Connected"},
-            {"Gripper", "X5-1, firmware 2.4.1", "Connected"},
+            {"Arm", "T8-9 and T5-4, firmware 2.4.1", "Connected"},
+            {"Gripper", "T5-1, firmware 2.4.1", "Connected"},
             {"Mobile base", "R8-16, firmware 2.3.0", "Not responding"}};
 
     // the roster's robots and their modules

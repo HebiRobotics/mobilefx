@@ -15,12 +15,14 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.ScrollingListViewSkin;
 import us.hebi.mobilefx.controls.Shell;
 
+import java.time.LocalDate;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * The Chat demo: a robot's support request that HEBI Support resolves, as bubbles in a list that stacks from the end
+ * The Chat demo: a lab's questions to HEBI Support over three days (ChatScript), as bubbles in a list that stacks from the end
  * over a composer, in the look of iOS Messages on iOS and of Google Messages and Signal on Android (chat.css). A sent
  * message goes from pending to delivered to read, then Support types and answers.
  *
@@ -35,12 +37,12 @@ final class ChatPage extends Page {
     enum Delivery {PENDING, DELIVERED, READ}
 
     /**
-     * A message, own or Support's, at a minute of the day, of a text or a photo
+     * A message, own or Support's, on a day relative to today and at a minute of it, of a text or a photo
      */
-    record Message(boolean own, int minute, String text, Image photo, Delivery delivery) {
+    record Message(int day, boolean own, int minute, String text, Image photo, Delivery delivery) {
 
         Message withDelivery(Delivery value) {
-            return new Message(own, minute, text, photo, value);
+            return new Message(day, own, minute, text, photo, value);
         }
 
     }
@@ -74,9 +76,9 @@ final class ChatPage extends Page {
         list.setSkin(skin);
         VBox.setVgrow(list, Priority.ALWAYS);
         content.getStyleClass().add("chat");
-        composer.setOnSend(text -> send(new Message(true, NOW, text, null, Delivery.PENDING)));
-        composer.setOnPhoto(() -> send(new Message(true, NOW, null, SamplePhotos.all().getFirst(), Delivery.PENDING)));
-        messages.addAll(script());
+        composer.setOnSend(text -> send(new Message(0, true, NOW, text, null, Delivery.PENDING)));
+        composer.setOnPhoto(() -> send(new Message(0, true, NOW, null, SamplePhotos.all().getFirst(), Delivery.PENDING)));
+        messages.addAll(ChatScript.messages());
         sync();
     }
 
@@ -127,7 +129,6 @@ final class ChatPage extends Page {
 
     static List<Row> rows(List<Message> messages, boolean typing) {
         var rows = new ArrayList<Row>();
-        rows.add(new Row(Kind.DAY, "Today", time(messages.getFirst().minute()), null, false, false, false));
         int receipt = -1;
         for (int i = 0; i < messages.size(); i++) {
             if (messages.get(i).own()) {
@@ -136,6 +137,9 @@ final class ChatPage extends Page {
         }
         for (int i = 0; i < messages.size(); i++) {
             var message = messages.get(i);
+            if (i == 0 || messages.get(i - 1).day() != message.day()) {
+                rows.add(new Row(Kind.DAY, day(message.day()), time(message.minute()), null, false, false, false));
+            }
             boolean first = i == 0 || !continues(messages.get(i - 1), message);
             boolean last = i == messages.size() - 1 || !continues(message, messages.get(i + 1));
             rows.add(new Row(Kind.MESSAGE, null, null, message, first, last, i == receipt));
@@ -148,49 +152,30 @@ final class ChatPage extends Page {
 
     // one run of a sender's messages, each within minutes of the one before
     private static boolean continues(Message previous, Message next) {
-        return previous.own() == next.own() && next.minute() - previous.minute() < RUN_MINUTES;
+        return previous.own() == next.own() && previous.day() == next.day() && next.minute() - previous.minute() < RUN_MINUTES;
+    }
+
+    // as the messaging apps name the days of the last week
+    private static String day(int day) {
+        return switch (day) {
+            case 0 -> "Today";
+            case -1 -> "Yesterday";
+            default -> LocalDate.now().plusDays(day).getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+        };
     }
 
     static String time(int minute) {
         return String.format(Locale.ROOT, "%d:%02d", minute / 60, minute % 60);
     }
 
-    private static List<Message> script() {
-        var photo = SamplePhotos.avatar("R-Series");
-        return List.of(
-                you(9, 41, "Hi, the gripper on our 6-DoF arm stopped responding after I updated the firmware this morning."),
-                you(9, 41, "The Arm modules are fine, only the Gripper is missing in Scope."),
-                support(9, 43, "Hi, thanks for reaching out. Which module is the gripper? An R8-16?"),
-                you(9, 44, "R8-16, serial number on the label ends in 0842."),
-                support(9, 45, "Can you send a photo of the actuator? The side with its connectors."),
-                new Message(true, 9 * 60 + 47, null, photo, Delivery.READ),
-                you(9, 47, "Here it is"),
-                support(9, 49, "The connector is seated, good. The module has probably stayed at the old bootloader version. "
-                        + "Its firmware is 2.4.1, the rest of the Arm is on 2.5.0."),
-                support(9, 49, "Please power-cycle it, then in Scope select the R8-16 and press Update firmware. It takes about a minute."),
-                you(9, 50, "Doing it now."),
-                you(9, 54, "It's back. Temperature reads 31\u00A0°C and the gripper opens and closes again."),
-                support(9, 55, "Great to hear! The R-Series modules on the old firmware sometimes drop off the bus after a mixed update. "
-                        + "2.5.0 on all modules avoids it."),
-                you(9, 56, "Thanks, that was quick! 🎉"));
-    }
-
-    private static Message you(int hour, int minute, String text) {
-        return new Message(true, hour * 60 + minute, text, null, Delivery.READ);
-    }
-
-    private static Message support(int hour, int minute, String text) {
-        return new Message(false, hour * 60 + minute, text, null, Delivery.READ);
-    }
-
     private static final String STYLESHEET = ChatPage.class.getResource("chat.css").toExternalForm();
 
     // the script's clock, a minute after its last message
-    private static final int NOW = 9 * 60 + 57;
+    private static final int NOW = 15 * 60 + 27;
     private static final int RUN_MINUTES = 5;
     private static final String[] REPLIES = {"Anything else I can help with?",
             "Noted, I added it to your ticket.",
-            "Glad the arm is running again. Have a good day! 👍"};
+            "Let me know how the climbing goes 👍"};
 
     private final List<Message> messages = new ArrayList<>();
     private final ListView<Row> list = new ListView<>();
@@ -207,7 +192,7 @@ final class ChatPage extends Page {
             }),
             new KeyFrame(Duration.millis(2700), event -> {
                 typing = false;
-                messages.add(new Message(false, NOW, REPLIES[replies++ % REPLIES.length], null, Delivery.READ));
+                messages.add(new Message(0, false, NOW, REPLIES[replies++ % REPLIES.length], null, Delivery.READ));
                 sync();
             }));
 

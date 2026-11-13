@@ -65,7 +65,7 @@ public class OverlaysPageTest {
             double sampleHeight = FxPlatform.runAndWait(sample::getHeight);
 
             // the page's two buttons, which show over the page and not in it
-            for (String button : new String[]{"Reconnect", "Update firmware", "Reconnect"}) {
+            for (String button : new String[]{"Open an alert", "Open a dialog", "Open an alert"}) {
                 String at = platform + " " + button;
                 FxPlatform.waitForEvents();
                 FxPlatform.runAndWait(() -> {
@@ -104,7 +104,7 @@ public class OverlaysPageTest {
             var root = CatalogTest.startSampler(393, 852);
             CatalogTest.open(CatalogTest.split(root), "Dialogs and snackbars");
             FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> open(((Shell) root.getContent()).getCurrentPage().getContent(), "Filter by type").fire());
+            FxPlatform.runAndWait(() -> open(((Shell) root.getContent()).getCurrentPage().getContent(), "Chips in a sheet").fire());
             FxPlatform.waitForEvents();
             FxPlatform.runAndWait(() -> {
                 var sheet = root.lookupAll(".bottom-sheet").stream()

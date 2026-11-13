@@ -70,25 +70,25 @@ public class TopAppBarsPageTest {
             assertEquals(3, bars.size());
             assertEquals(List.of("None", "None", "None"), lasts.stream().map(Label::getText).toList());
             ((IconButton) bars.get(0).getNavigation()).fire();
-            assertEquals("Back to Robots", lasts.get(0).getText());
+            assertEquals("Back", lasts.get(0).getText());
             ((IconButton) bars.get(0).getActions().getFirst()).fire();
-            assertEquals("Add module", lasts.get(0).getText());
+            assertEquals("Action", lasts.get(0).getText());
             bars.get(0).getOverflowItems().getFirst().fire();
             assertEquals("Rename", lasts.get(0).getText());
-            assertEquals("3 modules, connected", bars.get(1).getSubtitle());
+            assertEquals("Subtitle", bars.get(1).getSubtitle());
             ((IconButton) bars.get(1).getNavigation()).fire();
-            assertEquals("Back to Robots", lasts.get(1).getText());
+            assertEquals("Back", lasts.get(1).getText());
 
             var selection = bars.get(2);
-            assertEquals("2 Selected", selection.getTitle());
-            var elbow = content.lookupAll(".list-item").stream().map(ListItem.class::cast)
-                    .filter(row -> "Elbow".equals(row.getTitle())).findFirst().orElseThrow();
-            elbow.fireEvent(new ActionEvent());
-            assertEquals("3 Selected", selection.getTitle());
+            assertEquals("2 selected", selection.getTitle());
+            var third = content.lookupAll(".list-item").stream().map(ListItem.class::cast)
+                    .filter(row -> "Item 3".equals(row.getTitle())).findFirst().orElseThrow();
+            third.fireEvent(new ActionEvent());
+            assertEquals("3 selected", selection.getTitle());
             ((Button) selection.getActions().getFirst()).fire();
             assertEquals("Delete 3", lasts.get(2).getText());
             ((Button) selection.getNavigation()).fire();
-            assertEquals("0 Selected", selection.getTitle());
+            assertEquals("0 selected", selection.getTitle());
             assertTrue(selection.getActions().getFirst().isDisabled(), "nothing to delete");
             assertEquals("Cancel", lasts.get(2).getText());
             root.getScene().getWindow().hide();
@@ -145,7 +145,7 @@ public class TopAppBarsPageTest {
                 FxPlatform.waitForEvents();
                 var bars = (Shell) root.getContent();
                 var onPage = FxPlatform.runAndWait(() -> bars.getCurrentPage().getContent());
-                fire(onPage, "Open the arm");
+                fire(onPage, "Transparent bar");
                 FxPlatform.runAndWait(() -> {
                     var page = bars.getCurrentPage();
                     assertTrue(page.isTopAppBarTransparent(), platform.name());
@@ -167,7 +167,7 @@ public class TopAppBarsPageTest {
                     menu.hide();
                 });
                 FxPlatform.waitForEvents();
-                fire(dark, "Details");
+                fire(dark, "Sheet");
                 FxPlatform.runAndWait(() -> {
                     var sheet = shownSheet(root);
                     assertTrue(inDarkScheme(sheet), platform + " the sheet in the dark scheme");

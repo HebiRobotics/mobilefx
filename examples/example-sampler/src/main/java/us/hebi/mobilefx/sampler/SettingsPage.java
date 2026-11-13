@@ -32,7 +32,7 @@ import java.util.function.Consumer;
 /**
  * The sampler's settings as a phone's settings screen: the look and the motion as values that open a sheet of
  * choices, the host's frame counter, the test pages that the tests and the device scripts open, and the app's version
- * and what it is
+ * and what it is, with its attributions
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -56,7 +56,7 @@ final class SettingsPage extends Page {
                         choices("Android motion", MobileTheme.androidMotionProperty(), MobileTheme.androidMotionProperty()::set,
                                 List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Classic (Views)")),
                 developer,
-                new ListGroup("About", version(), about()));
+                new ListGroup("About", version(), about(), attributions()));
         scroll = new ScrollPane(rows);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
@@ -126,6 +126,14 @@ final class SettingsPage extends Page {
         row.setTitle("What this app is");
         row.setAccessory(ListItem.Accessory.DISCLOSURE);
         row.setOnAction(event -> new BottomSheet("What this app is").message(Sampler.ABOUT).show(row));
+        return row;
+    }
+
+    private static ListItem attributions() {
+        var row = new ListItem();
+        row.setTitle("Attributions");
+        row.setAccessory(ListItem.Accessory.DISCLOSURE);
+        row.setOnAction(event -> new BottomSheet("Attributions").message(Sampler.ATTRIBUTIONS).show(row));
         return row;
     }
 

@@ -26,11 +26,12 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
+import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
 
 /**
- * Top app bars as a robot app has them, each over a row that names what its buttons did: title and actions, a subtitle
+ * Top app bars, each over a row that names what its buttons did: title and actions, a subtitle
  * and status, the select mode of a list, a pushed page under a transparent bar, and overlays from a dark area
  *
  * @author Florian Enner
@@ -44,13 +45,13 @@ final class TopAppBarsPage {
         return page;
     }
 
-    // back to the list it came from, an action and the overflow menu, as a robot's page
+    // back to the list it came from, an action and the overflow menu
     private static Region titleAndActions() {
         var last = lastAction();
-        var bar = new TopAppBar("Arm");
+        var bar = new TopAppBar("Title");
         bar.setNavigation(back(last));
-        bar.getActions().setAll(new IconButton(Icons.ADD, () -> did(last, "Add module")));
-        for (String text : new String[]{"Rename", "Calibrate", "Restart"}) {
+        bar.getActions().setAll(new IconButton(Icons.ADD, () -> did(last, "Action")));
+        for (String text : new String[]{"Rename", "Duplicate", "Delete"}) {
             var item = new MenuItem(text);
             item.setOnAction(event -> did(last, text));
             bar.getOverflowItems().add(item);
@@ -58,11 +59,11 @@ final class TopAppBarsPage {
         return section("Title and actions", new VBox(bar, last));
     }
 
-    // a line below the title and a status before it, as a device's page
+    // a line below the title and a status before it
     private static Region subtitleAndStatus() {
         var last = lastAction();
-        var bar = new TopAppBar("Arm");
-        bar.setSubtitle("3 modules, connected");
+        var bar = new TopAppBar("Title");
+        bar.setSubtitle("Subtitle");
         // iOS's systemGreen
         bar.setTitleGraphic(new Circle(4, Color.web("#34C759")));
         bar.setNavigation(back(last));
@@ -75,24 +76,24 @@ final class TopAppBarsPage {
         var last = lastAction();
         var bar = new TopAppBar();
         var cancel = new Button("Cancel");
-        cancel.getStyleClass().add("flat");
+        cancel.getStyleClass().add(Styles.FLAT);
         var delete = new Button("Delete");
-        delete.getStyleClass().add("flat");
+        delete.getStyleClass().add(Styles.FLAT);
         bar.setNavigation(cancel);
         bar.getActions().setAll(delete);
         var rows = new VBox();
         Runnable count = () -> {
             long selected = rows.getChildren().stream().filter(row -> mark(row).isSelected()).count();
-            bar.setTitle(selected + " Selected");
+            bar.setTitle(selected + " selected");
             delete.setDisable(selected == 0);
         };
-        for (String name : new String[]{"Base", "Shoulder", "Elbow"}) {
+        for (String name : new String[]{"Item 1", "Item 2", "Item 3"}) {
             var mark = new CheckBox();
             mark.setMouseTransparent(true);
             mark.setFocusTraversable(false);
             var row = new ListItem();
             row.setTitle(name);
-            row.setSubtitle("Connected");
+            row.setSubtitle("Subtitle");
             row.setLeading(mark);
             row.selectedProperty().bind(mark.selectedProperty()
                     .and(MobileTheme.platformProperty().isEqualTo(MobileOs.ANDROID)));
@@ -113,7 +114,7 @@ final class TopAppBarsPage {
             count.run();
             did(last, "Cancel");
         });
-        delete.setOnAction(event -> did(last, "Delete " + bar.getTitle().replace(" Selected", "")));
+        delete.setOnAction(event -> did(last, "Delete " + bar.getTitle().replace(" selected", "")));
         return section("Selection", new VBox(bar, rows, last));
     }
 
@@ -123,8 +124,8 @@ final class TopAppBarsPage {
 
     private static IconButton back(ListItem last) {
         var back = new Shell().backButton();
-        back.setAccessibleText("Robots");
-        back.setOnAction(event -> did(last, "Back to Robots"));
+        back.setAccessibleText("Back");
+        back.setOnAction(event -> did(last, "Back"));
         return back;
     }
 
@@ -144,11 +145,12 @@ final class TopAppBarsPage {
 
     // a pushed page whose content runs up under the bar, its first row below the bar's inset
     private static Region transparentBar() {
-        var open = new Button("Open the arm");
+        var open = new Button("Transparent bar");
         open.setOnAction(event -> {
-            var first = new Label("Arm");
+            var first = new Label("Transparent bar");
             first.getStyleClass().add(TextRole.LARGE_TITLE.getStyleClass());
-            var rows = new VBox(12, first, new Label("6 modules, firmware 2.4.1"), new Label("Last calibrated today at 9:41"));
+            var rows = new VBox(12, first, new Label("Its rows start below the bar"),
+                    new Label("The gradient runs up under the bar and the status bar."));
             for (Node node : rows.getChildren()) {
                 ((Label) node).setTextFill(Color.WHITE);
             }
@@ -164,18 +166,17 @@ final class TopAppBarsPage {
         return section("Transparent top app bar", SamplerPages.column(open));
     }
 
-    // a camera's controls in a dark-scheme container, as a video app's, whose overlays take the scheme of where they
-    // come from
+    // controls in a dark-scheme container, whose overlays take the scheme of where they come from
     private static Region scopedScheme() {
-        var menu = new MenuButton("Camera", null, new MenuItem("Front"), new MenuItem("Wrist"), new MenuItem("Gripper"));
-        var details = new Button("Details");
-        details.setOnAction(event -> new BottomSheet("Wrist camera").message("1280 x 720 at 30 frames per second.").show(details));
-        var snapshot = new Button("Snapshot");
-        snapshot.setOnAction(event -> new Snackbar("Snapshot saved").show(snapshot));
-        var label = new Label("Wrist camera, live");
-        label.getStyleClass().add("text-muted");
+        var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Rename"), new MenuItem("Delete"));
+        var details = new Button("Sheet");
+        details.setOnAction(event -> new BottomSheet("Sheet").message("In the scheme of its button.").show(details));
+        var snapshot = new Button("Snackbar");
+        snapshot.setOnAction(event -> new Snackbar("In the scheme of its button").show(snapshot));
+        var label = new Label("Inside dark-scheme");
+        label.getStyleClass().add(Styles.TEXT_MUTED);
         var dark = SamplerPages.column(label, SamplerPages.flow(menu, details, snapshot));
-        dark.getStyleClass().add("dark-scheme");
+        dark.getStyleClass().add(Styles.DARK_SCHEME);
         return section("Dark area on a light page", dark);
     }
 

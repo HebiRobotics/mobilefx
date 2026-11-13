@@ -11,6 +11,7 @@ import us.hebi.mobilefx.controls.Menus;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.Styles;
 
 /**
  * The palette button in the bars of the catalog, the pages and the demos: its menu shows the app in either platform's
@@ -47,7 +48,7 @@ final class LookMenu {
         system.setOnAction(event -> MobileTheme.setAppearance(Appearance.SYSTEM));
         var menu = new MenuButton(null, Icons.PALETTE.create(),
                 Menus.title("Platform"), ios, android, Menus.title("Appearance"), light, dark, system);
-        menu.getStyleClass().addAll("button-icon", STYLE_CLASS);
+        menu.getStyleClass().addAll(Styles.BUTTON_ICON, STYLE_CLASS);
         menu.setAccessibleText("Platform and appearance");
         menu.getProperties().put(LookMenu.class, shown);
         return menu;

@@ -9,6 +9,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 
 import java.math.BigDecimal;
@@ -69,7 +70,7 @@ final class TypographyPage {
         sample.setWrapText(true);
         TextRole.apply(sample, role);
         var size = new Label();
-        size.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
+        size.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), Styles.TEXT_MUTED);
         size.textProperty().bind(Bindings.createStringBinding(() -> px(sample.getFont().getSize())
                 + " px, " + weight(sample.getFont()) + ", " + role.getStyleClass(), sample.fontProperty()));
         return new VBox(2, sample, size);

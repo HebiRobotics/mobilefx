@@ -7,6 +7,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 
 import java.util.Locale;
@@ -26,7 +27,7 @@ final class IconsPage {
         grid.setPadding(new Insets(16));
         for (Icons icon : Icons.values()) {
             var name = new Label(icon.name().toLowerCase(Locale.ROOT));
-            name.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
+            name.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), Styles.TEXT_MUTED);
             var tile = new VBox(8, icon.create(), name);
             tile.setAlignment(Pos.TOP_CENTER);
             tile.setAccessibleText(icon.getText());

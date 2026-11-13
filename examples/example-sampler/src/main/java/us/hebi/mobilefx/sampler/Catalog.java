@@ -11,6 +11,7 @@ import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SearchBar;
+import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
@@ -111,7 +112,7 @@ final class Catalog extends Page {
      */
     static void footer(ListGroup group, String text) {
         var footer = new Label(text);
-        footer.getStyleClass().addAll(TextRole.SMALL.getStyleClass(), "text-muted");
+        footer.getStyleClass().addAll(TextRole.SMALL.getStyleClass(), Styles.TEXT_MUTED);
         footer.setWrapText(true);
         footer.setPadding(new Insets(6, 16, 0, 16));
         group.getChildren().add(footer);

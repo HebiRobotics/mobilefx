@@ -20,6 +20,7 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
+import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
@@ -47,13 +48,13 @@ final class RowsAndFieldsPage {
         withTitle.setOnAction(event -> {
             var avatar = SamplerPages.avatar("Tready");
             avatar.setSize(Avatar.Size.SMALL);
-            var page = pushedPage("Tready", "Front flippers", "Rear flippers", "Body");
+            var page = pushedPage("Title", "Row 1", "Row 2", "Row 3");
             page.getTopAppBar().setTitleGraphic(avatar);
             Shell.of(withTitle).push(page);
         });
         var withoutTitle = new Button("Graphic, no title");
         withoutTitle.setOnAction(event -> {
-            var page = pushedPage("", "Module 1", "Module 2", "Module 3");
+            var page = pushedPage("", "Row 1", "Row 2", "Row 3");
             var view = new SegmentedControl("Modules", "Groups");
             view.select(0);
             page.getTopAppBar().setTitleGraphic(view);
@@ -100,7 +101,7 @@ final class RowsAndFieldsPage {
         for (String text : rows) {
             var row = new ListItem();
             row.setTitle(text);
-            row.setSubtitle("Connected");
+            row.setSubtitle("Subtitle");
             row.setAccessory(ListItem.Accessory.DISCLOSURE);
             list.getChildren().add(row);
         }
@@ -116,24 +117,24 @@ final class RowsAndFieldsPage {
     private static Region listItems() {
         var update = new ListItem(false);
         update.setTitle("Update");
-        update.setSubtitle("Downloading firmware 2.4.1");
+        update.setSubtitle("A progress bar as the content");
         update.setContent(new ProgressBar(0.4));
         var modules = new Label("7 of 10 modules");
-        modules.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), "text-muted");
+        modules.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), Styles.TEXT_MUTED);
         var two = new ListItem(false);
         two.setTitle("Firmware");
         two.setContent(new VBox(4, new ProgressBar(0.7), modules));
         var range = new ListItem(false);
-        range.setTitle("Show the measurements of the last");
+        range.setTitle("A long title beside a segmented control at the end");
         range.setTrailing(new SegmentedControl("Day", "Week", "Month"));
-        var network = new Label("Workshop-5GHz-Guest-Network-Second-Floor");
-        network.getStyleClass().add("text-muted");
+        var network = new Label("HEBI-Lab-5GHz-Guest-Network-Second-Floor");
+        network.getStyleClass().add(Styles.TEXT_MUTED);
         var wifi = new ListItem(false);
         wifi.setTitle("Network");
         wifi.setTrailing(network);
         var volume = new ListItem();
         volume.setTitle("Volume");
-        volume.setSubtitle("Of the alerts on the robot");
+        volume.setSubtitle("A tappable row with a slider as the content");
         volume.setContent(new Slider(0, 100, 40));
         volume.setOnAction(event -> System.out.println("sampler: tapped Volume"));
         var speed = new ListItem();
@@ -146,7 +147,7 @@ final class RowsAndFieldsPage {
     // the same row in a dark-scheme container and outside it, whose overlays take the scheme of where they come from
     private static Region scopedScheme() {
         var dark = schemeRow("Inside dark-scheme");
-        dark.getStyleClass().add("dark-scheme");
+        dark.getStyleClass().add(Styles.DARK_SCHEME);
         return section("Scoped scheme", new VBox(dark, schemeRow("Outside")));
     }
 
@@ -157,7 +158,7 @@ final class RowsAndFieldsPage {
         var snackbar = new Button("Snackbar");
         snackbar.setOnAction(event -> new Snackbar("In the scheme of its button").show(snackbar));
         var label = new Label(text);
-        label.getStyleClass().add("text-muted");
+        label.getStyleClass().add(Styles.TEXT_MUTED);
         return SamplerPages.column(label, SamplerPages.flow(menu, sheet, snackbar));
     }
 

@@ -193,6 +193,26 @@ public class SamplerPagesTest {
         FxPlatform.runAndWait(() -> assertEquals(scroll.getViewportBounds().getHeight(), list.getHeight(), "as tall as the viewport"));
     }
 
+    // the close button of a demo whose bar has the drawer's button stays in the bar of an iPhone, it had gone into the
+    // overflow after the page's own actions, and the swipe from the edge opens the drawer there
+    @Test
+    public void aDrawerDemosCloseStaysInTheBar() throws Exception {
+        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        var root = FxPlatform.runAndWait(() -> new MobileRoot(new StackPane()));
+        var scene = FxPlatform.showScene(() -> new Scene(root), 393, 852);
+        var sample = SamplerPages.all().stream().filter(page -> page.getName().equals("Drawer and rail")).findFirst().orElseThrow();
+        var shell = FxPlatform.runAndWait(() -> sample.openDemo(root.getContent()));
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var bar = shell.getCurrentPage().getTopAppBar();
+            var close = bar.getActions().stream().filter(action -> action.getStyleClass().contains("close-button"))
+                    .findFirst().orElseThrow();
+            assertTrue(close.isVisible(), "in the bar, not in the overflow");
+            assertTrue(bar.getActions().stream().anyMatch(action -> !action.isVisible()), "an action in the overflow");
+            scene.getWindow().hide();
+        });
+    }
+
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
     // display's rate with nothing to draw. The loading page's indeterminate progress turns and its skeleton shimmers, as
     // the platforms' do. All pages of a platform in one window first, page by page only to name the ones that pulse,
@@ -394,7 +414,7 @@ public class SamplerPagesTest {
             {"Popover", "Sheets and popovers", null},
             {"Popover compact", "Popover compact", null},
             {"Photo viewer", "Photos", null},
-            {"Sheet detents", "Sheets and popovers", "Add a module"},
+            {"Sheet detents", "Sheets and popovers", "Sheet with two detents"},
             {"Wide shell", "Drawer and rail", null},
             {"Edit menu", "Edit menu", null},
             {"Search", "Shell navigation", "Large title"},
@@ -413,5 +433,5 @@ public class SamplerPagesTest {
             {"Dialog over the keyboard", "Focus and keyboard", null},
             {"Rows and fields", "Bars, rows and fields", null},
             {"Custom content in a sheet", "Dialogs and snackbars", "Custom content in a sheet"},
-            {"List rows with controls", "Lists", "Connection"}};
+            {"List rows with controls", "Lists", "Disclosure and switch"}};
 }

@@ -58,7 +58,8 @@ public class ChatPageTest {
         FxPlatform.runAndWait(() -> {
             var items = page.getList().getItems();
             assertEquals(Kind.DAY, items.getFirst().kind());
-            assertTrue(items.getLast().message().text().startsWith("Thanks, that was quick!"));
+            assertEquals("will do!", items.getLast().message().text());
+            assertEquals(List.of("Yesterday", "Today"), items.stream().filter(row -> row.kind() == Kind.DAY).skip(1).map(Row::text).toList(), "a header for each of the three days");
             assertTrue(items.getLast().receipt(), "the receipt under the last own message");
             assertEquals(1, items.stream().filter(Row::receipt).count());
             assertTrue(skin(page).isAtEnd());
