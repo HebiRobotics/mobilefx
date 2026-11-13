@@ -173,6 +173,26 @@ public class ListItemTest {
         }
     }
 
+    // a range slider row shows both ends at the end of the title line, in the same text as a slider row's value
+    @TestFx
+    public void rangeSliderRow() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var slider = new Slider(0, 100, 40);
+                var single = ListItem.slider("Speed", slider, value -> String.format("%.0f %%", value));
+                var range = new RangeSlider(-180, 180, -90, 120);
+                var limits = ListItem.slider("Limits", range, (low, high) -> String.format("%.0f to %.0f", low, high));
+                layOut(platform, single, limits);
+                var value = (Label) limits.lookup(".title-line > .value");
+                assertEquals("-90 to 120", value.getText(), platform.name());
+                assertEquals(((Label) single.lookup(".title-line > .value")).getFont(), value.getFont(), platform.name());
+                assertTrue(scene(value).getMaxY() <= scene(range).getMinY(), platform + " above the slider");
+                range.setHigh(150);
+                assertEquals("-90 to 150", value.getText(), platform.name());
+            });
+        }
+    }
+
     // a press or a drag on a slider in a tappable row is the slider's, as a button's: no highlight, ripple or tap
     @TestFx
     public void sliderInATappableRow() throws Exception {

@@ -5,6 +5,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobilefx.controls.BottomSheet;
+import us.hebi.mobilefx.controls.LicensesPage;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
@@ -23,7 +24,7 @@ import java.util.List;
 /**
  * The sampler's settings as a phone's settings screen: the look and the motion as values that open their
  * platform's choice, the host's frame counter, the test pages that the tests and the device scripts open, and the app's version
- * and what it is, with its attributions
+ * and what it is, with its open source licenses
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -47,7 +48,7 @@ final class SettingsPage extends Page {
                         choices("Android motion", MobileTheme.androidMotionProperty(),
                                 List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Classic (Views)")),
                 developer,
-                new ListGroup("About", version(), about(), attributions()));
+                new ListGroup("About", version(), about(), licenses()));
         setContent(Page.groupedScrollPane(rows));
     }
 
@@ -73,18 +74,27 @@ final class SettingsPage extends Page {
     private static ListItem version() {
         var row = new ListItem();
         row.setTitle("Version");
-        row.setValue(MobilePlatform.getAppVersion()
-                .map(version -> MobilePlatform.getAppBuild().map(build -> version + " (" + build + ")").orElse(version))
-                .orElse("Development build"));
+        row.setValue(versionText());
         return row;
+    }
+
+    private static String versionText() {
+        return MobilePlatform.getAppVersion()
+                .map(version -> MobilePlatform.getAppBuild().map(build -> version + " (" + build + ")").orElse(version))
+                .orElse("Development build");
     }
 
     private static ListItem about() {
         return ListItem.disclosure("What this app is", row -> new BottomSheet("What this app is").message(Sampler.ABOUT).show(row));
     }
 
-    private static ListItem attributions() {
-        return ListItem.disclosure("Attributions", row -> new BottomSheet("Attributions").message(Sampler.ATTRIBUTIONS).show(row));
+    // the library's licenses and the Android robot's
+    private ListItem licenses() {
+        return ListItem.disclosure("Open source licenses", row -> {
+            var licenses = new LicensesPage("MobileFX Sampler", versionText(), "© 2026 HEBI Robotics");
+            licenses.getLicenses().add(new LicensesPage.License("Android robot", "Creative Commons Attribution 3.0", Sampler.ATTRIBUTIONS, null));
+            getShell().push(licenses);
+        });
     }
 
     // HEBI's brand color

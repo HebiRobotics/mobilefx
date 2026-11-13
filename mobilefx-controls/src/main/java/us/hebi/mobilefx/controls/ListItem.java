@@ -7,6 +7,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.SetChangeListener;
@@ -52,6 +53,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.IntStream;
@@ -205,13 +207,27 @@ public class ListItem extends HBox {
      * A slider row with valueText of the slider's value at the end of the title line
      */
     public static ListItem slider(String title, Slider slider, Function<Double, String> valueText) {
-        var row = slider(title, slider);
+        return withValueLine(slider(title, slider), Bindings.createStringBinding(() -> valueText.apply(slider.getValue()),
+                slider.valueProperty()));
+    }
+
+    /**
+     * A row with the range slider full width under its title and valueText of its low and high value at the end of the
+     * title line
+     */
+    public static ListItem slider(String title, RangeSlider slider, BiFunction<Double, Double, String> valueText) {
+        var row = new ListItem(title);
+        row.setContent(slider);
+        return withValueLine(row, Bindings.createStringBinding(() -> valueText.apply(slider.getLow(), slider.getHigh()),
+                slider.lowProperty(), slider.highProperty()));
+    }
+
+    private static ListItem withValueLine(ListItem row, ObservableValue<String> text) {
         var value = new Label();
         value.getStyleClass().add("value");
         TextRole.BODY.apply(value);
         value.setMinWidth(Region.USE_PREF_SIZE);
-        value.textProperty().bind(Bindings.createStringBinding(() -> valueText.apply(slider.getValue()),
-                slider.valueProperty()));
+        value.textProperty().bind(text);
         var line = new HBox();
         line.getStyleClass().add("title-line");
         row.text.getChildren().set(row.text.getChildren().indexOf(row.title), line);

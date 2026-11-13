@@ -763,19 +763,11 @@ public class SamplerPages {
                 section("Slider"), ListItem.slider("Slider", new Slider(0, 100, 40), SamplerPages::percent),
                 ListItem.slider("Slider with ticks", force, SamplerPages::percent),
                 section("RangeSlider"),
-                valueRow("Range slider", Bindings.format("%.0f° to %.0f°", limits.lowProperty(), limits.highProperty())), limits);
+                ListItem.slider("Range slider", limits, (low, high) -> String.format("%.0f° to %.0f°", low, high)));
     }
 
     private static String percent(double value) {
         return String.format("%.0f %%", value);
-    }
-
-    // a row with a control's name and its value, above the control
-    private static ListItem valueRow(String name, ObservableValue<String> value) {
-        var row = new ListItem();
-        row.setTitle(name);
-        row.valueProperty().bind(value);
-        return row;
     }
 
     // progress as far as it got, and a bar and ring that show while the switch is on
