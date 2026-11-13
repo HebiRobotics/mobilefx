@@ -1507,33 +1507,34 @@ public class SamplerPages {
         return row;
     }
 
-    // a robot lab's team with their initials and the robots with their pictures: the sizes, a team member's row, and a
-    // stack of more robots than it shows
+    // a robot lab's robots and actuators with their pictures and a new robot with its initials: the sizes, a robot's
+    // row, and a stack of more robots than it shows
     private static Region avatars() {
-        var photos = SamplePhotos.all();
-        var small = new Avatar("Maya K.");
+        var small = avatar("Tready");
         small.setSize(Avatar.Size.SMALL);
-        var large = new Avatar("Priya S.");
+        var large = avatar("Rosie");
         large.setSize(Avatar.Size.LARGE);
-        var picture = new Avatar("Arm", photos.get(0));
-        picture.setSize(Avatar.Size.LARGE);
-        var sizes = new HBox(16, small, new Avatar("Jonas R."), large, picture);
+        var initials = new Avatar("Arm 2");
+        initials.getStyleClass().add("by-name");
+        initials.setSize(Avatar.Size.LARGE);
+        var sizes = new HBox(16, small, avatar("Maggie"), large, initials);
         sizes.setAlignment(Pos.CENTER_LEFT);
-        var member = listItem("Priya S.", "Calibrated the arm today at 9:41", ListItem.Accessory.DISCLOSURE);
-        member.setLeading(new Avatar("Priya S."));
-        var group = new AvatarGroup(new Avatar("Arm", photos.get(0)), new Avatar("Gripper", photos.get(1)),
-                new Avatar("Mobile base", photos.get(2)), new Avatar("Hexapod"), new Avatar("Arm 2"), new Avatar("Rover"));
-        var toned = new HBox(12);
-        for (String name : List.of("Maya K.", "Jonas R.", "Priya S.", "Tom B.", "Lena W.", "Sam O.")) {
-            var avatar = new Avatar(name);
-            avatar.getStyleClass().add("by-name");
-            toned.getChildren().add(avatar);
+        var actuators = new HBox(16);
+        for (String name : SamplePhotos.ACTUATORS) {
+            actuators.getChildren().add(avatar(name));
         }
+        var robot = listItem("Treadward", "Calibrated the mast today at 9:41", ListItem.Accessory.DISCLOSURE);
+        robot.setLeading(avatar("Treadward"));
+        var group = new AvatarGroup(SamplePhotos.captions().stream().map(SamplerPages::avatar).toArray(Avatar[]::new));
         return column(
-                section("Avatar, small, medium, large and a picture"), sizes,
-                section("Avatar colored by name"), toned,
-                section("Avatar in a ListItem"), member,
+                section("Avatar, small, medium, large and initials colored by name"), sizes,
+                section("Avatar of an actuator"), actuators,
+                section("Avatar in a ListItem"), robot,
                 section("AvatarGroup, six robots"), group);
+    }
+
+    static Avatar avatar(String name) {
+        return new Avatar(name, SamplePhotos.avatar(name));
     }
 
     // A robot's modules as an app lists them, family and firmware below the name and whether it answers at the end.
@@ -1622,8 +1623,7 @@ public class SamplerPages {
     // Two-line rows with avatars in a ListView, which take the ListItem's height and divider. Rows that open a page
     // take no selection, which a tapped row would keep after the way back, and a long subtitle ends before the time.
     private static Region listItemList() {
-        var list = new ListView<>(FXCollections.observableArrayList("Ada Lovelace", "Grace Hopper", "Alan Turing",
-                "Edsger Dijkstra", "Barbara Liskov", "Donald Knuth", "Margaret Hamilton"));
+        var list = new ListView<>(FXCollections.observableArrayList(SamplePhotos.captions()));
         list.setSelectionModel(null);
         list.setFocusModel(null);
         list.setCellFactory(view -> new ListCell<>() {
@@ -1647,6 +1647,7 @@ public class SamplerPages {
                     return;
                 }
                 avatar.setName(item);
+                avatar.setImage(SamplePhotos.avatar(item));
                 row.setTitle(item);
                 row.setSubtitle(getIndex() == 0
                         ? "A subtitle longer than the row, which ends in an ellipsis before the time"
@@ -1906,12 +1907,9 @@ public class SamplerPages {
         var grid = new FlowPane(4, 4);
         for (int i = 0; i < photos.size(); i++) {
             int index = i;
-            var photo = photos.get(i);
-            double side = Math.min(photo.getWidth(), photo.getHeight());
-            var thumbnail = new ImageView(photo);
-            thumbnail.setViewport(new Rectangle2D((photo.getWidth() - side) / 2, (photo.getHeight() - side) / 2, side, side));
-            thumbnail.setFitWidth(86);
-            thumbnail.setFitHeight(86);
+            var thumbnail = new Picture(photos.get(i));
+            thumbnail.setPrefSize(86, 86);
+            thumbnail.setStyle("-fx-background-color: -color-surface-container-high;");
             thumbnail.setAccessibleText(SamplePhotos.captions().get(i));
             Gestures.install(thumbnail).onTap(() -> {
                 full.setSelectedIndex(index);
@@ -2506,8 +2504,9 @@ public class SamplerPages {
 
     // a robot's picture with its name and state below, as an app's tour of its robots shows them
     private static List<Node> robotPages(double height) {
-        var lines = List.of("6 modules, all connected. Calibrated today at 9:41.", "X5-1 at 38 °C, firmware 2.4.1.",
-                "R8-16 is not responding, last seen 5 minutes ago.", "Firmware 2.4.1, 32 °C.");
+        var lines = List.of("4 flippers, all connected. Calibrated today at 9:41.", "On the wall, magnets on, 32 °C.",
+                "R8-16 is not responding, last seen 5 minutes ago.", "18 modules, firmware 2.4.1.", "Mast down, 38 °C.",
+                "Both feet on the wall.");
         var pages = new ArrayList<Node>();
         for (int i = 0; i < lines.size(); i++) {
             var title = new Label(SamplePhotos.captions().get(i));

@@ -375,7 +375,7 @@ public class SamplerPagesTest {
             {"Library rows", "Lists", "Swipe and reorder"},
             {"List items", "List variants", "List items"},
             {"Sections", "Cards and sections", "TitledPane"},
-            {"Avatars", "Avatars and tags", "Avatar, small, medium, large and a picture"},
+            {"Avatars", "Avatars and tags", "Avatar, small, medium, large and initials colored by name"},
             // its sheets and its snackbar are on the dialogs page, its empty state on the progress page
             {"Library forms", "Text fields", "FormField"},
             {"Library forms", "Dialogs and snackbars", "Sheets"},

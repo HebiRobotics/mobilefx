@@ -45,9 +45,9 @@ final class RowsAndFieldsPage {
     private static Region titleGraphics() {
         var withTitle = new Button("Graphic and title");
         withTitle.setOnAction(event -> {
-            var avatar = new Avatar("Maya K.");
+            var avatar = SamplerPages.avatar("Tready");
             avatar.setSize(Avatar.Size.SMALL);
-            var page = pushedPage("Maya K.", "Arm", "Gripper", "Mobile base");
+            var page = pushedPage("Tready", "Front flippers", "Rear flippers", "Body");
             page.getTopAppBar().setTitleGraphic(avatar);
             Shell.of(withTitle).push(page);
         });
