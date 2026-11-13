@@ -384,11 +384,7 @@ public class BottomAppBarExitAlwaysTest {
             bar.setScrollBehavior(behavior);
             setBottomBar(bar);
             setFab(fab);
-        }
-
-        @Override
-        public Node getContent() {
-            return scroll;
+            setContent(scroll);
         }
 
         final VBox rows = new VBox();

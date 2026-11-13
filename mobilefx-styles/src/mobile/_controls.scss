@@ -467,6 +467,11 @@ $badge-offset-y: 9px !default;
   @include type($button-type-large);
 }
 
+// a button or any other region as wide as its parent lets it, which the sizes leave alone, Compose's fillMaxWidth
+.fill-width {
+  -fx-max-width: infinity;
+}
+
 // a menu button's label and arrow carry AtlantaFX's padding inside the target
 .menu-button, .split-menu-button {
   -fx-padding: 0 $button-padding-x;
@@ -543,8 +548,17 @@ $badge-offset-y: 9px !default;
           -fx-font-weight: normal;
         }
 
-        // UIAlertAction's destructive style, in the error color as the action sheet's
+        // UIAlertAction's destructive style, in the error color as the action sheet's, on the plain capsule in place
+        // of a destructive button's red fill
         > .button.destructive {
+          -color-button-bg: button.$color-bg;
+          -color-button-border: button.$color-border;
+          -color-button-bg-hover: button.$color-bg-hover;
+          -color-button-border-hover: button.$color-border-hover;
+          -color-button-bg-focused: button.$color-bg-focused;
+          -color-button-border-focused: button.$color-border-focused;
+          -color-button-bg-pressed: button.$color-bg-pressed;
+          -color-button-border-pressed: button.$color-border-pressed;
           -fx-text-fill: -color-error;
         }
       }

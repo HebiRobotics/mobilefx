@@ -7,6 +7,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.ThemeTokens;
 
 import java.util.LinkedHashMap;
@@ -35,7 +36,7 @@ final class ColorPage {
         add(groups.get("Tints"), ThemeTokens.TINTS);
         add(groups.get("Avatar"), ThemeTokens.AVATAR_COLORS);
         var page = new VBox(groups.values().toArray(Node[]::new));
-        page.getStyleClass().addAll("page", "grouped");
+        page.getStyleClass().add(Styles.GROUPED);
         return page;
     }
 
@@ -75,7 +76,7 @@ final class ColorPage {
         // a hairline, so a token as light as the row still shows
         swatch.setStyle("-fx-background-color: " + token + "; -fx-background-radius: 6px;"
                 + " -fx-border-color: -color-outline-variant; -fx-border-radius: 6px;");
-        var row = new ListItem(false);
+        var row = new ListItem();
         row.setLeading(swatch);
         row.setTitle(token);
         row.subtitleProperty().bind(Bindings.createStringBinding(() -> swatch.getBackground() != null

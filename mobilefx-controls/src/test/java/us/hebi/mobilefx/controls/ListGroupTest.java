@@ -164,6 +164,8 @@ public class ListGroupTest {
         var first = row("First");
         var middle = row("Middle");
         var last = row("Last");
+        first.setOnAction(event -> {
+        });
         var group = new ListGroup("Group", first, middle, last);
         var scene = FxPlatform.showScene(() -> {
             var created = new Scene(new MobileRoot(group), 393, 400);

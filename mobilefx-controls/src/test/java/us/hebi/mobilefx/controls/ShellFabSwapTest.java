@@ -102,6 +102,33 @@ public class ShellFabSwapTest {
         }
     }
 
+    // content set while the page shows goes into the same view, under the page's FAB
+    @TestFx
+    public void swapsTheContent() {
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            FxPlatform.runAndWait(() -> {
+                var old = new StackPane();
+                var page = new Page("Map", old);
+                var fab = new FloatingActionButton(Icons.ADD, () -> {
+                });
+                page.setFab(fab);
+                var shell = new Shell();
+                shell.addTab("One", Icons.CHECK, page);
+                phone(platform, shell, true);
+                var view = page.getTopAppBar().getParent();
+
+                var content = new StackPane();
+                page.setContent(content);
+                layOut(shell);
+                assertSame(view, page.getTopAppBar().getParent(), platform + " the same view");
+                assertTrue(isIn(content, view), platform + " the new content shows");
+                assertFalse(isIn(old, view), platform + " the old content out");
+                assertSame(content.getParent(), fab.getParent(), platform + " the FAB over it");
+                assertEquals(393, content.getWidth(), platform + " laid out");
+            });
+        }
+    }
+
     private static void phone(MobileOs platform, Shell shell, boolean reducedMotion) {
         var scene = new Scene(new MobileRoot(shell), 393, 852);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));

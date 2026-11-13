@@ -690,12 +690,7 @@ public class SearchViewTest {
     }
 
     static Page page(Node content) {
-        return new Page("Modules") {
-            @Override
-            public Node getContent() {
-                return content;
-            }
-        };
+        return new Page("Modules", content);
     }
 
     // the search of the page's app bar, on iOS under the large title above the content

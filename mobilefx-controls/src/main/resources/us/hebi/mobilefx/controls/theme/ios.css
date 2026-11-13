@@ -654,7 +654,7 @@ Text {
   -color-button-fg: -color-success;
   -color-button-bg-hover: transparent;
 }
-.button.danger {
+.button.destructive {
   -color-button-bg: -color-error;
   -color-button-fg: -color-on-error;
   -color-button-border: -color-error;
@@ -668,13 +668,13 @@ Text {
   -color-button-fg-pressed: -color-on-error;
   -color-button-border-pressed: transparent;
 }
-.button.danger.button-outlined {
+.button.destructive.button-outlined {
   -color-button-bg: -color-surface;
   -color-button-fg: -color-error;
   -color-button-bg-hover: -color-error;
   -color-button-fg-hover: -color-on-primary;
 }
-.button.danger.flat {
+.button.destructive.flat {
   -color-button-fg: -color-error;
   -color-button-bg-hover: transparent;
 }
@@ -3643,6 +3643,10 @@ Text {
   -fx-font-size: 17px;
 }
 
+.fill-width {
+  -fx-max-width: infinity;
+}
+
 .menu-button, .split-menu-button {
   -fx-padding: 0 14px;
 }
@@ -3706,6 +3710,14 @@ Text {
   -fx-font-weight: normal;
 }
 .dialog-pane > .button-bar > .container > .button.destructive {
+  -color-button-bg: -color-secondary-container;
+  -color-button-border: transparent;
+  -color-button-bg-hover: -color-button-bg;
+  -color-button-border-hover: -color-button-border;
+  -color-button-bg-focused: -color-button-bg;
+  -color-button-border-focused: -color-button-border;
+  -color-button-bg-pressed: -color-button-bg;
+  -color-button-border-pressed: transparent;
   -fx-text-fill: -color-error;
 }
 
@@ -6928,11 +6940,18 @@ Text {
   -fx-background-color: -color-list-cell;
 }
 
+.grouped .card.tappable:active {
+  -fx-background-color: -color-list-cell, -color-pressed;
+}
+
 .card {
   -fx-background-color: -color-surface-container-highest;
   -fx-background-radius: 10px;
   -fx-padding: 16px;
   -fx-spacing: 8px;
+}
+.card.tappable:active {
+  -fx-background-color: -color-surface-container-highest, -color-pressed;
 }
 .card.outlined {
   -fx-background-color: -color-list-cell;
@@ -6940,9 +6959,15 @@ Text {
   -fx-border-width: 1px;
   -fx-border-radius: 10px;
 }
+.card.outlined.tappable:active {
+  -fx-background-color: -color-list-cell, -color-pressed;
+}
 .card.elevated {
   -fx-background-color: -color-card-elevated;
   -fx-effect: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
+}
+.card.elevated.tappable:active {
+  -fx-background-color: -color-card-elevated, -color-pressed;
 }
 
 .carousel {

@@ -381,11 +381,7 @@ public class PullToRefreshTest {
                 rows.getChildren().add(row);
             }
             scroll.setFitToWidth(true);
-        }
-
-        @Override
-        public Node getContent() {
-            return pull.getArea();
+            setContent(pull.getArea());
         }
 
         final SearchBar search = new SearchBar();

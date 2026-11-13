@@ -520,9 +520,9 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Hides the tab bar or bottom bar, the app bar of the current page and its FAB unless it {@link Page#keepsFab()},
-     * e.g. for a full screen plot. Comes back
-     * with the next navigation. A {@link Page#isFullScreen()} page never shows the tab bar.
+     * Hides the tab bar or bottom bar, the app bar of the current page and its FAB unless it is
+     * {@link Page#fabVisibleWithoutChromeProperty() visible without the chrome}, e.g. for a full screen plot. Comes
+     * back with the next navigation. A page without {@link Page#tabBarVisibleProperty() the tab bar} never shows it.
      */
     public void setChromeVisible(boolean visible) {
         if (chrome.isVisible() == visible) {
@@ -889,17 +889,25 @@ public class Shell extends StackPane {
     private void listen(Page page, boolean on) {
         for (Page pane : panes(page)) {
             if (on) {
+                pane.contentProperty().addListener(barsChanged);
+                pane.scrollerProperty().addListener(barsChanged);
                 pane.fabProperty().addListener(barsChanged);
                 pane.bottomBarProperty().addListener(barsChanged);
                 pane.bottomSheetProperty().addListener(barsChanged);
                 pane.topAppBarVisibleProperty().addListener(behaviorChanged);
                 pane.topAppBarTransparentProperty().addListener(behaviorChanged);
+                pane.tabBarVisibleProperty().addListener(behaviorChanged);
+                pane.fabVisibleWithoutChromeProperty().addListener(behaviorChanged);
             } else {
+                pane.contentProperty().removeListener(barsChanged);
+                pane.scrollerProperty().removeListener(barsChanged);
                 pane.fabProperty().removeListener(barsChanged);
                 pane.bottomBarProperty().removeListener(barsChanged);
                 pane.bottomSheetProperty().removeListener(barsChanged);
                 pane.topAppBarVisibleProperty().removeListener(behaviorChanged);
                 pane.topAppBarTransparentProperty().removeListener(behaviorChanged);
+                pane.tabBarVisibleProperty().removeListener(behaviorChanged);
+                pane.fabVisibleWithoutChromeProperty().removeListener(behaviorChanged);
             }
             listenToBehavior(pane.getBottomBar(), on);
         }
@@ -1032,8 +1040,8 @@ public class Shell extends StackPane {
         return false;
     }
 
-    // a FAB or bottom bar set while the page shows goes into the shown view at once, so a running motion goes on,
-    // e.g. a tab's fade when its onShow sets a FAB
+    // a FAB, bottom bar or content set while the page shows goes into the shown view at once, so a running motion goes
+    // on, e.g. a tab's fade when its onShow sets a FAB
     private void onBarsChanged(ObservableValue<?> obs, Object old, Object value) {
         var page = getCurrentPage();
         if (old instanceof BottomAppBar bar) {
@@ -1296,7 +1304,8 @@ public class Shell extends StackPane {
         pages.getChildren().addAll(0, List.of(edgeUnder, pageDim));
         slide(Move.BACK, edgeUnder, shownView, 0);
         // UIKit shows the tab bar of the page under at once, whatever the finger's progress
-        if (!isMaterial() && getCurrentPage().isFullScreen() && !under.isFullScreen() && bottomPane(under).getBottomBar() == null) {
+        if (!isMaterial() && !getCurrentPage().isTabBarVisible() && under.isTabBarVisible()
+                && bottomPane(under).getBottomBar() == null) {
             chrome.holdTabBar(true);
             applyChrome();
         }
@@ -1328,7 +1337,7 @@ public class Shell extends StackPane {
         if (progress + velocity * EDGE_PROJECTION_SECONDS <= 0.5 || getCurrentPage().onBack()) {
             springPages(Move.BACK, under, outgoing, Motion.EDGE_SWIPE, progress, velocity, false);
             // a tab bar that showed for the page under fades out again
-            if (getCurrentPage().isFullScreen() && chrome.getTabBar().isVisible()) {
+            if (!getCurrentPage().isTabBarVisible() && chrome.getTabBar().isVisible()) {
                 if (Motion.isOn(this)) {
                     chrome.fadeOutTabBar();
                 }

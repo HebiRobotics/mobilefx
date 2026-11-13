@@ -204,12 +204,7 @@ public class ShellTabBarMinimizeTest {
         var shell = new Shell();
         shell.setTabBarMinimizesOnScroll(minimizes);
         shell.addTab("One", Icons.CHECK, page);
-        shell.addTab("Two", Icons.REFRESH, new Page("Two") {
-            @Override
-            public Node getContent() {
-                return new StackPane();
-            }
-        });
+        shell.addTab("Two", Icons.REFRESH, new Page("Two", new StackPane()));
         return shell;
     }
 
@@ -245,11 +240,7 @@ public class ShellTabBarMinimizeTest {
                 rows.getChildren().add(row);
             }
             scroll.setFitToWidth(true);
-        }
-
-        @Override
-        public Node getContent() {
-            return scroll;
+            setContent(scroll);
         }
 
         final VBox rows = new VBox();

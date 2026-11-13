@@ -1,6 +1,8 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.scene.Node;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * The style classes an app sets on controls that both themes style, as AtlantaFX's Styles but with the themes'
@@ -9,6 +11,7 @@ import javafx.scene.Node;
  * @author Florian Enner
  * @since 13 Nov 2026
  */
+@Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_PUBLIC_FIELDS)
 public final class Styles {
 
     /** A button in the accent color */
@@ -17,10 +20,7 @@ public final class Styles {
     /** A button in the success color */
     public static final String SUCCESS = "success";
 
-    /** A button in the error color */
-    public static final String DANGER = "danger";
-
-    /** A destructive action in the error color: a menu item, swipe action or dialog button */
+    /** A destructive action in the error color: a button, menu item, swipe action or dialog button */
     public static final String DESTRUCTIVE = "destructive";
 
     /** A button, toggle or menu button without a background, in the accent color */
@@ -47,8 +47,14 @@ public final class Styles {
     /** A larger button, toggle button or joystick */
     public static final String LARGE = "large";
 
+    /** A button or any other region as wide as its parent lets it */
+    public static final String FILL_WIDTH = "fill-width";
+
     /** A label in the secondary text color */
     public static final String TEXT_MUTED = "text-muted";
+
+    /** A page's content on the grouped background, which the top app bar takes too; only iOS draws one */
+    public static final String GROUPED = "grouped";
 
     /** A container whose content and overlays take the dark scheme */
     public static final String DARK_SCHEME = "dark-scheme";

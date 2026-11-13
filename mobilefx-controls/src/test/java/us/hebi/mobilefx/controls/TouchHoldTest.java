@@ -327,7 +327,7 @@ public class TouchHoldTest {
         var control = FxPlatform.runAndWait(() -> new SegmentedControl("One", "Two", "Three"));
         var scene = show(MobileOs.IOS, control);
         FxPlatform.runAndWait(() -> {
-            control.select(0);
+            control.setSelectedIndex(0);
             var segments = control.getSegments();
             var finger = new Finger(scene);
             finger.down(center(segments.get(1)));
@@ -655,7 +655,7 @@ public class TouchHoldTest {
             finger.lift();
             assertTrue(toggle.isSelected(), "a drag off the switch is no tap");
 
-            segmented.select(1);
+            segmented.setSelectedIndex(1);
             var day = segmented.getSegments().get(0);
             finger.down(center(day));
             finger.move(below(day, 40));
@@ -804,7 +804,7 @@ public class TouchHoldTest {
                 var scroll = (ScrollPane) scene.getRoot();
                 long[] nanos = {0};
                 Scrolling.install(scroll).nanoTime = () -> nanos[0];
-                control.select(1);
+                control.setSelectedIndex(1);
                 var segments = control.getSegments();
                 var day = segments.get(0);
                 Point2D start = center(day);

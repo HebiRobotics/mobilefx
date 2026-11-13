@@ -60,8 +60,7 @@ public class Popover extends StackPane implements Overlay {
         arrow.setMouseTransparent(true);
         bubble.getStyleClass().add("bubble");
         scroll.getStyleClass().add("popover-scroll");
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        Skins.verticalOnly(scroll);
         bubble.getChildren().add(scroll);
         frame.getStyleClass().add("frame");
         // in the layer's coordinates, sized by layoutChildren

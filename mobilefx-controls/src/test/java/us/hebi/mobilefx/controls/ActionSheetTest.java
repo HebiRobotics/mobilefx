@@ -118,12 +118,7 @@ public class ActionSheetTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var shell = new Shell();
-                shell.addTab("Page", Icons.CHECK, new Page("Page") {
-                    @Override
-                    public Node getContent() {
-                        return new StackPane();
-                    }
-                });
+                shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
                 var scene = new Scene(new MobileRoot(shell), 393, 852);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
@@ -159,12 +154,7 @@ public class ActionSheetTest {
     public void actionClosesAndRuns() throws Exception {
         var runs = new AtomicInteger();
         var shell = FxPlatform.runAndWait(Shell::new);
-        var page = FxPlatform.runAndWait(() -> new Page("Page") {
-            @Override
-            public Node getContent() {
-                return new StackPane();
-            }
-        });
+        var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
         FxPlatform.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
             var scene = new Scene(new MobileRoot(shell));
@@ -185,6 +175,40 @@ public class ActionSheetTest {
             assertEquals(1, runs.get());
             assertFalse(shell.isSheetShowing());
         });
+    }
+
+    // as SceneDialog.confirm: the action runs, a cancel does not
+    @TestFx
+    public void confirmRunsOnlyOnTheAction() throws Exception {
+        var runs = new AtomicInteger();
+        var shell = FxPlatform.runAndWait(Shell::new);
+        var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
+        FxPlatform.showScene(() -> {
+            shell.addTab("Page", Icons.CHECK, page);
+            var scene = new Scene(new MobileRoot(shell));
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+            return scene;
+        }, 393, 700);
+        FxPlatform.runAndWait(() -> {
+            var sheet = ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", ActionStyle.DESTRUCTIVE, runs::incrementAndGet);
+            assertTrue(sheet.isShowing());
+            assertTrue(sheet.lookup(".action").getStyleClass().contains("destructive"));
+            sheet.hide();
+            assertEquals(0, runs.get());
+        });
+        FxPlatform.waitForEvents();
+        FxPlatform.runAndWait(() -> {
+            var sheet = ActionSheet.confirm(shell, null, null, "Update", null, runs::incrementAndGet);
+            layOut(shell);
+            var action = sheet.lookup(".action");
+            action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
+            action.fireEvent(mouse(action, MouseEvent.MOUSE_RELEASED));
+            assertEquals(1, runs.get());
+            assertFalse(sheet.isShowing());
+        });
+        assertThrows(NullPointerException.class, () -> ActionSheet.confirm(null, null, null, "Update", null, () -> {
+        }));
     }
 
     @TestFx
@@ -209,12 +233,7 @@ public class ActionSheetTest {
     public void disabledActionIgnoresTaps() throws Exception {
         var runs = new AtomicInteger();
         var shell = FxPlatform.runAndWait(Shell::new);
-        var page = FxPlatform.runAndWait(() -> new Page("Page") {
-            @Override
-            public Node getContent() {
-                return new StackPane();
-            }
-        });
+        var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
         FxPlatform.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
             var scene = new Scene(new MobileRoot(shell));
@@ -244,12 +263,7 @@ public class ActionSheetTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var shell = new Shell();
-                shell.addTab("Page", Icons.CHECK, new Page("Page") {
-                    @Override
-                    public Node getContent() {
-                        return new StackPane();
-                    }
-                });
+                shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
                 var scene = new Scene(new MobileRoot(shell), 393, 700);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 MobileRoot.of(shell).applyCss();
@@ -453,12 +467,7 @@ public class ActionSheetTest {
 
     private static Shell shell(MobileOs platform, MobileTheme.Animations animations) {
         var shell = new Shell();
-        shell.addTab("Page", Icons.CHECK, new Page("Page") {
-            @Override
-            public Node getContent() {
-                return new StackPane();
-            }
-        });
+        shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
         var scene = new Scene(new MobileRoot(shell), 393, 852);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         FxPlatform.setAnimations(scene, animations);

@@ -315,8 +315,7 @@ public class BottomSheet extends VBox {
      */
     public BottomSheet scrollArea(ScrollPane scroll) {
         scroll.getStyleClass().add("sheet-list");
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        Skins.verticalOnly(scroll);
         VBox.setVgrow(scroll, Priority.ALWAYS);
         getChildren().add(scroll);
         scrollArea = scroll;

@@ -169,8 +169,7 @@ class ModalSheet extends StackPane implements Overlay {
             }
         };
         scroll.getStyleClass().add("sheet-scroll");
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        Skins.verticalOnly(scroll);
         scroll.setMaxWidth(MAX_SHEET_WIDTH);
         pull = new Scrolling.Pull() {
 

@@ -569,12 +569,7 @@ public class TooltipPressTest {
     }
 
     private static Page page(Node content) {
-        return new Page("Page") {
-            @Override
-            public Node getContent() {
-                return content;
-            }
-        };
+        return new Page("Page", content);
     }
 
     private static Point2D center(Node node) {

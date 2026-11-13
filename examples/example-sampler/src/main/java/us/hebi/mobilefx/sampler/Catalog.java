@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.scene.Node;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.Icons;
@@ -28,16 +27,14 @@ final class Catalog extends Page {
     Catalog(String title, List<SamplerPage> pages) {
         super(title);
         this.pages = pages;
-        var results = Page.scrollPane(matches);
-        results.getStyleClass().add("grouped");
+        var results = Page.groupedScrollPane(matches);
         search.setPromptText("Search " + title.toLowerCase(Locale.ROOT));
         search.setResults(results);
         search.textProperty().addListener(obs -> match());
         match();
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         getTopAppBar().setSearch(search);
-        scroll = Page.scrollPane(top);
-        scroll.getStyleClass().add("grouped");
+        setContent(Page.groupedScrollPane(top));
     }
 
     // by name and by what the page shows, spaces aside, so a class name like TabPane finds "tab pane", a group's title
@@ -102,16 +99,10 @@ final class Catalog extends Page {
         this.onOpen = onOpen;
     }
 
-    @Override
-    public Node getContent() {
-        return scroll;
-    }
-
     final SearchBar search = new SearchBar();
     private final VBox matches = new VBox();
     private final VBox rows = new VBox();
     private final VBox top = new VBox(rows);
-    private final ScrollPane scroll;
     private final List<SamplerPage> pages;
     private Consumer<SamplerPage> onOpen = page -> {
     };

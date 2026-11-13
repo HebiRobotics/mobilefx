@@ -15,6 +15,10 @@ $grouped-bg: null !default;
   .grouped .card {
     -fx-background-color: $grouped-bg;
   }
+
+  .grouped .card.tappable:active {
+    -fx-background-color: $grouped-bg, -color-pressed;
+  }
 }
 
 .card {
@@ -23,6 +27,11 @@ $grouped-bg: null !default;
   -fx-padding: $padding;
   -fx-spacing: $spacing;
 
+  // a card with an onAction, under a pressed state layer
+  &.tappable:active {
+    -fx-background-color: -color-surface-container-highest, -color-pressed;
+  }
+
   &.outlined {
     -fx-background-color: -color-list-cell;
     -fx-border-color: -color-outline-variant;
@@ -30,8 +39,16 @@ $grouped-bg: null !default;
     -fx-border-radius: $radius;
   }
 
+  &.outlined.tappable:active {
+    -fx-background-color: -color-list-cell, -color-pressed;
+  }
+
   &.elevated {
     -fx-background-color: -color-card-elevated;
     -fx-effect: $elevation;
+  }
+
+  &.elevated.tappable:active {
+    -fx-background-color: -color-card-elevated, -color-pressed;
   }
 }

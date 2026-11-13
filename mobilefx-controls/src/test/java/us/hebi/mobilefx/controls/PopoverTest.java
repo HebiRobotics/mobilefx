@@ -213,12 +213,7 @@ public class PopoverTest {
             popover.show(shell.lookup(".top-app-bar"));
             assertTrue(popover.isShowing());
             var detail = new StackPane();
-            shell.push(new Page("Detail") {
-                @Override
-                public Node getContent() {
-                    return detail;
-                }
-            });
+            shell.push(new Page("Detail", detail));
             assertNull(popover.getParent(), "pushed");
 
             popover.show(shell.getCurrentPage().getTopAppBar());
@@ -314,12 +309,7 @@ public class PopoverTest {
     private static Shell shell(MobileOs platform, double width) {
         var shell = new Shell();
         var content = new StackPane();
-        shell.addTab("First", Icons.CHECK, new Page("First") {
-            @Override
-            public Node getContent() {
-                return content;
-            }
-        });
+        shell.addTab("First", Icons.CHECK, new Page("First", content));
         var scene = new Scene(new MobileRoot(shell), width, 700);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);

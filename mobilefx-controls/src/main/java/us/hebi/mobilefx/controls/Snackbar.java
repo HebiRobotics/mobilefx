@@ -222,6 +222,15 @@ public class Snackbar extends StackPane {
     }
 
     /**
+     * Shows a plain message as {@link #show(Node)} does, for one without an action or a result
+     */
+    public static Snackbar show(Node from, String message) {
+        var snackbar = new Snackbar(message);
+        snackbar.show(from);
+        return snackbar;
+    }
+
+    /**
      * Shows it on the snackbar layer of the {@link MobileRoot} above the node, at the bottom on Android and
      * the top on iOS, once the one showing there has gone. A shell above the node keeps it clear of its safe
      * area and tab bar. Without a root above the node it throws.
@@ -229,7 +238,7 @@ public class Snackbar extends StackPane {
      * @param from a node below the root, e.g. the shell
      */
     public void show(Node from) {
-        show(from, null);
+        show(from, (Consumer<Result>) null);
     }
 
     /**

@@ -77,6 +77,24 @@ public class SceneDialog extends StackPane {
         this(pane, null);
     }
 
+    /**
+     * A message with buttons, not shown yet, as Alert's constructor
+     *
+     * @param title   null for none
+     * @param message null for none
+     */
+    public SceneDialog(String title, String message, ButtonType... buttons) {
+        this(pane(title, message, buttons), null);
+    }
+
+    private static DialogPane pane(String title, String message, ButtonType... buttons) {
+        var pane = new DialogPane();
+        pane.setHeaderText(title);
+        pane.setContentText(message);
+        pane.getButtonTypes().addAll(buttons);
+        return pane;
+    }
+
     private SceneDialog(DialogPane pane, Dialog<?> dialog) {
         this.dialog = dialog;
         getStyleClass().add("scene-dialog");
@@ -126,30 +144,21 @@ public class SceneDialog extends StackPane {
      *
      * @param title null for none
      */
-    public static SceneDialog message(Node from, String title, String message, ButtonType... buttons) {
-        return message(from, title, message, null, buttons);
+    public static SceneDialog alert(Node from, String title, String message, ButtonType... buttons) {
+        return alert(from, title, message, null, buttons);
     }
 
     /**
-     * Shows a message with buttons as {@link #message(Node, String, String, ButtonType...)} does, for one whose
+     * Shows a message with buttons as {@link #alert(Node, String, String, ButtonType...)} does, for one whose
      * answer counts
      *
      * @param title    null for none
      * @param onResult receives what {@link #show(Node, Consumer)} gives once it closed
      */
-    public static SceneDialog message(Node from, String title, String message, Consumer<ButtonType> onResult, ButtonType... buttons) {
-        var dialog = build(title, message, buttons.length == 0 ? new ButtonType[]{ButtonType.OK} : buttons);
+    public static SceneDialog alert(Node from, String title, String message, Consumer<ButtonType> onResult, ButtonType... buttons) {
+        var dialog = new SceneDialog(title, message, buttons.length == 0 ? new ButtonType[]{ButtonType.OK} : buttons);
         dialog.show(from, onResult);
         return dialog;
-    }
-
-    // a message with buttons, not shown yet
-    static SceneDialog build(String title, String message, ButtonType... buttons) {
-        var pane = new DialogPane();
-        pane.setHeaderText(title);
-        pane.setContentText(message);
-        pane.getButtonTypes().addAll(buttons);
-        return new SceneDialog(pane);
     }
 
     /**
@@ -230,7 +239,7 @@ public class SceneDialog extends StackPane {
      * @param title null for none
      */
     public static SceneDialog confirm(Node from, String title, String text, Runnable onOk) {
-        var dialog = build(title, text, ButtonType.OK, ButtonType.CANCEL);
+        var dialog = new SceneDialog(title, text, ButtonType.OK, ButtonType.CANCEL);
         dialog.show(from, result -> {
             if (result == ButtonType.OK) {
                 onOk.run();
@@ -251,7 +260,7 @@ public class SceneDialog extends StackPane {
                                       Runnable onAction, ActionStyle... styles) {
         var actionType = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
         var cancelType = cancel == null ? ButtonType.CANCEL : new ButtonType(cancel, ButtonBar.ButtonData.CANCEL_CLOSE);
-        var dialog = build(title, text, actionType, cancelType);
+        var dialog = new SceneDialog(title, text, actionType, cancelType);
         var button = (Button) dialog.getDialogPane().lookupButton(actionType);
         for (ActionStyle style : styles) {
             switch (style) {
@@ -279,13 +288,13 @@ public class SceneDialog extends StackPane {
      * @param title    null for none
      * @param onChoice receives the index of the chosen one
      */
-    public static SceneDialog choice(Node from, String title, List<String> choices, Consumer<Integer> onChoice) {
+    public static SceneDialog choose(Node from, String title, List<String> choices, Consumer<Integer> onChoice) {
         var buttons = new ArrayList<ButtonType>();
         for (String choice : choices) {
             buttons.add(new ButtonType(choice, ButtonBar.ButtonData.OTHER));
         }
         buttons.add(ButtonType.CANCEL);
-        var dialog = build(title, null, buttons.toArray(ButtonType[]::new));
+        var dialog = new SceneDialog(title, null, buttons.toArray(ButtonType[]::new));
         dialog.show(from, result -> {
             int index = buttons.indexOf(result);
             if (index >= 0 && index < choices.size()) {

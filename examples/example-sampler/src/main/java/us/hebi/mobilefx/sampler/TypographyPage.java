@@ -52,7 +52,6 @@ final class TypographyPage {
                 step("Label Medium", TextRole.TAB),
                 step("Label Small", TextRole.CAPTION_2));
         var page = new VBox(ios, android);
-        page.getStyleClass().add("page");
         return page;
     }
 

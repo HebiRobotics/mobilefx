@@ -51,13 +51,8 @@ public class ShellContentInsetTest {
     public void columnAtItsWidth() {
         FxPlatform.runAndWait(() -> {
             var row = new Label("Row");
-            var page = new Page("Page") {
-                @Override
-                public Node getContent() {
-                    return column(row);
-                }
-            };
-            page.getContent();
+            var page = new Page("Page");
+            page.setContent(page.column(row));
             assertEquals(720, row.getMaxWidth(), "readable on a tablet");
             page.setColumnWidth(600);
             assertEquals(600, row.getMaxWidth());
@@ -542,12 +537,7 @@ public class ShellContentInsetTest {
     }
 
     private static Page page(Node content) {
-        return new Page("Page") {
-            @Override
-            public Node getContent() {
-                return content;
-            }
-        };
+        return new Page("Page", content);
     }
 
     private static VBox rows(int count) {

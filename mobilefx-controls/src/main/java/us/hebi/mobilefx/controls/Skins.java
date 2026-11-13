@@ -7,6 +7,7 @@ import javafx.css.StyleableProperty;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SkinBase;
 import javafx.scene.layout.Region;
 
@@ -62,6 +63,12 @@ final class Skins {
      */
     static <T> StyleableProperty<T> detached(CssMetaData<? extends Styleable, T> metaData) {
         return new SimpleStyleableObjectProperty<>(metaData);
+    }
+
+    // at the width of its viewport, scrolling only up and down
+    static void verticalOnly(ScrollPane scroll) {
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
     }
 
     private Skins() {

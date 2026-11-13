@@ -2,7 +2,6 @@ package us.hebi.mobilefx.controls;
 
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
@@ -192,12 +191,7 @@ public class IconsTest {
 
     private static Page page(String title) {
         var content = new StackPane();
-        return new Page(title) {
-            @Override
-            public Node getContent() {
-                return content;
-            }
-        };
+        return new Page(title, content);
     }
 
     private static String size(double size) {

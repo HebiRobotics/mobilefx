@@ -19,6 +19,7 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 import java.util.ArrayList;
+import java.util.Objects;
 
 /**
  * ActionSheet as UIAlertController's action sheet of iOS 27 and Material 3's modal bottom sheet: a choice among a
@@ -68,6 +69,22 @@ public class ActionSheet extends VBox {
         this();
         setTitle(title);
         setMessage(message);
+    }
+
+    /**
+     * Shows one action that confirms what the user just did, as {@link SceneDialog#confirm} in a sheet from the node
+     *
+     * @param title   null for none
+     * @param message null for none
+     * @param style   null for a plain action
+     */
+    public static ActionSheet confirm(Node from, String title, String message, String action, ActionStyle style,
+                                      Runnable run) {
+        Objects.requireNonNull(from, "from");
+        var styles = style == null ? new ActionStyle[0] : new ActionStyle[]{style};
+        var sheet = new ActionSheet(title, message).action(action, run, styles);
+        sheet.show(from);
+        return sheet;
     }
 
     /**

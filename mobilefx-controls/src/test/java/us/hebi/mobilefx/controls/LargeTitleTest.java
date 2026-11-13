@@ -219,12 +219,7 @@ public class LargeTitleTest {
 
             // only a page whose content is a ScrollPane gets the title on top of it
             var content = new StackPane();
-            var plain = new Page("Plain") {
-                @Override
-                public Node getContent() {
-                    return content;
-                }
-            };
+            var plain = new Page("Plain", content);
             plain.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
             shell(MobileOs.IOS, plain, true);
             assertNull(plain.getTopAppBar().getLargeTitle().getParent());
@@ -240,17 +235,8 @@ public class LargeTitleTest {
             var scrolling = new ScrollPage(TopAppBar.TitleSize.LARGE);
             var empty = new Label("No modules");
             var content = new StackPane(scrolling.scroll, empty);
-            var page = new Page("Modules") {
-                @Override
-                public Node getContent() {
-                    return content;
-                }
-
-                @Override
-                public Node getScroller() {
-                    return scrolling.scroll;
-                }
-            };
+            var page = new Page("Modules", content);
+            page.setScroller(scrolling.scroll);
             page.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
             var shell = shell(MobileOs.IOS, page, true);
             var large = page.getTopAppBar().getLargeTitle();
@@ -370,11 +356,7 @@ public class LargeTitleTest {
                 rows.getChildren().add(row);
             }
             scroll.setFitToWidth(true);
-        }
-
-        @Override
-        public Node getContent() {
-            return scroll;
+            setContent(scroll);
         }
 
         final VBox rows = new VBox();

@@ -2,7 +2,6 @@ package us.hebi.mobilefx.controls;
 
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
@@ -233,12 +232,7 @@ public class SafeAreaPaddingTest {
     }
 
     private static Page page() {
-        return new Page("Page") {
-            @Override
-            public Node getContent() {
-                return new StackPane();
-            }
-        };
+        return new Page("Page", new StackPane());
     }
 
 }

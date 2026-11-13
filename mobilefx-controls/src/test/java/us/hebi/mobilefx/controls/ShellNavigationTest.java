@@ -710,7 +710,7 @@ public class ShellNavigationTest {
             shell.showDrawer();
             assertFalse(shell.isSheetShowing(), "the drawer takes the sheet's place");
             var results = new ArrayList<ButtonType>();
-            SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(shell, results::add);
+            new SceneDialog("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(shell, results::add);
             assertTrue(shell.back());
             assertEquals(ButtonType.CANCEL, results.get(0), "the dialog first");
             assertTrue(drawer.isShowing());
@@ -987,12 +987,7 @@ public class ShellNavigationTest {
             var fab = new FloatingActionButton(Icons.ADD, () -> {
             });
             var content = new StackPane();
-            var shown = new Page("Shown") {
-                @Override
-                public Node getContent() {
-                    return content;
-                }
-
+            var shown = new Page("Shown", content) {
                 @Override
                 public void onShow() {
                     setFab(fab);
@@ -1073,12 +1068,7 @@ public class ShellNavigationTest {
                 var shell = shell(platform, 393, true);
                 var root = shell.getCurrentPage();
                 var pageBacks = new AtomicInteger();
-                var selection = new Page("Selection") {
-                    @Override
-                    public Node getContent() {
-                        return new StackPane();
-                    }
-
+                var selection = new Page("Selection", new StackPane()) {
                     @Override
                     public boolean onBack() {
                         pageBacks.incrementAndGet();
@@ -1469,12 +1459,7 @@ public class ShellNavigationTest {
     }
 
     private static Page page(String title, Node content) {
-        return new Page(title) {
-            @Override
-            public Node getContent() {
-                return content;
-            }
-        };
+        return new Page(title, content);
     }
 
     // as a tap on the tab

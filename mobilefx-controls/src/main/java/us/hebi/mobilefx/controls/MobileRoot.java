@@ -111,7 +111,7 @@ public class MobileRoot extends Region {
             Platform.requestNextPulse();
         });
         preLayoutHooks.add(this::layKeyboardOut);
-        postLayoutHooks.add(this::runAfterCss);
+        postLayoutHooks.add(this::runAfterLayout);
         // before Control's own handler, which shows the menu in a window
         addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED, this::onContextMenuRequested);
         // on the scene, since without a focus owner the key event targets the scene and never reaches the root
@@ -354,18 +354,19 @@ public class MobileRoot extends Region {
         postLayoutHooks.remove(hook);
     }
 
-    // Runs once after the next CSS pass, to take back a state that pass had to see, e.g. Gestures' :canceled. From an
-    // event or before the CSS pass only.
-    void afterNextCss(Runnable action) {
-        afterCss.add(action);
+    // Runs once after the next layout pass, when sizes and places are final, e.g. to take back Gestures' :canceled
+    // that the CSS pass had to see
+    void afterNextLayout(Runnable action) {
+        afterLayout.add(action);
+        Platform.requestNextPulse();
     }
 
-    private void runAfterCss() {
-        if (!afterCss.isEmpty()) {
-            var actions = List.copyOf(afterCss);
-            afterCss.clear();
-            actions.forEach(Runnable::run);
+    private void runAfterLayout() {
+        // by index, so an action that adds one runs it in the same pass
+        for (int i = 0; i < afterLayout.size(); i++) {
+            afterLayout.get(i).run();
         }
+        afterLayout.clear();
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
@@ -404,6 +405,26 @@ public class MobileRoot extends Region {
             magnifier = new Magnifier.Lens(layers.get(Layer.MAGNIFIER));
         }
         return magnifier;
+    }
+
+    // After the next layout pass of the root above the node, or of its scene without one, at once outside a scene
+    static void afterNextLayout(Node node, Runnable action) {
+        var root = of(node);
+        var scene = node.getScene();
+        if (root != null) {
+            root.afterNextLayout(action);
+        } else if (scene != null) {
+            scene.addPostLayoutPulseListener(new Runnable() {
+                @Override
+                public void run() {
+                    scene.removePostLayoutPulseListener(this);
+                    action.run();
+                }
+            });
+            Platform.requestNextPulse();
+        } else {
+            action.run();
+        }
     }
 
     // The layer of the root above the node. An overlay in the scene has no window to fall back on, so none is the
@@ -910,7 +931,7 @@ public class MobileRoot extends Region {
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
     private final Hooks preLayoutHooks = new Hooks();
     private final Hooks postLayoutHooks = new Hooks();
-    private final List<Runnable> afterCss = new ArrayList<>();
+    private final List<Runnable> afterLayout = new ArrayList<>();
     private Scene hookedScene;
     private Animation keyboardMotion;
     // what the keyboard changed since the last pre-layout, see layKeyboardOut

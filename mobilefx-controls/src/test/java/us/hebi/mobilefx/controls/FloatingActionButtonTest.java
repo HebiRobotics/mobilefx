@@ -223,19 +223,8 @@ public class FloatingActionButtonTest {
             assertTrue(fab.isVisible());
 
             // without the tab bar, above the gesture area
-            var fullScreen = new Page("Full screen") {
-                @Override
-                public Node getContent() {
-                    return content;
-                }
-
-                @Override
-                public boolean isFullScreen() {
-                    return true;
-                }
-
-                private final Node content = new StackPane();
-            };
+            var fullScreen = new Page("Full screen", new StackPane());
+            fullScreen.setTabBarVisible(false);
             fullScreen.setFab(new FloatingActionButton(Icons.ADD, () -> {
             }));
             shell.push(fullScreen);
@@ -250,19 +239,8 @@ public class FloatingActionButtonTest {
     public void keptWhileTheChromeHides() {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             FxPlatform.runAndWait(() -> {
-                var page = new Page("Live") {
-                    @Override
-                    public Node getContent() {
-                        return content;
-                    }
-
-                    @Override
-                    public boolean keepsFab() {
-                        return true;
-                    }
-
-                    private final Node content = new StackPane();
-                };
+                var page = new Page("Live", new StackPane());
+                page.setFabVisibleWithoutChrome(true);
                 page.setFab(new FloatingActionButton(Icons.ADD, "Record", () -> {
                 }));
                 var shell = shell(page, platform);
@@ -466,14 +444,7 @@ public class FloatingActionButtonTest {
     }
 
     private static Page page() {
-        var page = new Page("Recordings") {
-            @Override
-            public Node getContent() {
-                return content;
-            }
-
-            private final Node content = new StackPane();
-        };
+        var page = new Page("Recordings", new StackPane());
         page.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
         return page;

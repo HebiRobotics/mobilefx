@@ -659,11 +659,16 @@ final class TextTouch {
         }
     }
 
-    // an area scrolls the caret at the end into view in its layout, which would take the menu away
+    // the menu after the layout, in which an area scrolls the caret at the end into view, which would take it away;
+    // not if a press or another menu came first
     private void selectAll() {
         control.selectAll();
-        control.layout();
-        showMenu();
+        var before = mode;
+        MobileRoot.afterNextLayout(control, () -> {
+            if (mode == before && !menu.isShowing()) {
+                showMenu();
+            }
+        });
     }
 
     // The start of the word under the finger in its first part and its end in the rest, and the start of the next

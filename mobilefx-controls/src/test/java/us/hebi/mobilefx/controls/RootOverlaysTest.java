@@ -62,7 +62,7 @@ public class RootOverlaysTest {
                 shell.showSheet(new BottomSheet("Sheet"));
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(shell);
-                var dialog = SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+                var dialog = new SceneDialog("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
                 dialog.show(shell, result -> {
                 });
                 var popover = new Popover(new Label("Content"));
@@ -97,7 +97,7 @@ public class RootOverlaysTest {
                 var root = root(MobileOs.ANDROID, shell);
                 var results = new ArrayList<ButtonType>();
                 var popover = new Popover(new Label("Content"));
-                var dialog = SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+                var dialog = new SceneDialog("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
                 String order = dialogLast ? "the dialog after the popover" : "the popover after the dialog";
                 if (dialogLast) {
                     popover.show(shell.getCurrentPage().getTopAppBar());
@@ -130,7 +130,7 @@ public class RootOverlaysTest {
             shell.showSheet(new BottomSheet("Sheet"));
             var side = new SideSheet("Filters", new Label("Content"));
             side.show(shell);
-            SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(shell, results::add);
+            new SceneDialog("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(shell, results::add);
             var popover = new Popover(new Label("Content"));
             popover.show(shell.getCurrentPage().getTopAppBar());
             var snackbar = new Snackbar("Deleted");
@@ -186,7 +186,7 @@ public class RootOverlaysTest {
             shell.showSheet(new BottomSheet("Sheet"));
             var side = new SideSheet("Filters", new Label("Content"));
             side.show(shell);
-            var dialog = SceneDialog.build("Delete?", null, ButtonType.OK);
+            var dialog = new SceneDialog("Delete?", null, ButtonType.OK);
             dialog.show(shell, result -> {
             });
             var popover = new Popover(new Label("Content"));
@@ -214,7 +214,7 @@ public class RootOverlaysTest {
             });
             actions.setCentered(true);
             actions.show(content);
-            SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(content, result -> {
+            new SceneDialog("Delete?", null, ButtonType.OK, ButtonType.CANCEL).show(content, result -> {
             });
             assertEquals(1, overlays(root, Layer.SHEET).size());
             assertEquals(1, overlays(root, Layer.DIALOG).size());
@@ -286,7 +286,7 @@ public class RootOverlaysTest {
                 assertSame(field, scene.getFocusOwner(), platform + " back after the side sheet");
 
                 // without a default button the dialog's pane takes it, on Android the field keeps it under an alert
-                var dialog = SceneDialog.build("Saved", null, ButtonType.CLOSE);
+                var dialog = new SceneDialog("Saved", null, ButtonType.CLOSE);
                 dialog.show(content, result -> {
                 });
                 assertSame(platform == MobileOs.ANDROID ? field : dialog.getDialogPane(), scene.getFocusOwner(), platform.name());
@@ -325,7 +325,7 @@ public class RootOverlaysTest {
                     side.show(content);
                     side.hide();
                     assertSame(field, scene.getFocusOwner(), platform + " back after the side sheet");
-                    var dialog = SceneDialog.build("Saved", null, ButtonType.CLOSE);
+                    var dialog = new SceneDialog("Saved", null, ButtonType.CLOSE);
                     dialog.show(content, result -> {
                     });
                     dialog.cancel();
@@ -373,7 +373,7 @@ public class RootOverlaysTest {
                     scene.focusOwnerProperty().addListener(watch);
 
                     var results = new ArrayList<ButtonType>();
-                    var alert = SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+                    var alert = new SceneDialog("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
                     alert.show(content, results::add);
                     layOut(root);
                     var ok = alert.getDialogPane().lookupButton(ButtonType.OK);
@@ -445,7 +445,7 @@ public class RootOverlaysTest {
                 side.hide();
                 assertEquals(3, field.getCaretPosition(), platform + " caret after the side sheet");
                 assertEquals(0, field.getSelection().getLength(), platform + " nothing selected after the side sheet");
-                var dialog = SceneDialog.build("Saved", null, ButtonType.CLOSE);
+                var dialog = new SceneDialog("Saved", null, ButtonType.CLOSE);
                 dialog.show(content, result -> {
                 });
                 dialog.cancel();
@@ -595,7 +595,7 @@ public class RootOverlaysTest {
             });
             shows.put("side sheet", () -> new SideSheet("Filters", new Label("Content")).show(host));
             shows.put("the shell's drawer", shell::showDrawer);
-            shows.put("dialog", () -> SceneDialog.build("Delete?", null, ButtonType.OK).show(host, result -> {
+            shows.put("dialog", () -> new SceneDialog("Delete?", null, ButtonType.OK).show(host, result -> {
             }));
             shows.put("an app's Alert", () -> SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), shell, null));
             shows.put("popover", () -> new Popover(new Label("Content")).show(button));
@@ -807,12 +807,7 @@ public class RootOverlaysTest {
 
     private static Page page(String title) {
         var content = new StackPane();
-        return new Page(title) {
-            @Override
-            public Node getContent() {
-                return content;
-            }
-        };
+        return new Page(title, content);
     }
 
     // under reduced motion, so an overlay is there and gone at once

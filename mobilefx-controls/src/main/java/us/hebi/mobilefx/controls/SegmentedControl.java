@@ -111,10 +111,6 @@ public class SegmentedControl extends Control {
         selectedIndex.set(index);
     }
 
-    public void select(int index) {
-        segments.get(index).setSelected(true);
-    }
-
     @Override
     protected Skin<?> createDefaultSkin() {
         return new SegmentedControlSkin(this);

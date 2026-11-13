@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.geometry.Bounds;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -234,11 +233,7 @@ public class TopAppBarSubtitleTest {
                 rows.getChildren().add(row);
             }
             scroll.setFitToWidth(true);
-        }
-
-        @Override
-        public Node getContent() {
-            return scroll;
+            setContent(scroll);
         }
 
         final VBox rows = new VBox();

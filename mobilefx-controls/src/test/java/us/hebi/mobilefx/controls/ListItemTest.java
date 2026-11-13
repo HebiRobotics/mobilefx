@@ -1,9 +1,12 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -99,15 +102,15 @@ public class ListItemTest {
     public void contentUnderTheText() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
-                var plain = new ListItem(false);
+                var plain = new ListItem();
                 plain.setTitle("Plain");
-                var row = new ListItem(false);
+                var row = new ListItem();
                 row.setTitle("Volume");
                 row.setSubtitle("Of the alerts");
                 row.setTrailing(new Tag(Tag.Kind.MUTED, "50 %"));
                 var slider = new Slider(0, 100, 50);
                 row.setContent(slider);
-                var lined = new ListItem(false);
+                var lined = new ListItem();
                 lined.setTitle("Lined");
                 var progress = new ProgressBar(0.5);
                 var balance = new Slider();
@@ -264,15 +267,14 @@ public class ListItemTest {
     public void wideTrailingKeepsTheTitle() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
-                var theme = new ListItem(false);
+                var theme = new ListItem();
                 theme.setTitle("Theme");
                 theme.setTrailing(new SegmentedControl("Automatic", "Light", "Dark"));
-                var wider = new ListItem(false);
+                var wider = new ListItem();
                 wider.setTitle("Color scheme");
                 wider.setTrailing(new SegmentedControl("System", "Light", "Dark", "High contrast"));
-                var wrapped = new ListItem(false);
+                var wrapped = new ListItem();
                 wrapped.setTitle("Appearance of the whole app");
-                wrapped.getTitleLabel().setWrapText(true);
                 wrapped.setTrailing(new SegmentedControl("System", "Light", "Dark", "High contrast"));
                 var badge = row("A title much too long for one line of the row, which ellipsizes", null);
                 badge.setTrailing(new Tag(Tag.Kind.OK, "Beta"));
@@ -310,7 +312,7 @@ public class ListItemTest {
             FxPlatform.runAndWait(() -> {
                 var time = row("Ada Lovelace", "A subtitle longer than the row, which ends in an ellipsis before the time");
                 time.setTrailing(new Label("9:41"));
-                var wider = new ListItem(false);
+                var wider = new ListItem();
                 wider.setTitle("Color scheme");
                 wider.setTrailing(new SegmentedControl("System", "Light", "Dark", "High contrast"));
                 layOut(platform, time, wider);
@@ -323,14 +325,13 @@ public class ListItemTest {
         }
     }
 
-    // a row from its title and subtitle is tappable, a disclosure row has the chevron and hands its action the row
+    // a row from its title and subtitle, a disclosure row has the chevron and hands its action the row
     @TestFx
     public void disclosureRow() {
         FxPlatform.runAndWait(() -> {
             var plain = new ListItem("Module", "Connected");
             assertEquals("Module", plain.getTitle());
             assertEquals("Connected", plain.getSubtitle());
-            assertNotNull(plain.gestures());
             assertNull(new ListItem("Module").getSubtitle());
 
             var opened = new ArrayList<ListItem>();
@@ -346,12 +347,90 @@ public class ListItemTest {
         });
     }
 
+    // a control row has its node at the trailing end, a toggle row a switch bound both ways
+    @TestFx
+    public void controlAndToggleRows() {
+        FxPlatform.runAndWait(() -> {
+            var tag = new Tag(Tag.Kind.OK, "OK");
+            var control = ListItem.control("Shoulder", "Connected", tag);
+            assertEquals("Shoulder", control.getTitle());
+            assertEquals("Connected", control.getSubtitle());
+            assertSame(tag, control.getTrailing());
+            assertNull(control.getOnAction());
+
+            var on = new SimpleBooleanProperty(true);
+            var toggle = ListItem.toggle("Wi-Fi", on);
+            assertNull(toggle.getSubtitle());
+            var button = (Switch) toggle.getTrailing();
+            assertTrue(button.isSelected());
+            on.set(false);
+            assertFalse(button.isSelected());
+            button.setSelected(true);
+            assertTrue(on.get());
+            assertEquals("Units", ListItem.toggle("Metric", "Units", on).getSubtitle());
+        });
+    }
+
+    // the title and the subtitle wrap as on both platforms, a row set to one line keeps the ellipsis
+    @TestFx
+    public void titleAndSubtitleWrap() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var plain = row("Title", "Subtitle");
+                var wrapped = row(chars(90), chars(90));
+                var oneLine = row(chars(90), chars(90));
+                oneLine.getTitleLabel().setWrapText(false);
+                oneLine.getSubtitleLabel().setWrapText(false);
+                layOut(platform, plain, wrapped, oneLine);
+                for (var label : List.of(wrapped.getTitleLabel(), wrapped.getSubtitleLabel())) {
+                    assertFalse(shown(label).contains("..."), platform + " " + shown(label));
+                    assertTrue(label.getHeight() >= label.prefHeight(label.getWidth()) - 0.5, platform + " all its lines");
+                }
+                assertTrue(wrapped.getHeight() > plain.getHeight(), platform + " a taller row");
+                assertTrue(shown(oneLine.getTitleLabel()).endsWith("..."), platform + " " + shown(oneLine.getTitleLabel()));
+                assertTrue(shown(oneLine.getSubtitleLabel()).endsWith("..."), platform.name());
+                assertEquals(plain.getHeight(), oneLine.getHeight(), 0.5, platform + " one line each");
+            });
+        }
+    }
+
+    // a row is tappable while it has a handler: no highlight and no button role without one
+    @TestFx
+    public void tappableWithHandler() {
+        FxPlatform.runAndWait(() -> {
+            var row = row("Module", null);
+            layOut(MobileOs.IOS, row);
+            press(row);
+            assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE), "plain");
+            release(row);
+            assertNotEquals(AccessibleRole.BUTTON, row.queryAccessibleAttribute(AccessibleAttribute.ROLE));
+
+            row.setOnAction(event -> {
+            });
+            press(row);
+            assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE), "with a handler");
+            release(row);
+            assertEquals(AccessibleRole.BUTTON, row.queryAccessibleAttribute(AccessibleAttribute.ROLE));
+
+            row.setOnAction(null);
+            press(row);
+            assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE), "without it again");
+            release(row);
+            assertNotEquals(AccessibleRole.BUTTON, row.queryAccessibleAttribute(AccessibleAttribute.ROLE));
+
+            row.gestures();
+            press(row);
+            assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE), "with its gestures used");
+            release(row);
+        });
+    }
+
     // the value at the end as a label in the secondary role, a valueCell as a label set as the trailing node is, which a
     // trailing node replaces until it goes and an empty value leaves out
     @TestFx
     public void valueAtTheEnd() throws Exception {
         FxPlatform.runAndWait(() -> {
-            var row = new ListItem(false);
+            var row = new ListItem();
             row.setTitle("Version");
             row.setValue("1.0 (12)");
             layOut(MobileOs.IOS, row);
@@ -377,7 +456,7 @@ public class ListItemTest {
 
     // UIKit's valueCell on a 393 pt screen, 2026-11-12 rulings: no ellipsis, the value under the title where the two do not
     // fit side by side and both wrap, rows of 53, 75.7, 97.7 and 119.7 pt for one to four lines at UIKit's 22 pt line.
-    // JavaFX's System font has its own line, so the rows compare at UIKit's; Android keeps its split
+    // JavaFX's System font has its own line, so the rows compare at UIKit's; Android keeps its split, the title wrapping in it
     @TestFx
     public void valueUnderALongTitle() throws Exception {
         int[][] chars = {{10, 10}, {30, 30}, {60, 60}, {5, 60}, {60, 5}};
@@ -386,7 +465,7 @@ public class ListItemTest {
             FxPlatform.runAndWait(() -> {
                 var rows = new ListItem[chars.length];
                 for (int i = 0; i < rows.length; i++) {
-                    rows[i] = new ListItem(false);
+                    rows[i] = new ListItem();
                     rows[i].setTitle(chars(chars[i][0]));
                     rows[i].setTrailing(new Label(chars(chars[i][1])));
                 }
@@ -402,7 +481,8 @@ public class ListItemTest {
                     var valueBounds = row.sceneToLocal(value.localToScene(value.getLayoutBounds()));
                     assertFalse(row.isNeedsLayout(), name + " at rest");
                     if (platform == MobileOs.ANDROID) {
-                        assertEquals(56, row.getHeight(), 0.5, name);
+                        assertTrue(row.getHeight() >= 56 - 0.5, name);
+                        assertFalse(shown(title).contains("..."), name + " " + shown(title));
                         assertTrue(valueBounds.getMinX() > titleBounds.getMaxX(), name + " beside");
                         continue;
                     }
@@ -418,10 +498,6 @@ public class ListItemTest {
                         assertEquals(titleBounds.getMinX(), valueBounds.getMinX(), 0.5, name + " under the title");
                         assertTrue(valueBounds.getMinY() >= titleBounds.getMaxY() - 0.5, name + " under the title");
                     }
-                }
-                // the half split of Android's
-                if (platform == MobileOs.ANDROID) {
-                    assertTrue(shown(rows[1].getTitleLabel()).endsWith("..."), shown(rows[1].getTitleLabel()));
                 }
             });
         }
@@ -505,6 +581,8 @@ public class ListItemTest {
     public void iosHighlight() throws Exception {
         FxPlatform.runAndWait(() -> {
             var row = row("Row", null);
+            row.setOnAction(event -> {
+            });
             var selected = row("Selected", null);
             selected.setSelected(true);
             layOut(MobileOs.IOS, row, selected);
@@ -524,6 +602,8 @@ public class ListItemTest {
     @TestFx
     public void iosHighlightFadesUnlessCanceled() throws Exception {
         var row = row("Row", null);
+        row.setOnAction(event -> {
+        });
         FxPlatform.showScene(() -> {
             // under a root, which takes :canceled back after the pass that saw it
             var scene = new Scene(new MobileRoot(new VBox(row)), 393, 600);
@@ -616,6 +696,8 @@ public class ListItemTest {
     public void androidRipple() throws Exception {
         FxPlatform.runAndWait(() -> {
             var row = row("Row", "Two lines");
+            row.setOnAction(event -> {
+            });
             layOut(MobileOs.ANDROID, row);
             var rest = fill(row.getBackground());
             var wave = (Circle) row.lookup(".wave");

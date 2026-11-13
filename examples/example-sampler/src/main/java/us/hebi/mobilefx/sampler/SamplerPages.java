@@ -225,7 +225,7 @@ public class SamplerPages {
                 // whole at its large detent, which Material's medium one cut in half below half the screen
                 var sheet = new BottomSheet(name).scrollArea(new ScrollPane(intro()));
                 // the intro's grouped background behind the title too, as a sheet of inset-grouped sections on iOS
-                sheet.getStyleClass().add("grouped");
+                sheet.getStyleClass().add(Styles.GROUPED);
                 sheet.show(shell);
             });
             root.showFullScreen(shell);
@@ -244,13 +244,10 @@ public class SamplerPages {
             about.setPadding(new Insets(16));
             var steps = new ListGroup("Try");
             for (String step : tries) {
-                var row = new ListItem(false);
-                row.setTitle(step);
-                row.getTitleLabel().setWrapText(true);
-                steps.getRows().add(row);
+                steps.getRows().add(new ListItem(step));
             }
             var page = new VBox(about, steps);
-            page.getStyleClass().addAll("page", "grouped");
+            page.getStyleClass().add(Styles.GROUPED);
             return page;
         }
 
@@ -446,10 +443,6 @@ public class SamplerPages {
         list.setCellFactory(view -> new ListCell<>() {
             private final ListItem row = new ListItem();
 
-            {
-                row.getTitleLabel().setWrapText(true);
-            }
-
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
@@ -491,7 +484,6 @@ public class SamplerPages {
     // the columns of several pages one below the other, each under a header of its former name, as one page
     private static Region joined(Node... sections) {
         var page = new VBox(sections);
-        page.getStyleClass().add("page");
         return page;
     }
 
@@ -519,7 +511,7 @@ public class SamplerPages {
         var success = new Button("Success");
         success.getStyleClass().add(Styles.SUCCESS);
         var danger = new Button("Danger");
-        danger.getStyleClass().add(Styles.DANGER);
+        danger.getStyleClass().add(Styles.DESTRUCTIVE);
         var flat = new Button("Flat");
         flat.getStyleClass().add(Styles.FLAT);
         var tonal = new Button("Tonal");
@@ -688,18 +680,18 @@ public class SamplerPages {
         var on = new Switch();
         on.setSelected(true);
         var segments = new SegmentedControl("Day", "Week", "Month");
-        segments.select(1);
+        segments.setSelectedIndex(1);
         var ends = new SegmentedControl("First", "Last");
-        ends.select(0);
+        ends.setSelectedIndex(0);
         var views = new SegmentedControl("Charts", "3D", "Video");
         views.setSelectionMode(SelectionMode.MULTIPLE);
         views.getSegments().get(0).setSelected(true);
         views.getSegments().get(2).setDisable(true);
         var modes = new SegmentedControl();
         modes.getSegments().addAll(new ToggleButton("Calendar", Icons.CALENDAR.create()), new ToggleButton("Clock", Icons.SCHEDULE.create()));
-        modes.select(0);
+        modes.setSelectedIndex(0);
         var icons = new SegmentedControl(Icons.MENU, Icons.CALENDAR, Icons.SEARCH);
-        icons.select(0);
+        icons.setSelectedIndex(0);
         var tabs = new TabPane(new Tab("First", tabText("The first tab")), new Tab("Second", tabText("The second tab")),
                 new Tab("Third", tabText("The third tab")));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
@@ -760,7 +752,7 @@ public class SamplerPages {
 
     // a row with a control's name and its value, above the control
     private static ListItem valueRow(String name, ObservableValue<String> value) {
-        var row = new ListItem(false);
+        var row = new ListItem();
         row.setTitle(name);
         row.valueProperty().bind(value);
         return row;
@@ -778,9 +770,7 @@ public class SamplerPages {
             node.visibleProperty().bind(running.selectedProperty());
             node.managedProperty().bind(running.selectedProperty());
         }
-        var scanning = new ListItem(false);
-        scanning.setTitle("Indeterminate");
-        scanning.setTrailing(running);
+        var scanning = ListItem.control("Indeterminate", running);
         return column(
                 section("ProgressBar"), reading("Determinate", "40%"), bar, scanning, indeterminateBar,
                 section("ProgressIndicator"), flow(new ProgressIndicator(0.6), indeterminateIndicator));
@@ -870,27 +860,23 @@ public class SamplerPages {
     private static Region placeholders() {
         var rows = new VBox();
         for (int i = 0; i < 3; i++) {
-            var row = new ListItem(false);
+            var row = new ListItem();
             row.setTitle("Row title");
             row.setSubtitle("Row subtitle");
             row.setLeading(Icons.CHECK.create());
             rows.getChildren().add(row);
         }
         var skeleton = new Skeleton(rows);
-        var loading = new ListItem(false);
-        loading.setTitle("Loading");
         var toggle = briefly();
         toggle.selectedProperty().bindBidirectional(skeleton.loadingProperty());
-        loading.setTrailing(toggle);
+        var loading = ListItem.control("Loading", toggle);
         // UIKit's search state, and its loading state while the switch is on
         var search = EmptyState.search("Gripper");
         var spinner = EmptyState.loading();
         var state = new StackPane(search);
-        var searching = new ListItem(false);
-        searching.setTitle("Searching");
         var again = briefly();
         again.selectedProperty().addListener((obs, was, on) -> state.getChildren().setAll(on ? spinner : search));
-        searching.setTrailing(again);
+        var searching = ListItem.control("Searching", again);
         var empty = new EmptyState(Icons.SCHEDULE, "EmptyState", "Nothing to show yet.");
         var retry = new Button("Try again");
         retry.getStyleClass().add(Styles.FLAT);
@@ -936,10 +922,7 @@ public class SamplerPages {
 
     // a form's row with the picker at its trailing edge
     private static ListItem pickerRow(String title, Node picker) {
-        var row = new ListItem(false);
-        row.setTitle(title);
-        row.setTrailing(picker);
-        return row;
+        return ListItem.control(title, picker);
     }
 
     private static Region dateAndTime() {
@@ -1028,7 +1011,6 @@ public class SamplerPages {
         var row = listItem("Row with a menu", "Trailing menu button", ListItem.Accessory.NONE);
         row.setTrailing(menu);
         var content = new VBox(row);
-        content.getStyleClass().add("page");
         return content;
     }
 
@@ -1237,7 +1219,7 @@ public class SamplerPages {
         secure.setOnAction(event -> closeWithPage(secure, SceneDialog.securePrompt(secure, "Secure prompt", "Password",
                 text -> System.out.println("sampler: signed in"))));
         var message = new Button("Message");
-        message.setOnAction(event -> closeWithPage(message, SceneDialog.message(message, "Message", "Saved",
+        message.setOnAction(event -> closeWithPage(message, SceneDialog.alert(message, "Message", "Saved",
                 result -> System.out.println("sampler: dismissed with " + result))));
         return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), pane,
                 flow(update, alert, delete, rename, secure, message));
@@ -1249,7 +1231,7 @@ public class SamplerPages {
         // a root of its own, so the dialog shows in the place of the sample
         var host = new MobileRoot();
         host.setPrefHeight(300);
-        SceneDialog.message(host, "SceneDialog", "In the scene over a scrim, instead of a window.", ButtonType.OK, ButtonType.CANCEL);
+        SceneDialog.alert(host, "SceneDialog", "In the scene over a scrim, instead of a window.", ButtonType.OK, ButtonType.CANCEL);
         // two actions that do not fit side by side, which stack on iOS
         var longActions = new MobileRoot();
         longActions.setPrefHeight(300);
@@ -1331,12 +1313,7 @@ public class SamplerPages {
         var side = listItem("Side sheet", null, ListItem.Accessory.NONE);
         side.gestures().onTap(() -> new SideSheet("Side sheet", new VBox(nameField())).show(shell));
         var rows = new VBox(snackbar, sheet, dialog, pointed, side);
-        shell.addTab("First", Icons.CHECK, new Page("Stacked overlays") {
-            @Override
-            public Node getContent() {
-                return rows;
-            }
-        });
+        shell.addTab("First", Icons.CHECK, new Page("Stacked overlays", rows));
         shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
         return shell;
     }
@@ -1355,7 +1332,7 @@ public class SamplerPages {
     // opens a dialog over what shows the button
     private static Button alertButton(Shell shell) {
         var alert = new Button("Alert");
-        alert.setOnAction(event -> SceneDialog.message(shell, "Alert", "Over what opened it.", ButtonType.OK, ButtonType.CANCEL));
+        alert.setOnAction(event -> SceneDialog.alert(shell, "Alert", "Over what opened it.", ButtonType.OK, ButtonType.CANCEL));
         return alert;
     }
 
@@ -1368,7 +1345,6 @@ public class SamplerPages {
         var wrist = listItem("Row", "Muted tag", ListItem.Accessory.NONE);
         wrist.setTrailing(new Tag(Tag.Kind.MUTED, "OFF"));
         var content = new VBox(shoulder, elbow, wrist);
-        content.getStyleClass().add("page");
         return content;
     }
 
@@ -1393,7 +1369,7 @@ public class SamplerPages {
         ScrollingListViewSkin.setVisibleRowCount(list, 5);
         // rows of ListItems, which start where the page's other rows do
         list.setCellFactory(view -> new ListCell<>() {
-            private final ListItem row = new ListItem(false);
+            private final ListItem row = new ListItem();
 
             @Override
             protected void updateItem(String item, boolean empty) {
@@ -1411,7 +1387,6 @@ public class SamplerPages {
         reorder.setSelected(true);
         reorder.selectedProperty().addListener((obs, old, on) -> ListReorder.setReorderable(list, on));
         var content = new VBox(swipe, column(section("ListReorder, the grip lifts a row"), reorder), list);
-        content.getStyleClass().add("page");
         return content;
     }
 
@@ -1434,7 +1409,6 @@ public class SamplerPages {
         StackPane.setAlignment(index, Pos.CENTER_RIGHT);
         indexed.setPrefHeight(240);
         var content = new VBox(column(section("SectionIndex, a tap or a drag jumps to a section")), indexed);
-        content.getStyleClass().add("page");
         return content;
     }
 
@@ -1478,7 +1452,7 @@ public class SamplerPages {
 
     // a reading's name and its value at the end of the row
     private static ListItem reading(String name, String value) {
-        var row = new ListItem(false);
+        var row = new ListItem();
         row.setTitle(name);
         row.setValue(value);
         return row;
@@ -1546,7 +1520,6 @@ public class SamplerPages {
             }
         });
         var content = new VBox(list);
-        content.getStyleClass().add("page");
         return content;
     }
 
@@ -1564,12 +1537,8 @@ public class SamplerPages {
         bluetooth.setTrailing(off);
         var on = new Switch();
         on.setSelected(true);
-        var toggle = new ListItem(false);
-        toggle.setTitle("Switch");
-        toggle.setSubtitle("Subtitle");
-        toggle.setTrailing(on);
+        var toggle = ListItem.control("Switch", "Subtitle", on);
         var content = new VBox(wifi, bluetooth, toggle);
-        content.getStyleClass().add("page");
         return content;
     }
 
@@ -1577,7 +1546,6 @@ public class SamplerPages {
     private static Region unitRows() {
         var content = new VBox(listItem("Checkmark", null, ListItem.Accessory.CHECKMARK),
                 listItem("No checkmark", null, ListItem.Accessory.NONE));
-        content.getStyleClass().add("page");
         return content;
     }
 
@@ -1592,7 +1560,6 @@ public class SamplerPages {
         dividers.getStyleClass().add("dividers");
         var content = new VBox(new ListSection("Detail button and three lines"), module, update, firmware,
                 new ListSection("Dividers"), dividers);
-        content.getStyleClass().add("page");
         return content;
     }
 
@@ -1635,7 +1602,6 @@ public class SamplerPages {
         // four rows and a half
         list.setPrefHeight(280);
         var content = new VBox(list);
-        content.getStyleClass().add("page");
         return content;
     }
 
@@ -1686,7 +1652,6 @@ public class SamplerPages {
                 .action("Destructive action", () -> {
                 }, ActionStyle.DESTRUCTIVE);
         var content = new VBox(16, sheet, actions);
-        content.getStyleClass().add("page");
         return content;
     }
 
@@ -1700,7 +1665,6 @@ public class SamplerPages {
         dismissible.setDismissAction(true);
         var content = new VBox(snackbar, dismissible);
         content.setPadding(new Insets(0, 8, 0, 8));
-        content.getStyleClass().add("page");
         return content;
     }
 
@@ -1730,17 +1694,11 @@ public class SamplerPages {
             sheet.show(shell);
         });
         var push = ListItem.disclosure("Push a page", row -> shell.push(new SamplePage("Pushed")));
-        var minimize = new ListItem(false);
-        minimize.setTitle("Minimize the tab bar on scroll");
-        var minimizes = new Switch();
-        minimizes.selectedProperty().bindBidirectional(shell.tabBarMinimizesOnScrollProperty());
-        minimize.setTrailing(minimizes);
-        var label = new ListItem(false);
-        label.setTitle("Show only the selected tab's label");
+        var minimize = ListItem.toggle("Minimize the tab bar on scroll", shell.tabBarMinimizesOnScrollProperty());
         var selectedOnly = new Switch();
         selectedOnly.setSelected(!shell.isAlwaysShowTabLabels());
         selectedOnly.selectedProperty().addListener((observable, was, is) -> shell.setAlwaysShowTabLabels(!is));
-        label.setTrailing(selectedOnly);
+        var label = ListItem.control("Show only the selected tab's label", selectedOnly);
         first.content.getChildren().addAll(centered, push, minimize, label);
         var actions = new Button("Actions");
         actions.getStyleClass().add(Styles.FLAT);
@@ -2000,12 +1958,7 @@ public class SamplerPages {
         for (int i = 1; i <= 100; i++) {
             list.getItems().add("Row " + i);
         }
-        return titleShell(new Page("Rows") {
-            @Override
-            public Node getContent() {
-                return list;
-            }
-        });
+        return titleShell(new Page("Rows", list));
     }
 
     // A screen reader's walk over buttons, a switch in a row, a text field and a list, each tap and change in the log
@@ -2019,12 +1972,10 @@ public class SamplerPages {
             System.out.println("sampler: reader tap " + taps[0]);
         });
         var refresh = new IconButton(Icons.REFRESH, () -> System.out.println("sampler: reader refresh"));
-        var wifi = new ListItem(false);
-        wifi.setTitle("Wi-Fi");
         var on = new Switch();
         on.setSelected(true);
         on.selectedProperty().addListener((obs, old, selected) -> System.out.println("sampler: reader switch " + selected));
-        wifi.setTrailing(on);
+        var wifi = ListItem.control("Wi-Fi", on);
         var name = new TextField();
         name.setPromptText("Name");
         name.textProperty().addListener((obs, old, text) -> System.out.println("sampler: reader name " + text));
@@ -2129,12 +2080,7 @@ public class SamplerPages {
             rows.getChildren().add(row);
         }
         var scroll = Page.scrollPane(rows);
-        var page = new Page("Emoji list") {
-            @Override
-            public Node getContent() {
-                return scroll;
-            }
-        };
+        var page = new Page("Emoji list", scroll);
         page.getTopAppBar().setNavigation(new IconButton(Icons.CLOSE, close));
         return page;
     }
@@ -2181,14 +2127,9 @@ public class SamplerPages {
         var space = new Region();
         space.setMinHeight(125);
         var rows = new VBox(name, sheet, dialog, space, note);
-        var shell = titleShell(new Page("Keyboard pan") {
-            @Override
-            public Node getContent() {
-                return rows;
-            }
-        });
+        var shell = titleShell(new Page("Keyboard pan", rows));
         sheet.gestures().onTap(() -> new BottomSheet("Sheet").message("The field has the focus back when it closes.").show(shell));
-        dialog.gestures().onTap(() -> SceneDialog.message(shell, "Dialog", "The field has the focus back when it closes."));
+        dialog.gestures().onTap(() -> SceneDialog.alert(shell, "Dialog", "The field has the focus back when it closes."));
         return shell;
     }
 
@@ -2276,11 +2217,7 @@ public class SamplerPages {
             VBox.setMargin(note, new Insets(16));
             rows.getChildren().add(note);
             scroll = Page.scrollPane(rows);
-        }
-
-        @Override
-        public Node getContent() {
-            return scroll;
+            setContent(scroll);
         }
 
         final VBox rows;
@@ -2308,7 +2245,7 @@ public class SamplerPages {
             match(matches);
             getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
             getTopAppBar().setSearch(search);
-            scroll = Page.scrollPane(rows);
+            setContent(Page.scrollPane(rows));
         }
 
         private void match(VBox matches) {
@@ -2321,13 +2258,7 @@ public class SamplerPages {
             }
         }
 
-        @Override
-        public Node getContent() {
-            return scroll;
-        }
-
         final SearchBar search = new SearchBar();
-        private final ScrollPane scroll;
 
     }
 
@@ -2348,16 +2279,10 @@ public class SamplerPages {
                 rows.getChildren().add(row);
             }
             content = rows;
-            scroll = Page.scrollPane(rows);
-        }
-
-        @Override
-        public Node getContent() {
-            return scroll;
+            setContent(Page.scrollPane(rows));
         }
 
         private final VBox content;
-        private final ScrollPane scroll;
 
     }
 
@@ -2370,7 +2295,6 @@ public class SamplerPages {
                 VBox.setMargin(node, new Insets(0, -16, 0, -16));
             }
         }
-        column.getStyleClass().add("page");
         return column;
     }
 

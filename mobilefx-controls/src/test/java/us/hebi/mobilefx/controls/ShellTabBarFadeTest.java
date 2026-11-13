@@ -191,11 +191,7 @@ public class ShellTabBarFadeTest {
 
         FullScreenPage() {
             super("Full screen", new StackPane());
-        }
-
-        @Override
-        public boolean isFullScreen() {
-            return true;
+            setTabBarVisible(false);
         }
 
     }

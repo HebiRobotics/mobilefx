@@ -12,7 +12,12 @@ import javafx.geometry.Insets;
 import javafx.util.Duration;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.AppState;
+import us.hebi.mobile.settings.MobileSettings;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 
+import java.util.function.BiConsumer;
+import java.util.function.BinaryOperator;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -117,6 +122,28 @@ public final class MobileFx {
         return frameCounter;
     }
 
+    /**
+     * Restores the light, dark or system appearance the user chose last and saves every later change in
+     * MobileSettings. Call it once at startup, a second call does nothing
+     */
+    public static void persistAppearance() {
+        if (!appearancePersisted) {
+            appearancePersisted = true;
+            persistAppearance(MobileSettings::getString, MobileSettings::putString);
+        }
+    }
+
+    static void persistAppearance(BinaryOperator<String> get, BiConsumer<String, String> put) {
+        String saved = get.apply(APPEARANCE_KEY, null);
+        for (Appearance appearance : Appearance.values()) {
+            if (appearance.name().equals(saved)) {
+                MobileTheme.setAppearance(appearance);
+            }
+        }
+        MobileTheme.appearanceProperty().addListener((property, old, appearance) ->
+                put.accept(APPEARANCE_KEY, appearance.name()));
+    }
+
     private static void readDisplay() {
         dark.set(MobilePlatform.isDark());
         reducedMotion.set(MobilePlatform.isReducedMotion());
@@ -136,6 +163,8 @@ public final class MobileFx {
     static final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(Insets.EMPTY);
     static final ReadOnlyObjectWrapper<Keyboard> keyboard = new ReadOnlyObjectWrapper<>(Keyboard.HIDDEN);
     private static final BooleanProperty frameCounter = new SimpleBooleanProperty(Boolean.getBoolean("mobilefx.frameCounter"));
+    static final String APPEARANCE_KEY = "mobilefx.appearance";
+    private static boolean appearancePersisted;
 
     static {
         MobilePlatform.addAppStateListener(appState::set, Platform::runLater);

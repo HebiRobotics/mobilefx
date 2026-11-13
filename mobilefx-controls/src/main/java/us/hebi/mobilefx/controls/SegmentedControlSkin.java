@@ -423,7 +423,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             }
         } else {
             tapped = true;
-            getSkinnable().select(index);
+            getSkinnable().setSelectedIndex(index);
         }
         tapped = false;
     }

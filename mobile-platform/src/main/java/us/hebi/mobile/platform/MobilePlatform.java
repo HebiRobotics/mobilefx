@@ -112,6 +112,13 @@ public final class MobilePlatform {
         return inImage() && Platform.includedIn(Platform.IOS.class);
     }
 
+    /**
+     * Whether this is an Android or iOS image
+     */
+    public static boolean isMobile() {
+        return isAndroid() || isIos();
+    }
+
     // ImageInfo.inImageCode of a phone's image, which a desktop class path without the provided nativeimage jar can
     // call. True by MobilePlatformSubstitutions
     static boolean inImage() {
@@ -259,7 +266,7 @@ public final class MobilePlatform {
      */
     public static Optional<String> getAppVersion() {
         String version = appVersion;
-        if (version == null && !isAndroid() && !isIos()) {
+        if (version == null && !isMobile()) {
             appVersion = version = manifestVersion(System.getProperty("sun.java.command", ""));
         }
         return version == null || version.isEmpty() ? Optional.empty() : Optional.of(version);
@@ -473,6 +480,8 @@ public final class MobilePlatform {
     }
 
     /**
+     * Apps with JavaFX use MobileFx.setBackHandler, which calls the handler on the FX thread
+     *
      * @param handler called on the platform's thread for Android's system back, true if the app went back
      *                itself. Without one or on false the app goes to the background, as the system does for
      *                a launcher's root activity since Android 12. iOS has no system back
@@ -599,7 +608,7 @@ public final class MobilePlatform {
      */
     public static boolean openUrl(String url) {
         Objects.requireNonNull(url, "url");
-        if (!isAndroid() && !isIos()) {
+        if (!isMobile()) {
             return browse(url);
         }
         try (CTypeConversion.CCharPointerHolder chars = CStrings.toCString(url)) {

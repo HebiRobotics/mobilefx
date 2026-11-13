@@ -23,33 +23,52 @@ import javafx.scene.layout.StackPane;
  */
 public class Page {
 
-    public Page(String title, Node content) {
-        topAppBar = new TopAppBar(title);
-        this.content = content;
-        bottomSheet.addListener((obs, old, sheet) -> ModalSheet.undock(old));
+    public Page(String title) {
+        this(title, null);
     }
 
-    // for a subclass that returns its content itself
-    protected Page(String title) {
-        this(title, null);
+    public Page(String title, Node content) {
+        topAppBar = new TopAppBar(title);
+        setContent(content);
+        bottomSheet.addListener((obs, old, sheet) -> ModalSheet.undock(old));
     }
 
     public TopAppBar getTopAppBar() {
         return topAppBar;
     }
 
-    public Node getContent() {
+    /**
+     * What the page shows below its top app bar, as Tab's content. A change while the page shows swaps it in place.
+     */
+    public final ObjectProperty<Node> contentProperty() {
         return content;
+    }
+
+    public final Node getContent() {
+        return content.get();
+    }
+
+    public final void setContent(Node content) {
+        this.content.set(content);
     }
 
     /**
      * What scrolls the page, as UIKit's contentScrollView: a medium or large title collapses with it,
      * and it scrolls its end clear of the shell's floating bar. A ScrollPane, a ListView or a
      * PullToRefresh area, by default the content. A page that wraps it, e.g. under an empty state,
-     * returns it here. Read when the page's view is built.
+     * sets it here. A change swaps the view, but a collapsing title, a FAB or a bottom bar that exits keep
+     * following the first one, so set it before the page shows.
      */
-    public Node getScroller() {
-        return getContent();
+    public final ObjectProperty<Node> scrollerProperty() {
+        return scroller;
+    }
+
+    public final Node getScroller() {
+        return scroller.get() != null ? scroller.get() : getContent();
+    }
+
+    public final void setScroller(Node scroller) {
+        this.scroller.set(scroller);
     }
 
     /**
@@ -66,6 +85,22 @@ public class Page {
 
     public final void setFab(FloatingActionButton fab) {
         this.fab.set(fab);
+    }
+
+    /**
+     * True keeps the FAB over the content while the shell hides its chrome, also on iOS, e.g. a camera's shutter over
+     * a full screen view. A FAB in a bottom bar goes with the bar. False by default.
+     */
+    public final BooleanProperty fabVisibleWithoutChromeProperty() {
+        return fabVisibleWithoutChrome;
+    }
+
+    public final boolean isFabVisibleWithoutChrome() {
+        return fabVisibleWithoutChrome.get();
+    }
+
+    public final void setFabVisibleWithoutChrome(boolean value) {
+        fabVisibleWithoutChrome.set(value);
     }
 
     /**
@@ -118,6 +153,22 @@ public class Page {
     }
 
     /**
+     * False hides the tab bar while the page shows, e.g. a camera view, as hidesBottomBarWhenPushed: on iOS it fades
+     * out in place after a push and shows at once on the way back. True by default.
+     */
+    public final BooleanProperty tabBarVisibleProperty() {
+        return tabBarVisible;
+    }
+
+    public final boolean isTabBarVisible() {
+        return tabBarVisible.get();
+    }
+
+    public final void setTabBarVisible(boolean value) {
+        tabBarVisible.set(value);
+    }
+
+    /**
      * True runs the content up under the page's top app bar, which draws no background, as UIKit's
      * configureWithTransparentBackground and Flutter's extendBodyBehindAppBar, e.g. a map or a camera's picture to the
      * top edge with the bar's buttons over it. A medium or large title shows as the small one meanwhile, and a FAB or a
@@ -160,22 +211,6 @@ public class Page {
     }
 
     /**
-     * @return true to hide the tab bar while the page shows, e.g. a camera view, as hidesBottomBarWhenPushed: on iOS
-     * it fades out in place after a push and shows at once on the way back
-     */
-    public boolean isFullScreen() {
-        return false;
-    }
-
-    /**
-     * @return true to keep the FAB over the content while the shell hides its chrome, also on iOS, e.g. a camera's
-     * shutter over a full screen view. A FAB in a bottom bar goes with the bar.
-     */
-    public boolean keepsFab() {
-        return false;
-    }
-
-    /**
      * Runs on every return to the page, e.g. back from a pushed page, so one-time work needs the app's own guard.
      */
     public void onShow() {
@@ -200,7 +235,7 @@ public class Page {
     // the content has the style class grouped, whose background the bar and the edge fade take on iOS
     boolean isGrouped() {
         var content = getContent();
-        return content != null && content.getStyleClass().contains("grouped");
+        return content != null && content.getStyleClass().contains(Styles.GROUPED);
     }
 
     // of the page whose scroller it is, 0 for any other
@@ -245,21 +280,32 @@ public class Page {
 
     /**
      * A page's content in a ScrollPane at the page's width that scrolls only up and down, as a table view's rows,
-     * which also scroll on a phone in landscape. A page of ListGroups gives it the style class grouped.
+     * which also scroll on a phone in landscape. A page of ListGroups takes {@link #groupedScrollPane}.
      */
     public static ScrollPane scrollPane(Node content) {
         var scroll = new ScrollPane(content);
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        Skins.verticalOnly(scroll);
+        return scroll;
+    }
+
+    /**
+     * A page of ListGroups in a {@link #scrollPane} with the style class grouped, for the grouped background
+     */
+    public static ScrollPane groupedScrollPane(Node content) {
+        var scroll = scrollPane(content);
+        scroll.getStyleClass().add(Styles.GROUPED);
         return scroll;
     }
 
     private final TopAppBar topAppBar;
-    private final Node content;
+    private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
+    private final ObjectProperty<Node> scroller = new SimpleObjectProperty<>(this, "scroller");
     private final ObjectProperty<FloatingActionButton> fab = new SimpleObjectProperty<>(this, "fab");
+    private final BooleanProperty fabVisibleWithoutChrome = new SimpleBooleanProperty(this, "fabVisibleWithoutChrome");
     private final ObjectProperty<BottomAppBar> bottomBar = new SimpleObjectProperty<>(this, "bottomBar");
     private final ObjectProperty<BottomSheet> bottomSheet = new SimpleObjectProperty<>(this, "bottomSheet");
     private final BooleanProperty topAppBarVisible = new SimpleBooleanProperty(this, "topAppBarVisible", true);
+    private final BooleanProperty tabBarVisible = new SimpleBooleanProperty(this, "tabBarVisible", true);
     private final BooleanProperty topAppBarTransparent = new SimpleBooleanProperty(this, "topAppBarTransparent");
     private final ReadOnlyDoubleWrapper topContentInset = new ReadOnlyDoubleWrapper(this, "topContentInset");
     private double contentInset;

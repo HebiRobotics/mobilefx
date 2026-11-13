@@ -63,7 +63,7 @@
     </modules>
 
     <properties>
-        <maven.compiler.release>21</maven.compiler.release>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <graalvm.version>25.5.5.0.3</graalvm.version> <!-- the GraalVM that builds the image -->
         <reachability.version>1.0.0-RC5</reachability.version>

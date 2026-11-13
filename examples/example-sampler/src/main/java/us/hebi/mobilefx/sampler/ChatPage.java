@@ -2,7 +2,6 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
-import javafx.scene.Node;
 import javafx.scene.control.ListView;
 import javafx.scene.image.Image;
 import javafx.scene.layout.Priority;
@@ -80,16 +79,8 @@ final class ChatPage extends Page {
         composer.setOnPhoto(() -> send(new Message(0, true, NOW, null, SamplePhotos.all().getFirst(), Delivery.PENDING)));
         messages.addAll(ChatScript.messages());
         sync();
-    }
-
-    @Override
-    public Node getContent() {
-        return content;
-    }
-
-    @Override
-    public boolean isFullScreen() {
-        return true;
+        setContent(content);
+        setTabBarVisible(false);
     }
 
     ListView<Row> getList() {

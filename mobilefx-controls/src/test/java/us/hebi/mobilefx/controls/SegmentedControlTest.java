@@ -45,7 +45,7 @@ public class SegmentedControlTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var control = new SegmentedControl("One", "Two", "Three");
-                control.select(0);
+                control.setSelectedIndex(0);
                 layOut(platform, true, control);
                 assertInstanceOf(SegmentedControlSkin.class, control.getSkin(), platform.name());
                 assertEquals(platform == MobileOs.IOS ? 32 : 40, control.getHeight(), platform.name());
@@ -64,7 +64,7 @@ public class SegmentedControlTest {
     public void indicatorUnderTheSelection() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl("One", "Two", "Three");
-            control.select(1);
+            control.setSelectedIndex(1);
             layOut(MobileOs.IOS, true, control);
             var indicator = indicator(control);
             var selected = control.getSegments().get(1);
@@ -74,7 +74,7 @@ public class SegmentedControlTest {
             assertEquals(selected.getHeight(), indicator.getHeight());
             assertFalse(hasState(indicator, "first"));
             assertFalse(hasState(indicator, "last"));
-            control.select(2);
+            control.setSelectedIndex(2);
             control.layout();
             assertEquals(control.getSegments().get(2).getLayoutX(), indicator.getLayoutX());
             assertTrue(hasState(indicator, "last"));
@@ -93,7 +93,7 @@ public class SegmentedControlTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var control = new SegmentedControl("One", "Two", "Three");
-                control.select(1);
+                control.setSelectedIndex(1);
                 layOut(platform, true, control);
                 boolean ios = platform == MobileOs.IOS;
                 for (int i = 0; i < 3; i++) {
@@ -128,9 +128,9 @@ public class SegmentedControlTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var control = new SegmentedControl("One", "Two", "Three");
-                control.select(0);
+                control.setSelectedIndex(0);
                 layOut(platform, false, control);
-                control.select(2);
+                control.setSelectedIndex(2);
                 control.layout();
                 double target = control.getSegments().get(2).getLayoutX();
                 if (platform == MobileOs.IOS) {
@@ -149,14 +149,14 @@ public class SegmentedControlTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var control = FxPlatform.runAndWait(() -> {
                 var created = new SegmentedControl("One", "Two", "Three");
-                created.select(0);
+                created.setSelectedIndex(0);
                 layOut(platform, true, created);
                 FxPlatform.setAnimations(created.getScene(), MobileTheme.Animations.REDUCED);
                 return created;
             });
             FxPlatform.runAndWait(() -> {
                 assertEquals(1, indicator(control).getOpacity(), platform + " as laid out");
-                control.select(2);
+                control.setSelectedIndex(2);
                 control.layout();
                 assertEquals(control.getSegments().get(2).getLayoutX(), indicator(control).getLayoutX(), platform + " no slide");
                 assertEquals(platform == MobileOs.IOS ? 0 : 1, indicator(control).getOpacity(), platform + " right after the change");
@@ -179,9 +179,9 @@ public class SegmentedControlTest {
         // with motion it slides
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl("One", "Two", "Three");
-            control.select(0);
+            control.setSelectedIndex(0);
             layOut(MobileOs.IOS, false, control);
-            control.select(2);
+            control.setSelectedIndex(2);
             assertEquals(1, indicator(control).getOpacity(), "no fade on the slide");
         });
     }
@@ -193,7 +193,7 @@ public class SegmentedControlTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var control = new SegmentedControl("One", "Two", "Three");
-                control.select(0);
+                control.setSelectedIndex(0);
                 layOut(platform, true, control);
                 var check = (Region) control.lookup(".check");
                 var segments = control.getSegments();
@@ -213,7 +213,7 @@ public class SegmentedControlTest {
                     assertTrue(segment.getWidth() >= 12 + 26 + label + 12, segment.getText() + " room for the check");
                 }
 
-                control.select(2);
+                control.setSelectedIndex(2);
                 control.layout();
                 assertCheckBefore(control, 2);
                 assertEquals(0, label(segments.get(0)).getTranslateX(), "back in the middle");
@@ -232,7 +232,7 @@ public class SegmentedControlTest {
     public void androidCheckInsideTheWidestSegment() throws Exception {
         FxPlatform.runAndWait(() -> {
             var single = new SegmentedControl("Day", "Week", "Month");
-            single.select(2);
+            single.setSelectedIndex(2);
             var multiple = new SegmentedControl("Charts", "3D", "Video");
             multiple.setSelectionMode(SelectionMode.MULTIPLE);
             multiple.getSegments().get(0).setSelected(true);
@@ -256,7 +256,7 @@ public class SegmentedControlTest {
     public void androidDisabledSegmentDimsItsOutlineAndCheck() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl("One", "Two", "Three");
-            control.select(1);
+            control.setSelectedIndex(1);
             control.getSegments().get(1).setDisable(true);
             layOut(MobileOs.ANDROID, true, control);
             var check = (Region) control.lookup(".check");
@@ -270,7 +270,7 @@ public class SegmentedControlTest {
             assertEquals(1, segments.get(1).getOpacity(), "the label by its color, the outline not twice");
             assertEquals(0.38, ((Color) check.getBorder().getStrokes().get(0).getTopStroke()).getOpacity(), 0.01, "dimmed check");
 
-            control.select(2);
+            control.setSelectedIndex(2);
             assertFalse(hasState(check, "dimmed"), "the check on an enabled segment");
             control.setDisable(true);
             assertFalse(hasState(segments.get(1), "dimmed"), "in a disabled control");
@@ -287,11 +287,11 @@ public class SegmentedControlTest {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
             FxPlatform.runAndWait(() -> {
                 var control = new SegmentedControl("One", "Two", "Three");
-                control.select(0);
+                control.setSelectedIndex(0);
                 layOut(MobileOs.ANDROID, false, control);
                 FxPlatform.setAndroidMotion(control.getScene(), scheme);
                 control.getScene().getRoot().applyCss();
-                control.select(2);
+                control.setSelectedIndex(2);
                 control.layout();
                 var check = (Region) control.lookup(".check");
                 var segments = control.getSegments();
@@ -323,7 +323,7 @@ public class SegmentedControlTest {
                 for (String text : List.of("One", "Two", "Three")) {
                     control.getSegments().add(new ToggleButton(text, Icons.ADD.create()));
                 }
-                control.select(0);
+                control.setSelectedIndex(0);
                 layOut(platform, true, control);
                 var check = (Region) control.lookup(".check");
                 var segments = control.getSegments();
@@ -343,7 +343,7 @@ public class SegmentedControlTest {
                 assertEquals(3 * Math.ceil(widest) + control.snappedLeftInset() + control.snappedRightInset(), control.prefWidth(-1), 0.5,
                         "no room for a check beside the icons");
 
-                control.select(2);
+                control.setSelectedIndex(2);
                 control.layout();
                 assertCheckOver(control, 2);
                 assertEquals(1, segments.get(0).getGraphic().getOpacity(), "the icon back");
@@ -371,11 +371,11 @@ public class SegmentedControlTest {
             for (String text : List.of("One", "Two", "Three")) {
                 control.getSegments().add(new ToggleButton(text, Icons.ADD.create()));
             }
-            control.select(0);
+            control.setSelectedIndex(0);
             layOut(MobileOs.ANDROID, false, control);
             FxPlatform.setAndroidMotion(control.getScene(), MobileTheme.AndroidMotion.STANDARD);
             control.getScene().getRoot().applyCss();
-            control.select(2);
+            control.setSelectedIndex(2);
             control.layout();
             var check = (Region) control.lookup(".check");
             var segments = control.getSegments();
@@ -393,13 +393,13 @@ public class SegmentedControlTest {
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl(Icons.ADD, Icons.CLOSE, Icons.SEARCH);
             control.getSegments().add(new ToggleButton("Labeled", Icons.ADD.create()));
-            control.select(0);
+            control.setSelectedIndex(0);
             layOut(MobileOs.ANDROID, true, control);
             var segments = control.getSegments();
             assertFalse(control.lookupAll(".check").stream().anyMatch(Node::isVisible), "no check over the icon");
             segments.forEach(segment -> assertEquals(1, segment.getGraphic().getOpacity(), String.valueOf(segment.getText())));
 
-            control.select(3);
+            control.setSelectedIndex(3);
             control.layout();
             assertCheckOver(control, 3);
 
@@ -485,7 +485,7 @@ public class SegmentedControlTest {
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl("One", "Two");
             assertEquals(-1, control.getSelectedIndex());
-            control.select(0);
+            control.setSelectedIndex(0);
             control.getSegments().get(0).fire();
             assertEquals(0, control.getSelectedIndex());
             control.getSegments().get(1).fire();
@@ -535,7 +535,7 @@ public class SegmentedControlTest {
     public void backToSingleKeepsTheFirst() {
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl("One", "Two", "Three");
-            control.select(0);
+            control.setSelectedIndex(0);
             control.setSelectionMode(SelectionMode.MULTIPLE);
             assertTrue(control.getSegments().get(0).isSelected(), "kept going to several");
             assertEquals(0, control.getSelectedIndex());
@@ -559,7 +559,7 @@ public class SegmentedControlTest {
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl("One", "Two");
             control.setSelectionMode(SelectionMode.MULTIPLE);
-            control.select(0);
+            control.setSelectedIndex(0);
             var added = new ToggleButton("Three");
             control.getSegments().add(added);
             assertNull(added.getToggleGroup());
@@ -606,8 +606,8 @@ public class SegmentedControlTest {
                 String name = platform.name();
                 var control = new SegmentedControl("One", "Two", "Three");
                 control.setSelectionMode(SelectionMode.MULTIPLE);
-                control.select(0);
-                control.select(1);
+                control.setSelectedIndex(0);
+                control.setSelectedIndex(1);
                 layOut(platform, true, control);
                 assertTrue(control.getStyleClass().contains("multiple"), name);
                 assertFalse(indicator(control).isVisible(), name);
@@ -670,13 +670,13 @@ public class SegmentedControlTest {
     public void iosMultipleWithoutTheSlide() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl("One", "Two", "Three");
-            control.select(1);
+            control.setSelectedIndex(1);
             layOut(MobileOs.IOS, false, control);
             control.setSelectionMode(SelectionMode.MULTIPLE);
             var segments = control.getSegments();
             segments.get(1).fire();
-            control.select(2);
-            control.select(0);
+            control.setSelectedIndex(2);
+            control.setSelectedIndex(0);
             control.layout();
             assertFalse(indicator(control).isVisible());
             var first = segments.get(0);
@@ -695,7 +695,7 @@ public class SegmentedControlTest {
     public void iosDragTakesTheIndicatorAlong() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl("One", "Two", "Three");
-            control.select(0);
+            control.setSelectedIndex(0);
             layOut(MobileOs.IOS, true, control);
             var segments = control.getSegments();
             var first = segments.get(0);
@@ -736,7 +736,7 @@ public class SegmentedControlTest {
     public void iosLiftOnAnotherSegmentSelectsIt() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl("One", "Two", "Three");
-            control.select(0);
+            control.setSelectedIndex(0);
             layOut(MobileOs.IOS, true, control);
             var segments = control.getSegments();
             var first = segments.get(0);
@@ -774,7 +774,7 @@ public class SegmentedControlTest {
     public void iosDragFromAnotherSegmentMovesTheIndicatorAtTheLift() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl("Day", "Week", "Month");
-            control.select(1);
+            control.setSelectedIndex(1);
             layOut(MobileOs.IOS, true, control);
             var day = control.getSegments().get(0);
             var week = control.getSegments().get(1);
@@ -823,7 +823,7 @@ public class SegmentedControlTest {
     public void iosIndicatorDraggedOntoADisabledSegmentGoesBack() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl("One", "Two", "Three");
-            control.select(0);
+            control.setSelectedIndex(0);
             control.getSegments().get(1).setDisable(true);
             layOut(MobileOs.IOS, true, control);
             var first = control.getSegments().get(0);
@@ -844,7 +844,7 @@ public class SegmentedControlTest {
     public void iosLiftOnADisabledSegmentSelectsNothing() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl("One", "Two", "Three");
-            control.select(0);
+            control.setSelectedIndex(0);
             control.getSegments().get(2).setDisable(true);
             layOut(MobileOs.IOS, true, control);
             var first = control.getSegments().get(0);
@@ -870,7 +870,7 @@ public class SegmentedControlTest {
     public void androidDragLeavesTheIndicator() throws Exception {
         FxPlatform.runAndWait(() -> {
             var control = new SegmentedControl("One", "Two", "Three");
-            control.select(0);
+            control.setSelectedIndex(0);
             layOut(MobileOs.ANDROID, true, control);
             var first = control.getSegments().get(0);
             double y = middleY(first);

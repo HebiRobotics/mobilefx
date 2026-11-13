@@ -156,7 +156,7 @@ class Chrome {
             railShown = showRail;
             (showRail ? railItems : tabBar).getChildren().setAll(tabButtons);
         }
-        boolean bottomVisible = visible && (bottomBar != null || !showRail && !page.isFullScreen());
+        boolean bottomVisible = visible && (bottomBar != null || !showRail && page.isTabBarVisible());
         // a tab bar over a page that hides it keeps its place, at full opacity while it is held or as it fades out
         tabBarOver = bottom == tabBar && visible && !showRail && !bottomVisible
                 && (tabBarHeld || tabBarFading || fadeTabBar && tabBar.isVisible());
@@ -171,7 +171,7 @@ class Chrome {
         }
         bottomVisible |= tabBarOver;
         setBarVisible(bottom, bottomVisible);
-        setBarVisible(rail, visible && showRail && !page.isFullScreen());
+        setBarVisible(rail, visible && showRail && page.isTabBarVisible());
         // the FAB on top of the rail, as a twin without the label, the list's beside its detail
         var first = panes.getFirst();
         boolean fabInRail = showRail && first.getFab() != null && first.getBottomBar() == null;
@@ -185,7 +185,8 @@ class Chrome {
             }
             if (pane.getFab() != null) {
                 pane.getFab().setMaterial(material);
-                setBarVisible(pane.getFab(), visible ? material && !(fabInRail && pane == first) : pane.keepsFab());
+                setBarVisible(pane.getFab(),
+                        visible ? material && !(fabInRail && pane == first) : pane.isFabVisibleWithoutChrome());
                 setBarVisible(pane.getFab().toolbarButton(), !material);
             }
         }

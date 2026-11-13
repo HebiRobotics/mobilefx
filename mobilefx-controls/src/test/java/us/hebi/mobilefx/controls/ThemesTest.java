@@ -5,9 +5,11 @@ import javafx.css.CssParser;
 import javafx.css.Rule;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ListView;
@@ -254,27 +256,56 @@ public class ThemesTest {
         }
     }
 
-    // the label on a primary fill follows -color-on-primary, a danger fill keeps -color-on-error
+    // the label on a primary fill follows -color-on-primary, a destructive fill keeps -color-on-error
     @TestFx
     public void onPrimaryReachesPrimaryFillsOnly() {
         for (String name : THEMES) {
             FxPlatform.runAndWait(() -> {
                 var accent = new Button("Save");
                 accent.setDefaultButton(true);
-                var danger = new Button("Delete");
-                danger.getStyleClass().add("danger");
-                var root = new VBox(accent, danger);
+                var destructive = new Button("Delete");
+                destructive.getStyleClass().add(Styles.DESTRUCTIVE);
+                var root = new VBox(accent, destructive);
                 root.setStyle("-color-on-primary: red;");
                 new Scene(root).setUserAgentStylesheet(ThemesTest.class.getResource(PATH + name).toExternalForm());
                 root.applyCss();
                 assertEquals(Color.RED, textFill(accent), name + " default button");
-                assertNotEquals(Color.RED, textFill(danger), name + " danger button");
+                assertNotEquals(Color.RED, textFill(destructive), name + " destructive button");
+            });
+        }
+    }
+
+    // a destructive button is filled in the error color, a dialog's destructive action keeps the dialog's button
+    @TestFx
+    public void destructiveFillsButtonsOutsideDialogs() {
+        for (String name : THEMES) {
+            FxPlatform.runAndWait(() -> {
+                var destructive = new Button("Delete");
+                destructive.getStyleClass().add(Styles.DESTRUCTIVE);
+                var dialog = new DialogPane();
+                dialog.getButtonTypes().add(ButtonType.OK);
+                var action = (Button) dialog.lookupButton(ButtonType.OK);
+                action.getStyleClass().add(Styles.DESTRUCTIVE);
+                action.setDefaultButton(false);
+                var root = new VBox(destructive, dialog);
+                root.setStyle("-color-error: red;");
+                new Scene(root).setUserAgentStylesheet(ThemesTest.class.getResource(PATH + name).toExternalForm());
+                root.applyCss();
+                root.layout();
+                root.applyCss();
+                assertEquals(Color.RED, fill(destructive), name + " destructive button");
+                assertNotEquals(Color.RED, fill(action), name + " destructive dialog button");
             });
         }
     }
 
     private static Color textFill(Labeled labeled) {
         return (Color) labeled.getTextFill();
+    }
+
+    private static Color fill(Region region) {
+        var fills = region.getBackground().getFills();
+        return (Color) fills.getLast().getFill();
     }
 
     private static Color rootFill(Scene scene) {

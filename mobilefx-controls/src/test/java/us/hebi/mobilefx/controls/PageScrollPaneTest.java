@@ -34,4 +34,13 @@ public class PageScrollPaneTest {
         assertTrue(rows.getHeight() > scroll.getViewportBounds().getHeight(), "scrolls up and down");
     }
 
+    @TestFx
+    public void groupedPageReadsTheClass() {
+        var scroll = Page.groupedScrollPane(new VBox(new ListGroup("Group", new ListItem("Row"))));
+        assertTrue(scroll.getStyleClass().contains("grouped"));
+        assertEquals(ScrollPane.ScrollBarPolicy.NEVER, scroll.getHbarPolicy());
+        assertTrue(new Page("Grouped", scroll).isGrouped());
+        assertFalse(new Page("Plain", Page.scrollPane(new VBox())).isGrouped());
+    }
+
 }

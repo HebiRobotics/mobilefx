@@ -3,6 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.animation.PauseTransition;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.event.EventTarget;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
@@ -184,10 +185,21 @@ public class Gestures {
                 onLongPress.run();
             }
         });
-        node.addEventHandler(MouseEvent.MOUSE_PRESSED, this::pressed);
-        node.addEventHandler(MouseEvent.MOUSE_DRAGGED, this::dragged);
-        node.addEventHandler(MouseEvent.MOUSE_RELEASED, this::released);
-        node.addEventHandler(CANCELED, event -> canceled());
+        node.addEventHandler(MouseEvent.MOUSE_PRESSED, pressedHandler);
+        node.addEventHandler(MouseEvent.MOUSE_DRAGGED, draggedHandler);
+        node.addEventHandler(MouseEvent.MOUSE_RELEASED, releasedHandler);
+        node.addEventHandler(CANCELED, canceledHandler);
+    }
+
+    // takes back what install did, e.g. for a ListItem that no longer has a handler
+    void uninstall() {
+        canceled();
+        node.getStyleClass().remove(TAPPABLE);
+        node.getProperties().remove(Gestures.class);
+        node.removeEventHandler(MouseEvent.MOUSE_PRESSED, pressedHandler);
+        node.removeEventHandler(MouseEvent.MOUSE_DRAGGED, draggedHandler);
+        node.removeEventHandler(MouseEvent.MOUSE_RELEASED, releasedHandler);
+        node.removeEventHandler(CANCELED, canceledHandler);
     }
 
     private void pressed(MouseEvent event) {
@@ -270,7 +282,7 @@ public class Gestures {
         // at rest after that pass, so no fade starts and a later deselect fades; without a root until the next press
         var root = MobileRoot.of(node);
         if (root != null) {
-            root.afterNextCss(() -> node.pseudoClassStateChanged(CANCELED_STATE, false));
+            root.afterNextLayout(() -> node.pseudoClassStateChanged(CANCELED_STATE, false));
         }
     }
 
@@ -279,7 +291,7 @@ public class Gestures {
         node.pseudoClassStateChanged(CANCELED_STATE, true);
         var root = MobileRoot.of(node);
         if (root != null) {
-            root.afterNextCss(() -> node.pseudoClassStateChanged(CANCELED_STATE, false));
+            root.afterNextLayout(() -> node.pseudoClassStateChanged(CANCELED_STATE, false));
         }
     }
 
@@ -301,6 +313,10 @@ public class Gestures {
 
     private final Node node;
     private final PauseTransition longPressTimer = new PauseTransition(LONG_PRESS);
+    private final EventHandler<MouseEvent> pressedHandler = this::pressed;
+    private final EventHandler<MouseEvent> draggedHandler = this::dragged;
+    private final EventHandler<MouseEvent> releasedHandler = this::released;
+    private final EventHandler<Event> canceledHandler = event -> canceled();
     private Runnable onTap;
     private Runnable afterTap;
     private Runnable onLongPress;

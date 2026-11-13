@@ -369,14 +369,7 @@ public class TopAppBarOverflowTest {
     }
 
     private static Page page() {
-        return new Page("Recordings") {
-            @Override
-            public Node getContent() {
-                return content;
-            }
-
-            private final Node content = new StackPane();
-        };
+        return new Page("Recordings", new StackPane());
     }
 
     private static Shell shell(Page page, MobileOs platform) {

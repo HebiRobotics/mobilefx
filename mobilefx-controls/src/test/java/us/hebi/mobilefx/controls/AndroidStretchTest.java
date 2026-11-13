@@ -200,11 +200,7 @@ public class AndroidStretchTest {
                 rows.getChildren().add(row);
             }
             scroll.setFitToWidth(true);
-        }
-
-        @Override
-        public Node getContent() {
-            return scroll;
+            setContent(scroll);
         }
 
         final VBox rows = new VBox();

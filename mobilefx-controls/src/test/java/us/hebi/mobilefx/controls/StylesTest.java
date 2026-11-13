@@ -12,7 +12,8 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Every {@link Styles} class has a rule in both compiled themes, read as text, and toggleStyleClass adds and removes
+ * Every {@link Styles} class has a rule in both compiled themes, read as text, but grouped, which only iOS draws
+ * and the library reads on both (Page.isGrouped), and toggleStyleClass adds and removes
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -26,6 +27,9 @@ public class StylesTest {
             for (var field : Styles.class.getFields()) {
                 if (Modifier.isStatic(field.getModifiers()) && field.getType() == String.class) {
                     String styleClass = (String) field.get(null);
+                    if (styleClass.equals(Styles.GROUPED) && name.endsWith("android.css")) {
+                        continue;
+                    }
                     var selector = Pattern.compile("\\." + Pattern.quote(styleClass) + "(?![\\w-])");
                     assertTrue(selector.matcher(selectors).find(), name + ": no rule for " + field.getName());
                 }

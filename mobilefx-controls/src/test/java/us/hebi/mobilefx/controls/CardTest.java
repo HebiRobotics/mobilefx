@@ -1,19 +1,27 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.event.EventType;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleRole;
 import javafx.scene.CacheHint;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Card: the medium radius of the platform, its padding, a border when outlined and a shadow when elevated,
- * cached while it has the shadow
+ * cached while it has the shadow, a button while it has an onAction
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -88,6 +96,46 @@ public class CardTest {
                 assertTrue(cached.isCache(), "cached by the app " + platform);
             });
         }
+    }
+
+    @TestFx
+    public void buttonWhileItHasAnAction() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var fired = new ArrayList<String>();
+                var card = new Card(new Label("Spin"));
+                TimePickerTest.layOut(platform, card);
+                assertEquals(AccessibleRole.PARENT, card.getAccessibleRole(), platform.name());
+
+                card.setOnAction(event -> fired.add("action"));
+                assertEquals(AccessibleRole.BUTTON, card.getAccessibleRole(), platform.name());
+                card.fireEvent(mouse(card, MouseEvent.MOUSE_PRESSED));
+                FxPlatform.layoutPulse(card.getScene());
+                assertEquals(2, card.getBackground().getFills().size(), platform + " pressed");
+                card.fireEvent(mouse(card, MouseEvent.MOUSE_RELEASED));
+                FxPlatform.layoutPulse(card.getScene());
+                assertEquals(1, card.getBackground().getFills().size(), platform + " released");
+                card.executeAccessibleAction(AccessibleAction.FIRE);
+                assertEquals(List.of("action", "action"), fired, platform + " tap and a screen reader's FIRE");
+
+                card.setOnAction(null);
+                assertEquals(AccessibleRole.PARENT, card.getAccessibleRole(), platform.name());
+                card.fireEvent(mouse(card, MouseEvent.MOUSE_PRESSED));
+                FxPlatform.layoutPulse(card.getScene());
+                assertEquals(1, card.getBackground().getFills().size(), platform + " no feedback without one");
+                card.fireEvent(mouse(card, MouseEvent.MOUSE_RELEASED));
+                card.executeAccessibleAction(AccessibleAction.FIRE);
+                assertEquals(2, fired.size(), platform.name());
+            });
+        }
+    }
+
+    // in the middle of the node, as the event carries scene coordinates
+    private static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
+        var bounds = node.getLayoutBounds();
+        var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
+        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, true, false, false, null);
     }
 
 }

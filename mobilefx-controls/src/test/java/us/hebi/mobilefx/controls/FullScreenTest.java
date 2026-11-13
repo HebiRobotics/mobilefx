@@ -118,7 +118,7 @@ public class FullScreenTest {
             var content = shell("Content");
             var root = root(MobileOs.ANDROID, content);
             content.showSheet(new BottomSheet("Content's"));
-            var dialog = SceneDialog.build("Stays?", null, ButtonType.OK);
+            var dialog = new SceneDialog("Stays?", null, ButtonType.OK);
             dialog.show(content, result -> {
             });
             var app = shell("App");
@@ -276,12 +276,7 @@ public class FullScreenTest {
                 var scroll = new ScrollPane(fields);
                 scroll.setFitToWidth(true);
                 var app = new Shell();
-                app.addTab("Form", Icons.CHECK, new Page("Form") {
-                    @Override
-                    public Node getContent() {
-                        return scroll;
-                    }
-                });
+                app.addTab("Form", Icons.CHECK, new Page("Form", scroll));
                 root.showFullScreen(app);
                 layOut(root);
                 var field = fields.getChildren().stream()
@@ -331,12 +326,7 @@ public class FullScreenTest {
 
     private static Page page(String title) {
         var content = new StackPane();
-        return new Page(title) {
-            @Override
-            public Node getContent() {
-                return content;
-            }
-        };
+        return new Page(title, content);
     }
 
     // under reduced motion, so a cover is there and gone at once

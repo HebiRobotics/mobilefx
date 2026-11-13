@@ -127,8 +127,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
         });
         months.getItems().setAll(Month.values());
         yearScroll.getStyleClass().add("years");
-        yearScroll.setFitToWidth(true);
-        yearScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        Skins.verticalOnly(yearScroll);
 
         var children = new ArrayList<Node>(List.of(title, previous, next));
         children.addAll(weekdays);

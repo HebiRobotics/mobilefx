@@ -166,17 +166,9 @@ public class ShellTopAppBarTransparentTest {
     }
 
     private static Page page(Node content) {
-        return new Page("Page") {
-            @Override
-            public Node getContent() {
-                return content;
-            }
-
-            @Override
-            public boolean isFullScreen() {
-                return true;
-            }
-        };
+        var page = new Page("Page", content);
+        page.setTabBarVisible(false);
+        return page;
     }
 
     private static BottomSheet tallSheet() {

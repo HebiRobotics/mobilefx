@@ -70,7 +70,7 @@ public class AccessibilityTest {
             row.setTitle("Arm");
             row.setSubtitle("3 modules");
             row.gestures().onTap(taps::incrementAndGet);
-            var state = new ListItem(false);
+            var state = new ListItem();
             state.setTitle("Battery");
             layOut(new VBox(row, state));
             assertButton(row, "Arm, 3 modules");
@@ -85,16 +85,16 @@ public class AccessibilityTest {
     @TestFx
     public void settingRowsReadAsTheirSwitch() {
         FxPlatform.runAndWait(() -> {
-            var wifi = new ListItem(false);
+            var wifi = new ListItem();
             wifi.setTitle("Wi-Fi");
             wifi.setSubtitle("Home");
             var on = new Switch();
             on.setSelected(true);
             wifi.setTrailing(on);
-            var sync = new ListItem(false);
+            var sync = new ListItem();
             sync.setTitle("Sync");
             sync.setLeading(new CheckBox());
-            var two = new ListItem(false);
+            var two = new ListItem();
             two.setTitle("Two");
             two.setTrailing(new HBox(new Switch(), new Switch()));
             layOut(new VBox(wifi, sync, two));
@@ -330,7 +330,7 @@ public class AccessibilityTest {
     public void segmentsChipAndSwitch() {
         FxPlatform.runAndWait(() -> {
             var segments = new SegmentedControl("Day", "Week");
-            segments.select(0);
+            segments.setSelectedIndex(0);
             var chip = new FilterChip("Arms");
             var toggle = new Switch();
             toggle.setAccessibleText("Wi-Fi");
@@ -458,7 +458,7 @@ public class AccessibilityTest {
             var results = new ArrayList<ButtonType>();
             var shell = shell();
             layOut(shell);
-            var dialog = SceneDialog.build("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+            var dialog = new SceneDialog("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
             dialog.show(shell, results::add);
             layOut(shell);
             assertEquals(AccessibleRole.DIALOG, role(dialog.getDialogPane()));
@@ -490,7 +490,7 @@ public class AccessibilityTest {
             assertTrue(shown.stream().anyMatch(node -> node.lookup(".bottom-sheet") != null), "the sheet");
             assertTrue(shown.stream().anyMatch(node -> node.lookup(".snackbar") != null), "and the snackbar above it");
 
-            var dialog = SceneDialog.build("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+            var dialog = new SceneDialog("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
             dialog.show(shell, result -> {
             });
             layOut(shell);
@@ -522,8 +522,8 @@ public class AccessibilityTest {
             assertPane(ModalSheet.of(untitled), "Bottom Sheet");
             shell.hideSheet();
 
-            assertPane(SceneDialog.build("Delete?", "The arm", ButtonType.OK), "Delete?");
-            assertPane(SceneDialog.build(null, "The arm", ButtonType.OK), "Dialog");
+            assertPane(new SceneDialog("Delete?", "The arm", ButtonType.OK), "Delete?");
+            assertPane(new SceneDialog(null, "The arm", ButtonType.OK), "Dialog");
             assertPane(new SideSheet("Filters", new VBox()), "Filters");
             assertPane(new NavigationDrawer(), "Navigation menu");
             assertPane(new Popover(), "Pop-Up Window");
@@ -549,12 +549,7 @@ public class AccessibilityTest {
     }
 
     private static Page page(String title) {
-        return new Page(title) {
-            @Override
-            public Node getContent() {
-                return new StackPane();
-            }
-        };
+        return new Page(title, new StackPane());
     }
 
     // reduced motion, so sheets and snackbars go at once

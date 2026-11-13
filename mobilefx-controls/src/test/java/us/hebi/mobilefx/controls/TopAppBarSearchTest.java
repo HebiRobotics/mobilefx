@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -240,11 +239,7 @@ public class TopAppBarSearchTest {
                 rows.getChildren().add(row);
             }
             scroll.setFitToWidth(true);
-        }
-
-        @Override
-        public Node getContent() {
-            return scroll;
+            setContent(scroll);
         }
 
         final SearchBar search = new SearchBar();

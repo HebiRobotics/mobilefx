@@ -378,7 +378,7 @@ $color-shadow: -color-shadow !default;
     @include success();
   }
 
-  &.danger {
+  &.destructive {
     @include danger();
   }
 

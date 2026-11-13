@@ -537,12 +537,7 @@ public class MobileRootTest {
     }
 
     private static Page page(String title, Node content) {
-        return new Page(title) {
-            @Override
-            public Node getContent() {
-                return content;
-            }
-        };
+        return new Page(title, content);
     }
 
     // An overlay shown over a page that shows is in its place from its first frame on: sized in the layout pass and

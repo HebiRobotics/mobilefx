@@ -32,7 +32,6 @@ final class IconsPage {
             tile.setAccessibleText(icon.getText());
             grid.getChildren().add(tile);
         }
-        grid.getStyleClass().add("page");
         return grid;
     }
 

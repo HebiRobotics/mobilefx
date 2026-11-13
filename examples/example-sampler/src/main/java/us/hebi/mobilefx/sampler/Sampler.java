@@ -22,6 +22,7 @@ import us.hebi.mobilefx.controls.Motion;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PullToRefresh;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.host.MobileApplication;
 import us.hebi.mobilefx.host.MobileFxLauncher;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
@@ -126,8 +127,8 @@ public class Sampler implements MobileApplication {
         page.setAlignment(Pos.TOP_CENTER);
         var scroll = Page.scrollPane(page);
         // the bar takes a grouped page's background from the page's own content
-        if (content.getStyleClass().contains("grouped")) {
-            scroll.getStyleClass().add("grouped");
+        if (content.getStyleClass().contains(Styles.GROUPED)) {
+            scroll.getStyleClass().add(Styles.GROUPED);
         }
         var detail = new Page(sample.getName(), refreshing(content, page, scroll));
         detail.getTopAppBar().getActions().add(LookMenu.create());

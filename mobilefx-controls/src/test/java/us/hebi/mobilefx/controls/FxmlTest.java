@@ -124,12 +124,7 @@ public class FxmlTest {
             assertEquals("Robot", button.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
             var shell = new Shell();
-            shell.addTab("Robots", AppIcons.ROBOT, new Page("Robots") {
-                @Override
-                public Node getContent() {
-                    return new Label("None");
-                }
-            });
+            shell.addTab("Robots", AppIcons.ROBOT, new Page("Robots", new Label("None")));
             assertNotNull(shell.lookup(".tab-bar .app-icon"), "in the tab bar");
             assertInstanceOf(Circle.class, new EmptyState(AppIcons.ROBOT, "No robots", "").getChildren().getFirst());
         });
@@ -315,6 +310,7 @@ public class FxmlTest {
             }
         }
         expected.add(Icons.class.getName()); // <Icons fx:constant="..."/>
+        expected.add(Styles.class.getName()); // <styleClass><Styles fx:constant="..."/></styleClass>
         // <TextField InputTraits.keyboard="NUMBER"/>, through its static setters and the values of its enums
         expected.add(InputTraits.class.getName());
         for (Class<?> values : InputTraits.class.getClasses()) {

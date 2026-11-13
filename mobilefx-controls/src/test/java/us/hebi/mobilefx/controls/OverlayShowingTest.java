@@ -54,7 +54,7 @@ public class OverlayShowingTest {
             sheet.hide();
             assertFalse(root.isOverlayShowing(), "sheet hidden");
 
-            var dialog = SceneDialog.build("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
+            var dialog = new SceneDialog("Delete?", null, ButtonType.OK, ButtonType.CANCEL);
             dialog.show(content, result -> {
             });
             assertTrue(root.isOverlayShowing(), "dialog");

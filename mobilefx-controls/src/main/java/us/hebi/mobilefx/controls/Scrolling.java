@@ -243,6 +243,14 @@ public class Scrolling {
      * Scrolls just far enough that the node shows whole, e.g. a row that was just added
      */
     public static void reveal(ScrollPane scroll, Node node) {
+        if (scroll.isNeedsLayout()) {
+            MobileRoot.afterNextLayout(scroll, () -> revealLaidOut(scroll, node));
+        } else {
+            revealLaidOut(scroll, node);
+        }
+    }
+
+    private static void revealLaidOut(ScrollPane scroll, Node node) {
         double range = range(scroll);
         if (range <= 0) {
             return;

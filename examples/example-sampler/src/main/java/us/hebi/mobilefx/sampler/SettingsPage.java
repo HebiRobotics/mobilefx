@@ -2,8 +2,6 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.value.ObservableValue;
-import javafx.scene.Node;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import us.hebi.mobile.platform.MobilePlatform;
@@ -17,7 +15,6 @@ import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
-import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
@@ -55,8 +52,7 @@ final class SettingsPage extends Page {
                                 List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Classic (Views)")),
                 developer,
                 new ListGroup("About", version(), about(), attributions()));
-        scroll = Page.scrollPane(rows);
-        scroll.getStyleClass().add("grouped");
+        setContent(Page.groupedScrollPane(rows));
     }
 
     // The current value at the end, a tap opens a sheet with a check at it, as iOS's settings and Android's preference
@@ -79,12 +75,7 @@ final class SettingsPage extends Page {
     }
 
     private static ListItem frameCounter() {
-        var on = new Switch();
-        on.selectedProperty().bindBidirectional(MobileFx.frameCounterProperty());
-        var row = new ListItem(false);
-        row.setTitle("Frame counter");
-        row.setTrailing(on);
-        return row;
+        return ListItem.toggle("Frame counter", MobileFx.frameCounterProperty());
     }
 
     // the test pages in a catalog of their own, pushed on the tab, whose rows push their pages
@@ -99,7 +90,7 @@ final class SettingsPage extends Page {
 
     // the store build's version and build number, none on the desktop outside a jar
     private static ListItem version() {
-        var row = new ListItem(false);
+        var row = new ListItem();
         row.setTitle("Version");
         row.setValue(MobilePlatform.getAppVersion()
                 .map(version -> MobilePlatform.getAppBuild().map(build -> version + " (" + build + ")").orElse(version))
@@ -114,13 +105,6 @@ final class SettingsPage extends Page {
     private static ListItem attributions() {
         return ListItem.disclosure("Attributions", row -> new BottomSheet("Attributions").message(Sampler.ATTRIBUTIONS).show(row));
     }
-
-    @Override
-    public Node getContent() {
-        return scroll;
-    }
-
-    private final ScrollPane scroll;
 
     // HEBI's brand color
     static final Color FIELD_ORANGE = Color.web("#E96E38");

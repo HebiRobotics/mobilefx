@@ -41,7 +41,6 @@ final class TopAppBarsPage {
 
     static Region create() {
         var page = new VBox(titleAndActions(), subtitleAndStatus(), selection(), transparentBar(), scopedScheme());
-        page.getStyleClass().add("page");
         return page;
     }
 
@@ -131,7 +130,7 @@ final class TopAppBarsPage {
 
     // a row that names what the bar above it did
     private static ListItem lastAction() {
-        var row = new ListItem(false);
+        var row = new ListItem();
         row.setTitle("Last action");
         row.setValue("None");
         return row;
@@ -169,7 +168,7 @@ final class TopAppBarsPage {
         var details = new Button("Sheet");
         details.setOnAction(event -> new BottomSheet("Sheet").message("In the scheme of its button.").show(details));
         var snapshot = new Button("Snackbar");
-        snapshot.setOnAction(event -> new Snackbar("In the scheme of its button").show(snapshot));
+        snapshot.setOnAction(event -> Snackbar.show(snapshot, "In the scheme of its button"));
         var label = new Label("Inside dark-scheme");
         label.getStyleClass().add(Styles.TEXT_MUTED);
         var dark = SamplerPages.column(label, SamplerPages.flow(menu, details, snapshot));

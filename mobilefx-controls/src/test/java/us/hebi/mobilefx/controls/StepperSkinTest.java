@@ -160,7 +160,7 @@ public class StepperSkinTest {
     public void iosAtTheTrailingEdgeOfARow() throws Exception {
         FxPlatform.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 10, 3);
-            var row = new ListItem(false);
+            var row = new ListItem();
             row.setTitle("Quantity");
             row.setTrailing(spinner);
             layOut(new VBox(row), MobileOs.IOS);

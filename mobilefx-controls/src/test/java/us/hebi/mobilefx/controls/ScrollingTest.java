@@ -183,7 +183,7 @@ public class ScrollingTest {
             row.gestures().onTap(() -> taps[0]++);
             var button = new Button("Button");
             button.setOnAction(event -> fired[0]++);
-            var buttonRow = new ListItem(false);
+            var buttonRow = new ListItem();
             buttonRow.setTitle("Button row");
             buttonRow.setTrailing(button);
             var rows = new VBox(row, buttonRow);
@@ -1034,6 +1034,33 @@ public class ScrollingTest {
             }
             SpringTransitions.interpolate(bounce, 1);
             bounce.stop();
+        });
+    }
+
+    // a row that the same event added, before the layout that gives it its place
+    @TestFx
+    public void revealsARowJustAdded() throws Exception {
+        FxPlatform.startOrAttach();
+        FxPlatform.runAndWait(() -> {
+            var rows = new VBox();
+            for (int i = 0; i < 40; i++) {
+                rows.getChildren().add(new ListItem());
+            }
+            var scroll = new ScrollPane(rows);
+            scroll.setFitToWidth(true);
+            var scene = new Scene(new MobileRoot(scroll), 300, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            FxPlatform.layoutPulse(scene);
+            FxPlatform.layoutPulse(scene);
+            var row = new ListItem();
+            row.setTitle("Added");
+            rows.getChildren().add(row);
+            Scrolling.reveal(scroll, row);
+            FxPlatform.layoutPulse(scene);
+            var bounds = rows.sceneToLocal(row.localToScene(row.getLayoutBounds()));
+            double offset = Scrolling.getOffset(scroll);
+            assertTrue(offset > 0, "scrolled");
+            assertEquals(offset + scroll.getViewportBounds().getHeight(), bounds.getMaxY(), 0.5, "the row at the bottom");
         });
     }
 

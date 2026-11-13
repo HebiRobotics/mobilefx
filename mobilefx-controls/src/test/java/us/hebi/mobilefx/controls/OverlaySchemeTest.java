@@ -98,12 +98,7 @@ public class OverlaySchemeTest {
         var shell = FxPlatform.runAndWait(() -> {
             var created = new Shell();
             var holder = new StackPane(content);
-            created.addTab("First", Icons.CHECK, new Page("First") {
-                @Override
-                public Node getContent() {
-                    return holder;
-                }
-            });
+            created.addTab("First", Icons.CHECK, new Page("First", holder));
             return created;
         });
         var scene = FxPlatform.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);

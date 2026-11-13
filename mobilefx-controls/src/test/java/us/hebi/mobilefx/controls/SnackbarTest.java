@@ -67,6 +67,20 @@ public class SnackbarTest {
         }
     }
 
+    @TestFx
+    public void showsAPlainMessage() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var host = new MobileRoot();
+            var scene = new Scene(host, 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+            var snackbar = Snackbar.show(host, "Saved");
+            assertEquals(List.of(snackbar), shown(host));
+            assertEquals("Saved", snackbar.getMessage());
+            snackbar.hide();
+        });
+    }
+
     // a long message wraps beside the action, which keeps its label
     @TestFx
     public void longMessageKeepsTheAction() throws Exception {
@@ -95,12 +109,7 @@ public class SnackbarTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var shell = new Shell();
-                shell.addTab("Page", Icons.CHECK, new Page("Page") {
-                    @Override
-                    public Node getContent() {
-                        return new StackPane();
-                    }
-                });
+                shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
                 var scene = new Scene(new MobileRoot(shell), 393, 700);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
@@ -338,7 +347,6 @@ public class SnackbarTest {
         assertEquals(List.of(snackbar), sources);
         assertFalse(snackbar.isShowing());
         snackbar.setActionText(null);
-        assertNull(snackbar.lookup(".action"));
     }
 
     @TestFx

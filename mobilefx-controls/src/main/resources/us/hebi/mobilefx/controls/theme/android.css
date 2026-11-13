@@ -691,7 +691,7 @@ Text {
   -color-button-fg: -color-success;
   -color-button-bg-hover: transparent;
 }
-.button.danger {
+.button.destructive {
   -color-button-bg: -color-error;
   -color-button-fg: -color-on-error;
   -color-button-border: -color-error;
@@ -705,13 +705,13 @@ Text {
   -color-button-fg-pressed: -color-on-error;
   -color-button-border-pressed: transparent;
 }
-.button.danger.button-outlined {
+.button.destructive.button-outlined {
   -color-button-bg: -color-surface;
   -color-button-fg: -color-error;
   -color-button-bg-hover: -color-error;
   -color-button-fg-hover: -color-on-primary;
 }
-.button.danger.flat {
+.button.destructive.flat {
   -color-button-fg: -color-error;
   -color-button-bg-hover: transparent;
 }
@@ -3671,6 +3671,10 @@ Text {
 }
 .button.large, .toggle-button.large, .toggle-button.large:selected, .toggle-button.large:selected:focused, .type-title-3 {
   -fx-font-size: 16px;
+}
+
+.fill-width {
+  -fx-max-width: infinity;
 }
 
 .menu-button, .split-menu-button {
@@ -6972,15 +6976,24 @@ Text {
   -fx-padding: 16px;
   -fx-spacing: 8px;
 }
+.card.tappable:active {
+  -fx-background-color: -color-surface-container-highest, -color-pressed;
+}
 .card.outlined {
   -fx-background-color: -color-list-cell;
   -fx-border-color: -color-outline-variant;
   -fx-border-width: 1px;
   -fx-border-radius: 12px;
 }
+.card.outlined.tappable:active {
+  -fx-background-color: -color-list-cell, -color-pressed;
+}
 .card.elevated {
   -fx-background-color: -color-card-elevated;
   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
+}
+.card.elevated.tappable:active {
+  -fx-background-color: -color-card-elevated, -color-pressed;
 }
 
 .carousel {

@@ -2,6 +2,10 @@ package us.hebi.mobilefx.controls;
 
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.effect.Effect;
 import javafx.scene.layout.VBox;
@@ -68,6 +72,53 @@ public class Card extends VBox {
         }
     };
 
+    /**
+     * Fires on a tap and for a screen reader's FIRE. A card with a handler is a button with press feedback, as
+     * Compose's Card(onClick)
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
+        return onAction;
+    }
+
+    public final EventHandler<ActionEvent> getOnAction() {
+        return onAction.get();
+    }
+
+    public final void setOnAction(EventHandler<ActionEvent> handler) {
+        onAction.set(handler);
+    }
+
+    private final ObjectProperty<EventHandler<ActionEvent>> onAction = new SimpleObjectProperty<>(this, "onAction") {
+        @Override
+        protected void invalidated() {
+            setEventHandler(ActionEvent.ACTION, get());
+            setTappable(get() != null);
+        }
+    };
+
+    @Override
+    public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+        if (!Gestures.fire(this, action)) {
+            super.executeAccessibleAction(action, parameters);
+        }
+    }
+
+    // tappable while it has a handler
+    private void setTappable(boolean value) {
+        if (gestures == null) {
+            if (!value) {
+                return;
+            }
+            gestures = Gestures.install(this);
+        } else if (!value) {
+            getStyleClass().remove(Gestures.TAPPABLE);
+        } else if (!getStyleClass().contains(Gestures.TAPPABLE)) {
+            getStyleClass().add(Gestures.TAPPABLE);
+        }
+        gestures.afterTap(value ? () -> fireEvent(new ActionEvent()) : null);
+        setAccessibleRole(value ? AccessibleRole.BUTTON : AccessibleRole.PARENT);
+    }
+
     private void cacheShadow(Effect effect) {
         if (effect != null && !isCache()) {
             setCache(true);
@@ -79,5 +130,6 @@ public class Card extends VBox {
     }
 
     private boolean cachedShadow;
+    private Gestures gestures;
 
 }

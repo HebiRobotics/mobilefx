@@ -190,12 +190,7 @@ public class ShellKeyboardTest {
                 var scroll = new ScrollPane(fields);
                 scroll.setFitToWidth(true);
                 var shell = new Shell();
-                shell.addTab("First", Icons.CHECK, new Page("First") {
-                    @Override
-                    public Node getContent() {
-                        return scroll;
-                    }
-                });
+                shell.addTab("First", Icons.CHECK, new Page("First", scroll));
                 var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, HEIGHT);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
@@ -235,12 +230,7 @@ public class ShellKeyboardTest {
                 var last = new TextField("Last");
                 var content = new VBox(first, space, last);
                 var shell = new Shell();
-                shell.addTab("First", Icons.CHECK, new Page("First") {
-                    @Override
-                    public Node getContent() {
-                        return content;
-                    }
-                });
+                shell.addTab("First", Icons.CHECK, new Page("First", content));
                 var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, HEIGHT);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
@@ -303,12 +293,7 @@ public class ShellKeyboardTest {
                 var last = new TextField("Last");
                 content.getChildren().add(last);
                 var shell = new Shell();
-                shell.addTab("First", Icons.CHECK, new Page("First") {
-                    @Override
-                    public Node getContent() {
-                        return content;
-                    }
-                });
+                shell.addTab("First", Icons.CHECK, new Page("First", content));
                 var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, HEIGHT);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
@@ -365,12 +350,7 @@ public class ShellKeyboardTest {
                 VBox.setVgrow(list, Priority.ALWAYS);
                 var content = new VBox(search, list);
                 var shell = new Shell();
-                shell.addTab("First", Icons.CHECK, new Page("First") {
-                    @Override
-                    public Node getContent() {
-                        return content;
-                    }
-                });
+                shell.addTab("First", Icons.CHECK, new Page("First", content));
                 var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, HEIGHT);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
@@ -402,12 +382,7 @@ public class ShellKeyboardTest {
                 FxPlatform.runAndWait(() -> {
                     var shell = new Shell();
                     var content = new StackPane();
-                    shell.addTab("First", Icons.CHECK, new Page("First") {
-                        @Override
-                        public Node getContent() {
-                            return content;
-                        }
-                    });
+                    shell.addTab("First", Icons.CHECK, new Page("First", content));
                     var root = new StackPane(new MobileRoot(shell));
                     root.setPadding(new Insets(0, 0, below, 0));
                     var scene = new Scene(root, PHONE_WIDTH, HEIGHT);
@@ -458,12 +433,7 @@ public class ShellKeyboardTest {
                             super.layoutChildren();
                         }
                     };
-                    shell.addTab("First", Icons.CHECK, new Page("First") {
-                        @Override
-                        public Node getContent() {
-                            return content;
-                        }
-                    });
+                    shell.addTab("First", Icons.CHECK, new Page("First", content));
                     var root = new StackPane(new MobileRoot(shell));
                     root.setPadding(new Insets(0, 0, page.equals("below") ? 34 : 0, 0));
                     var scene = new Scene(root, PHONE_WIDTH, HEIGHT);
@@ -562,12 +532,7 @@ public class ShellKeyboardTest {
     private static Shell shell(MobileOs platform, double width) {
         var shell = new Shell();
         var content = new StackPane();
-        shell.addTab("First", Icons.CHECK, new Page("First") {
-            @Override
-            public Node getContent() {
-                return content;
-            }
-        });
+        shell.addTab("First", Icons.CHECK, new Page("First", content));
         var scene = new Scene(new MobileRoot(shell), width, HEIGHT);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);

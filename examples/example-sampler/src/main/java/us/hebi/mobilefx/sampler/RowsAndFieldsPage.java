@@ -36,7 +36,6 @@ final class RowsAndFieldsPage {
 
     static Region create() {
         var page = new VBox(titleGraphics(), formFields(), listItems(), scopedScheme());
-        page.getStyleClass().add("page");
         return page;
     }
 
@@ -55,16 +54,14 @@ final class RowsAndFieldsPage {
         withoutTitle.setOnAction(event -> {
             var page = pushedPage("", "Row 1", "Row 2", "Row 3");
             var view = new SegmentedControl("Modules", "Groups");
-            view.select(0);
+            view.setSelectedIndex(0);
             page.getTopAppBar().setTitleGraphic(view);
             Shell.of(withoutTitle).push(page);
         });
         var selection = new Button("Selection mode");
         selection.setOnAction(event -> {
             var selecting = new Switch();
-            var row = new ListItem(false);
-            row.setTitle("Select");
-            row.setTrailing(selecting);
+            var row = ListItem.control("Select", selecting);
             var page = new Page("Modules", SamplerPages.column(row));
             var bar = page.getTopAppBar();
             bar.setTitleGraphic(Icons.CHECK.create());
@@ -79,7 +76,7 @@ final class RowsAndFieldsPage {
         subtitled.setOnAction(event -> {
             var rows = new VBox();
             for (int i = 1; i <= 20; i++) {
-                var row = new ListItem(false);
+                var row = new ListItem();
                 row.setTitle("Module " + i);
                 rows.getChildren().add(row);
             }
@@ -111,31 +108,26 @@ final class RowsAndFieldsPage {
     }
 
     private static Region listItems() {
-        var update = new ListItem(false);
+        var update = new ListItem();
         update.setTitle("Update");
         update.setSubtitle("A progress bar as the content");
         update.setContent(new ProgressBar(0.4));
         var modules = TextRole.CAPTION.label("7 of 10 modules");
         modules.getStyleClass().add(Styles.TEXT_MUTED);
-        var two = new ListItem(false);
+        var two = new ListItem();
         two.setTitle("Firmware");
         two.setContent(new VBox(4, new ProgressBar(0.7), modules));
-        var range = new ListItem(false);
-        range.setTitle("A long title beside a segmented control at the end");
-        range.setTrailing(new SegmentedControl("Day", "Week", "Month"));
+        var range = ListItem.control("A long title beside a segmented control at the end",
+                new SegmentedControl("Day", "Week", "Month"));
         var network = new Label("HEBI-Lab-5GHz-Guest-Network-Second-Floor");
         network.getStyleClass().add(Styles.TEXT_MUTED);
-        var wifi = new ListItem(false);
-        wifi.setTitle("Network");
-        wifi.setTrailing(network);
+        var wifi = ListItem.control("Network", network);
         var volume = new ListItem();
         volume.setTitle("Volume");
         volume.setSubtitle("A tappable row with a slider as the content");
         volume.setContent(new Slider(0, 100, 40));
         volume.setOnAction(event -> System.out.println("sampler: tapped Volume"));
-        var speed = new ListItem();
-        speed.setTitle("Speed");
-        speed.setTrailing(new Slider(0, 100, 60));
+        var speed = ListItem.control("Speed", new Slider(0, 100, 60));
         speed.setOnAction(event -> System.out.println("sampler: tapped Speed"));
         return section("ListItem content and trailing", new VBox(update, two, range, wifi, volume, speed));
     }
@@ -152,7 +144,7 @@ final class RowsAndFieldsPage {
         var sheet = new Button("Sheet");
         sheet.setOnAction(event -> new BottomSheet("Sheet").message("In the scheme of its button.").show(sheet));
         var snackbar = new Button("Snackbar");
-        snackbar.setOnAction(event -> new Snackbar("In the scheme of its button").show(snackbar));
+        snackbar.setOnAction(event -> Snackbar.show(snackbar, "In the scheme of its button"));
         var label = new Label(text);
         label.getStyleClass().add(Styles.TEXT_MUTED);
         return SamplerPages.column(label, SamplerPages.flow(menu, sheet, snackbar));

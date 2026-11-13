@@ -101,6 +101,23 @@ public class MobileRootHooksTest {
         });
     }
 
+    @TestFx
+    public void afterNextLayoutRunsWhatItAdds() {
+        FxPlatform.runAndWait(() -> {
+            var events = new ArrayList<String>();
+            var root = new MobileRoot();
+            var scene = new Scene(root);
+            root.afterNextLayout(() -> {
+                events.add("first");
+                root.afterNextLayout(() -> events.add("added"));
+            });
+            FxPlatform.layoutPulse(scene);
+            assertEquals(List.of("first", "added"), events, "the added one in the same pass");
+            FxPlatform.layoutPulse(scene);
+            assertEquals(List.of("first", "added"), events, "each once");
+        });
+    }
+
     @Test
     public void layoutHooksOnTheRootOrTheScene() throws Exception {
         var events = new ArrayList<String>();

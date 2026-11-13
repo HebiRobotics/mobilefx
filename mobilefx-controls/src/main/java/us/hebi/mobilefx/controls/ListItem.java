@@ -18,6 +18,7 @@ import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableProperty;
 import javafx.event.ActionEvent;
+import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
@@ -70,25 +71,24 @@ public class ListItem extends HBox {
     @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
     public enum Accessory {NONE, DISCLOSURE, CHECKMARK, DETAIL}
 
-    public ListItem() {
-        this(true);
-    }
-
     public ListItem(String title) {
         this(title, null);
     }
 
     public ListItem(String title, String subtitle) {
-        this(true);
+        this();
         setTitle(title);
         setSubtitle(subtitle);
     }
 
-    public ListItem(boolean tappable) {
+    public ListItem() {
         getStyleClass().add("list-item");
         overline.getStyleClass().addAll("overline", TextRole.CAPTION_2.getStyleClass());
         title.getStyleClass().addAll("title", TextRole.BODY.getStyleClass());
         subtitle.getStyleClass().addAll("subtitle", TextRole.SECONDARY.getStyleClass());
+        // both wrap as on both platforms, a row that must stay one line sets it on its label
+        title.setWrapText(true);
+        subtitle.setWrapText(true);
         leading.getStyleClass().add("leading");
         // a row without a status dot or icon starts with its text
         leading.managedProperty().bind(Bindings.isNotEmpty(leading.getChildren()));
@@ -118,23 +118,17 @@ public class ListItem extends HBox {
         // the ripple follows the corners of a grouped row while they morph, which lays out nothing
         backgroundProperty().addListener(obs -> ripple.cover(getWidth(), getHeight(), getBackground()));
         parentProperty().addListener((obs, old, parent) -> showsIn(old, parent));
-        gestures = tappable ? Gestures.install(this) : null;
-        if (tappable) {
-            gestures.afterTap(() -> fireEvent(new ActionEvent()));
-            setAccessibleRole(AccessibleRole.BUTTON);
-            addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
-                pressX = event.getX();
-                pressY = event.getY();
-            });
-            getPseudoClassStates().addListener((SetChangeListener<PseudoClass>) change -> {
-                if (change.getElementAdded() == Gestures.ACTIVE && ripple.isVisible()) {
-                    ripple.press(pressX, pressY, Motion.isOn(this));
-                } else if (change.getElementRemoved() == Gestures.ACTIVE) {
-                    ripple.release(Motion.isOn(this));
-                }
-            });
-            addEventHandler(Gestures.CANCELED, event -> ripple.cancel());
-        }
+        addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+            pressX = event.getX();
+            pressY = event.getY();
+        });
+        getPseudoClassStates().addListener((SetChangeListener<PseudoClass>) change -> {
+            if (change.getElementAdded() == Gestures.ACTIVE && ripple.isVisible()) {
+                ripple.press(pressX, pressY, Motion.isOn(this));
+            } else if (change.getElementRemoved() == Gestures.ACTIVE) {
+                ripple.release(Motion.isOn(this));
+            }
+        });
     }
 
     /**
@@ -152,7 +146,38 @@ public class ListItem extends HBox {
         return row;
     }
 
+    /**
+     * A row with a node such as a tag, a picker or a segmented control at its trailing end
+     */
+    public static ListItem control(String title, Node node) {
+        return control(title, null, node);
+    }
+
+    public static ListItem control(String title, String subtitle, Node node) {
+        var row = new ListItem(title, subtitle);
+        row.setTrailing(node);
+        return row;
+    }
+
+    /**
+     * A settings row with a Switch at its trailing end, bound both ways to selected, as SwiftUI's Toggle in a list
+     */
+    public static ListItem toggle(String title, BooleanProperty selected) {
+        return toggle(title, null, selected);
+    }
+
+    public static ListItem toggle(String title, String subtitle, BooleanProperty selected) {
+        var on = new Switch();
+        on.selectedProperty().bindBidirectional(selected);
+        return control(title, subtitle, on);
+    }
+
+    /**
+     * The row's taps, which keep it tappable without an onAction handler
+     */
     public Gestures gestures() {
+        gesturesUsed = true;
+        updateTappable();
         return gestures;
     }
 
@@ -200,7 +225,7 @@ public class ListItem extends HBox {
     }
 
     /**
-     * The title's label, e.g. to let a long title wrap
+     * The title's label, e.g. to keep a long title to one line with setWrapText(false)
      */
     public Label getTitleLabel() {
         return title;
@@ -301,7 +326,8 @@ public class ListItem extends HBox {
     }
 
     /**
-     * Fires on a tap of a tappable row, after the tap of its {@link #gestures()}, and for a screen reader's FIRE
+     * Makes the row tappable while set and fires on its tap, after the tap of its {@link #gestures()}, and for a
+     * screen reader's FIRE
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
         return onAction;
@@ -407,7 +433,7 @@ public class ListItem extends HBox {
 
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-        var toggle = toggle();
+        var toggle = onlyToggle();
         if (attribute == AccessibleAttribute.TEXT && (gestures != null || toggle != null) && getAccessibleText() == null) {
             String text = subtitle.getText();
             return text == null || text.isEmpty() ? title.getText() : title.getText() + ", " + text;
@@ -423,7 +449,7 @@ public class ListItem extends HBox {
 
     @Override
     public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
-        var toggle = toggle();
+        var toggle = onlyToggle();
         if (toggle != null && action == AccessibleAction.FIRE) {
             toggle.executeAccessibleAction(action, parameters);
         } else if (!Gestures.fire(this, action)) {
@@ -433,7 +459,7 @@ public class ListItem extends HBox {
 
     // The one switch or checkbox of a row that only shows state, which a screen reader then reads as the row with
     // its title, as a native settings row. Null for a tappable row, none or a row with other buttons
-    private ButtonBase toggle() {
+    private ButtonBase onlyToggle() {
         if (gestures != null) {
             return null;
         }
@@ -449,6 +475,25 @@ public class ListItem extends HBox {
             }
         }
         return toggle;
+    }
+
+    // A row is tappable while it has a handler or its gestures are used: the press, the button role and the tap
+    private void updateTappable() {
+        boolean tappable = getOnAction() != null || gesturesUsed;
+        if (tappable == (gestures != null)) {
+            return;
+        }
+        if (tappable) {
+            gestures = Gestures.install(this).afterTap(() -> fireEvent(new ActionEvent()));
+            setAccessibleRole(AccessibleRole.BUTTON);
+            // after the gestures' own, which release the press first
+            addEventHandler(Gestures.CANCELED, rippleCancel);
+        } else {
+            removeEventHandler(Gestures.CANCELED, rippleCancel);
+            gestures.uninstall();
+            gestures = null;
+            setAccessibleRole(AccessibleRole.NODE);
+        }
     }
 
     // the value under the text at the text's start, both centered as one in the row, the others where HBox puts them
@@ -551,7 +596,9 @@ public class ListItem extends HBox {
     private final StackPane accessory = new StackPane();
     private final Region divider = new Region();
     private final Ripple ripple = new Ripple();
-    private final Gestures gestures;
+    private Gestures gestures;
+    private boolean gesturesUsed;
+    private final EventHandler<Event> rippleCancel = event -> ripple.cancel();
     private final ObjectProperty<Node> leadingNode = new SimpleObjectProperty<>(this, "leading") {
         @Override
         protected void invalidated() {
@@ -592,6 +639,7 @@ public class ListItem extends HBox {
         @Override
         protected void invalidated() {
             setEventHandler(ActionEvent.ACTION, get());
+            updateTappable();
         }
     };
     private final ObjectProperty<EventHandler<ActionEvent>> onDetail = new SimpleObjectProperty<>(this, "onDetail");
