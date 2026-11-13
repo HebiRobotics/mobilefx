@@ -110,10 +110,18 @@ final class MenuRows extends Region {
                     box.rows().add(separator.getContent());
                 }
             } else if (!(item instanceof CustomMenuItem custom) || custom.getContent() != null) {
-                box.rows().add(new Row(item, false));
+                var row = new Row(item, false);
+                // a caption right after rows starts a section, which the iOS theme parts from them as UIMenu does
+                row.pseudoClassStateChanged(AFTER_ROWS, isTitle(row) && !box.rows().isEmpty()
+                        && box.rows().getLast() instanceof Row last && !last.back && !isTitle(last));
+                box.rows().add(row);
             }
         }
         requestLayout();
+    }
+
+    private static boolean isTitle(Row row) {
+        return row.getStyleClass().contains(SceneMenu.TITLE);
     }
 
     /**
@@ -734,6 +742,7 @@ final class MenuRows extends Region {
 
     private static final PseudoClass CHECKED = PseudoClass.getPseudoClass("checked");
     private static final PseudoClass DISABLED = PseudoClass.getPseudoClass("disabled");
+    private static final PseudoClass AFTER_ROWS = PseudoClass.getPseudoClass("after-rows");
     private static final CssMetaData<MenuRows, Boolean> TRAILING_MARKS = new CssMetaData<>("-mobile-trailing-marks",
             StyleConverter.getBooleanConverter(), false) {
         @Override

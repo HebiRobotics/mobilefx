@@ -193,12 +193,27 @@ public class SamplerSnapshotTest {
         assertEquals(List.of(), problems);
     }
 
-    // The sampler as it starts in a phone's window, then in one as much taller as its catalog's rows scroll below it
+    // The sampler as it starts in a phone's window, with its look menu open, then in one as much taller as its catalog's
+    // rows scroll below it
     private static void snapshotCatalog(String theme, Map<String, BufferedImage> images, List<String> problems) throws Exception {
         var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
         var scroll = (ScrollPane) FxPlatform.runAndWait(() -> CatalogTest.split(root).getList().getContent());
         double below = FxPlatform.runAndWait(() -> scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
         snapshotCatalog(theme, "Catalog", root, images, problems);
+        var look = FxPlatform.runAndWait(() -> (MenuButton) root.lookup("." + LookMenu.STYLE_CLASS));
+        FxPlatform.runAndWait(() -> {
+            look.show();
+            FxPlatform.finishTransitions();
+        });
+        FxPlatform.waitForEvents();
+        var lookImage = FxPlatform.runAndWait(() -> withPopups(root, root));
+        images.put("Catalog - look", lookImage);
+        write(lookImage, DIRECTORY.resolve(theme).resolve(fileName("Catalog - look") + ".png"));
+        FxPlatform.runAndWait(() -> {
+            look.hide();
+            FxPlatform.finishTransitions();
+        });
+        FxPlatform.waitForEvents();
         snapshotCatalog(theme, "Catalog - all", CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852 + Math.max(0, below)), images, problems);
     }
 

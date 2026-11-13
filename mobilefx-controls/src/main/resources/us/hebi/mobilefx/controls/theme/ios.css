@@ -5115,6 +5115,15 @@ Text {
   -fx-text-fill: -color-on-surface-variant;
   -fx-font-weight: bold;
 }
+.context-menu .menu-item.title:after-rows {
+  -fx-pref-height: 49px;
+  -fx-border-color: -color-menu-separator transparent transparent transparent;
+  -fx-border-width: 1px 0 0 0;
+  -fx-border-insets: 10px 24.5px 0 24.5px;
+}
+.context-menu .menu-item.title:after-rows > .label {
+  -fx-padding: 21px 0 10px 0;
+}
 .context-menu .label.title {
   -fx-pref-height: 28px;
   -fx-padding: 0 16px 10px 43px;

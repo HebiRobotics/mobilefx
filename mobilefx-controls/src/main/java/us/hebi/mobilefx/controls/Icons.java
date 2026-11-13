@@ -99,7 +99,12 @@ public enum Icons implements Icon {
     EMOJI("emoji", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM9 9.5v1M15 9.5v1M8 14a4.5 4.5 0 0 0 8 0"),
     // Material's done_all, two checks that mark a message as read, SF Symbols has none
     DONE_ALL("read", "M2 12.5l4.5 4.5L16 7.5M11.3 15.8l1.2 1.2L22 7.5"),
-    REPLY("reply", "M10 5l-6 6 6 6M4 11h9a7 7 0 0 1 7 7v1");
+    REPLY("reply", "M10 5l-6 6 6 6M4 11h9a7 7 0 0 1 7 7v1"),
+    // an artist's palette, a notch for the thumb and four dots of paint, the look of an app
+    PALETTE("palette", "M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8h1.9"
+            + "a4.5 4.5 0 0 0 4.5-4.5C21 6.6 17 3 12 3z"
+            + "M6.75 12a.75.75 0 1 0 1.5 0a.75.75 0 1 0 -1.5 0zM8.25 8a.75.75 0 1 0 1.5 0a.75.75 0 1 0 -1.5 0z"
+            + "M12.25 6.75a.75.75 0 1 0 1.5 0a.75.75 0 1 0 -1.5 0zM15.75 9.5a.75.75 0 1 0 1.5 0a.75.75 0 1 0 -1.5 0z");
 
     Icons(String textKey, String path) {
         this.textKey = textKey;

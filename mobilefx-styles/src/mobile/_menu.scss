@@ -157,6 +157,21 @@ $list-max-width: null !default;
     }
   }
 
+  // a caption right after rows (MenuRows), parted from them on iOS by UIMenu's group separator, as a
+  // SeparatorMenuItem before it would
+  @if $ios {
+    .menu-item.title:after-rows {
+      -fx-pref-height: $title-height + 2 * $group-padding + $group-separator;
+      -fx-border-color: -color-menu-separator transparent transparent transparent;
+      -fx-border-width: $group-separator 0 0 0;
+      -fx-border-insets: $group-padding $group-inset 0 $group-inset;
+
+      > .label {
+        -fx-padding: (2 * $group-padding + $group-separator) 0 $title-padding-bottom 0;
+      }
+    }
+  }
+
   // The same title where an item cannot be a MenuItem, as a ChoiceBox's: a label with the style class title as
   // a SeparatorMenuItem's content, which the menu lays out at its start. Its text starts at the rows' labels,
   // after the check column of a ChoiceBox's rows on iOS, at the rows' size.

@@ -6,13 +6,15 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.RadioMenuItem;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.FxPlatform;
-import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
@@ -27,8 +29,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The sampler's catalog: what a page opened goes away with it, the overlays with the page's
- * own root and a dialog on the sampler's root when the next page takes its place, and the page bar's light and dark
- * switch that shows the mode a tap goes to
+ * own root and a dialog on the sampler's root when the next page takes its place, and the page bar's look menu, which
+ * checks the platform and the appearance that show and shows the ones chosen
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -98,50 +100,38 @@ public class SamplerPageSwitchTest {
         }
     }
 
+    // the light and dark button and the platform's name were two switches, one menu has both, captioned
     @Test
-    public void theAppearanceSwitchShowsTheModeATapGoesTo() {
-        FxPlatform.runAndWait(() -> {
-            var bar = Sampler.detail(SamplerPages.all().get(0)).getTopAppBar();
-            var button = bar.getActions().stream().filter(IconButton.class::isInstance).map(IconButton.class::cast)
-                    .filter(action -> action.getIcon().getText().startsWith("Switch to")).findFirst().orElseThrow();
-            try {
-                MobileTheme.appearanceProperty().set(Appearance.LIGHT);
-                assertEquals("Switch to dark", button.getIcon().getText());
-                MobileTheme.appearanceProperty().set(Appearance.DARK);
-                assertEquals("Switch to light", button.getIcon().getText());
-            } finally {
-                MobileTheme.appearanceProperty().set(Appearance.SYSTEM);
-            }
-        });
-    }
-
-    // light and dark to the left of the platform's switch
-    @Test
-    public void theAppearanceSwitchComesBeforeThePlatformSwitch() {
+    public void theLookMenuChecksAndSetsThePlatformAndTheAppearance() {
         FxPlatform.runAndWait(() -> {
             var actions = Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions();
-            assertTrue(((IconButton) actions.get(0)).getIcon().getText().startsWith("Switch to"), actions.toString());
-            assertInstanceOf(Button.class, actions.get(1), actions.toString());
+            assertEquals(1, actions.size(), actions.toString());
+            var look = (MenuButton) actions.getFirst();
+            assertEquals(List.of("Platform", "iOS", "Android", "Appearance", "Light", "Dark", "System"),
+                    look.getItems().stream().map(MenuItem::getText).toList());
+            try {
+                MobileTheme.setPlatform(MobileOs.IOS);
+                MobileTheme.setAppearance(Appearance.SYSTEM);
+                assertEquals(List.of("iOS", "System"), checked(look));
+                item(look, "Android").fire();
+                item(look, "Dark").fire();
+                assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
+                assertEquals(Appearance.DARK, MobileTheme.getAppearance());
+                assertEquals(List.of("Android", "Dark"), checked(look));
+            } finally {
+                MobileTheme.setPlatform(MobileOs.IOS);
+                MobileTheme.setAppearance(Appearance.SYSTEM);
+            }
         });
     }
 
-    // the platform's switch was two phones without a word, it names the platform that shows and goes to the other
-    @Test
-    public void thePlatformButtonNamesThePlatform() {
-        FxPlatform.runAndWait(() -> {
-            var button = (Button) Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions().get(1);
-            try {
-                MobileTheme.setPlatform(MobileOs.IOS);
-                assertEquals("iOS", button.getText());
-                button.fire();
-                assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
-                assertEquals("Android", button.getText());
-                button.fire();
-                assertEquals(MobileOs.IOS, MobileTheme.getPlatform());
-            } finally {
-                MobileTheme.setPlatform(MobileOs.IOS);
-            }
-        });
+    private static List<String> checked(MenuButton menu) {
+        return menu.getItems().stream().filter(item -> item instanceof RadioMenuItem radio && radio.isSelected())
+                .map(MenuItem::getText).toList();
+    }
+
+    private static MenuItem item(MenuButton menu, String text) {
+        return menu.getItems().stream().filter(item -> text.equals(item.getText())).findFirst().orElseThrow();
     }
 
     // a check under Settings, a component on its tab

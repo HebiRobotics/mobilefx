@@ -1906,6 +1906,38 @@ public class SceneMenuTest {
         }
     }
 
+    // a caption right after rows sits where a SeparatorMenuItem before it puts it on iOS, as UIMenu parts its inline
+    // sections by the line, and right under the rows on Android
+    @TestFx
+    public void captionAfterRowsStartsASection() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var gaps = new ArrayList<Double>();
+            for (boolean separated : new boolean[]{true, false}) {
+                var button = (MenuButton) control(platform, "MenuButton");
+                FxPlatform.runAndWait(() -> {
+                    button.getItems().setAll(Menus.title("A"), new MenuItem("One"), Menus.title("B"), new MenuItem("Two"));
+                    if (separated) {
+                        button.getItems().add(2, new SeparatorMenuItem());
+                    }
+                });
+                var page = page(button, 100, 60);
+                FxPlatform.runAndWait(button::show);
+                FxPlatform.waitForEvents();
+                FxPlatform.runAndWait(() -> {
+                    var one = rows(page.root).stream().filter(row -> "One".equals(text(row))).findFirst().orElseThrow();
+                    var titles = List.copyOf(page.root.lookupAll(".scene-menu .menu-item.title > .label"));
+                    gaps.add(bounds(titles.get(1).lookup(".text")).getMinY() - bounds(one).getMaxY());
+                    button.hide();
+                });
+            }
+            if (platform == MobileOs.IOS) {
+                assertEquals(gaps.get(0), gaps.get(1), 0.5, platform + " as after a separator");
+            } else {
+                assertTrue(gaps.get(1) < gaps.get(0) - 4, platform + " closer than after a separator " + gaps);
+            }
+        }
+    }
+
     // [px] the last row's bottom to the line's top, the line's height, its bottom to the second title's text and
     // to the second group's row
     private static List<Double> groupBreak(MobileRoot root, Set<Node> titles) {

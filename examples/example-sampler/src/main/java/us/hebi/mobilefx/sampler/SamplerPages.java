@@ -272,8 +272,8 @@ public class SamplerPages {
     }
 
     // A way out of a demo on iOS, which has no system back: a close button at the start of each tab's first page, or
-    // among its actions where the drawer's button is, and the platform's button and the demo's intro behind an info
-    // button after its actions
+    // among its actions where the drawer's button is, and the look's menu and the demo's intro behind an info button
+    // after its actions
     private static void closeButtons(Shell shell, Runnable close, Runnable info) {
         shell.currentPageProperty().addListener((obs, old, page) -> closeButton(page, close, info));
         closeButton(shell.getCurrentPage(), close, info);
@@ -299,19 +299,7 @@ public class SamplerPages {
         }
         var about = new IconButton(Icons.INFO, info);
         about.getStyleClass().add(INFO);
-        bar.getActions().addAll(platformButton(), about);
-    }
-
-    /**
-     * The theme's platform by name, a tap shows the app in the other platform's look
-     */
-    static Button platformButton() {
-        var button = new Button();
-        button.getStyleClass().add("flat");
-        button.textProperty().bind(Bindings.createStringBinding(
-                () -> MobileTheme.getPlatform() == MobileOs.IOS ? "iOS" : "Android", MobileTheme.platformProperty()));
-        button.setOnAction(event -> MobileTheme.setPlatform(MobileTheme.getPlatform() == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS));
-        return button;
+        bar.getActions().addAll(LookMenu.create(), about);
     }
 
     // what a demo opens over itself as it shows, e.g. its drawer

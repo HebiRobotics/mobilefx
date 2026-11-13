@@ -16,6 +16,7 @@ import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.HPos;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
@@ -115,6 +116,8 @@ public class TopAppBar extends HBox {
         // the title truncates, the buttons keep their size
         navigation.setMinWidth(Region.USE_PREF_SIZE);
         actions.setMinWidth(Region.USE_PREF_SIZE);
+        // centered in a bar taller than they are, Material's 64 dp around its 48 dp buttons
+        actions.setAlignment(Pos.CENTER_RIGHT);
         scrolledContainer.getStyleClass().add("scrolled-container");
         scrolledContainer.setManaged(false);
         scrolledContainer.setMouseTransparent(true);

@@ -5,10 +5,9 @@ import javafx.event.ActionEvent;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -26,7 +25,6 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
-import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 
@@ -147,30 +145,27 @@ public class CatalogTest {
         }
     }
 
-    // the platform's switch was only on the pages, as two phones without a word
+    // one menu for the platform and the appearance in the catalog's bar, beside Android's search bar, in place of the
+    // segments that sat in the bar's center on iOS and in a row below the search bar on Android
     @Test
-    public void theCatalogsBarSwitchesThePlatform() throws Exception {
+    public void theCatalogsBarHasTheLookMenu() throws Exception {
         var root = startSampler(393, 852);
         var catalog = (Catalog) split(root).getList();
         try {
             FxPlatform.runAndWait(() -> {
                 var bar = catalog.getTopAppBar();
+                for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                    MobileTheme.setPlatform(platform);
+                    var look = (MenuButton) bar.getActions().getLast();
+                    assertTrue(look.getStyleClass().contains(LookMenu.STYLE_CLASS), platform.toString());
+                    assertNull(bar.getTitleGraphic(), platform.toString());
+                    assertNull(catalog.getContent().lookup(".segmented-control"), platform.toString());
+                }
                 MobileTheme.setPlatform(MobileOs.IOS);
-                var platforms = (SegmentedControl) bar.getTitleGraphic();
-                assertEquals(List.of("iOS", "Android"), platforms.getSegments().stream().map(ToggleButton::getText).toList());
-                assertInstanceOf(IconButton.class, bar.getActions().getLast(), "light or dark at the end");
-                assertEquals(0, platforms.getSelectedIndex());
-                platforms.select(1);
+                var android = ((MenuButton) bar.getActions().getLast()).getItems().stream()
+                        .filter(item -> "Android".equals(item.getText())).findFirst().orElseThrow();
+                android.fire();
                 assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
-                // below Android's search bar, which needs the bar's width
-                assertNull(bar.getTitleGraphic(), "out of Android's bar");
-                var row = (SegmentedControl) catalog.getContent().lookupAll(".segmented-control").stream()
-                        .filter(control -> control != platforms).findFirst().orElseThrow();
-                assertTrue(row.getParent().isVisible(), "in a row of its own");
-                assertEquals(1, row.getSelectedIndex());
-                MobileTheme.setPlatform(MobileOs.IOS);
-                assertEquals(0, platforms.getSelectedIndex(), "as Settings set it");
-                assertSame(platforms, bar.getTitleGraphic(), "back in the bar's center");
             });
         } finally {
             FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
@@ -221,8 +216,7 @@ public class CatalogTest {
         FxPlatform.runAndWait(() -> {
             assertNotNull(demoRoot.getTopAppBar().lookup(".close-button"), "a way out on iOS");
             assertNotNull(demoRoot.getTopAppBar().lookup(".info-button"), "the intro");
-            assertTrue(demoRoot.getTopAppBar().getActions().stream().anyMatch(action -> action instanceof Button button
-                    && button.getText().equals(MobileTheme.getPlatform() == MobileOs.IOS ? "iOS" : "Android")), "the platform");
+            assertNotNull(demoRoot.getTopAppBar().lookup("." + LookMenu.STYLE_CLASS), "the look");
             demo.push(new Page("Pushed", new Label()));
         });
         FxPlatform.waitForEvents();

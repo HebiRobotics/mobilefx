@@ -94,7 +94,7 @@ public class SettingsPageTest {
                 var frameCounter = (Switch) row(rows, "Frame counter").getTrailing();
                 frameCounter.fire();
                 assertTrue(MobileFx.frameCounterProperty().get(), start.name());
-                // from elsewhere, e.g. the smoke hook or the detail page's platform button
+                // from elsewhere, e.g. the smoke hook or the bars' look menu
                 MobileFx.frameCounterProperty().set(false);
                 MobileTheme.appearanceProperty().set(Appearance.LIGHT);
                 MobileTheme.animationsProperty().set(Animations.FULL);
