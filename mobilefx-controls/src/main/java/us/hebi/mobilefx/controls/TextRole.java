@@ -4,7 +4,6 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 
 import java.util.Locale;
-import java.util.Objects;
 
 /**
  * The role a text plays, with its size at the platform's default text size as in the themes' _type.scss
@@ -18,8 +17,6 @@ import java.util.Objects;
 public enum TextRole {
 
     BODY(17, 16),
-    /** A value beside its name, e.g. the detail of a settings row */
-    VALUE(17, 14),
     /** Subheadline on iOS, Body Medium on Android, e.g. the subtitle of a list item */
     SECONDARY(15, 14),
     /** Flat buttons and swipe actions */
@@ -73,18 +70,17 @@ public enum TextRole {
     }
 
     /**
-     * Gives the node the role's style class in place of the one of another role
+     * Gives the node this role's style class in place of the one of another role, e.g. TextRole.CAPTION.apply(sender)
      */
-    public static void apply(Node node, TextRole role) {
-        Objects.requireNonNull(role, "role");
-        var styleClass = node.getStyleClass();
+    public void apply(Node node) {
+        var classes = node.getStyleClass();
         for (TextRole other : values()) {
-            if (other != role) {
-                styleClass.remove(other.styleClass);
+            if (other != this) {
+                classes.remove(other.styleClass);
             }
         }
-        if (!styleClass.contains(role.styleClass)) {
-            styleClass.add(role.styleClass);
+        if (!classes.contains(styleClass)) {
+            classes.add(styleClass);
         }
     }
 

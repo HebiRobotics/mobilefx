@@ -324,6 +324,8 @@ public class PageBottomSheetTest {
     private static Shell phone(MobileOs platform, Page page) {
         var shell = new Shell();
         shell.addTab("One", Icons.CHECK, page);
+        // a second tab, whose bar shows
+        shell.addTab("Two", Icons.REFRESH, new Page("Two", new StackPane()));
         return phone(platform, shell);
     }
 

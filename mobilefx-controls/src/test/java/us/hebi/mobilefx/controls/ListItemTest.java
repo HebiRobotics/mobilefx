@@ -371,6 +371,45 @@ public class ListItemTest {
         });
     }
 
+    // a tap anywhere on an Android toggle row flips its switch once with the row's press, as Samsung's settings
+    @TestFx
+    public void androidToggleRowFlipsOnTheTitle() {
+        FxPlatform.runAndWait(() -> {
+            var on = new SimpleBooleanProperty(false);
+            var row = ListItem.toggle("Wi-Fi", on);
+            layOut(MobileOs.ANDROID, row);
+            press(row.getTitleLabel());
+            assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE));
+            release(row.getTitleLabel());
+            assertTrue(on.get(), "a tap on the title");
+            var button = row.getTrailing();
+            tap(button, button.getLayoutBounds().getWidth() / 2);
+            assertFalse(on.get(), "a tap on the switch flips it once");
+            row.executeAccessibleAction(AccessibleAction.FIRE);
+            assertTrue(on.get(), "a screen reader's FIRE once");
+            assertEquals(AccessibleRole.TOGGLE_BUTTON, row.queryAccessibleAttribute(AccessibleAttribute.ROLE));
+        });
+    }
+
+    // only the switch of an iOS toggle row reacts, as in Settings
+    @TestFx
+    public void iosToggleRowFlipsOnTheSwitch() {
+        FxPlatform.runAndWait(() -> {
+            var on = new SimpleBooleanProperty(false);
+            var row = ListItem.toggle("Wi-Fi", on);
+            layOut(MobileOs.IOS, row);
+            press(row.getTitleLabel());
+            assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE));
+            release(row.getTitleLabel());
+            assertFalse(on.get(), "a tap on the title");
+            var button = row.getTrailing();
+            tap(button, button.getLayoutBounds().getWidth() / 2);
+            assertTrue(on.get(), "a tap on the switch");
+            row.executeAccessibleAction(AccessibleAction.FIRE);
+            assertFalse(on.get(), "a screen reader's FIRE once");
+        });
+    }
+
     // the title and the subtitle wrap as on both platforms, a row set to one line keeps the ellipsis
     @TestFx
     public void titleAndSubtitleWrap() throws Exception {
@@ -554,6 +593,20 @@ public class ListItemTest {
             assertEquals(16, row.getTitleLabel().getFont().getSize());
             assertFalse(row.getTitleLabel().getFont().getStyle().toLowerCase().contains("bold"), row.getTitleLabel().getFont().toString());
             assertEquals(14, row.getSubtitleLabel().getFont().getSize());
+        });
+    }
+
+    // Compose's trailing supporting text is Label Small in onSurfaceVariant, as the subtitle's color
+    @TestFx
+    public void androidValueIsLabelSmall() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var row = row("Version", "A subtitle");
+            row.setValue("1.0 (12)");
+            layOut(MobileOs.ANDROID, row);
+            var value = (Label) trailing(row).lookup(".value");
+            assertEquals(row.getSubtitleLabel().getTextFill(), value.getTextFill());
+            assertNotEquals(row.getTitleLabel().getTextFill(), value.getTextFill());
+            assertEquals(11, value.getFont().getSize());
         });
     }
 

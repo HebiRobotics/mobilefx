@@ -191,6 +191,8 @@ public class ShellKeyboardTest {
                 scroll.setFitToWidth(true);
                 var shell = new Shell();
                 shell.addTab("First", Icons.CHECK, new Page("First", scroll));
+                // a second tab, whose bar shows
+                shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
                 var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, HEIGHT);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
@@ -383,6 +385,8 @@ public class ShellKeyboardTest {
                     var shell = new Shell();
                     var content = new StackPane();
                     shell.addTab("First", Icons.CHECK, new Page("First", content));
+                    // a second tab, whose bar shows
+                    shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
                     var root = new StackPane(new MobileRoot(shell));
                     root.setPadding(new Insets(0, 0, below, 0));
                     var scene = new Scene(root, PHONE_WIDTH, HEIGHT);
@@ -434,6 +438,8 @@ public class ShellKeyboardTest {
                         }
                     };
                     shell.addTab("First", Icons.CHECK, new Page("First", content));
+                    // a second tab, whose bar shows
+                    shell.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
                     var root = new StackPane(new MobileRoot(shell));
                     root.setPadding(new Insets(0, 0, page.equals("below") ? 34 : 0, 0));
                     var scene = new Scene(root, PHONE_WIDTH, HEIGHT);

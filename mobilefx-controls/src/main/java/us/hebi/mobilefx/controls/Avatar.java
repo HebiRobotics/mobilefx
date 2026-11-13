@@ -1,11 +1,18 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.beans.InvalidationListener;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableBooleanProperty;
+import javafx.css.StyleConverter;
+import javafx.css.Styleable;
+import javafx.css.StyleableBooleanProperty;
+import javafx.css.StyleableProperty;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -17,6 +24,9 @@ import javafx.scene.shape.Circle;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.stream.IntStream;
 
@@ -26,8 +36,8 @@ import java.util.stream.IntStream;
  * writes them, or a short text of the app's own ("initials"), e.g. a device's model. The size is a style class
  * ("small", "medium", "large") that the theme gives its measures, a text of more than two letters takes the
  * pseudo-class :long for a smaller type that fits the circle, and a screen reader says the name. The tint is the
- * platform's one (-color-avatar-bg and -color-avatar-fg), or with the style class "by-name" one of the theme's eight
- * tones, the same for the same name.
+ * platform's one (-color-avatar-bg and -color-avatar-fg), or with colorByName (-mobile-color-by-name) one of the
+ * theme's eight tones, the same for the same name.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -119,6 +129,31 @@ public class Avatar extends Region {
     }
 
     /**
+     * Whether the initials take one of the theme's eight tones by the name instead of the platform's tint, false by
+     * default; -mobile-color-by-name in a stylesheet
+     */
+    public final BooleanProperty colorByNameProperty() {
+        return colorByName;
+    }
+
+    public final boolean isColorByName() {
+        return colorByName.get();
+    }
+
+    public final void setColorByName(boolean value) {
+        colorByName.set(value);
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    /**
      * The first letters of the first and the last word of a name, upper case, empty for none
      */
     static String initials(String name) {
@@ -187,7 +222,7 @@ public class Avatar extends Region {
         text.setText(shownText);
         text.setVisible(!shown);
         pseudoClassStateChanged(LONG, shownText.codePointCount(0, shownText.length()) > 2);
-        int tone = tone(getName());
+        int tone = isColorByName() ? tone(getName()) : 0;
         for (int i = 0; i < TONES.length; i++) {
             pseudoClassStateChanged(TONES[i], i + 1 == tone);
         }
@@ -237,9 +272,34 @@ public class Avatar extends Region {
             getStyleClass().add(old.name().toLowerCase(Locale.ROOT));
         }
     };
+    private final StyleableBooleanProperty colorByName = new SimpleStyleableBooleanProperty(COLOR_BY_NAME, this, "colorByName") {
+        @Override
+        protected void invalidated() {
+            update();
+        }
+    };
     private static final PseudoClass LONG = PseudoClass.getPseudoClass("long");
     private static final PseudoClass[] TONES = IntStream.rangeClosed(1, 8)
             .mapToObj(i -> PseudoClass.getPseudoClass("tone-" + i))
             .toArray(PseudoClass[]::new);
+    private static final CssMetaData<Avatar, Boolean> COLOR_BY_NAME = new CssMetaData<>("-mobile-color-by-name",
+            StyleConverter.getBooleanConverter(), false) {
+        @Override
+        public boolean isSettable(Avatar avatar) {
+            return !avatar.colorByName.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Boolean> getStyleableProperty(Avatar avatar) {
+            return avatar.colorByName;
+        }
+    };
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(Region.getClassCssMetaData());
+        list.add(COLOR_BY_NAME);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

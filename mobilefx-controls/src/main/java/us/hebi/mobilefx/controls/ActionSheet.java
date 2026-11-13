@@ -4,9 +4,7 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
-import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -40,12 +38,12 @@ public class ActionSheet extends VBox {
         getProperties().put(SheetContent.class, new SheetContent() {
             @Override
             public void shownChanged() {
-                updateShowing();
+                overlayState.update();
             }
 
             @Override
             public void removed() {
-                hidden();
+                overlayState.fireHidden();
             }
         });
         group.getStyleClass().add("group");
@@ -194,7 +192,7 @@ public class ActionSheet extends VBox {
         var root = MobileRoot.of(from);
         if (isCentered() || root == null || root.getMotion() == Motion.Scheme.ANDROID) {
             shownIn = Shell.showSheet(from, this, null);
-            updateShowing();
+            overlayState.update();
             return;
         }
         var popover = new Popover(this);
@@ -238,32 +236,22 @@ public class ActionSheet extends VBox {
      * Follows {@link #isShowing()}
      */
     public final ReadOnlyBooleanProperty showingProperty() {
-        return showing.getReadOnlyProperty();
+        return overlayState.showing.getReadOnlyProperty();
     }
 
     /**
      * Called once it has gone, after its exit motion
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
-        return onHidden;
+        return overlayState.onHidden;
     }
 
     public final EventHandler<ActionEvent> getOnHidden() {
-        return onHidden.get();
+        return overlayState.onHidden.get();
     }
 
     public final void setOnHidden(EventHandler<ActionEvent> handler) {
-        onHidden.set(handler);
-    }
-
-    private void updateShowing() {
-        showing.set(isShowing());
-    }
-
-    private void hidden() {
-        if (getOnHidden() != null) {
-            getOnHidden().handle(new ActionEvent(this, null));
-        }
+        overlayState.onHidden.set(handler);
     }
 
     // the sheet or popover that shows it, also before the popover's skin took it in, null for none
@@ -284,8 +272,7 @@ public class ActionSheet extends VBox {
     }
 
     private final ObservableList<Action> actions = FXCollections.observableArrayList();
-    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
-    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
+    private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private Overlay shownIn;
     private final BooleanProperty centered = new SimpleBooleanProperty(this, "centered");
     private final VBox group = new VBox();

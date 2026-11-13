@@ -239,7 +239,7 @@ public class WheelPickerTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var haptics = new ArrayList<MobileTheme.Haptic>();
-                MobileTheme.setSystemHaptics(haptics::add);
+                MobileTheme.Host.setSystemHaptics(haptics::add);
                 try {
                     var picker = new WheelPicker<>(List.of("a", "b", "c", "d", "e", "f"));
                     layOut(platform, picker);
@@ -261,7 +261,7 @@ public class WheelPickerTest {
                     picker.setSelectedIndex(5);
                     assertEquals(expected, haptics, platform.name());
                 } finally {
-                    MobileTheme.setSystemHaptics(null);
+                    MobileTheme.Host.setSystemHaptics(null);
                 }
             });
         }
@@ -359,7 +359,7 @@ public class WheelPickerTest {
 
                 var touch = new TouchSamples[1];
                 try {
-                    MobileTheme.setSystemTouch(() -> touch[0]);
+                    MobileTheme.Host.setSystemTouch(() -> touch[0]);
                     var picker = wheel(platform, 200, 0);
                     touch[0] = sampled(picker, 1000, 30, 0);
                     flick(picker, 1000, 30, 30, 0);
@@ -388,7 +388,7 @@ public class WheelPickerTest {
                     flick(pressedAgain, 1000, 30, 1, 0);
                     assertEquals(expectedRow(platform, 0, 1000, 30), land(pressedAgain), platform + " with another finger down");
                 } finally {
-                    MobileTheme.setSystemTouch(null);
+                    MobileTheme.Host.setSystemTouch(null);
                 }
             });
         }

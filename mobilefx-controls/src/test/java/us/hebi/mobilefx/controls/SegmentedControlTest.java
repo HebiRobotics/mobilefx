@@ -1,7 +1,9 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Scene;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.BeforeAll;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -477,6 +480,41 @@ public class SegmentedControlTest {
             assertNull(pending.getToggleGroup().getSelectedToggle());
             pending.getSegments().add(new ToggleButton("Two"));
             assertTrue(pending.getSegments().get(1).isSelected());
+        });
+    }
+
+    // bound to the model, a tap fires the segment's action and the selection stays the model's
+    @TestFx
+    public void boundIndexFiresOnly() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            var model = new SimpleIntegerProperty(0);
+            control.selectedIndexProperty().bind(model);
+            layOut(MobileOs.IOS, true, control);
+            var segments = control.getSegments();
+            var actions = new AtomicInteger();
+            segments.forEach(segment -> segment.setOnAction(event -> actions.incrementAndGet()));
+            var second = segments.get(1);
+            var last = segments.get(2);
+            double y = middleY(second);
+            fire(second, MouseEvent.MOUSE_PRESSED, middleX(second), y);
+            fire(second, MouseEvent.MOUSE_RELEASED, middleX(second), y);
+            assertEquals(1, actions.get());
+            assertSame(segments.get(0), control.getToggleGroup().getSelectedToggle());
+            // lifted on another one, the skin's
+            fire(second, MouseEvent.MOUSE_PRESSED, middleX(second), y);
+            fire(second, MouseEvent.MOUSE_DRAGGED, middleX(second) + 20, y + 2);
+            fire(second, MouseEvent.MOUSE_DRAGGED, middleX(last), y);
+            fire(second, MouseEvent.MOUSE_RELEASED, middleX(last), y);
+            assertEquals(2, actions.get());
+            assertSame(segments.get(0), control.getToggleGroup().getSelectedToggle());
+            last.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(3, actions.get(), "the reader's tap too");
+            assertSame(segments.get(0), control.getToggleGroup().getSelectedToggle());
+            model.set(2);
+            assertSame(last, control.getToggleGroup().getSelectedToggle());
+            model.set(-1);
+            assertNull(control.getToggleGroup().getSelectedToggle());
         });
     }
 

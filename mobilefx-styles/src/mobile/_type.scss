@@ -10,7 +10,6 @@ $medium-font-weight: bold !default;
 
 $type-ios: (
   body: 17px, // Body
-  value: 17px, // Body in the secondary color, beside a name
   secondary: 15px, // Subheadline
   label: 15px, // Subheadline, flat buttons and swipe actions
   chip: 13px, // Footnote like a segmented control, three chips fit 360 px
@@ -37,7 +36,6 @@ $type-ios: (
 
 $type-android: (
   body: 16px, // Body Large
-  value: 14px, // Body Medium, the supporting text of a list item
   secondary: 14px, // Body Medium
   label: 14px, // Label Large
   chip: 14px, // Label Large

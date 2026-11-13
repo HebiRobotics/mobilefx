@@ -85,7 +85,7 @@ public class PhoneCheckPagesTest {
     @AfterAll
     public static void reset() {
         FxPlatform.runAndWait(() -> {
-            MobileTheme.setSystemSafeArea(null);
+            MobileTheme.Host.setSystemSafeArea(null);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
@@ -733,7 +733,7 @@ public class PhoneCheckPagesTest {
                                                  String name) throws Exception {
         var sample = FxPlatform.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
-            MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
+            MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
             return SamplerPages.all().stream().filter(page -> page.getName().equals(name)).findFirst().orElseThrow();
         });
         var content = FxPlatform.runAndWait(sample::create);

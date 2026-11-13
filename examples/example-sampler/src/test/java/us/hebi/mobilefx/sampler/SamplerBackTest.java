@@ -149,7 +149,7 @@ public class SamplerBackTest {
 
     @Test
     public void shellGoesBack() throws Exception {
-        var shell = FxPlatform.runAndWait(Shell::new);
+        var shell = FxPlatform.runAndWait(() -> new Shell());
         var detail = FxPlatform.runAndWait(() -> page(new Label("Detail")));
         var page = FxPlatform.runAndWait(() -> {
             shell.addTab("Root", Icons.CHECK, page(new Label("Root")));

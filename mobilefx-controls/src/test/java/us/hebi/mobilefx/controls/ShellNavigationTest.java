@@ -102,6 +102,115 @@ public class ShellNavigationTest {
         }
     }
 
+    @TestFx
+    public void oneTabShowsNoTabBarUntilASecond() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (double width : new double[]{393, 700}) {
+                String what = platform + " at " + width;
+                FxPlatform.runAndWait(() -> {
+                    var shell = new Shell();
+                    var first = page("First");
+                    first.setFab(new FloatingActionButton(Icons.ADD, () -> {
+                    }));
+                    shell.addTab("First", Icons.CHECK, first);
+                    show(shell, platform, width, true);
+                    var railNode = shell.lookup(".rail");
+                    var tabBar = shell.lookup(".tab-bar");
+                    assertFalse(tabBar.isVisible(), what);
+                    assertFalse(railNode.isVisible(), what);
+                    assertEquals(platform == MobileOs.ANDROID, first.getFab().isVisible(), what + " page's FAB");
+
+                    shell.addTab("Second", Icons.REFRESH, page("Second"));
+                    layOut(shell, width);
+                    boolean rail = platform == MobileOs.ANDROID && width >= 600;
+                    assertEquals(rail, railNode.isVisible(), what);
+                    assertEquals(!rail, tabBar.isVisible(), what);
+                });
+            }
+        }
+    }
+
+    @TestFx
+    public void shellOfOneStackShowsItsRootWithoutTabs() {
+        FxPlatform.runAndWait(() -> {
+            var root = page("Root");
+            var shell = show(new Shell(root), MobileOs.IOS, 393, true);
+            assertSame(root, shell.getCurrentPage());
+            assertFalse(shell.lookup(".tab-bar").isVisible());
+            var pushed = page("Pushed");
+            shell.push(pushed);
+            layOut(shell, 393);
+            assertSame(pushed, shell.getCurrentPage());
+            assertFalse(shell.lookup(".tab-bar").isVisible());
+            assertTrue(shell.back());
+            assertSame(root, shell.getCurrentPage());
+            assertFalse(shell.back());
+            assertThrows(IllegalStateException.class, () -> shell.addTab("Second", Icons.REFRESH, page("Second")));
+        });
+    }
+
+    @TestFx
+    public void pageKnowsItsShellWhileOnTheStack() {
+        FxPlatform.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, 393, true);
+            var root = shell.getCurrentPage();
+            assertSame(shell, root.getShell());
+            var pushed = page("Pushed");
+            assertNull(pushed.getShell());
+            shell.push(pushed);
+            assertSame(shell, pushed.getShell());
+            shell.back();
+            assertNull(pushed.getShell());
+            assertSame(shell, root.getShell());
+        });
+    }
+
+    // the next page's in one step as the navigation starts, so landscape to landscape does not turn through portrait
+    @TestFx
+    public void orientationLockAndKeepScreenOnOfTheNextPage() {
+        FxPlatform.runAndWait(() -> {
+            var locks = new ArrayList<Page.Orientation>();
+            var screenOn = new ArrayList<Boolean>();
+            try {
+                var root = page("Root");
+                root.setOrientationLock(Page.Orientation.LANDSCAPE);
+                root.setKeepScreenOn(true);
+                var shell = show(new Shell(root), MobileOs.IOS, 393, true);
+                MobileTheme.Host.setSystemOrientationLock(locks::add);
+                MobileTheme.Host.setSystemKeepScreenOn(screenOn::add);
+                assertEquals(List.of(Page.Orientation.LANDSCAPE), locks, "the current lock when set");
+                assertEquals(List.of(true), screenOn);
+
+                var pushed = page("Pushed");
+                pushed.setOrientationLock(Page.Orientation.LANDSCAPE);
+                locks.clear();
+                screenOn.clear();
+                shell.push(pushed);
+                assertEquals(List.of(Page.Orientation.LANDSCAPE), locks, "the pushed page's alone");
+                assertEquals(List.of(false), screenOn);
+
+                locks.clear();
+                screenOn.clear();
+                assertTrue(shell.back());
+                assertEquals(List.of(Page.Orientation.LANDSCAPE), locks, "the root's alone");
+                assertEquals(List.of(true), screenOn);
+
+                locks.clear();
+                root.setOrientationLock(Page.Orientation.PORTRAIT);
+                assertEquals(List.of(Page.Orientation.PORTRAIT), locks, "a change on the page that shows");
+                screenOn.clear();
+                pushed.setKeepScreenOn(true);
+                pushed.setOrientationLock(Page.Orientation.ANY);
+                root.setKeepScreenOn(false);
+                assertEquals(List.of(false), screenOn, "the page that shows, not the one that left");
+                assertEquals(List.of(Page.Orientation.PORTRAIT, Page.Orientation.PORTRAIT), locks);
+            } finally {
+                MobileTheme.Host.setSystemOrientationLock(null);
+                MobileTheme.Host.setSystemKeepScreenOn(null);
+            }
+        });
+    }
+
     // UITabBar of iOS 27 as measured on an iPhone 14 Pro, whose points the JVM lays out on whole pixels
     @TestFx
     public void tabBarFloatsAsCapsuleOnIos() {
@@ -173,7 +282,7 @@ public class ShellNavigationTest {
         FxPlatform.runAndWait(() -> {
             var system = new SimpleObjectProperty<>(new Insets(41, 0, 0, 0));
             try {
-                MobileTheme.setSystemSafeArea(system);
+                MobileTheme.Host.setSystemSafeArea(system);
                 var shell = phone(MobileOs.ANDROID, 393, 862, null);
                 var bar = (Region) shell.lookup(".tab-bar");
                 assertEquals(0, bar.getPadding().getBottom(), "the theme's without it");
@@ -183,7 +292,7 @@ public class ShellNavigationTest {
                 assertEquals(42, bar.getPadding().getBottom(), "the navigation bar's");
                 assertEquals(862 - 42, inScene(bar).getMaxY() - bar.getPadding().getBottom(), "its items above it");
             } finally {
-                MobileTheme.setSystemSafeArea(null);
+                MobileTheme.Host.setSystemSafeArea(null);
             }
         });
     }
@@ -534,7 +643,7 @@ public class ShellNavigationTest {
 
                 var touch = new TouchSamples[1];
                 try {
-                    MobileTheme.setSystemTouch(() -> touch[0]);
+                    MobileTheme.Host.setSystemTouch(() -> touch[0]);
                     touch[0] = sampled(fast, 0);
                     assertTrue(swipesTheDrawerOpen(platform, fast, (int) fast[1], 0), platform + " by the system's samples");
 
@@ -550,7 +659,7 @@ public class ShellNavigationTest {
                     touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
                     assertTrue(swipesTheDrawerOpen(platform, fast, 1, 0), platform + " with another finger down");
                 } finally {
-                    MobileTheme.setSystemTouch(null);
+                    MobileTheme.Host.setSystemTouch(null);
                 }
             });
         }
@@ -1269,7 +1378,7 @@ public class ShellNavigationTest {
             var none = drawer.getPanel().getPadding();
             var system = new SimpleObjectProperty<>(new javafx.geometry.Insets(24, 0, 48, 0));
             try {
-                MobileTheme.setSystemSafeArea(system);
+                MobileTheme.Host.setSystemSafeArea(system);
                 assertPadding(new javafx.geometry.Insets(24, 0, 48, 0), shell, drawer, "the system's");
                 system.set(new javafx.geometry.Insets(0, 24, 0, 24));
                 assertPadding(new javafx.geometry.Insets(0, 0, 0, 24), shell, drawer, "follows it, e.g. a rotation");
@@ -1280,7 +1389,7 @@ public class ShellNavigationTest {
                 shell.safeAreaProperty().set(null);
                 assertPadding(new javafx.geometry.Insets(0, 0, 0, 24), shell, drawer, "the system's again");
             } finally {
-                MobileTheme.setSystemSafeArea(null);
+                MobileTheme.Host.setSystemSafeArea(null);
             }
             assertPadding(none, shell, drawer, "none without either");
         });

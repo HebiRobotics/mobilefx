@@ -1,9 +1,11 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.css.TransitionEvent;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ToggleButton;
@@ -19,6 +21,7 @@ import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -96,12 +99,34 @@ public class SwitchSkinTest {
         });
     }
 
+    // Compose's Switch(checked, onCheckedChange): bound to the model, a tap is a request
+    @TestFx
+    public void boundTapFiresOnly() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var control = new Switch();
+            layOut(MobileOs.IOS, control);
+            var model = new SimpleBooleanProperty(false);
+            control.selectedProperty().bind(model);
+            var actions = new AtomicInteger();
+            control.setOnAction(event -> actions.incrementAndGet());
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 10));
+            assertEquals(1, actions.get());
+            assertFalse(control.isSelected());
+            control.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(2, actions.get(), "the reader's tap too");
+            assertFalse(control.isSelected());
+            model.set(true);
+            assertTrue(control.isSelected());
+        });
+    }
+
     @TestFx
     public void tapTicksOnIos() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var haptics = new ArrayList<MobileTheme.Haptic>();
-                MobileTheme.setSystemHaptics(haptics::add);
+                MobileTheme.Host.setSystemHaptics(haptics::add);
                 try {
                     var control = new Switch();
                     layOut(platform, control);
@@ -115,7 +140,7 @@ public class SwitchSkinTest {
                     assertEquals(platform == MobileOs.IOS ? List.of(MobileTheme.Haptic.TOGGLE_ON, MobileTheme.Haptic.TOGGLE_OFF)
                             : List.of(), haptics, platform.name());
                 } finally {
-                    MobileTheme.setSystemHaptics(null);
+                    MobileTheme.Host.setSystemHaptics(null);
                 }
             });
         }

@@ -80,10 +80,10 @@ $color-ring: -color-surface !default;
   }
 }
 
-// the "by-name" style class: one of the theme's eight tones (-color-avatar-1 to 8 with their -fg) that Avatar picks by
-// the name, under a color of the app's own
+// -mobile-color-by-name: one of the theme's eight tones (-color-avatar-1 to 8 with their -fg) that Avatar picks by the
+// name, under a color of the app's own
 @for $i from 1 through 8 {
-  .avatar.by-name:tone-#{$i} {
+  .avatar:tone-#{$i} {
     -color-avatar-bg: -color-avatar-#{$i};
     -color-avatar-fg: -color-avatar-#{$i}-fg;
   }

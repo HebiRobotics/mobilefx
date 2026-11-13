@@ -151,8 +151,7 @@ class ModalSheet extends StackPane implements Overlay {
         this.onClose = onClose;
         bottomSheet = content instanceof BottomSheet sheet ? sheet : null;
         getStyleClass().add("overlay");
-        scrim.getStyleClass().add("scrim");
-        Gestures.install(scrim).onTap(this::hide);
+        scrim.getStyleClass().add(Gestures.TAPPABLE);
         // scrolls when taller than the screen, e.g. the action sheet on a phone in landscape
         scroll = new ScrollPane(content) {
             @Override
@@ -927,7 +926,7 @@ class ModalSheet extends StackPane implements Overlay {
     // the detents by the height each has here, the smallest first
     private final Comparator<BottomSheet.Detent> byHeight = BottomSheet.Detent.byHeight(detent -> -rest(detent));
     private BottomSheet.Detent at = BottomSheet.Detent.LARGE;
-    private final Region scrim = new Region();
+    private final Region scrim = Scrim.create(this::hide);
     private final ScrollPane scroll;
     private final Scrolling.Pull pull;
     private final StyleableObjectProperty<Motion.Scheme> style = Motion.styleProperty(this, MOTION);

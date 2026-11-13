@@ -14,7 +14,6 @@ import us.hebi.mobilefx.controls.MobileTheme.AndroidMotion;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Page;
-import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
@@ -79,12 +78,11 @@ final class SettingsPage extends Page {
     }
 
     // the test pages in a catalog of their own, pushed on the tab, whose rows push their pages
-    private static ListItem checks(List<SamplerPage> pages) {
+    private ListItem checks(List<SamplerPage> pages) {
         return ListItem.disclosure("Test pages", row -> {
-            var shell = Shell.of(row);
             var catalog = new Catalog("Test pages", pages);
-            catalog.setOnOpen(sample -> shell.push(Sampler.detail(sample)));
-            shell.push(catalog);
+            catalog.setOnOpen(sample -> getShell().push(Sampler.detail(sample)));
+            getShell().push(catalog);
         });
     }
 

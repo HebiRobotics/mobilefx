@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableObjectProperty;
@@ -462,6 +463,17 @@ public class Motion {
             return "Motion.DECELERATE";
         }
     };
+
+    /**
+     * A linear fade of the node's opacity
+     */
+    static FadeTransition fade(Node node, double from, double to, Duration duration) {
+        var fade = new FadeTransition(duration, node);
+        fade.setFromValue(from);
+        fade.setToValue(to);
+        fade.setInterpolator(Interpolator.LINEAR);
+        return fade;
+    }
 
     /**
      * How long a spring takes from rest to its target, for the key frames and transitions that play it with

@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.event.ActionEvent;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.effect.Effect;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
@@ -29,6 +30,18 @@ public class FilterChip extends ToggleButton {
     public FilterChip(String text) {
         this();
         setText(text);
+    }
+
+    /**
+     * Fires the action alone while selectedProperty is bound, as Compose's FilterChip(selected, onClick)
+     */
+    @Override
+    public void fire() {
+        if (!selectedProperty().isBound()) {
+            super.fire();
+        } else if (!isDisabled()) {
+            fireEvent(new ActionEvent());
+        }
     }
 
     private void cacheShadow(Effect effect) {

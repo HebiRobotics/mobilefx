@@ -363,9 +363,9 @@ public class TimePickerTest {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.US);
-            MobileTheme.setSystemDateTimePatterns((date, time) -> time == FormatStyle.SHORT ? "HH:mm" : null);
+            MobileTheme.Host.setSystemDateTimePatterns((date, time) -> time == FormatStyle.SHORT ? "HH:mm" : null);
             assertTrue(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "the system's 24 hour pattern");
-            MobileTheme.setSystemDateTimePatterns((date, time) -> time == FormatStyle.SHORT ? "a h:mm" : null);
+            MobileTheme.Host.setSystemDateTimePatterns((date, time) -> time == FormatStyle.SHORT ? "a h:mm" : null);
             FxPlatform.runAndWait(() -> {
                 var picker = new TimePicker(LocalTime.of(9, 41));
                 assertFalse(picker.isUse24Hour());
@@ -373,7 +373,7 @@ public class TimePickerTest {
                 assertEquals(List.of("AM/PM", "Hour", "Minute"), wheels(picker).stream().map(Node::getAccessibleText).toList());
             });
             // ICU's b, AM, PM, noon and midnight, is no letter of java.time
-            MobileTheme.setSystemDateTimePatterns((date, time) -> "b h:mm");
+            MobileTheme.Host.setSystemDateTimePatterns((date, time) -> "b h:mm");
             assertEquals("h:mm a", TimePicker.localizedPattern(null, FormatStyle.SHORT).replace(' ', ' '));
             FxPlatform.runAndWait(() -> {
                 var picker = new TimePicker(LocalTime.of(9, 41));
@@ -382,7 +382,7 @@ public class TimePickerTest {
                 assertEquals(List.of("Hour", "Minute", "AM/PM"), wheels(picker).stream().map(Node::getAccessibleText).toList(), "the JDK's");
             });
         } finally {
-            MobileTheme.setSystemDateTimePatterns(null);
+            MobileTheme.Host.setSystemDateTimePatterns(null);
             Locale.setDefault(Locale.Category.FORMAT, format);
         }
     }

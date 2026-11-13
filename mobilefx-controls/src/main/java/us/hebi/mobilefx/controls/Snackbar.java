@@ -10,7 +10,6 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -106,9 +105,9 @@ public class Snackbar extends StackPane {
             }
         });
         parentProperty().addListener((obs, old, parent) -> {
-            updateShowing();
+            overlayState.update();
             if (parent == null) {
-                hidden();
+                overlayState.fireHidden();
             }
         });
     }
@@ -292,14 +291,10 @@ public class Snackbar extends StackPane {
         // the bar's edge of the layer
         setAlignment(material ? Pos.BOTTOM_CENTER : Pos.TOP_CENTER);
         stopMotion();
-        updateShowing();
+        overlayState.update();
         if (Motion.isCrossFade(this)) {
             // a fade in place of the growth or the slide with cross-fade, not measured
-            var fade = new FadeTransition(material ? Motion.SNACKBAR_IN : Motion.CROSS_FADE, bar);
-            fade.setFromValue(0);
-            fade.setToValue(1);
-            fade.setInterpolator(Interpolator.LINEAR);
-            playEnter(fade);
+            playEnter(Motion.fade(bar, 0, 1, material ? Motion.SNACKBAR_IN : Motion.CROSS_FADE));
         } else if (Motion.isOn(this)) {
             if (material) {
                 // Compose's SnackbarHost: FastEffects and FastSpatial
@@ -361,7 +356,7 @@ public class Snackbar extends StackPane {
             return;
         }
         leaving = true;
-        updateShowing();
+        overlayState.update();
         Animation exit;
         boolean material = motion.get() == Motion.Scheme.ANDROID;
         if (material || Motion.isCrossFade(this)) {
@@ -395,32 +390,22 @@ public class Snackbar extends StackPane {
      * Follows {@link #isShowing()}
      */
     public final ReadOnlyBooleanProperty showingProperty() {
-        return showing.getReadOnlyProperty();
+        return overlayState.showing.getReadOnlyProperty();
     }
 
     /**
      * Called once it has gone, after its exit motion
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
-        return onHidden;
+        return overlayState.onHidden;
     }
 
     public final EventHandler<ActionEvent> getOnHidden() {
-        return onHidden.get();
+        return overlayState.onHidden.get();
     }
 
     public final void setOnHidden(EventHandler<ActionEvent> handler) {
-        onHidden.set(handler);
-    }
-
-    private void updateShowing() {
-        showing.set(isShowing());
-    }
-
-    private void hidden() {
-        if (getOnHidden() != null) {
-            getOnHidden().handle(new ActionEvent(this, null));
-        }
+        overlayState.onHidden.set(handler);
     }
 
     private void leave(MobileRoot.LayerRegion host) {
@@ -525,8 +510,7 @@ public class Snackbar extends StackPane {
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private Animation current;
     private boolean leaving;
-    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
-    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
+    private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     // the node it was shown from
     private Node from;
     // until it reports, then null

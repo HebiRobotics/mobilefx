@@ -74,10 +74,6 @@ Text {
   -fx-font-size: 17px;
 }
 
-.type-value {
-  -fx-font-size: 17px;
-}
-
 .type-secondary {
   -fx-font-size: 15px;
 }
@@ -7116,6 +7112,14 @@ Text {
   -fx-background-radius: 999px;
 }
 
+.button > .progress-indicator {
+  -color-progress-indicator-fill: -color-button-fg;
+  -color-progress-indicator-spoke: -color-button-fg;
+  -fx-pref-width: 14.33px;
+  -fx-pref-height: 20.33px;
+  -fx-padding: 0 -6px 0 0;
+}
+
 .joystick {
   -color-joystick-base: -color-joystick-fill;
   -color-joystick-base-active: -color-joystick-fill-active;
@@ -7303,42 +7307,42 @@ Text {
   -fx-font-size: 20px;
 }
 
-.avatar.by-name:tone-1 {
+.avatar:tone-1 {
   -color-avatar-bg: -color-avatar-1;
   -color-avatar-fg: -color-avatar-1-fg;
 }
 
-.avatar.by-name:tone-2 {
+.avatar:tone-2 {
   -color-avatar-bg: -color-avatar-2;
   -color-avatar-fg: -color-avatar-2-fg;
 }
 
-.avatar.by-name:tone-3 {
+.avatar:tone-3 {
   -color-avatar-bg: -color-avatar-3;
   -color-avatar-fg: -color-avatar-3-fg;
 }
 
-.avatar.by-name:tone-4 {
+.avatar:tone-4 {
   -color-avatar-bg: -color-avatar-4;
   -color-avatar-fg: -color-avatar-4-fg;
 }
 
-.avatar.by-name:tone-5 {
+.avatar:tone-5 {
   -color-avatar-bg: -color-avatar-5;
   -color-avatar-fg: -color-avatar-5-fg;
 }
 
-.avatar.by-name:tone-6 {
+.avatar:tone-6 {
   -color-avatar-bg: -color-avatar-6;
   -color-avatar-fg: -color-avatar-6-fg;
 }
 
-.avatar.by-name:tone-7 {
+.avatar:tone-7 {
   -color-avatar-bg: -color-avatar-7;
   -color-avatar-fg: -color-avatar-7-fg;
 }
 
-.avatar.by-name:tone-8 {
+.avatar:tone-8 {
   -color-avatar-bg: -color-avatar-8;
   -color-avatar-fg: -color-avatar-8-fg;
 }

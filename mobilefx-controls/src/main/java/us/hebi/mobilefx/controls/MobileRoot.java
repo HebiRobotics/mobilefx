@@ -121,6 +121,10 @@ public class MobileRoot extends Region {
                 previous.focusOwnerProperty().removeListener(focus);
                 previous.removePreLayoutPulseListener(preLayoutHooks);
                 previous.removePostLayoutPulseListener(postLayoutHooks);
+                if (MobileTheme.getSystemKeyboardOwner() != null) {
+                    MobileTheme.getSystemKeyboardOwner().removeListener(keyboardOwner);
+                }
+                keyboardFor = null;
             }
             hookedScene = scene;
             if (scene != null) {
@@ -128,6 +132,9 @@ public class MobileRoot extends Region {
                 scene.focusOwnerProperty().addListener(focus);
                 scene.addPreLayoutPulseListener(preLayoutHooks);
                 scene.addPostLayoutPulseListener(postLayoutHooks);
+                if (MobileTheme.getSystemKeyboardOwner() != null) {
+                    MobileTheme.getSystemKeyboardOwner().addListener(keyboardOwner);
+                }
                 // a node can join a scene after this pulse's pre-layout listeners, e.g. a skin's part created in the
                 // CSS pass or a node added during the layout
                 preLayoutHooks.run();
@@ -281,6 +288,10 @@ public class MobileRoot extends Region {
      * @param height [px] the keyboard's overlap of the scene from its bottom edge, 0 when it hides
      */
     public void applyKeyboard(double height, Duration duration, Interpolator curve) {
+        if (keyboardUp && height <= 0) {
+            blurOnKeyboardHide();
+        }
+        keyboardUp = height > 0;
         if (keyboardMotion != null) {
             keyboardMotion.stop();
             keyboardMotion = null;
@@ -291,6 +302,21 @@ public class MobileRoot extends Region {
         }
         keyboardMotion = KeyboardLift.animate(keyboard, height, duration, curve);
         keyboardMotion.setOnFinished(e -> keyboardMotion = null);
+    }
+
+    // InputTraits.setBlurOnKeyboardHide: the root takes the focus of the field that still has it, not of one that the
+    // focus moved to while the keyboard went down
+    private void blurOnKeyboardHide() {
+        var scene = getScene();
+        var focused = scene == null ? null : scene.getFocusOwner();
+        for (Node at = focused; keyboardFor != null && at != null; at = at.getParent()) {
+            if (at == keyboardFor) {
+                if (KeyboardLift.takesText(focused) && InputTraits.blursOnKeyboardHide(keyboardFor)) {
+                    scene.getRoot().requestFocus();
+                }
+                return;
+            }
+        }
     }
 
     /**
@@ -445,7 +471,8 @@ public class MobileRoot extends Region {
         String scheme = null;
         for (Node node = anchor; node != null && scheme == null; node = node.getParent()) {
             var classes = node.getStyleClass();
-            scheme = classes.contains(DARK_SCHEME) ? DARK_SCHEME : classes.contains(LIGHT_SCHEME) ? LIGHT_SCHEME : null;
+            scheme = classes.contains(Styles.DARK_SCHEME) ? Styles.DARK_SCHEME
+                    : classes.contains(Styles.LIGHT_SCHEME) ? Styles.LIGHT_SCHEME : null;
         }
         var taken = overlay.getProperties().get(SCHEME);
         if (Objects.equals(taken, scheme)) {
@@ -454,7 +481,7 @@ public class MobileRoot extends Region {
         var classes = overlay.getStyleClass();
         classes.remove(taken);
         overlay.getProperties().remove(SCHEME);
-        if (scheme != null && !classes.contains(DARK_SCHEME) && !classes.contains(LIGHT_SCHEME)) {
+        if (scheme != null && !classes.contains(Styles.DARK_SCHEME) && !classes.contains(Styles.LIGHT_SCHEME)) {
             classes.add(scheme);
             overlay.getProperties().put(SCHEME, scheme);
         }
@@ -934,6 +961,14 @@ public class MobileRoot extends Region {
     private final List<Runnable> afterLayout = new ArrayList<>();
     private Scene hookedScene;
     private Animation keyboardMotion;
+    private boolean keyboardUp;
+    // the last node that the system's keyboard was up for, see blurOnKeyboardHide
+    private Node keyboardFor;
+    private final ChangeListener<Node> keyboardOwner = (obs, old, owner) -> {
+        if (owner != null) {
+            keyboardFor = owner;
+        }
+    };
     // what the keyboard changed since the last pre-layout, see layKeyboardOut
     private boolean keyboardChanged;
     private final List<Shell> keyboardShells = new ArrayList<>();
@@ -969,8 +1004,6 @@ public class MobileRoot extends Region {
 
     private static final Object KEYBOARD_BEFORE = new Object(); // in the properties of focusOwner's node
     private static final Object SCHEME = new Object(); // in the properties of an overlay, the class takeScheme gave it
-    private static final String DARK_SCHEME = "dark-scheme";
-    private static final String LIGHT_SCHEME = "light-scheme";
     // top to bottom, back leaves a snackbar alone as Android's does
     private static final Layer[] BACK_ORDER = {Layer.TOOLTIP, Layer.MENU, Layer.POPOVER, Layer.DIALOG, Layer.SHEET};
     private static final Layer[] NAVIGATION_ORDER = {Layer.MENU, Layer.POPOVER, Layer.SHEET};

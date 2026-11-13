@@ -3355,7 +3355,7 @@ public class TextTouchTest {
     // a field right under the status bar has the lens below it, over the line, as Android's Magnifier in its window
     @TestFx
     public void magnifierStaysBelowTheStatusBar() throws Exception {
-        FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(30, 0, 0, 0))));
+        FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(30, 0, 0, 0))));
         try {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -3380,7 +3380,7 @@ public class TextTouchTest {
                 hidePopups();
             }
         } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.setSystemSafeArea(null));
+            FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemSafeArea(null));
         }
     }
 

@@ -146,10 +146,11 @@ public class IconButton extends StackPane {
     }
 
     /**
-     * Flips a toggle and fires its action as a tap does, as ButtonBase.fire
+     * Flips a toggle and fires its action as a tap does, as ButtonBase.fire. A bound selectedProperty stays the
+     * model's, the action alone fires, as Compose's IconToggleButton(checked, onCheckedChange).
      */
     public void fire() {
-        if (isToggle()) {
+        if (isToggle() && !selected.isBound()) {
             setSelected(!isSelected());
         }
         fireEvent(new ActionEvent(this, this));

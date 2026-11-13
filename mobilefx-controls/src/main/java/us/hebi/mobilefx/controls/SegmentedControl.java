@@ -97,7 +97,8 @@ public class SegmentedControl extends Control {
      * The index of the selected segment, -1 without a selection. One past the segments selects nothing until that
      * segment is added, e.g. from FXML, whose attributes come before the segments. With
      * {@link SelectionMode#MULTIPLE} it is the lowest selected index, setting one selects that segment as well and
-     * -1 clears them all.
+     * -1 clears them all. While bound with {@link SelectionMode#SINGLE}, a tap fires the segment's action and leaves
+     * the selection to the model.
      */
     public final IntegerProperty selectedIndexProperty() {
         return selectedIndex;
@@ -207,6 +208,14 @@ public class SegmentedControl extends Control {
     }
 
     private void syncIndex() {
+        if (selectedIndex.isBound() && !isMultiple()) {
+            // a bound index is the model's, a tapped segment goes back and still fires its action
+            int index = getSelectedIndex() < segments.size() ? getSelectedIndex() : -1;
+            if (selected() != index) {
+                selectIndex(index);
+            }
+            return;
+        }
         syncing = true;
         try {
             selectedIndex.set(selected());

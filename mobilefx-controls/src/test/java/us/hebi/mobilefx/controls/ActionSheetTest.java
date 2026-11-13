@@ -153,7 +153,7 @@ public class ActionSheetTest {
     @TestFx
     public void actionClosesAndRuns() throws Exception {
         var runs = new AtomicInteger();
-        var shell = FxPlatform.runAndWait(Shell::new);
+        var shell = FxPlatform.runAndWait(() -> new Shell());
         var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
         FxPlatform.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
@@ -181,7 +181,7 @@ public class ActionSheetTest {
     @TestFx
     public void confirmRunsOnlyOnTheAction() throws Exception {
         var runs = new AtomicInteger();
-        var shell = FxPlatform.runAndWait(Shell::new);
+        var shell = FxPlatform.runAndWait(() -> new Shell());
         var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
         FxPlatform.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
@@ -232,7 +232,7 @@ public class ActionSheetTest {
     @TestFx
     public void disabledActionIgnoresTaps() throws Exception {
         var runs = new AtomicInteger();
-        var shell = FxPlatform.runAndWait(Shell::new);
+        var shell = FxPlatform.runAndWait(() -> new Shell());
         var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
         FxPlatform.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);

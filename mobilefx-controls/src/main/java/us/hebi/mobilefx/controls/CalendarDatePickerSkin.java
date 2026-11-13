@@ -42,11 +42,11 @@ import java.util.Locale;
  * DatePicker with a day cell factory or another chronology keeps the stock calendar in its window, which is
  * the one that knows them, and the calendar has no week numbers. The field asks for the keys of a date
  * ({@link InputTraits#setKeyboard}). In the Android theme the dialog takes the keyboard
- * down ({@link MobileTheme#setSystemHideKeyboard}). In the iOS theme the skin makes the DatePicker not
+ * down ({@link MobileTheme.Host#setSystemHideKeyboard}). In the iOS theme the skin makes the DatePicker not
  * editable, as UIDatePicker's compact style takes no text, and editable again when it goes; one that the app made
  * not editable stays so. A tap on its text opens the calendar there. One that is not editable is as wide as
  * -mobile-width says ({@link BoxWidth}), SELECTED its text. Its text is the system's medium date, as UIKit's
- * ({@link MobileTheme#setSystemDateTimePatterns}), unless the app set a converter. Public for the stylesheet, not API.
+ * ({@link MobileTheme.Host#setSystemDateTimePatterns}), unless the app set a converter. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026

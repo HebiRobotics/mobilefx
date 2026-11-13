@@ -49,7 +49,7 @@ public class JoystickTest {
 
     @AfterEach
     public void noHaptics() {
-        FxPlatform.runAndWait(() -> MobileTheme.setSystemHaptics(null));
+        FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHaptics(null));
     }
 
     @TestFx
@@ -321,7 +321,7 @@ public class JoystickTest {
     @Test
     public void ticksOncePerCrossing() throws Exception {
         var haptics = new ArrayList<MobileTheme.Haptic>();
-        FxPlatform.runAndWait(() -> MobileTheme.setSystemHaptics(haptics::add));
+        FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHaptics(haptics::add));
         var stick = FxPlatform.runAndWait(Joystick::new);
         var fingers = show(MobileOs.ANDROID, false, stick);
         var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));

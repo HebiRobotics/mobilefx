@@ -318,7 +318,7 @@ public class TextInputTest {
             var done = ControlTextTest.fx(() -> new TextField("Lovelace"));
             InputTraits.setReturnKey(done, ReturnKey.DONE);
             ControlTextTest.run(() -> {
-                MobileTheme.setSystemKeyboardOwner(TextInput.keyboardOwnerProperty());
+                MobileTheme.Host.setSystemKeyboardOwner(TextInput.keyboardOwnerProperty());
                 var scene = new Scene(new VBox(field, done), 300, 400);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 TextInput.watch(scene);
@@ -344,7 +344,7 @@ public class TextInputTest {
                 assertSame(done, ControlTextTest.fx(() -> TextInput.keyboardOwnerProperty().get()), platform + " a tap on it");
             } finally {
                 ControlTextTest.run(() -> {
-                    MobileTheme.setSystemKeyboardOwner(null);
+                    MobileTheme.Host.setSystemKeyboardOwner(null);
                     TextInput.jvmKeyboard = null;
                     field.getScene().getWindow().hide();
                 });

@@ -64,7 +64,7 @@ public final class MobileTheme {
 
     public enum Appearance {
         /**
-         * Follows the system, through JavaFX's platform preferences or the source given to {@link #setSystemDark}
+         * Follows the system, through JavaFX's platform preferences or the source given to {@link Host#setSystemDark}
          */
         SYSTEM,
         LIGHT,
@@ -74,8 +74,8 @@ public final class MobileTheme {
     public enum Animations {
         /**
          * Follows the system's reduced motion, through JavaFX's platform preferences or the source
-         * given to {@link #setSystemReducedMotion}, as the platform of the theme means it: REDUCED for
-         * iOS's Reduce Motion, CROSS_FADE with Prefer Cross-Fade Transitions as well ({@link #setSystemCrossFade}),
+         * given to {@link Host#setSystemReducedMotion}, as the platform of the theme means it: REDUCED for
+         * iOS's Reduce Motion, CROSS_FADE with Prefer Cross-Fade Transitions as well ({@link Host#setSystemCrossFade}),
          * OFF for Android's Remove animations
          */
         SYSTEM,
@@ -272,27 +272,7 @@ public final class MobileTheme {
     }
 
     /**
-     * The system's dark mode for {@link Appearance#SYSTEM} where JavaFX's platform preferences do not
-     * have it. The iOS and Android ports of glass report none, so an app on the phones passes the
-     * platform's dark property here (MobileFx.darkProperty() of mobilefx-host). Takes effect at once.
-     *
-     * @param dark null for JavaFX's own preferences, as on the desktop
-     */
-    public static void setSystemDark(ObservableBooleanValue dark) {
-        if (systemDark != null) {
-            systemDark.removeListener(systemListener);
-        }
-        systemDark = dark;
-        if (dark != null) {
-            dark.addListener(systemListener);
-        }
-        if (installed) {
-            followScheme();
-        }
-    }
-
-    /**
-     * Whether the theme draws dark: the appearance, for SYSTEM the source given to {@link #setSystemDark} or else
+     * Whether the theme draws dark: the appearance, for SYSTEM the source given to {@link Host#setSystemDark} or else
      * JavaFX's platform preferences. Also :dark on the root of each scene for the app's own stylesheets. False until
      * {@link #install}.
      */
@@ -323,38 +303,10 @@ public final class MobileTheme {
         });
     }
 
-    /**
-     * The appearance for what the system draws over and next to the scene: the icons of Android's status and
-     * navigation bar, which stay white on a light app under a dark system otherwise, and on iOS the style of the
-     * window, which its status bar, the keyboard and the system's sheets follow (MobilePlatform.setAppearance of
-     * mobile-platform). Takes effect at once and follows every change of the appearance.
-     *
-     * @param appearance gets the appearance on the FX thread, SYSTEM for the system to follow itself. Null for
-     *                   none, as on the desktop
-     */
-    public static void setSystemAppearance(Consumer<Appearance> appearance) {
-        systemAppearance = appearance;
-        tellAppearance();
-    }
-
     // DARK for light system bars over a black overlay such as the PhotoViewer, null for the appearance again
     static void overrideSystemAppearance(Appearance value) {
         systemOverride = value;
         tellAppearance();
-    }
-
-    /**
-     * Hides iOS's status bar, as UIViewController's prefersStatusBarHidden, e.g. over the PhotoViewer's black as Photos
-     * does. Takes effect at once and gets the current state when set.
-     *
-     * @param hidden gets true to hide it and false to show it again, on the FX thread. Null for none, as on the desktop
-     *               and on Android, whose status bar the overlays do not hide
-     */
-    public static void setSystemStatusBarHidden(Consumer<Boolean> hidden) {
-        systemStatusBarHidden = hidden;
-        if (hidden != null) {
-            hidden.accept(statusBarHidden);
-        }
     }
 
     // true while an overlay such as the PhotoViewer shows without a status bar
@@ -442,63 +394,7 @@ public final class MobileTheme {
     }
 
     /**
-     * The system's reduced motion for {@link Animations#SYSTEM} where JavaFX's platform preferences
-     * do not have it, which the iOS and Android ports of glass do not report either
-     * (MobileFx.reducedMotionProperty() of mobilefx-host). Takes effect at once.
-     *
-     * @param reduced null for JavaFX's own preferences, as on the desktop
-     */
-    public static void setSystemReducedMotion(ObservableBooleanValue reduced) {
-        if (systemReducedMotion != null) {
-            systemReducedMotion.removeListener(systemListener);
-        }
-        systemReducedMotion = reduced;
-        if (reduced != null) {
-            reduced.addListener(systemListener);
-        }
-        if (installed) {
-            Window.getWindows().forEach(MobileTheme::follow);
-        }
-    }
-
-    /**
-     * iOS's Prefer Cross-Fade Transitions, which makes the system's reduced motion {@link Animations#CROSS_FADE} for
-     * {@link Animations#SYSTEM} (MobileFx.crossFadeProperty() of mobilefx-host). JavaFX has no such
-     * preference. Takes effect at once.
-     *
-     * @param crossFade null for none, as on the desktop
-     */
-    public static void setSystemCrossFade(ObservableBooleanValue crossFade) {
-        if (systemCrossFade != null) {
-            systemCrossFade.removeListener(systemListener);
-        }
-        systemCrossFade = crossFade;
-        if (crossFade != null) {
-            crossFade.addListener(systemListener);
-        }
-        if (installed) {
-            Window.getWindows().forEach(MobileTheme::follow);
-        }
-    }
-
-    /**
-     * The edges of the scene the system bars and a cutout cover, for a {@link Shell} without its own and the
-     * menus on a {@link MobileRoot}, e.g. a ChoiceBox's. Android's screen bounds include the bars
-     * (MobileFx.safeAreaProperty() of mobilefx-host). Takes effect at once.
-     *
-     * @param safeArea [scene px] null for none, as on the desktop
-     */
-    public static void setSystemSafeArea(ObservableValue<Insets> safeArea) {
-        systemSafeArea.unbind();
-        if (safeArea == null) {
-            systemSafeArea.set(null);
-        } else {
-            systemSafeArea.bind(safeArea);
-        }
-    }
-
-    /**
-     * The safe area given to {@link #setSystemSafeArea}, null for none
+     * The safe area given to {@link Host#setSystemSafeArea}, null for none
      */
     public static ReadOnlyObjectProperty<Insets> systemSafeAreaProperty() {
         return systemSafeArea.getReadOnlyProperty();
@@ -508,65 +404,14 @@ public final class MobileTheme {
         return systemSafeArea.get();
     }
 
-    /**
-     * The system's text size, which the controls' text follows by its {@link TextRole}, also on an app's own
-     * nodes. 1.0 is the platform's default size; takes effect at once on every window.
-     *
-     * @param scale of the platform's default size, e.g. Android's fontScale
-     */
-    public static void setSystemFontScale(double scale) {
-        if (!(scale > 0) || Double.isInfinite(scale)) {
-            throw new IllegalArgumentException("font scale " + scale);
-        }
-        systemFontScale = scale;
-        if (installed) {
-            Window.getWindows().forEach(MobileTheme::follow);
-        }
-    }
-
-    /**
-     * The finger behind the mouse event that is being handled as the system sampled it, for the speed it
-     * lifts with, e.g. of a {@link WheelPicker}. JavaFX's events carry no time, and the times their
-     * handlers run at come in bunches while the FX thread is busy (the host's samples, which MobileApplication of
-     * mobilefx-host passes on). Takes effect at once.
-     *
-     * @param touch asked on the FX thread in a handler of the release, null for the handlers' times, as on
-     *              the desktop
-     */
-    public static void setSystemTouch(Supplier<TouchSamples> touch) {
-        systemTouch = touch;
-    }
-
     // null without a source
     static TouchSamples getSystemTouch() {
         return systemTouch == null ? null : systemTouch.get();
     }
 
-    /**
-     * The system's time of the frame being made, on the clock of the touch samples ({@link #setSystemTouch}), for
-     * where a drag shows the finger. Takes effect at once.
-     *
-     * @param frameNanos asked on the FX thread during a pulse, 0 where unknown, null for the pulses' times, as on
-     *                   the desktop
-     */
-    public static void setSystemFrameNanos(LongSupplier frameNanos) {
-        systemFrameNanos = frameNanos;
-    }
-
     // 0 without a source
     static long getSystemFrameNanos() {
         return systemFrameNanos == null ? 0 : systemFrameNanos.getAsLong();
-    }
-
-    /**
-     * The focus for a node with its software keyboard up, for {@link InputTraits#showKeyboard} and the controls
-     * that bring the keyboard up with a field, e.g. a date picker dialog in input mode (the host's, which
-     * MobileApplication of mobilefx-host passes on). Takes effect at once.
-     *
-     * @param show gives the node the focus and asks for its keyboard, null for its requestFocus, as on the desktop
-     */
-    public static void setSystemShowKeyboard(Consumer<Node> show) {
-        systemShowKeyboard = show;
     }
 
     static void showKeyboard(Node node) {
@@ -577,33 +422,10 @@ public final class MobileTheme {
         }
     }
 
-    /**
-     * Puts the software keyboard of a node that keeps the focus down until a tap on the node, as Material's date
-     * picker dialog does for the field it opened from (the host's, which MobileApplication of mobilefx-host passes
-     * on). Takes effect at once.
-     *
-     * @param hide null for none, as on the desktop
-     */
-    public static void setSystemHideKeyboard(Consumer<Node> hide) {
-        systemHideKeyboard = hide;
-    }
-
     static void hideKeyboard(Node node) {
         if (systemHideKeyboard != null) {
             systemHideKeyboard.accept(node);
         }
-    }
-
-    /**
-     * The node that the software keyboard is up for, null while it is down: a focused text control shows its caret
-     * and blinks only while the keyboard is up for it, and iOS's sheets, side sheets and dialogs give the keyboard
-     * back to it when they close (the host's, which MobileApplication of mobilefx-host passes on). Read when a text
-     * control's skin is made, so set it before {@link #install} and the first scene.
-     *
-     * @param owner null for the focus owner, as on the desktop, where a focused text control always takes keys
-     */
-    public static void setSystemKeyboardOwner(ObservableValue<Node> owner) {
-        systemKeyboardOwner = owner;
     }
 
     // null without a source
@@ -625,20 +447,6 @@ public final class MobileTheme {
         return false;
     }
 
-    /**
-     * The system's patterns of dates and times, which the controls take as UIKit's do: the medium date of an iOS
-     * DatePicker and the order of the wheels of a {@link WheelDatePicker} and a {@link TimePicker}.
-     * iOS's own table of the styles differs from the JDK's CLDR, e.g. "dd.MM.y" for the medium date of English
-     * in Austria where the JDK has "d MMM y" (MobilePlatform.getDateTimePattern of mobile-platform). Read when a
-     * skin is made, so set it before {@link #install} and the first scene.
-     *
-     * @param patterns gets the style of the date and of the time, either null for none, and gives a pattern of
-     *                 DateTimeFormatter.ofPattern or null for the JDK's. Null for the JDK's, as on the desktop
-     */
-    public static void setSystemDateTimePatterns(BiFunction<FormatStyle, FormatStyle, String> patterns) {
-        systemDateTimePatterns = patterns;
-    }
-
     // null without a source
     static String getSystemDateTimePattern(FormatStyle dateStyle, FormatStyle timeStyle) {
         return systemDateTimePatterns == null ? null : systemDateTimePatterns.apply(dateStyle, timeStyle);
@@ -656,13 +464,16 @@ public final class MobileTheme {
         TOGGLE_OFF
     }
 
-    /**
-     * The haptic feedback of the controls (MobilePlatform.haptic of mobile-platform). Takes effect at once.
-     *
-     * @param haptics plays the feedback, asked on the FX thread. Null for none, as on the desktop
-     */
-    public static void setSystemHaptics(Consumer<Haptic> haptics) {
-        systemHaptics = haptics;
+    // the page that shows or that a navigation goes to, from the shell
+    static void followPage(Page page) {
+        orientationLock = page.getOrientationLock();
+        keepScreenOn = page.isKeepScreenOn();
+        if (systemOrientationLock != null) {
+            systemOrientationLock.accept(orientationLock);
+        }
+        if (systemKeepScreenOn != null) {
+            systemKeepScreenOn.accept(keepScreenOn);
+        }
     }
 
     static void haptic(Haptic kind) {
@@ -675,6 +486,244 @@ public final class MobileTheme {
     static Insets getSafeArea(Node node) {
         var safeArea = Shell.safeArea(node);
         return safeArea == null ? Insets.EMPTY : safeArea;
+    }
+
+    /**
+     * What the system has that JavaFX does not, which mobilefx-host passes on to the controls. Not for apps
+     */
+    public static final class Host {
+
+        /**
+         * The system's dark mode for {@link Appearance#SYSTEM} where JavaFX's platform preferences do not
+         * have it. The iOS and Android ports of glass report none, so an app on the phones passes the
+         * platform's dark property here (MobileFx.darkProperty() of mobilefx-host). Takes effect at once.
+         *
+         * @param dark null for JavaFX's own preferences, as on the desktop
+         */
+        public static void setSystemDark(ObservableBooleanValue dark) {
+            if (systemDark != null) {
+                systemDark.removeListener(systemListener);
+            }
+            systemDark = dark;
+            if (dark != null) {
+                dark.addListener(systemListener);
+            }
+            if (installed) {
+                followScheme();
+            }
+        }
+
+        /**
+         * The appearance for what the system draws over and next to the scene: the icons of Android's status and
+         * navigation bar, which stay white on a light app under a dark system otherwise, and on iOS the style of the
+         * window, which its status bar, the keyboard and the system's sheets follow (MobilePlatform.setAppearance of
+         * mobile-platform). Takes effect at once and follows every change of the appearance.
+         *
+         * @param appearance gets the appearance on the FX thread, SYSTEM for the system to follow itself. Null for
+         *                   none, as on the desktop
+         */
+        public static void setSystemAppearance(Consumer<Appearance> appearance) {
+            systemAppearance = appearance;
+            tellAppearance();
+        }
+
+        /**
+         * Hides iOS's status bar, as UIViewController's prefersStatusBarHidden, e.g. over the PhotoViewer's black as Photos
+         * does. Takes effect at once and gets the current state when set.
+         *
+         * @param hidden gets true to hide it and false to show it again, on the FX thread. Null for none, as on the desktop
+         *               and on Android, whose status bar the overlays do not hide
+         */
+        public static void setSystemStatusBarHidden(Consumer<Boolean> hidden) {
+            systemStatusBarHidden = hidden;
+            if (hidden != null) {
+                hidden.accept(statusBarHidden);
+            }
+        }
+
+        /**
+         * The system's reduced motion for {@link Animations#SYSTEM} where JavaFX's platform preferences
+         * do not have it, which the iOS and Android ports of glass do not report either
+         * (MobileFx.reducedMotionProperty() of mobilefx-host). Takes effect at once.
+         *
+         * @param reduced null for JavaFX's own preferences, as on the desktop
+         */
+        public static void setSystemReducedMotion(ObservableBooleanValue reduced) {
+            if (systemReducedMotion != null) {
+                systemReducedMotion.removeListener(systemListener);
+            }
+            systemReducedMotion = reduced;
+            if (reduced != null) {
+                reduced.addListener(systemListener);
+            }
+            if (installed) {
+                Window.getWindows().forEach(MobileTheme::follow);
+            }
+        }
+
+        /**
+         * iOS's Prefer Cross-Fade Transitions, which makes the system's reduced motion {@link Animations#CROSS_FADE} for
+         * {@link Animations#SYSTEM} (MobileFx.crossFadeProperty() of mobilefx-host). JavaFX has no such
+         * preference. Takes effect at once.
+         *
+         * @param crossFade null for none, as on the desktop
+         */
+        public static void setSystemCrossFade(ObservableBooleanValue crossFade) {
+            if (systemCrossFade != null) {
+                systemCrossFade.removeListener(systemListener);
+            }
+            systemCrossFade = crossFade;
+            if (crossFade != null) {
+                crossFade.addListener(systemListener);
+            }
+            if (installed) {
+                Window.getWindows().forEach(MobileTheme::follow);
+            }
+        }
+
+        /**
+         * The edges of the scene the system bars and a cutout cover, for a {@link Shell} without its own and the
+         * menus on a {@link MobileRoot}, e.g. a ChoiceBox's. Android's screen bounds include the bars
+         * (MobileFx.safeAreaProperty() of mobilefx-host). Takes effect at once.
+         *
+         * @param safeArea [scene px] null for none, as on the desktop
+         */
+        public static void setSystemSafeArea(ObservableValue<Insets> safeArea) {
+            systemSafeArea.unbind();
+            if (safeArea == null) {
+                systemSafeArea.set(null);
+            } else {
+                systemSafeArea.bind(safeArea);
+            }
+        }
+
+        /**
+         * The system's text size, which the controls' text follows by its {@link TextRole}, also on an app's own
+         * nodes. 1.0 is the platform's default size; takes effect at once on every window.
+         *
+         * @param scale of the platform's default size, e.g. Android's fontScale
+         */
+        public static void setSystemFontScale(double scale) {
+            if (!(scale > 0) || Double.isInfinite(scale)) {
+                throw new IllegalArgumentException("font scale " + scale);
+            }
+            systemFontScale = scale;
+            if (installed) {
+                Window.getWindows().forEach(MobileTheme::follow);
+            }
+        }
+
+        /**
+         * The finger behind the mouse event that is being handled as the system sampled it, for the speed it
+         * lifts with, e.g. of a {@link WheelPicker}. JavaFX's events carry no time, and the times their
+         * handlers run at come in bunches while the FX thread is busy (the host's samples, which MobileApplication of
+         * mobilefx-host passes on). Takes effect at once.
+         *
+         * @param touch asked on the FX thread in a handler of the release, null for the handlers' times, as on
+         *              the desktop
+         */
+        public static void setSystemTouch(Supplier<TouchSamples> touch) {
+            systemTouch = touch;
+        }
+
+        /**
+         * The system's time of the frame being made, on the clock of the touch samples ({@link #setSystemTouch}), for
+         * where a drag shows the finger. Takes effect at once.
+         *
+         * @param frameNanos asked on the FX thread during a pulse, 0 where unknown, null for the pulses' times, as on
+         *                   the desktop
+         */
+        public static void setSystemFrameNanos(LongSupplier frameNanos) {
+            systemFrameNanos = frameNanos;
+        }
+
+        /**
+         * The focus for a node with its software keyboard up, for {@link InputTraits#showKeyboard} and the controls
+         * that bring the keyboard up with a field, e.g. a date picker dialog in input mode (the host's, which
+         * MobileApplication of mobilefx-host passes on). Takes effect at once.
+         *
+         * @param show gives the node the focus and asks for its keyboard, null for its requestFocus, as on the desktop
+         */
+        public static void setSystemShowKeyboard(Consumer<Node> show) {
+            systemShowKeyboard = show;
+        }
+
+        /**
+         * Puts the software keyboard of a node that keeps the focus down until a tap on the node, as Material's date
+         * picker dialog does for the field it opened from (the host's, which MobileApplication of mobilefx-host passes
+         * on). Takes effect at once.
+         *
+         * @param hide null for none, as on the desktop
+         */
+        public static void setSystemHideKeyboard(Consumer<Node> hide) {
+            systemHideKeyboard = hide;
+        }
+
+        /**
+         * The node that the software keyboard is up for, null while it is down: a focused text control shows its caret
+         * and blinks only while the keyboard is up for it, and iOS's sheets, side sheets and dialogs give the keyboard
+         * back to it when they close (the host's, which MobileApplication of mobilefx-host passes on). Read when a text
+         * control's skin is made, so set it before {@link MobileTheme#install} and the first scene.
+         *
+         * @param owner null for the focus owner, as on the desktop, where a focused text control always takes keys
+         */
+        public static void setSystemKeyboardOwner(ObservableValue<Node> owner) {
+            systemKeyboardOwner = owner;
+        }
+
+        /**
+         * The system's patterns of dates and times, which the controls take as UIKit's do: the medium date of an iOS
+         * DatePicker and the order of the wheels of a {@link WheelDatePicker} and a {@link TimePicker}.
+         * iOS's own table of the styles differs from the JDK's CLDR, e.g. "dd.MM.y" for the medium date of English
+         * in Austria where the JDK has "d MMM y" (MobilePlatform.getDateTimePattern of mobile-platform). Read when a
+         * skin is made, so set it before {@link MobileTheme#install} and the first scene.
+         *
+         * @param patterns gets the style of the date and of the time, either null for none, and gives a pattern of
+         *                 DateTimeFormatter.ofPattern or null for the JDK's. Null for the JDK's, as on the desktop
+         */
+        public static void setSystemDateTimePatterns(BiFunction<FormatStyle, FormatStyle, String> patterns) {
+            systemDateTimePatterns = patterns;
+        }
+
+        /**
+         * The haptic feedback of the controls (MobilePlatform.haptic of mobile-platform). Takes effect at once.
+         *
+         * @param haptics plays the feedback, asked on the FX thread. Null for none, as on the desktop
+         */
+        public static void setSystemHaptics(Consumer<Haptic> haptics) {
+            systemHaptics = haptics;
+        }
+
+        /**
+         * Locks the phone to the {@link Page#orientationLockProperty() orientations} of the page that shows
+         * (MobilePlatform.setOrientationLock of mobile-platform). Takes effect at once and gets the current lock when set.
+         *
+         * @param lock gets the lock on the FX thread. Null for none, as on the desktop
+         */
+        public static void setSystemOrientationLock(Consumer<Page.Orientation> lock) {
+            systemOrientationLock = lock;
+            if (lock != null) {
+                lock.accept(orientationLock);
+            }
+        }
+
+        /**
+         * Keeps the screen on while the page that shows {@link Page#keepScreenOnProperty() asks for it}
+         * (MobilePlatform.setKeepScreenOn of mobile-platform). Takes effect at once and gets the current state when set.
+         *
+         * @param on gets true to keep it on and false to let it dim again, on the FX thread. Null for none, as on the
+         *           desktop
+         */
+        public static void setSystemKeepScreenOn(Consumer<Boolean> on) {
+            systemKeepScreenOn = on;
+            if (on != null) {
+                on.accept(keepScreenOn);
+            }
+        }
+
+        private Host() {
+        }
+
     }
 
     private static void follow(Window window) {
@@ -856,6 +905,10 @@ public final class MobileTheme {
     private static ObservableValue<Node> systemKeyboardOwner;
     private static BiFunction<FormatStyle, FormatStyle, String> systemDateTimePatterns;
     private static Consumer<Haptic> systemHaptics;
+    private static Consumer<Page.Orientation> systemOrientationLock;
+    private static Page.Orientation orientationLock = Page.Orientation.ANY;
+    private static Consumer<Boolean> systemKeepScreenOn;
+    private static boolean keepScreenOn;
     private static final InvalidationListener systemListener = obs -> followScheme();
     private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper();
 

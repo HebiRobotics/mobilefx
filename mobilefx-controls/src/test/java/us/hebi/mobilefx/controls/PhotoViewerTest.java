@@ -264,7 +264,7 @@ public class PhotoViewerTest {
     public void captionStaysOutOfTheSafeArea() {
         FxPlatform.runAndWait(() -> {
             try {
-                MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(59, 0, 34, 0)));
+                MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(59, 0, 34, 0)));
                 for (MobileOs platform : PLATFORMS) {
                     var viewer = still(platform);
                     viewer.setCaptionFactory(index -> "Photo " + index);
@@ -275,7 +275,7 @@ public class PhotoViewerTest {
                     assertEquals(852, caption.getLayoutY() + caption.getHeight(), 1E-9, platform + " at the bottom edge");
                 }
             } finally {
-                MobileTheme.setSystemSafeArea(null);
+                MobileTheme.Host.setSystemSafeArea(null);
             }
         });
     }
@@ -522,8 +522,8 @@ public class PhotoViewerTest {
         var app = FxPlatform.runAndWait(MobileTheme::getAppearance);
         try {
             FxPlatform.runAndWait(() -> {
-                MobileTheme.setSystemAppearance(told::add);
-                MobileTheme.setSystemStatusBarHidden(hidden::add);
+                MobileTheme.Host.setSystemAppearance(told::add);
+                MobileTheme.Host.setSystemStatusBarHidden(hidden::add);
                 assertEquals(List.of(false), hidden, "the state when set");
                 hidden.clear();
                 var viewer = still(MobileOs.ANDROID);
@@ -559,8 +559,8 @@ public class PhotoViewerTest {
             });
         } finally {
             FxPlatform.runAndWait(() -> {
-                MobileTheme.setSystemAppearance(null);
-                MobileTheme.setSystemStatusBarHidden(null);
+                MobileTheme.Host.setSystemAppearance(null);
+                MobileTheme.Host.setSystemStatusBarHidden(null);
             });
         }
     }

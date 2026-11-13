@@ -200,11 +200,11 @@ public class DatePickerDialogTest {
         var hidden = new ArrayList<Node>();
         FxPlatform.runAndWait(() -> {
             // as the phone's host
-            MobileTheme.setSystemShowKeyboard(node -> {
+            MobileTheme.Host.setSystemShowKeyboard(node -> {
                 shown.add(node);
                 node.requestFocus();
             });
-            MobileTheme.setSystemHideKeyboard(hidden::add);
+            MobileTheme.Host.setSystemHideKeyboard(hidden::add);
             page.date.requestFocus();
             page.date.show();
         });
@@ -239,8 +239,8 @@ public class DatePickerDialogTest {
             });
         } finally {
             FxPlatform.runAndWait(() -> {
-                MobileTheme.setSystemShowKeyboard(null);
-                MobileTheme.setSystemHideKeyboard(null);
+                MobileTheme.Host.setSystemShowKeyboard(null);
+                MobileTheme.Host.setSystemHideKeyboard(null);
             });
         }
     }

@@ -14,6 +14,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
+import java.util.Objects;
+
 /**
  * One screen: its own app bar plus content. The shell shows one page per tab at a time and keeps
  * the pushed ones in a stack, so a page is built once and shown many times.
@@ -35,6 +37,17 @@ public class Page {
 
     public TopAppBar getTopAppBar() {
         return topAppBar;
+    }
+
+    /**
+     * The shell whose stack the page is on or beside whose list it shows, null before it is in one and after it left
+     */
+    public final Shell getShell() {
+        return shell;
+    }
+
+    void setShell(Shell shell) {
+        this.shell = shell;
     }
 
     /**
@@ -187,6 +200,47 @@ public class Page {
     }
 
     /**
+     * The orientations the phone keeps to while the page shows, as a view controller's supportedInterfaceOrientations.
+     * The shell sets the next page's as a navigation starts, so landscape to landscape does not turn through portrait.
+     * ANY by default.
+     */
+    public final ObjectProperty<Orientation> orientationLockProperty() {
+        return orientationLock;
+    }
+
+    public final Orientation getOrientationLock() {
+        return orientationLock.get();
+    }
+
+    public final void setOrientationLock(Orientation value) {
+        orientationLock.set(value);
+    }
+
+    /**
+     * True keeps the screen from dimming and locking while the page shows, e.g. a live plot. False by default.
+     */
+    public final BooleanProperty keepScreenOnProperty() {
+        return keepScreenOn;
+    }
+
+    public final boolean isKeepScreenOn() {
+        return keepScreenOn.get();
+    }
+
+    public final void setKeepScreenOn(boolean value) {
+        keepScreenOn.set(value);
+    }
+
+    /**
+     * What {@link #orientationLockProperty()} keeps to, which mobilefx-host maps to the phone's lock
+     */
+    public enum Orientation {
+        ANY,
+        PORTRAIT,
+        LANDSCAPE
+    }
+
+    /**
      * [px] how far the transparent top app bar and the status bar under it cover the top of the content, below which
      * the app keeps its own controls, as UIKit's safeAreaInsets.top. 0 while the bar has its background or is hidden.
      * From the shell's layout.
@@ -307,7 +361,15 @@ public class Page {
     private final BooleanProperty topAppBarVisible = new SimpleBooleanProperty(this, "topAppBarVisible", true);
     private final BooleanProperty tabBarVisible = new SimpleBooleanProperty(this, "tabBarVisible", true);
     private final BooleanProperty topAppBarTransparent = new SimpleBooleanProperty(this, "topAppBarTransparent");
+    private final ObjectProperty<Orientation> orientationLock = new SimpleObjectProperty<>(this, "orientationLock", Orientation.ANY) {
+        @Override
+        public void set(Orientation value) {
+            super.set(Objects.requireNonNull(value));
+        }
+    };
+    private final BooleanProperty keepScreenOn = new SimpleBooleanProperty(this, "keepScreenOn");
     private final ReadOnlyDoubleWrapper topContentInset = new ReadOnlyDoubleWrapper(this, "topContentInset");
+    private Shell shell;
     private double contentInset;
     private double scrollerInset;
     private final DoubleProperty columnWidth = new SimpleDoubleProperty(this, "columnWidth", COLUMN_WIDTH);

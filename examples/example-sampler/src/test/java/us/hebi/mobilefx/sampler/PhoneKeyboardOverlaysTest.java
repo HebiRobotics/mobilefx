@@ -65,7 +65,7 @@ public class PhoneKeyboardOverlaysTest {
     @AfterAll
     public static void reset() {
         FxPlatform.runAndWait(() -> {
-            MobileTheme.setSystemSafeArea(null);
+            MobileTheme.Host.setSystemSafeArea(null);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
@@ -245,7 +245,7 @@ public class PhoneKeyboardOverlaysTest {
         var sampler = new PhoneSampler(phone, "Keyboard pan");
         var frame = FxPlatform.runAndWait(() -> sampler.shell.lookup(".frame"));
         var withKeyboard = new ArrayList<Node>();
-        FxPlatform.runAndWait(() -> MobileTheme.setSystemShowKeyboard(node -> {
+        FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemShowKeyboard(node -> {
             withKeyboard.add(node);
             node.requestFocus();
         }));
@@ -287,7 +287,7 @@ public class PhoneKeyboardOverlaysTest {
                 assertEquals(phone.keyboardTop(), bounds(note).getMaxY(), 0.01, phone + " field's bottom on the keyboard");
             });
         } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.setSystemShowKeyboard(null));
+            FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemShowKeyboard(null));
         }
     }
 
@@ -300,7 +300,7 @@ public class PhoneKeyboardOverlaysTest {
             for (String overlay : phone.platform == MobileOs.ANDROID ? new String[]{"Sheet"} : new String[]{"Sheet", "Dialog"}) {
                 var sampler = new PhoneSampler(phone, "Keyboard pan");
                 var withKeyboard = new ArrayList<Node>();
-                FxPlatform.runAndWait(() -> MobileTheme.setSystemShowKeyboard(node -> {
+                FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemShowKeyboard(node -> {
                     withKeyboard.add(node);
                     node.requestFocus();
                 }));
@@ -323,7 +323,7 @@ public class PhoneKeyboardOverlaysTest {
                         assertEquals(0, sampler.shell.lookup(".frame").getTranslateY(), phone + " " + overlay + " page in place");
                     });
                 } finally {
-                    FxPlatform.runAndWait(() -> MobileTheme.setSystemShowKeyboard(null));
+                    FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemShowKeyboard(null));
                 }
             }
         }
@@ -398,7 +398,7 @@ public class PhoneKeyboardOverlaysTest {
             this.phone = phone;
             var sample = FxPlatform.runAndWait(() -> {
                 MobileTheme.setPlatform(phone.platform);
-                MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(phone.safeArea));
+                MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(phone.safeArea));
                 return SamplerPages.all().stream().filter(each -> each.getName().equals(page)).findFirst().orElseThrow();
             });
             var intro = FxPlatform.runAndWait(sample::create);

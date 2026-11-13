@@ -247,7 +247,7 @@ public class FullScreenTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 try {
-                    MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(system));
+                    MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(system));
                     var content = shell("Content");
                     var root = root(platform, content);
                     var app = shell("App");
@@ -258,7 +258,7 @@ public class FullScreenTest {
                             platform + " the content shell's");
                     assertEquals(system.getTop(), app.getCurrentPage().getTopAppBar().getPadding().getTop(), platform.name());
                 } finally {
-                    MobileTheme.setSystemSafeArea(null);
+                    MobileTheme.Host.setSystemSafeArea(null);
                 }
             });
         }

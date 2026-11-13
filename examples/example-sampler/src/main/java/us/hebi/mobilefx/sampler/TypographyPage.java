@@ -67,7 +67,7 @@ final class TypographyPage {
     private static Node step(String name, TextRole role) {
         var sample = new Label(name);
         sample.setWrapText(true);
-        TextRole.apply(sample, role);
+        role.apply(sample);
         var size = new Label();
         size.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), Styles.TEXT_MUTED);
         size.textProperty().bind(Bindings.createStringBinding(() -> px(sample.getFont().getSize())

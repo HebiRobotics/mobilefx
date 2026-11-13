@@ -58,14 +58,14 @@ public class WheelDatePickerTest {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.US);
-            MobileTheme.setSystemDateTimePatterns((date, time) -> date == FormatStyle.MEDIUM ? "dd.MM.y" : null);
+            MobileTheme.Host.setSystemDateTimePatterns((date, time) -> date == FormatStyle.MEDIUM ? "dd.MM.y" : null);
             FxPlatform.runAndWait(() -> {
                 var picker = new WheelDatePicker(LocalDate.of(2026, 10, 14));
                 layOut(MobileOs.IOS, picker);
                 assertEquals(List.of("Day", "Month", "Year"), wheels(picker).stream().map(Node::getAccessibleText).toList());
             });
         } finally {
-            MobileTheme.setSystemDateTimePatterns(null);
+            MobileTheme.Host.setSystemDateTimePatterns(null);
             Locale.setDefault(Locale.Category.FORMAT, format);
         }
     }

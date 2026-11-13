@@ -116,20 +116,30 @@ public class AvatarTest {
     public void toneByNameOnlyWhenAsked() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             var avatars = FxPlatform.runAndWait(() -> List.of(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"),
-                    byName("Ada Lovelace"), byName("Ada Lovelace"), byName("Grace Hopper"), byName("Ada Lovelace")));
-            FxPlatform.runAndWait(() -> avatars.get(5).setStyle("-color-avatar-bg: #123456;"));
+                    byName("Ada Lovelace"), byName("Ada Lovelace"), byName("Grace Hopper"), byName("Ada Lovelace"),
+                    new Avatar("Grace Hopper")));
+            FxPlatform.runAndWait(() -> {
+                avatars.get(5).setStyle("-color-avatar-bg: #123456;");
+                avatars.get(6).setStyle("-mobile-color-by-name: true;");
+            });
             show(platform, new VBox(avatars.toArray(Node[]::new)));
             FxPlatform.runAndWait(() -> {
                 String on = platform.toString();
-                assertEquals(fill(avatars.get(0)), fill(avatars.get(1)), on + " one tint without by-name");
+                assertEquals(fill(avatars.get(0)), fill(avatars.get(1)), on + " one tint without colorByName");
                 assertEquals(fill(avatars.get(2)), fill(avatars.get(3)), on + " the same name, the same tone");
                 assertNotEquals(fill(avatars.get(2)), fill(avatars.get(4)), on);
                 assertNotEquals(fill(avatars.get(0)), fill(avatars.get(2)), on);
                 assertEquals(Color.web("#123456"), fill(avatars.get(5)), on + " the app's color first");
+                assertTrue(avatars.get(6).isColorByName(), on + " from the stylesheet");
+                assertEquals(fill(avatars.get(4)), fill(avatars.get(6)), on + " from the stylesheet");
 
                 avatars.get(2).setName("Grace Hopper");
                 avatars.get(2).applyCss();
                 assertEquals(fill(avatars.get(4)), fill(avatars.get(2)), on + " with the name");
+
+                avatars.get(2).setColorByName(false);
+                avatars.get(2).applyCss();
+                assertEquals(fill(avatars.get(0)), fill(avatars.get(2)), on + " back to the tint");
             });
         }
         assertEquals(2, Avatar.tone("Ada Lovelace"));
@@ -193,7 +203,7 @@ public class AvatarTest {
 
     private static Avatar byName(String name) {
         var avatar = new Avatar(name);
-        avatar.getStyleClass().add("by-name");
+        avatar.setColorByName(true);
         return avatar;
     }
 

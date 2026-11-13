@@ -510,7 +510,10 @@
   $ring-width: 3px,
   $ring-cap: butt,
   $spoke-width: 2.5px,
-  $spoke-length: 5px
+  $spoke-length: 5px,
+  // UIButton.Configuration's showsActivityIndicator: 20.33 pt beside the title with no gap (measured)
+  $button-indicator-size: 20.33px,
+  $button-indicator-gap: 0
 );
 // GCVirtualController's thumbstick with a separator ring, its size and colors not measured
 @use "mobile/joystick" with (

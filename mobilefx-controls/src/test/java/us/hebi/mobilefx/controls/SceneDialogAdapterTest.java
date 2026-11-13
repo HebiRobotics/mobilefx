@@ -253,7 +253,7 @@ public class SceneDialogAdapterTest {
 
     @TestFx
     public void givesThePaneBackAfterTheFade() throws Exception {
-        var shell = FxPlatform.runAndWait(Shell::new);
+        var shell = FxPlatform.runAndWait(() -> new Shell());
         FxPlatform.showScene(() -> {
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));

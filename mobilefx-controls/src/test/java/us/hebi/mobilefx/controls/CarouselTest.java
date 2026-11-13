@@ -376,7 +376,7 @@ public class CarouselTest {
 
                 var touch = new TouchSamples[1];
                 try {
-                    MobileTheme.setSystemTouch(() -> touch[0]);
+                    MobileTheme.Host.setSystemTouch(() -> touch[0]);
                     var carousel = snapping(platform);
                     touch[0] = sampled(fast[0], (int) fast[1], 0);
                     flick(carousel, fast[0], (int) fast[1], (int) fast[1], 0);
@@ -400,7 +400,7 @@ public class CarouselTest {
                     flick(pressedAgain, fast[0], (int) fast[1], 1, 0);
                     assertEquals(1, pressedAgain.getSelectedIndex(), platform + " with another finger down");
                 } finally {
-                    MobileTheme.setSystemTouch(null);
+                    MobileTheme.Host.setSystemTouch(null);
                 }
             }
         });

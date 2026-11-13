@@ -669,6 +669,8 @@ public class SearchViewTest {
         var shell = FxPlatform.runAndWait(() -> {
             var result = new Shell();
             result.addTab("First", Icons.CHECK, page);
+            // a second tab, whose bar shows
+            result.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
             return result;
         });
         motionOff(FxPlatform.showScene(() -> {

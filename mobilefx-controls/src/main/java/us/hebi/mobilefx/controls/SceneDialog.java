@@ -1,15 +1,12 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.animation.Animation;
-import javafx.animation.FadeTransition;
-import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
 import javafx.beans.DefaultProperty;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.ListChangeListener;
@@ -35,7 +32,6 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
@@ -99,13 +95,12 @@ public class SceneDialog extends StackPane {
         this.dialog = dialog;
         getStyleClass().add("scene-dialog");
         parentProperty().addListener((obs, old, parent) -> {
-            updateShowing();
+            overlayState.update();
             if (parent == null && !replacing) {
-                hidden();
+                overlayState.fireHidden();
             }
         });
-        scrim.getStyleClass().add("scrim");
-        Gestures.area(scrim).onTap(() -> {
+        scrim = Scrim.create(() -> {
             if (motion.get() == Motion.Scheme.ANDROID) {
                 cancel();
             }
@@ -393,7 +388,7 @@ public class SceneDialog extends StackPane {
         }
         closing = false;
         replacing = false;
-        updateShowing();
+        overlayState.update();
         this.onResult = onResult;
         focusBefore = MobileRoot.focusOwner(host);
         MobileRoot.takeScheme(this, from);
@@ -413,7 +408,7 @@ public class SceneDialog extends StackPane {
                 scale.setToX(1);
                 scale.setToY(1);
                 scale.setInterpolator(Motion.ENTER);
-                playMotion(new ParallelTransition(fade(scrim, 0, 1, Motion.DIALOG_SCRIM_IN), fade(pane, 0, 1, Motion.DIALOG_FADE_IN), scale));
+                playMotion(new ParallelTransition(Motion.fade(scrim, 0, 1, Motion.DIALOG_SCRIM_IN), Motion.fade(pane, 0, 1, Motion.DIALOG_FADE_IN), scale));
             } else {
                 // UIAlertController only fades in under Reduce Motion
                 current = spring(0, 1, Motion.isReduced(this) ? 1 : IOS_FROM);
@@ -491,7 +486,7 @@ public class SceneDialog extends StackPane {
             return;
         }
         closing = true;
-        updateShowing();
+        overlayState.update();
         closingWith = result;
         stopMotion();
         Runnable done = () -> {
@@ -507,7 +502,7 @@ public class SceneDialog extends StackPane {
             return;
         }
         if (motion.get() == Motion.Scheme.ANDROID) {
-            playMotion(new ParallelTransition(fade(scrim, 1, 0, Motion.DIALOG_OUT), fade(pane, 1, 0, Motion.DIALOG_OUT)));
+            playMotion(new ParallelTransition(Motion.fade(scrim, 1, 0, Motion.DIALOG_OUT), Motion.fade(pane, 1, 0, Motion.DIALOG_OUT)));
         } else {
             current = spring(1, 0, 1);
         }
@@ -525,32 +520,22 @@ public class SceneDialog extends StackPane {
      * Follows {@link #isShowing()}
      */
     public final ReadOnlyBooleanProperty showingProperty() {
-        return showing.getReadOnlyProperty();
+        return overlayState.showing.getReadOnlyProperty();
     }
 
     /**
      * Called once it has gone, after its exit motion
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
-        return onHidden;
+        return overlayState.onHidden;
     }
 
     public final EventHandler<ActionEvent> getOnHidden() {
-        return onHidden.get();
+        return overlayState.onHidden.get();
     }
 
     public final void setOnHidden(EventHandler<ActionEvent> handler) {
-        onHidden.set(handler);
-    }
-
-    private void updateShowing() {
-        showing.set(isShowing());
-    }
-
-    private void hidden() {
-        if (getOnHidden() != null) {
-            getOnHidden().handle(new ActionEvent(this, null));
-        }
+        overlayState.onHidden.set(handler);
     }
 
     // the header, else Compose's pane title of an AlertDialog
@@ -665,14 +650,6 @@ public class SceneDialog extends StackPane {
         return byData;
     }
 
-    private static FadeTransition fade(Node node, double from, double to, Duration duration) {
-        var fade = new FadeTransition(duration, node);
-        fade.setFromValue(from);
-        fade.setToValue(to);
-        fade.setInterpolator(Interpolator.LINEAR);
-        return fade;
-    }
-
     // UIAlertController's one spring for the dim and the alpha, on the way in also for the scale
     private SpringTransition spring(double from, double to, double scaleFrom) {
         var spring = new SpringTransition(PRECISION, shown -> {
@@ -713,7 +690,7 @@ public class SceneDialog extends StackPane {
     };
     private boolean hidden;
     private final ListChangeListener<ButtonType> buttonsChanged = change -> closeOnButtons();
-    private final Region scrim = new Region();
+    private final Region scrim;
     private final BooleanProperty cancelable = new SimpleBooleanProperty(this, "cancelable", true);
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);
     private Consumer<ButtonType> onResult;
@@ -725,8 +702,7 @@ public class SceneDialog extends StackPane {
     Animation current;
     private boolean closing;
     private boolean replacing;
-    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
-    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
+    private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private ButtonType closingWith;
 
     // the pane's scale as it comes in, measured on UIAlertController and on MaterialAlertDialog (Material 1.13)

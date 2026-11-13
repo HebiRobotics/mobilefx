@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.event.ActionEvent;
 import javafx.scene.control.ToggleButton;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -17,6 +18,18 @@ public class Switch extends ToggleButton {
 
     public Switch() {
         getStyleClass().add("switch");
+    }
+
+    /**
+     * Fires the action alone while selectedProperty is bound, as Compose's Switch(checked, onCheckedChange)
+     */
+    @Override
+    public void fire() {
+        if (!selectedProperty().isBound()) {
+            super.fire();
+        } else if (!isDisabled()) {
+            fireEvent(new ActionEvent());
+        }
     }
 
 }

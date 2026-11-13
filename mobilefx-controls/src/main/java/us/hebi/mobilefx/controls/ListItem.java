@@ -83,9 +83,12 @@ public class ListItem extends HBox {
 
     public ListItem() {
         getStyleClass().add("list-item");
-        overline.getStyleClass().addAll("overline", TextRole.CAPTION_2.getStyleClass());
-        title.getStyleClass().addAll("title", TextRole.BODY.getStyleClass());
-        subtitle.getStyleClass().addAll("subtitle", TextRole.SECONDARY.getStyleClass());
+        overline.getStyleClass().add("overline");
+        TextRole.CAPTION_2.apply(overline);
+        title.getStyleClass().add("title");
+        TextRole.BODY.apply(title);
+        subtitle.getStyleClass().add("subtitle");
+        TextRole.SECONDARY.apply(subtitle);
         // both wrap as on both platforms, a row that must stay one line sets it on its label
         title.setWrapText(true);
         subtitle.setWrapText(true);
@@ -93,7 +96,8 @@ public class ListItem extends HBox {
         // a row without a status dot or icon starts with its text
         leading.managedProperty().bind(Bindings.isNotEmpty(leading.getChildren()));
         trailing.getStyleClass().add("trailing");
-        value.getStyleClass().addAll("value", TextRole.SECONDARY.getStyleClass());
+        value.getStyleClass().add("value");
+        TextRole.SECONDARY.apply(value);
         value.textProperty().addListener(obs -> updateTrailing());
         trailing.managedProperty().bind(Bindings.isNotEmpty(trailing.getChildren()));
         // at its own height in the middle, also an HBox of several
@@ -160,7 +164,8 @@ public class ListItem extends HBox {
     }
 
     /**
-     * A settings row with a Switch at its trailing end, bound both ways to selected, as SwiftUI's Toggle in a list
+     * A settings row with a Switch at its trailing end, bound both ways to selected, as SwiftUI's Toggle in a list,
+     * which a tap anywhere on the row flips on Android and only a tap on the switch on iOS
      */
     public static ListItem toggle(String title, BooleanProperty selected) {
         return toggle(title, null, selected);
@@ -169,7 +174,23 @@ public class ListItem extends HBox {
     public static ListItem toggle(String title, String subtitle, BooleanProperty selected) {
         var on = new Switch();
         on.selectedProperty().bindBidirectional(selected);
-        return control(title, subtitle, on);
+        var row = control(title, subtitle, on);
+        row.flip = event -> {
+            // the switch's own action bubbles up, and a tap on the switch has flipped it already
+            if (event.getTarget() == row
+                    && !on.localToScene(on.getLayoutBounds()).contains(row.localToScene(row.pressX, row.pressY))) {
+                on.fire();
+            }
+        };
+        // the theme shows the ripple on Android, whose settings rows toggle as a whole
+        row.setOnAction(row.flip);
+        row.ripple.visibleProperty().addListener((obs, old, material) -> {
+            // an app's own handler stays
+            if (row.getOnAction() == null || row.getOnAction() == row.flip) {
+                row.setOnAction(material ? row.flip : null);
+            }
+        });
+        return row;
     }
 
     /**
@@ -458,9 +479,10 @@ public class ListItem extends HBox {
     }
 
     // The one switch or checkbox of a row that only shows state, which a screen reader then reads as the row with
-    // its title, as a native settings row. Null for a tappable row, none or a row with other buttons
+    // its title, as a native settings row. Null for a tappable row other than a toggle row on Android, none or a row
+    // with other buttons
     private ButtonBase onlyToggle() {
-        if (gestures != null) {
+        if (gestures != null && (gesturesUsed || getOnAction() != flip)) {
             return null;
         }
         ButtonBase toggle = null;
@@ -598,6 +620,7 @@ public class ListItem extends HBox {
     private final Ripple ripple = new Ripple();
     private Gestures gestures;
     private boolean gesturesUsed;
+    private EventHandler<ActionEvent> flip; // a toggle row's tap
     private final EventHandler<Event> rippleCancel = event -> ripple.cancel();
     private final ObjectProperty<Node> leadingNode = new SimpleObjectProperty<>(this, "leading") {
         @Override

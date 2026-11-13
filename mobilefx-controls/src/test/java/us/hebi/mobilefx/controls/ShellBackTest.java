@@ -170,7 +170,7 @@ public class ShellBackTest {
     // e.g. an app that adds its tabs once it loaded
     @TestFx
     public void shellWithoutATab() throws Exception {
-        var shell = FxPlatform.runAndWait(Shell::new);
+        var shell = FxPlatform.runAndWait(() -> new Shell());
         var scene = FxPlatform.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
@@ -256,7 +256,7 @@ public class ShellBackTest {
 
             var touch = new TouchSamples[1];
             try {
-                MobileTheme.setSystemTouch(() -> touch[0]);
+                MobileTheme.Host.setSystemTouch(() -> touch[0]);
                 touch[0] = sampled(fast, 0);
                 assertTrue(swipesBack(fast, (int) fast[1], 0), "by the system's samples");
 
@@ -272,7 +272,7 @@ public class ShellBackTest {
                 touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
                 assertTrue(swipesBack(fast, 1, 0), "with another finger down");
             } finally {
-                MobileTheme.setSystemTouch(null);
+                MobileTheme.Host.setSystemTouch(null);
             }
         });
     }
@@ -465,7 +465,7 @@ public class ShellBackTest {
     }
 
     private static Shell show() throws Exception {
-        var shell = FxPlatform.runAndWait(Shell::new);
+        var shell = FxPlatform.runAndWait(() -> new Shell());
         FxPlatform.showScene(() -> {
             shell.addTab("Root", Icons.CHECK, page(new StackPane()));
             var scene = new Scene(new MobileRoot(shell));

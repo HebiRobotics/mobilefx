@@ -48,8 +48,8 @@ public class ListDetailPage extends Page {
         if (detail == getDetail()) {
             return;
         }
-        if (shell != null) {
-            shell.showDetail(this, detail, next);
+        if (getShell() != null) {
+            getShell().showDetail(this, detail, next);
         } else {
             setDetail(detail);
         }
@@ -156,10 +156,6 @@ public class ListDetailPage extends Page {
         this.tiled = tiled;
     }
 
-    void setShell(Shell shell) {
-        this.shell = shell;
-    }
-
     // the pane's page goes and comes while the panes show
     void setDetail(Page detail) {
         boolean swap = tiled && showing;
@@ -179,13 +175,11 @@ public class ListDetailPage extends Page {
             Shell.WidthClass.EXPANDED) {
         @Override
         protected void invalidated() {
-            if (shell != null) {
-                shell.retile();
+            if (getShell() != null) {
+                getShell().retile();
             }
         }
     };
-    // the shell that showed the page last
-    private Shell shell;
     private boolean tiled;
     private boolean showing;
 

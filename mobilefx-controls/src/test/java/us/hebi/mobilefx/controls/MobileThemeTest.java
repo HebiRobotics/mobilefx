@@ -70,9 +70,9 @@ public class MobileThemeTest {
     public static void reset() {
         FxPlatform.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
-            MobileTheme.setSystemDark(null);
+            MobileTheme.Host.setSystemDark(null);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
-            MobileTheme.setSystemReducedMotion(null);
+            MobileTheme.Host.setSystemReducedMotion(null);
             MobileTheme.androidMotionProperty().set(MobileTheme.AndroidMotion.STANDARD);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
@@ -84,13 +84,13 @@ public class MobileThemeTest {
         FxPlatform.runAndWait(() -> {
             var source = new SimpleObjectProperty<>(new Insets(59, 0, 34, 0));
             try {
-                MobileTheme.setSystemSafeArea(source);
+                MobileTheme.Host.setSystemSafeArea(source);
                 assertEquals(source.get(), MobileTheme.getSystemSafeArea());
                 source.set(new Insets(0, 59, 21, 59));
                 assertEquals(source.get(), MobileTheme.systemSafeAreaProperty().get(), "as the source changes");
                 assertFalse(MobileTheme.systemSafeAreaProperty() instanceof ObjectProperty, "read-only");
             } finally {
-                MobileTheme.setSystemSafeArea(null);
+                MobileTheme.Host.setSystemSafeArea(null);
             }
             assertNull(MobileTheme.getSystemSafeArea());
         });
@@ -105,7 +105,7 @@ public class MobileThemeTest {
             shell.getChildren().add(node);
             var system = new Insets(59, 0, 34, 0);
             try {
-                MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(system));
+                MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(system));
                 assertEquals(system, MobileTheme.getSafeArea(node), "the system's");
                 shell.safeAreaProperty().set(new Insets(30, 0, 40, 0));
                 assertEquals(new Insets(30, 0, 40, 0), MobileTheme.getSafeArea(node), "the app's");
@@ -115,7 +115,7 @@ public class MobileThemeTest {
                 new StackPane(new MobileRoot(shell));
                 assertEquals(Insets.EMPTY, MobileTheme.getSafeArea(node), "none under a root in a frame");
             } finally {
-                MobileTheme.setSystemSafeArea(null);
+                MobileTheme.Host.setSystemSafeArea(null);
             }
             shell.safeAreaProperty().set(null);
             assertEquals(Insets.EMPTY, MobileTheme.getSafeArea(node), "none without either");
@@ -142,7 +142,7 @@ public class MobileThemeTest {
         // the phones, where glass has no preferences
         var systemDark = new SimpleBooleanProperty(true);
         FxPlatform.runAndWait(() -> {
-            MobileTheme.setSystemDark(systemDark);
+            MobileTheme.Host.setSystemDark(systemDark);
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
         });
         FxPlatform.waitForEvents();
@@ -151,7 +151,7 @@ public class MobileThemeTest {
         FxPlatform.waitForEvents();
         assertEquals(ColorScheme.LIGHT, FxPlatform.runAndWait(() -> scene.getPreferences().getColorScheme()));
         assertTrue(brightness(label) < 0.5);
-        FxPlatform.runAndWait(() -> MobileTheme.setSystemDark(null));
+        FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemDark(null));
     }
 
     // what the theme draws, for an app's own colors: the property and :dark on the root, also for SYSTEM
@@ -168,7 +168,7 @@ public class MobileThemeTest {
             FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT));
             assertDark(scene, false, "LIGHT");
             FxPlatform.runAndWait(() -> {
-                MobileTheme.setSystemDark(systemDark);
+                MobileTheme.Host.setSystemDark(systemDark);
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             });
             assertDark(scene, false, "SYSTEM light");
@@ -181,7 +181,7 @@ public class MobileThemeTest {
         } finally {
             FxPlatform.runAndWait(() -> {
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
-                MobileTheme.setSystemDark(null);
+                MobileTheme.Host.setSystemDark(null);
             });
         }
     }
@@ -202,12 +202,12 @@ public class MobileThemeTest {
         FxPlatform.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             try {
-                MobileTheme.setSystemAppearance(told::add);
+                MobileTheme.Host.setSystemAppearance(told::add);
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT);
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK);
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             } finally {
-                MobileTheme.setSystemAppearance(null);
+                MobileTheme.Host.setSystemAppearance(null);
             }
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK);
         });
@@ -236,7 +236,7 @@ public class MobileThemeTest {
         // the phones, where glass has no preferences
         var systemReduced = new SimpleBooleanProperty(true);
         FxPlatform.runAndWait(() -> {
-            MobileTheme.setSystemReducedMotion(systemReduced);
+            MobileTheme.Host.setSystemReducedMotion(systemReduced);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
         });
         FxPlatform.waitForEvents();
@@ -246,7 +246,7 @@ public class MobileThemeTest {
         FxPlatform.waitForEvents();
         assertFalse(FxPlatform.runAndWait(() -> scene.getPreferences().isReducedMotion()));
         assertFalse(FxPlatform.runAndWait(() -> Motion.isReduced(label)));
-        FxPlatform.runAndWait(() -> MobileTheme.setSystemReducedMotion(null));
+        FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemReducedMotion(null));
     }
 
     // FULL moves, REDUCED leaves out stretches and zooms, CROSS_FADE also fades pages and sheets, OFF changes at once,
@@ -260,8 +260,8 @@ public class MobileThemeTest {
         var systemCrossFade = new SimpleBooleanProperty(false);
         try {
             FxPlatform.runAndWait(() -> {
-                MobileTheme.setSystemReducedMotion(systemReduced);
-                MobileTheme.setSystemCrossFade(systemCrossFade);
+                MobileTheme.Host.setSystemReducedMotion(systemReduced);
+                MobileTheme.Host.setSystemCrossFade(systemCrossFade);
             });
             assertLevel(scene, label, MobileTheme.Animations.FULL, "SYSTEM without the system's reduced motion");
             FxPlatform.runAndWait(() -> systemCrossFade.set(true));
@@ -287,8 +287,8 @@ public class MobileThemeTest {
         } finally {
             FxPlatform.runAndWait(() -> {
                 MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
-                MobileTheme.setSystemReducedMotion(null);
-                MobileTheme.setSystemCrossFade(null);
+                MobileTheme.Host.setSystemReducedMotion(null);
+                MobileTheme.Host.setSystemCrossFade(null);
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
         }
@@ -460,19 +460,19 @@ public class MobileThemeTest {
                 int base = TextRole.BODY.basePx(platform);
                 assertEquals(base, titleSize(row), platform + " at 1.0");
 
-                FxPlatform.runAndWait(() -> MobileTheme.setSystemFontScale(1.3));
+                FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemFontScale(1.3));
                 FxPlatform.waitForEvents();
                 assertEquals(Math.round(base * 1.3), titleSize(row), platform + " at 1.3");
 
-                FxPlatform.runAndWait(() -> MobileTheme.setSystemFontScale(1));
+                FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemFontScale(1));
                 FxPlatform.waitForEvents();
                 assertEquals(base, titleSize(row), platform + " back at 1.0");
             }
             assertEquals(1, FxPlatform.runAndWait(() -> scene.getStylesheets().size()), "one sheet, swapped");
-            assertThrows(IllegalArgumentException.class, () -> MobileTheme.setSystemFontScale(0));
+            assertThrows(IllegalArgumentException.class, () -> MobileTheme.Host.setSystemFontScale(0));
         } finally {
             FxPlatform.runAndWait(() -> {
-                MobileTheme.setSystemFontScale(1);
+                MobileTheme.Host.setSystemFontScale(1);
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
         }

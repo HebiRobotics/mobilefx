@@ -570,7 +570,7 @@ public class IndicatorTabPaneSkinTest {
 
         var touch = new TouchSamples[1];
         try {
-            MobileTheme.setSystemTouch(() -> touch[0]);
+            MobileTheme.Host.setSystemTouch(() -> touch[0]);
             touch[0] = sampled(fast[0], (int) fast[1], 0);
             assertEquals(1, swipe(fast[0], (int) fast[1], (int) fast[1], 0), "by the system's samples");
 
@@ -586,7 +586,7 @@ public class IndicatorTabPaneSkinTest {
             touch[0] = new TouchSamples(0, new long[]{UPTIME_NANOS}, new double[]{0}, new double[]{0});
             assertEquals(1, swipe(fast[0], (int) fast[1], 1, 0), "with another finger down");
         } finally {
-            MobileTheme.setSystemTouch(null);
+            MobileTheme.Host.setSystemTouch(null);
         }
     }
 

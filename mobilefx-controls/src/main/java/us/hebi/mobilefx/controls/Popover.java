@@ -1,13 +1,10 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.animation.Animation;
-import javafx.animation.FadeTransition;
-import javafx.animation.Interpolator;
 import javafx.beans.DefaultProperty;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
@@ -18,9 +15,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Side;
-import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
-import javafx.scene.AccessibleRole;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
@@ -28,7 +23,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.transform.Scale;
-import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.Spring;
@@ -51,11 +45,6 @@ public class Popover extends StackPane implements Overlay {
 
     public Popover() {
         getStyleClass().add("scene-popover");
-        scrim.getStyleClass().add("scrim");
-        // UIKit's "Dismiss popup" over the dimming view, a screen reader cannot tap outside
-        scrim.setAccessibleRole(AccessibleRole.BUTTON);
-        scrim.setAccessibleText(Strings.get("popup.dismiss"));
-        Gestures.area(scrim).onTap(this::hide);
         arrow.getStyleClass().add("arrow");
         arrow.setMouseTransparent(true);
         bubble.getStyleClass().add("bubble");
@@ -165,7 +154,7 @@ public class Popover extends StackPane implements Overlay {
         if (grows && Motion.isOn(this)) {
             current = grow(0, 1, Motion.POPOVER_GROW, null);
         } else if (Motion.isOn(this)) {
-            playMotion(fade(0, 1, Motion.MEDIUM));
+            playMotion(Motion.fade(this, 0, 1, Motion.MEDIUM));
         }
     }
 
@@ -195,7 +184,7 @@ public class Popover extends StackPane implements Overlay {
             current = grow(shown, 0, Motion.POPOVER_SHRINK, this::remove);
             return;
         }
-        var exit = fade(1, 0, Motion.SHORT);
+        var exit = Motion.fade(this, 1, 0, Motion.SHORT);
         exit.setOnFinished(event -> remove());
         playMotion(exit);
     }
@@ -212,26 +201,26 @@ public class Popover extends StackPane implements Overlay {
      * Follows {@link #isShowing()}
      */
     public final ReadOnlyBooleanProperty showingProperty() {
-        return showing.getReadOnlyProperty();
+        return overlayState.showing.getReadOnlyProperty();
     }
 
     /**
      * Called once it has gone, after its exit motion
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
-        return onHidden;
+        return overlayState.onHidden;
     }
 
     public final EventHandler<ActionEvent> getOnHidden() {
-        return onHidden.get();
+        return overlayState.onHidden.get();
     }
 
     public final void setOnHidden(EventHandler<ActionEvent> handler) {
-        onHidden.set(handler);
+        overlayState.onHidden.set(handler);
     }
 
     private void updateShowing() {
-        showing.set(isShowing());
+        overlayState.update();
         var shown = SheetContent.of(getContent());
         if (shown != null) {
             shown.shownChanged();
@@ -243,9 +232,7 @@ public class Popover extends StackPane implements Overlay {
         if (moving || isShowing()) {
             return;
         }
-        if (getOnHidden() != null) {
-            getOnHidden().handle(new ActionEvent(this, null));
-        }
+        overlayState.fireHidden();
         var shown = SheetContent.of(getContent());
         if (shown != null) {
             shown.removed();
@@ -458,14 +445,6 @@ public class Popover extends StackPane implements Overlay {
         return grow;
     }
 
-    private FadeTransition fade(double from, double to, Duration duration) {
-        var fade = new FadeTransition(duration, this);
-        fade.setFromValue(from);
-        fade.setToValue(to);
-        fade.setInterpolator(Interpolator.LINEAR);
-        return fade;
-    }
-
     private void playMotion(Animation animation) {
         current = animation;
         animation.play();
@@ -482,14 +461,7 @@ public class Popover extends StackPane implements Overlay {
     }
 
     private final ObjectProperty<Region> content = new SimpleObjectProperty<>(this, "content");
-    private final Region scrim = new Region() {
-        @Override
-        public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
-            if (!Gestures.fire(this, action)) {
-                super.executeAccessibleAction(action, parameters);
-            }
-        }
-    };
+    private final Region scrim = Scrim.dismissing(this::hide);
     private final Region arrow = new Region();
     private final StackPane bubble = new StackPane();
     // a bubble shorter than its content scrolls, e.g. one the keyboard pushed against the top
@@ -528,8 +500,7 @@ public class Popover extends StackPane implements Overlay {
     private boolean closing;
     // between the bubble and the sheet, or to another anchor
     private boolean moving;
-    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
-    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
+    private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     // on the way in or out, also for the tests
     Animation current;
     // an action sheet's from a source on iOS (ActionSheet): a bubble also at the compact width, growing out of its arrow

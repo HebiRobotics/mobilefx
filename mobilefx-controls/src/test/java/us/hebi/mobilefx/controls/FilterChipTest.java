@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.css.PseudoClass;
 import javafx.event.EventType;
 import javafx.scene.AccessibleAction;
@@ -151,6 +152,25 @@ public class FilterChipTest {
             assertNull(elevated.getEffect());
             assertEquals(plain.getBackground(), elevated.getBackground(), "outlined as without it");
             assertEquals(plain.getBorder(), elevated.getBorder(), "outlined as without it");
+        });
+    }
+
+    // Compose's FilterChip(selected, onClick): bound to the model, a tap is a request
+    @TestFx
+    public void boundTapFiresOnly() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var chip = new FilterChip("Arms");
+            layOut(chip, MobileOs.ANDROID);
+            var model = new SimpleBooleanProperty(false);
+            chip.selectedProperty().bind(model);
+            var actions = new AtomicInteger();
+            chip.setOnAction(event -> actions.incrementAndGet());
+            tap(chip, 10);
+            assertEquals(1, actions.get());
+            assertFalse(chip.isSelected());
+            chip.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(2, actions.get(), "the reader's tap too");
+            assertFalse(chip.isSelected());
         });
     }
 

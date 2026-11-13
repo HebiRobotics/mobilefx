@@ -147,7 +147,7 @@ public class TextSkinsTest {
     @TestFx
     public void caretOnlyWithTheKeyboard() throws Exception {
         var keyboard = new SimpleObjectProperty<Node>();
-        FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboardOwner(keyboard));
+        FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemKeyboardOwner(keyboard));
         try {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
@@ -178,7 +178,7 @@ public class TextSkinsTest {
                 });
             }
         } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.setSystemKeyboardOwner(null));
+            FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemKeyboardOwner(null));
         }
     }
 

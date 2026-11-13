@@ -118,7 +118,7 @@ $dark: (
   edge-fade-grouped: rgba(20, 18, 24, 0),
 );
 
-// Avatar's "by-name" tones: containers of eight hues with their on-container initials, tones 90 on 10 light and
+// Avatar's tones by name: containers of eight hues with their on-container initials, tones 90 on 10 light and
 // 30 on 90 dark of Material's tonal palettes (red, orange, yellow, green, teal, blue, purple, pink), not measured
 @each $i, $t90, $t10, $t30 in (1 #f9dedc #410e0b #8c1d18, 2 #ffdcc2 #2e1500 #6e3900, 3 #f8e287 #221b00 #534600,
     4 #c4eed0 #002111 #005235, 5 #b8f0f0 #002020 #004f4f, 6 #d1e4ff #001d36 #00497d, 7 #eaddff #21005d #4f378b,

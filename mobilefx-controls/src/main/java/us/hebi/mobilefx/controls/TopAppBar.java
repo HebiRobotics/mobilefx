@@ -181,10 +181,30 @@ public class TopAppBar extends HBox {
     /**
      * The buttons on the right, before the FAB's action that a shell adds on iOS. Those beyond {@link #maxActionsProperty()}
      * or the bar's width go into the overflow menu from the last, as Compose's AppBarRow and UINavigationBar's items do:
-     * an {@link IconButton}, a ToggleButton or a Button with words, any other node stays in the bar.
+     * an {@link IconButton}, a ToggleButton or a Button with words unless {@link #setPinned pinned}, any other node
+     * stays in the bar.
      */
     public final ObservableList<Node> getActions() {
         return actionButtons;
+    }
+
+    /**
+     * Keeps an action in the bar where the others go into the overflow menu, as UIKit's fixed bar button groups. Off
+     * by default.
+     */
+    public static void setPinned(Node action, boolean pinned) {
+        if (pinned) {
+            action.getProperties().put(PINNED, true);
+        } else {
+            action.getProperties().remove(PINNED);
+        }
+        if (action.getParent() != null) {
+            action.getParent().requestLayout();
+        }
+    }
+
+    public static boolean isPinned(Node action) {
+        return Boolean.TRUE.equals(action.getProperties().get(PINNED));
     }
 
     // the page's FAB as the last action on iOS, from the shell
@@ -274,14 +294,14 @@ public class TopAppBar extends HBox {
         }
     }
 
-    // From the last, the actions with a menu item go into the overflow menu beyond maxActions and while they would
-    // take more than the bar leaves them next to the navigation and the title's minimum. The widths of the buttons
-    // decide alone, so a layout ends where it started.
+    // From the last, the unpinned actions with a menu item go into the overflow menu beyond maxActions and while they
+    // would take more than the bar leaves them next to the navigation and the title's minimum. The widths of the
+    // buttons decide alone, so a layout ends where it started.
     private void fitActions() {
         var out = new ArrayList<Node>();
         int shown = actionButtons.size();
         for (int i = actionButtons.size() - 1; i >= 0 && shown > Math.max(0, getMaxActions()); i--) {
-            if (hasMenuItem(actionButtons.get(i))) {
+            if (canOverflow(actionButtons.get(i))) {
                 out.add(actionButtons.get(i));
                 shown--;
             }
@@ -289,7 +309,7 @@ public class TopAppBar extends HBox {
         double room = getWidth() - snappedLeftInset() - snappedRightInset() - snapSizeX(navigation.prefWidth(-1))
                 - TITLE_MIN_WIDTH - 2 * getSpacing() - actions.snappedLeftInset() - actions.snappedRightInset();
         for (int i = actionButtons.size() - 1; i >= 0 && getWidth() > 0 && actionsWidth(out) > room; i--) {
-            if (!out.contains(actionButtons.get(i)) && hasMenuItem(actionButtons.get(i))) {
+            if (!out.contains(actionButtons.get(i)) && canOverflow(actionButtons.get(i))) {
                 out.add(actionButtons.get(i));
             }
         }
@@ -307,8 +327,8 @@ public class TopAppBar extends HBox {
         }
     }
 
-    private boolean hasMenuItem(Node action) {
-        return menuItems.computeIfAbsent(action, ActionMenuItem::of) != null;
+    private boolean canOverflow(Node action) {
+        return !isPinned(action) && menuItems.computeIfAbsent(action, ActionMenuItem::of) != null;
     }
 
     // [px] of the buttons that stay, the overflow button and the FAB's action, without the actions' insets
@@ -949,6 +969,7 @@ public class TopAppBar extends HBox {
     // [px] the title keeps beside the actions, two of Material's 48 dp targets: a short title or a few letters of a
     // long one on a 360 dp phone with a navigation button and four actions
     private static final double TITLE_MIN_WIDTH = 96;
+    private static final Object PINNED = new Object(); // in the properties of an action
     private static final String HEADING = "heading"; // the role description AccessibleTree in mobilefx-host flags
 
 }

@@ -313,7 +313,7 @@ public class RootOverlaysTest {
                 var root = root(platform, content);
                 var scene = root.getScene();
                 var withKeyboard = new ArrayList<Node>();
-                MobileTheme.setSystemShowKeyboard(node -> {
+                MobileTheme.Host.setSystemShowKeyboard(node -> {
                     withKeyboard.add(node);
                     node.requestFocus();
                 });
@@ -335,13 +335,13 @@ public class RootOverlaysTest {
 
                     // a field that had the focus without the keyboard gets it back without
                     withKeyboard.clear();
-                    MobileTheme.setSystemKeyboardOwner(new SimpleObjectProperty<>());
+                    MobileTheme.Host.setSystemKeyboardOwner(new SimpleObjectProperty<>());
                     ModalSheet.show(content, new BottomSheet("Sheet"), null).hide();
                     assertSame(field, scene.getFocusOwner(), platform + " back after the sheet without the keyboard");
                     assertEquals(List.of(), withKeyboard, platform + " without the keyboard");
                 } finally {
-                    MobileTheme.setSystemShowKeyboard(null);
-                    MobileTheme.setSystemKeyboardOwner(null);
+                    MobileTheme.Host.setSystemShowKeyboard(null);
+                    MobileTheme.Host.setSystemKeyboardOwner(null);
                 }
             });
         }
@@ -360,7 +360,7 @@ public class RootOverlaysTest {
                 var root = root(platform, content);
                 var scene = root.getScene();
                 var withKeyboard = new ArrayList<Node>();
-                MobileTheme.setSystemShowKeyboard(node -> {
+                MobileTheme.Host.setSystemShowKeyboard(node -> {
                     withKeyboard.add(node);
                     node.requestFocus();
                 });
@@ -418,7 +418,7 @@ public class RootOverlaysTest {
                             platform + " hook after a dialog with a field");
                 } finally {
                     scene.focusOwnerProperty().removeListener(watch);
-                    MobileTheme.setSystemShowKeyboard(null);
+                    MobileTheme.Host.setSystemShowKeyboard(null);
                 }
             });
         }

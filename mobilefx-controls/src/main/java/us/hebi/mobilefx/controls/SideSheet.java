@@ -9,7 +9,6 @@ import javafx.beans.DefaultProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
@@ -116,8 +115,6 @@ public class SideSheet extends StackPane implements Overlay {
     SideSheet(boolean start) {
         this.start = start;
         getStyleClass().add("side-sheet");
-        scrim.getStyleClass().add("scrim");
-        Gestures.area(scrim).onTap(this::hide);
         body.getStyleClass().add("body");
         panel.getStyleClass().add("panel");
         panel.getChildren().add(body);
@@ -127,9 +124,9 @@ public class SideSheet extends StackPane implements Overlay {
         addEventFilter(MouseEvent.MOUSE_DRAGGED, this::dragged);
         addEventFilter(MouseEvent.MOUSE_RELEASED, this::released);
         parentProperty().addListener((obs, old, parent) -> {
-            updateShowing();
+            overlayState.update();
             if (parent == null) {
-                hidden();
+                overlayState.fireHidden();
             }
         });
     }
@@ -152,7 +149,7 @@ public class SideSheet extends StackPane implements Overlay {
             return;
         }
         closing = true;
-        updateShowing();
+        overlayState.update();
         settle(0, Double.NaN);
     }
 
@@ -168,32 +165,22 @@ public class SideSheet extends StackPane implements Overlay {
      * Follows {@link #isShowing()}
      */
     public final ReadOnlyBooleanProperty showingProperty() {
-        return showing.getReadOnlyProperty();
+        return overlayState.showing.getReadOnlyProperty();
     }
 
     /**
      * Called once it has gone, after its exit motion
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
-        return onHidden;
+        return overlayState.onHidden;
     }
 
     public final EventHandler<ActionEvent> getOnHidden() {
-        return onHidden.get();
+        return overlayState.onHidden.get();
     }
 
     public final void setOnHidden(EventHandler<ActionEvent> handler) {
-        onHidden.set(handler);
-    }
-
-    private void updateShowing() {
-        showing.set(isShowing());
-    }
-
-    private void hidden() {
-        if (getOnHidden() != null) {
-            getOnHidden().handle(new ActionEvent(this, null));
-        }
+        overlayState.onHidden.set(handler);
     }
 
     // the title, else Compose's pane title of a navigation drawer, which is the only side sheet Compose has
@@ -249,7 +236,7 @@ public class SideSheet extends StackPane implements Overlay {
     void dragStarted(double sceneX, boolean byTouch) {
         stopMotion();
         closing = false;
-        updateShowing();
+        overlayState.update();
         dragOrigin = sceneX;
         dragFrom = progress.get();
         // where the finger left the touch slop is its first place
@@ -270,7 +257,7 @@ public class SideSheet extends StackPane implements Overlay {
         double velocity = opening(finger.lift(nanoTime.getAsLong(), motion.get()));
         boolean open = Math.abs(velocity) >= MIN_FLING_VELOCITY ? velocity > 0 : progress.get() > 0.5;
         closing = !open;
-        updateShowing();
+        overlayState.update();
         settle(open ? 1 : 0, velocity);
     }
 
@@ -297,7 +284,7 @@ public class SideSheet extends StackPane implements Overlay {
         }
         MobileRoot.takeScheme(this, from);
         closing = false;
-        updateShowing();
+        overlayState.update();
         var shell = Shell.of(from);
         if (shell != null) {
             shell.padSideSheet(this);
@@ -464,7 +451,7 @@ public class SideSheet extends StackPane implements Overlay {
     }
 
     private final boolean start;
-    private final Region scrim = new Region();
+    private final Region scrim = Scrim.create(this::hide);
     private final StackPane panel = new StackPane() {
         @Override
         protected void layoutChildren() {
@@ -490,8 +477,7 @@ public class SideSheet extends StackPane implements Overlay {
     Animation current;
     private double motionTarget;
     private boolean closing;
-    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
-    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
+    private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private Point2D pressedAt;
     private boolean dragging;
     private double dragOrigin;

@@ -183,7 +183,7 @@ public class SwipeRowTest {
             // after the show, where an installed MobileTheme sets the scene's preferences
             FxPlatform.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
             FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> MobileTheme.setSystemHaptics(haptics::add));
+            FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHaptics(haptics::add));
             FxPlatform.runAndWait(() -> {
                 var actions = (Region) swipe.lookup(".swipe-actions");
                 var delete = (Region) swipe.lookup(".swipe-action.destructive");
@@ -241,7 +241,7 @@ public class SwipeRowTest {
                 // UIKit's thud at each crossing into the full swipe, Material has none
                 assertEquals(ios ? List.of(MobileTheme.Haptic.THRESHOLD, MobileTheme.Haptic.THRESHOLD, MobileTheme.Haptic.THRESHOLD)
                         : List.of(), haptics, platform.name());
-                MobileTheme.setSystemHaptics(null);
+                MobileTheme.Host.setSystemHaptics(null);
             });
         }
     }
@@ -453,7 +453,7 @@ public class SwipeRowTest {
                 double[] fast = RELEASES[1];
                 var touch = new TouchSamples[1];
                 try {
-                    MobileTheme.setSystemTouch(() -> touch[0]);
+                    MobileTheme.Host.setSystemTouch(() -> touch[0]);
                     // a flick whose drags are all handled with the last one
                     var swipe = swipeRow(platform);
                     touch[0] = sampled(swipe, fast[0], (int) fast[1], 0);
@@ -478,7 +478,7 @@ public class SwipeRowTest {
                     flick(pressedAgain, fast[0], (int) fast[1], 1, 0, 0);
                     assertTrue(pressedAgain.isOpen(), platform + " with another finger down");
                 } finally {
-                    MobileTheme.setSystemTouch(null);
+                    MobileTheme.Host.setSystemTouch(null);
                 }
             }
         });

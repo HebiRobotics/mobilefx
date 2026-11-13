@@ -117,27 +117,33 @@ final class HostBridge {
 
     // a desktop's come from JavaFX, its color scheme too
     static void setSystemSettings() {
-        MobileTheme.setSystemDark(MobileFx.darkProperty());
-        MobileTheme.setSystemAppearance(appearance -> MobilePlatform.setAppearance(MobilePlatform.Appearance.valueOf(appearance.name())));
-        MobileTheme.setSystemReducedMotion(MobileFx.reducedMotionProperty());
-        MobileTheme.setSystemCrossFade(MobileFx.crossFadeProperty());
-        MobileTheme.setSystemSafeArea(MobileFx.safeAreaProperty());
-        MobileTheme.setSystemTouch(() -> {
+        MobileTheme.Host.setSystemDark(MobileFx.darkProperty());
+        MobileTheme.Host.setSystemAppearance(appearance -> MobilePlatform.setAppearance(MobilePlatform.Appearance.valueOf(appearance.name())));
+        MobileTheme.Host.setSystemReducedMotion(MobileFx.reducedMotionProperty());
+        MobileTheme.Host.setSystemCrossFade(MobileFx.crossFadeProperty());
+        MobileTheme.Host.setSystemSafeArea(MobileFx.safeAreaProperty());
+        MobileTheme.Host.setSystemTouch(() -> {
             var touch = getTouch();
             return new TouchSamples(touch.liftNanos(), touch.nanos(), touch.x(), touch.y());
         });
         if (MobilePlatform.isIos()) {
-            MobileTheme.setSystemFrameNanos(HostBridge::getFrameNanos);
-            MobileTheme.setSystemStatusBarHidden(HostBridge::setStatusBarHidden);
+            MobileTheme.Host.setSystemFrameNanos(HostBridge::getFrameNanos);
+            MobileTheme.Host.setSystemStatusBarHidden(HostBridge::setStatusBarHidden);
         }
         // TextInput watches the phones' scenes only
         if (MobilePlatform.isAndroid() || MobilePlatform.isIos()) {
-            MobileTheme.setSystemShowKeyboard(HostBridge::showKeyboard);
-            MobileTheme.setSystemHideKeyboard(HostBridge::hideKeyboard);
-            MobileTheme.setSystemKeyboardOwner(keyboardOwnerProperty());
+            MobileTheme.Host.setSystemShowKeyboard(HostBridge::showKeyboard);
+            MobileTheme.Host.setSystemHideKeyboard(HostBridge::hideKeyboard);
+            MobileTheme.Host.setSystemKeyboardOwner(keyboardOwnerProperty());
         }
-        MobileTheme.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
-        MobileTheme.setSystemHaptics(kind -> MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name())));
+        MobileTheme.Host.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
+        MobileTheme.Host.setSystemHaptics(kind -> MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name())));
+        MobileTheme.Host.setSystemOrientationLock(lock -> MobilePlatform.setOrientationLock(switch (lock) {
+            case ANY -> MobilePlatform.OrientationLock.NONE;
+            case PORTRAIT -> MobilePlatform.OrientationLock.PORTRAIT;
+            case LANDSCAPE -> MobilePlatform.OrientationLock.LANDSCAPE;
+        }));
+        MobileTheme.Host.setSystemKeepScreenOn(MobilePlatform::setKeepScreenOn);
     }
 
     @CEntryPoint(name = "mobilefx_host_safe_area")

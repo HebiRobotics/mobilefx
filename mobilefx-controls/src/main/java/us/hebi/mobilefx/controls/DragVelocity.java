@@ -4,7 +4,7 @@ import javafx.geometry.Orientation;
 
 /**
  * The speed of a finger when it lifts. From the system's own samples of the finger, where the app
- * hands them over ({@link MobileTheme#setSystemTouch}), it is what the platform makes of them:
+ * hands them over ({@link MobileTheme.Host#setSystemTouch}), it is what the platform makes of them:
  * Android's VelocityTracker with its default strategy (LSQ2, AOSP's VelocityTracker.cpp), and on iOS
  * the least-squares line through the last 40 ms, the speed UIPickerView was measured to coast with.
  * <p>

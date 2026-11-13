@@ -110,6 +110,8 @@ public class SnackbarTest {
             FxPlatform.runAndWait(() -> {
                 var shell = new Shell();
                 shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
+                // a second tab, whose bar shows
+                shell.addTab("Other", Icons.REFRESH, new Page("Other", new StackPane()));
                 var scene = new Scene(new MobileRoot(shell), 393, 700);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));

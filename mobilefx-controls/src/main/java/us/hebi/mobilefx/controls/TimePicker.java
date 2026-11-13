@@ -97,7 +97,8 @@ public class TimePicker extends Control {
     }
 
     /**
-     * The pattern of a date or a time, the system's where java.time reads it ({@link MobileTheme#setSystemDateTimePatterns}),
+     * The pattern of a date or a time, the system's where java.time reads it
+     * ({@link MobileTheme.Host#setSystemDateTimePatterns}),
      * else the format locale's, e.g. "h:mm a" or "MMM d, y"
      */
     static String pattern(FormatStyle dateStyle, FormatStyle timeStyle) {

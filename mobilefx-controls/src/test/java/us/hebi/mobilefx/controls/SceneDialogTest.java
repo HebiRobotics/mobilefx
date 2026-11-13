@@ -918,7 +918,7 @@ public class SceneDialogTest {
 
     @TestFx
     public void showAgainWhileClosing() throws Exception {
-        var shell = FxPlatform.runAndWait(Shell::new);
+        var shell = FxPlatform.runAndWait(() -> new Shell());
         FxPlatform.showScene(() -> {
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -940,7 +940,7 @@ public class SceneDialogTest {
     // e.g. an error that comes up while a Delete's dialog is on its way out
     @TestFx
     public void replacedWhileClosingKeepsItsChoice() throws Exception {
-        var shell = FxPlatform.runAndWait(Shell::new);
+        var shell = FxPlatform.runAndWait(() -> new Shell());
         FxPlatform.showScene(() -> {
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
@@ -1080,7 +1080,7 @@ public class SceneDialogTest {
     public void givesTheFocusBackHoweverItCloses() throws Exception {
         var first = FxPlatform.runAndWait(() -> new TextField());
         var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
-        var shell = FxPlatform.runAndWait(Shell::new);
+        var shell = FxPlatform.runAndWait(() -> new Shell());
         var scene = FxPlatform.showScene(() -> {
             // with a height of its own, which a dialog on its layer does not give it
             var root = new MobileRoot(shell);

@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -173,6 +174,29 @@ public class IconButtonTest {
 
     // the selected one and the variants on the button's capsule in the target, 40 dp on Android and 34 pt on iOS, the
     // outlined one with an outline there
+    // Compose's IconToggleButton(checked, onCheckedChange): bound to the model, a tap is a request
+    @TestFx
+    public void boundToggleFiresOnly() {
+        FxPlatform.runAndWait(() -> {
+            var actions = new AtomicInteger();
+            var toggle = new IconButton(Icons.CHECK, actions::incrementAndGet);
+            toggle.setToggle(true);
+            var root = new StackPane(toggle);
+            new Scene(root, 200, 200).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            layOut(root);
+            var model = new SimpleBooleanProperty(false);
+            toggle.selectedProperty().bind(model);
+            tap(toggle);
+            assertEquals(1, actions.get());
+            assertFalse(toggle.isSelected());
+            toggle.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(2, actions.get(), "the reader's tap too");
+            assertFalse(toggle.isSelected());
+            model.set(true);
+            assertEquals(true, toggle.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+        });
+    }
+
     // as ButtonBase.fire: a toggle flips, then the action runs
     @TestFx
     public void fireAsATap() {

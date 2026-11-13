@@ -96,7 +96,8 @@ public final class ThemeTokens {
             "-mobile-shimmer",
             "-mobile-tooltips",
             "-mobile-handles-cross",
-            "-mobile-group-titles");
+            "-mobile-group-titles",
+            "-mobile-color-by-name");
 
     // what each of PROPERTIES does, one line for docs/css-reference.md
     static final Map<String, String> PROPERTY_DESCRIPTIONS = Map.ofEntries(
@@ -113,6 +114,8 @@ public final class ThemeTokens {
                     + "(`short-standalone`) or Material's \"M\" (`narrow-standalone`)"),
             Map.entry("-mobile-shimmer", "Whether a highlight sweeps over the placeholders while loading, never under reduced motion"),
             Map.entry("-mobile-tooltips", "Whether a long press shows the tooltip of a node below the root"),
+            Map.entry("-mobile-color-by-name", "Whether an avatar takes one of the theme's eight tones by its name "
+                    + "instead of the platform's tint"),
             Map.entry("-mobile-handles-cross", "Whether a dragged selection handle goes past the other one, "
                     + "false stops it a character before as Android's EditText does"),
             Map.entry("-mobile-group-titles", "Whether the menu shows the groups' titles, "

@@ -376,9 +376,11 @@ public class ListDetailPageTest {
         });
     }
 
+    // two tabs, whose bar or rail shows
     private static Shell shell(MobileOs platform, Page page, double width) {
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, page);
+        shell.addTab("Second", Icons.REFRESH, new CountingPage("Second"));
         return show(shell, platform, width, null);
     }
 

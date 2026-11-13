@@ -105,7 +105,7 @@ public class SceneMenuTest {
     public void hideMenus() {
         FxPlatform.runAndWait(() -> {
             List.copyOf(Window.getWindows()).stream().filter(window -> window instanceof PopupWindow).forEach(Window::hide);
-            MobileTheme.setSystemSafeArea(null);
+            MobileTheme.Host.setSystemSafeArea(null);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
         });
     }
@@ -649,7 +649,7 @@ public class SceneMenuTest {
             var withoutKeyboard = new ArrayList<Node>();
             FxPlatform.runAndWait(() -> {
                 // as the phone's host, whose keyboard goes for the node
-                MobileTheme.setSystemHideKeyboard(node -> {
+                MobileTheme.Host.setSystemHideKeyboard(node -> {
                     withoutKeyboard.add(node);
                     page.root.applyKeyboard(0, Duration.ZERO, null);
                 });
@@ -677,7 +677,7 @@ public class SceneMenuTest {
                     date.hide();
                 });
             } finally {
-                FxPlatform.runAndWait(() -> MobileTheme.setSystemHideKeyboard(null));
+                FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHideKeyboard(null));
             }
         }
     }
@@ -706,12 +706,12 @@ public class SceneMenuTest {
                 assertEquals(List.of("action"), fired, what + ": a tap fires the button");
                 assertNull(menu(page.root), what + ": and opens no menu");
                 fired.clear();
-                MobileTheme.setSystemHaptics(haptics::add);
+                MobileTheme.Host.setSystemHaptics(haptics::add);
                 glass(page.scene, MouseEvent.MOUSE_PRESSED, at);
             });
             FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu(page.root) != null));
             FxPlatform.runAndWait(() -> {
-                MobileTheme.setSystemHaptics(null);
+                MobileTheme.Host.setSystemHaptics(null);
                 // UIContextMenuInteraction's and a View's long click
                 assertEquals(List.of(MobileTheme.Haptic.LONG_PRESS), haptics, what);
                 assertEquals(List.of("showing", "shown"), events, what);
@@ -1229,7 +1229,7 @@ public class SceneMenuTest {
 
                 // the system bars and the keyboard
                 FxPlatform.runAndWait(() -> {
-                    MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(59, 20, 34, 30)));
+                    MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(59, 20, 34, 30)));
                     control.relocate(0, 20);
                     show(control);
                 });
@@ -1258,7 +1258,7 @@ public class SceneMenuTest {
                     var card = cardBounds(page.root);
                     assertTrue(card.getMaxY() > page.root.getHeight() - keyboard, what + ": back down with the keyboard " + card);
                     hide(control);
-                    MobileTheme.setSystemSafeArea(null);
+                    MobileTheme.Host.setSystemSafeArea(null);
                 });
             }
         }
@@ -1625,9 +1625,9 @@ public class SceneMenuTest {
         FxPlatform.runAndWait(() -> {
             var row = rows(page.root).get(2);
             var onRow = sceneCenter(row);
-            MobileTheme.setSystemHaptics(haptics::add);
+            MobileTheme.Host.setSystemHaptics(haptics::add);
             slide(page.scene, onButton, onRow);
-            MobileTheme.setSystemHaptics(null);
+            MobileTheme.Host.setSystemHaptics(null);
             assertEquals(Collections.nCopies(3, MobileTheme.Haptic.SELECTION), haptics, "UIMenu's tick for each row the finger comes onto");
             assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE), "the row under the finger");
             assertFalse(rows(page.root).get(1).getPseudoClassStates().contains(Gestures.ACTIVE), "the row it passed");

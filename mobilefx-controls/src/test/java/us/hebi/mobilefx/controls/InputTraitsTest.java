@@ -1,7 +1,14 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+
+import java.util.function.BiConsumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -36,5 +43,66 @@ public class InputTraitsTest {
             assertTrue(field.getProperties().isEmpty(), "nothing left behind");
         });
     }
+
+    @TestFx
+    public void blursOnKeyboardHideOnIos() {
+        var field = new TextField();
+        var other = new TextField();
+        FxPlatform.runAndWait(() -> withKeyboard(MobileOs.IOS, new VBox(field, other), (root, owner) -> {
+            showAndHide(root, owner, field, true);
+            assertSame(root, root.getScene().getFocusOwner(), "Done takes the focus off the field");
+
+            showAndHide(root, owner, field, false);
+            assertSame(root, root.getScene().getFocusOwner(), "a swipe that keeps the field asked as well");
+
+            owner.set(field);
+            root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+            other.requestFocus();
+            owner.set(null);
+            root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
+            assertSame(other, root.getScene().getFocusOwner(), "the field the focus moved to keeps it");
+        }));
+    }
+
+    @TestFx
+    public void keepsFocusOnKeyboardHideOnAndroid() {
+        var field = new TextField();
+        FxPlatform.runAndWait(() -> withKeyboard(MobileOs.ANDROID, new VBox(field), (root, owner) -> {
+            showAndHide(root, owner, field, false);
+            assertSame(field, root.getScene().getFocusOwner(), "back leaves the focus");
+
+            InputTraits.setBlurOnKeyboardHide(field, true);
+            showAndHide(root, owner, field, false);
+            assertSame(root, root.getScene().getFocusOwner(), "unless the field says so");
+        }));
+    }
+
+    private static void showAndHide(MobileRoot root, SimpleObjectProperty<Node> owner, TextField field, boolean done) {
+        field.requestFocus();
+        owner.set(field);
+        root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+        assertSame(field, root.getScene().getFocusOwner());
+        if (done) {
+            owner.set(null);
+        }
+        root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
+    }
+
+    private static void withKeyboard(MobileOs platform, Node content, BiConsumer<MobileRoot, SimpleObjectProperty<Node>> test) {
+        var before = MobileTheme.getPlatform();
+        var owner = new SimpleObjectProperty<Node>();
+        MobileTheme.setPlatform(platform);
+        MobileTheme.Host.setSystemKeyboardOwner(owner);
+        try {
+            var root = new MobileRoot(content);
+            new Scene(root, 400, 800);
+            test.accept(root, owner);
+        } finally {
+            MobileTheme.Host.setSystemKeyboardOwner(null);
+            MobileTheme.setPlatform(before);
+        }
+    }
+
+    private static final double KEYBOARD = 300;
 
 }

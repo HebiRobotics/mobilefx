@@ -150,15 +150,17 @@ class Chrome {
             other.setBottom(null);
             slot.setBottom(bottom);
         }
+        // one tab shows neither bar nor rail, as an app of one stack on both platforms
+        boolean tabs = tabButtons.size() > 1;
         // the tabs on Material's navigation rail from the medium width on, iOS keeps the tab bar as UITabBar does
-        boolean showRail = material && shell.widthClassProperty().get() != Shell.WidthClass.COMPACT;
+        boolean showRail = tabs && material && shell.widthClassProperty().get() != Shell.WidthClass.COMPACT;
         if (showRail != railShown) {
             railShown = showRail;
             (showRail ? railItems : tabBar).getChildren().setAll(tabButtons);
         }
-        boolean bottomVisible = visible && (bottomBar != null || !showRail && page.isTabBarVisible());
+        boolean bottomVisible = visible && (bottomBar != null || tabs && !showRail && page.isTabBarVisible());
         // a tab bar over a page that hides it keeps its place, at full opacity while it is held or as it fades out
-        tabBarOver = bottom == tabBar && visible && !showRail && !bottomVisible
+        tabBarOver = tabs && bottom == tabBar && visible && !showRail && !bottomVisible
                 && (tabBarHeld || tabBarFading || fadeTabBar && tabBar.isVisible());
         fadeTabBar = false;
         if (tabBarOver && !tabBarHeld && !tabBarFading) {

@@ -174,7 +174,7 @@ public class PullToRefreshTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxPlatform.runAndWait(() -> {
                 var haptics = new ArrayList<MobileTheme.Haptic>();
-                MobileTheme.setSystemHaptics(haptics::add);
+                MobileTheme.Host.setSystemHaptics(haptics::add);
                 try {
                     var rows = new VBox(new Label("First"), new Label("Second"));
                     var scroll = new ScrollPane(rows);
@@ -193,7 +193,7 @@ public class PullToRefreshTest {
                     // UIRefreshControl's, none from SwipeRefreshLayout (S20 and the Android 16 phone)
                     assertEquals(platform == MobileOs.IOS ? List.of(MobileTheme.Haptic.THRESHOLD) : List.of(), haptics, platform.name());
                 } finally {
-                    MobileTheme.setSystemHaptics(null);
+                    MobileTheme.Host.setSystemHaptics(null);
                 }
             });
         }

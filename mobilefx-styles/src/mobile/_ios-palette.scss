@@ -118,7 +118,7 @@ $dark: (
   edge-fade-grouped: rgba(0, 0, 0, 0),
 );
 
-// Avatar's "by-name" tones in both schemes: white initials on the Increase Contrast variants of systemRed, Orange,
+// Avatar's tones by name in both schemes: white initials on the Increase Contrast variants of systemRed, Orange,
 // Green, Teal, Blue, Indigo, Purple and Pink
 @each $i, $tone in (1: #e9152d, 2: #c55300, 3: #008932, 4: #008198, 5: #1e6ef4, 6: #564ade, 7: #b02fc2, 8: #e7124d) {
   $light: map.merge($light, (avatar-#{$i}: $tone, avatar-#{$i}-fg: #ffffff));

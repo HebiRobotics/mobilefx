@@ -3,6 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
@@ -155,6 +156,40 @@ public class ProgressSkinsTest {
             android.setProgress(0);
             assertFalse(arc(android, ".indicator").isVisible());
             assertEquals(-360, arc(android, ".track").getLength());
+        });
+    }
+
+    // UIButton.Configuration's showsActivityIndicator: the spinner beside the title with no gap, in the title's color
+    @TestFx
+    public void busyButton() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                boolean ios = platform == MobileOs.IOS;
+                var idle = new Button("Sign in");
+                var busy = new Button("Sign in");
+                var indicator = new ProgressIndicator();
+                busy.setGraphic(indicator);
+                for (var button : List.of(idle, busy)) {
+                    button.getStyleClass().add(Styles.ACCENT);
+                }
+                layOut(platform, idle, busy);
+                String name = platform.name();
+                double size = ios ? 20.33 : 18;
+                double spinner = indicator.getWidth() - indicator.snappedLeftInset() - indicator.snappedRightInset();
+                assertEquals(size, spinner, 1, name);
+                assertEquals(size, indicator.getHeight(), 1, name);
+                double gap = busy.lookup(".text").getBoundsInParent().getMinX() - indicator.getBoundsInParent().getMinX() - spinner;
+                assertEquals(ios ? 0 : busy.getGraphicTextGap(), gap, 0.5, name);
+                assertEquals(spinner + gap, busy.getWidth() - idle.getWidth(), 0.5, name);
+                if (ios) {
+                    var spoke = (Region) indicator.lookup(".spoke");
+                    assertEquals(busy.getTextFill(), spoke.getBackground().getFills().getFirst().getFill(), name);
+                } else {
+                    var ring = arc(indicator, ".indicator");
+                    assertEquals(busy.getTextFill(), ring.getStroke(), name);
+                    assertEquals(2, ring.getStrokeWidth(), name);
+                }
+            }
         });
     }
 

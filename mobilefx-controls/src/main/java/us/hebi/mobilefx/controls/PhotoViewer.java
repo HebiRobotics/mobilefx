@@ -8,7 +8,6 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -60,8 +59,8 @@ import java.util.function.LongSupplier;
  * down follows the finger, shrinks the photo and fades the backdrop ("backdrop"), and closes it past a distance or
  * with a flick, as back does. A tap shows or hides the app's top bar ("top-bar", :immersive while hidden) and the
  * photo's caption ("caption"). Android's system bars turn light on dark over the black backdrop through
- * {@link MobileTheme#setSystemAppearance}, iOS's status bar hides with the top bar through
- * {@link MobileTheme#setSystemStatusBarHidden}.
+ * {@link MobileTheme.Host#setSystemAppearance}, iOS's status bar hides with the top bar through
+ * {@link MobileTheme.Host#setSystemStatusBarHidden}.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -173,15 +172,15 @@ public class PhotoViewer extends Region implements Overlay {
      * Called once the viewer has gone, after its motion, whether back, a swipe down or {@link #hide} hid it
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
-        return onHidden;
+        return overlayState.onHidden;
     }
 
     public final EventHandler<ActionEvent> getOnHidden() {
-        return onHidden.get();
+        return overlayState.onHidden.get();
     }
 
     public final void setOnHidden(EventHandler<ActionEvent> handler) {
-        onHidden.set(handler);
+        overlayState.onHidden.set(handler);
     }
 
     /**
@@ -246,11 +245,11 @@ public class PhotoViewer extends Region implements Overlay {
      * Follows {@link #isShowing()}
      */
     public final ReadOnlyBooleanProperty showingProperty() {
-        return showing.getReadOnlyProperty();
+        return overlayState.showing.getReadOnlyProperty();
     }
 
     private void updateShowing() {
-        showing.set(isShowing());
+        overlayState.update();
         updateSystemBars();
     }
 
@@ -906,9 +905,7 @@ public class PhotoViewer extends Region implements Overlay {
             MobileRoot.returnFocus(host, focusBefore, motion.get());
         }
         focusBefore = null;
-        if (getOnHidden() != null) {
-            getOnHidden().handle(new ActionEvent(this, null));
-        }
+        overlayState.fireHidden();
     }
 
     // UIKit's bars fade with the tap, the photo goes to black behind them on iOS (:immersive), not measured
@@ -1034,8 +1031,7 @@ public class PhotoViewer extends Region implements Overlay {
             place();
         }
     };
-    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
-    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
+    private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private final InvalidationListener imageSized = obs -> requestLayout();
     private int base;
     private boolean selecting;

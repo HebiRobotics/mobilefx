@@ -60,10 +60,10 @@ public class TextRoleTest {
     public void applySetsOneRole() {
         var text = new Region();
         text.getStyleClass().add("subtitle");
-        TextRole.apply(text, TextRole.SECONDARY);
-        TextRole.apply(text, TextRole.SECONDARY);
+        TextRole.SECONDARY.apply(text);
+        TextRole.SECONDARY.apply(text);
         assertEquals(List.of("subtitle", "type-secondary"), text.getStyleClass());
-        TextRole.apply(text, TextRole.LARGE_TITLE);
+        TextRole.LARGE_TITLE.apply(text);
         assertEquals(List.of("subtitle", "type-large-title"), text.getStyleClass());
     }
 

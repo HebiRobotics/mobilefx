@@ -35,7 +35,7 @@ public class SectionIndexTest {
     @TestFx
     public void tapAndDragPickTheSection() throws Exception {
         var haptics = new ArrayList<MobileTheme.Haptic>();
-        MobileTheme.setSystemHaptics(haptics::add);
+        MobileTheme.Host.setSystemHaptics(haptics::add);
         try {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 haptics.clear();
@@ -90,7 +90,7 @@ public class SectionIndexTest {
                 assertEquals(5, index.getSelectedIndex(), platform.name());
             }
         } finally {
-            MobileTheme.setSystemHaptics(null);
+            MobileTheme.Host.setSystemHaptics(null);
         }
     }
 

@@ -306,7 +306,7 @@ public class DragVelocityTest {
         }
         var touch = new TouchSamples[1];
         try {
-            MobileTheme.setSystemTouch(() -> touch[0]);
+            MobileTheme.Host.setSystemTouch(() -> touch[0]);
             for (Motion.Scheme style : Motion.Scheme.values()) {
                 assertEquals(0, finger.lift(millis(150), style), 0, style + " without a touch from the system");
                 touch[0] = touch(144, track);
@@ -317,7 +317,7 @@ public class DragVelocityTest {
                 touch[0] = null;
             }
         } finally {
-            MobileTheme.setSystemTouch(null);
+            MobileTheme.Host.setSystemTouch(null);
         }
         assertEquals(0, finger.lift(millis(150), Motion.Scheme.IOS), 0, "without a source");
     }

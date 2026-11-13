@@ -183,6 +183,11 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   // ListTokens.kt ItemOverlineFont LabelSmall (TypeScaleTokens.kt: 11 sp, WeightMedium), ItemOverlineColor
   // OnSurfaceVariant
   $overline-medium: true,
+  // ListItem.kt's trailingContent: ListTokens.ItemTrailingSupportingTextFont LabelSmall (11 sp, WeightMedium),
+  // ListItemDefaults.kt's trailing color OnSurfaceVariant
+  $value-color: -color-on-surface-variant,
+  $value-role: caption-2,
+  $value-medium: true,
   $divider-width: 1px,
   $header-height: 48px,
   $header-role: section,
@@ -570,7 +575,10 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $indicator-size: 48px,
   $indicator-padding: 4px,
   $ring-width: 4px,
-  $ring-cap: round
+  $ring-cap: round,
+  // Material has no busy button: iOS's anatomy at the button's 18 dp icon with a thinner ring, not measured
+  $button-indicator-size: 18px,
+  $button-ring-width: 2px
 );
 // Material 3 has no joystick: iOS's anatomy, the base onSurface at a state layer's alpha in an outline ring and the
 // thumb in the primary, not measured

@@ -421,6 +421,8 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
             if (following) {
                 position.animateTo(getSkinnable().getSelectedIndex(), Motion.SEGMENT_TAP);
             }
+        } else if (getSkinnable().selectedIndexProperty().isBound()) {
+            getSkinnable().getSegments().get(index).fire();
         } else {
             tapped = true;
             getSkinnable().setSelectedIndex(index);

@@ -65,7 +65,7 @@ public class Sampler implements MobileApplication {
     @Override
     public void start(MobileRoot root) {
         // replaces the launcher's, logged for the device scripts, which cannot feel it
-        MobileTheme.setSystemHaptics(kind -> {
+        MobileTheme.Host.setSystemHaptics(kind -> {
             System.out.println("sampler: haptic " + kind);
             MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name()));
         });

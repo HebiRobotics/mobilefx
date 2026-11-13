@@ -272,6 +272,39 @@ public class TopAppBarOverflowTest {
         });
     }
 
+    // a pinned action keeps its place, the overflow takes the ones before it
+    @TestFx
+    public void pinnedActionsStay() {
+        FxPlatform.runAndWait(() -> {
+            var search = new IconButton(Icons.SEARCH, () -> {
+            });
+            var refresh = new IconButton(Icons.REFRESH, () -> {
+            });
+            var edit = new IconButton(Icons.EDIT, () -> {
+            });
+            var close = new IconButton(Icons.CLOSE, () -> {
+            });
+            TopAppBar.setPinned(close, true);
+            var bar = bar(393, search, refresh, edit, close);
+            var actions = (Parent) bar.lookup(".actions");
+            double fits = 393 - bar.lookup(".title").getLayoutBounds().getWidth() + 96;
+
+            resize(bar, fits - 1);
+            var overflow = (MenuButton) bar.lookup(".overflow");
+            assertEquals(List.of(search, close, overflow), shown(actions));
+            assertEquals(List.of("Refresh", "Edit"), texts(overflow.getItems()));
+
+            bar.setMaxActions(0);
+            resize(bar, 393);
+            assertEquals(List.of(close, overflow), shown(actions), "also beyond maxActions");
+
+            TopAppBar.setPinned(close, false);
+            bar.layout();
+            assertFalse(TopAppBar.isPinned(close));
+            assertEquals(List.of(overflow), shown(actions), "unpinned");
+        });
+    }
+
     // A bar that narrows overflows in the frame of the resize, with its styled overflow button. The bar holds its
     // buttons from the change of its actions on, and the layout only shows and hides them.
     @TestFx

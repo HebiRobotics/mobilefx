@@ -274,7 +274,7 @@ public class ScrollingTest {
         FxPlatform.runAndWait(() -> {
             var touch = new TouchSamples[1];
             try {
-                MobileTheme.setSystemTouch(() -> touch[0]);
+                MobileTheme.Host.setSystemTouch(() -> touch[0]);
                 // [ms] of the handlers and of the system's samples
                 for (long[] rest : new long[][]{{120, 40}, {50, 120}}) {
                     String name = rest[0] + " ms by the handlers, " + rest[1] + " ms by the samples";
@@ -297,7 +297,7 @@ public class ScrollingTest {
                     fire(button, MouseEvent.MOUSE_RELEASED, y - 80);
                 }
             } finally {
-                MobileTheme.setSystemTouch(null);
+                MobileTheme.Host.setSystemTouch(null);
             }
         });
     }
@@ -544,7 +544,7 @@ public class ScrollingTest {
 
                 var touch = new TouchSamples[1];
                 try {
-                    MobileTheme.setSystemTouch(() -> touch[0]);
+                    MobileTheme.Host.setSystemTouch(() -> touch[0]);
                     var scroll = longPage(platform);
                     touch[0] = sampled(false, 1000, 18, 0);
                     flick(scroll, 1000, 18, 18, 0);
@@ -582,7 +582,7 @@ public class ScrollingTest {
                     double range = chips.getContent().getLayoutBounds().getWidth() - chips.getViewportBounds().getWidth();
                     assertEquals(nativeDistance(platform, 1000), (chips.getHvalue() - released) * range, WAY_TOLERANCE, platform + " sideways");
                 } finally {
-                    MobileTheme.setSystemTouch(null);
+                    MobileTheme.Host.setSystemTouch(null);
                 }
             }
         });
@@ -726,9 +726,9 @@ public class ScrollingTest {
                 y[i] = FINGER - SLOW_STEP * (times[i] - times[0]) / FRAME_NANOS;
             }
             var touch = new TouchSamples[]{new TouchSamples(0, new long[]{times[0]}, new double[]{x[0]}, new double[]{y[0]})};
-            MobileTheme.setSystemTouch(() -> touch[0]);
+            MobileTheme.Host.setSystemTouch(() -> touch[0]);
             long[] vsync = {0};
-            MobileTheme.setSystemFrameNanos(() -> vsync[0]);
+            MobileTheme.Host.setSystemFrameNanos(() -> vsync[0]);
             try {
                 fire(content, MouseEvent.MOUSE_PRESSED, new Point2D(x[0], y[0]));
                 double[] steps = new double[SLOW_FRAMES];
@@ -756,8 +756,8 @@ public class ScrollingTest {
                     assertEquals(SLOW_STEP, steps[frame], 0.2, "in frame " + frame);
                 }
             } finally {
-                MobileTheme.setSystemTouch(null);
-                MobileTheme.setSystemFrameNanos(null);
+                MobileTheme.Host.setSystemTouch(null);
+                MobileTheme.Host.setSystemFrameNanos(null);
             }
         });
     }
@@ -788,10 +788,10 @@ public class ScrollingTest {
             y[i] = FINGER - i * SLOW_STEP;
         }
         var touch = new TouchSamples[]{new TouchSamples(0, new long[]{times[0]}, new double[]{x[0]}, new double[]{y[0]})};
-        MobileTheme.setSystemTouch(systemTouch ? () -> touch[0] : null);
+        MobileTheme.Host.setSystemTouch(systemTouch ? () -> touch[0] : null);
         // [ns] the frame's own time on the touch clock, where the pulse would start without the wobble
         long[] vsync = {0};
-        MobileTheme.setSystemFrameNanos(systemFrames ? () -> vsync[0] : null);
+        MobileTheme.Host.setSystemFrameNanos(systemFrames ? () -> vsync[0] : null);
         try {
             fire(content, MouseEvent.MOUSE_PRESSED, new Point2D(x[0], y[0]));
             double pressed = Scrolling.getOffset(scroll);
@@ -821,8 +821,8 @@ public class ScrollingTest {
             steps[SLOW_FRAMES] = Scrolling.getOffset(scroll) - pressed;
             return steps;
         } finally {
-            MobileTheme.setSystemTouch(null);
-            MobileTheme.setSystemFrameNanos(null);
+            MobileTheme.Host.setSystemTouch(null);
+            MobileTheme.Host.setSystemFrameNanos(null);
         }
     }
 

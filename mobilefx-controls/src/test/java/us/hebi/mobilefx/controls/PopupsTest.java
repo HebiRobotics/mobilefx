@@ -365,17 +365,17 @@ public class PopupsTest {
                 assertEquals("14 Oct 2026", picker.getEditor().getText(), "the JDK's");
                 // the stock skin in between brings the stock converter back, which the next skin replaces
                 picker.setSkin(new DatePickerSkin(picker));
-                MobileTheme.setSystemDateTimePatterns((dateStyle, timeStyle) -> dateStyle == FormatStyle.MEDIUM ? "dd.MM.y" : null);
+                MobileTheme.Host.setSystemDateTimePatterns((dateStyle, timeStyle) -> dateStyle == FormatStyle.MEDIUM ? "dd.MM.y" : null);
                 picker.setSkin(new CalendarDatePickerSkin(picker));
                 assertEquals("14.10.2026", picker.getEditor().getText());
                 assertEquals(LocalDate.of(2026, 3, 1), picker.getConverter().fromString("01.03.2026"));
                 picker.setSkin(new DatePickerSkin(picker));
-                MobileTheme.setSystemDateTimePatterns((dateStyle, timeStyle) -> "dd.MM.y b");
+                MobileTheme.Host.setSystemDateTimePatterns((dateStyle, timeStyle) -> "dd.MM.y b");
                 picker.setSkin(new CalendarDatePickerSkin(picker));
                 assertEquals("14 Oct 2026", picker.getEditor().getText(), "the JDK's for a letter java.time does not know");
             });
         } finally {
-            MobileTheme.setSystemDateTimePatterns(null);
+            MobileTheme.Host.setSystemDateTimePatterns(null);
             Locale.setDefault(Locale.Category.FORMAT, locale);
         }
     }

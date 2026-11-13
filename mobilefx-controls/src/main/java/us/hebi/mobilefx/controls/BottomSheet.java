@@ -3,7 +3,6 @@ package us.hebi.mobilefx.controls;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
@@ -122,12 +121,12 @@ public class BottomSheet extends VBox {
         getProperties().put(SheetContent.class, new SheetContent() {
             @Override
             public void shownChanged() {
-                updateShowing();
+                overlayState.update();
             }
 
             @Override
             public void removed() {
-                hidden();
+                overlayState.fireHidden();
             }
         });
         var grab = new Region() {
@@ -389,32 +388,22 @@ public class BottomSheet extends VBox {
      * Follows {@link #isShowing()}
      */
     public final ReadOnlyBooleanProperty showingProperty() {
-        return showing.getReadOnlyProperty();
+        return overlayState.showing.getReadOnlyProperty();
     }
 
     /**
      * Called once it has gone, after its exit motion
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
-        return onHidden;
+        return overlayState.onHidden;
     }
 
     public final EventHandler<ActionEvent> getOnHidden() {
-        return onHidden.get();
+        return overlayState.onHidden.get();
     }
 
     public final void setOnHidden(EventHandler<ActionEvent> handler) {
-        onHidden.set(handler);
-    }
-
-    private void updateShowing() {
-        showing.set(isShowing());
-    }
-
-    private void hidden() {
-        if (getOnHidden() != null) {
-            getOnHidden().handle(new ActionEvent(this, null));
-        }
+        overlayState.onHidden.set(handler);
     }
 
     // the shown sheet's, which knows their heights, else the whole sheet's or the last one
@@ -433,8 +422,7 @@ public class BottomSheet extends VBox {
     private final Label titleLabel = new Label();
     private final ObservableList<Detent> detents = FXCollections.observableArrayList(Detent.LARGE);
     private final ObjectProperty<Detent> selectedDetent = new SimpleObjectProperty<>(this, "selectedDetent");
-    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
-    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
+    private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private Node lastAction;
     private IconButton closeButton;
     private ScrollPane scrollArea;

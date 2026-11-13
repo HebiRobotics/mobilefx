@@ -208,6 +208,8 @@ public class SafeAreaPaddingTest {
     private static Shell phone(MobileOs platform, double width, double height, String css, Page... pages) {
         var shell = new Shell();
         shell.addTab("One", Icons.CHECK, pages.length > 0 ? pages[0] : page());
+        // a second tab, whose bar shows
+        shell.addTab("Two", Icons.REFRESH, page());
         var scene = new Scene(new MobileRoot(shell), width, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         // as MobileTheme marks the root

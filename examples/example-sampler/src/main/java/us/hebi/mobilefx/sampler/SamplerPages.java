@@ -85,6 +85,7 @@ import us.hebi.mobilefx.controls.InputTraits;
 import us.hebi.mobilefx.controls.Joystick;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.ListItemCell;
 import us.hebi.mobilefx.controls.ListReorder;
 import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.MenuChip;
@@ -268,8 +269,8 @@ public class SamplerPages {
     }
 
     // A way out of a demo on iOS, which has no system back: a close button at the start of each tab's first page, or
-    // first among its actions where the drawer's button is, so the overflow takes the others before it, and the look's
-    // menu and the demo's intro behind an info button after its actions
+    // pinned among its actions where the drawer's button is, so the overflow takes the others, and the look's menu and
+    // the demo's intro behind an info button after its actions
     private static void closeButtons(Shell shell, Runnable close, Runnable info) {
         shell.currentPageProperty().addListener((obs, old, page) -> closeButton(page, close, info));
         closeButton(shell.getCurrentPage(), close, info);
@@ -291,7 +292,8 @@ public class SamplerPages {
         if (navigation == null) {
             bar.setNavigation(button);
         } else {
-            bar.getActions().addFirst(button);
+            TopAppBar.setPinned(button, true);
+            bar.getActions().add(button);
         }
         var about = new IconButton(Icons.INFO, info);
         about.getStyleClass().add(INFO);
@@ -440,20 +442,7 @@ public class SamplerPages {
         var list = new ListView<String>();
         list.setSelectionModel(null);
         list.setFocusModel(null);
-        list.setCellFactory(view -> new ListCell<>() {
-            private final ListItem row = new ListItem();
-
-            @Override
-            protected void updateItem(String item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setGraphic(null);
-                    return;
-                }
-                row.setTitle(item);
-                setGraphic(row);
-            }
-        });
+        list.setCellFactory(view -> new ListItemCell<String>(ListItem::setTitle));
         var skin = new ScrollingListViewSkin<>(list);
         skin.setStackFromEnd(true);
         list.setSkin(skin);
@@ -1284,9 +1273,9 @@ public class SamplerPages {
     private static Shell stackedOverlays() {
         var shell = new Shell();
         var snackbar = listItem("Snackbar", null, ListItem.Accessory.NONE);
-        snackbar.gestures().onTap(() -> undoSnackbar("Arm deleted").show(shell));
+        snackbar.setOnAction(event -> undoSnackbar("Arm deleted").show(shell));
         var sheet = listItem("Sheet with field", null, ListItem.Accessory.NONE);
-        sheet.gestures().onTap(() -> {
+        sheet.setOnAction(e -> {
             var name = nameField();
             VBox.setMargin(name, new Insets(0, 20, 12, 20));
             var over = new Button("Snackbar");
@@ -1296,7 +1285,7 @@ public class SamplerPages {
             content.buttons(alertButton(shell), over).show(shell);
         });
         var dialog = listItem("Dialog with field", null, ListItem.Accessory.NONE);
-        dialog.gestures().onTap(() -> {
+        dialog.setOnAction(event -> {
             var pane = new DialogPane();
             pane.setHeaderText("Dialog with field");
             // in a pane, which takes the dialog's content padding around the field
@@ -1309,9 +1298,9 @@ public class SamplerPages {
         bubble.setPadding(new Insets(16));
         var popover = new Popover(bubble);
         var pointed = listItem("Popover", null, ListItem.Accessory.NONE);
-        pointed.gestures().onTap(() -> popover.show(pointed));
+        pointed.setOnAction(event -> popover.show(pointed));
         var side = listItem("Side sheet", null, ListItem.Accessory.NONE);
-        side.gestures().onTap(() -> new SideSheet("Side sheet", new VBox(nameField())).show(shell));
+        side.setOnAction(event -> new SideSheet("Side sheet", new VBox(nameField())).show(shell));
         var rows = new VBox(snackbar, sheet, dialog, pointed, side);
         shell.addTab("First", Icons.CHECK, new Page("Stacked overlays", rows));
         shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
@@ -1368,20 +1357,7 @@ public class SamplerPages {
                 "Wrist 2", "Wrist 3", "Gripper", "Camera"));
         ScrollingListViewSkin.setVisibleRowCount(list, 5);
         // rows of ListItems, which start where the page's other rows do
-        list.setCellFactory(view -> new ListCell<>() {
-            private final ListItem row = new ListItem();
-
-            @Override
-            protected void updateItem(String item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setGraphic(null);
-                    return;
-                }
-                row.setTitle(item);
-                setGraphic(row);
-            }
-        });
+        list.setCellFactory(view -> new ListItemCell<>(ListItem::setTitle));
         ListReorder.setReorderable(list, true);
         var reorder = new ToggleButton("Reorder");
         reorder.setSelected(true);
@@ -1466,7 +1442,7 @@ public class SamplerPages {
         var large = avatar("Rosie");
         large.setSize(Avatar.Size.LARGE);
         var initials = new Avatar("Mobile Base");
-        initials.getStyleClass().add("by-name");
+        initials.setColorByName(true);
         initials.setSize(Avatar.Size.LARGE);
         var sizes = new HBox(16, small, avatar("Maggie"), large, initials);
         sizes.setAlignment(Pos.CENTER_LEFT);
@@ -1495,29 +1471,19 @@ public class SamplerPages {
         ScrollingListViewSkin.setVisibleRowCount(list, STATUS_ROWS.length);
         list.setSelectionModel(null);
         list.setFocusModel(null);
-        list.setCellFactory(view -> new ListCell<>() {
-            private final Tag status = new Tag();
-            private final ListItem row = new ListItem();
-
-            {
-                row.setTrailing(status);
-                row.setAccessory(ListItem.Accessory.DISCLOSURE);
-                row.setOnAction(event -> System.out.println("sampler: open " + getItem()[0]));
-            }
-
-            @Override
-            protected void updateItem(String[] item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setGraphic(null);
-                    return;
-                }
+        list.setCellFactory(view -> {
+            var status = new Tag();
+            var cell = new ListItemCell<String[]>((row, item) -> {
                 row.setTitle(item[0]);
                 row.setSubtitle(item[1]);
                 status.setKind(item[2].equals("OK") ? Tag.Kind.OK : Tag.Kind.ERROR);
                 status.setText(item[2]);
-                setGraphic(row);
-            }
+            });
+            var row = cell.getListItem();
+            row.setTrailing(status);
+            row.setAccessory(ListItem.Accessory.DISCLOSURE);
+            row.setOnAction(event -> System.out.println("sampler: open " + cell.getItem()[0]));
+            return cell;
         });
         var content = new VBox(list);
         return content;
@@ -1688,7 +1654,7 @@ public class SamplerPages {
         var shell = sampleShell(true, sectionedPage("Second"));
         var first = (SamplePage) shell.getCurrentPage();
         var centered = listItem("Action sheet without a source", null, ListItem.Accessory.NONE);
-        centered.gestures().onTap(() -> {
+        centered.setOnAction(event -> {
             var sheet = actionSheet();
             sheet.setCentered(true);
             sheet.show(shell);
@@ -2128,8 +2094,8 @@ public class SamplerPages {
         space.setMinHeight(125);
         var rows = new VBox(name, sheet, dialog, space, note);
         var shell = titleShell(new Page("Keyboard pan", rows));
-        sheet.gestures().onTap(() -> new BottomSheet("Sheet").message("The field has the focus back when it closes.").show(shell));
-        dialog.gestures().onTap(() -> SceneDialog.alert(shell, "Dialog", "The field has the focus back when it closes."));
+        sheet.setOnAction(event -> new BottomSheet("Sheet").message("The field has the focus back when it closes.").show(shell));
+        dialog.setOnAction(event -> SceneDialog.alert(shell, "Dialog", "The field has the focus back when it closes."));
         return shell;
     }
 
@@ -2166,7 +2132,7 @@ public class SamplerPages {
         shell.addTab("Logs", LOGS, logsPage());
         if (rows) {
             var add = listItem("Sheet with two detents", null, ListItem.Accessory.NONE);
-            add.gestures().onTap(() -> detentSheet().show(shell));
+            add.setOnAction(event -> detentSheet().show(shell));
             page.content.getChildren().add(add);
             page.setBottomSheet(standardSheet());
             return shell;

@@ -512,6 +512,10 @@ public class ShellContentInsetTest {
         for (int i = 0; i < pages.length; i++) {
             shell.addTab(names[i], Icons.CHECK, pages[i]);
         }
+        // a second tab, whose bar shows
+        if (pages.length == 1) {
+            shell.addTab("Two", Icons.CHECK, page(new StackPane()));
+        }
         var scene = new Scene(new MobileRoot(shell), width, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);

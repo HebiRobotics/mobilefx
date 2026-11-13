@@ -226,7 +226,7 @@ public class DialogBackTest {
 
     @TestFx
     public void shellClosesTheDialogBeforeThePage() throws Exception {
-        var shell = FxPlatform.runAndWait(Shell::new);
+        var shell = FxPlatform.runAndWait(() -> new Shell());
         var page = FxPlatform.runAndWait(() -> page(new StackPane()));
         FxPlatform.runAndWait(() -> shell.addTab("Root", Icons.CHECK, page(new StackPane())));
         var window = show(shell);

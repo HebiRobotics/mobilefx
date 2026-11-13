@@ -75,7 +75,7 @@ public class PageIndicatorTest {
             });
             var scene = show(platform, indicator);
             var haptics = new ArrayList<MobileTheme.Haptic>();
-            FxPlatform.runAndWait(() -> MobileTheme.setSystemHaptics(haptics::add));
+            FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHaptics(haptics::add));
             try {
                 double pitch = FxPlatform.runAndWait(() -> dots(indicator).get(0).getWidth());
                 double from = FxPlatform.runAndWait(() -> center(dots(indicator).get(0)));
@@ -97,7 +97,7 @@ public class PageIndicatorTest {
                             MobileTheme.Haptic.SELECTION), haptics, platform + " a tick at each change: 1, 3, 4, 2");
                 });
             } finally {
-                FxPlatform.runAndWait(() -> MobileTheme.setSystemHaptics(null));
+                FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHaptics(null));
             }
         }
     }

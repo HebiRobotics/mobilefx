@@ -42,7 +42,7 @@ public class ListReorderTest {
     @TestFx
     public void dropMovesTheItem() throws Exception {
         var haptics = new ArrayList<MobileTheme.Haptic>();
-        MobileTheme.setSystemHaptics(haptics::add);
+        MobileTheme.Host.setSystemHaptics(haptics::add);
         try {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 haptics.clear();
@@ -75,7 +75,7 @@ public class ListReorderTest {
                 assertEquals(1, cell(list, 3).getOpacity(), platform.name());
             }
         } finally {
-            MobileTheme.setSystemHaptics(null);
+            MobileTheme.Host.setSystemHaptics(null);
         }
     }
 

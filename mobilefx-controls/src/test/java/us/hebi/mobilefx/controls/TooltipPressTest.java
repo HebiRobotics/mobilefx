@@ -265,7 +265,7 @@ public class TooltipPressTest {
             page(platform, 100, button);
             var finger = FxPlatform.runAndWait(() -> new TouchHoldTest.Finger(button.getScene()));
             FxPlatform.runAndWait(() -> {
-                MobileTheme.setSystemHaptics(haptics::add);
+                MobileTheme.Host.setSystemHaptics(haptics::add);
                 finger.down(center(button));
             });
             try {
@@ -276,7 +276,7 @@ public class TooltipPressTest {
                     assertEquals(platform == MobileOs.ANDROID ? List.of(MobileTheme.Haptic.LONG_PRESS) : List.of(), haptics, platform.name());
                 });
             } finally {
-                FxPlatform.runAndWait(() -> MobileTheme.setSystemHaptics(null));
+                FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHaptics(null));
             }
         }
     }
@@ -386,7 +386,7 @@ public class TooltipPressTest {
     public void backHidesItBeforeThePage() throws Exception {
         var button = button(new AtomicInteger());
         FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
-        var shell = FxPlatform.runAndWait(Shell::new);
+        var shell = FxPlatform.runAndWait(() -> new Shell());
         var detail = FxPlatform.runAndWait(() -> page(new VBox(button)));
         FxPlatform.showScene(() -> {
             shell.addTab("Root", Icons.CHECK, page(new StackPane()));

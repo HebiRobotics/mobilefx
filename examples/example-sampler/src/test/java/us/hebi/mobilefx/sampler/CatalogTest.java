@@ -175,7 +175,7 @@ public class CatalogTest {
     public void iosSearchKeepsThePageDownToTheKeyboard() throws Exception {
         try {
             MobileTheme.setPlatform(MobileOs.IOS);
-            MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(24, 0, 48, 0)));
+            MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(24, 0, 48, 0)));
             var root = startSampler(360, 800);
             var catalog = (Catalog) split(root).getList();
             var shell = (Shell) root.getContent();
@@ -194,7 +194,7 @@ public class CatalogTest {
             assertEquals(0, page.getTranslateY());
             assertEquals(bottom, bottom(page), 0.5, "back");
         } finally {
-            MobileTheme.setSystemSafeArea(null);
+            MobileTheme.Host.setSystemSafeArea(null);
         }
     }
 

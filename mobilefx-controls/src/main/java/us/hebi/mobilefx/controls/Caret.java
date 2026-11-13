@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit;
  * off and four steps up (motion-reference.md, round 2b), or Android's 500 ms on and off, back to on
  * with every change. Hidden while a range is selected, which {@link SelectionHandles} mark, and on the phones
  * while the software keyboard is down, as a native field that is not the first responder has none
- * ({@link MobileTheme#setSystemKeyboardOwner}).
+ * ({@link MobileTheme.Host#setSystemKeyboardOwner}).
  * TextFieldSkin and TextAreaSkin keep the caret private and bind its color to the text fill, it is
  * the only path whose stroke they bind.
  *

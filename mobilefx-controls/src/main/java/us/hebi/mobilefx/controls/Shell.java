@@ -182,6 +182,15 @@ public class Shell extends StackPane {
         });
     }
 
+    /**
+     * A shell of one page stack without tabs, as UINavigationController(rootViewController:)
+     */
+    public Shell(Page root) {
+        this();
+        addTab("", null, root);
+        stackOnly = true;
+    }
+
     // Not before the first layout, whose height of 0 is no screen
     private void followHeight(double height) {
         compact.set(height > 0 && height < COMPACT_HEIGHT);
@@ -314,9 +323,12 @@ public class Shell extends StackPane {
     /**
      * A tab whose root page is created on the tab's first select, as a TabView's tab content and a Compose NavHost's
      * destination, so it may take the handles of its own tab and of the tabs added after it. The first tab added is
-     * selected and created by this call.
+     * selected and created by this call. The tab bar shows from the second tab on.
      */
     public Tab addTab(String name, Icon icon, Function<Tab, Page> root) {
+        if (stackOnly) {
+            throw new IllegalStateException("a shell of one page stack takes no tabs");
+        }
         var tab = new Tab(name, icon, root);
         // tapping the tab that is already showing goes back to its root, as on both platforms
         Gestures.install(tab.button).onTap(() -> {
@@ -333,6 +345,8 @@ public class Shell extends StackPane {
         chrome.addTab(tab.button);
         if (current == null) {
             select(tab);
+        } else {
+            applyChrome();
         }
         return tab;
     }
@@ -344,6 +358,7 @@ public class Shell extends StackPane {
         }
         closeOverlays();
         setBackButton(page);
+        page.setShell(this);
         current.stack.push(page);
         show(page, Move.FORWARD);
     }
@@ -358,9 +373,11 @@ public class Shell extends StackPane {
         closeOverlays();
         setBackButton(page);
         var replaced = current.stack.pop();
+        replaced.setShell(null);
         if (current.stack.peek() instanceof ListDetailPage split && split.getDetail() == replaced) {
             split.setDetail(page);
         }
+        page.setShell(this);
         current.stack.push(page);
         show(page, next ? Move.NEXT : Move.PREVIOUS);
     }
@@ -442,9 +459,13 @@ public class Shell extends StackPane {
         }
     }
 
-    // a detail that leaves the stack leaves its list-detail page without one
+    // a detail that leaves the stack leaves its list-detail page without one, a detail beside its list leaves with it
     private void pop() {
         var page = current.stack.pop();
+        page.setShell(null);
+        if (page instanceof ListDetailPage split && split.getDetail() != null) {
+            split.getDetail().setShell(null);
+        }
         if (current.stack.peek() instanceof ListDetailPage split && split.getDetail() == page) {
             split.setDetail(null);
         }
@@ -539,7 +560,7 @@ public class Shell extends StackPane {
     /**
      * The edges covered by the status bar or notch and the home indicator in scene px, from the
      * platform. Empty leaves the paddings to _controls.scss, whose :ios rules hold the iPhone 14 Pro values.
-     * Null, the default, takes the system's ({@link MobileTheme#setSystemSafeArea}).
+     * Null, the default, takes the system's ({@link MobileTheme.Host#setSystemSafeArea}).
      */
     public final ObjectProperty<Insets> safeAreaProperty() {
         return safeArea;
@@ -610,8 +631,11 @@ public class Shell extends StackPane {
         return null;
     }
 
-    // the shell's above the node, an empty one the system's unless its root sits in a frame, null for none
-    static Insets safeArea(Node node) {
+    /**
+     * The safe area of the shell above the node, the system's for an empty one unless its root sits in a frame, null
+     * for none
+     */
+    public static Insets safeArea(Node node) {
         var shell = of(node);
         var own = shell != null ? shell.safeAreaProperty().get() : null;
         var root = MobileRoot.of(node);
@@ -746,6 +770,7 @@ public class Shell extends StackPane {
             if (drawer != null) {
                 root.getTopAppBar().setNavigation(menuButton());
             }
+            root.setShell(this);
             tab.stack.push(root);
         }
         if (current != null) {
@@ -765,11 +790,11 @@ public class Shell extends StackPane {
         if (previous == page) {
             return;
         }
+        MobileTheme.followPage(page);
         cancelEdgeSwipe();
         finishPageMotion();
         leave(previous);
         if (page instanceof ListDetailPage split) {
-            split.setShell(this);
             split.setTiled(tiles(split));
             // on top of the stack it shows no pushed detail
             if (!split.isTiled()) {
@@ -911,6 +936,13 @@ public class Shell extends StackPane {
             }
             listenToBehavior(pane.getBottomBar(), on);
         }
+        if (on) {
+            page.orientationLockProperty().addListener(systemChanged);
+            page.keepScreenOnProperty().addListener(systemChanged);
+        } else {
+            page.orientationLockProperty().removeListener(systemChanged);
+            page.keepScreenOnProperty().removeListener(systemChanged);
+        }
     }
 
     // a bottom bar that turns EXIT_ALWAYS floats over the page, see Chrome.apply
@@ -944,6 +976,12 @@ public class Shell extends StackPane {
     void showDetail(ListDetailPage page, Page detail, Boolean next) {
         var swap = next == null ? Move.NONE : next ? Move.NEXT : Move.PREVIOUS;
         var old = page.getDetail();
+        if (old != null) {
+            old.setShell(null);
+        }
+        if (detail != null) {
+            detail.setShell(this);
+        }
         if (page.isTiled()) {
             boolean shows = page == getCurrentPage();
             if (shows) {
@@ -1346,6 +1384,7 @@ public class Shell extends StackPane {
             return;
         }
         pop();
+        MobileTheme.followPage(current.stack.peek());
         leave(getCurrentPage());
         shownView = under;
         outgoing.setMouseTransparent(true);
@@ -1457,7 +1496,7 @@ public class Shell extends StackPane {
         }
         chrome.apply(page);
         var pane = bottomPane(page);
-        boolean bar = isMaterial() ? widthClass.get() == WidthClass.COMPACT : !compact.get();
+        boolean bar = tabs.size() > 1 && (isMaterial() ? widthClass.get() == WidthClass.COMPACT : !compact.get());
         tabBarMinimize.follow(isTabBarMinimizesOnScroll() && bar && pane.getBottomBar() == null
                 && scroller(pane.getScroller()) instanceof ScrollPane scroll ? scroll : null);
         for (var sheet : sheets) {
@@ -1711,7 +1750,7 @@ public class Shell extends StackPane {
         private Tab(String name, Icon icon, Function<Tab, Page> root) {
             this.name = name;
             this.root = root;
-            iconNode = icon.create();
+            iconNode = icon == null ? new Region() : icon.create();
             pill = new StackPane(iconNode) {
                 @Override
                 protected void layoutChildren() {
@@ -1844,6 +1883,8 @@ public class Shell extends StackPane {
     // darkens the page under a slide on iOS
     private final Region pageDim = new Region();
     private final List<Tab> tabs = new ArrayList<>();
+    // from Shell(Page), whose one tab never shows
+    private boolean stackOnly;
     private final ReadOnlyObjectWrapper<Page> currentPage = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyObjectWrapper<Tab> selectedTab = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyBooleanWrapper compact = new ReadOnlyBooleanWrapper();
@@ -1859,6 +1900,7 @@ public class Shell extends StackPane {
     private final ChangeListener<Node> focus = (obs, old, owner) -> onFocusOwner();
     private final ChangeListener<Object> barsChanged = this::onBarsChanged;
     private final InvalidationListener behaviorChanged = obs -> applyChrome();
+    private final InvalidationListener systemChanged = obs -> MobileTheme.followPage(getCurrentPage());
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>();
     private final BooleanProperty alwaysShowTabLabels = new SimpleBooleanProperty(this, "alwaysShowTabLabels", true);
     private final BooleanProperty tabBarMinimizesOnScroll = new SimpleBooleanProperty(this, "tabBarMinimizesOnScroll");

@@ -60,7 +60,7 @@ public class TimePickerDialogTest {
     public void restore() {
         Locale.setDefault(Locale.Category.FORMAT, format);
         FxPlatform.runAndWait(() -> {
-            MobileTheme.setSystemHaptics(null);
+            MobileTheme.Host.setSystemHaptics(null);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
         });
@@ -129,7 +129,7 @@ public class TimePickerDialogTest {
     public void dragPicksAnyMinuteInTheStepWithoutTicks() throws Exception {
         var page = page(MobileOs.ANDROID, false);
         var ticks = new ArrayList<MobileTheme.Haptic>();
-        FxPlatform.runAndWait(() -> MobileTheme.setSystemHaptics(ticks::add));
+        FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHaptics(ticks::add));
         var dialog = open(page);
         // an hour by a drag, which turns to the minutes as it lifts
         drag(page.scene, FxPlatform.runAndWait(() -> List.of(onDial(dialog, 270, OUTER), onDial(dialog, 300, OUTER), onDial(dialog, 330, OUTER))));

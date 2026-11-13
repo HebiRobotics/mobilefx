@@ -2,6 +2,7 @@
 // UIActivityIndicatorView on iOS, Material 3's linear and circular indicators on Android. The fill
 // and the track are -color-progress-bar-* and -color-progress-indicator-* as in AtlantaFX, the spokes
 // -color-progress-indicator-spoke.
+@use "settings/config" as cfg;
 @use "shape";
 
 @use "platform";
@@ -16,6 +17,10 @@ $ring-width: 3px !default;
 $ring-cap: butt !default;
 $spoke-width: 2.5px !default;
 $spoke-length: 5px !default;
+// as a button's graphic, null keeps the button's gap to the text and the ring's width
+$button-indicator-size: $indicator-size !default;
+$button-indicator-gap: null !default;
+$button-ring-width: null !default;
 
 .progress-bar {
   -fx-skin: if($ios, "us.hebi.mobilefx.controls.CupertinoProgressBarSkin", "us.hebi.mobilefx.controls.MaterialProgressBarSkin");
@@ -77,5 +82,22 @@ $spoke-length: 5px !default;
     -fx-max-height: $spoke-length;
     -fx-background-color: -color-progress-indicator-spoke;
     -fx-background-radius: shape.$radius-full;
+  }
+}
+
+// a busy button: an indicator as its graphic in the text's color, the button grows by its width. A gap other than the
+// button's comes from the indicator's right padding, which the text then moves into
+.button > .progress-indicator {
+  $shift: if($button-indicator-gap == null, 0, $button-indicator-gap - cfg.$graphic-gap);
+  -color-progress-indicator-fill: -color-button-fg;
+  -color-progress-indicator-spoke: -color-button-fg;
+  -fx-pref-width: $button-indicator-size + $shift;
+  -fx-pref-height: $button-indicator-size;
+  -fx-padding: 0 $shift 0 0;
+
+  @if $button-ring-width != null {
+    > .track, > .indicator {
+      -fx-stroke-width: $button-ring-width;
+    }
   }
 }

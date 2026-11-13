@@ -457,6 +457,8 @@ public class FloatingActionButtonTest {
     private static Shell shell(Page page, MobileOs platform, double height) {
         var shell = new Shell();
         shell.addTab("Page", Icons.CHECK, page);
+        // a second tab, whose bar shows
+        shell.addTab("Other", Icons.REFRESH, new Page("Other", new StackPane()));
         var scene = new Scene(new MobileRoot(shell), 393, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);

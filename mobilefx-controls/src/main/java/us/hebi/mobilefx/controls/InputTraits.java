@@ -209,10 +209,10 @@ public final class InputTraits {
     }
 
     /**
-     * A bar over a node's software keyboard with Done, which puts the keyboard down and leaves the focus where it
-     * is. On iOS only, Android's keyboards have their action key. Null for the default: the bar for the keys
-     * without a return key, {@link Keys#NUMBER}, {@link Keys#DECIMAL}, {@link Keys#PHONE} and
-     * {@link Keys#ONE_TIME_CODE}.
+     * A bar over a node's software keyboard with Done, which puts the keyboard down and leaves the focus as
+     * {@link #setBlurOnKeyboardHide} says. On iOS only, Android's keyboards have their action key. Null for the
+     * default: the bar for the keys without a return key, {@link Keys#NUMBER}, {@link Keys#DECIMAL},
+     * {@link Keys#PHONE} and {@link Keys#ONE_TIME_CODE}.
      */
     public static void setKeyboardAccessory(Node node, Boolean accessory) {
         if (accessory != null) {
@@ -224,6 +224,29 @@ public final class InputTraits {
 
     public static Boolean getKeyboardAccessory(Node node) {
         return node.getProperties().get(KEYBOARD_ACCESSORY) instanceof Boolean set ? set : null;
+    }
+
+    /**
+     * Whether a node gives up the focus when its software keyboard goes down, by the Done key, the system's back or a
+     * swipe, so that no caret is left. Null for the default: on iOS, where a field resigns first responder with its
+     * keyboard, not on Android, where the field keeps the focus, e.g. true for a messenger's composer on Android. Read
+     * when the keyboard goes down.
+     */
+    public static void setBlurOnKeyboardHide(Node node, Boolean blur) {
+        if (blur != null) {
+            node.getProperties().put(BLUR_ON_KEYBOARD_HIDE, blur);
+        } else {
+            node.getProperties().remove(BLUR_ON_KEYBOARD_HIDE);
+        }
+    }
+
+    public static Boolean getBlurOnKeyboardHide(Node node) {
+        return node.getProperties().get(BLUR_ON_KEYBOARD_HIDE) instanceof Boolean set ? set : null;
+    }
+
+    static boolean blursOnKeyboardHide(Node node) {
+        Boolean set = getBlurOnKeyboardHide(node);
+        return set != null ? set : MobileTheme.getPlatform() == MobileOs.IOS;
     }
 
     /**
@@ -277,6 +300,7 @@ public final class InputTraits {
 
     private static final Object KEYBOARD_ACCESSORY = new Object(); // in a node's properties
     private static final Object AUTOCORRECT = new Object();
+    private static final Object BLUR_ON_KEYBOARD_HIDE = new Object();
     private static final Object DISMISS_KEYBOARD_ON_SCROLL = new Object();
     private static final Object MAX_ROWS = new Object();
 
