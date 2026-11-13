@@ -534,6 +534,8 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $spacing: 8px,
   $radius: shape.$radius-large
 );
+// Compose's Image with ContentScale.Crop
+@use "mobile/image-region";
 // Compose has no page indicator, the dots of its HorizontalPager samples at Material's sizes: 8 dp dots 16 dp apart in
 // a row of the 48 dp target, from memory, not measured
 @use "mobile/page-indicator" with (
@@ -550,7 +552,9 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $immersive-bg: #000000,
   $bar-fg: #ffffff,
   $bar-height: 64px,
-  $bar-padding-x: 4px
+  $bar-padding-x: 4px,
+  // Google Photos' description over a scrim, from memory, not measured
+  $caption-bg: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.6))
 );
 @use "mobile/progress" with (
   $bar-thickness: 4px,

@@ -55,7 +55,7 @@ final class SamplePhotos {
 
     static final List<String> ACTUATORS = List.of("T-Series", "R-Series", "H-Series");
     private static final List<String> ROBOTS = List.of("Tready", "Maggie", "Rosie", "Daisy", "Treadward", "Inchworm");
-    private static final List<String> PHOTOGRAPHED = List.of("Treadward", "Inchworm");
+    static final List<String> PHOTOGRAPHED = List.of("Treadward", "Inchworm");
     private static final Map<String, Image> avatars = new HashMap<>();
     private static List<Image> photos;
 

@@ -1,7 +1,9 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
@@ -15,6 +17,7 @@ import javafx.scene.input.TouchPoint;
 import javafx.scene.input.ZoomEvent;
 import javafx.scene.layout.Region;
 import javafx.util.Duration;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -28,8 +31,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * A photo viewer of 393 x 852 px with a landscape, a portrait and a landscape photo: zoom limits with the pinch's
  * rubber band and the spring back, the pinch's and the double tap's point, the two fingers' pan, pan edges, the pan's hand-over to the
- * pager, the drag down that closes or springs back, back, the top bar's tap, the system bars, rest without pulses and the show
- * under reduced motion. Without motion everything jumps to where it settles, the finger's clock is the test's.
+ * pager, the drag down that closes or springs back, back, the top bar's tap, the caption, the system bars, rest without pulses
+ * and the show under reduced motion. Without motion everything jumps to where it settles, the finger's clock is the test's.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -39,6 +42,15 @@ public class PhotoViewerTest {
     @BeforeAll
     public static void startFx() throws Exception {
         FxPlatform.startOrAttach();
+    }
+
+    @AfterEach
+    public void hideViewers() throws Exception {
+        // an Android viewer that stays would keep the system bars dark for the tests after
+        FxPlatform.runAndWait(() -> {
+            opened.forEach(PhotoViewer::hide);
+            opened.clear();
+        });
     }
 
     // UIScrollView's limits: three times the fit for photos that have fewer pixels, the fit at the other end
@@ -155,6 +167,7 @@ public class PhotoViewerTest {
     @Test
     public void tapShowsAndHidesTheTopBar() throws Exception {
         var viewer = shown(MobileOs.ANDROID);
+        FxPlatform.runAndWait(() -> viewer.setCaptionFactory(index -> "Photo " + index));
         FxPlatform.waitForRest(viewer.getScene());
         var bar = FxPlatform.runAndWait(() -> (Region) viewer.lookup(".top-bar"));
         FxPlatform.runAndWait(() -> {
@@ -166,11 +179,119 @@ public class PhotoViewerTest {
         FxPlatform.runAndWait(() -> {
             assertTrue(viewer.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("immersive")));
             assertFalse(bar.isVisible());
+            assertFalse(viewer.caption().isVisible(), "the caption with the bar");
+            assertEquals(bar.getOpacity(), viewer.caption().getOpacity());
             tap(viewer, 196.5, 426);
         });
         FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(viewer::isChromeShowing));
         FxPlatform.waitForRest(viewer.getScene());
-        FxPlatform.runAndWait(() -> assertEquals(1, bar.getOpacity()));
+        FxPlatform.runAndWait(() -> {
+            assertEquals(1, bar.getOpacity());
+            assertEquals(1, viewer.caption().getOpacity());
+            assertTrue(viewer.caption().isVisible());
+        });
+    }
+
+    @TestFx
+    public void captionOfTheSelectedPhoto() {
+        FxPlatform.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var viewer = still(platform);
+                var caption = viewer.caption();
+                assertFalse(caption.isVisible(), platform + " without a factory");
+                viewer.setCaptionFactory(index -> "Photo " + index);
+                assertEquals("Photo 0", caption.getText(), platform.name());
+                assertTrue(caption.isVisible(), platform.name());
+                viewer.setSelectedIndex(2);
+                assertEquals("Photo 2", caption.getText(), platform.name());
+                viewer.setCaptionFactory(index -> "Robot " + index);
+                assertEquals("Robot 2", caption.getText(), platform + " a new factory");
+
+                viewer.setCaptionFactory(index -> index == 1 ? null : "");
+                assertFalse(caption.isVisible(), platform + " an empty text");
+                viewer.setSelectedIndex(1);
+                assertFalse(caption.isVisible(), platform + " no text");
+                viewer.setCaptionFactory(null);
+                assertFalse(caption.isVisible(), platform + " no factory");
+            }
+        });
+    }
+
+    // the text swaps halfway to the next photo, before the pager comes to rest on it
+    @TestFx
+    public void captionFollowsThePagerPastHalfway() {
+        FxPlatform.runAndWait(() -> {
+            var viewer = still(MobileOs.ANDROID);
+            viewer.setCaptionFactory(index -> "Photo " + index);
+            long[] nanos = {0};
+            viewer.nanoTime = () -> nanos[0];
+            // a stride of 409 px from where the finger left the slop at 290
+            drag(viewer, nanos, 300, 426, -150, 0);
+            assertEquals("Photo 0", viewer.caption().getText(), "short of halfway");
+            nanos[0] += 8_000_000;
+            fire(viewer, MouseEvent.MOUSE_DRAGGED, 40, 426);
+            assertEquals(0, viewer.getSelectedIndex());
+            assertEquals("Photo 1", viewer.caption().getText(), "past halfway");
+            nanos[0] += 8_000_000;
+            fire(viewer, MouseEvent.MOUSE_DRAGGED, 240, 426);
+            assertEquals("Photo 0", viewer.caption().getText(), "back");
+            lastX = 240;
+            release(viewer, nanos);
+            assertEquals("Photo 0", viewer.caption().getText());
+        });
+    }
+
+    // a tap on the caption is one on the photo
+    @Test
+    public void captionTakesNoTaps() throws Exception {
+        var viewer = shown(MobileOs.IOS);
+        FxPlatform.runAndWait(() -> viewer.setCaptionFactory(index -> "Photo " + index));
+        FxPlatform.waitForRest(viewer.getScene());
+        FxPlatform.runAndWait(() -> {
+            var caption = viewer.caption();
+            assertTrue(caption.isMouseTransparent());
+            var at = caption.localToScene(caption.getWidth() / 2, caption.getHeight() / 2);
+            for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+                Event.fireEvent(caption, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1,
+                        false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false,
+                        new PickResult(caption, at.getX(), at.getY())));
+            }
+        });
+        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !viewer.isChromeShowing()));
+    }
+
+    @TestFx
+    public void captionStaysOutOfTheSafeArea() {
+        FxPlatform.runAndWait(() -> {
+            try {
+                MobileTheme.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(59, 0, 34, 0)));
+                for (MobileOs platform : PLATFORMS) {
+                    var viewer = still(platform);
+                    viewer.setCaptionFactory(index -> "Photo " + index);
+                    viewer.applyCss();
+                    viewer.layout();
+                    var caption = viewer.caption();
+                    assertTrue(caption.getPadding().getBottom() >= 34, platform + ": " + caption.getPadding());
+                    assertEquals(852, caption.getLayoutY() + caption.getHeight(), 1E-9, platform + " at the bottom edge");
+                }
+            } finally {
+                MobileTheme.setSystemSafeArea(null);
+            }
+        });
+    }
+
+    @TestFx
+    public void longCaptionKeepsToAThird() {
+        FxPlatform.runAndWait(() -> {
+            var viewer = still(MobileOs.ANDROID);
+            viewer.setCaptionFactory(index -> "A line of a long caption\n".repeat(60));
+            viewer.applyCss();
+            viewer.layout();
+            var caption = viewer.caption();
+            assertTrue(caption.prefHeight(393) > 852 / 3.0, "longer than a third");
+            assertTrue(caption.getHeight() <= 852 / 3.0, "height " + caption.getHeight());
+            assertEquals(852, caption.getLayoutY() + caption.getHeight(), 1E-9);
+        });
     }
 
     // The portrait photo at 2.5 times is 982.5 x 1310 px, its middle moves 294.75 px sideways and 229 px up or down.
@@ -330,6 +451,7 @@ public class PhotoViewerTest {
             for (MobileOs platform : PLATFORMS) {
                 var closed = new AtomicInteger();
                 var viewer = still(platform);
+                viewer.setCaptionFactory(index -> "Photo " + index);
                 viewer.setOnHidden(event -> closed.incrementAndGet());
                 long[] nanos = {0};
                 viewer.nanoTime = () -> nanos[0];
@@ -337,6 +459,8 @@ public class PhotoViewerTest {
                 assertEquals(80, viewer.getDragY(), 1E-9, platform.name());
                 assertTrue(viewer.current().getScaleX() < 1, platform + " shrinks");
                 assertEquals(1 - 80 / 426.0, viewer.lookup(".backdrop").getOpacity(), 1E-9, platform + " fades");
+                assertEquals(viewer.lookup(".top-bar").getOpacity(), viewer.caption().getOpacity(), platform + " the caption with the bar");
+                assertTrue(viewer.caption().getOpacity() < 1, platform.name());
                 // held still before an eighth of the height
                 release(viewer, nanos);
                 assertEquals(0, viewer.getDragY(), platform.name());
@@ -488,6 +612,7 @@ public class PhotoViewerTest {
         var viewer = new PhotoViewer(photos());
         viewer.show(root);
         root.layout();
+        opened.add(viewer);
         return viewer;
     }
 
@@ -498,6 +623,7 @@ public class PhotoViewerTest {
         var shown = FxPlatform.runAndWait(() -> {
             var viewer = new PhotoViewer(photos());
             viewer.show(root);
+            opened.add(viewer);
             return viewer;
         });
         // laid out by the pulse
@@ -590,6 +716,8 @@ public class PhotoViewerTest {
 
     private static double lastX;
     private static double lastY;
+    // by still and shown, on the FX thread
+    private static final List<PhotoViewer> opened = new ArrayList<>();
 
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
 

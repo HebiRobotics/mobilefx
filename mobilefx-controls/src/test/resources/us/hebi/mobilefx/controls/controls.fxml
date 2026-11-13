@@ -23,6 +23,7 @@
         <Label text="Second"/>
     </Carousel>
     <PageIndicator fx:id="pageIndicator" carousel="$carousel"/>
+    <ImageRegion fx:id="imageRegion" contentScale="FIT"/>
     <Pager fx:id="pager" pannable="false">
         <Label text="First"/>
         <Label text="Second"/>

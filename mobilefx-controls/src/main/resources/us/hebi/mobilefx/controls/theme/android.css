@@ -6971,6 +6971,14 @@ Text {
   -fx-background-color: -color-carousel-item-bg;
   -fx-background-radius: 28px;
 }
+.carousel > .item > .image-region {
+  -fx-background-color: null;
+}
+
+.image-region {
+  -color-image-region-bg: -color-secondary-container;
+  -fx-background-color: -color-image-region-bg;
+}
 
 .page-indicator {
   -color-page-indicator-dot: -color-outline;
@@ -7002,6 +7010,7 @@ Text {
   -color-photo-viewer-bg: #000000;
   -color-photo-viewer-immersive-bg: #000000;
   -color-photo-viewer-bar-fg: #ffffff;
+  -color-photo-viewer-caption-bg: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.6));
   -mobile-page-spacing: 16px;
 }
 .photo-viewer > .backdrop {
@@ -7020,6 +7029,15 @@ Text {
 }
 .photo-viewer > .top-bar .label {
   -fx-text-fill: -color-photo-viewer-bar-fg;
+}
+.photo-viewer > .caption {
+  -fx-background-color: -color-photo-viewer-caption-bg;
+  -fx-text-fill: -color-photo-viewer-bar-fg;
+  -fx-alignment: bottom-left;
+  -fx-padding: 12px 16px;
+}
+.photo-viewer > .caption, .type-body {
+  -fx-font-size: 16px;
 }
 
 .photo-viewer > .backdrop {

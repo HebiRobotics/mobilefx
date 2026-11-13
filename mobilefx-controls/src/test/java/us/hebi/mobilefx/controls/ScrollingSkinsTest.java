@@ -473,7 +473,7 @@ public class ScrollingSkinsTest {
         });
     }
 
-    // a plain UITableView: no frame, a 1 pt line under each row and the text, both 16 pt from the edges
+    // a plain UITableView: no frame on either platform, a 1 pt line under each row and the text, both 16 pt from the edges
     @TestFx
     public void iosListHasSeparatorsAndNoFrame() throws Exception {
         FxPlatform.runAndWait(() -> {
@@ -481,8 +481,8 @@ public class ScrollingSkinsTest {
                 boolean ios = platform == MobileOs.IOS;
                 var list = list(3);
                 layOut(platform, list);
-                assertEquals(ios ? 0 : 1, list.snappedLeftInset(), platform + " frame");
-                assertEquals(ios ? 0 : 1, list.snappedTopInset(), platform + " frame");
+                assertEquals(0, list.snappedLeftInset(), platform + " frame");
+                assertEquals(0, list.snappedTopInset(), platform + " frame");
                 var cell = cell(list, 1);
                 var line = cell.getBorder().getStrokes().get(0);
                 assertEquals(ios, line.getBottomStroke() instanceof Color color && color.getOpacity() > 0, platform + " separator");

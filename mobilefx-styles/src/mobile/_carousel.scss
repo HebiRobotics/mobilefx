@@ -18,4 +18,9 @@ $radius: shape.$radius-large !default;
     -fx-background-color: -color-carousel-item-bg;
     -fx-background-radius: $radius;
   }
+
+  // none, the item's color is behind it already and a translucent one would show twice. Sass drops a plain null.
+  > .item > .image-region {
+    -fx-background-color: #{"null"};
+  }
 }

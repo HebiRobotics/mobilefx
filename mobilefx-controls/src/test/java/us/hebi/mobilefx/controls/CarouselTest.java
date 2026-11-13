@@ -8,6 +8,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -80,6 +81,30 @@ public class CarouselTest {
             assertEquals(186, first.getWidth());
             assertEquals((186 - 121) / 2.0, ((Rectangle) first.getClip()).getX(), 1E-9);
             assertEquals(1, first.getScaleX());
+        });
+    }
+
+    // a picture wider than the item takes the width of a large one, whatever the keylines show of it, on the item's color
+    @TestFx
+    public void imageRegionTakesTheItemsWidth() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var carousel = new Carousel();
+            for (int i = 0; i < 8; i++) {
+                var picture = new ImageRegion(new WritableImage(1200, 800));
+                carousel.getItems().add(picture);
+            }
+            layOut(MobileOs.IOS, carousel);
+            for (int index : new int[]{0, 3, 5}) {
+                carousel.setSelectedIndex(index);
+                carousel.layout();
+                for (Region item : items(carousel)) {
+                    if (item.isVisible()) {
+                        var picture = (ImageRegion) item.getChildrenUnmodifiable().get(0);
+                        assertEquals(186, picture.getWidth(), "at " + index);
+                        assertNull(picture.getBackground(), "the item's color behind it");
+                    }
+                }
+            }
         });
     }
 

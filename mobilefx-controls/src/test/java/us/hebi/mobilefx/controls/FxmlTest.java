@@ -58,6 +58,7 @@ public class FxmlTest {
             assertEquals(Carousel.Layout.HERO, controller.carousel.getLayout());
             assertSame(controller.carousel, controller.pageIndicator.getCarousel());
             assertEquals(2, controller.pageIndicator.getPageCount(), "the carousel's pages");
+            assertEquals(ImageRegion.ContentScale.FIT, controller.imageRegion.getContentScale());
             assertEquals(3, controller.pager.getPages().size(), "the default property");
             assertFalse(controller.pager.isPannable());
             assertEquals(3, controller.pagerIndicator.getPageCount(), "the pager's pages");
@@ -370,6 +371,7 @@ public class FxmlTest {
         public CalendarView calendarView;
         public Carousel carousel;
         public PageIndicator pageIndicator;
+        public ImageRegion imageRegion;
         public Pager pager;
         public PageIndicator pagerIndicator;
         public ColorGrid colorGrid;

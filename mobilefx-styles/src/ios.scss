@@ -469,6 +469,8 @@
   $spacing: 8px,
   $radius: shape.$radius-large
 );
+// UIImageView with scaleAspectFill
+@use "mobile/image-region";
 // UIPageControl: 7 pt dots 16 pt apart in a row of 26 pt, a window of 7 dots for more pages, from memory, not measured
 @use "mobile/page-indicator" with (
   $height: 26px,
@@ -484,7 +486,9 @@
   $immersive-bg: #000000,
   $bar-fg: -color-on-surface,
   $bar-height: 44px,
-  $bar-padding-x: 4px
+  $bar-padding-x: 4px,
+  // Photos has no caption on the photo, Google Photos' band on the bars' background
+  $caption-bg: -color-surface
 );
 @use "mobile/progress" with (
   $bar-thickness: 4px,

@@ -1,0 +1,7 @@
+// ImageRegion: the color behind an image that is not loaded yet. The corners are the background's radius, 0 by default.
+$color-bg: -color-secondary-container !default;
+
+.image-region {
+  -color-image-region-bg: $color-bg;
+  -fx-background-color: -color-image-region-bg;
+}

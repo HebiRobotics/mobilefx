@@ -1,8 +1,11 @@
 // PhotoViewer: photos full screen with $page-spacing between them on -color-photo-viewer-bg, and the app's top bar
 // over them. iOS Photos shows its bars on the system background and the photos on black once a tap hid them
 // (:immersive), Google Photos stays on black with light bar items. Neither spacing is measured. The viewer pads the
-// bar for its safe area (:safe-area), the iOS default of controls stands in for one without it.
+// bar for its safe area (:safe-area), the iOS default of controls stands in for one without it. The photo's caption
+// sits at the bottom edge on -color-photo-viewer-caption-bg as Google Photos shows a description, iOS Photos has none
+// on the photo.
 @use "controls";
+@use "type" as *;
 
 $page-spacing: 20px !default;
 $bg: -color-list-cell !default;
@@ -10,6 +13,10 @@ $immersive-bg: #000000 !default;
 $bar-fg: -color-on-surface !default;
 $bar-height: 44px !default;
 $bar-padding-x: 4px !default;
+$caption-bg: transparent !default;
+// the caption's text inside its band, not measured
+$caption-padding-x: 16px !default;
+$caption-padding-y: 12px !default;
 // the background's fade with the bar, not measured
 $fade: 200ms !default;
 
@@ -17,6 +24,7 @@ $fade: 200ms !default;
   -color-photo-viewer-bg: $bg;
   -color-photo-viewer-immersive-bg: $immersive-bg;
   -color-photo-viewer-bar-fg: $bar-fg;
+  -color-photo-viewer-caption-bg: $caption-bg;
   -mobile-page-spacing: $page-spacing;
 
   > .backdrop {
@@ -39,6 +47,14 @@ $fade: 200ms !default;
     .label {
       -fx-text-fill: -color-photo-viewer-bar-fg;
     }
+  }
+
+  > .caption {
+    -fx-background-color: -color-photo-viewer-caption-bg;
+    -fx-text-fill: -color-photo-viewer-bar-fg;
+    -fx-alignment: bottom-left;
+    -fx-padding: $caption-padding-y $caption-padding-x;
+    @include type(body);
   }
 }
 

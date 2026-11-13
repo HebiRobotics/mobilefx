@@ -28,6 +28,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
@@ -37,6 +38,7 @@ import javafx.scene.input.TouchPoint;
 import javafx.scene.input.ZoomEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.util.Callback;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -56,9 +58,10 @@ import java.util.function.LongSupplier;
  * times or the photo's own pixels, past them with a rubber band that springs back, a double tap zooms into its point
  * and back, and a zoomed photo pans to its edges, from where the drag goes on to the next photo. At the fit a drag
  * down follows the finger, shrinks the photo and fades the backdrop ("backdrop"), and closes it past a distance or
- * with a flick, as back does. A tap shows or hides the app's top bar ("top-bar", :immersive while hidden). Android's
- * system bars turn light on dark over the black backdrop through {@link MobileTheme#setSystemAppearance}, iOS's status
- * bar hides with the top bar through {@link MobileTheme#setSystemStatusBarHidden}.
+ * with a flick, as back does. A tap shows or hides the app's top bar ("top-bar", :immersive while hidden) and the
+ * photo's caption ("caption"). Android's system bars turn light on dark over the black backdrop through
+ * {@link MobileTheme#setSystemAppearance}, iOS's status bar hides with the top bar through
+ * {@link MobileTheme#setSystemStatusBarHidden}.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -71,6 +74,9 @@ public class PhotoViewer extends Region implements Overlay {
         getStyleClass().add("photo-viewer");
         backdrop.getStyleClass().add("backdrop");
         bar.getStyleClass().add("top-bar");
+        caption.getStyleClass().add("caption");
+        caption.setWrapText(true);
+        caption.setMouseTransparent(true);
         getChildren().add(backdrop);
         for (int k = 0; k < views.length; k++) {
             var view = new ImageView();
@@ -81,7 +87,7 @@ public class PhotoViewer extends Region implements Overlay {
             views[k] = view;
             getChildren().add(view);
         }
-        getChildren().add(bar);
+        getChildren().addAll(caption, bar);
         topBar.addListener((obs, old, node) -> bar.getChildren().setAll(node == null ? List.of() : List.of(node)));
         images.addListener((ListChangeListener<Image>) change -> rebase(clampIndex(getSelectedIndex())));
         parentProperty().addListener(obs -> updateShowing());
@@ -147,6 +153,23 @@ public class PhotoViewer extends Region implements Overlay {
     }
 
     /**
+     * The text under the photo of an index, e.g. what it shows, null for none. It shows at the bottom edge ("caption")
+     * with the top bar and hides with it, as Google Photos shows a description, which iOS Photos keeps in its info
+     * panel. Asked again when the photo or the factory changes.
+     */
+    public final ObjectProperty<Callback<Integer, String>> captionFactoryProperty() {
+        return captionFactory;
+    }
+
+    public final Callback<Integer, String> getCaptionFactory() {
+        return captionFactory.get();
+    }
+
+    public final void setCaptionFactory(Callback<Integer, String> value) {
+        captionFactory.set(value);
+    }
+
+    /**
      * Called once the viewer has gone, after its motion, whether back, a swipe down or {@link #hide} hid it
      */
     public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
@@ -181,6 +204,7 @@ public class PhotoViewer extends Region implements Overlay {
         var insets = Shell.safeArea(from);
         boolean none = insets == null || insets.equals(Insets.EMPTY);
         Chrome.padForSafeArea(bar, none ? null : new Insets(insets.getTop(), insets.getRight(), 0, insets.getLeft()));
+        Chrome.padForSafeArea(caption, none ? null : new Insets(0, insets.getRight(), insets.getBottom(), insets.getLeft()));
         setChromeShowing(true);
         chrome.set(1);
         rebase(clampIndex(getSelectedIndex()));
@@ -267,6 +291,8 @@ public class PhotoViewer extends Region implements Overlay {
         double width = getWidth();
         backdrop.resizeRelocate(0, 0, width, getHeight());
         bar.resizeRelocate(0, 0, width, snapSizeY(bar.prefHeight(width)));
+        double captionHeight = snapSizeY(Math.min(caption.prefHeight(width), getHeight() * CAPTION_HEIGHTS));
+        caption.resizeRelocate(0, getHeight() - captionHeight, width, captionHeight);
         fit();
         place();
     }
@@ -291,6 +317,10 @@ public class PhotoViewer extends Region implements Overlay {
     // the photo of the index, also for the tests
     ImageView current() {
         return views[1];
+    }
+
+    Label caption() {
+        return caption;
     }
 
     /* the state, as of the last pulse */
@@ -339,6 +369,7 @@ public class PhotoViewer extends Region implements Overlay {
             }
         }
         settleOn(base);
+        updateCaption(true);
         if (getWidth() > 0) {
             fit();
             place();
@@ -396,6 +427,19 @@ public class PhotoViewer extends Region implements Overlay {
         double barShown = chrome.getValue() * shown * (1 - away);
         bar.setOpacity(barShown);
         bar.setVisible(barShown > 0);
+        caption.setOpacity(barShown);
+        caption.setVisible(barShown > 0 && caption.getText() != null && !caption.getText().isEmpty());
+    }
+
+    // the text of the photo nearest to the pager, which swaps halfway to the next one
+    private void updateCaption(boolean changed) {
+        int nearest = clampIndex((int) Math.round(state[POSITION]));
+        if (!changed && nearest == captionIndex) {
+            return;
+        }
+        captionIndex = nearest;
+        var factory = getCaptionFactory();
+        caption.setText(factory == null || images.isEmpty() ? null : factory.call(nearest));
     }
 
     /* single finger: tap, double tap, pan, page and the drag down */
@@ -474,6 +518,7 @@ public class PhotoViewer extends Region implements Overlay {
         fingerY.add(now, event.getY());
         if (mode == Mode.PAN) {
             pan(dx, dy);
+            updateCaption(false);
         } else {
             state[DRAG_X] = dx;
             state[DRAG_Y] = dy;
@@ -825,6 +870,7 @@ public class PhotoViewer extends Region implements Overlay {
         for (int i = 0; i < STATE; i++) {
             state[i] = from[i] + (to[i] - from[i]) * p;
         }
+        updateCaption(false);
         place();
     }
 
@@ -971,6 +1017,9 @@ public class PhotoViewer extends Region implements Overlay {
 
     private final Region backdrop = new Region();
     private final StackPane bar = new StackPane();
+    private final Label caption = new Label();
+    // the photo whose text the caption has
+    private int captionIndex;
     // the photos before, at and after the base
     private final ImageView[] views = new ImageView[3];
     private final double[] fitWidths = new double[3];
@@ -978,6 +1027,13 @@ public class PhotoViewer extends Region implements Overlay {
     private final ObservableList<Image> images = FXCollections.observableArrayList();
     private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", 0);
     private final ObjectProperty<Node> topBar = new SimpleObjectProperty<>(this, "topBar");
+    private final ObjectProperty<Callback<Integer, String>> captionFactory = new SimpleObjectProperty<>(this, "captionFactory") {
+        @Override
+        protected void invalidated() {
+            updateCaption(true);
+            place();
+        }
+    };
     private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
     private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing");
     private final InvalidationListener imageSized = obs -> requestLayout();
@@ -1066,6 +1122,8 @@ public class PhotoViewer extends Region implements Overlay {
     private static final double DISMISS_FADE_HEIGHTS = 0.5;
     private static final double DISMISS_SHRINK = 0.2;
     private static final double DISMISS_TRAVEL_HEIGHTS = 1 / 3.0;
+    // the caption's most, of the viewer's height, before its text ends in an ellipsis, not measured
+    private static final double CAPTION_HEIGHTS = 1 / 3.0;
     // a show grows the photo from this scale while it fades in, a close shrinks it back, not measured
     private static final double OPEN_FROM = 0.92;
     // iOS's 20 pt between the photos, Android's 16 dp in the theme, neither measured

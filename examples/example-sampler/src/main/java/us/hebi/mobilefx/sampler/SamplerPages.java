@@ -9,7 +9,6 @@ import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
-import javafx.geometry.Rectangle2D;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.Accordion;
@@ -50,8 +49,6 @@ import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -81,6 +78,7 @@ import us.hebi.mobilefx.controls.Gestures;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.InputChip;
 import us.hebi.mobilefx.controls.InputMasks;
 import us.hebi.mobilefx.controls.InputTraits;
@@ -1904,12 +1902,13 @@ public class SamplerPages {
         var photos = SamplePhotos.all();
         var full = new PhotoViewer(photos);
         full.setTopBar(photoBar(full));
+        full.setCaptionFactory(SamplePhotos.captions()::get);
         var grid = new FlowPane(4, 4);
         for (int i = 0; i < photos.size(); i++) {
             int index = i;
-            var thumbnail = new Picture(photos.get(i));
+            var thumbnail = new ImageRegion(photos.get(i));
             thumbnail.setPrefSize(86, 86);
-            thumbnail.setStyle("-fx-background-color: -color-surface-container-high;");
+            thumbnail.setStyle("-color-image-region-bg: -color-surface-container-high;");
             thumbnail.setAccessibleText(SamplePhotos.captions().get(i));
             Gestures.install(thumbnail).onTap(() -> {
                 full.setSelectedIndex(index);
@@ -1925,6 +1924,7 @@ public class SamplerPages {
         });
         var shown = new PhotoViewer(photos);
         shown.setTopBar(photoBar(shown));
+        shown.setCaptionFactory(SamplePhotos.captions()::get);
         shown.setSelectedIndex(1);
         var host = new MobileRoot(new Region());
         host.setPrefHeight(560);
@@ -1934,16 +1934,13 @@ public class SamplerPages {
         return column(section("Thumbnails"), grid, section("PhotoViewer"), host);
     }
 
-    // a close button, the photo's caption and its place, as QLPreviewController's and Google Photos' bars have them
+    // a close button and the photo's place, as QLPreviewController's and Google Photos' bars have them
     private static Node photoBar(PhotoViewer viewer) {
-        var caption = new Label();
-        caption.textProperty().bind(Bindings.createStringBinding(
-                () -> SamplePhotos.captions().get(viewer.getSelectedIndex()), viewer.selectedIndexProperty()));
         var place = new Label();
         place.getStyleClass().add(TextRole.SECONDARY.getStyleClass());
         place.textProperty().bind(Bindings.createStringBinding(
                 () -> (viewer.getSelectedIndex() + 1) + " of " + viewer.getImages().size(), viewer.selectedIndexProperty()));
-        var bar = new HBox(8, new IconButton(Icons.CLOSE, viewer::hide), caption, place);
+        var bar = new HBox(8, new IconButton(Icons.CLOSE, viewer::hide), place);
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
     }
@@ -2293,38 +2290,6 @@ public class SamplerPages {
         return titleShell(page);
     }
 
-    // an image scaled to cover the region and cut to its shape around the middle, asking for no width of its own, as
-    // BackgroundSize's cover keeps the image's left edge
-    private static class Picture extends Region {
-
-        Picture(Image image) {
-            view.setImage(image);
-            getChildren().add(view);
-        }
-
-        @Override
-        protected double computePrefWidth(double height) {
-            return 0;
-        }
-
-        @Override
-        protected void layoutChildren() {
-            var image = view.getImage();
-            if (getWidth() <= 0 || getHeight() <= 0) {
-                return;
-            }
-            double scale = Math.max(getWidth() / image.getWidth(), getHeight() / image.getHeight());
-            double width = getWidth() / scale;
-            double height = getHeight() / scale;
-            view.setViewport(new Rectangle2D((image.getWidth() - width) / 2, (image.getHeight() - height) / 2, width, height));
-            view.setFitWidth(getWidth());
-            view.setFitHeight(getHeight());
-        }
-
-        private final ImageView view = new ImageView();
-
-    }
-
     private static class ScrollPage extends Page {
 
         ScrollPage(String title, TopAppBar.TitleSize size) {
@@ -2496,8 +2461,13 @@ public class SamplerPages {
     }
 
     private static Region picture(int index, double height) {
-        var picture = new Picture(SamplePhotos.all().get(index));
+        var picture = new ImageRegion(SamplePhotos.all().get(index));
         picture.setPrefHeight(height);
+        // the CAD renders whole with a margin, the photographs cut to the item
+        if (!SamplePhotos.PHOTOGRAPHED.contains(SamplePhotos.captions().get(index))) {
+            picture.setContentScale(ImageRegion.ContentScale.FIT);
+            picture.setPadding(new Insets(Math.round(height * RENDER_MARGIN)));
+        }
         picture.setAccessibleText(SamplePhotos.captions().get(index));
         return picture;
     }
@@ -2545,6 +2515,8 @@ public class SamplerPages {
     private static final double LOW_PAGE_HEIGHT = 640;
     // [px] the standard sheet's peek, its handle and title
     private static final double STANDARD_SHEET_PEEK = 96;
+    // of a picture's height around a CAD render that fits inside it
+    private static final double RENDER_MARGIN = 0.08;
 
     /**
      * The id of the control whose popup the snapshot test opens
