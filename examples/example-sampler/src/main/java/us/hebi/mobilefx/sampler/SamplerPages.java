@@ -369,6 +369,11 @@ public class SamplerPages {
                 new SamplerPage(STYLES, "Color", "The theme's colors by role", ColorPage::create),
                 new SamplerPage(STYLES, "Typography", "The platform's text styles", TypographyPage::create),
                 new SamplerPage(STYLES, "Icons", "The built-in icons by name", IconsPage::create),
+                new SamplerPage(DEMOS, "Chat", "Bubbles, a photo, typing and receipts", ChatPage::create,
+                        "Send a message: it is delivered and read, then Support types an answer",
+                        "Tap the photo for the viewer",
+                        "Add and the camera send a photo, the emoji button types a thumbs up",
+                        "Scroll up, then send: the list goes back to the newest message"),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", SamplerPages::openChoiceBox),
                 new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", SamplerPages::openMenuButton),
                 new SamplerPage(CHECKS, "Open combo box", "Combo box with its list open", SamplerPages::openComboBox),
@@ -2542,6 +2547,7 @@ public class SamplerPages {
     static final String NAVIGATION = "Navigation";
     static final String DIALOGS = "Dialogs and sheets";
     static final String STYLES = "Styles";
+    static final String DEMOS = "Demos";
     static final String CHECKS = "Test pages";
 
     // iPhone 14 Pro in points

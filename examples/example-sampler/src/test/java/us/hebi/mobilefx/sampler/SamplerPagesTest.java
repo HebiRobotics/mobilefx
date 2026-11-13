@@ -69,7 +69,7 @@ public class SamplerPagesTest {
             assertTrue(page.getGroup().equals(last) || groups.add(page.getGroup()), page + " apart from its group " + page.getGroup());
             last = page.getGroup();
         }
-        assertEquals(List.of("Controls", "Lists and content", "Navigation", "Dialogs and sheets", "Styles", "Test pages"), List.copyOf(groups));
+        assertEquals(List.of("Controls", "Lists and content", "Navigation", "Dialogs and sheets", "Styles", "Demos", "Test pages"), List.copyOf(groups));
         assertEquals(SamplerPages.all().size(), SamplerPages.all().stream().map(SamplerPage::getName).distinct().count(), "a name once");
     }
 
@@ -406,6 +406,7 @@ public class SamplerPagesTest {
             {"Typography", "Typography", null},
             {"Color", "Color", null},
             {"Icons", "Icons", null},
+            {"Chat", "Chat", null},
             {"Emoji", "Text rendering", "Common emoji"},
             {"Tags in rows", "Avatars and tags", "Tags in rows"},
             {"Scrolling", "Scroll panes", null},

@@ -49,6 +49,7 @@ final class CatalogIcons {
             case "Color" -> tile(PALETTE, Tint.PINK);
             case "Typography" -> tile(TEXT, Tint.INDIGO);
             case "Icons" -> tile(SHAPES, Tint.ORANGE);
+            case "Chat" -> tile(CHAT, Tint.GREEN);
             case "Stacked overlays" -> tile(LAYERS, Tint.PURPLE);
             case "Dialog layouts" -> tile(DIALOG, Tint.GRAY);
             case "Open choice box" -> tile(MENUS, Tint.BLUE);
@@ -78,6 +79,7 @@ final class CatalogIcons {
                 case SamplerPages.CONTENT -> tile(LISTS, Tint.INDIGO);
                 case SamplerPages.NAVIGATION -> tile(SHELL, Tint.BLUE);
                 case SamplerPages.DIALOGS -> tile(DIALOG, Tint.RED);
+                case SamplerPages.DEMOS -> tile(CHAT, Tint.GREEN);
                 default -> tile(Icons.CHECK, Tint.GRAY);
             };
         };
@@ -159,6 +161,9 @@ final class CatalogIcons {
     private static final Icon PHOTO = Icon.ofPath("photo", "Photo viewer",
             "M5.5 5h13a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-9a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M3.5 17l5-5 7 7M16 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z");
+    // a speech bubble with its tail at the bottom left
+    private static final Icon CHAT = Icon.ofPath("chat", "Chat",
+            "M7 4h10a3 3 0 0 1 3 3v7a3 3 0 0 1 -3 3h-7l-4 3.5v-3.6a3 3 0 0 1 -2 -2.9v-7a3 3 0 0 1 3 -3z");
     private static final Icon TEXT = Icon.ofPath("text", "Text", "M6 7V5h12v2M12 5v14M9.5 19h5");
     // SF Symbols' accessibility, a figure with its arms out
     private static final Icon SCREEN_READER = Icon.ofPath("screen_reader", "Screen reader",

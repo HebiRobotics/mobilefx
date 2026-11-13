@@ -1,0 +1,348 @@
+/* The Chat demo (ChatPage): iOS Messages' bubbles, a capsule of 18 px whose run ends in a tail, gray on systemGray5 and
+   white on the accent, the time above the conversation and the receipt under the last own message; on Android Google
+   Messages' and Signal's, 20 px with the corners towards the run at 4 px, the time and ticks inside a run's last
+   bubble. After MatrixFX's timeline (matrixfx.css). */
+
+.chat {
+    -fx-background-color: -color-surface;
+}
+
+.chat-list,
+.chat-list > .virtual-flow > .clipped-container > .sheet > .list-cell {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
+.chat-list > .virtual-flow > .clipped-container > .sheet > .list-cell {
+    -fx-cell-size: 24px;
+}
+
+.chat-day {
+    -fx-spacing: 4px;
+    -fx-padding: 12px 16px 8px 16px;
+}
+
+.chat-day > .label {
+    -fx-text-fill: -color-on-surface-variant;
+}
+
+.root:ios .chat-day > .day {
+    -fx-font-weight: 600;
+}
+
+.chat-message {
+    -fx-padding: 8px 16px 0 16px;
+}
+
+.chat-message:grouped-above {
+    -fx-padding: 2px 16px 0 16px;
+}
+
+.chat-bubble {
+    -fx-background-color: -color-surface-container-high;
+    -fx-background-radius: 18px;
+    -fx-padding: 7px 12px 7px 12px;
+    -fx-spacing: 2px;
+}
+
+.chat-message:own .chat-bubble {
+    -fx-background-color: -color-primary;
+}
+
+.chat-bubble > .body {
+    -fx-text-fill: -color-on-surface;
+}
+
+.chat-message:own .chat-bubble > .body {
+    -fx-text-fill: -color-on-primary;
+}
+
+.chat-message:photo .chat-bubble {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.chat-bubble > .photo {
+    -fx-background-color: -color-pressed;
+    -fx-background-radius: 18px;
+}
+
+/* three dots that light up in turn */
+.typing-dots {
+    -fx-spacing: 5px;
+    -fx-padding: 6px 2px 6px 2px;
+    -fx-alignment: center;
+}
+
+.typing-dots > .dot {
+    -fx-min-width: 8px;
+    -fx-min-height: 8px;
+    -fx-max-width: 8px;
+    -fx-max-height: 8px;
+    -fx-background-color: -color-on-surface-variant;
+    -fx-background-radius: 4px;
+}
+
+.chat-meta,
+.chat-message .tail,
+.chat-message .status {
+    visibility: hidden;
+}
+
+.chat-meta {
+    -fx-spacing: 3px;
+}
+
+.chat-meta > .time {
+    -fx-text-fill: -color-on-surface-variant;
+}
+
+.chat-meta > .icon {
+    -fx-min-width: 15px;
+    -fx-pref-width: 15px;
+    -fx-max-width: 15px;
+    -fx-min-height: 15px;
+    -fx-pref-height: 15px;
+    -fx-max-height: 15px;
+    -fx-border-width: 1.4;
+    -fx-border-color: -color-on-surface-variant;
+}
+
+/* iOS: a tail at the end of a run, the receipt under the last own message */
+.root:ios .chat-message:run-end .tail {
+    visibility: visible;
+    -fx-min-width: 15px;
+    -fx-pref-width: 15px;
+    -fx-max-width: 15px;
+    -fx-min-height: 17px;
+    -fx-pref-height: 17px;
+    -fx-max-height: 17px;
+    -fx-shape: "M0 0H10C10 8 11.5 13.5 15 17C11 17.4 8 16.5 6 15C4.5 16.3 2.5 17 0 17Z";
+    -fx-background-color: -color-surface-container-high;
+    -fx-scale-x: -1;
+}
+
+.root:ios .chat-message:run-end:own .tail {
+    -fx-background-color: -color-primary;
+    -fx-scale-x: 1;
+}
+
+.root:ios .chat-message:run-end:photo .tail {
+    visibility: hidden;
+}
+
+.root:ios .chat-message:receipt .status {
+    visibility: visible;
+    -fx-text-fill: -color-on-surface-variant;
+    -fx-padding: 2px 2px 0 0;
+}
+
+/* Android: the corners towards the run, the time and the ticks inside a run's last bubble */
+.root:android .chat-message {
+    -fx-padding: 8px 12px 0 12px;
+}
+
+.root:android .chat-message:grouped-above {
+    -fx-padding: 2px 12px 0 12px;
+}
+
+.root:android .chat-bubble {
+    -fx-background-radius: 20px;
+    -fx-padding: 10px 14px 9px 14px;
+}
+
+.root:android .chat-message:grouped-above .chat-bubble {
+    -fx-background-radius: 4px 20px 20px 20px;
+}
+
+.root:android .chat-message:grouped-below .chat-bubble {
+    -fx-background-radius: 20px 20px 20px 4px;
+}
+
+.root:android .chat-message:grouped-above:grouped-below .chat-bubble {
+    -fx-background-radius: 4px 20px 20px 4px;
+}
+
+.root:android .chat-message:own .chat-bubble {
+    -fx-background-color: -color-primary-container;
+}
+
+.root:android .chat-message:own:grouped-above .chat-bubble {
+    -fx-background-radius: 20px 4px 20px 20px;
+}
+
+.root:android .chat-message:own:grouped-below .chat-bubble {
+    -fx-background-radius: 20px 20px 4px 20px;
+}
+
+.root:android .chat-message:own:grouped-above:grouped-below .chat-bubble {
+    -fx-background-radius: 20px 4px 4px 20px;
+}
+
+.root:android .chat-message:own .chat-bubble > .body {
+    -fx-text-fill: -color-on-primary-container;
+}
+
+.root:android .chat-message:photo .chat-bubble {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.root:android .chat-bubble > .photo {
+    -fx-background-radius: 20px;
+}
+
+.root:android .chat-message:run-end .chat-meta {
+    visibility: visible;
+}
+
+.root:android .chat-message:typing .chat-meta {
+    visibility: hidden;
+}
+
+.root:android .chat-message:photo .chat-meta {
+    -fx-padding: 4px 8px 0 0;
+}
+
+.root:android .chat-message:own .chat-meta > .time {
+    -fx-text-fill: -color-on-primary-container;
+}
+
+.root:android .chat-message:own .chat-meta > .icon {
+    -fx-border-color: -color-on-primary-container;
+}
+
+.root:android .chat-message:read .chat-meta > .icon {
+    -fx-border-color: -color-primary;
+}
+
+/* The composer: iOS's add button in a circle beside a bordered capsule with the send button in it, Android's pill with
+   emoji and camera inside and the round send button beside it */
+.chat-composer {
+    -fx-background-color: -color-surface;
+    -fx-alignment: bottom-center;
+    -fx-spacing: 8px;
+    -fx-padding: 6px 12px 8px 12px;
+}
+
+.chat-field {
+    -fx-alignment: bottom-left;
+}
+
+.chat-field > .text-area,
+.chat-field > .text-area:focused {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-pref-width: 100px;
+}
+
+.chat-field > .text-area .scroll-pane,
+.chat-field > .text-area .scroll-pane > .viewport,
+.chat-field > .text-area .content {
+    -fx-background-color: transparent;
+}
+
+.chat-field > .text-area .content {
+    -fx-padding: 7px 4px 7px 4px;
+}
+
+.chat-composer .icon-button {
+    -fx-min-width: 36px;
+    -fx-min-height: 36px;
+    -fx-max-width: 36px;
+    -fx-max-height: 36px;
+}
+
+.chat-composer .icon-button > .icon {
+    -fx-border-color: -color-on-surface-variant;
+}
+
+.root:ios .chat-field > .emoji,
+.root:ios .chat-field > .camera,
+.root:ios .chat-composer > .send,
+.root:android .chat-field > .inside {
+    visibility: hidden;
+}
+
+.root:ios .chat-composer > .add {
+    -fx-background-color: -color-surface-container-high;
+}
+
+.root:ios .chat-field {
+    -fx-background-color: -color-outline-variant, -color-surface;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 18px, 17px;
+    -fx-padding: 0 3px 0 10px;
+    -fx-min-height: 36px;
+}
+
+/* with text a filled circle in the capsule's corner, without the microphone */
+.root:ios .chat-field > .inside {
+    -fx-min-width: 30px;
+    -fx-min-height: 30px;
+    -fx-max-width: 30px;
+    -fx-max-height: 30px;
+    -fx-translate-y: -3px;
+    -fx-background-color: -color-primary;
+}
+
+.root:ios .chat-field > .inside > .icon {
+    -fx-min-width: 20px;
+    -fx-pref-width: 20px;
+    -fx-max-width: 20px;
+    -fx-min-height: 20px;
+    -fx-pref-height: 20px;
+    -fx-max-height: 20px;
+    -fx-border-color: -color-on-primary;
+    -fx-border-width: 2.2;
+}
+
+.root:ios .chat-composer:empty .chat-field > .inside {
+    -fx-min-width: 36px;
+    -fx-min-height: 36px;
+    -fx-max-width: 36px;
+    -fx-max-height: 36px;
+    -fx-translate-y: 0;
+    -fx-background-color: transparent;
+}
+
+.root:ios .chat-composer:empty .chat-field > .inside > .icon {
+    -fx-border-color: -color-on-surface-variant;
+    -fx-border-width: 1.8;
+}
+
+.root:android .chat-composer {
+    -fx-padding: 8px 8px 8px 4px;
+    -fx-spacing: 4px;
+}
+
+.root:android .chat-composer .icon-button {
+    -fx-min-width: 40px;
+    -fx-min-height: 40px;
+    -fx-max-width: 40px;
+    -fx-max-height: 40px;
+}
+
+.root:android .chat-field {
+    -fx-background-color: -color-surface-container-high;
+    -fx-background-radius: 24px;
+    -fx-padding: 4px;
+}
+
+.root:android .chat-field > .text-area .content {
+    -fx-padding: 10px 4px 10px 4px;
+}
+
+.root:android .chat-composer > .send {
+    -fx-min-width: 48px;
+    -fx-min-height: 48px;
+    -fx-max-width: 48px;
+    -fx-max-height: 48px;
+    -fx-background-color: -color-primary-container;
+}
+
+.root:android .chat-composer > .send > .icon {
+    -fx-border-color: -color-on-primary-container;
+}

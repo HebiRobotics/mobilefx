@@ -1,0 +1,127 @@
+package us.hebi.mobilefx.sampler;
+
+import javafx.beans.value.ChangeListener;
+import javafx.css.PseudoClass;
+import javafx.scene.control.TextArea;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import us.hebi.mobilefx.controls.Icon;
+import us.hebi.mobilefx.controls.IconButton;
+import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.InputTraits;
+import us.hebi.mobilefx.controls.MobileRoot;
+
+import java.util.function.Consumer;
+
+/**
+ * The bar under the chat: an add button, the field that grows with its text up to six lines, and a send button that
+ * is a microphone while the field is empty. iOS keeps the send button in the field as Messages does, Android has
+ * emoji and camera in the field and the send button beside it (chat.css). After MatrixFX's Composer.
+ *
+ * @author Florian Enner
+ * @since 13 Nov 2026
+ */
+final class ChatComposer extends HBox {
+
+    ChatComposer() {
+        getStyleClass().add("chat-composer");
+        // the list gives way instead: a VBox short of room shrinks every child, and the S20's keyboard leaves less
+        // than the list asks for, which held the field at one line
+        setMinHeight(USE_PREF_SIZE);
+
+        field.setPromptText("Message");
+        field.setWrapText(true);
+        field.setPrefRowCount(1);
+        InputTraits.setMaxRows(field, MAX_LINES);
+        InputTraits.setCapitalization(field, InputTraits.Capitalization.SENTENCES);
+        field.textProperty().addListener((obs, old, text) -> update());
+        HBox.setHgrow(field, Priority.ALWAYS);
+        add.setIcon(Icons.ADD);
+        add.getStyleClass().add("add");
+        emoji.getStyleClass().add("emoji");
+        camera.setIcon(Icons.CAMERA);
+        camera.getStyleClass().add("camera");
+        inside.getStyleClass().add("inside");
+        send.getStyleClass().add("send");
+        var box = new HBox(emoji, field, camera, inside);
+        box.getStyleClass().add("chat-field");
+        HBox.setHgrow(box, Priority.ALWAYS);
+        // the stylesheet decides which of the buttons a platform shows
+        for (var button : new IconButton[]{emoji, camera, inside, send}) {
+            button.managedProperty().bind(button.visibleProperty());
+        }
+        getChildren().addAll(add, box, send);
+        update();
+
+        sceneProperty().addListener((obs, old, scene) -> {
+            if (keyboardRoot != null) {
+                keyboardRoot.keyboardProperty().removeListener(keyboardChanged);
+            }
+            keyboardRoot = scene == null ? null : MobileRoot.of(this);
+            if (keyboardRoot != null) {
+                keyboardRoot.keyboardProperty().addListener(keyboardChanged);
+            }
+        });
+    }
+
+    TextArea getField() {
+        return field;
+    }
+
+    void setOnSend(Consumer<String> onSend) {
+        this.onSend = onSend;
+    }
+
+    /**
+     * What the add and camera buttons do, e.g. send a photo
+     */
+    void setOnPhoto(Runnable onPhoto) {
+        add.setOnAction(event -> onPhoto.run());
+        camera.setOnAction(event -> onPhoto.run());
+    }
+
+    // the text sent and the field empty again, nothing for a blank one, whose button is the microphone
+    private void send() {
+        String text = field.getText();
+        if (text != null && !text.isBlank()) {
+            field.clear();
+            if (onSend != null) {
+                onSend.accept(text.strip());
+            }
+        }
+    }
+
+    private void update() {
+        boolean empty = field.getText() == null || field.getText().isBlank();
+        inside.setIcon(empty ? Icons.MIC : ARROW_UP);
+        send.setIcon(empty ? Icons.MIC : Icons.SEND);
+        pseudoClassStateChanged(EMPTY, empty);
+    }
+
+    // The field keeps the focus only while the keyboard is up, as in the messengers: a back that hides it leaves no
+    // blinking caret behind, which costs a frame per blink
+    private void keyboardChanged(double old, double height) {
+        MobileRoot root = MobileRoot.of(this);
+        if (old > 0 && height <= 0 && root != null && getScene() != null && getScene().getFocusOwner() == field) {
+            root.requestFocus();
+        }
+    }
+
+    private static final int MAX_LINES = 6;
+    private static final PseudoClass EMPTY = PseudoClass.getPseudoClass("empty");
+    // the arrow of iOS Messages' send button, on the button's filled circle, which Icons.ARROW_CIRCLE_UP draws as a ring
+    private static final Icon ARROW_UP = Icon.ofPath("arrow_up", "Send", "M12 18V6.5M6.5 11.5L12 6l5.5 5.5");
+
+    private final TextArea field = new TextArea();
+    private final IconButton add = new IconButton();
+    private final IconButton emoji = new IconButton(Icons.EMOJI, () -> field.insertText(field.getCaretPosition(), THUMBS_UP));
+    private final IconButton camera = new IconButton();
+    private final IconButton inside = new IconButton(Icons.MIC, this::send);
+    private final IconButton send = new IconButton(Icons.SEND, this::send);
+    private final ChangeListener<Number> keyboardChanged = (obs, old, height) -> keyboardChanged(old.doubleValue(), height.doubleValue());
+    private MobileRoot keyboardRoot;
+    private Consumer<String> onSend;
+
+    private static final String THUMBS_UP = "👍";
+
+}
