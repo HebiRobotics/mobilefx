@@ -84,10 +84,8 @@ final class SettingsPage extends Page {
                 .orElse("Development build");
     }
 
-    private static ListItem about() {
-        var row = ListItem.disclosure("What this app is", null);
-        row.setOnAction(event -> new BottomSheet("What this app is").message(Sampler.ABOUT).show(row));
-        return row;
+    private ListItem about() {
+        return ListItem.disclosure("What this app is", () -> new BottomSheet("What this app is").message(Sampler.ABOUT).show(getContent()));
     }
 
     // the library's licenses and the Android robot's

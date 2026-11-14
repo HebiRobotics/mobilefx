@@ -9,7 +9,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -20,7 +19,6 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
-import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.TestFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
@@ -243,42 +241,15 @@ public class SamplerPagesTest {
 
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
     // display's rate with nothing to draw. The loading page's indeterminate progress turns and its skeleton shimmers, as
-    // the platforms' do. All pages of a platform in one window first, page by page only to name the ones that pulse,
-    // then each demo open over the sampler.
+    // the platforms' do. Each page opened from its catalog, then each demo open over the sampler.
     @TestFx
-    public void settledPagesRest() throws Exception {
-        var pulsing = new ArrayList<String>();
-        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
-            // as one page that the sampler's catalog opened
-            var root = CatalogTest.startSampler(393, 852);
-            var split = CatalogTest.split(root);
-            FxPlatform.runAndWait(() -> {
-                var pages = new VBox();
-                for (SamplerPage sample : SamplerPages.all()) {
-                    if (!ANIMATED.contains(sample.getName())) {
-                        pages.getChildren().add(sample.create());
-                    }
-                }
-                var scroll = new ScrollPane(pages);
-                scroll.setFitToWidth(true);
-                split.showDetail(new Page("All", scroll));
-            });
-            if (pulsesAtRest(root.getScene()) > 5) {
-                pulsing.addAll(pulsingPages(platform));
-            }
-            for (SamplerPage sample : SamplerPages.all()) {
-                if (sample.isDemo()) {
-                    var sampler = CatalogTest.startSampler(393, 852);
-                    FxPlatform.runAndWait(() -> sample.openDemo(sampler.getContent()));
-                    int pulses = pulsesAtRest(sampler.getScene());
-                    if (pulses > 5) {
-                        pulsing.add(platform + " " + sample.getName() + " demo " + pulses);
-                    }
-                }
-            }
-        }
-        assertEquals(List.of(), pulsing, "pages that pulse at rest");
+    public void settledPagesRestOnIos() throws Exception {
+        assertEquals(List.of(), pulsingPages(MobileOs.IOS), "pages that pulse at rest");
+    }
+
+    @TestFx
+    public void settledPagesRestOnAndroid() throws Exception {
+        assertEquals(List.of(), pulsingPages(MobileOs.ANDROID), "pages that pulse at rest");
     }
 
     // A page's controls are where they settle from its first frame on (MobileRoot.setContent): iOS's SegmentedControl was
@@ -350,6 +321,7 @@ public class SamplerPagesTest {
     }
 
     private static List<String> pulsingPages(MobileOs platform) throws Exception {
+        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
         var pulsing = new ArrayList<String>();
         for (SamplerPage sample : SamplerPages.all()) {
             if (ANIMATED.contains(sample.getName())) {
@@ -366,6 +338,16 @@ public class SamplerPagesTest {
             // the one after the pause and a focused field's caret steps, where a running animation pulses about 18 times
             if (pulses > 5) {
                 pulsing.add(platform + " " + sample.getName() + " " + pulses);
+            }
+        }
+        for (SamplerPage sample : SamplerPages.all()) {
+            if (sample.isDemo()) {
+                var sampler = CatalogTest.startSampler(393, 852);
+                FxPlatform.runAndWait(() -> sample.openDemo(sampler.getContent()));
+                int pulses = pulsesAtRest(sampler.getScene());
+                if (pulses > 5) {
+                    pulsing.add(platform + " " + sample.getName() + " demo " + pulses);
+                }
             }
         }
         return pulsing;

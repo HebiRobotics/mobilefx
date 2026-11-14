@@ -51,6 +51,18 @@ public class ListStackFromEndTest {
         }
     }
 
+    // a list squeezed to nothing, as the sampler's chat list in a column of all its pages, kept the phone pulsing
+    @TestFx
+    public void aCollapsedListAsksForNoLayout() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var list = list(4);
+            list.setPrefHeight(0);
+            var root = layOut(platform, list);
+            root.layout();
+            assertFalse(flow(list).isNeedsLayout(), platform + " at rest");
+        }
+    }
+
     @TestFx
     public void newRowsKeepTheEndInView() throws Exception {
         for (MobileOs platform : PLATFORMS) {

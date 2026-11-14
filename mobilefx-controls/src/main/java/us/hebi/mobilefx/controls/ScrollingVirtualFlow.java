@@ -327,7 +327,8 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
     // position 1 it scrolls no further although the last row may end below it, so then the row goes to the top first.
     private void toEnd() {
         int last = getCellCount() - 1;
-        if (last < 0) {
+        // a flow without room shows no row, and the jump to the last one would ask for the next layout every time
+        if (last < 0 || getViewportLength() <= 0) {
             return;
         }
         var cell = getVisibleCell(last);
