@@ -5,6 +5,7 @@ import javafx.application.ColorScheme;
 import javafx.css.CssParser;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.AccessibleAction;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -16,9 +17,15 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
@@ -28,14 +35,10 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
-import us.hebi.mobilefx.testing.Screenshots;
 
-import javax.imageio.ImageIO;
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -63,7 +66,6 @@ public class SamplerSnapshotTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        System.setProperty("java.awt.headless", "true");
         FxTester.startOrAttach();
         frozen = FxTester.freezeMotion();
         FxTester.runAndWait(() -> {
@@ -71,10 +73,14 @@ public class SamplerSnapshotTest {
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
         });
         Logger.getLogger("javafx.css").addHandler(warnings);
+        snapshots = SnapshotWriter.toDirectory(DIRECTORY);
+        snapshots.setScale(1);
+        snapshots.setFill(Color.TRANSPARENT);
     }
 
     @AfterAll
     public static void reset() {
+        snapshots.close();
         Logger.getLogger("javafx.css").removeHandler(warnings);
         frozen.close();
         FxTester.runAndWait(() -> {
@@ -108,8 +114,15 @@ public class SamplerSnapshotTest {
         var problems = new ArrayList<String>();
         warnings.messages.clear();
         FxTester.runAndWait(() -> CssParser.errorsProperty().clear());
-        String theme = Screenshots.useTheme(platform, scheme);
-        var images = new LinkedHashMap<String, BufferedImage>();
+        String theme = FxTester.runAndWait(() -> {
+            MobileTheme.setPlatform(platform);
+            MobileTheme.setAppearance(scheme == ColorScheme.DARK ? MobileTheme.Appearance.DARK : MobileTheme.Appearance.LIGHT);
+            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+            return MobileTheme.getName();
+        });
+        assertEquals(platform.name().toLowerCase() + "-" + scheme.name().toLowerCase(), theme);
+        snapshots.setDirectory(theme);
+        var images = new LinkedHashMap<String, Image>();
         snapshotCatalog(theme, images, problems);
         for (var page : SamplerPages.all()) {
             var content = FxTester.runAndWait(page::create);
@@ -135,7 +148,7 @@ public class SamplerSnapshotTest {
             FxTester.waitForEvents();
             var image = FxTester.runAndWait(() -> withPopups(root, content));
             images.put(page.getName(), image);
-            Screenshots.write(image, theme, fileName(page.getName()));
+            snapshots.write(fileName(page.getName()), image);
             if (!page.isDemo()) {
                 continue;
             }
@@ -145,7 +158,7 @@ public class SamplerSnapshotTest {
             FxTester.runAndWait(() -> unskinned(demo).forEach(control -> problems.add(theme + "/" + page.getName() + " demo: no skin on " + control)));
             var demoImage = FxTester.runAndWait(() -> withPopups(root, demo));
             images.put(page.getName() + " - demo", demoImage);
-            Screenshots.write(demoImage, theme, fileName(page.getName() + " - demo"));
+            snapshots.write(fileName(page.getName() + " - demo"), demoImage);
             // its intro in the sheet of its info button
             FxTester.runAndWait(() -> {
                 demo.lookup(".info-button").executeAccessibleAction(AccessibleAction.FIRE);
@@ -154,7 +167,7 @@ public class SamplerSnapshotTest {
             FxTester.waitForEvents();
             var introImage = FxTester.runAndWait(() -> withPopups(root, demo));
             images.put(page.getName() + " - intro", introImage);
-            Screenshots.write(introImage, theme, fileName(page.getName() + " - intro"));
+            snapshots.write(fileName(page.getName() + " - intro"), introImage);
             FxTester.runAndWait(() -> {
                 root.lookupAll(".bottom-sheet").stream().filter(sheet -> sheet instanceof BottomSheet bottom && bottom.isShowing())
                         .forEach(sheet -> ((BottomSheet) sheet).hide());
@@ -170,10 +183,13 @@ public class SamplerSnapshotTest {
                 FxTester.waitForEvents();
                 var tabImage = FxTester.runAndWait(() -> withPopups(root, demo));
                 images.put(name, tabImage);
-                Screenshots.write(tabImage, theme, fileName(name));
+                snapshots.write(fileName(name), tabImage);
             }
         }
-        ImageIO.write(contactSheet(theme, images), "png", DIRECTORY.resolve(theme + ".png").toFile());
+        var sheet = FxTester.runAndWait(() -> contactSheet(theme, images));
+        snapshots.setDirectory("");
+        snapshots.write(theme, sheet);
+        snapshots.setDirectory(theme);
         FxTester.runAndWait(() -> CssParser.errorsProperty()
                 .forEach(error -> problems.add(theme + ": " + error)));
         System.out.println("Snapshots: " + DIRECTORY.toAbsolutePath());
@@ -183,7 +199,7 @@ public class SamplerSnapshotTest {
 
     // The sampler as it starts in a phone's window, with its look menu open, then in one as much taller as its catalog's
     // rows scroll below it
-    private static void snapshotCatalog(String theme, Map<String, BufferedImage> images, List<String> problems) throws Exception {
+    private static void snapshotCatalog(String theme, Map<String, Image> images, List<String> problems) throws Exception {
         var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
         var scroll = (ScrollPane) FxTester.runAndWait(() -> CatalogTest.split(root).getList().getContent());
         double below = FxTester.runAndWait(() -> scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
@@ -196,7 +212,7 @@ public class SamplerSnapshotTest {
         FxTester.waitForEvents();
         var lookImage = FxTester.runAndWait(() -> withPopups(root, root));
         images.put("Catalog - look", lookImage);
-        Screenshots.write(lookImage, theme, fileName("Catalog - look"));
+        snapshots.write(fileName("Catalog - look"), lookImage);
         FxTester.runAndWait(() -> {
             look.hide();
             FxTester.finishTransitions();
@@ -205,15 +221,15 @@ public class SamplerSnapshotTest {
         snapshotCatalog(theme, "Catalog - all", CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852 + Math.max(0, below)), images, problems);
     }
 
-    private static void snapshotCatalog(String theme, String name, MobileRoot root, Map<String, BufferedImage> images, List<String> problems) {
+    private static void snapshotCatalog(String theme, String name, MobileRoot root, Map<String, Image> images, List<String> problems) {
         FxTester.runAndWait(() -> {
             FxTester.finishTransitions();
             unskinned(root).forEach(control -> problems.add(theme + "/" + name + ": no skin on " + control));
         });
         FxTester.waitForEvents();
-        var image = FxTester.runAndWait(() -> Screenshots.toBufferedImage(snapshot(root, root.getWidth(), root.getHeight())));
+        var image = FxTester.runAndWait(() -> snapshot(root, root.getWidth(), root.getHeight()));
         images.put(name, image);
-        Screenshots.write(image, theme, fileName(name));
+        snapshots.write(fileName(name), image);
     }
 
     private static List<String> unskinned(Parent parent) {
@@ -250,7 +266,7 @@ public class SamplerSnapshotTest {
     }
 
     // The page with the popup windows that show over it drawn in, which a snapshot of the scene leaves out, then hidden
-    private static BufferedImage withPopups(Region root, Region content) {
+    private static Image withPopups(Region root, Region content) {
         var popups = Window.getWindows().stream()
                 .filter(window -> window instanceof PopupWindow && window.isShowing())
                 .map(window -> (PopupWindow) window)
@@ -266,70 +282,93 @@ public class SamplerSnapshotTest {
                 bottom = Math.max(bottom, root.sceneToLocal(surface.localToScene(surface.getBoundsInLocal())).getMaxY());
             }
         }
-        var image = Screenshots.toBufferedImage(snapshot(root, root.getWidth(), bottom));
-        var graphics = image.createGraphics();
+        var image = snapshot(root, root.getWidth(), bottom);
+        if (popups.isEmpty()) {
+            return image;
+        }
+        var composite = new Group(new ImageView(image));
         for (var popup : popups) {
             var popupRoot = popup.getScene().getRoot();
             var bounds = popupRoot.getBoundsInParent();
-            graphics.drawImage(Screenshots.snapshot(popupRoot),
-                    (int) Math.round(popup.getX() + bounds.getMinX() - origin.getX()),
-                    (int) Math.round(popup.getY() + bounds.getMinY() - origin.getY()), null);
+            var view = new ImageView(popupRoot.snapshot(transparent(), null));
+            view.setX(Math.round(popup.getX() + bounds.getMinX() - origin.getX()));
+            view.setY(Math.round(popup.getY() + bounds.getMinY() - origin.getY()));
+            composite.getChildren().add(view);
             popup.hide();
         }
-        graphics.dispose();
-        return image;
+        var params = transparent();
+        params.setViewport(new Rectangle2D(0, 0, image.getWidth(), image.getHeight()));
+        return composite.snapshot(params, null);
     }
 
     // to the end of a page that is taller than the stage, which draws past its frame
     private static Image snapshot(Region root, double width, double contentHeight) {
-        var params = new SnapshotParameters();
+        var params = transparent();
         params.setViewport(new Rectangle2D(0, 0, width, Math.ceil(contentHeight)));
-        params.setFill(javafx.scene.paint.Color.TRANSPARENT);
         return root.snapshot(params, null);
     }
 
-    private static BufferedImage contactSheet(String theme, Map<String, BufferedImage> pages) {
+    private static SnapshotParameters transparent() {
+        var params = new SnapshotParameters();
+        params.setFill(Color.TRANSPARENT);
+        return params;
+    }
+
+    private static Image contactSheet(String theme, Map<String, Image> pages) {
         int cellWidth = (int) SamplerPages.PHONE_WIDTH;
         int sliceHeight = (int) STAGE_HEIGHT;
         int cellHeight = pages.values().stream().mapToInt(page -> Math.min(cellHeight(page, cellWidth), sliceHeight)).max().orElse(0);
         int cells = pages.values().stream().mapToInt(page -> slices(cellHeight(page, cellWidth), sliceHeight)).sum();
         int rows = (cells + COLUMNS - 1) / COLUMNS;
-        var sheet = new BufferedImage(COLUMNS * (cellWidth + GAP) + GAP, rows * (cellHeight + LABEL + GAP) + GAP + LABEL,
-                BufferedImage.TYPE_INT_RGB);
-        var graphics = sheet.createGraphics();
-        graphics.setColor(new Color(0x80, 0x80, 0x80));
-        graphics.fillRect(0, 0, sheet.getWidth(), sheet.getHeight());
-        graphics.setColor(Color.WHITE);
-        graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 16));
-        graphics.drawString(theme, GAP, GAP + 12);
+        int sheetWidth = COLUMNS * (cellWidth + GAP) + GAP;
+        int sheetHeight = rows * (cellHeight + LABEL + GAP) + GAP + LABEL;
+        var sheet = new Group(new Rectangle(sheetWidth, sheetHeight, Color.rgb(0x80, 0x80, 0x80)), label(theme, GAP, GAP + 12));
         int i = 0;
         for (var page : pages.entrySet()) {
             // a wide page shrinks to the cell
             var image = page.getValue();
-            int width = Math.min(cellWidth, image.getWidth());
+            int imageWidth = (int) image.getWidth();
+            int imageHeight = (int) image.getHeight();
+            int width = Math.min(cellWidth, imageWidth);
             int height = cellHeight(image, cellWidth);
             // a page taller than the stage goes on in the next cells, the sheet's rows stay as tall as a phone
             int slices = slices(height, sliceHeight);
             for (int slice = 0; slice < slices; slice++, i++) {
                 int x = GAP + (i % COLUMNS) * (cellWidth + GAP);
                 int y = GAP + LABEL + (i / COLUMNS) * (cellHeight + LABEL + GAP);
-                graphics.drawString(slices == 1 ? page.getKey() : page.getKey() + " (" + (slice + 1) + "/" + slices + ")", x, y + 14);
+                sheet.getChildren().add(label(slices == 1 ? page.getKey() : page.getKey() + " (" + (slice + 1) + "/" + slices + ")", x, y + 14));
                 int top = slice * sliceHeight;
                 int bottom = Math.min(top + sliceHeight, height);
-                graphics.drawImage(image, x, y + LABEL, x + width, y + LABEL + bottom - top,
-                        0, top * image.getHeight() / height, image.getWidth(), bottom * image.getHeight() / height, null);
+                var view = new ImageView(image);
+                view.setViewport(new Rectangle2D(0, top * imageHeight / height, imageWidth,
+                        bottom * imageHeight / height - top * imageHeight / height));
+                view.setX(x);
+                view.setY(y + LABEL);
+                view.setFitWidth(width);
+                view.setFitHeight(bottom - top);
+                sheet.getChildren().add(view);
             }
         }
-        graphics.dispose();
-        return sheet;
+        var params = new SnapshotParameters();
+        params.setViewport(new Rectangle2D(0, 0, sheetWidth, sheetHeight));
+        return sheet.snapshot(params, null);
+    }
+
+    private static Text label(String text, double x, double baseline) {
+        var label = new Text(x, baseline, text);
+        label.setFill(Color.WHITE);
+        label.setFont(Font.font("SansSerif", FontWeight.BOLD, 16));
+        return label;
     }
 
     private static int slices(int height, int sliceHeight) {
         return Math.max(1, (height + sliceHeight - 1) / sliceHeight);
     }
 
-    private static int cellHeight(BufferedImage image, int cellWidth) {
-        return image.getWidth() <= cellWidth ? image.getHeight() : image.getHeight() * cellWidth / image.getWidth();
+    private static int cellHeight(Image image, int cellWidth) {
+        int width = (int) image.getWidth();
+        int height = (int) image.getHeight();
+        return width <= cellWidth ? height : height * cellWidth / width;
     }
 
     private static String fileName(String page) {
@@ -358,6 +397,7 @@ public class SamplerSnapshotTest {
     }
 
     private static FxTester.FrozenMotion frozen;
+    private static SnapshotWriter snapshots;
     private static final Warnings warnings = new Warnings();
     private static final Path DIRECTORY = Path.of("target", "snapshots");
     private static final double STAGE_HEIGHT = 1200;
