@@ -35,6 +35,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.format.FormatStyle;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -282,6 +283,11 @@ public final class MobileTheme {
 
     public static boolean isDark() {
         return dark.get();
+    }
+
+    /** The platform and whether it draws dark, e.g. "ios-dark" for a directory of snapshots. Light until {@link #install}. */
+    public static String getName() {
+        return platform.get().name().toLowerCase(Locale.ROOT) + (dark.get() ? "-dark" : "-light");
     }
 
     private static void followScheme() {
