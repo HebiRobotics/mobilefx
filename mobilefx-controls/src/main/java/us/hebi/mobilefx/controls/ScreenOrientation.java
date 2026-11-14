@@ -17,7 +17,14 @@ public enum ScreenOrientation {
      */
     ANY,
     PORTRAIT,
+    /**
+     * Left or right as the phone is held
+     */
     LANDSCAPE,
+    /**
+     * The phone turned a quarter to the left, its top edge at the left
+     */
+    LANDSCAPE_LEFT,
     /**
      * Every orientation as the phone is held, upside down too
      */

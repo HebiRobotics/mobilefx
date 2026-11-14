@@ -392,14 +392,12 @@ $badge-offset-y: 9px !default;
 
 // ComboBox and DatePicker draw the field around their editor, which has no fill or outline of its own in it
 .combo-box-base > .text-field {
-  // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
   -fx-background-color: #{"null"};
 }
 
 // AtlantaFX draws a second field around the text of a DatePicker that is not editable
 .combo-box-base.date-picker > .text-field:readonly {
   &, &:focused {
-    // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
     -fx-background-color: #{"null"};
   }
 }
@@ -719,7 +717,6 @@ $badge-offset-y: 9px !default;
 
     > .text-field {
       &, &:focused, &:readonly, &:readonly:focused {
-        // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
         -fx-background-color: #{"null"};
         -fx-padding: 0;
       }
@@ -733,7 +730,6 @@ $badge-offset-y: 9px !default;
 
     > .increment-arrow-button, > .decrement-arrow-button {
       &, &:hover {
-        // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
         -fx-background-color: #{"null"};
         -fx-background-insets: 0;
       }
@@ -745,7 +741,6 @@ $badge-offset-y: 9px !default;
 
       // StepperSkin disables the button at its bound, the glyph at tertiaryLabel's 30 %
       &:disabled {
-        // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
         -fx-background-color: #{"null"};
 
         > .increment-arrow, > .decrement-arrow {
@@ -849,8 +844,7 @@ $badge-offset-y: 9px !default;
   // the stock skin in place of iOS's checkmark
   .radio-button {
     -fx-skin: "javafx.scene.control.skin.RadioButtonSkin";
-    // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
-    -fx-background-color: #{"null"};
+    -fx-background-color: transparent;
   }
 
   .button, .toggle-button {
@@ -1074,7 +1068,6 @@ $badge-offset-y: 9px !default;
 
     > .text-field {
       &, &:readonly, &:readonly:focused {
-        // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
         -fx-background-color: #{"null"};
       }
     }
@@ -1082,7 +1075,6 @@ $badge-offset-y: 9px !default;
     > .increment-arrow-button, > .decrement-arrow-button {
       // a touch leaves :hover on the button it lifted from
       &, &:hover {
-        // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
         -fx-background-color: #{"null"};
       }
 
@@ -1329,7 +1321,6 @@ $badge-offset-y: 9px !default;
 
   .text-field.filled, .password-field.filled {
     > .floating-label {
-      // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
       -fx-background-color: #{"null"};
       -fx-padding: 0;
     }
@@ -1726,7 +1717,6 @@ $ios-safe-area-bottom: 34px !default;
 
   // Page.topAppBarTransparent: the content shows through, also scrolled, the contextual bar keeps its color
   &:transparent {
-    // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
     -fx-background-color: #{"null"};
 
     > .scrolled-container {

@@ -295,6 +295,52 @@ public class FullScreenTest {
     }
 
     @TestFx
+    public void pageLocksToLandscapeLeft() {
+        FxPlatform.runAndWait(() -> {
+            var locks = new ArrayList<ScreenOrientation>();
+            try {
+                MobileTheme.Host.setSystemOrientationLock(locks::add);
+                var content = shell("Content");
+                root(MobileOs.IOS, content);
+
+                locks.clear();
+                content.getCurrentPage().setOrientationLock(ScreenOrientation.LANDSCAPE_LEFT);
+                assertEquals(List.of(ScreenOrientation.LANDSCAPE_LEFT), locks);
+                assertEquals(ScreenOrientation.LANDSCAPE_LEFT, MobileTheme.getAppliedOrientationLock());
+                content.getCurrentPage().setOrientationLock(null);
+            } finally {
+                MobileTheme.Host.setSystemOrientationLock(null);
+            }
+        });
+    }
+
+    // e.g. while a recording runs, over pages that keep the default
+    @TestFx
+    public void shellKeepsScreenOn() {
+        FxPlatform.runAndWait(() -> {
+            var screenOn = new ArrayList<Boolean>();
+            try {
+                MobileTheme.Host.setSystemKeepScreenOn(screenOn::add);
+                var content = shell("Content");
+                root(MobileOs.IOS, content);
+
+                screenOn.clear();
+                content.setKeepScreenOn(true);
+                assertEquals(List.of(true), screenOn, "the shell's while its page asks for none");
+                assertTrue(MobileTheme.isAppliedKeepScreenOn());
+                content.getCurrentPage().setKeepScreenOn(true);
+                content.setKeepScreenOn(false);
+                assertEquals(List.of(true), screenOn, "the page's own");
+                content.getCurrentPage().setKeepScreenOn(false);
+                assertEquals(List.of(true, false), screenOn);
+                assertFalse(MobileTheme.isAppliedKeepScreenOn());
+            } finally {
+                MobileTheme.Host.setSystemKeepScreenOn(null);
+            }
+        });
+    }
+
+    @TestFx
     public void focusComesBack() {
         FxPlatform.runAndWait(() -> {
             var button = new Button("Open");

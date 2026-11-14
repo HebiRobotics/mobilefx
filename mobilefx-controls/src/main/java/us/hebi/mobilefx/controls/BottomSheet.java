@@ -403,7 +403,7 @@ public class BottomSheet extends VBox {
 
     /**
      * Closes it and runs then once it has gone, as a tapped row does, e.g. from a button that pushes a page; at once
-     * without motion and on one docked on a page
+     * without motion, on one docked on a page and on one that already closes
      */
     public void hide(Runnable then) {
         Objects.requireNonNull(then, "then");

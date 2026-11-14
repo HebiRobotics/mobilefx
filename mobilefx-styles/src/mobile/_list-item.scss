@@ -338,7 +338,6 @@ $index-padding-y: 1px !default;
       -fx-background-radius: $group-radius;
 
       > .list-item {
-        // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
         -fx-background-color: #{"null"};
       }
     }

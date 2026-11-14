@@ -12,6 +12,9 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -252,7 +255,7 @@ public class ListDetailPageTest {
     @TestFx
     public void placeholderWithoutContentTakesChromeChanges() {
         FxPlatform.runAndWait(() -> {
-            var errors = new java.util.ArrayList<Throwable>();
+            var errors = new ArrayList<Throwable>();
             var thread = Thread.currentThread();
             var previous = thread.getUncaughtExceptionHandler();
             thread.setUncaughtExceptionHandler((t, e) -> errors.add(e));
@@ -273,7 +276,7 @@ public class ListDetailPageTest {
                 MobileTheme.Host.setSystemSafeArea(null);
                 thread.setUncaughtExceptionHandler(previous);
             }
-            assertEquals(java.util.List.of(), errors, "no exception on the FX thread");
+            assertEquals(List.of(), errors, "no exception on the FX thread");
         });
     }
 

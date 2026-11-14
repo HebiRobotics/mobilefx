@@ -241,8 +241,14 @@ public class Page {
         return shell != null ? shell.getOrientationLock() : ScreenOrientation.ANY;
     }
 
+    // the page's own screen-on or its shell's, see MobileTheme.followPage
+    boolean keepScreenOn() {
+        return isKeepScreenOn() || (shell != null && shell.isKeepScreenOn());
+    }
+
     /**
-     * True keeps the screen from dimming and locking while the page shows, e.g. a live plot. False by default.
+     * True keeps the screen from dimming and locking while the page shows, e.g. a live plot, as does the shell's
+     * {@link Shell#keepScreenOnProperty()}. False by default.
      */
     public final BooleanProperty keepScreenOnProperty() {
         return keepScreenOn;

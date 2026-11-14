@@ -24,7 +24,6 @@ $divider-width: 1px !default;
     -fx-pref-height: $title-height;
     -fx-padding: 0 $padding-x;
     -fx-spacing: $spacing;
-    // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
     -fx-background-color: #{"null"};
     -fx-background-insets: 0;
     -fx-background-radius: 0;
@@ -39,7 +38,6 @@ $divider-width: 1px !default;
     }
 
     > .arrow-button {
-      // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
       -fx-background-color: #{"null"};
       -fx-padding: 0;
 
@@ -50,7 +48,6 @@ $divider-width: 1px !default;
   }
 
   > .content {
-    // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
     -fx-border-color: #{"null"};
     -fx-background-color: #{"null"};
     -fx-padding: $content-padding;

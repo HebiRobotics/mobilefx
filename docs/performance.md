@@ -9,7 +9,6 @@ The library's own styles keep to the list below, and an app's own CSS and contro
 | Avoid | Why | Do instead |
 |---|---|---|
 | A fill or border whose corners have different radii, such as `16 16 0 0` | the fill becomes a path rasterized on the CPU with a mask upload, every frame | one radius everywhere, or corners that never show: one card behind several rows, a slider track end under the thumb |
-| A transparent fill, also as one layer of several | Prism paints transparent fills like any other, including the slow path for uneven radii | `-fx-background-color: null`, which draws nothing. In Sass write `#{"null"}`, since Sass drops a bare `null` |
 | A border with different widths, colors or styles per side together with rounded corners | each side is stroked as a path | a uniform border and radius; per-side lines only with square corners |
 | Dashed or dotted strokes | stroked on the CPU every frame | solid strokes |
 | `-fx-shape` regions with a border, or with a fill that is not a color | only a color fill is cached as an image, and only under a uniform scale | a color fill without a border, an icon node, or `setCache(true)` on the shaped node |
@@ -22,7 +21,9 @@ The library's own styles keep to the list below, and an app's own CSS and contro
 | Animations that keep running at rest | a pulse and a draw every frame, on Android also a rebuild of the viewport cache, even when the node is off-screen | stop an animation when it has done its job |
 | `setCache(true)` on a node whose content or transform changes every frame | the cache is rebuilt on top of the normal draw | cache only what stays still |
 
-Not a problem: color fills of any count, background insets of any size and per side, uniform radii of any size, and per-side borders with square corners.
+Not a problem: transparent fills, color fills of any count, background insets of any size and per side, uniform radii of any size, and per-side borders with square corners.
+
+Transparent fills cost nothing on the phones: Prism paints a fully transparent color fill like any other, but `mobilefx-host` replaces its fill loop in native images and skips them, so `transparent` is the way to write a background that shows what is behind it. Only desktop and JVM runs still paint them. `null` is not the same: a region takes taps where its fills are, transparent ones included, and none where it has no fill.
 
 ## Layout
 

@@ -21,7 +21,6 @@ $radius: shape.$radius-large !default;
 
   // none, the item's color is behind it already and a translucent one would show twice. Sass drops a plain null.
   > .item > .image-region {
-    // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
     -fx-background-color: #{"null"};
   }
 }

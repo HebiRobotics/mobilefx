@@ -197,9 +197,11 @@ public class SlowPathsTest {
         }
         var fills = region.getBackground() == null ? List.<BackgroundFill>of() : region.getBackground().getFills();
         for (var fill : fills) {
+            // the native images skip transparent fills (RegionEdgeRadii)
             if (fill.getFill() instanceof Color color && color.getOpacity() == 0) {
-                hit(hits, "transparent-fill", region);
-            } else if (region.getShape() == null && !fill.getRadii().isUniform()) {
+                continue;
+            }
+            if (region.getShape() == null && !fill.getRadii().isUniform()) {
                 hit(hits, "fill-radii", region);
             }
             stops(fill.getFill(), region, hits);
@@ -295,7 +297,6 @@ public class SlowPathsTest {
     private static final double FONT_SIZE_LIMIT = 200;
 
     private static final Map<String, String> RULES = Map.ofEntries(
-            Map.entry("transparent-fill", "a transparent fill: -fx-background-color: #{\"null\"}"),
             Map.entry("fill-radii", "background fills with unequal corner radii"),
             Map.entry("shape-region", "-fx-shape regions with a border, or a fill that is not a color"),
             Map.entry("border-radii", "borders with unequal radii"),

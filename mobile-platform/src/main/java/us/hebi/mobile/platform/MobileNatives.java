@@ -23,7 +23,7 @@ public final class MobileNatives {
      * First line of a native's plain-Java stub: throws on a phone, whose image should have linked the native
      */
     public static void missing() {
-        if (MobilePlatform.isAndroid() || MobilePlatform.isIos()) {
+        if (inImage()) {
             throw new IllegalStateException("native not linked");
         }
     }

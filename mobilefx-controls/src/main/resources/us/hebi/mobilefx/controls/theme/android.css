@@ -3713,7 +3713,7 @@ Text {
 
 .radio-button {
   -fx-skin: "javafx.scene.control.skin.RadioButtonSkin";
-  -fx-background-color: null;
+  -fx-background-color: transparent;
 }
 
 .button > .ripple, .toggle-button > .ripple {

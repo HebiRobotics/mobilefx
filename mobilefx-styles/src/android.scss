@@ -185,7 +185,7 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   // ListTokens.kt ItemOverlineFont LabelSmall (TypeScaleTokens.kt: 11 sp, WeightMedium), ItemOverlineColor
   // OnSurfaceVariant
   $overline-medium: true,
-  // ListItem.kt's trailingContent: the value in Body Medium like the subtitle,
+  // the value in Body Medium like the subtitle, as Android Settings' summaries (Android 16, 2026-11-14),
   // ListItemDefaults.kt's trailing color OnSurfaceVariant
   $value-color: -color-on-surface-variant,
   $divider-width: 1px,
@@ -352,7 +352,6 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   // Compose's close icon of 24 dp in the message's color, its IconButton of 40 dp as high as the action here
   $dismiss-size: 38px,
   $dismiss-icon-size: 24px,
-  // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
   $color-dismiss-bg: #{"null"},
   $color-dismiss-fg: -color-inverse-on-surface
 );

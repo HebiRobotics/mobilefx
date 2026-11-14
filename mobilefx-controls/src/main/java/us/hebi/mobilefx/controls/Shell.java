@@ -141,6 +141,7 @@ public class Shell extends StackPane {
         alwaysShowTabLabels.addListener(obs -> showTabLabels(false));
         tabBarMinimizesOnScroll.addListener(obs -> applyChrome());
         orientationLock.addListener(systemChanged);
+        keepScreenOn.addListener(systemChanged);
         heightProperty().addListener(obs -> applyKeyboard());
         parentProperty().addListener(obs -> findRoot());
         widthProperty().addListener(obs -> {
@@ -643,6 +644,22 @@ public class Shell extends StackPane {
 
     public final void setOrientationLock(ScreenOrientation value) {
         orientationLock.set(value);
+    }
+
+    /**
+     * True keeps the screen on while any page of the shell shows, as well as a page's own
+     * {@link Page#keepScreenOnProperty()}, e.g. while a recording runs. False by default.
+     */
+    public final BooleanProperty keepScreenOnProperty() {
+        return keepScreenOn;
+    }
+
+    public final boolean isKeepScreenOn() {
+        return keepScreenOn.get();
+    }
+
+    public final void setKeepScreenOn(boolean value) {
+        keepScreenOn.set(value);
     }
 
     List<Tab> getTabs() {
@@ -1975,6 +1992,7 @@ public class Shell extends StackPane {
             super.set(Objects.requireNonNull(value));
         }
     };
+    private final BooleanProperty keepScreenOn = new SimpleBooleanProperty(this, "keepScreenOn");
     private final TabBarMinimize tabBarMinimize;
     private final ObjectBinding<Insets> appliedSafeArea = Bindings.createObjectBinding(
             () -> safeArea.get() != null ? safeArea.get() : MobileTheme.getSystemSafeArea(), safeArea, MobileTheme.systemSafeAreaProperty());

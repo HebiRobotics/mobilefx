@@ -472,6 +472,20 @@ public final class MobileTheme {
         TOGGLE_OFF
     }
 
+    /**
+     * The lock that the shell that shows applied to the phone, also on the desktop, e.g. for tests. FX thread.
+     */
+    public static ScreenOrientation getAppliedOrientationLock() {
+        return orientationLock;
+    }
+
+    /**
+     * True while the shell that shows keeps the phone's screen on, also on the desktop, e.g. for tests. FX thread.
+     */
+    public static boolean isAppliedKeepScreenOn() {
+        return keepScreenOn;
+    }
+
     // the page that shows or that a navigation goes to, from the shell. Only a change goes on, so a lock or screen-on
     // that the app set itself stays while its pages keep the defaults
     static void followPage(Page page) {
@@ -481,8 +495,8 @@ public final class MobileTheme {
                 systemOrientationLock.accept(orientationLock);
             }
         }
-        if (keepScreenOn != page.isKeepScreenOn()) {
-            keepScreenOn = page.isKeepScreenOn();
+        if (keepScreenOn != page.keepScreenOn()) {
+            keepScreenOn = page.keepScreenOn();
             if (systemKeepScreenOn != null) {
                 systemKeepScreenOn.accept(keepScreenOn);
             }
@@ -721,7 +735,7 @@ public final class MobileTheme {
         }
 
         /**
-         * Keeps the screen on while the page that shows {@link Page#keepScreenOnProperty() asks for it}
+         * Keeps the screen on while the page that shows or its {@link Shell#keepScreenOnProperty() shell} asks for it
          * (MobilePlatform.setKeepScreenOn of mobile-platform). Takes effect at once and gets the current state when set.
          *
          * @param on gets true to keep it on and false to let it dim again, on the FX thread. Null for none, as on the
