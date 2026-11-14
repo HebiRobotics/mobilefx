@@ -167,6 +167,24 @@ public class SceneDialogTest {
         });
     }
 
+    // the ring's inside is opaque in the color behind it, the page's or the dialog's
+    @TestFx
+    public void radioInsideTakesTheColorBehindIt() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var onPage = new RadioButton("Page");
+            var root = new MobileRoot(new VBox(onPage));
+            var scene = new Scene(root, 393, 700);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+
+            var choice = SceneDialog.choose(onPage, "Mode", List.of("Position", "Velocity"), 0, index -> {});
+            root.applyCss();
+            assertEquals(fill(root), fill(onPage.lookup(".radio")), "the page's");
+            assertEquals(fill(choice.getDialogPane()), fill(choice.lookup(".radio-button").lookup(".radio")), "the dialog's");
+            choice.cancel();
+        });
+    }
+
     // TextInputDialog's default value, in the field that UIAlertController focuses
     @TestFx
     public void promptStartsWithItsValue() throws Exception {

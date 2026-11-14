@@ -1228,18 +1228,30 @@ public class Shell extends StackPane {
     }
 
     // The view's place below the bar. Under a transparent bar the content runs on up to the view's top, the FAB and a
-    // docked sheet keep to the area.
+    // docked sheet keep to the area. Each child is placed once, as a StackPane would, since moving the content a second
+    // time in the same pass asked for another layout in every pulse (Node.layoutY).
     private static StackPane area(Page page, Node content) {
         var area = new StackPane() {
             @Override
             protected void layoutChildren() {
-                super.layoutChildren();
                 var bar = page.getTopAppBar();
                 double above = bar.isTransparent() && bar.isVisible() ? getLayoutY() : 0;
                 page.setTopContentInset(above);
-                if (above > 0 && content != null && content.getParent() == this && content.isManaged()) {
-                    layoutInArea(content, snappedLeftInset(), snappedTopInset() - above, getWidth() - snappedLeftInset() - snappedRightInset(),
-                            getHeight() - snappedTopInset() - snappedBottomInset() + above, 0, Insets.EMPTY, HPos.LEFT, VPos.TOP);
+                if (above <= 0) {
+                    super.layoutChildren();
+                    return;
+                }
+                double left = snappedLeftInset();
+                double top = snappedTopInset();
+                double width = getWidth() - left - snappedRightInset();
+                double height = getHeight() - top - snappedBottomInset();
+                for (Node child : getManagedChildren()) {
+                    if (child == content) {
+                        layoutInArea(content, left, top - above, width, height + above, 0, Insets.EMPTY, HPos.LEFT, VPos.TOP);
+                    } else {
+                        var alignment = Objects.requireNonNullElse(getAlignment(child), getAlignment());
+                        layoutInArea(child, left, top, width, height, 0, getMargin(child), alignment.getHpos(), alignment.getVpos());
+                    }
                 }
             }
         };

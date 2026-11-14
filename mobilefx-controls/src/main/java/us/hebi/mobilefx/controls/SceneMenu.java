@@ -512,8 +512,9 @@ final class SceneMenu extends Region implements Overlay {
         scale.setY(factor);
         frame.setOpacity(Math.min(1, Math.max(0, opacity)));
         if (lift != null) {
-            lift.apply(size);
-            scrim.setOpacity(Math.min(1, Math.max(0, opacity)));
+            double dim = Math.min(1, Math.max(0, opacity));
+            lift.apply(size, dim);
+            scrim.setOpacity(dim);
         }
     }
 

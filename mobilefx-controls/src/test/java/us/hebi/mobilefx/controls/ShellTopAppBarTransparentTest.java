@@ -1,18 +1,22 @@
 package us.hebi.mobilefx.controls;
 
 import com.sun.javafx.scene.SceneHelper;
+import javafx.beans.binding.Bindings;
 import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -142,6 +146,38 @@ public class ShellTopAppBarTransparentTest {
             assertEquals(inScene(root.getTopAppBar()).getMaxY(), inScene(rootContent).getMinY());
             assertEquals(0, root.getTopContentInset());
         });
+    }
+
+    // The area placed the content twice in each pass, below the bar and then up under it, which asked for the next
+    // layout, so the page pulsed at the display's rate with nothing changing
+    @Test
+    public void pushedPageRests() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var shell = FxPlatform.runAndWait(() -> {
+                var created = new Shell();
+                created.addTab("One", Icons.CHECK, page(new StackPane()));
+                return created;
+            });
+            var scene = FxPlatform.showScene(() -> {
+                var created = new Scene(new MobileRoot(shell));
+                created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                created.getPreferences().setReducedMotion(true);
+                return created;
+            }, WIDTH, HEIGHT);
+            FxPlatform.runAndWait(() -> {
+                shell.safeAreaProperty().set(new Insets(TOP, 0, 34, 0));
+                var rows = new VBox(12, new Label("Transparent bar"), new Label("Its rows start below the bar"));
+                rows.setMaxHeight(Double.MAX_VALUE);
+                var page = new Page("", rows);
+                page.setTopAppBarTransparent(true);
+                rows.paddingProperty().bind(Bindings.createObjectBinding(
+                        () -> new Insets(page.getTopContentInset() + 16, 16, 16, 16), page.topContentInsetProperty()));
+                shell.push(page);
+            });
+            FxPlatform.waitOut(Duration.seconds(1));
+            int pulses = FxPlatform.countPulses(scene, Duration.millis(300));
+            assertTrue(pulses <= 1, platform + " " + pulses + " pulses at rest");
+        }
     }
 
     // a tab with the page on a phone's screen with its safe area, under reduced motion, so nothing bounces or slides

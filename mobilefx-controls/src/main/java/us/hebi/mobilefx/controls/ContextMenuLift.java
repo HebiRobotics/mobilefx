@@ -24,8 +24,8 @@ import java.util.List;
  * as the menu closes. A picture of the control has only a shadow in its own shape, the app's own preview
  * ({@link Menus#setPreview}) a platter with the menu's fill and corners too. The control stays in its place at
  * opacity 0, so it keeps its focus, and its press has ended at once before the lift ({@link ContextMenuPress}). What
- * it blurs is cached with the blur, which so renders once unless something in it changes, until the lift drops and
- * it goes back to its own effect and cache.
+ * it blurs is cached with the blur, which so renders once at rest unless something in it changes, until the lift
+ * drops and it goes back to its own effect and cache.
  *
  * @author Florian Enner
  * @since 24 Oct 2026
@@ -76,8 +76,9 @@ final class ContextMenuLift {
                 break;
             }
             if (child.isVisible() && !(child instanceof MobileRoot.LayerRegion layer && layer.children().isEmpty())) {
-                blurred.add(new Blurred(child));
-                child.setEffect(new GaussianBlur(BLUR_RADIUS));
+                var each = new Blurred(child);
+                blurred.add(each);
+                child.setEffect(each.blur);
                 child.setCacheHint(CacheHint.DEFAULT);
                 child.setCache(true);
             }
@@ -150,9 +151,13 @@ final class ContextMenuLift {
 
     /**
      * @param progress from the control's place (0) to the lift (1), may pass it with the spring
+     * @param dim of what lies under the menus, from none (0) to the full blur (1), as the scrim's
      */
-    void apply(double progress) {
+    void apply(double progress, double dim) {
         this.progress = progress;
+        for (Blurred each : blurred) {
+            each.blur.setRadius(BLUR_RADIUS * dim);
+        }
         update();
     }
 
@@ -186,6 +191,7 @@ final class ContextMenuLift {
         final Effect effect;
         final boolean cache;
         final CacheHint hint;
+        final GaussianBlur blur = new GaussianBlur(BLUR_RADIUS);
 
     }
 
@@ -209,6 +215,6 @@ final class ContextMenuLift {
     // the picture over the control, not measured
     static final double LIFT_SCALE = 1.04;
     // [px] of the blur under the dim, not measured
-    private static final double BLUR_RADIUS = 20;
+    static final double BLUR_RADIUS = 20;
 
 }

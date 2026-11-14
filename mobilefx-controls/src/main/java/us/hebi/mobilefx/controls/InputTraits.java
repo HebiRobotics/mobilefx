@@ -303,6 +303,22 @@ public final class InputTraits {
         MobileTheme.hideKeyboard(node);
     }
 
+    /**
+     * Moves the focus from the node or a node in it to its MobileRoot, which also puts the keyboard away.
+     */
+    public static void clearFocus(Node node) {
+        MobileRoot root = MobileRoot.of(node);
+        if (root == null || node.getScene() == null) {
+            return;
+        }
+        for (Node at = node.getScene().getFocusOwner(); at != null; at = at.getParent()) {
+            if (at == node) {
+                root.requestFocus();
+                return;
+            }
+        }
+    }
+
     private InputTraits() {
     }
 

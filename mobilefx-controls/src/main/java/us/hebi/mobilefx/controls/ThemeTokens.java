@@ -137,6 +137,7 @@ public final class ThemeTokens {
             "-color-on-secondary",
             "-color-segment-border-disabled",
             "-color-segment-fg-disabled",
+            "-color-selection-control-inside",
             "-color-secondary",
             "-color-tab-label-selected",
             "-color-tag-error",

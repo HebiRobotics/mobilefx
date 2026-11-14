@@ -789,6 +789,7 @@ public class SceneMenuTest {
                         assertEquals(ios, page.content.getEffect() instanceof GaussianBlur, how + ": the page blurs");
                         assertEquals(ios, page.content.isCache(), how + ": once");
                         if (ios) {
+                            assertEquals(ContextMenuLift.BLUR_RADIUS, blurRadius(page.content), 0, how + ": at once without motion");
                             var shown = preview.getChildrenUnmodifiable().get(0);
                             assertTrue(custom ? shown == own : shown instanceof ImageView, how);
                             assertTrue(preview.isCache(), how + ": with its shadow cached");
@@ -856,8 +857,9 @@ public class SceneMenuTest {
         });
     }
 
-    // With motion the control shrinks while the finger rests on iOS, and the preview springs back into its place
-    // after the menu closes before the page drops its blur. Android's control stays as it is.
+    // With motion the control shrinks while the finger rests on iOS, the page blurs as it dims, and the preview springs
+    // back into its place after the menu closes while the blur fades with the dim before the page drops it. Android's
+    // control stays as it is.
     @TestFx
     public void liftedPreviewGoesBackBeforeThePageClears() throws Exception {
         for (MobileOs platform : PLATFORMS) {
@@ -881,12 +883,21 @@ public class SceneMenuTest {
                     || preview(page.root).getScaleX() > 1));
             FxPlatform.runAndWait(() -> {
                 assertTrue(button.getTransforms().isEmpty(), what + ": the preview takes over");
+                if (platform == MobileOs.IOS) {
+                    double radius = blurRadius(page.content);
+                    assertTrue(radius > 0 && radius < ContextMenuLift.BLUR_RADIUS, what + ": blurs as it dims, " + radius);
+                    FxPlatform.finishTransitions();
+                    assertEquals(ContextMenuLift.BLUR_RADIUS, blurRadius(page.content), 0, what + ": at rest");
+                }
                 glass(page.scene, MouseEvent.MOUSE_RELEASED, at);
                 assertTrue(page.root.back(), what);
                 if (platform == MobileOs.IOS) {
                     assertNotNull(preview(page.root), what + ": goes back");
                     assertTrue(page.content.getEffect() instanceof GaussianBlur, what + ": over the blurred page");
                     assertEquals(0, button.getOpacity(), 0, what);
+                    FxPlatform.advance(Duration.millis(100));
+                    double radius = blurRadius(page.content);
+                    assertTrue(radius > 0 && radius < ContextMenuLift.BLUR_RADIUS, what + ": clears as it brightens, " + radius);
                 }
             });
             FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu(page.root) == null));
@@ -2564,6 +2575,11 @@ public class SceneMenuTest {
     private static Bounds cardBounds(MobileRoot root) {
         var card = menu(root).getCard();
         return root.sceneToLocal(card.localToScene(card.getLayoutBounds()));
+    }
+
+    // [px] of the lift's blur on a node under the menus
+    private static double blurRadius(Node node) {
+        return ((GaussianBlur) node.getEffect()).getRadius();
     }
 
     // in the scene

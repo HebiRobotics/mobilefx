@@ -101,9 +101,8 @@ final class ChatComposer extends HBox {
     // The field keeps the focus only while the keyboard is up, as in the messengers: a back that hides it leaves no
     // blinking caret behind, which costs a frame per blink
     private void keyboardChanged(double old, double height) {
-        MobileRoot root = MobileRoot.of(this);
-        if (old > 0 && height <= 0 && root != null && getScene() != null && getScene().getFocusOwner() == field) {
-            root.requestFocus();
+        if (old > 0 && height <= 0) {
+            InputTraits.clearFocus(field);
         }
     }
 

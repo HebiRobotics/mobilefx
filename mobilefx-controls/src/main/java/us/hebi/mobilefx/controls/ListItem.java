@@ -213,7 +213,7 @@ public class ListItem extends HBox {
     /**
      * A slider row for an integer in steps, as SwiftUI's Slider(value:in:step:) and Compose's Slider(steps): the
      * value moves in steps while it is dragged and the text shows it, and a key or a screen reader moves it a step.
-     * A bound value is the model's and stays as it is.
+     * A bound value is the model's and stays as it is, and the thumb stays with it, as ChipGroup's chips.
      */
     public static ListItem slider(String title, int min, int max, int step, IntegerProperty value,
                                   IntFunction<String> valueText) {
@@ -225,7 +225,9 @@ public class ListItem extends HBox {
         slider.setAccessibleText(title);
         // Slider's snap rule, for a value set by code that skips it
         slider.valueProperty().addListener((obs, old, now) -> {
-            if (!value.isBound()) {
+            if (value.isBound()) {
+                slider.setValue(value.get());
+            } else {
                 value.set(Math.clamp(min + Math.round((now.doubleValue() - min) / step) * step, min, max));
             }
         });

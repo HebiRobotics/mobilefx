@@ -141,6 +141,7 @@ public class ListItemTest {
                 var slider = (Slider) row.getContent();
                 slider.setValue(6);
                 assertEquals(4, count.get(), "the model's");
+                assertEquals(4, slider.getValue(), "the thumb goes back to it");
                 model.set(8);
                 assertEquals(8, slider.getValue());
             } finally {

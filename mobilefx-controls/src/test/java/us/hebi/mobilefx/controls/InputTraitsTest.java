@@ -115,6 +115,20 @@ public class InputTraitsTest {
         }));
     }
 
+    @TestFx
+    public void clearFocusMovesItToTheRoot() {
+        var field = new TextField();
+        var box = new VBox(field);
+        var other = new VBox();
+        FxPlatform.runAndWait(() -> withKeyboard(MobileOs.IOS, new VBox(box, other), (root, owner) -> {
+            field.requestFocus();
+            InputTraits.clearFocus(other);
+            assertSame(field, root.getScene().getFocusOwner(), "not for a node beside the field");
+            InputTraits.clearFocus(box);
+            assertSame(root, root.getScene().getFocusOwner(), "the root takes it from a node around the field");
+        }));
+    }
+
     private static void showAndHide(MobileRoot root, SimpleObjectProperty<Node> owner, TextField field, boolean done) {
         field.requestFocus();
         owner.set(field);

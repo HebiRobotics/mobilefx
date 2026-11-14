@@ -3713,7 +3713,7 @@ Text {
 
 .radio-button {
   -fx-skin: "javafx.scene.control.skin.RadioButtonSkin";
-  -fx-background-color: transparent;
+  -fx-background-color: null;
 }
 
 .button > .ripple, .toggle-button > .ripple {
@@ -3910,8 +3910,16 @@ Text {
   -fx-opacity: 0.38;
 }
 
+.root {
+  -color-selection-control-inside: -color-surface;
+}
+
+.scene-dialog {
+  -color-selection-control-inside: -color-scene-dialog-bg;
+}
+
 .check-box > .box, .check-box > .box:hover {
-  -fx-background-color: transparent, -color-on-surface-variant, -color-surface;
+  -fx-background-color: transparent, -color-on-surface-variant, -color-selection-control-inside;
   -fx-background-insets: 0, 0, 2px;
   -fx-background-radius: 2px, 2px, 0;
   -fx-padding: 3px;
@@ -3922,7 +3930,7 @@ Text {
 }
 
 .check-box:armed > .box, .check-box:armed > .box:hover {
-  -fx-background-color: -color-pressed, -color-on-surface-variant, -color-surface;
+  -fx-background-color: -color-pressed, -color-on-surface-variant, -color-selection-control-inside;
   -fx-background-insets: -10px, 0, 2px;
   -fx-background-radius: 999px, 2px, 0;
 }
@@ -3932,7 +3940,7 @@ Text {
 }
 
 .radio-button > .radio, .radio-button > .radio:hover {
-  -fx-background-color: -color-on-surface-variant, -color-surface;
+  -fx-background-color: -color-on-surface-variant, -color-selection-control-inside;
   -fx-background-insets: 0, 2px;
   -fx-padding: 4px;
 }
@@ -3944,7 +3952,7 @@ Text {
 }
 
 .radio-button:selected > .radio {
-  -fx-background-color: -color-primary, -color-surface;
+  -fx-background-color: -color-primary, -color-selection-control-inside;
 }
 .radio-button:selected > .radio > .dot {
   -fx-background-color: -color-primary;
@@ -3955,13 +3963,13 @@ Text {
 }
 
 .radio-button:armed > .radio, .radio-button:armed > .radio:hover {
-  -fx-background-color: -color-pressed, -color-on-surface-variant, -color-surface;
+  -fx-background-color: -color-pressed, -color-on-surface-variant, -color-selection-control-inside;
   -fx-background-insets: -9px, 0, 2px;
   -fx-background-radius: 999px;
 }
 
 .radio-button:selected:armed > .radio {
-  -fx-background-color: -color-pressed, -color-primary, -color-surface;
+  -fx-background-color: -color-pressed, -color-primary, -color-selection-control-inside;
 }
 
 .text-input, .text-input:focused {

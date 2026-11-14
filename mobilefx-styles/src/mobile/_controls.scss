@@ -392,12 +392,14 @@ $badge-offset-y: 9px !default;
 
 // ComboBox and DatePicker draw the field around their editor, which has no fill or outline of its own in it
 .combo-box-base > .text-field {
+  // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
   -fx-background-color: #{"null"};
 }
 
 // AtlantaFX draws a second field around the text of a DatePicker that is not editable
 .combo-box-base.date-picker > .text-field:readonly {
   &, &:focused {
+    // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
     -fx-background-color: #{"null"};
   }
 }
@@ -717,6 +719,7 @@ $badge-offset-y: 9px !default;
 
     > .text-field {
       &, &:focused, &:readonly, &:readonly:focused {
+        // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
         -fx-background-color: #{"null"};
         -fx-padding: 0;
       }
@@ -730,6 +733,7 @@ $badge-offset-y: 9px !default;
 
     > .increment-arrow-button, > .decrement-arrow-button {
       &, &:hover {
+        // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
         -fx-background-color: #{"null"};
         -fx-background-insets: 0;
       }
@@ -741,6 +745,7 @@ $badge-offset-y: 9px !default;
 
       // StepperSkin disables the button at its bound, the glyph at tertiaryLabel's 30 %
       &:disabled {
+        // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
         -fx-background-color: #{"null"};
 
         > .increment-arrow, > .decrement-arrow {
@@ -844,7 +849,8 @@ $badge-offset-y: 9px !default;
   // the stock skin in place of iOS's checkmark
   .radio-button {
     -fx-skin: "javafx.scene.control.skin.RadioButtonSkin";
-    -fx-background-color: transparent;
+    // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
+    -fx-background-color: #{"null"};
   }
 
   .button, .toggle-button {
@@ -1068,6 +1074,7 @@ $badge-offset-y: 9px !default;
 
     > .text-field {
       &, &:readonly, &:readonly:focused {
+        // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
         -fx-background-color: #{"null"};
       }
     }
@@ -1075,6 +1082,7 @@ $badge-offset-y: 9px !default;
     > .increment-arrow-button, > .decrement-arrow-button {
       // a touch leaves :hover on the button it lifted from
       &, &:hover {
+        // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
         -fx-background-color: #{"null"};
       }
 
@@ -1092,10 +1100,19 @@ $badge-offset-y: 9px !default;
     }
   }
 
+  // the inside of a box or ring, in the color behind it: opaque, the outline is a fill under it
+  .root {
+    -color-selection-control-inside: -color-surface;
+  }
+
+  .scene-dialog {
+    -color-selection-control-inside: -color-scene-dialog-bg;
+  }
+
   // an 18 dp box with a 2 dp outline, filled with the primary when checked. Every state has the state layer,
   // the outline and the fill, which a transition fades one by one as on the switch
   .check-box > .box, .check-box > .box:hover {
-    -fx-background-color: transparent, -color-on-surface-variant, -color-surface;
+    -fx-background-color: transparent, -color-on-surface-variant, -color-selection-control-inside;
     -fx-background-insets: 0, 0, 2px;
     -fx-background-radius: 2px, 2px, 0;
     -fx-padding: 3px;
@@ -1107,7 +1124,7 @@ $badge-offset-y: 9px !default;
 
   // the state layer around a pressed box, behind its fills
   .check-box:armed > .box, .check-box:armed > .box:hover {
-    -fx-background-color: -color-pressed, -color-on-surface-variant, -color-surface;
+    -fx-background-color: -color-pressed, -color-on-surface-variant, -color-selection-control-inside;
     -fx-background-insets: math.div(20px - $state-layer-size, 2), 0, 2px;
     -fx-background-radius: shape.$radius-full, 2px, 0;
   }
@@ -1119,7 +1136,7 @@ $badge-offset-y: 9px !default;
   // A 20 dp ring, in the primary with a 10 dp dot when selected. The dot waits as large as the ring's
   // inside, where it shows first when selected and then shrinks to its size.
   .radio-button > .radio, .radio-button > .radio:hover {
-    -fx-background-color: -color-on-surface-variant, -color-surface;
+    -fx-background-color: -color-on-surface-variant, -color-selection-control-inside;
     -fx-background-insets: 0, 2px;
     -fx-padding: 4px;
 
@@ -1132,7 +1149,7 @@ $badge-offset-y: 9px !default;
   }
 
   .radio-button:selected > .radio {
-    -fx-background-color: -color-primary, -color-surface;
+    -fx-background-color: -color-primary, -color-selection-control-inside;
 
     > .dot {
       -fx-background-color: -color-primary;
@@ -1145,13 +1162,13 @@ $badge-offset-y: 9px !default;
 
   // the state layer around a pressed ring
   .radio-button:armed > .radio, .radio-button:armed > .radio:hover {
-    -fx-background-color: -color-pressed, -color-on-surface-variant, -color-surface;
+    -fx-background-color: -color-pressed, -color-on-surface-variant, -color-selection-control-inside;
     -fx-background-insets: math.div(22px - $state-layer-size, 2), 0, 2px;
     -fx-background-radius: shape.$radius-full;
   }
 
   .radio-button:selected:armed > .radio {
-    -fx-background-color: -color-pressed, -color-primary, -color-surface;
+    -fx-background-color: -color-pressed, -color-primary, -color-selection-control-inside;
   }
 }
 
@@ -1312,6 +1329,7 @@ $badge-offset-y: 9px !default;
 
   .text-field.filled, .password-field.filled {
     > .floating-label {
+      // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
       -fx-background-color: #{"null"};
       -fx-padding: 0;
     }
@@ -1708,6 +1726,7 @@ $ios-safe-area-bottom: 34px !default;
 
   // Page.topAppBarTransparent: the content shows through, also scrolled, the contextual bar keeps its color
   &:transparent {
+    // null, not transparent: a transparent fill is a Prism slow path (render-cost.md)
     -fx-background-color: #{"null"};
 
     > .scrolled-container {
