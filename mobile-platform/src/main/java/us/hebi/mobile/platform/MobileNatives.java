@@ -1,4 +1,4 @@
-package us.hebi.mobile.platform.internal;
+package us.hebi.mobile.platform;
 
 import org.graalvm.nativeimage.PinnedObject;
 import org.graalvm.nativeimage.c.type.CCharPointer;
@@ -12,26 +12,40 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 /**
- * Strings for the C functions of the services, which a JVM has none of
+ * What an app's own natives need: the stub's first line and C strings
  *
  * @author Florian Enner
- * @since 17 Oct 2026
+ * @since 12 Nov 2026
  */
-public final class CStrings {
+public final class MobileNatives {
+
+    /**
+     * First line of a native's plain-Java stub: throws on a phone, whose image should have linked the native
+     */
+    public static void missing() {
+        if (MobilePlatform.isAndroid() || MobilePlatform.isIos()) {
+            throw new IllegalStateException("native not linked");
+        }
+    }
+
+    // True in a phone's image, where a C string can be made
+    private static boolean inImage() {
+        return MobilePlatform.isAndroid() || MobilePlatform.isIos();
+    }
 
     /**
      * @return CTypeConversion.toCString in an image. On a JVM a holder of the null pointer, which the services'
      * plain Java methods take without reading it
      */
     public static CCharPointerHolder toCString(CharSequence string) {
-        return Natives.inImage() ? CTypeConversion.toCString(string) : JVM_HOLDER;
+        return inImage() ? CTypeConversion.toCString(string) : JVM_HOLDER;
     }
 
     /**
      * @return CTypeConversion.toCStrings in an image, on a JVM a holder of the null pointer as toCString's
      */
     public static CCharPointerPointerHolder toCStrings(CharSequence[] strings) {
-        return Natives.inImage() ? CTypeConversion.toCStrings(strings) : JVM_POINTER_HOLDER;
+        return inImage() ? CTypeConversion.toCStrings(strings) : JVM_POINTER_HOLDER;
     }
 
     /** A C function that writes a UTF-8 string into chars and returns its length, 0 for none */
@@ -45,7 +59,7 @@ public final class CStrings {
      * @return what the writer wrote into a buffer of capacity bytes, null for none and on a JVM
      */
     public static String toJavaString(int capacity, CharsWriter writer) {
-        if (!Natives.inImage()) {
+        if (!inImage()) {
             return null;
         }
         byte[] chars = new byte[capacity];
@@ -68,7 +82,7 @@ public final class CStrings {
      * returned when that was more. Null for none and on a JVM
      */
     public static byte[] toJavaBytes(int capacity, BytesWriter writer) {
-        if (!Natives.inImage()) {
+        if (!inImage()) {
             return null;
         }
         byte[] bytes = new byte[capacity];
@@ -109,7 +123,7 @@ public final class CStrings {
         }
     };
 
-    private CStrings() {
+    private MobileNatives() {
     }
 
 }

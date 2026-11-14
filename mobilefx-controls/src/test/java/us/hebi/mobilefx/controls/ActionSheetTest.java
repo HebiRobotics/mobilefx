@@ -9,6 +9,7 @@ import javafx.geometry.Side;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -216,29 +217,33 @@ public class ActionSheetTest {
         });
     }
 
-    // as SceneDialog.confirm: the action runs, a cancel does not
+    // an action sheet on iOS: the action runs, a hide does not
     @TestFx
-    public void confirmRunsOnlyOnTheAction() throws Exception {
+    public void confirmShowsASheetOnIos() throws Exception {
         var runs = new AtomicInteger();
         var shell = FxPlatform.runAndWait(() -> new Shell());
         var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
-        FxPlatform.showScene(() -> {
+        var scene = FxPlatform.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
-            var scene = new Scene(new MobileRoot(shell));
-            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
-            scene.getPreferences().setReducedMotion(true);
-            return scene;
+            var created = new Scene(new MobileRoot(shell));
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            created.getPreferences().setReducedMotion(true);
+            return created;
         }, 393, 700);
         FxPlatform.runAndWait(() -> {
-            var sheet = ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet, ActionStyle.DESTRUCTIVE);
+            ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet, ActionStyle.DESTRUCTIVE);
+            var sheet = (ActionSheet) popover(shell).getContent();
             assertTrue(sheet.isShowing());
+            assertNull(scene.getRoot().lookup(".scene-dialog"));
+            layOut(shell);
             assertTrue(sheet.lookup(".action").getStyleClass().contains("destructive"));
             sheet.hide();
             assertEquals(0, runs.get());
         });
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            var sheet = ActionSheet.confirm(shell, null, null, "Update", runs::incrementAndGet);
+            ActionSheet.confirm(shell, null, null, "Update", runs::incrementAndGet);
+            var sheet = (ActionSheet) popover(shell).getContent();
             layOut(shell);
             var action = sheet.lookup(".action");
             action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
@@ -248,6 +253,33 @@ public class ActionSheetTest {
         });
         assertThrows(NullPointerException.class, () -> ActionSheet.confirm(null, null, null, "Update", () -> {
         }));
+    }
+
+    // Material has no action sheet, so it is SceneDialog's confirm: the action runs, a cancel does not
+    @TestFx
+    public void confirmShowsADialogOnAndroid() throws Exception {
+        var runs = new AtomicInteger();
+        var shell = FxPlatform.runAndWait(() -> new Shell());
+        var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
+        var scene = FxPlatform.showScene(() -> {
+            shell.addTab("Page", Icons.CHECK, page);
+            var created = new Scene(new MobileRoot(shell));
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            created.getPreferences().setReducedMotion(true);
+            return created;
+        }, 393, 700);
+        FxPlatform.runAndWait(() -> {
+            ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet, ActionStyle.DESTRUCTIVE);
+            assertNull(scene.getRoot().lookup(".action-sheet"));
+            var dialog = (SceneDialog) scene.getRoot().lookup(".scene-dialog");
+            dialog.cancel();
+            assertEquals(0, runs.get());
+            ActionSheet.confirm(shell, null, null, "Update", runs::incrementAndGet);
+            dialog = (SceneDialog) scene.getRoot().lookup(".scene-dialog");
+            var types = dialog.getDialogPane().getButtonTypes();
+            ((Button) dialog.getDialogPane().lookupButton(types.get(0))).fire();
+            assertEquals(1, runs.get());
+        });
     }
 
     @TestFx

@@ -715,7 +715,7 @@ public class SamplerPages {
                     && input.getText().equals(text))));
         }
         tokens.getChildren().add(new AssistChip(Icons.ADD, "Assist", () -> {}));
-        // one chip always on, null for all as in a filter
+        // null for all, on from the start as in a filter
         var joints = new ChipGroup<>(Arrays.asList(null, "Base", "Elbow", "Wrist"),
                 joint -> joint == null ? "All" : joint);
         // Compose's elevated chips on Android, the same capsules on iOS

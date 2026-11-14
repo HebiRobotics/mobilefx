@@ -30,8 +30,8 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CDoublePointer;
 import org.graalvm.nativeimage.c.type.CShortPointer;
 import org.graalvm.word.PointerBase;
+import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.platform.internal.Natives;
 import us.hebi.mobilefx.controls.InputTraits;
 import us.hebi.mobilefx.controls.InputTraits.Capitalization;
 import us.hebi.mobilefx.controls.InputTraits.ContentType;
@@ -676,7 +676,7 @@ final class TextInput {
     // Starts the keyboard of that Keys on the state sent before, NONE hides it. The return key, 1 for corrections,
     // the capitalization and the content type, 1 for iOS's bar with Done over it, 1 for a multi-line node
     private static void textInput0(int keys, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
-        Natives.missing();
+        MobileNatives.missing();
         if (jvmKeyboard != null) {
             jvmKeyboard.accept(keys);
         }
@@ -684,23 +684,23 @@ final class TextInput {
 
     // Shows the keyboard again as it was
     private static void textShow0() {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
     // UTF-16. On iOS the FX thread is the host's main thread, which the keyboard's edits arrive on
     private static void textState0(int version, PointerBase chars, int length, int selectionStart, int selectionEnd) {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
     // 1 where the system has Writing Tools
     private static int writingToolsAvailable0() {
-        Natives.missing();
+        MobileNatives.missing();
         return 0;
     }
 
     // Writing Tools for the selection of the text keyboard's node
     private static void writingToolsShow0() {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
 }

@@ -75,17 +75,21 @@ public class ActionSheet extends VBox {
     }
 
     /**
-     * Shows one action that confirms what the user just did, as {@link SceneDialog#confirm} in a sheet from the node
+     * Shows one action that confirms what the user just did: an action sheet from the node on iOS, as
+     * UIAlertController's, and {@link SceneDialog#confirm} on Android, as Material has no action sheet
      *
      * @param title   null for none
      * @param message null for none
      */
-    public static ActionSheet confirm(Node from, String title, String message, String action, Runnable run,
-                                      ActionStyle... styles) {
+    public static void confirm(Node from, String title, String message, String action, Runnable run,
+                               ActionStyle... styles) {
         Objects.requireNonNull(from, "from");
-        var sheet = new ActionSheet(title, message).action(action, run, styles);
-        sheet.show(from);
-        return sheet;
+        var root = MobileRoot.of(from);
+        if (root != null && root.getMotion() == Motion.Scheme.ANDROID) {
+            SceneDialog.confirm(from, title, message, action, null, run, styles);
+            return;
+        }
+        new ActionSheet(title, message).action(action, run, styles).show(from);
     }
 
     /**

@@ -12,9 +12,8 @@ import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
-import us.hebi.mobile.platform.internal.CStrings;
+import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.internal.Listeners;
-import us.hebi.mobile.platform.internal.Natives;
 
 import java.nio.file.Path;
 import java.util.Objects;
@@ -237,7 +236,7 @@ public final class MobileCamera {
     public static void startRecording(Path file, int fps, boolean audio, RecordingListener listener) {
         recordingListener = Objects.requireNonNull(listener, "listener");
         int running;
-        try (CTypeConversion.CCharPointerHolder pathChars = CStrings.toCString(file.toAbsolutePath().toString())) {
+        try (CTypeConversion.CCharPointerHolder pathChars = MobileNatives.toCString(file.toAbsolutePath().toString())) {
             running = startRecording0(pathChars.get(), fps, audio ? 1 : 0);
         }
         if (running == 0) {
@@ -352,46 +351,46 @@ public final class MobileCamera {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        Natives.missing();
+        MobileNatives.missing();
         return 0;
     }
 
     // 0 without an activity to show the preview in
     private static int start0() {
-        Natives.missing();
+        MobileNatives.missing();
         return 0;
     }
 
     // Answers with onStarted once the first frame is written, then onFrame per frame. 0 without a
     // running camera, which the caller reports
     private static int startRecording0(CCharPointer path, int fps, int audio) {
-        Natives.missing();
+        MobileNatives.missing();
         throw new IllegalStateException("no camera, see isAvailable()");
     }
 
     // iOS only: the ordinal of PermissionStatus
     private static int permission0(int microphone) {
-        Natives.missing();
+        MobileNatives.missing();
         return PermissionStatus.DENIED.ordinal();
     }
 
     // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows
     private static int request0(int microphone, long request) {
-        Natives.missing();
+        MobileNatives.missing();
         return 0;
     }
 
     private static void stop0() {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
     private static void setPreviewBounds0(double x, double y, double width, double height) {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
     // Blocks until the file is complete
     private static void stopRecording0() {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
 }

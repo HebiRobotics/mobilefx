@@ -15,8 +15,8 @@ import org.graalvm.nativeimage.Platform.IOS;
 import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
+import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.platform.internal.Natives;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Shell;
@@ -236,7 +236,7 @@ final class HostBridge {
     // The host sends the safe area now and from then on what changes, each report with the reporting
     // thread's own handle. A desktop has no safe area and no software keyboard
     private static void observe0() {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
     // mobilefx_host.m on iOS

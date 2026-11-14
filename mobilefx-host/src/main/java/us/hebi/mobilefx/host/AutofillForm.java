@@ -16,8 +16,8 @@ import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CShortPointer;
 import org.graalvm.word.PointerBase;
+import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.platform.internal.Natives;
 import us.hebi.mobilefx.controls.InputTraits.ContentType;
 
 import java.util.ArrayList;
@@ -199,12 +199,12 @@ final class AutofillForm {
 
     // UTF-16, the encoded fields
     private static void form0(PointerBase chars, int length) {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
     // The form was submitted or went, the service may offer to save its values
     private static void commit0() {
-        Natives.missing();
+        MobileNatives.missing();
         if (jvmCommits != null) {
             jvmCommits.run();
         }

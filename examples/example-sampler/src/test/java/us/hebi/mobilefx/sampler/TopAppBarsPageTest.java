@@ -106,7 +106,7 @@ public class TopAppBarsPageTest {
                 var checks = CatalogTest.startSampler(393, 852);
                 CatalogTest.openCheck(checks, "Bars, rows and fields");
                 var shell = (Shell) checks.getContent();
-                var content = FxPlatform.runAndWait(() -> shell.getCurrentPage().getContent());
+                Node content = FxPlatform.runAndWait(() -> shell.getCurrentPage().getContent());
 
                 fire(content, "Selection mode");
                 FxPlatform.runAndWait(() -> {
@@ -144,7 +144,7 @@ public class TopAppBarsPageTest {
                 CatalogTest.open(CatalogTest.split(root), "Top app bars");
                 FxPlatform.waitForEvents();
                 var bars = (Shell) root.getContent();
-                var onPage = FxPlatform.runAndWait(() -> bars.getCurrentPage().getContent());
+                Node onPage = FxPlatform.runAndWait(() -> bars.getCurrentPage().getContent());
                 fire(onPage, "Transparent bar");
                 FxPlatform.runAndWait(() -> {
                     var page = bars.getCurrentPage();
@@ -158,7 +158,7 @@ public class TopAppBarsPageTest {
                 });
                 FxPlatform.waitForEvents();
 
-                var dark = FxPlatform.runAndWait(() -> onPage.lookup(".dark-scheme"));
+                Node dark = FxPlatform.runAndWait(() -> onPage.lookup(".dark-scheme"));
                 var menu = FxPlatform.runAndWait(() -> (MenuButton) dark.lookup(".menu-button"));
                 FxPlatform.runAndWait(menu::show);
                 FxPlatform.waitForEvents();

@@ -55,8 +55,9 @@ public class Page {
         return content;
     }
 
-    public final Node getContent() {
-        return content.get();
+    @SuppressWarnings("unchecked")
+    public final <T extends Node> T getContent() {
+        return (T) content.get();
     }
 
     public final void setContent(Node content) {
@@ -348,7 +349,8 @@ public class Page {
 
     /**
      * A page's content in a ScrollPane at the page's width that scrolls only up and down, as a table view's rows,
-     * which also scroll on a phone in landscape. A page of ListGroups takes {@link #groupedScrollPane}.
+     * which also scroll on a phone in landscape. A page of ListGroups takes {@link #groupedScrollPane}. The content may
+     * be null and set later.
      */
     public static ScrollPane scrollPane(Node content) {
         var scroll = new ScrollPane(content);
@@ -357,7 +359,8 @@ public class Page {
     }
 
     /**
-     * A page of ListGroups in a {@link #scrollPane} with the style class grouped, for the grouped background
+     * A page of ListGroups in a {@link #scrollPane} with the style class grouped, for the grouped background. The
+     * content may be null and set later.
      */
     public static ScrollPane groupedScrollPane(Node content) {
         var scroll = scrollPane(content);

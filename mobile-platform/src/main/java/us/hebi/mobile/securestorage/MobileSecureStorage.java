@@ -8,9 +8,8 @@ import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
+import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.platform.internal.CStrings;
-import us.hebi.mobile.platform.internal.Natives;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -53,8 +52,8 @@ public final class MobileSecureStorage {
         if (isDesktop()) {
             return desktop().get(key);
         }
-        try (CTypeConversion.CCharPointerHolder keyChars = CStrings.toCString(key)) {
-            return CStrings.toJavaBytes(1024, (bytes, capacity) -> get0(keyChars.get(), bytes, capacity));
+        try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
+            return MobileNatives.toJavaBytes(1024, (bytes, capacity) -> get0(keyChars.get(), bytes, capacity));
         }
     }
 
@@ -81,7 +80,7 @@ public final class MobileSecureStorage {
             return;
         }
         int kept;
-        try (CTypeConversion.CCharPointerHolder keyChars = CStrings.toCString(key);
+        try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key);
              PinnedObject pinned = PinnedObject.create(value)) {
             kept = put0(keyChars.get(), pinned.addressOfArrayElement(0), value.length);
         }
@@ -96,7 +95,7 @@ public final class MobileSecureStorage {
             desktop().remove(key);
             return;
         }
-        try (CTypeConversion.CCharPointerHolder keyChars = CStrings.toCString(key)) {
+        try (CTypeConversion.CCharPointerHolder keyChars = MobileNatives.toCString(key)) {
             remove0(keyChars.get());
         }
     }
@@ -119,7 +118,7 @@ public final class MobileSecureStorage {
         if (isDesktop()) {
             return desktop().getKeys();
         }
-        byte[] keys = CStrings.toJavaBytes(1024, MobileSecureStorage::keys0);
+        byte[] keys = MobileNatives.toJavaBytes(1024, MobileSecureStorage::keys0);
         Set<String> result = new LinkedHashSet<>();
         int start = 0;
         for (int i = 0; keys != null && i < keys.length; i++) {
@@ -155,27 +154,27 @@ public final class MobileSecureStorage {
 
     // The value's length, -1 if there is none
     private static int get0(CCharPointer key, CCharPointer bytes, int capacity) {
-        Natives.missing();
+        MobileNatives.missing();
         return -1;
     }
 
     // 1 if the value was kept
     private static int put0(CCharPointer key, CCharPointer bytes, int length) {
-        Natives.missing();
+        MobileNatives.missing();
         return 0;
     }
 
     private static void remove0(CCharPointer key) {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
     private static void clear0() {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
     // The keys in UTF-8, each ended by a 0, and their whole length
     private static int keys0(CCharPointer chars, int capacity) {
-        Natives.missing();
+        MobileNatives.missing();
         return -1;
     }
 

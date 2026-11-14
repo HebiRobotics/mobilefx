@@ -168,6 +168,13 @@ public class ListDetailPage extends Page {
         }
     }
 
+    @Override
+    void setShell(Shell shell) {
+        super.setShell(shell);
+        list.setShell(shell);
+        placeholder.setShell(shell);
+    }
+
     private final Page list;
     private final Page placeholder;
     private final ReadOnlyObjectWrapper<Page> detail = new ReadOnlyObjectWrapper<>(this, "detail");

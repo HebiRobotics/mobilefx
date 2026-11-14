@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Exactly one chip on from the start, a tap on another moving it and one on the selected chip keeping it, the value
+ * No chip on from the start, a tap on another moving it and one on the selected chip keeping it, the value
  * bound both ways, and bound one way a tap that only fires the action
  *
  * @author Florian Enner
@@ -28,8 +28,8 @@ public class ChipGroupTest {
         FxPlatform.runAndWait(() -> {
             var group = new ChipGroup<>(List.of(Part.BASE, Part.ELBOW, Part.WRIST), Part::text);
             assertEquals(List.of("Base", "Elbow", "Wrist"), group.getChips().stream().map(FilterChip::getText).toList());
-            assertEquals(Part.BASE, group.getValue());
-            assertSelected(group, 0);
+            assertNull(group.getValue());
+            assertSelected(group, -1);
 
             group.getChips().get(2).fire();
             assertEquals(Part.WRIST, group.getValue());
@@ -42,10 +42,35 @@ public class ChipGroupTest {
 
             group.setValue(Part.ELBOW);
             assertSelected(group, 1);
-            assertThrows(IllegalArgumentException.class, () -> group.setValue(null));
-            assertThrows(IllegalArgumentException.class, () -> group.setValue(Part.GRIPPER));
-            assertEquals(Part.ELBOW, group.getValue());
+        });
+    }
+
+    @TestFx
+    public void unknownValueSelectsNone() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var group = new ChipGroup<>(List.of(Part.BASE, Part.ELBOW, Part.WRIST), Part::text);
+            group.setValue(Part.ELBOW);
             assertSelected(group, 1);
+
+            group.setValue(Part.GRIPPER);
+            assertEquals(Part.GRIPPER, group.getValue());
+            assertSelected(group, -1);
+
+            group.setValue(null);
+            assertSelected(group, -1);
+
+            group.getChips().get(2).fire();
+            assertEquals(Part.WRIST, group.getValue());
+            assertSelected(group, 2);
+        });
+    }
+
+    @TestFx
+    public void emptyListMakesNoChips() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var group = new ChipGroup<Part>(List.of(), Part::text);
+            assertTrue(group.getChips().isEmpty());
+            assertNull(group.getValue());
         });
     }
 
@@ -105,7 +130,8 @@ public class ChipGroupTest {
             group.setValue(Part.BASE);
             group.setValue(null);
             assertSelected(group, 0);
-            assertThrows(IllegalArgumentException.class, () -> group.setValue(Part.WRIST));
+            group.setValue(Part.WRIST);
+            assertSelected(group, -1);
         });
     }
 

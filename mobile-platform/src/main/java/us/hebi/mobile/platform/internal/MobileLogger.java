@@ -9,6 +9,7 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import org.graalvm.nativeimage.c.type.VoidPointer;
+import us.hebi.mobile.platform.MobileNatives;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -26,7 +27,7 @@ final class MobileLogger implements System.Logger {
 
     MobileLogger(String name) {
         this.name = name;
-        try (CTypeConversion.CCharPointerHolder chars = CStrings.toCString(name)) {
+        try (CTypeConversion.CCharPointerHolder chars = MobileNatives.toCString(name)) {
             log = open0(chars.get());
         }
     }
@@ -108,19 +109,19 @@ final class MobileLogger implements System.Logger {
 
     // The OS's log of that name, kept for good
     private static VoidPointer open0(CCharPointer name) {
-        Natives.missing();
+        MobileNatives.missing();
         return null;
     }
 
     // Whether the OS's log takes the ordinal of System.Logger.Level, from any thread
     private static int enabled0(VoidPointer log, int level) {
-        Natives.missing();
+        MobileNatives.missing();
         return 0;
     }
 
     // length bytes of UTF-8 as one entry, from any thread
     private static void write0(VoidPointer log, int level, CCharPointer chars, int length) {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
 }

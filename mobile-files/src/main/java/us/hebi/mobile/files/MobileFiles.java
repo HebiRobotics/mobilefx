@@ -10,9 +10,8 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CCharPointerPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
+import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.platform.internal.CStrings;
-import us.hebi.mobile.platform.internal.Natives;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -65,8 +64,8 @@ public final class MobileFiles {
         for (int i = 0; i < paths.length; i++) {
             paths[i] = files.get(i).toAbsolutePath().toString();
         }
-        try (CTypeConversion.CCharPointerPointerHolder pathChars = CStrings.toCStrings(paths);
-             CTypeConversion.CCharPointerHolder subjectChars = CStrings.toCString(subject == null ? "" : subject)) {
+        try (CTypeConversion.CCharPointerPointerHolder pathChars = MobileNatives.toCStrings(paths);
+             CTypeConversion.CCharPointerHolder subjectChars = MobileNatives.toCString(subject == null ? "" : subject)) {
             share0(pathChars.get(), paths.length, subjectChars.get());
         }
     }
@@ -79,8 +78,8 @@ public final class MobileFiles {
      */
     public static void shareText(String text, String subject) {
         Objects.requireNonNull(text, "text");
-        try (CTypeConversion.CCharPointerHolder textChars = CStrings.toCString(text);
-             CTypeConversion.CCharPointerHolder subjectChars = CStrings.toCString(subject == null ? "" : subject)) {
+        try (CTypeConversion.CCharPointerHolder textChars = MobileNatives.toCString(text);
+             CTypeConversion.CCharPointerHolder subjectChars = MobileNatives.toCString(subject == null ? "" : subject)) {
             shareText0(textChars.get(), subjectChars.get());
         }
     }
@@ -109,8 +108,8 @@ public final class MobileFiles {
         long request = lastPick.incrementAndGet();
         picks.put(request, pick);
         int shown;
-        try (CTypeConversion.CCharPointerHolder directoryChars = CStrings.toCString(directory.toAbsolutePath().toString());
-             CTypeConversion.CCharPointerPointerHolder extensionChars = CStrings.toCStrings(wanted)) {
+        try (CTypeConversion.CCharPointerHolder directoryChars = MobileNatives.toCString(directory.toAbsolutePath().toString());
+             CTypeConversion.CCharPointerPointerHolder extensionChars = MobileNatives.toCStrings(wanted)) {
             shown = pick0(directoryChars.get(), extensionChars.get(), wanted.length, request);
         }
         if (shown == 0) {
@@ -157,22 +156,22 @@ public final class MobileFiles {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        Natives.missing();
+        MobileNatives.missing();
         return 0;
     }
 
     // 0 when no picker is shown, onPickDone is not called then
     private static int pick0(CCharPointer directory, CCharPointerPointer extensions, int count, long request) {
-        Natives.missing();
+        MobileNatives.missing();
         return 0;
     }
 
     private static void share0(CCharPointerPointer paths, int count, CCharPointer subject) {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
     private static void shareText0(CCharPointer text, CCharPointer subject) {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
 }

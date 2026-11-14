@@ -9,7 +9,7 @@ import org.graalvm.nativeimage.Platform.ANDROID;
 import org.graalvm.nativeimage.Platform.IOS;
 import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CFunction;
-import us.hebi.mobile.platform.internal.Natives;
+import us.hebi.mobile.platform.MobileNatives;
 
 /**
  * Presented frames and JavaFX's pulses per second in a label of the host over the app, a debug aid. The host
@@ -71,12 +71,12 @@ final class FrameCounter {
 
     // From the FX thread
     private static void pulsed0() {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
     // From the FX thread
     private static void frameCounter0(int on) {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
 }

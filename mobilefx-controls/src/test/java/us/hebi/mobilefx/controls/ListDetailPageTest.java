@@ -130,6 +130,28 @@ public class ListDetailPageTest {
         }
     }
 
+    @TestFx
+    public void listAndPlaceholderHaveTheShell() {
+        FxPlatform.runAndWait(() -> {
+            var list = new CountingPage("Devices");
+            var placeholder = new CountingPage("");
+            var split = new ListDetailPage(list, placeholder);
+            var shell = shell(MobileOs.IOS, split, 393);
+            assertSame(shell, list.getShell(), "tab root");
+            assertSame(shell, placeholder.getShell(), "tab root");
+
+            var pushedList = new CountingPage("Pushed");
+            var pushedPlaceholder = new CountingPage("");
+            var pushed = new ListDetailPage(pushedList, pushedPlaceholder);
+            shell.push(pushed);
+            assertSame(shell, pushedList.getShell());
+            assertSame(shell, pushedPlaceholder.getShell());
+            shell.back();
+            assertNull(pushedList.getShell(), "popped");
+            assertNull(pushedPlaceholder.getShell(), "popped");
+        });
+    }
+
     // a pushed detail that swaps for its sibling, e.g. the next module, stays the page's detail and moves into the pane
     @TestFx
     public void siblingStaysTheDetail() {

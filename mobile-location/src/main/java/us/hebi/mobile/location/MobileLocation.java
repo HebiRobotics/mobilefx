@@ -11,7 +11,7 @@ import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
 import us.hebi.mobile.platform.internal.Listeners;
-import us.hebi.mobile.platform.internal.Natives;
+import us.hebi.mobile.platform.MobileNatives;
 
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -266,38 +266,38 @@ public final class MobileLocation {
     // ================== NATIVE SECTION ==================
 
     private static int isAvailable0() {
-        Natives.missing();
+        MobileNatives.missing();
         return 0;
     }
 
     private static int isEnabled0() {
-        Natives.missing();
+        MobileNatives.missing();
         return 0;
     }
 
     // Android only: either of the two permissions
     private static int isGranted0() {
-        Natives.missing();
+        MobileNatives.missing();
         return 0;
     }
 
     private static void start0() {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
     private static void stop0() {
-        Natives.missing();
+        MobileNatives.missing();
     }
 
     // iOS only: the ordinal of PermissionStatus
     private static int permission0() {
-        Natives.missing();
+        MobileNatives.missing();
         return PermissionStatus.DENIED.ordinal();
     }
 
     // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows
     private static int request0(long request) {
-        Natives.missing();
+        MobileNatives.missing();
         return 0;
     }
 

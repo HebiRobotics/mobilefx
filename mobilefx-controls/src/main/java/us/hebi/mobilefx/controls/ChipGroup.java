@@ -11,9 +11,9 @@ import java.util.function.Function;
 
 /**
  * One of several values picked with FilterChips, Material's choice chips, which Material 3 folds into its filter chips:
- * exactly one chip is on, a tap on another moves the choice there and a tap on the selected one keeps it. iOS has no
+ * at most one chip is on, a tap on another moves the choice there and a tap on the selected one keeps it. iOS has no
  * chips, a {@link SegmentedControl} or a menu is its answer to the same question. The chips go into the app's own
- * row, e.g. a FlowPane or a scrolling HBox, and start with the first value. A null value is a chip too, e.g. "All".
+ * row, e.g. a FlowPane or a scrolling HBox, and start with the value null. A null value is a chip too, e.g. "All".
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -21,9 +21,6 @@ import java.util.function.Function;
 public class ChipGroup<T> {
 
     public ChipGroup(List<T> values, Function<T, String> text) {
-        if (values.isEmpty()) {
-            throw new IllegalArgumentException("A chip group needs at least one value");
-        }
         this.values = Collections.unmodifiableList(new ArrayList<>(values));
         var chips = new ArrayList<FilterChip>(values.size());
         for (T value : this.values) {
@@ -35,7 +32,9 @@ public class ChipGroup<T> {
         // a tap on the selected chip does not clear the choice
         toggleGroup.selectedToggleProperty().addListener((obs, old, chip) -> {
             if (chip == null) {
-                old.setSelected(true);
+                if (this.values.contains(value.get())) {
+                    old.setSelected(true);
+                }
             } else if (value.isBound()) {
                 // a bound value is the model's, a tapped chip goes back and still fires its action
                 selectChip();
@@ -43,7 +42,7 @@ public class ChipGroup<T> {
                 value.set(this.values.get(this.chips.indexOf(chip)));
             }
         });
-        chips.getFirst().setSelected(true);
+        selectChip();
     }
 
     /**
@@ -54,7 +53,7 @@ public class ChipGroup<T> {
     }
 
     /**
-     * The picked value, always one of the values. Setting another one throws. Bound one way, a tap only fires the
+     * The picked value, null at first. One outside the values selects no chip. Bound one way, a tap only fires the
      * chip's action, as the FilterChip.
      */
     public final ObjectProperty<T> valueProperty() {
@@ -73,6 +72,8 @@ public class ChipGroup<T> {
         int index = values.indexOf(value.get());
         if (index >= 0) {
             chips.get(index).setSelected(true);
+        } else {
+            toggleGroup.selectToggle(null);
         }
     }
 
@@ -80,14 +81,6 @@ public class ChipGroup<T> {
     private final List<FilterChip> chips;
     private final ToggleGroup toggleGroup = new ToggleGroup();
     private final ObjectProperty<T> value = new SimpleObjectProperty<>(this, "value") {
-        @Override
-        public void set(T newValue) {
-            if (!values.contains(newValue)) {
-                throw new IllegalArgumentException("Not one of the chip group's values: " + newValue);
-            }
-            super.set(newValue);
-        }
-
         @Override
         protected void invalidated() {
             selectChip();
