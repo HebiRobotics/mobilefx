@@ -9,6 +9,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
@@ -107,8 +108,8 @@ public class SamplerPageSwitchTest {
             var actions = Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions();
             assertEquals(1, actions.size(), actions.toString());
             var look = (MenuButton) actions.getFirst();
-            assertEquals(List.of("Platform", "iOS", "Android", "Appearance", "Light", "Dark", "System"),
-                    look.getItems().stream().map(MenuItem::getText).toList());
+            assertEquals(List.of("Platform", "iOS", "Android", "Appearance", "Light", "Dark", "System", "Export pages..."),
+                    look.getItems().stream().filter(item -> !(item instanceof SeparatorMenuItem)).map(MenuItem::getText).toList());
             try {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 MobileTheme.setAppearance(Appearance.SYSTEM);

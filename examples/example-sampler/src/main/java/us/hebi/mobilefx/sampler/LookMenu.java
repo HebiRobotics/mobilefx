@@ -3,7 +3,9 @@ package us.hebi.mobilefx.sampler;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.ToggleGroup;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
@@ -15,7 +17,8 @@ import us.hebi.mobilefx.controls.Styles;
 
 /**
  * The palette button in the bars of the catalog, the pages and the demos: its menu shows the app in either platform's
- * look and in light, dark or the system's mode, the current ones checked, also once Settings changed them
+ * look and in light, dark or the system's mode, the current ones checked, also once Settings changed them, and
+ * exports the pages ({@link SamplerExport})
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -46,8 +49,11 @@ final class LookMenu {
         light.setOnAction(event -> MobileTheme.setAppearance(Appearance.LIGHT));
         dark.setOnAction(event -> MobileTheme.setAppearance(Appearance.DARK));
         system.setOnAction(event -> MobileTheme.setAppearance(Appearance.SYSTEM));
+        var export = new MenuItem("Export pages...");
         var menu = new MenuButton(null, Icons.PALETTE.create(),
-                Menus.title("Platform"), ios, android, Menus.title("Appearance"), light, dark, system);
+                Menus.title("Platform"), ios, android, Menus.title("Appearance"), light, dark, system,
+                new SeparatorMenuItem(), export);
+        export.setOnAction(event -> SamplerExport.showSheet(menu));
         menu.getStyleClass().addAll(Styles.BUTTON_ICON, STYLE_CLASS);
         menu.setAccessibleText("Platform and appearance");
         menu.getProperties().put(LookMenu.class, shown);

@@ -93,7 +93,10 @@ public class Sampler implements MobileApplication {
 
     // The page in a scroll, a demo's intro too, and the menu that shows it in the other platform's look and appearance
     static Page detail(SamplerPage sample) {
-        var content = sample.create();
+        return detail(sample, sample.create());
+    }
+
+    static Page detail(SamplerPage sample, Region content) {
         logMenuItems(content);
         var page = new StackPane(content);
         page.setAlignment(Pos.TOP_CENTER);
