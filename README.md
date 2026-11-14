@@ -97,6 +97,8 @@ JavaFX comes from Maven Central as on the desktop, and the images add `jfx-mobil
 
 Both hosts pass on what opens the app. `MobilePlatform.addFileOpenListener` gets the files that another app hands over, and `MobilePlatform.addUrlOpenListener` the URLs of the app's custom schemes and its universal links or App Links, also the one the app was started with. Declaring them stays the app's: a scheme goes into `CFBundleURLTypes` of the `Info.plist`, or into an intent filter of `FxActivity` in the manifest with the action VIEW, the categories DEFAULT and BROWSABLE and a data element with the scheme. A web domain needs the associated domains entitlement on iOS and an intent filter with `autoVerify` plus the site's `assetlinks.json` on Android. `example-services` declares the scheme `hebiservices` both ways, the iOS one in a `Partial-Info.plist`. The other way round, `MobilePlatform.openUrl` opens a URL in the browser or in whichever app the system has for it.
 
+Android 13 and later confirms a copy to the clipboard itself, a toast "Copied to clipboard." on a Samsung S20, and iOS shows nothing, so an app shows its own "Copied" message only on older Android versions and on iOS.
+
 The software keyboard works on the node that takes text and has the focus the way it works on a native text field: the host gives it an editor with the node's text, selection and composed text (`FxActivity`'s input connection on Android, a `UITextInput` view in the image's natives on iOS), and every state the keyboard brings the editor to is applied to the node as input method events, as a desktop input method's are. So predictions, corrections of words that were there before and compositions work, composed text is underlined, and a caret that the user moves in JavaFX moves for the keyboard. JavaFX's text controls take part by themselves, also as the editor of an editable combo box, date picker or spinner. A node with its own text model takes part with an `EditableText` in its properties under `EditableText.class`, which tells the node's text and selection, applies the keyboard's edits and says when something else changed them, and `EditableText.of` makes one from a text control that the node shows. Any other node with input method requests gets what is typed, without the keyboard knowing the text around it. A password field gets the keyboard's password mode. `InputTraits.setKeyboard` of `mobilefx-controls` gives a node another of the system's keyboards, as the digits for the spinner of the Host page of `example-services`, or none for a node that the app has its own keys for. The keyboard comes up only for a tap on the node or a tap that moved the focus to it, for the Next return key's move to the next field and for `InputTraits.showKeyboard`, as on both platforms: a focus alone, the app's `requestFocus` or JavaFX's move to the first control once the focus owner left the scene, leaves it down. `MobileApplication` passes the host's show and hide of the keyboard and the node it is up for to `MobileTheme`. This replaces the key by key input of JavaFX's own mobile ports, which on iOS also limits the keyboard to ASCII: there glass's window no longer becomes the first responder. Nor does it give up the focus of the JavaFX window when the keyboard has gone, which closed the menu that a tap had opened while the keyboard was up.
 
 ## Screen reader deviations from native
@@ -153,6 +155,23 @@ The lowest iOS version is set in one place, `ios.min.version` in the pom, from w
 
 The JavaFX apps in this repository take their build from `examples/pom.xml`, while the pom of `example-hello` is complete on its own apart from the versions it takes from the root pom. `examples/pom.xml` serves only the examples here and is not meant to be inherited: an app of your own has a parent of its own, so its pom states every version and flag itself. The libraries are not published yet, so `mvn install -DskipTests` in a checkout of this repository puts them into the local Maven repository first. On the desktop an app's settings land in the system's folder for app data, named after the system property `mobile.app.name`, which the examples' poms and the pom below set to `app.name` for the JVM preview and the desktop image. Without it they land in the working directory.
 
+The versions an app pins move together with each mobile release, and an app that drifted, for example to an older GraalVM or feature version, updates all of them from this table. The libraries' jars are built for Java 25, so an app compiles with release 25 as well.
+
+| What | Property in the pom | This release |
+|---|---|---|
+| Mobile libraries | `mobile.version` | 0.1.0-SNAPSHOT |
+| GraalVM, also of `jdk-mobile-libs` | `graalvm.version` | 25.5.5.0.3 |
+| OpenJFX from Maven Central | `openjfx.version` | 27.0.1 |
+| `jfx-mobile-libs` and `jfx-static-libs` | `jfx.static.version` | 27.0.1 |
+| `jfx-static-feature` | `jfx.static.feature.version` | 1.1.1 |
+| `reachability-annotations` and `reachability-processor`, for an app with `@Reachable` | version of the dependency | 1.0.0-RC5 |
+| Java | `maven.compiler.release` | 25 |
+| Android API level, the minSdk | `android.api` | 28 |
+| iOS minimum | `ios.min.version` | 15.0 |
+| `native-maven-plugin` | version of the plugin | 1.0.0 |
+| `maven-compiler-plugin` | version of the plugin | 3.13.0 |
+| `exec-maven-plugin` | version of the plugin | 3.6.3 |
+
 This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyApp`, a `MobileApplication` like `examples/example-hellofx/src/main/java/us/hebi/mobilefx/example/hello/HelloFx.java`. `mobile-network` stands for any service module the app uses, and brings Android's `INTERNET` permission and the https URL protocol.
 
 ```xml
@@ -167,7 +186,7 @@ This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyA
     <version>0.1.0-SNAPSHOT</version>
 
     <properties>
-        <maven.compiler.release>21</maven.compiler.release>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <app.name>MyApp</app.name> <!-- names the image (libmy_app.so in my_app.aar, MyApp.framework) and the desktop's support directory -->
         <app.mainClass>com.example.myapp.MyApp</app.mainClass>

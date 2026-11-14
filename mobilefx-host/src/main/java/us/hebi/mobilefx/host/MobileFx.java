@@ -2,13 +2,17 @@ package us.hebi.mobilefx.host;
 
 import javafx.animation.Interpolator;
 import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.collections.ListChangeListener;
 import javafx.geometry.Insets;
+import javafx.stage.Stage;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.AppState;
@@ -16,6 +20,7 @@ import us.hebi.mobile.settings.MobileSettings;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.BinaryOperator;
 import java.util.function.BooleanSupplier;
@@ -24,7 +29,8 @@ import java.util.function.BooleanSupplier;
  * MobilePlatform's state as read-only properties that change on the FX thread, and the state of
  * the window JavaFX renders into with what an app asks of it. Use it from the FX thread, the
  * first use starts the reports of the host. A desktop has no safe area and no software keyboard,
- * its app is always active, and the frame counter is a plain property there.
+ * its app is always active, landscape follows the app's window, and the frame counter is a plain
+ * property there.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -151,6 +157,28 @@ public final class MobileFx {
         landscape.set(MobilePlatform.isLandscape());
     }
 
+    // A window is added whenever it shows. JavaFX does not tell which stage is the primary, the first one that
+    // shows is taken for it, as in AndroidStageBounds, and the next one once it closed
+    private static void followWindow(List<? extends Window> windows) {
+        if (window != null && window.isShowing()) {
+            return;
+        }
+        if (window != null) {
+            window.widthProperty().removeListener(windowResized);
+            window.heightProperty().removeListener(windowResized);
+            window = null;
+        }
+        for (Window shown : windows) {
+            if (shown instanceof Stage stage) {
+                window = stage;
+                window.widthProperty().addListener(windowResized);
+                window.heightProperty().addListener(windowResized);
+                windowResized.invalidated(null);
+                return;
+            }
+        }
+    }
+
     private MobileFx() {
     }
 
@@ -165,10 +193,17 @@ public final class MobileFx {
     private static final BooleanProperty frameCounter = new SimpleBooleanProperty(Boolean.getBoolean("mobilefx.frameCounter"));
     static final String APPEARANCE_KEY = "mobilefx.appearance";
     private static boolean appearancePersisted;
+    // the desktop's app window, FX thread only
+    private static Stage window;
+    private static final InvalidationListener windowResized = observable -> landscape.set(window.getWidth() > window.getHeight());
 
     static {
         MobilePlatform.addAppStateListener(appState::set, Platform::runLater);
         MobilePlatform.addDisplayListener(MobileFx::readDisplay, Platform::runLater);
+        if (!MobilePlatform.isAndroid() && !MobilePlatform.isIos()) {
+            Window.getWindows().addListener((ListChangeListener<Window>) change -> followWindow(change.getList()));
+            followWindow(Window.getWindows());
+        }
         HostBridge.observe();
         frameCounter.addListener((property, old, on) -> FrameCounter.show(on));
         FrameCounter.show(frameCounter.get());

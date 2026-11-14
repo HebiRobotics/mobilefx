@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -245,6 +246,34 @@ public class ListDetailPageTest {
             shell(MobileOs.IOS, split, 852);
             assertTrue(split.isTiled());
             assertNotNull(list.getContent().getScene(), "the list beside an empty pane");
+        });
+    }
+
+    @TestFx
+    public void placeholderWithoutContentTakesChromeChanges() {
+        FxPlatform.runAndWait(() -> {
+            var errors = new java.util.ArrayList<Throwable>();
+            var thread = Thread.currentThread();
+            var previous = thread.getUncaughtExceptionHandler();
+            thread.setUncaughtExceptionHandler((t, e) -> errors.add(e));
+            try {
+                var placeholder = new Page(null);
+                var split = new ListDetailPage(new CountingPage("Devices"), placeholder);
+                var shell = shell(MobileOs.IOS, split, 852);
+                assertTrue(split.isTiled());
+                MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(24, 0, 34, 0)));
+                layOut(shell, 852);
+                placeholder.setTopAppBarTransparent(true);
+                layOut(shell, 852);
+                placeholder.setFab(new FloatingActionButton(Icons.ADD, () -> {
+                }));
+                layOut(shell, 852);
+                assertNotNull(placeholder.getFab().getParent(), "the FAB shows over the empty pane");
+            } finally {
+                MobileTheme.Host.setSystemSafeArea(null);
+                thread.setUncaughtExceptionHandler(previous);
+            }
+            assertEquals(java.util.List.of(), errors, "no exception on the FX thread");
         });
     }
 

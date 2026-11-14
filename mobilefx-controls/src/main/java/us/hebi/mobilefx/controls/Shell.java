@@ -1138,7 +1138,7 @@ public class Shell extends StackPane {
         }
         // a FAB swaps in place, a docked sheet stays and the pulse styles the new one
         var swapped = panes(page).stream().filter(pane -> pane.fabProperty() == obs).findFirst();
-        if (swapped.isPresent()) {
+        if (swapped.isPresent() && swapped.get().getContent() != null) {
             placeFab((StackPane) swapped.get().getContent().getParent(), swapped.get());
         } else {
             fill(shownView, page);
@@ -1223,7 +1223,7 @@ public class Shell extends StackPane {
         if (overContent) {
             StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
             StackPane.setMargin(fab, new Insets(Chrome.FAB_MARGIN));
-            area.getChildren().add(1, fab);
+            area.getChildren().add(Math.min(1, area.getChildren().size()), fab);
         }
     }
 

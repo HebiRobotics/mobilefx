@@ -180,10 +180,12 @@ class Chrome {
         for (Page pane : panes) {
             Nodes.setShown(pane.getTopAppBar(), visible && pane.isTopAppBarVisible());
             pane.getTopAppBar().setMaterial(material);
-            if (pane.getTopAppBar().isTransparent() != pane.isTopAppBarTransparent() && pane.getContent().getParent() instanceof Parent area) {
+            if (pane.getTopAppBar().isTransparent() != pane.isTopAppBarTransparent()) {
                 pane.getTopAppBar().setTransparent(pane.isTopAppBarTransparent());
                 // the content runs up under the bar or goes back below it, see Shell.area
-                area.requestLayout();
+                if (pane.getContent() != null && pane.getContent().getParent() instanceof Parent area) {
+                    area.requestLayout();
+                }
             }
             if (pane.getFab() != null) {
                 pane.getFab().setMaterial(material);
@@ -213,7 +215,7 @@ class Chrome {
         for (Page pane : panes) {
             padForSafeArea(pane.getTopAppBar(), none ? null : new Insets(insets.getTop(), 0, 0, 0));
             // the content's area below the status bar in place of a hidden top bar, see Shell.fill
-            if (pane.getContent().getParent() instanceof Region area) {
+            if (pane.getContent() != null && pane.getContent().getParent() instanceof Region area) {
                 padForSafeArea(area, none || !visible || pane.isTopAppBarVisible() ? null : new Insets(insets.getTop(), 0, 0, 0));
             }
         }
