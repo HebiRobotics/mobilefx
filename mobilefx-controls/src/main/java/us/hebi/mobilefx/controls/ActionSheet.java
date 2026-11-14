@@ -81,17 +81,19 @@ public class ActionSheet extends VBox {
      *
      * @param title   null for none
      * @param message null for none
+     * @return the sheet or the dialog, e.g. to give it an id
      */
-    public static void confirm(Node from, String title, String message, String action, Runnable run,
+    public static Node confirm(Node from, String title, String message, String action, Runnable run,
                                ActionStyle... styles) {
         Objects.requireNonNull(from, "from");
         var root = MobileRoot.of(from);
         if (root != null && root.getMotion() == Motion.Scheme.ANDROID) {
             var alertTitle = title == null && message == null ? action : title;
-            SceneDialog.confirm(from, alertTitle, message, action, null, run, styles);
-            return;
+            return SceneDialog.confirm(from, alertTitle, message, action, null, run, styles);
         }
-        new ActionSheet(title, message).action(action, run, styles).show(from);
+        var sheet = new ActionSheet(title, message).action(action, run, styles);
+        sheet.show(from);
+        return sheet;
     }
 
     /**

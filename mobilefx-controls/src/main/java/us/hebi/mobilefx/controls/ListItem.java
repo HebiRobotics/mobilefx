@@ -214,9 +214,14 @@ public class ListItem extends HBox {
      * A slider row for an integer in steps, as SwiftUI's Slider(value:in:step:) and Compose's Slider(steps): the
      * value moves in steps while it is dragged and the text shows it, and a key or a screen reader moves it a step.
      * A bound value is the model's and stays as it is, and the thumb stays with it, as ChipGroup's chips.
+     *
+     * @param step positive, or an IllegalArgumentException
      */
     public static ListItem slider(String title, int min, int max, int step, IntegerProperty value,
                                   IntFunction<String> valueText) {
+        if (step <= 0) {
+            throw new IllegalArgumentException("A slider's step is positive: " + step);
+        }
         var slider = new Slider(min, max, value.get());
         slider.setMajorTickUnit(step);
         slider.setMinorTickCount(0);

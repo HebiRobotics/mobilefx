@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.host;
 
 import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
@@ -57,13 +58,62 @@ public class MobileFxTest {
 
             stage.setWidth(800);
             stage.setHeight(400);
+            return null;
+        });
+        awaitScene(true);
+        onFx(() -> {
             assertTrue(MobileFx.landscapeProperty().get(), "800x400");
-
             stage.setWidth(400);
             stage.setHeight(800);
+            return null;
+        });
+        awaitScene(false);
+        onFx(() -> {
             assertFalse(MobileFx.landscapeProperty().get(), "back to 400x800");
             return null;
         });
+    }
+
+    // the scene's size, as a Stage that has not shown yet has none
+    @Test
+    public void landscapeFollowsTheScene() {
+        onFx(() -> {
+            stage = new Stage();
+            stage.setScene(new Scene(new StackPane(), 800, 400));
+            MobileFx.followStage(stage);
+            assertTrue(MobileFx.landscapeProperty().get(), "800x400");
+
+            stage.setScene(new Scene(new StackPane(), 400, 800));
+            assertFalse(MobileFx.landscapeProperty().get(), "a new 400x800 scene");
+
+            stage.setScene(null);
+            stage.setWidth(800);
+            stage.setHeight(400);
+            assertTrue(MobileFx.landscapeProperty().get(), "the Stage without a scene");
+            return null;
+        });
+    }
+
+    // a resized window resizes its scene in a later event
+    private static void awaitScene(boolean landscape) {
+        var resized = new CompletableFuture<Void>();
+        onFx(() -> {
+            var scene = stage.getScene();
+            InvalidationListener check = observable -> {
+                if (scene.getWidth() > scene.getHeight() == landscape) {
+                    resized.complete(null);
+                }
+            };
+            scene.widthProperty().addListener(check);
+            scene.heightProperty().addListener(check);
+            check.invalidated(null);
+            return null;
+        });
+        try {
+            resized.get(10, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
     }
 
     private static <T> T onFx(Supplier<T> work) {

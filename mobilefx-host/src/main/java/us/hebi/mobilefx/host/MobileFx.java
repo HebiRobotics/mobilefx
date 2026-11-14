@@ -9,8 +9,10 @@ import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Insets;
+import javafx.scene.Scene;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.Duration;
@@ -30,7 +32,8 @@ import java.util.function.BooleanSupplier;
  * the window JavaFX renders into with what an app asks of it. Use it from the FX thread, the
  * first use starts the reports of the host. A desktop has no safe area and no software keyboard,
  * its app is always active, landscape follows the app's window, and the frame counter is a plain
- * property there.
+ * property there. The desktop follows the first Stage that shows, also a splash shown before the
+ * app's, and compares its scene's size, as the Stage's own includes the decorations.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -177,12 +180,27 @@ public final class MobileFx {
         if (window != null) {
             window.widthProperty().removeListener(windowResized);
             window.heightProperty().removeListener(windowResized);
+            window.sceneProperty().removeListener(sceneChanged);
         }
         window = stage;
+        followScene(window == null ? null : window.getScene());
         if (window != null) {
             window.widthProperty().addListener(windowResized);
             window.heightProperty().addListener(windowResized);
+            window.sceneProperty().addListener(sceneChanged);
             windowResized.invalidated(null);
+        }
+    }
+
+    private static void followScene(Scene now) {
+        if (scene != null) {
+            scene.widthProperty().removeListener(windowResized);
+            scene.heightProperty().removeListener(windowResized);
+        }
+        scene = now;
+        if (scene != null) {
+            scene.widthProperty().addListener(windowResized);
+            scene.heightProperty().addListener(windowResized);
         }
     }
 
@@ -202,7 +220,14 @@ public final class MobileFx {
     private static boolean appearancePersisted;
     // the desktop's app window, FX thread only
     private static Stage window;
-    private static final InvalidationListener windowResized = observable -> landscape.set(window.getWidth() > window.getHeight());
+    private static Scene scene;
+    private static final InvalidationListener windowResized = observable -> landscape.set(scene != null
+            ? scene.getWidth() > scene.getHeight()
+            : window.getWidth() > window.getHeight());
+    private static final ChangeListener<Scene> sceneChanged = (property, old, now) -> {
+        followScene(now);
+        windowResized.invalidated(property);
+    };
 
     static {
         MobilePlatform.addAppStateListener(appState::set, Platform::runLater);

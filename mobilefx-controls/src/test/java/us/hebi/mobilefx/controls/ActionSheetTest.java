@@ -231,8 +231,11 @@ public class ActionSheetTest {
             return created;
         }, 393, 700);
         FxPlatform.runAndWait(() -> {
-            ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet, ActionStyle.DESTRUCTIVE);
+            var shown = ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet,
+                    ActionStyle.DESTRUCTIVE);
+            shown.setId("delete");
             var sheet = (ActionSheet) popover(shell).getContent();
+            assertSame(sheet, sheet.lookup("#delete"));
             assertTrue(sheet.isShowing());
             assertNull(scene.getRoot().lookup(".scene-dialog"));
             layOut(shell);
@@ -269,9 +272,12 @@ public class ActionSheetTest {
             return created;
         }, 393, 700);
         FxPlatform.runAndWait(() -> {
-            ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet, ActionStyle.DESTRUCTIVE);
+            var shown = ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet,
+                    ActionStyle.DESTRUCTIVE);
+            shown.setId("delete");
             assertNull(scene.getRoot().lookup(".action-sheet"));
             var dialog = (SceneDialog) scene.getRoot().lookup(".scene-dialog");
+            assertSame(dialog, scene.getRoot().lookup("#delete"));
             dialog.cancel();
             assertEquals(0, runs.get());
             ActionSheet.confirm(shell, null, null, "Update", runs::incrementAndGet);

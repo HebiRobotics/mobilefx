@@ -105,6 +105,9 @@ final class Skins {
                     - thumb.getWidth())
                     : slider.snapSizeY(slider.getHeight() - slider.snappedTopInset() - slider.snappedBottomInset()
                     - thumb.getHeight());
+            if (length <= 0) {
+                return;
+            }
             double range = slider.getMax() - slider.getMin();
             slider.adjustValue(slider.getMin() + (grab.fraction + moved / length) * range);
         });
