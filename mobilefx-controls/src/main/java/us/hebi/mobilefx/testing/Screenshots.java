@@ -10,7 +10,6 @@ import javafx.scene.image.PixelFormat;
 import javafx.scene.paint.Color;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 
 import javax.imageio.ImageIO;
@@ -27,18 +26,6 @@ import java.nio.file.Path;
  * @since 14 Nov 2026
  */
 public final class Screenshots {
-
-    /**
-     * The theme installed with its end states, still progress and no animations, until it is closed. From any thread.
-     */
-    public static StillLook stillLook() {
-        try {
-            FxTester.startOrAttach();
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
-        return new StillLook();
-    }
 
     /**
      * Switches to the platform and color scheme, returns the theme's name such as ios-light. From any thread.
@@ -99,49 +86,9 @@ public final class Screenshots {
         return write(snapshot(node), theme, name);
     }
 
-    /**
-     * The animations, appearance, platform and stylesheet from before {@link #stillLook}, which close puts back
-     */
-    public static final class StillLook implements AutoCloseable {
-
-        private StillLook() {
-            System.setProperty(STILL_PROGRESS, "true");
-            FxTester.runAndWait(() -> {
-                animations = MobileTheme.getAnimations();
-                appearance = MobileTheme.getAppearance();
-                platform = MobileTheme.getPlatform();
-                stylesheet = Application.getUserAgentStylesheet();
-                MobileTheme.install();
-                // again after a test class before this one reset it, install runs once per JVM
-                Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
-                // end states, not a transition caught mid-way
-                MobileTheme.setAnimations(Animations.OFF);
-            });
-        }
-
-        @Override
-        public void close() {
-            System.clearProperty(STILL_PROGRESS);
-            FxTester.runAndWait(() -> {
-                MobileTheme.setAnimations(animations);
-                MobileTheme.setAppearance(appearance);
-                MobileTheme.setPlatform(platform);
-                Application.setUserAgentStylesheet(stylesheet);
-            });
-        }
-
-        private Animations animations;
-        private Appearance appearance;
-        private MobileOs platform;
-        private String stylesheet;
-
-    }
-
     private Screenshots() {
     }
 
     private static final Path DIRECTORY = Path.of("target", "snapshots");
-    // read by ProgressLoop, still frames of the indeterminate progress, which runs under reduced motion
-    private static final String STILL_PROGRESS = "mobilefx.controls.stillProgress";
 
 }

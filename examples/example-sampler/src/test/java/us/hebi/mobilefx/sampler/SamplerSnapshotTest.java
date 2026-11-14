@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.css.CssParser;
 import javafx.geometry.Rectangle2D;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -62,14 +64,24 @@ public class SamplerSnapshotTest {
     @BeforeAll
     public static void install() throws Exception {
         System.setProperty("java.awt.headless", "true");
-        stillLook = Screenshots.stillLook();
+        FxTester.startOrAttach();
+        frozen = FxTester.freezeMotion();
+        FxTester.runAndWait(() -> {
+            MobileTheme.install();
+            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
+        });
         Logger.getLogger("javafx.css").addHandler(warnings);
     }
 
     @AfterAll
     public static void reset() {
         Logger.getLogger("javafx.css").removeHandler(warnings);
-        stillLook.close();
+        frozen.close();
+        FxTester.runAndWait(() -> {
+            MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
+            MobileTheme.setPlatform(MobileOs.IOS);
+            Application.setUserAgentStylesheet(null);
+        });
     }
 
     @FxTest
@@ -345,7 +357,7 @@ public class SamplerSnapshotTest {
 
     }
 
-    private static Screenshots.StillLook stillLook;
+    private static FxTester.FrozenMotion frozen;
     private static final Warnings warnings = new Warnings();
     private static final Path DIRECTORY = Path.of("target", "snapshots");
     private static final double STAGE_HEIGHT = 1200;

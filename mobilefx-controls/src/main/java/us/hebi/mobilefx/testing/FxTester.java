@@ -9,6 +9,8 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.ControlClock;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.MobileTheme.Animations;
 
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Field;
@@ -64,6 +66,42 @@ public class FxTester {
         }
         runAndWait(() -> Platform.setImplicitExit(false));
         started = true;
+    }
+
+    /**
+     * Every frame an end state, for screenshots: no animations and still progress, until closed. From any thread.
+     */
+    public static FrozenMotion freezeMotion() {
+        return new FrozenMotion();
+    }
+
+    /**
+     * The animations and still progress setting from before {@link #freezeMotion}, which close puts back
+     */
+    public static final class FrozenMotion implements AutoCloseable {
+
+        private FrozenMotion() {
+            previousProgress = System.setProperty(STILL_PROGRESS, "true");
+            previousAnimations = runAndWait(() -> {
+                var previous = MobileTheme.getAnimations();
+                MobileTheme.setAnimations(Animations.OFF);
+                return previous;
+            });
+        }
+
+        @Override
+        public void close() {
+            if (previousProgress == null) {
+                System.clearProperty(STILL_PROGRESS);
+            } else {
+                System.setProperty(STILL_PROGRESS, previousProgress);
+            }
+            runAndWait(() -> MobileTheme.setAnimations(previousAnimations));
+        }
+
+        private final String previousProgress;
+        private final Animations previousAnimations;
+
     }
 
     /**
@@ -428,5 +466,8 @@ public class FxTester {
     private static final int POLL_INTERVAL_MILLIS = 50;
     private static final int FX_TIMEOUT_MILLIS = 10_000;
     static final String FIXED_PULSE_LENGTH = "com.sun.scenario.animation.fixed.pulse.length";
+
+    // read by ProgressLoop
+    private static final String STILL_PROGRESS = "mobilefx.controls.stillProgress";
 
 }
