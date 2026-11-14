@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.application.Application;
+import javafx.application.ColorScheme;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
@@ -29,11 +30,7 @@ public class ScopedSchemeTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
-            MobileTheme.install();
-            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
-        });
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
     }
 
     @AfterAll

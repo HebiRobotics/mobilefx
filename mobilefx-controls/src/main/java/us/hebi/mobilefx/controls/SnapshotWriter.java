@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -101,7 +102,7 @@ public final class SnapshotWriter implements AutoCloseable {
         directory = value;
     }
 
-    /** The time of every zip entry as UTC in the DOS field, 1980-01-01 00:00 by default, ignored for a directory */
+    /** The time of every zip entry as UTC in the DOS field, by default when the writer was created, ignored for a directory */
     public Instant getTimestamp() {
         return timestamp;
     }
@@ -114,7 +115,10 @@ public final class SnapshotWriter implements AutoCloseable {
         timestamp = value;
     }
 
-    /** Writes the node as it shows now, so lay it out and draw it first. FX thread only. */
+    /**
+     * Writes the node as it shows now, so lay it out and draw it first. A scene's root is the window as shown, a scroll
+     * pane's content the whole page. FX thread only.
+     */
     public void write(String name, Node node) {
         if (!Platform.isFxApplicationThread()) {
             throw new IllegalStateException("not on the FX thread: " + Thread.currentThread().getName());
@@ -251,7 +255,7 @@ public final class SnapshotWriter implements AutoCloseable {
     private final Path root;
     private final ZipOutputStream zip;
     private final Map<String, Double> entries = new LinkedHashMap<>();
-    private Instant timestamp = DOS_EPOCH.toInstant(ZoneOffset.UTC);
+    private Instant timestamp = Instant.now().truncatedTo(ChronoUnit.SECONDS);
     private boolean closed;
     private double scale = DEVICE_SCALE;
     private Paint fill = Color.WHITE;

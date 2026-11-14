@@ -12,6 +12,7 @@ import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
@@ -23,15 +24,16 @@ import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Export pages... of the {@link LookMenu}: a sheet to pick the styles, then every page of {@link SamplerPages#all()}
- * shown in turn in each style with animations off and written whole into one zip of the documents directory,
- * &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them, which a snackbar then shares
+ * Export pages... of the {@link LookMenu}: a sheet to pick the styles and kinds, then every page of
+ * {@link SamplerPages#all()} shown in turn in each style with animations off and written into one zip of the documents
+ * directory, whole as &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them and as the
+ * screen with its bars as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png. A demo is also opened and written as
+ * &lt;page&gt;-demo from the root, and a snackbar then shares the zip.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -49,16 +51,21 @@ final class SamplerExport {
             checks.add(check);
             group.getRows().add(ListItem.control(style, check));
         }
+        var full = new CheckBox();
+        full.setSelected(true);
+        var screen = new CheckBox();
+        var kinds = new ListGroup(null, ListItem.control("Full page", full), ListItem.control("Screen", screen));
         var export = new Button("Export");
         export.setDefaultButton(true);
         export.disableProperty().bind(checks.stream()
                 .map(check -> check.selectedProperty().not())
                 .reduce((a, b) -> a.and(b))
-                .orElseThrow());
-        var sheet = new BottomSheet("Export pages").content(group).buttons(export);
+                .orElseThrow()
+                .or(full.selectedProperty().not().and(screen.selectedProperty().not())));
+        var sheet = new BottomSheet("Export pages").content(group).content(kinds).buttons(export);
         export.setOnAction(event -> {
             var styles = checks.stream().filter(CheckBox::isSelected).map(check -> (String) check.getUserData()).toList();
-            sheet.hide(() -> new Run(shell, styles, file()).start());
+            sheet.hide(() -> new Run(shell, styles, full.isSelected(), screen.isSelected(), file()).start());
         });
         sheet.show(from);
     }
@@ -68,19 +75,21 @@ final class SamplerExport {
         return (directory != null ? directory : MobilePlatform.getDocumentsDirectory()).resolve("sampler-pages.zip");
     }
 
-    // One page per pulse: shown, laid out in the next pulse, written after it, then the next one replaces it
+    // Each page shown, laid out in the next pulse and written after it, a demo then opened the same way, then the next
+    // page replaces it
     private static final class Run {
 
-        Run(Shell shell, List<String> styles, Path file) {
+        Run(Shell shell, List<String> styles, boolean full, boolean screen, Path file) {
             this.shell = shell;
             this.styles = styles;
+            this.full = full;
+            this.screen = screen;
             this.file = file;
         }
 
         void start() {
             scale = shell.getScene().getWindow().getOutputScaleX();
             writer = SnapshotWriter.toZip(file);
-            writer.setTimestamp(Instant.now());
             writer.setScale(scale);
             // transparent as SamplerSnapshotTest, so the pages diff against the JVM's
             writer.setFill(Color.TRANSPARENT);
@@ -99,7 +108,6 @@ final class SamplerExport {
                 SamplerPage page = PAGES.get(index % PAGES.size());
                 if (index % PAGES.size() == 0) {
                     apply(style);
-                    writer.setDirectory(style);
                 }
                 long pageNanos = System.nanoTime();
                 Region content = page.create();
@@ -110,31 +118,72 @@ final class SamplerExport {
                 } else {
                     shell.replace(detail, true);
                 }
-                var scene = shell.getScene();
-                scene.addPostLayoutPulseListener(new Runnable() {
-                    @Override
-                    public void run() {
-                        scene.removePostLayoutPulseListener(this);
-                        Platform.runLater(() -> {
-                            try {
-                                writer.write(fileName(page.getName()), content);
-                            } catch (RuntimeException e) {
-                                finish(e);
-                                return;
-                            }
-                            System.out.println("sampler: export " + style + "/" + fileName(page.getName())
-                                    + " in " + (System.nanoTime() - pageNanos) / 1_000_000 + " ms");
-                            index++;
-                            next();
-                        });
+                afterPulse(() -> {
+                    write(style, fileName(page.getName()), content);
+                    log(style, fileName(page.getName()), pageNanos);
+                    if (!page.isDemo()) {
+                        index++;
+                        next();
+                        return;
                     }
+                    long demoNanos = System.nanoTime();
+                    var demo = page.openDemo(content);
+                    afterPulse(() -> {
+                        try {
+                            // a demo's whole page is the screen
+                            write(style, fileName(page.getName() + " - demo"), shell.getScene().getRoot());
+                        } finally {
+                            MobileRoot.of(content).hideFullScreen(demo);
+                        }
+                        log(style, fileName(page.getName() + " - demo"), demoNanos);
+                        index++;
+                        next();
+                    });
                 });
             } catch (RuntimeException e) {
                 finish(e);
             }
         }
 
+        private void write(String style, String name, Node page) {
+            if (full) {
+                writer.setDirectory(style);
+                writer.write(name, page);
+            }
+            if (screen) {
+                writer.setDirectory("screen/" + style);
+                writer.write(name, shell.getScene().getRoot());
+            }
+        }
+
+        private static void log(String style, String name, long startNanos) {
+            System.out.println("sampler: export " + style + "/" + name
+                    + " in " + (System.nanoTime() - startNanos) / 1_000_000 + " ms");
+        }
+
+        // after the next layout pulse, so the snapshot sees what it laid out
+        private void afterPulse(Runnable action) {
+            var scene = shell.getScene();
+            scene.addPostLayoutPulseListener(new Runnable() {
+                @Override
+                public void run() {
+                    scene.removePostLayoutPulseListener(this);
+                    Platform.runLater(() -> {
+                        try {
+                            action.run();
+                        } catch (RuntimeException e) {
+                            finish(e);
+                        }
+                    });
+                }
+            });
+        }
+
         private void finish(RuntimeException failure) {
+            if (finished) {
+                return;
+            }
+            finished = true;
             long millis = (System.nanoTime() - startNanos) / 1_000_000;
             try {
                 writer.close();
@@ -173,6 +222,8 @@ final class SamplerExport {
 
         private final Shell shell;
         private final List<String> styles;
+        private final boolean full;
+        private final boolean screen;
         private final Path file;
         private final MobileOs platform = MobileTheme.getPlatform();
         private final Appearance appearance = MobileTheme.getAppearance();
@@ -182,6 +233,7 @@ final class SamplerExport {
         private long startNanos;
         private int index;
         private boolean pushed;
+        private boolean finished;
 
     }
 

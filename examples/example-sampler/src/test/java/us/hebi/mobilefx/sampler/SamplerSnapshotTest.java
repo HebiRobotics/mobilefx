@@ -68,10 +68,7 @@ public class SamplerSnapshotTest {
     public static void install() throws Exception {
         FxTester.startOrAttach();
         frozen = FxTester.freezeMotion();
-        FxTester.runAndWait(() -> {
-            MobileTheme.install();
-            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
-        });
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         Logger.getLogger("javafx.css").addHandler(warnings);
         snapshots = SnapshotWriter.toDirectory(DIRECTORY);
         snapshots.setScale(1);
@@ -114,12 +111,8 @@ public class SamplerSnapshotTest {
         var problems = new ArrayList<String>();
         warnings.messages.clear();
         FxTester.runAndWait(() -> CssParser.errorsProperty().clear());
-        String theme = FxTester.runAndWait(() -> {
-            MobileTheme.setPlatform(platform);
-            MobileTheme.setAppearance(scheme == ColorScheme.DARK ? MobileTheme.Appearance.DARK : MobileTheme.Appearance.LIGHT);
-            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
-            return MobileTheme.getName();
-        });
+        FxTester.useTheme(platform, scheme);
+        String theme = FxTester.runAndWait(MobileTheme::getName);
         assertEquals(platform.name().toLowerCase() + "-" + scheme.name().toLowerCase(), theme);
         snapshots.setDirectory(theme);
         var images = new LinkedHashMap<String, Image>();

@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.application.Application;
+import javafx.application.ColorScheme;
 import javafx.event.ActionEvent;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
@@ -43,12 +44,7 @@ public class SettingsPageTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
-            MobileTheme.install();
-            // again after a test class before this one reset it, install runs once per JVM
-            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
-        });
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
     }
 
     @AfterAll

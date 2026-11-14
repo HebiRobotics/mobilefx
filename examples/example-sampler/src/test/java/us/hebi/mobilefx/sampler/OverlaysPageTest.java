@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.application.Application;
+import javafx.application.ColorScheme;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -97,10 +98,7 @@ public class OverlaysPageTest {
     // a sheet with the app's own content, chips to filter by, opened from the page in the sampler
     @Test
     public void aSheetShowsItsOwnContent() throws Exception {
-        FxTester.runAndWait(() -> {
-            MobileTheme.install();
-            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
-        });
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         try {
             var root = CatalogTest.startSampler(393, 852);
             CatalogTest.open(CatalogTest.split(root), "Dialogs and snackbars");
@@ -121,7 +119,10 @@ public class OverlaysPageTest {
                 root.getScene().getWindow().hide();
             });
         } finally {
-            FxTester.runAndWait(() -> Application.setUserAgentStylesheet(null));
+            FxTester.runAndWait(() -> {
+                MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
+                Application.setUserAgentStylesheet(null);
+            });
         }
     }
 

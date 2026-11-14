@@ -1,20 +1,24 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.application.Application;
+import javafx.application.ColorScheme;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.image.Image;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Snackbar;
+import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.charset.StandardCharsets;
@@ -32,8 +36,9 @@ import java.util.zip.ZipFile;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Export pages... of the look menu: its sheet with the current style checked, no export without a style, and a zip
- * with every page in each style picked, then the theme as it was
+ * Export pages... of the look menu: its sheet with the current style and the full page checked, no export without a
+ * style or a kind, a zip with every page in each style picked, the screen at the window's size and the demos opened
+ * over the root, then the theme as it was and no demo left showing
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -42,12 +47,7 @@ public class SamplerExportTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
-            MobileTheme.install();
-            // again after a test class before this one reset it, install runs once per JVM
-            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
-        });
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
     }
 
     @AfterAll
@@ -69,34 +69,27 @@ public class SamplerExportTest {
             MobileTheme.setAppearance(Appearance.LIGHT);
         });
         var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
-        FxTester.runAndWait(() -> {
-            var look = (MenuButton) root.lookup("." + LookMenu.STYLE_CLASS);
-            MenuItem export = look.getItems().get(look.getItems().size() - 1);
-            assertEquals("Export pages...", export.getText());
-            export.fire();
-            FxTester.finishTransitions();
-        });
-        FxTester.waitForEvents();
-
-        var sheet = FxTester.runAndWait(() -> (BottomSheet) root.lookupAll(".bottom-sheet").stream()
-                .filter(node -> ((BottomSheet) node).isShowing()).findFirst().orElseThrow());
+        var sheet = showSheet(root);
         var checks = FxTester.runAndWait(() -> sheet.lookupAll(".check-box").stream().map(CheckBox.class::cast).toList());
+        var styles = checks.subList(0, SamplerExport.STYLES.size());
+        var kinds = checks.subList(SamplerExport.STYLES.size(), checks.size());
         var button = FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button"));
         FxTester.runAndWait(() -> {
-            assertEquals(SamplerExport.STYLES, checks.stream().map(CheckBox::getUserData).toList());
-            assertEquals(List.of(true, false, false, false), checks.stream().map(CheckBox::isSelected).toList());
+            assertEquals(SamplerExport.STYLES, styles.stream().map(CheckBox::getUserData).toList());
+            assertEquals(List.of(true, false, false, false), styles.stream().map(CheckBox::isSelected).toList());
+            assertEquals(List.of(true, false), kinds.stream().map(CheckBox::isSelected).toList());
             assertFalse(button.isDisabled());
-            checks.get(0).setSelected(false);
+            styles.get(0).setSelected(false);
             assertTrue(button.isDisabled());
-            checks.get(0).setSelected(true);
-            checks.get(3).setSelected(true);
+            styles.get(0).setSelected(true);
+            kinds.get(0).setSelected(false);
+            assertTrue(button.isDisabled());
+            kinds.get(0).setSelected(true);
+            styles.get(3).setSelected(true);
         });
 
         var start = Instant.now();
-        FxTester.runAndWait(button::fire);
-        var zip = directory.resolve("sampler-pages.zip");
-        FxTester.waitFor(120, TimeUnit.SECONDS, () -> root.lookupAll(".snackbar").stream()
-                .anyMatch(node -> ((Snackbar) node).getMessage().startsWith("Saved ")));
+        var zip = export(root, button);
         var end = Instant.now();
 
         FxTester.runAndWait(() -> {
@@ -117,7 +110,7 @@ public class SamplerExportTest {
                     assertTrue(pages.contains(name), name);
                 }
             }
-            assertEquals(2 * SamplerPages.all().size() + 1, names.size());
+            assertEquals(2 * (SamplerPages.all().size() + DEMOS.size()) + 1, names.size());
             // UTC wall time in the DOS field, in steps of 2 s
             var utcStart = LocalDateTime.ofInstant(start.minus(Duration.ofSeconds(2)), ZoneOffset.UTC);
             var utcEnd = LocalDateTime.ofInstant(end, ZoneOffset.UTC);
@@ -127,6 +120,70 @@ public class SamplerExportTest {
         }
         assertTrue(Files.size(zip) > 0);
     }
+
+    @Test
+    public void exportsTheScreenAndTheDemos() throws Exception {
+        SamplerExport.directory = directory;
+        FxTester.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            MobileTheme.setAppearance(Appearance.DARK);
+        });
+        var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
+        var sheet = showSheet(root);
+        var checks = FxTester.runAndWait(() -> sheet.lookupAll(".check-box").stream().map(CheckBox.class::cast).toList());
+        FxTester.runAndWait(() -> checks.get(checks.size() - 1).setSelected(true));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+
+        FxTester.runAndWait(() -> {
+            assertFalse(root.isFullScreenShowing());
+            assertTrue(root.lookupAll(".full-screen-cover").isEmpty());
+        });
+        double scale = FxTester.runAndWait(() -> root.getScene().getWindow().getOutputScaleX());
+        int width = (int) Math.round(FxTester.runAndWait(() -> root.getScene().getWidth()) * scale);
+        int height = (int) Math.round(FxTester.runAndWait(() -> root.getScene().getHeight()) * scale);
+        assertFalse(DEMOS.isEmpty());
+        try (var file = new ZipFile(zip.toFile())) {
+            var names = file.stream().map(ZipEntry::getName).toList();
+            var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
+            for (var page : SamplerPages.all()) {
+                String name = SamplerExport.fileName(page.getName()) + ".png";
+                assertTrue(pages.contains("android-dark/" + name), name);
+                assertTrue(pages.contains("screen/android-dark/" + name), name);
+                var image = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("screen/android-dark/" + name)))));
+                assertEquals(width + "x" + height, (int) image.getWidth() + "x" + (int) image.getHeight(), name);
+            }
+            for (var page : DEMOS) {
+                String name = SamplerExport.fileName(page.getName() + " - demo") + ".png";
+                assertTrue(pages.contains("android-dark/" + name), name);
+                assertTrue(pages.contains("screen/android-dark/" + name), name);
+                var image = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/" + name)))));
+                assertEquals(width + "x" + height, (int) image.getWidth() + "x" + (int) image.getHeight(), name);
+            }
+            assertEquals(2 * (SamplerPages.all().size() + DEMOS.size()) + 1, names.size());
+        }
+    }
+
+    private static BottomSheet showSheet(MobileRoot root) throws Exception {
+        FxTester.runAndWait(() -> {
+            var look = (MenuButton) root.lookup("." + LookMenu.STYLE_CLASS);
+            MenuItem export = look.getItems().get(look.getItems().size() - 1);
+            assertEquals("Export pages...", export.getText());
+            export.fire();
+            FxTester.finishTransitions();
+        });
+        FxTester.waitForEvents();
+        return FxTester.runAndWait(() -> (BottomSheet) root.lookupAll(".bottom-sheet").stream()
+                .filter(node -> ((BottomSheet) node).isShowing()).findFirst().orElseThrow());
+    }
+
+    private Path export(MobileRoot root, Button button) throws Exception {
+        FxTester.runAndWait(button::fire);
+        FxTester.waitFor(120, TimeUnit.SECONDS, () -> root.lookupAll(".snackbar").stream()
+                .anyMatch(node -> ((Snackbar) node).getMessage().startsWith("Saved ")));
+        return directory.resolve("sampler-pages.zip");
+    }
+
+    private static final List<SamplerPage> DEMOS = SamplerPages.all().stream().filter(SamplerPage::isDemo).toList();
 
     @TempDir
     Path directory;

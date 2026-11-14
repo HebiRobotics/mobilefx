@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.application.Application;
+import javafx.application.ColorScheme;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -40,11 +41,8 @@ public class SamplerPageSwitchTest {
 
     @BeforeAll
     public static void start() throws Exception {
-        FxTester.startOrAttach();
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         FxTester.runAndWait(() -> {
-            MobileTheme.install();
-            // again after a test class before this one reset it, install runs once per JVM
-            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
             // as HostApplication starts it on the desktop
             var root = new MobileRoot();
             stage = new Stage();
@@ -61,6 +59,7 @@ public class SamplerPageSwitchTest {
     public static void reset() {
         FxTester.runAndWait(() -> {
             stage.hide();
+            MobileTheme.setAppearance(Appearance.SYSTEM);
             Application.setUserAgentStylesheet(null);
         });
     }

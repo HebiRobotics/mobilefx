@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.application.Application;
+import javafx.application.ColorScheme;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.MenuButton;
@@ -30,12 +31,8 @@ public class OverlaySchemeTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
-            MobileTheme.install();
-            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
-            MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
-        });
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
     }
 
     @AfterAll

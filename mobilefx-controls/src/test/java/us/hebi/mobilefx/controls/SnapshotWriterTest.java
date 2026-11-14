@@ -16,8 +16,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
@@ -38,6 +41,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class SnapshotWriterTest {
 
     private static final Path ROOT = Path.of("target", "snapshot-writer");
+    private static final Instant DOS_EPOCH = Instant.parse("1980-01-01T00:00:00Z");
 
     @FxTest
     public void writesTree() throws Exception {
@@ -138,6 +142,7 @@ public class SnapshotWriterTest {
     public void writesZip() throws Exception {
         var file = ROOT.resolve("zip/pages.zip");
         try (var snapshots = SnapshotWriter.toZip(file)) {
+            snapshots.setTimestamp(DOS_EPOCH);
             writePages(snapshots);
         }
         var bytes = Files.readAllBytes(file);
@@ -175,15 +180,43 @@ public class SnapshotWriterTest {
 
     @FxTest
     public void zipIsReproducible() {
-        var first = zip(null);
+        var first = zip(DOS_EPOCH);
         var timeZone = TimeZone.getDefault();
         TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
         try {
-            assertArrayEquals(first, zip(null));
+            assertArrayEquals(first, zip(DOS_EPOCH));
         } finally {
             TimeZone.setDefault(timeZone);
         }
         assertFalse(Arrays.equals(first, zip(Instant.parse("2026-11-14T12:00:00Z"))));
+    }
+
+    @FxTest
+    public void zipIsDatedWhenCreated() throws Exception {
+        var before = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        var out = new ByteArrayOutputStream();
+        Instant timestamp;
+        try (var snapshots = SnapshotWriter.toZip(out)) {
+            timestamp = snapshots.getTimestamp();
+            assertFalse(timestamp.isBefore(before) || timestamp.isAfter(Instant.now()), timestamp + " for a writer created after " + before);
+            writePages(snapshots);
+        }
+        var times = new ArrayList<LocalDateTime>();
+        String manifest = null;
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(out.toByteArray()))) {
+            for (ZipEntry entry; (entry = zip.getNextEntry()) != null; ) {
+                times.add(entry.getTimeLocal());
+                if (entry.getName().equals("snapshots.json")) {
+                    manifest = new String(zip.readAllBytes(), StandardCharsets.UTF_8);
+                }
+            }
+        }
+        var utc = LocalDateTime.ofInstant(timestamp, ZoneOffset.UTC);
+        assertNotNull(manifest);
+        assertTrue(manifest.contains("\"timestamp\": \"" + utc + "\""), manifest);
+        // the DOS field holds even seconds
+        var dosTime = utc.minusSeconds(utc.getSecond() % 2);
+        assertEquals(Collections.nCopies(5, dosTime), times);
     }
 
     @FxTest
@@ -222,9 +255,7 @@ public class SnapshotWriterTest {
     private static byte[] zip(Instant timestamp) {
         var out = new ByteArrayOutputStream();
         try (var snapshots = SnapshotWriter.toZip(out)) {
-            if (timestamp != null) {
-                snapshots.setTimestamp(timestamp);
-            }
+            snapshots.setTimestamp(timestamp);
             writePages(snapshots);
         }
         return out.toByteArray();

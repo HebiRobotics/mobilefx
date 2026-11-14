@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.application.Application;
+import javafx.application.ColorScheme;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.layout.StackPane;
@@ -36,13 +37,9 @@ public class CssReloadTest {
     // One for all tests, as its listener on the theme's platform stays
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
         directory = Files.createTempDirectory("css reload");
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         FxTester.runAndWait(() -> {
-            MobileTheme.install();
-            MobileTheme.setPlatform(MobileOs.IOS);
-            // again after a test class before this one reset it, install runs once per JVM
-            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             reload = new CssReload(directory, log::add);
         });
         started = List.copyOf(log);
@@ -63,6 +60,7 @@ public class CssReloadTest {
     public static void reset() throws IOException {
         Files.deleteIfExists(directory);
         FxTester.runAndWait(() -> {
+            MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
         });

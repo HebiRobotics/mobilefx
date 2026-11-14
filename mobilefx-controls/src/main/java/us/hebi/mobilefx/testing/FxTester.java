@@ -3,14 +3,18 @@ package us.hebi.mobilefx.testing;
 import com.sun.javafx.tk.Toolkit;
 import javafx.animation.AnimationTimer;
 import javafx.animation.PauseTransition;
+import javafx.application.Application;
+import javafx.application.ColorScheme;
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.ControlClock;
+import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Field;
@@ -109,6 +113,21 @@ public class FxTester {
      */
     public static boolean isTouch() {
         return Platform.isSupported(ConditionalFeature.INPUT_TOUCH);
+    }
+
+    /**
+     * Puts the theme on the platform and scheme from any thread, also after a test class took it off, and leaves it
+     * pinned there instead of following the system
+     */
+    public static void useTheme(MobileOs platform, ColorScheme scheme) throws Exception {
+        startOrAttach();
+        runAndWait(() -> {
+            var stylesheet = MobileTheme.getStylesheet(platform);
+            MobileTheme.install();
+            MobileTheme.setPlatform(platform);
+            MobileTheme.setAppearance(scheme == ColorScheme.DARK ? Appearance.DARK : Appearance.LIGHT);
+            Application.setUserAgentStylesheet(stylesheet);
+        });
     }
 
     /**

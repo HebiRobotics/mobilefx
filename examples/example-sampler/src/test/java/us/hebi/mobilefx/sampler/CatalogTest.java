@@ -2,6 +2,7 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.animation.Interpolator;
 import javafx.application.Application;
+import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
@@ -50,17 +51,15 @@ public class CatalogTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
-            MobileTheme.install();
-            // again after a test class before this one reset it, install runs once per JVM
-            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
-        });
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
     }
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> Application.setUserAgentStylesheet(null));
+        FxTester.runAndWait(() -> {
+            MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
+            Application.setUserAgentStylesheet(null);
+        });
     }
 
     @Test

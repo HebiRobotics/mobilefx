@@ -2,6 +2,7 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.animation.Interpolator;
 import javafx.application.Application;
+import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventHandler;
@@ -73,11 +74,8 @@ public class PhoneCheckPagesTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         FxTester.runAndWait(() -> {
-            MobileTheme.install();
-            // again after a test class before this one reset it, install runs once per JVM
-            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
             // end states, a push and a sheet are there at once
             MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
         });
@@ -87,6 +85,7 @@ public class PhoneCheckPagesTest {
     public static void reset() {
         FxTester.runAndWait(() -> {
             MobileTheme.Host.setSystemSafeArea(null);
+            MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);

@@ -2,6 +2,7 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.animation.Interpolator;
 import javafx.application.Application;
+import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -50,19 +51,15 @@ public class PhoneKeyboardOverlaysTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxTester.startOrAttach();
-        FxTester.runAndWait(() -> {
-            MobileTheme.install();
-            // again after a test class before this one reset it, install runs once per JVM
-            Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
-            MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
-        });
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL));
     }
 
     @AfterAll
     public static void reset() {
         FxTester.runAndWait(() -> {
             MobileTheme.Host.setSystemSafeArea(null);
+            MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
