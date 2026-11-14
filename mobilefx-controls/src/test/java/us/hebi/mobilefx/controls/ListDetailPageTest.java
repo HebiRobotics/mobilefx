@@ -339,10 +339,10 @@ public class ListDetailPageTest {
                 assertEquals(40, list.getTopAppBar().getPadding().getTop(), platform.name());
                 assertEquals(40, detail.getTopAppBar().getPadding().getTop(), platform.name());
 
-                shell.setChromeVisible(false);
+                split.setChromeVisible(false);
                 assertFalse(list.getTopAppBar().isVisible());
                 assertFalse(detail.getTopAppBar().isVisible());
-                shell.setChromeVisible(true);
+                split.setChromeVisible(true);
                 assertTrue(detail.getTopAppBar().isVisible());
             });
         }

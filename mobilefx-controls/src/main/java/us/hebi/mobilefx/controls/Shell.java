@@ -140,6 +140,7 @@ public class Shell extends StackPane {
         });
         alwaysShowTabLabels.addListener(obs -> showTabLabels(false));
         tabBarMinimizesOnScroll.addListener(obs -> applyChrome());
+        orientationLock.addListener(systemChanged);
         heightProperty().addListener(obs -> applyKeyboard());
         parentProperty().addListener(obs -> findRoot());
         widthProperty().addListener(obs -> {
@@ -565,21 +566,7 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Hides the tab bar or bottom bar, the app bar of the current page and its FAB unless it is
-     * {@link Page#fabVisibleWithoutChromeProperty() visible without the chrome}, e.g. for a full screen plot. Comes
-     * back with the next navigation. A page without {@link Page#tabBarVisibleProperty() the tab bar} never shows it.
-     */
-    public void setChromeVisible(boolean visible) {
-        if (chrome.isVisible() == visible) {
-            return;
-        }
-        chrome.setVisible(visible);
-        chromeVisible.set(visible);
-        applyChrome();
-    }
-
-    /**
-     * False from setChromeVisible(false) until the next navigation or setChromeVisible(true)
+     * The current page's {@link Page#chromeVisibleProperty() chrome visibility}, true without a page
      */
     public final ReadOnlyBooleanProperty chromeVisibleProperty() {
         return chromeVisible.getReadOnlyProperty();
@@ -640,6 +627,22 @@ public class Shell extends StackPane {
 
     public final void setTabBarMinimizesOnScroll(boolean value) {
         tabBarMinimizesOnScroll.set(value);
+    }
+
+    /**
+     * The orientations of pages that set none of their own, as an app's supported orientations in Info.plist or the
+     * manifest; ANY by default.
+     */
+    public final ObjectProperty<ScreenOrientation> orientationLockProperty() {
+        return orientationLock;
+    }
+
+    public final ScreenOrientation getOrientationLock() {
+        return orientationLock.get();
+    }
+
+    public final void setOrientationLock(ScreenOrientation value) {
+        orientationLock.set(value);
     }
 
     List<Tab> getTabs() {
@@ -933,8 +936,6 @@ public class Shell extends StackPane {
             for (Page pane : panes(previous)) {
                 Nodes.setShown(pane.getTopAppBar(), true);
             }
-            chrome.setVisible(true);
-            chromeVisible.set(true);
         }
     }
 
@@ -981,9 +982,11 @@ public class Shell extends StackPane {
             listenToBehavior(pane.getBottomBar(), on);
         }
         if (on) {
+            page.chromeVisibleProperty().addListener(behaviorChanged);
             page.orientationLockProperty().addListener(systemChanged);
             page.keepScreenOnProperty().addListener(systemChanged);
         } else {
+            page.chromeVisibleProperty().removeListener(behaviorChanged);
             page.orientationLockProperty().removeListener(systemChanged);
             page.keepScreenOnProperty().removeListener(systemChanged);
         }
@@ -1542,6 +1545,8 @@ public class Shell extends StackPane {
         if (page == null) {
             return;
         }
+        chrome.setVisible(page.isChromeVisible());
+        chromeVisible.set(page.isChromeVisible());
         chrome.apply(page);
         var pane = bottomPane(page);
         boolean bar = tabs.size() > 1 && (isMaterial() ? widthClass.get() == WidthClass.COMPACT : !compact.get());
@@ -1952,6 +1957,12 @@ public class Shell extends StackPane {
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>();
     private final BooleanProperty alwaysShowTabLabels = new SimpleBooleanProperty(this, "alwaysShowTabLabels", true);
     private final BooleanProperty tabBarMinimizesOnScroll = new SimpleBooleanProperty(this, "tabBarMinimizesOnScroll");
+    private final ObjectProperty<ScreenOrientation> orientationLock = new SimpleObjectProperty<>(this, "orientationLock", ScreenOrientation.ANY) {
+        @Override
+        public void set(ScreenOrientation value) {
+            super.set(Objects.requireNonNull(value));
+        }
+    };
     private final TabBarMinimize tabBarMinimize;
     private final ObjectBinding<Insets> appliedSafeArea = Bindings.createObjectBinding(
             () -> safeArea.get() != null ? safeArea.get() : MobileTheme.getSystemSafeArea(), safeArea, MobileTheme.systemSafeAreaProperty());

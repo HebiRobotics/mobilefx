@@ -49,7 +49,7 @@ public class ShellTopAppBarVisibleTest {
                 assertEquals(TOP, inScene(scroll).getMinY(), platform.toString());
 
                 // hidden chrome pads the frame instead
-                shell.setChromeVisible(false);
+                page.setChromeVisible(false);
                 layOut(shell);
                 assertEquals(TOP, inScene(scroll).getMinY(), platform + " once");
             }

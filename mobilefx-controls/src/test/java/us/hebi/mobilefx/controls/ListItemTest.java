@@ -2,6 +2,7 @@ package us.hebi.mobilefx.controls;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.css.PseudoClass;
@@ -100,6 +101,24 @@ public class ListItemTest {
                 assertEquals(Set.of(), lines(two), platform.name());
             });
         }
+    }
+
+    @TestFx
+    public void integerSliderMovesInSteps() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var count = new SimpleIntegerProperty(4);
+            var row = ListItem.slider("Count", 0, 10, 2, count, value -> value + " x");
+            var slider = (Slider) row.getContent();
+            assertEquals(4, slider.getValue());
+            assertEquals("4 x", row.getValue());
+            slider.setValue(5.2);
+            assertEquals(0, count.get() % 2, "a step");
+            assertEquals(count.get(), slider.getValue(), "the slider on the step");
+            assertEquals(count.get() + " x", row.getValue(), "the step, not the slider's 5.2");
+            count.set(8);
+            assertEquals(8, slider.getValue());
+            assertEquals("8 x", row.getValue());
+        });
     }
 
     // a SwiftUI row with a Slider under its label, and Compose's supportingContent with one

@@ -12,6 +12,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -176,6 +178,29 @@ public class CupertinoSliderSkinTest {
             thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 25), -60));
             assertTrue(Scrolling.getOffset(scroll) > 0, "the page scrolls");
             assertEquals(25, slider.getValue(), 1, "under a scroll");
+        });
+    }
+
+    @TestFx
+    public void snapsToTicksWhileDragged() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var slider = new Slider(0, 100, 0);
+            slider.setMajorTickUnit(25);
+            slider.setMinorTickCount(0);
+            slider.setSnapToTicks(true);
+            layOut(slider, true);
+            var values = new ArrayList<Double>();
+            slider.valueProperty().addListener((obs, old, value) -> values.add(value.doubleValue()));
+            var thumb = part(slider, "thumb");
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, xOf(slider, 0)));
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 40)));
+            assertEquals(50, slider.getValue(), "the nearest tick while pressed");
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_DRAGGED, xOf(slider, 60)));
+            assertEquals(50, slider.getValue());
+            assertTrue(slider.isValueChanging(), "still pressed");
+            assertEquals(List.of(50.0), values, "never between ticks");
+            thumb.fireEvent(mouse(slider, MouseEvent.MOUSE_RELEASED, xOf(slider, 60)));
+            assertEquals(50, slider.getValue());
         });
     }
 

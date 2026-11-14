@@ -169,20 +169,20 @@ public class ShellNavigationTest {
     @TestFx
     public void orientationLockAndKeepScreenOnOfTheNextPage() {
         FxPlatform.runAndWait(() -> {
-            var locks = new ArrayList<Page.Orientation>();
+            var locks = new ArrayList<ScreenOrientation>();
             var screenOn = new ArrayList<Boolean>();
             try {
                 var root = page("Root");
-                root.setOrientationLock(Page.Orientation.LANDSCAPE);
+                root.setOrientationLock(ScreenOrientation.LANDSCAPE);
                 root.setKeepScreenOn(true);
                 var shell = show(new Shell(root), MobileOs.IOS, 393, true);
                 MobileTheme.Host.setSystemOrientationLock(locks::add);
                 MobileTheme.Host.setSystemKeepScreenOn(screenOn::add);
-                assertEquals(List.of(Page.Orientation.LANDSCAPE), locks, "the current lock when set");
+                assertEquals(List.of(ScreenOrientation.LANDSCAPE), locks, "the current lock when set");
                 assertEquals(List.of(true), screenOn);
 
                 var pushed = page("Pushed");
-                pushed.setOrientationLock(Page.Orientation.LANDSCAPE);
+                pushed.setOrientationLock(ScreenOrientation.LANDSCAPE);
                 locks.clear();
                 screenOn.clear();
                 shell.push(pushed);
@@ -196,14 +196,14 @@ public class ShellNavigationTest {
                 assertEquals(List.of(true), screenOn, "the root's alone");
 
                 locks.clear();
-                root.setOrientationLock(Page.Orientation.PORTRAIT);
-                assertEquals(List.of(Page.Orientation.PORTRAIT), locks, "a change on the page that shows");
+                root.setOrientationLock(ScreenOrientation.PORTRAIT);
+                assertEquals(List.of(ScreenOrientation.PORTRAIT), locks, "a change on the page that shows");
                 screenOn.clear();
                 pushed.setKeepScreenOn(true);
-                pushed.setOrientationLock(Page.Orientation.ANY);
+                pushed.setOrientationLock(ScreenOrientation.ANY);
                 root.setKeepScreenOn(false);
                 assertEquals(List.of(false), screenOn, "the page that shows, not the one that left");
-                assertEquals(List.of(Page.Orientation.PORTRAIT), locks);
+                assertEquals(List.of(ScreenOrientation.PORTRAIT), locks);
             } finally {
                 MobileTheme.Host.setSystemOrientationLock(null);
                 MobileTheme.Host.setSystemKeepScreenOn(null);
@@ -215,18 +215,87 @@ public class ShellNavigationTest {
     @TestFx
     public void followsItsPageOnceInAScene() {
         FxPlatform.runAndWait(() -> {
-            var locks = new ArrayList<Page.Orientation>();
+            var locks = new ArrayList<ScreenOrientation>();
             try {
                 MobileTheme.followPage(page("Any"));
                 MobileTheme.Host.setSystemOrientationLock(locks::add);
                 locks.clear();
 
                 var landscape = page("Landscape");
-                landscape.setOrientationLock(Page.Orientation.LANDSCAPE);
+                landscape.setOrientationLock(ScreenOrientation.LANDSCAPE);
                 var shell = new Shell(landscape);
                 assertEquals(List.of(), locks, "not in a scene yet");
                 show(shell, MobileOs.IOS, 393, true);
-                assertEquals(List.of(Page.Orientation.LANDSCAPE), locks, "as it joins one");
+                assertEquals(List.of(ScreenOrientation.LANDSCAPE), locks, "as it joins one");
+            } finally {
+                MobileTheme.Host.setSystemOrientationLock(null);
+            }
+        });
+    }
+
+    // e.g. a portrait app, whose pages set none of their own
+    @TestFx
+    public void shellLockIsTheDefault() {
+        FxPlatform.runAndWait(() -> {
+            var locks = new ArrayList<ScreenOrientation>();
+            try {
+                var root = page("Root");
+                root.setOrientationLock(ScreenOrientation.LANDSCAPE);
+                var shell = new Shell(root);
+                shell.setOrientationLock(ScreenOrientation.PORTRAIT);
+                show(shell, MobileOs.IOS, 393, true);
+                MobileTheme.Host.setSystemOrientationLock(locks::add);
+                locks.clear();
+
+                shell.push(page("Pushed"));
+                assertEquals(List.of(ScreenOrientation.PORTRAIT), locks, "the shell's for a page with none");
+            } finally {
+                MobileTheme.Host.setSystemOrientationLock(null);
+            }
+        });
+    }
+
+    @TestFx
+    public void pageLockOverridesTheShell() {
+        FxPlatform.runAndWait(() -> {
+            var locks = new ArrayList<ScreenOrientation>();
+            try {
+                var shell = new Shell(page("Root"));
+                shell.setOrientationLock(ScreenOrientation.PORTRAIT);
+                show(shell, MobileOs.IOS, 393, true);
+                MobileTheme.Host.setSystemOrientationLock(locks::add);
+                locks.clear();
+
+                var landscape = page("Landscape");
+                landscape.setOrientationLock(ScreenOrientation.LANDSCAPE);
+                shell.push(landscape);
+                assertEquals(List.of(ScreenOrientation.LANDSCAPE), locks, "the page's own");
+                assertTrue(shell.back());
+                assertEquals(List.of(ScreenOrientation.LANDSCAPE, ScreenOrientation.PORTRAIT), locks, "the shell's again");
+            } finally {
+                MobileTheme.Host.setSystemOrientationLock(null);
+            }
+        });
+    }
+
+    @TestFx
+    public void changingTheShellLockApplies() {
+        FxPlatform.runAndWait(() -> {
+            var locks = new ArrayList<ScreenOrientation>();
+            try {
+                var shell = show(new Shell(page("Root")), MobileOs.IOS, 393, true);
+                MobileTheme.Host.setSystemOrientationLock(locks::add);
+                locks.clear();
+
+                shell.setOrientationLock(ScreenOrientation.LANDSCAPE);
+                assertEquals(List.of(ScreenOrientation.LANDSCAPE), locks, "on the page that shows");
+
+                var portrait = page("Portrait");
+                portrait.setOrientationLock(ScreenOrientation.PORTRAIT);
+                shell.push(portrait);
+                locks.clear();
+                shell.setOrientationLock(ScreenOrientation.ALL);
+                assertEquals(List.of(), locks, "a page with its own keeps it");
             } finally {
                 MobileTheme.Host.setSystemOrientationLock(null);
             }
@@ -237,7 +306,7 @@ public class ShellNavigationTest {
     @TestFx
     public void defaultsLeaveTheAppsOwnLock() {
         FxPlatform.runAndWait(() -> {
-            var locks = new ArrayList<Page.Orientation>();
+            var locks = new ArrayList<ScreenOrientation>();
             var screenOn = new ArrayList<Boolean>();
             try {
                 var shell = show(new Shell(page("Root")), MobileOs.IOS, 393, true);
@@ -932,15 +1001,52 @@ public class ShellNavigationTest {
     public void chromeVisibleProperty() {
         FxPlatform.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
+            var root = shell.getCurrentPage();
             var seen = new ArrayList<Boolean>();
             shell.chromeVisibleProperty().addListener((obs, old, value) -> seen.add(value == shell.isChromeVisible() ? value : null));
-            shell.setChromeVisible(false);
-            shell.setChromeVisible(true);
+            root.setChromeVisible(false);
+            root.setChromeVisible(true);
             assertEquals(List.of(false, true), seen);
-            shell.setChromeVisible(false);
+            root.setChromeVisible(false);
             shell.push(page("Detail"));
-            assertEquals(List.of(false, true, false, true), seen, "back with the navigation");
+            assertEquals(List.of(false, true, false, true), seen, "the pushed page's");
+            assertTrue(shell.back());
+            assertEquals(List.of(false, true, false, true, false), seen, "the root's again");
+        });
+    }
+
+    // e.g. a full screen plot that stays full screen under a pushed page
+    @TestFx
+    public void chromeFollowsThePage() {
+        FxPlatform.runAndWait(() -> {
+            var plot = page("Plot");
+            plot.setChromeVisible(false);
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var tabBar = shell.lookup(".tab-bar");
+            shell.push(plot);
+            assertFalse(shell.isChromeVisible());
+            assertFalse(plot.getTopAppBar().isVisible(), "hidden as it shows");
+            assertFalse(tabBar.isVisible());
+
+            var detail = page("Detail");
+            shell.push(detail);
             assertTrue(shell.isChromeVisible());
+            assertTrue(detail.getTopAppBar().isVisible(), "the default shows it");
+            assertTrue(tabBar.isVisible());
+
+            plot.setChromeVisible(true);
+            plot.setChromeVisible(false);
+            assertTrue(shell.isChromeVisible(), "a page that does not show changes nothing");
+            assertTrue(tabBar.isVisible());
+
+            assertTrue(shell.back());
+            assertFalse(shell.isChromeVisible());
+            assertFalse(plot.getTopAppBar().isVisible(), "hidden again on the way back");
+            assertFalse(tabBar.isVisible());
+
+            plot.setChromeVisible(true);
+            assertTrue(plot.getTopAppBar().isVisible(), "at once while it shows");
+            assertTrue(tabBar.isVisible());
         });
     }
 

@@ -106,6 +106,7 @@ import us.hebi.mobilefx.controls.Popover;
 import us.hebi.mobilefx.controls.PullToRefresh;
 import us.hebi.mobilefx.controls.RangeSlider;
 import us.hebi.mobilefx.controls.SceneDialog;
+import us.hebi.mobilefx.controls.ScreenOrientation;
 import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.ScrollingListViewSkin;
 import us.hebi.mobilefx.controls.SearchBar;
@@ -2137,7 +2138,7 @@ public class SamplerPages {
         var cover = listItem("Open a portrait cover", null, ListItem.Accessory.NONE);
         cover.setOnAction(event -> portraitCover(MobileRoot.of(shell)));
         var page = new Page(screenOn ? "Screen on" : "Landscape", new VBox(push, cover));
-        page.setOrientationLock(Page.Orientation.LANDSCAPE);
+        page.setOrientationLock(ScreenOrientation.LANDSCAPE);
         page.setKeepScreenOn(screenOn);
         return page;
     }
@@ -2146,7 +2147,7 @@ public class SamplerPages {
         var close = new Button("Close");
         close.getStyleClass().add(Styles.FLAT);
         var page = new Page("Portrait", new VBox());
-        page.setOrientationLock(Page.Orientation.PORTRAIT);
+        page.setOrientationLock(ScreenOrientation.PORTRAIT);
         page.getTopAppBar().getActions().setAll(close);
         var cover = new Shell(page);
         close.setOnAction(event -> root.hideFullScreen(cover));

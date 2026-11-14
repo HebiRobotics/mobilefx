@@ -230,7 +230,7 @@ public class FullScreenTest {
     @TestFx
     public void pageBelowTakesOverAsItHides() {
         FxPlatform.runAndWait(() -> {
-            var locks = new ArrayList<Page.Orientation>();
+            var locks = new ArrayList<ScreenOrientation>();
             var screenOn = new ArrayList<Boolean>();
             try {
                 MobileTheme.Host.setSystemOrientationLock(locks::add);
@@ -240,14 +240,14 @@ public class FullScreenTest {
                 var first = shell("First");
                 first.getCurrentPage().setKeepScreenOn(true);
                 var second = shell("Second");
-                second.getCurrentPage().setOrientationLock(Page.Orientation.LANDSCAPE);
+                second.getCurrentPage().setOrientationLock(ScreenOrientation.LANDSCAPE);
                 root.showFullScreen(first);
                 root.showFullScreen(second);
 
                 locks.clear();
                 screenOn.clear();
                 root.hideFullScreen(second);
-                assertEquals(List.of(Page.Orientation.ANY), locks, "the first cover's page below");
+                assertEquals(List.of(ScreenOrientation.ANY), locks, "the first cover's page below");
                 assertEquals(List.of(true), screenOn);
 
                 locks.clear();
@@ -265,7 +265,7 @@ public class FullScreenTest {
     @TestFx
     public void coveredShellKeepsItsPageToItself() {
         FxPlatform.runAndWait(() -> {
-            var locks = new ArrayList<Page.Orientation>();
+            var locks = new ArrayList<ScreenOrientation>();
             var screenOn = new ArrayList<Boolean>();
             try {
                 MobileTheme.Host.setSystemOrientationLock(locks::add);
@@ -280,12 +280,12 @@ public class FullScreenTest {
                 screenOn.clear();
                 content.getCurrentPage().setKeepScreenOn(true);
                 content.getCurrentPage().setKeepScreenOn(false);
-                content.getCurrentPage().setOrientationLock(Page.Orientation.LANDSCAPE);
+                content.getCurrentPage().setOrientationLock(ScreenOrientation.LANDSCAPE);
                 assertEquals(List.of(), screenOn, "the cover's page keeps the screen on");
                 assertEquals(List.of(), locks);
 
                 root.hideFullScreen(app);
-                assertEquals(List.of(Page.Orientation.LANDSCAPE), locks, "the content's page once it shows");
+                assertEquals(List.of(ScreenOrientation.LANDSCAPE), locks, "the content's page once it shows");
                 assertEquals(List.of(false), screenOn);
             } finally {
                 MobileTheme.Host.setSystemOrientationLock(null);

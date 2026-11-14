@@ -3,6 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.Property;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -55,6 +56,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.stream.IntStream;
 
 /**
@@ -203,6 +205,25 @@ public class ListItem extends HBox {
     public static ListItem slider(String title, Slider slider, Function<Double, String> valueText) {
         var row = slider(title, slider);
         row.valueProperty().bind(Bindings.createStringBinding(() -> valueText.apply(slider.getValue()), slider.valueProperty()));
+        return row;
+    }
+
+    /**
+     * A slider row for an integer in steps, as SwiftUI's Slider(value:in:step:) and Compose's Slider(steps): the
+     * value moves in steps while it is dragged and the text shows it
+     */
+    public static ListItem slider(String title, int min, int max, int step, IntegerProperty value,
+                                  IntFunction<String> valueText) {
+        var slider = new Slider(min, max, value.get());
+        slider.setMajorTickUnit(step);
+        slider.setMinorTickCount(0);
+        slider.setSnapToTicks(true);
+        // Slider's snap rule, for a value set by code that skips it
+        slider.valueProperty().addListener((obs, old, now) ->
+                value.set(Math.clamp(min + Math.round((now.doubleValue() - min) / step) * step, min, max)));
+        value.addListener((obs, old, now) -> slider.setValue(now.intValue()));
+        var row = slider(title, slider);
+        row.valueProperty().bind(Bindings.createStringBinding(() -> valueText.apply(value.get()), value));
         return row;
     }
 

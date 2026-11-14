@@ -305,12 +305,12 @@ public class ShellContentInsetTest {
             var scroll = new ScrollPane(rows(40));
             var page = page(scroll);
             shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
-            shell.setChromeVisible(false);
+            page.setChromeVisible(false);
             layOut(shell);
             assertEquals(0, page.getContentInset());
             assertEquals(HEIGHT - 34, inScene(scroll).getMaxY());
             assertEquals(HEIGHT - 34, inScene(scroll.lookup(".viewport")).getMaxY());
-            shell.setChromeVisible(true);
+            page.setChromeVisible(true);
             layOut(shell);
             assertEquals(HEIGHT - capsuleTop, page.getContentInset());
 

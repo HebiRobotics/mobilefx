@@ -6,9 +6,12 @@ import javafx.css.Styleable;
 import javafx.css.StyleableProperty;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SkinBase;
+import javafx.scene.control.Slider;
 import javafx.scene.layout.Region;
 
 /**
@@ -69,6 +72,48 @@ final class Skins {
     static void verticalOnly(ScrollPane scroll) {
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+    }
+
+    /**
+     * Has a drag of SliderSkin's thumb on a slider that snaps to its ticks set the nearest tick, as Compose's
+     * Slider(steps) and Views' Slider with a stepSize do, where SliderSkin's drag snaps only on the release. A press
+     * snaps as well, and the drag follows the finger from the press as SliderSkin's.
+     */
+    static void snapDragsToTicks(Slider slider, Region thumb) {
+        var press = thumb.getOnMousePressed();
+        var drag = thumb.getOnMouseDragged();
+        var grab = new ThumbGrab();
+        thumb.setOnMousePressed(event -> {
+            press.handle(event);
+            grab.at = thumb.localToParent(event.getX(), event.getY());
+            grab.fraction = (slider.getValue() - slider.getMin()) / (slider.getMax() - slider.getMin());
+            if (slider.isSnapToTicks()) {
+                slider.adjustValue(slider.getValue());
+            }
+        });
+        thumb.setOnMouseDragged(event -> {
+            if (!slider.isSnapToTicks() || grab.at == null) {
+                drag.handle(event);
+                return;
+            }
+            // SliderSkin's track length, the content less the thumb
+            var now = thumb.localToParent(event.getX(), event.getY());
+            boolean horizontal = slider.getOrientation() == Orientation.HORIZONTAL;
+            double moved = horizontal ? now.getX() - grab.at.getX() : grab.at.getY() - now.getY();
+            double length = horizontal
+                    ? slider.snapSizeX(slider.getWidth() - slider.snappedLeftInset() - slider.snappedRightInset()
+                    - thumb.getWidth())
+                    : slider.snapSizeY(slider.getHeight() - slider.snappedTopInset() - slider.snappedBottomInset()
+                    - thumb.getHeight());
+            double range = slider.getMax() - slider.getMin();
+            slider.adjustValue(slider.getMin() + (grab.fraction + moved / length) * range);
+        });
+    }
+
+    private static final class ThumbGrab {
+        // in the slider, and the value's fraction of the range there
+        Point2D at;
+        double fraction;
     }
 
     private Skins() {

@@ -467,8 +467,8 @@ public final class MobileTheme {
     // the page that shows or that a navigation goes to, from the shell. Only a change goes on, so a lock or screen-on
     // that the app set itself stays while its pages keep the defaults
     static void followPage(Page page) {
-        if (orientationLock != page.getOrientationLock()) {
-            orientationLock = page.getOrientationLock();
+        if (orientationLock != page.orientationLock()) {
+            orientationLock = page.orientationLock();
             if (systemOrientationLock != null) {
                 systemOrientationLock.accept(orientationLock);
             }
@@ -705,7 +705,7 @@ public final class MobileTheme {
          *
          * @param lock gets the lock on the FX thread. Null for none, as on the desktop
          */
-        public static void setSystemOrientationLock(Consumer<Page.Orientation> lock) {
+        public static void setSystemOrientationLock(Consumer<ScreenOrientation> lock) {
             systemOrientationLock = lock;
             if (lock != null) {
                 lock.accept(orientationLock);
@@ -910,8 +910,8 @@ public final class MobileTheme {
     private static ObservableValue<Node> systemKeyboardOwner;
     private static BiFunction<FormatStyle, FormatStyle, String> systemDateTimePatterns;
     private static Consumer<Haptic> systemHaptics;
-    private static Consumer<Page.Orientation> systemOrientationLock;
-    private static Page.Orientation orientationLock = Page.Orientation.ANY;
+    private static Consumer<ScreenOrientation> systemOrientationLock;
+    private static ScreenOrientation orientationLock = ScreenOrientation.ANY;
     private static Consumer<Boolean> systemKeepScreenOn;
     private static boolean keepScreenOn;
     private static final InvalidationListener systemListener = obs -> followScheme();

@@ -14,8 +14,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
-import java.util.Objects;
-
 /**
  * One screen: its own app bar plus content. The shell shows one page per tab at a time and keeps
  * the pushed ones in a stack, so a page is built once and shown many times.
@@ -101,8 +99,25 @@ public class Page {
     }
 
     /**
-     * True keeps the FAB over the content while the shell hides its chrome, also on iOS, e.g. a camera's shutter over
-     * a full screen view. A FAB in a bottom bar goes with the bar. False by default.
+     * False hides the tab bar or bottom bar, the page's app bar and its FAB unless it is
+     * {@link #fabVisibleWithoutChromeProperty() visible without the chrome} while the page shows, e.g. for a full
+     * screen plot. A page without {@link #tabBarVisibleProperty() the tab bar} never shows it. True by default.
+     */
+    public final BooleanProperty chromeVisibleProperty() {
+        return chromeVisible;
+    }
+
+    public final boolean isChromeVisible() {
+        return chromeVisible.get();
+    }
+
+    public final void setChromeVisible(boolean value) {
+        chromeVisible.set(value);
+    }
+
+    /**
+     * True keeps the FAB over the content while the page {@link #chromeVisibleProperty() hides the chrome}, also on
+     * iOS, e.g. a camera's shutter over a full screen view. A FAB in a bottom bar goes with the bar. False by default.
      */
     public final BooleanProperty fabVisibleWithoutChromeProperty() {
         return fabVisibleWithoutChrome;
@@ -202,18 +217,26 @@ public class Page {
     /**
      * The orientations the phone keeps to while the page shows, as a view controller's supportedInterfaceOrientations.
      * The shell sets the next page's as a navigation starts, so landscape to landscape does not turn through portrait.
-     * ANY by default.
+     * Null, the default, keeps to the shell's {@link Shell#orientationLockProperty()}.
      */
-    public final ObjectProperty<Orientation> orientationLockProperty() {
+    public final ObjectProperty<ScreenOrientation> orientationLockProperty() {
         return orientationLock;
     }
 
-    public final Orientation getOrientationLock() {
+    public final ScreenOrientation getOrientationLock() {
         return orientationLock.get();
     }
 
-    public final void setOrientationLock(Orientation value) {
+    public final void setOrientationLock(ScreenOrientation value) {
         orientationLock.set(value);
+    }
+
+    // the page's own lock or else its shell's, see MobileTheme.followPage
+    ScreenOrientation orientationLock() {
+        if (getOrientationLock() != null) {
+            return getOrientationLock();
+        }
+        return shell != null ? shell.getOrientationLock() : ScreenOrientation.ANY;
     }
 
     /**
@@ -229,22 +252,6 @@ public class Page {
 
     public final void setKeepScreenOn(boolean value) {
         keepScreenOn.set(value);
-    }
-
-    /**
-     * What {@link #orientationLockProperty()} keeps to, which mobilefx-host maps to the phone's lock
-     */
-    public enum Orientation {
-        /**
-         * As the phone is held, within the orientations the app declares
-         */
-        ANY,
-        PORTRAIT,
-        LANDSCAPE,
-        /**
-         * Every orientation as the phone is held, upside down too
-         */
-        ALL
     }
 
     /**
@@ -362,18 +369,14 @@ public class Page {
     private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
     private final ObjectProperty<Node> scroller = new SimpleObjectProperty<>(this, "scroller");
     private final ObjectProperty<FloatingActionButton> fab = new SimpleObjectProperty<>(this, "fab");
+    private final BooleanProperty chromeVisible = new SimpleBooleanProperty(this, "chromeVisible", true);
     private final BooleanProperty fabVisibleWithoutChrome = new SimpleBooleanProperty(this, "fabVisibleWithoutChrome");
     private final ObjectProperty<BottomAppBar> bottomBar = new SimpleObjectProperty<>(this, "bottomBar");
     private final ObjectProperty<BottomSheet> bottomSheet = new SimpleObjectProperty<>(this, "bottomSheet");
     private final BooleanProperty topAppBarVisible = new SimpleBooleanProperty(this, "topAppBarVisible", true);
     private final BooleanProperty tabBarVisible = new SimpleBooleanProperty(this, "tabBarVisible", true);
     private final BooleanProperty topAppBarTransparent = new SimpleBooleanProperty(this, "topAppBarTransparent");
-    private final ObjectProperty<Orientation> orientationLock = new SimpleObjectProperty<>(this, "orientationLock", Orientation.ANY) {
-        @Override
-        public void set(Orientation value) {
-            super.set(Objects.requireNonNull(value));
-        }
-    };
+    private final ObjectProperty<ScreenOrientation> orientationLock = new SimpleObjectProperty<>(this, "orientationLock");
     private final BooleanProperty keepScreenOn = new SimpleBooleanProperty(this, "keepScreenOn");
     private final ReadOnlyDoubleWrapper topContentInset = new ReadOnlyDoubleWrapper(this, "topContentInset");
     private Shell shell;

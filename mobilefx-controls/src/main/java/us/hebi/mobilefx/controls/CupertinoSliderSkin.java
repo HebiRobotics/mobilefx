@@ -17,7 +17,8 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
  * Slider's own skin as a UISlider: only the thumb moves the value, a tap on the track does nothing. A
  * press on the track within half a touch target of the thumb grabs the thumb, which then follows the
  * finger from where it was grabbed. A value set by code or keys springs the thumb there. The track is
- * tinted from its minimum up to the thumb (style class "active-track"). Public for the stylesheet, not API.
+ * tinted from its minimum up to the thumb (style class "active-track"). A slider that snaps to its ticks moves
+ * from tick to tick while dragged. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -32,6 +33,7 @@ public class CupertinoSliderSkin extends SliderSkin {
         active.setMouseTransparent(true);
         track = Skins.part(this, "track");
         thumb = Skins.part(this, "thumb");
+        Skins.snapDragsToTicks(control, thumb);
         addActiveTrack();
         getChildren().addListener(onChildren);
         track.addEventFilter(MouseEvent.ANY, onTrackMouse);

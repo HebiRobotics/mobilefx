@@ -217,9 +217,9 @@ public class FloatingActionButtonTest {
             assertEquals(tabBar.getLayoutY() - 16, bounds.getMaxY());
             assertEquals(393 - 16, bounds.getMaxX());
             assertFalse(page.getFab().toolbarButton().isVisible());
-            shell.setChromeVisible(false);
+            page.setChromeVisible(false);
             assertFalse(fab.isVisible(), "hidden with the chrome");
-            shell.setChromeVisible(true);
+            page.setChromeVisible(true);
             assertTrue(fab.isVisible());
 
             // without the tab bar, above the gesture area
@@ -245,12 +245,12 @@ public class FloatingActionButtonTest {
                 }));
                 var shell = shell(page, platform);
                 var fab = page.getFab();
-                shell.setChromeVisible(false);
+                page.setChromeVisible(false);
                 shell.layout();
                 assertTrue(fab.isVisible(), platform + " over the content");
                 assertEquals(700 - 34 - 16, inShell(fab).getMaxY(), platform + " above the home indicator");
                 assertFalse(page.getTopAppBar().isVisible(), platform + " the bar with the iOS twin hidden");
-                shell.setChromeVisible(true);
+                page.setChromeVisible(true);
                 assertEquals(platform == MobileOs.ANDROID, fab.isVisible(), platform + " back as before");
             });
         }

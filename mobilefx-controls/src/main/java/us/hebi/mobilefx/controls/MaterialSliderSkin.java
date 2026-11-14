@@ -49,6 +49,7 @@ public class MaterialSliderSkin extends SliderSkin {
         }
         track = Skins.part(this, "track");
         thumb = Skins.part(this, "thumb");
+        Skins.snapDragsToTicks(control, thumb);
         addParts();
         getChildren().addListener(onChildren);
         track.addEventFilter(MouseEvent.MOUSE_PRESSED, onTrackPress);
@@ -130,7 +131,7 @@ public class MaterialSliderSkin extends SliderSkin {
         }
     }
 
-    // Slider's snapValueToTicks, a drag snaps only on the release
+    // Slider's snapValueToTicks, which a value set by code skips
     private static double snappedValue(Slider slider) {
         double spacing = slider.getMajorTickUnit() / (Math.max(slider.getMinorTickCount(), 0) + 1);
         double ticks = Math.round((slider.getValue() - slider.getMin()) / spacing);
