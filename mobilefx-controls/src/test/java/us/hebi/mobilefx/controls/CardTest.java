@@ -1,20 +1,19 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.event.EventType;
+import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -111,10 +110,10 @@ public class CardTest {
 
                 card.setOnAction(event -> fired.add("action"));
                 assertEquals(AccessibleRole.BUTTON, card.getAccessibleRole(), platform.name());
-                card.fireEvent(mouse(card, MouseEvent.MOUSE_PRESSED));
+                Touch.press(card);
                 FxTester.layoutPulse(card.getScene());
                 assertEquals(2, card.getBackground().getFills().size(), platform + " pressed");
-                card.fireEvent(mouse(card, MouseEvent.MOUSE_RELEASED));
+                Touch.release(card.getScene(), center(card).getX(), center(card).getY());
                 FxTester.layoutPulse(card.getScene());
                 assertEquals(1, card.getBackground().getFills().size(), platform + " released");
                 card.executeAccessibleAction(AccessibleAction.FIRE);
@@ -124,10 +123,10 @@ public class CardTest {
                 assertEquals(AccessibleRole.PARENT, card.getAccessibleRole(), platform.name());
                 assertFalse(card.getProperties().containsKey(Gestures.class), platform + " gestures taken back");
                 assertFalse(card.getStyleClass().contains(Gestures.TAPPABLE), platform.name());
-                card.fireEvent(mouse(card, MouseEvent.MOUSE_PRESSED));
+                Touch.press(card);
                 FxTester.layoutPulse(card.getScene());
                 assertEquals(1, card.getBackground().getFills().size(), platform + " no feedback without one");
-                card.fireEvent(mouse(card, MouseEvent.MOUSE_RELEASED));
+                Touch.release(card.getScene(), center(card).getX(), center(card).getY());
                 card.executeAccessibleAction(AccessibleAction.FIRE);
                 assertEquals(2, fired.size(), platform.name());
 
@@ -138,12 +137,9 @@ public class CardTest {
         }
     }
 
-    // in the middle of the node, as the event carries scene coordinates
-    private static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
+    private static Point2D center(Node node) {
         var bounds = node.getLayoutBounds();
-        var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
-        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, true, false, false, true, false, false, null);
+        return node.localToScene(bounds.getCenterX(), bounds.getCenterY());
     }
 
 }

@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler;
 
-import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.Interpolator;
 import javafx.application.Application;
 import javafx.beans.property.SimpleObjectProperty;
@@ -12,8 +11,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -34,6 +31,7 @@ import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -149,11 +147,7 @@ public class CatalogTest {
                 assertEquals(2, visibleHandles(root), platform + " the selection's handles");
                 var row = items((VBox) ((ScrollPane) catalog.search.getResults()).getContent()).getFirst();
                 var at = row.localToScene(row.getLayoutBounds());
-                for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
-                    SceneHelper.processMouseEvent(root.getScene(), new MouseEvent(type, at.getCenterX(), at.getCenterY(),
-                            at.getCenterX(), at.getCenterY(), MouseButton.PRIMARY, 1, false, false, false, false,
-                            type == MouseEvent.MOUSE_PRESSED, false, false, true, false, type == MouseEvent.MOUSE_CLICKED, null));
-                }
+                Touch.tap(root.getScene(), at.getCenterX(), at.getCenterY());
                 assertFalse(catalog.search.isExpanded(), platform.toString());
                 var shell = (Shell) root.getContent();
                 for (int frame = 0; frame < 90; frame++) {

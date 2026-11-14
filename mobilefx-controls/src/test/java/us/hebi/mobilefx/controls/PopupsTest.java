@@ -45,6 +45,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.time.LocalDate;
 import java.time.format.FormatStyle;
@@ -477,9 +478,9 @@ public class PopupsTest {
             var onArrow = FxTester.runAndWait(() -> sceneCenter(split.lookup(".arrow-button")));
             FxTester.runAndWait(() -> {
                 glass(scene, MouseEvent.MOUSE_MOVED, onLabel);
-                glass(scene, MouseEvent.MOUSE_PRESSED, onLabel);
+                Touch.press(scene, onLabel.getX(), onLabel.getY());
                 assertTrue(split.isArmed(), platform + ": pressed while held");
-                glass(scene, MouseEvent.MOUSE_RELEASED, onLabel);
+                Touch.release(scene, onLabel.getX(), onLabel.getY());
                 assertEquals(List.of("action"), fired, platform + ": fired at the lift, once");
                 assertFalse(split.isArmed(), platform.name());
                 assertFalse(split.isShowing(), platform + ": the label opens nothing");
@@ -714,7 +715,7 @@ public class PopupsTest {
 
             FxTester.runAndWait(() -> {
                 glass(scene, MouseEvent.MOUSE_ENTERED, onButton);
-                glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
+                Touch.press(scene, onButton.getX(), onButton.getY());
                 assertTrue(button.isShowing(), kind + ": open at the press");
             });
             FxTester.waitForEvents();
@@ -722,7 +723,7 @@ public class PopupsTest {
             FxTester.runAndWait(() -> {
                 var beside = onButton.add(0, -DRAG);
                 slide(scene, onButton, beside);
-                glass(scene, MouseEvent.MOUSE_RELEASED, beside);
+                Touch.release(scene, beside.getX(), beside.getY());
                 assertEquals(0, page.getVvalue(), kind + ": the page under the menu");
                 assertTrue(button.isShowing(), kind + ": open after a lift beside the menu");
                 assertEquals(List.of(), fired, kind);
@@ -732,8 +733,8 @@ public class PopupsTest {
             FxTester.waitForEvents();
 
             FxTester.runAndWait(() -> {
-                glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
-                glass(scene, MouseEvent.MOUSE_RELEASED, onButton);
+                Touch.press(scene, onButton.getX(), onButton.getY());
+                Touch.release(scene, onButton.getX(), onButton.getY());
                 assertTrue(button.isShowing(), kind + ": open after a tap");
                 assertEquals(List.of(), fired, kind);
             });
@@ -799,30 +800,30 @@ public class PopupsTest {
             var onButton = FxTester.runAndWait(() -> sceneCenter(kind.equals("MenuButton") ? button : button.lookup(".arrow-button")));
             FxTester.runAndWait(() -> {
                 glass(scene, MouseEvent.MOUSE_MOVED, onButton);
-                glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
+                Touch.press(scene, onButton.getX(), onButton.getY());
                 assertFalse(button.isShowing(), kind + ": closed while held");
                 assertTrue(button.isArmed(), kind + ": pressed while held");
-                glass(scene, MouseEvent.MOUSE_RELEASED, onButton);
+                Touch.release(scene, onButton.getX(), onButton.getY());
                 assertTrue(button.isShowing(), kind + ": open at the lift");
                 assertFalse(button.isArmed(), kind);
                 button.hide();
 
                 var beside = onButton.add(200, 0);
-                glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
+                Touch.press(scene, onButton.getX(), onButton.getY());
                 slide(scene, onButton, beside);
                 assertFalse(button.isArmed(), kind + ": let go beside the button");
                 slide(scene, beside, onButton);
-                glass(scene, MouseEvent.MOUSE_RELEASED, onButton);
+                Touch.release(scene, onButton.getX(), onButton.getY());
                 assertFalse(button.isShowing(), kind + ": closed after sliding off the button");
 
-                glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
+                Touch.press(scene, onButton.getX(), onButton.getY());
                 slide(scene, onButton, onButton.add(0, -DRAG));
             });
             // held still, so no fling outlives the test
             Thread.sleep(150);
             FxTester.runAndWait(() -> {
-                glass(scene, MouseEvent.MOUSE_DRAGGED, onButton.add(0, -DRAG));
-                glass(scene, MouseEvent.MOUSE_RELEASED, onButton.add(0, -DRAG));
+                Touch.drag(scene, onButton.getX(), onButton.getY() - DRAG);
+                Touch.release(scene, onButton.getX(), onButton.getY() - DRAG);
                 assertTrue(page.getVvalue() > 0, kind + ": the page scrolled");
                 assertFalse(button.isShowing(), kind + ": closed after a scroll");
                 assertFalse(button.isArmed(), kind);
@@ -843,7 +844,8 @@ public class PopupsTest {
     private static void slide(Scene scene, Point2D from, Point2D to) {
         int steps = (int) Math.ceil(from.distance(to) / 10);
         for (int i = 1; i <= steps; i++) {
-            glass(scene, MouseEvent.MOUSE_DRAGGED, from.add(to.subtract(from).multiply(i / (double) steps)));
+            var at = from.add(to.subtract(from).multiply(i / (double) steps));
+            Touch.drag(scene, at.getX(), at.getY());
         }
     }
 
@@ -908,12 +910,13 @@ public class PopupsTest {
     private static void touch(Scene scene, boolean ios, Point2D from, Point2D to) {
         FxTester.runAndWait(() -> {
             glass(scene, ios ? MouseEvent.MOUSE_ENTERED : MouseEvent.MOUSE_MOVED, from);
-            glass(scene, MouseEvent.MOUSE_PRESSED, from);
+            Touch.press(scene, from.getX(), from.getY());
             int steps = (int) Math.ceil(from.distance(to) / 10);
             for (int i = 1; i <= steps; i++) {
-                glass(scene, MouseEvent.MOUSE_DRAGGED, from.add(to.subtract(from).multiply(i / (double) steps)));
+                var at = from.add(to.subtract(from).multiply(i / (double) steps));
+                Touch.drag(scene, at.getX(), at.getY());
             }
-            glass(scene, MouseEvent.MOUSE_RELEASED, to);
+            Touch.release(scene, to.getX(), to.getY());
             if (ios) {
                 glass(scene, MouseEvent.MOUSE_EXITED, to);
             }

@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.controls;
 
-import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.AnimationTimer;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -28,6 +27,7 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -393,11 +393,11 @@ public class IndicatorTabPaneSkinTest {
                 var scene = tabs.getScene();
                 field.requestFocus();
                 var blank = content(tabs).localToScene(content(tabs).getLayoutBounds());
-                tap(scene, blank.getCenterX(), blank.getMaxY() - 10);
+                Touch.tap(scene, blank.getCenterX(), blank.getMaxY() - 10);
                 assertSame(field, scene.getFocusOwner(), platform + " after a tap on blank content");
 
                 var at = inner.localToScene(inner.getLayoutBounds());
-                tap(scene, at.getCenterX(), at.getCenterY());
+                Touch.tap(scene, at.getCenterX(), at.getCenterY());
                 assertSame(inner, scene.getFocusOwner(), platform + " after a tap on the field in it");
             });
         }
@@ -650,14 +650,6 @@ public class IndicatorTabPaneSkinTest {
     private static void fire(Node target, EventType<MouseEvent> type, double sceneX, double sceneY) {
         Event.fireEvent(target, new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
-    }
-
-    // a synthesized press and release, picked by the scene
-    private static void tap(Scene scene, double sceneX, double sceneY) {
-        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
-            SceneHelper.processMouseEvent(scene, new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
-                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
-        }
     }
 
     // [millis, layoutX] in every pulse after selecting the tab, from the last at the start to the first at the end

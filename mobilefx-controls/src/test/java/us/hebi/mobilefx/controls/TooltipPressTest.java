@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -81,12 +82,12 @@ public class TooltipPressTest {
         var plainFired = new AtomicInteger();
         var plain = button(plainFired);
         show(MobileOs.ANDROID, plain);
-        FxTester.runAndWait(() -> plain.fireEvent(mouse(plain, MouseEvent.MOUSE_PRESSED)));
+        FxTester.runAndWait(() -> Touch.press(plain));
         FxTester.waitOut(Gestures.LONG_PRESS);
         FxTester.runAndWait(() -> {
             assertFalse(plain.getTooltip().isShowing(), "no tooltip without a root");
             assertTrue(Window.getWindows().stream().noneMatch(popup -> popup instanceof PopupWindow), "no window without a root");
-            plain.fireEvent(mouse(plain, MouseEvent.MOUSE_RELEASED));
+            Touch.release(plain.getScene(), center(plain).getX(), center(plain).getY());
             assertEquals(1, plainFired.get(), "the button fires as in plain JavaFX");
         });
 
@@ -151,9 +152,9 @@ public class TooltipPressTest {
         // a press elsewhere, Escape and the root's back
         longPress(button);
         FxTester.runAndWait(() -> {
-            other.fireEvent(mouse(other, MouseEvent.MOUSE_PRESSED));
+            Touch.press(other);
             assertNull(inScene(button), "a press elsewhere");
-            other.fireEvent(mouse(other, MouseEvent.MOUSE_RELEASED));
+            Touch.release(other.getScene(), center(other).getX(), center(other).getY());
         });
         longPress(button);
         FxTester.runAndWait(() -> {
@@ -441,9 +442,9 @@ public class TooltipPressTest {
 
     // shown and released, so it stays for 1.5 s
     private static void longPress(Button button) throws Exception {
-        FxTester.runAndWait(() -> button.fireEvent(mouse(button, MouseEvent.MOUSE_PRESSED)));
+        FxTester.runAndWait(() -> Touch.press(button));
         FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> isShown(button)));
-        FxTester.runAndWait(() -> button.fireEvent(mouse(button, MouseEvent.MOUSE_RELEASED)));
+        FxTester.runAndWait(() -> Touch.release(button.getScene(), center(button).getX(), center(button).getY()));
     }
 
     // A delay as long as the tooltip stays, started before the release starts the tooltip's: the one timer runs it

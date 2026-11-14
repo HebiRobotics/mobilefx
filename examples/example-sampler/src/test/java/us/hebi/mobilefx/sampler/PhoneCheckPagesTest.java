@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler;
 
-import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.Interpolator;
 import javafx.application.Application;
 import javafx.beans.property.SimpleObjectProperty;
@@ -50,6 +49,7 @@ import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.testing.Find;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -305,21 +305,21 @@ public class PhoneCheckPagesTest {
                 var second = sceneBounds(((HBox) strip.getContent()).getChildren().get(1));
                 double x = second.getMinX() - 4;
                 double y = second.getCenterY();
-                mouse(scene, MouseEvent.MOUSE_PRESSED, x, y, 1);
+                Touch.press(scene, x, y);
                 for (int i = 1; i <= 8; i++) {
-                    mouse(scene, MouseEvent.MOUSE_DRAGGED, x - 10 * i, y, 1);
+                    Touch.drag(scene, x - 10 * i, y);
                 }
                 assertTrue(strip.getHvalue() > 0, phone + " the strip goes with the finger");
                 assertEquals(pageAt, page.getVvalue(), phone + " the page stays");
-                mouse(scene, MouseEvent.MOUSE_RELEASED, x - 80, y, 1);
+                Touch.release(scene, x - 80, y);
 
                 double stripAt = strip.getHvalue();
-                mouse(scene, MouseEvent.MOUSE_PRESSED, x, y, 1);
+                Touch.press(scene, x, y);
                 for (int i = 1; i <= 6; i++) {
-                    mouse(scene, MouseEvent.MOUSE_DRAGGED, x, y - 10 * i, 1);
+                    Touch.drag(scene, x, y - 10 * i);
                 }
                 assertEquals(stripAt, strip.getHvalue(), phone + " up and down is the page's");
-                mouse(scene, MouseEvent.MOUSE_RELEASED, x, y - 60, 1);
+                Touch.release(scene, x, y - 60);
             });
         }
     }
@@ -521,10 +521,10 @@ public class PhoneCheckPagesTest {
                 var root = MobileRoot.of(picker);
                 assertSame(root, MobileRoot.of(chrome), phone + " the bar in the sampler's root");
                 assertNotNull(root.lookup(calendarCard(phone) + " .calendar-view"), phone + " calendar in the scene");
-                press(content.getScene(), sceneBounds(chrome).getCenterX(), sceneBounds(chrome).getCenterY());
+                Touch.tap(content.getScene(), sceneBounds(chrome).getCenterX(), sceneBounds(chrome).getCenterY());
                 assertFalse(picker.isShowing(), phone + " a press on the bar closes the calendar");
                 assertFalse(chrome.isSelected(), phone + " and goes no further");
-                press(content.getScene(), sceneBounds(chrome).getCenterX(), sceneBounds(chrome).getCenterY());
+                Touch.tap(content.getScene(), sceneBounds(chrome).getCenterX(), sceneBounds(chrome).getCenterY());
                 assertTrue(chrome.isSelected(), phone + " the next one is the switch's");
             });
 
@@ -576,7 +576,7 @@ public class PhoneCheckPagesTest {
                             {card.getMaxX() + 2, card.getCenterY()}, {phone.width - 1, card.getMinY() + 1},
                             {card.getCenterX(), card.getMaxY() + 2}};
                     var date = picker.getValue();
-                    press(content.getScene(), beside[point][0], beside[point][1]);
+                    Touch.tap(content.getScene(), beside[point][0], beside[point][1]);
                     assertFalse(picker.isShowing(), phone + " closed by a press at " + beside[point][0] + ", " + beside[point][1] + " beside " + card);
                     assertEquals(date, picker.getValue(), phone + " nothing picked");
                 });
@@ -608,7 +608,7 @@ public class PhoneCheckPagesTest {
                 // a tap on a handle shows the menu
                 FxTester.runAndWait(() -> {
                     var knob = sceneBounds(shownHandle(control, "start").lookup(".knob"));
-                    press(control.getScene(), knob.getCenterX(), knob.getCenterY());
+                    Touch.tap(control.getScene(), knob.getCenterX(), knob.getCenterY());
                 });
                 FxTester.waitForEvents();
                 FxTester.runAndWait(() -> {
@@ -630,7 +630,7 @@ public class PhoneCheckPagesTest {
                         for (double x = Math.max(inScene.getMinX(), page.getMinX()) + 1; x < inScene.getMaxX(); x += 6) {
                             for (double y = inScene.getMinY() + 1; y < Math.min(inScene.getMaxY(), page.getMaxY()); y += 4) {
                                 picked.clear();
-                                press(control.getScene(), x, y);
+                                Touch.tap(control.getScene(), x, y);
                                 assertTrue(picked.size() == 1 && picked.get(0).getParent().getStyleClass().contains("text-handle"),
                                         name + " a handle at " + x + ", " + y + " of " + inScene + ": " + picked);
                             }
@@ -672,13 +672,18 @@ public class PhoneCheckPagesTest {
                     });
                 });
                 FxTester.waitForEvents();
-                // the first tap focuses the field, the next two are the double tap in its last word
+                // the first tap focuses the field, then the double tap in its last word
                 // Three in one place are a triple tap, which selects the paragraph: the first is in the first word.
-                for (int count : new int[]{0, 1, 2}) {
+                for (boolean first : new boolean[]{true, false}) {
                     FxTester.runAndWait(() -> {
                         var text = field.lookup(".text");
                         var drawn = text.localToScene(text.getBoundsInLocal());
-                        tap(scene, count == 0 ? drawn.getMinX() + 4 : drawn.getMaxX() - 12, drawn.getCenterY(), Math.max(1, count));
+                        var at = field.sceneToLocal(first ? drawn.getMinX() + 4 : drawn.getMaxX() - 12, drawn.getCenterY());
+                        if (first) {
+                            Touch.tap(field, at.getX(), at.getY());
+                        } else {
+                            Touch.doubleTap(field, at.getX(), at.getY());
+                        }
                     });
                     FxTester.waitForEvents();
                 }
@@ -698,13 +703,13 @@ public class PhoneCheckPagesTest {
                     var knob = shownHandle(field, "end").lookup(".knob");
                     var dot = knob.localToScene(knob.getBoundsInLocal());
                     scene.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
-                    mouse(scene, MouseEvent.MOUSE_PRESSED, dot.getCenterX(), dot.getCenterY(), 1);
+                    Touch.press(scene, dot.getCenterX(), dot.getCenterY());
                     assertTrue(picked.size() == 1 && picked.get(0).getParent().getStyleClass().containsAll(List.of("text-handle", "end")),
                             value + " the end's handle under its knob: " + picked);
                     for (int step = 1; step <= 4; step++) {
-                        mouse(scene, MouseEvent.MOUSE_DRAGGED, dot.getCenterX() - 5 * step, dot.getCenterY(), 1);
+                        Touch.drag(scene, dot.getCenterX() - 5 * step, dot.getCenterY());
                     }
-                    mouse(scene, MouseEvent.MOUSE_RELEASED, dot.getCenterX() - 20, dot.getCenterY(), 1);
+                    Touch.release(scene, dot.getCenterX() - 20, dot.getCenterY());
                     assertEquals(from, field.getSelection().getStart(), value + " start stays");
                     assertTrue(field.getSelection().getEnd() < value.length() && field.getSelection().getLength() > 0,
                             value + " end follows the drag: " + field.getSelection());
@@ -815,28 +820,9 @@ public class PhoneCheckPagesTest {
         return node.localToScene(node.getLayoutBounds());
     }
 
-    // a touch that goes down and lifts at the point, picked by the scene as the glass sends it
     // iOS's compact calendar in a menu, Android's DatePickerDialog
     private static String calendarCard(Phone phone) {
         return phone.platform == MobileOs.IOS ? ".scene-menu .combo-box-popup" : ".date-picker-dialog > .dialog-pane";
-    }
-
-    private static void press(Scene scene, double x, double y) {
-        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
-            SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
-                    false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
-        }
-    }
-
-    // a finger's tap, the second of a double tap with the scene's count of 2
-    private static void tap(Scene scene, double x, double y, int count) {
-        mouse(scene, MouseEvent.MOUSE_PRESSED, x, y, count);
-        mouse(scene, MouseEvent.MOUSE_RELEASED, x, y, count);
-    }
-
-    private static void mouse(Scene scene, EventType<MouseEvent> type, double x, double y, int count) {
-        SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, count,
-                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
     private static void tap(Node node) {

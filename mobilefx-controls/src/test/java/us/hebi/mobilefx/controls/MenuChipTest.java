@@ -1,18 +1,16 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.css.PseudoClass;
-import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.MenuItem;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.List;
 
@@ -65,8 +63,7 @@ public class MenuChipTest {
                 scene.getPreferences().setReducedMotion(true);
                 root.applyCss();
                 root.layout();
-                chip.fireEvent(mouse(chip, MouseEvent.MOUSE_PRESSED));
-                chip.fireEvent(mouse(chip, MouseEvent.MOUSE_RELEASED));
+                Touch.tap(chip);
                 assertTrue(chip.isShowing(), platform.name());
                 var menu = root.getLayer(MobileRoot.Layer.MENU).children().stream()
                         .filter(SceneMenu.class::isInstance).map(SceneMenu.class::cast).findFirst().orElseThrow();
@@ -108,14 +105,6 @@ public class MenuChipTest {
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         root.applyCss();
         root.layout();
-    }
-
-    // in the middle of the node, as the event carries scene coordinates
-    private static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
-        var bounds = node.getLayoutBounds();
-        var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
-        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, true, false, false, true, false, false, null);
     }
 
 }

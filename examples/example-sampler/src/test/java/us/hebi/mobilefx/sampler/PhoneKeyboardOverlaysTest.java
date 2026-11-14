@@ -1,10 +1,8 @@
 package us.hebi.mobilefx.sampler;
 
-import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.Interpolator;
 import javafx.application.Application;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.AccessibleAction;
@@ -14,8 +12,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -29,6 +25,7 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -179,11 +176,7 @@ public class PhoneKeyboardOverlaysTest {
                     .filter(each -> "Name".equals(each.getPromptText())).findFirst().orElseThrow();
             var shown = bounds(field);
             assertTrue(shown.getMinY() > phone.safeArea.getTop() && shown.getMinY() < barRest.getMaxY(), phone + " Name panned over the top bar's place " + shown);
-            for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
-                SceneHelper.processMouseEvent(field.getScene(), new MouseEvent(type, shown.getCenterX(), shown.getCenterY(),
-                        shown.getCenterX(), shown.getCenterY(), MouseButton.PRIMARY, 1, false, false, false, false,
-                        type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
-            }
+            Touch.tap(field.getScene(), shown.getCenterX(), shown.getCenterY());
             assertSame(field, field.getScene().getFocusOwner(), phone + " a touch on Name focuses it");
             return field;
         });
@@ -255,7 +248,7 @@ public class PhoneKeyboardOverlaysTest {
             sampler.showKeyboard();
             FxTester.runAndWait(() -> assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " panned for the field"));
 
-            FxTester.runAndWait(() -> tap(row(sampler.root, "Dialog")));
+            FxTester.runAndWait(() -> Touch.tap(row(sampler.root, "Dialog")));
             FxTester.waitForEvents();
             // it scales and fades in by itself
             FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> {
@@ -270,11 +263,7 @@ public class PhoneKeyboardOverlaysTest {
                 var ok = bounds(sampler.root.lookup(".scene-dialog .button-bar .button"));
                 assertTrue(card.getMinY() >= phone.safeArea.getTop() && card.getMaxY() <= phone.keyboardTop(), phone + " card between the status bar and the keyboard " + card);
                 assertTrue(ok.getMaxY() <= card.getMaxY(), phone + " OK in the card " + ok + " in " + card);
-                for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
-                    SceneHelper.processMouseEvent(note.getScene(), new MouseEvent(type, ok.getCenterX(), ok.getCenterY(),
-                            ok.getCenterX(), ok.getCenterY(), MouseButton.PRIMARY, 1, false, false, false, false,
-                            type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
-                }
+                Touch.tap(note.getScene(), ok.getCenterX(), ok.getCenterY());
                 assertSame(note, note.getScene().getFocusOwner(), phone + " a press on OK leaves the focus");
             });
             // it fades out by itself
@@ -307,7 +296,7 @@ public class PhoneKeyboardOverlaysTest {
                 try {
                     var note = sampler.focus("Note");
                     sampler.showKeyboard();
-                    FxTester.runAndWait(() -> tap(row(sampler.root, overlay)));
+                    FxTester.runAndWait(() -> Touch.tap(row(sampler.root, overlay)));
                     FxTester.waitForEvents();
                     FxTester.runAndWait(() -> assertNotSame(note, note.getScene().getFocusOwner(), phone + " " + overlay + " took the focus"));
                     // the keyboard goes with the field's focus
@@ -341,19 +330,17 @@ public class PhoneKeyboardOverlaysTest {
                 var scene = note.getScene();
                 double x = phone.width / 2, y = bounds(row(sampler.root, "Dialog")).getMaxY() + 60;
                 assertTrue(y < bounds(note).getMinY() && y < phone.keyboardTop(), phone + " between the rows and Note " + y);
-                touch(scene, MouseEvent.MOUSE_PRESSED, x, y);
+                Touch.press(scene, x, y);
                 for (int dy = 10; dy <= 40; dy += 10) {
-                    touch(scene, MouseEvent.MOUSE_DRAGGED, x, y - dy);
+                    Touch.drag(scene, x, y - dy);
                 }
-                touch(scene, MouseEvent.MOUSE_RELEASED, x, y - 40);
+                Touch.release(scene, x, y - 40);
                 assertSame(note, scene.getFocusOwner(), phone + " a drag keeps the focus");
-                touch(scene, MouseEvent.MOUSE_PRESSED, x, y);
-                touch(scene, MouseEvent.MOUSE_RELEASED, x, y);
+                Touch.tap(scene, x, y);
                 assertSame(sampler.shell, scene.getFocusOwner(), phone + " a tap takes it");
                 note.requestFocus();
                 var row = bounds(row(sampler.root, "Sheet"));
-                touch(scene, MouseEvent.MOUSE_PRESSED, row.getCenterX(), row.getCenterY());
-                touch(scene, MouseEvent.MOUSE_RELEASED, row.getCenterX(), row.getCenterY());
+                Touch.tap(scene, row.getCenterX(), row.getCenterY());
                 assertNotNull(sampler.root.lookup(".overlay .sheet-scroll"), phone + " a tap on a row is the row's");
             });
         }
@@ -378,13 +365,11 @@ public class PhoneKeyboardOverlaysTest {
                 var area = (TextArea) scroll.lookup(".text-area");
                 field.requestFocus();
                 var at = bounds(field);
-                touch(scene, MouseEvent.MOUSE_PRESSED, at.getMaxX() + 8, at.getCenterY());
-                touch(scene, MouseEvent.MOUSE_RELEASED, at.getMaxX() + 8, at.getCenterY());
+                Touch.tap(scene, at.getMaxX() + 8, at.getCenterY());
                 assertSame(scroll, scene.getFocusOwner(), phone + " a tap beside the field takes the focus");
                 field.requestFocus();
                 var text = bounds(area);
-                touch(scene, MouseEvent.MOUSE_PRESSED, text.getCenterX(), text.getMinY() + 40);
-                touch(scene, MouseEvent.MOUSE_RELEASED, text.getCenterX(), text.getMinY() + 40);
+                Touch.tap(scene, text.getCenterX(), text.getMinY() + 40);
                 assertSame(area, scene.getFocusOwner(), phone + " a tap on the text area focuses it");
             });
         }
@@ -422,7 +407,7 @@ public class PhoneKeyboardOverlaysTest {
 
         // taps the row, lets the overlay come in and focuses its field as a tap on it does
         Bounds openAndFocus(String row, String selector) throws Exception {
-            FxTester.runAndWait(() -> tap(row(root, row)));
+            FxTester.runAndWait(() -> Touch.tap(row(root, row)));
             FxTester.waitForEvents();
             FxTester.finishTransitions();
             // a dialog scales and fades in by itself
@@ -502,25 +487,6 @@ public class PhoneKeyboardOverlaysTest {
 
     private static Bounds bounds(Node node) {
         return node.localToScene(node.getLayoutBounds());
-    }
-
-    private static void tap(Node node) {
-        node.fireEvent(mouse(node, MouseEvent.MOUSE_PRESSED));
-        node.fireEvent(mouse(node, MouseEvent.MOUSE_RELEASED));
-    }
-
-    // a finger at the scene's point, synthesized and picked as JavaFX does for touch
-    private static void touch(Scene scene, EventType<MouseEvent> type, double x, double y) {
-        SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1, false, false, false, false,
-                type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
-    }
-
-    // synthesized, as JavaFX makes them from touch
-    private static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
-        var bounds = node.getLayoutBounds();
-        var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
-        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null);
     }
 
     private static final Duration KEYBOARD_DURATION = Duration.millis(250);

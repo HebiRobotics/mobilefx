@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -511,8 +512,7 @@ public class TimePickerDialogTest {
     private static void tap(Scene scene, Point2D at) {
         FxTester.runAndWait(() -> {
             glass(scene, MouseEvent.MOUSE_MOVED, at);
-            glass(scene, MouseEvent.MOUSE_PRESSED, at);
-            glass(scene, MouseEvent.MOUSE_RELEASED, at);
+            Touch.tap(scene, at.getX(), at.getY());
         });
         FxTester.waitForEvents();
     }
@@ -521,13 +521,15 @@ public class TimePickerDialogTest {
     private static void drag(Scene scene, List<Point2D> points) {
         FxTester.runAndWait(() -> {
             glass(scene, MouseEvent.MOUSE_MOVED, points.get(0));
-            glass(scene, MouseEvent.MOUSE_PRESSED, points.get(0));
+            Touch.press(scene, points.get(0).getX(), points.get(0).getY());
             for (int i = 1; i < points.size(); i++) {
                 for (int step = 1; step <= 4; step++) {
-                    glass(scene, MouseEvent.MOUSE_DRAGGED, points.get(i - 1).interpolate(points.get(i), step / 4.0));
+                    var at = points.get(i - 1).interpolate(points.get(i), step / 4.0);
+                    Touch.drag(scene, at.getX(), at.getY());
                 }
             }
-            glass(scene, MouseEvent.MOUSE_RELEASED, points.get(points.size() - 1));
+            var last = points.get(points.size() - 1);
+            Touch.release(scene, last.getX(), last.getY());
         });
         FxTester.waitForEvents();
     }

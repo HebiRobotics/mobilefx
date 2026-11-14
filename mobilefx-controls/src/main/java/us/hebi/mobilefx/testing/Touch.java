@@ -47,6 +47,26 @@ public final class Touch {
     }
 
     /**
+     * Taps the node's center twice, the second tap with a click count of 2 as glass sends it
+     *
+     * @throws IllegalStateException if another node on top would get the taps
+     */
+    public static void doubleTap(Node node) {
+        var at = hitCenter(node);
+        doubleTap(node.getScene(), at);
+    }
+
+    /**
+     * Taps the point in the node's own coordinates twice, e.g. a word in a text field
+     *
+     * @throws IllegalStateException if another node on top would get the taps
+     */
+    public static void doubleTap(Node node, double x, double y) {
+        layOut(node);
+        doubleTap(node.getScene(), hit(node, x, y));
+    }
+
+    /**
      * Scrolls the nearest scroll pane around the node so that it shows whole first, as a user would, then taps it
      */
     public static void revealAndTap(Node node) {
@@ -132,6 +152,13 @@ public final class Touch {
         swipe(node.getScene(), at, at.add(dx, dy), duration);
     }
 
+    private static void doubleTap(Scene scene, Point2D at) {
+        for (int count = 1; count <= 2; count++) {
+            send(scene, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY(), count);
+            send(scene, MouseEvent.MOUSE_RELEASED, at.getX(), at.getY(), count);
+        }
+    }
+
     // the node that a touch at the scene's point goes to, as the scene picks it for a press, without sending one
     private static Node pick(Scene scene, double x, double y) {
         return (Node) invoke(PICK, scene, x, y);
@@ -169,11 +196,15 @@ public final class Touch {
     }
 
     private static void send(Scene scene, EventType<MouseEvent> type, double x, double y) {
+        send(scene, type, x, y, 1);
+    }
+
+    private static void send(Scene scene, EventType<MouseEvent> type, double x, double y, int clickCount) {
         checkFxThread();
         var window = scene.getWindow();
         double screenX = window == null ? x : window.getX() + scene.getX() + x;
         double screenY = window == null ? y : window.getY() + scene.getY() + y;
-        invoke(PROCESS_MOUSE_EVENT, scene, new MouseEvent(type, x, y, screenX, screenY, MouseButton.PRIMARY, 1,
+        invoke(PROCESS_MOUSE_EVENT, scene, new MouseEvent(type, x, y, screenX, screenY, MouseButton.PRIMARY, clickCount,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 

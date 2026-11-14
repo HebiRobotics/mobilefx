@@ -68,6 +68,7 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -330,14 +331,14 @@ public class SceneMenuTest {
             FxTester.runAndWait(() -> {
                 long[] nanos = {0};
                 ((ScrollingListViewSkin<?>) list(combo).getSkin()).scrolling().nanoTime = () -> nanos[0];
-                glass(page.scene, MouseEvent.MOUSE_PRESSED, onRow);
+                Touch.press(page.scene, onRow.getX(), onRow.getY());
                 for (int i = 1; i <= 10; i++) {
                     nanos[0] += TOUCH_NANOS;
-                    glass(page.scene, MouseEvent.MOUSE_DRAGGED, onRow.add(0, -10 * i));
+                    Touch.drag(page.scene, onRow.getX(), onRow.getY() - 10 * i);
                 }
                 // held still before the lift, which then flings nothing
                 nanos[0] += 200_000_000;
-                glass(page.scene, MouseEvent.MOUSE_RELEASED, onRow.add(0, -100));
+                Touch.release(page.scene, onRow.getX(), onRow.getY() - 100);
                 assertTrue(sceneCenter(cell(list(combo), 20)).getY() < onRow.getY() - Gestures.TOUCH_SLOP, what + ": scrolled");
                 assertTrue(combo.isShowing(), what + ": open after the drag");
                 assertEquals(List.of(), fired, what + ": a drag picks nothing");
@@ -375,14 +376,14 @@ public class SceneMenuTest {
                 var onRow = sceneCenter(cell(list, 20));
                 long[] nanos = {0};
                 scrolling.nanoTime = () -> nanos[0];
-                glass(page.scene, MouseEvent.MOUSE_PRESSED, onRow);
+                Touch.press(page.scene, onRow.getX(), onRow.getY());
                 var at = onRow;
                 for (int i = 1; i <= 8; i++) {
                     nanos[0] += TOUCH_NANOS;
                     at = onRow.add(0, -24 * i);
-                    glass(page.scene, MouseEvent.MOUSE_DRAGGED, at);
+                    Touch.drag(page.scene, at.getX(), at.getY());
                 }
-                glass(page.scene, MouseEvent.MOUSE_RELEASED, at);
+                Touch.release(page.scene, at.getX(), at.getY());
                 var fling = scrolling.fling;
                 assertEquals(Animation.Status.RUNNING, fling.getStatus(), what + ": flung toward the end");
                 double seconds = fling.getCycleDuration().toSeconds();
@@ -405,8 +406,7 @@ public class SceneMenuTest {
                 list.layout();
                 var card = cardBounds(page.root);
                 var onCell = new Point2D(onRow.getX(), card.getMinY() + card.getHeight() / 2);
-                glass(page.scene, MouseEvent.MOUSE_PRESSED, onCell);
-                glass(page.scene, MouseEvent.MOUSE_RELEASED, onCell);
+                Touch.tap(page.scene, onCell.getX(), onCell.getY());
                 assertTrue(combo.isShowing(), what + ": open after the catch");
                 assertEquals(List.of(), fired, what + ": the catch picks nothing");
 
@@ -414,8 +414,7 @@ public class SceneMenuTest {
                 SpringTransitions.interpolate(bounce, 1);
                 bounce.stop();
                 assertEquals(0, pastTheEdge(list.lookup(".sheet")), 0, what + ": back at the end");
-                glass(page.scene, MouseEvent.MOUSE_PRESSED, onCell);
-                glass(page.scene, MouseEvent.MOUSE_RELEASED, onCell);
+                Touch.tap(page.scene, onCell.getX(), onCell.getY());
                 assertEquals(1, fired.size(), what + ": picked by the next tap");
                 assertFalse(combo.isShowing(), what + ": closed by the pick");
                 MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
@@ -709,7 +708,7 @@ public class SceneMenuTest {
                 assertNull(menu(page.root), what + ": and opens no menu");
                 fired.clear();
                 MobileTheme.Host.setSystemHaptics(haptics::add);
-                glass(page.scene, MouseEvent.MOUSE_PRESSED, at);
+                Touch.press(page.scene, at.getX(), at.getY());
             });
             FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) != null));
             FxTester.runAndWait(() -> {
@@ -730,7 +729,7 @@ public class SceneMenuTest {
                 // the glass's own request for the same touch
                 request(button, at);
                 assertEquals(List.of("showing", "shown"), events, what + ": once");
-                glass(page.scene, MouseEvent.MOUSE_RELEASED, at);
+                Touch.release(page.scene, at.getX(), at.getY());
                 assertEquals(List.of(), fired, what + ": the lift fires nothing");
                 assertNotNull(menu(page.root), what + ": and leaves the menu open");
                 assertTrue(page.root.back(), what);
@@ -777,10 +776,10 @@ public class SceneMenuTest {
                     var how = what + (picks ? ", a row" : ", beside");
                     FxTester.runAndWait(() -> {
                         button.requestFocus();
-                        glass(page.scene, MouseEvent.MOUSE_PRESSED, at);
+                        Touch.press(page.scene, at.getX(), at.getY());
                     });
                     FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) != null));
-                    FxTester.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_RELEASED, at));
+                    FxTester.runAndWait(() -> Touch.release(page.scene, at.getX(), at.getY()));
                     FxTester.waitForEvents();
                     FxTester.runAndWait(() -> {
                         boolean ios = platform == MobileOs.IOS;
@@ -845,9 +844,9 @@ public class SceneMenuTest {
         });
         var page = page(button, 8, 300);
         var at = FxTester.runAndWait(() -> sceneCenter(button));
-        FxTester.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_PRESSED, at));
+        FxTester.runAndWait(() -> Touch.press(page.scene, at.getX(), at.getY()));
         FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) != null));
-        FxTester.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_RELEASED, at));
+        FxTester.runAndWait(() -> Touch.release(page.scene, at.getX(), at.getY()));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var lifted = page.root.sceneToLocal(bounds(preview(page.root)));
@@ -876,7 +875,7 @@ public class SceneMenuTest {
             var at = FxTester.runAndWait(() -> sceneCenter(button));
             FxTester.runAndWait(() -> {
                 MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
-                glass(page.scene, MouseEvent.MOUSE_PRESSED, at);
+                Touch.press(page.scene, at.getX(), at.getY());
                 assertEquals(platform == MobileOs.IOS ? 1 : 0, button.getTransforms().size(), what + ": shrinks on iOS");
             });
             FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) != null));
@@ -891,7 +890,7 @@ public class SceneMenuTest {
                     FxTester.finishTransitions();
                     assertEquals(ContextMenuLift.BLUR_RADIUS, blurRadius(page.content), 0, what + ": at rest");
                 }
-                glass(page.scene, MouseEvent.MOUSE_RELEASED, at);
+                Touch.release(page.scene, at.getX(), at.getY());
                 assertTrue(page.root.back(), what);
                 if (platform == MobileOs.IOS) {
                     assertNotNull(preview(page.root), what + ": goes back");
@@ -1127,7 +1126,7 @@ public class SceneMenuTest {
                 FxTester.waitForEvents();
                 var row = FxTester.runAndWait(() -> rows(page.root).get(1));
                 var onRow = FxTester.runAndWait(() -> sceneCenter(row));
-                FxTester.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_PRESSED, onRow));
+                FxTester.runAndWait(() -> Touch.press(page.scene, onRow.getX(), onRow.getY()));
                 FxTester.waitForEvents();
                 FxTester.runAndWait(() -> {
                     assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE), what + ": the row under the finger");
@@ -1144,9 +1143,9 @@ public class SceneMenuTest {
                     assertFalse(isInside(row, surface), what);
                     // off the row and beside the menu, where the lift picks nothing
                     for (int i = 1; i <= 30; i++) {
-                        glass(page.scene, MouseEvent.MOUSE_DRAGGED, onRow.add(0, 10 * i));
+                        Touch.drag(page.scene, onRow.getX(), onRow.getY() + 10 * i);
                     }
-                    glass(page.scene, MouseEvent.MOUSE_RELEASED, onRow.add(0, 300));
+                    Touch.release(page.scene, onRow.getX(), onRow.getY() + 300);
                     assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE), what);
                     assertTrue(isShowing(control), what);
                 });
@@ -1315,14 +1314,14 @@ public class SceneMenuTest {
                     long[] nanos = {0};
                     scrolling(page.root).nanoTime = () -> nanos[0];
                     var onRow = sceneCenter(row);
-                    glass(page.scene, MouseEvent.MOUSE_PRESSED, onRow);
+                    Touch.press(page.scene, onRow.getX(), onRow.getY());
                     for (int i = 1; i <= 10; i++) {
                         nanos[0] += TOUCH_NANOS;
-                        glass(page.scene, MouseEvent.MOUSE_DRAGGED, onRow.add(0, -10 * i));
+                        Touch.drag(page.scene, onRow.getX(), onRow.getY() - 10 * i);
                     }
                     // held still before the lift, which then flings nothing
                     nanos[0] += 200_000_000;
-                    glass(page.scene, MouseEvent.MOUSE_RELEASED, onRow.add(0, -100));
+                    Touch.release(page.scene, onRow.getX(), onRow.getY() - 100);
                     assertTrue(isShowing(control), what + ": open after the drag");
                     assertEquals(List.of(), fired, what + ": a drag picks nothing");
                 });
@@ -1632,7 +1631,7 @@ public class SceneMenuTest {
         var haptics = new ArrayList<MobileTheme.Haptic>();
         FxTester.runAndWait(() -> {
             glass(page.scene, MouseEvent.MOUSE_ENTERED, onButton);
-            glass(page.scene, MouseEvent.MOUSE_PRESSED, onButton);
+            Touch.press(page.scene, onButton.getX(), onButton.getY());
             assertTrue(button.isShowing(), "open at the press");
         });
         // placed in the pulse after the press
@@ -1646,7 +1645,7 @@ public class SceneMenuTest {
             assertEquals(Collections.nCopies(3, MobileTheme.Haptic.SELECTION), haptics, "UIMenu's tick for each row the finger comes onto");
             assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE), "the row under the finger");
             assertFalse(rows(page.root).get(1).getPseudoClassStates().contains(Gestures.ACTIVE), "the row it passed");
-            glass(page.scene, MouseEvent.MOUSE_RELEASED, onRow);
+            Touch.release(page.scene, onRow.getX(), onRow.getY());
             assertEquals(List.of("Three"), fired, "chosen at the lift, once");
             assertFalse(button.isShowing(), "closed by the choice");
             assertFalse(button.isArmed());
@@ -1655,17 +1654,16 @@ public class SceneMenuTest {
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var beside = onButton.add(-80, 0);
-            glass(page.scene, MouseEvent.MOUSE_PRESSED, onButton);
+            Touch.press(page.scene, onButton.getX(), onButton.getY());
             slide(page.scene, onButton, beside);
-            glass(page.scene, MouseEvent.MOUSE_RELEASED, beside);
+            Touch.release(page.scene, beside.getX(), beside.getY());
             assertTrue(button.isShowing(), "open after a lift beside the menu");
             assertNotNull(menu(page.root));
             assertEquals(List.of(), fired);
             assertFalse(button.isArmed());
             button.hide();
 
-            glass(page.scene, MouseEvent.MOUSE_PRESSED, onButton);
-            glass(page.scene, MouseEvent.MOUSE_RELEASED, onButton);
+            Touch.tap(page.scene, onButton.getX(), onButton.getY());
             assertTrue(button.isShowing(), "open after a tap");
             assertEquals(List.of(), fired);
             button.hide();
@@ -1676,10 +1674,10 @@ public class SceneMenuTest {
         var onMaterial = FxTester.runAndWait(() -> sceneCenter(opener(material)));
         FxTester.runAndWait(() -> {
             glass(materialPage.scene, MouseEvent.MOUSE_MOVED, onMaterial);
-            glass(materialPage.scene, MouseEvent.MOUSE_PRESSED, onMaterial);
+            Touch.press(materialPage.scene, onMaterial.getX(), onMaterial.getY());
             assertFalse(material.isShowing(), kind + ": closed while held");
             assertTrue(material.isArmed(), kind + ": pressed while held");
-            glass(materialPage.scene, MouseEvent.MOUSE_RELEASED, onMaterial);
+            Touch.release(materialPage.scene, onMaterial.getX(), onMaterial.getY());
             assertTrue(material.isShowing(), kind + ": open at the lift");
             assertNotNull(menu(materialPage.root), kind + ": in the scene");
             material.hide();
@@ -1702,10 +1700,10 @@ public class SceneMenuTest {
             var onArrow = FxTester.runAndWait(() -> sceneCenter(split.lookup(".arrow-button")));
             FxTester.runAndWait(() -> {
                 glass(page.scene, MouseEvent.MOUSE_MOVED, onLabel);
-                glass(page.scene, MouseEvent.MOUSE_PRESSED, onLabel);
+                Touch.press(page.scene, onLabel.getX(), onLabel.getY());
                 assertTrue(split.isArmed(), platform + ": pressed while held");
                 assertFalse(split.isShowing(), platform + ": the label opens nothing");
-                glass(page.scene, MouseEvent.MOUSE_RELEASED, onLabel);
+                Touch.release(page.scene, onLabel.getX(), onLabel.getY());
                 assertEquals(List.of("action"), fired, platform + ": fired at the lift, once");
                 assertFalse(split.isArmed(), platform.name());
                 assertFalse(split.isShowing(), platform.name());
@@ -1713,10 +1711,10 @@ public class SceneMenuTest {
                 fired.clear();
 
                 var beside = onLabel.add(0, 200);
-                glass(page.scene, MouseEvent.MOUSE_PRESSED, onLabel);
+                Touch.press(page.scene, onLabel.getX(), onLabel.getY());
                 slide(page.scene, onLabel, beside);
                 assertFalse(split.isArmed(), platform + ": let go beside the button");
-                glass(page.scene, MouseEvent.MOUSE_RELEASED, beside);
+                Touch.release(page.scene, beside.getX(), beside.getY());
                 assertEquals(List.of(), fired, platform + ": no action after sliding off");
             });
             touch(page.scene, platform == MobileOs.IOS, onArrow, onArrow);
@@ -2721,9 +2719,9 @@ public class SceneMenuTest {
     private static void touch(Scene scene, boolean ios, Point2D from, Point2D to) {
         FxTester.runAndWait(() -> {
             glass(scene, ios ? MouseEvent.MOUSE_ENTERED : MouseEvent.MOUSE_MOVED, from);
-            glass(scene, MouseEvent.MOUSE_PRESSED, from);
+            Touch.press(scene, from.getX(), from.getY());
             slide(scene, from, to);
-            glass(scene, MouseEvent.MOUSE_RELEASED, to);
+            Touch.release(scene, to.getX(), to.getY());
             if (ios) {
                 glass(scene, MouseEvent.MOUSE_EXITED, to);
             }
@@ -2734,7 +2732,8 @@ public class SceneMenuTest {
     private static void slide(Scene scene, Point2D from, Point2D to) {
         int steps = (int) Math.ceil(from.distance(to) / 10);
         for (int i = 1; i <= steps; i++) {
-            glass(scene, MouseEvent.MOUSE_DRAGGED, from.add(to.subtract(from).multiply(i / (double) steps)));
+            var at = from.add(to.subtract(from).multiply(i / (double) steps));
+            Touch.drag(scene, at.getX(), at.getY());
         }
     }
 

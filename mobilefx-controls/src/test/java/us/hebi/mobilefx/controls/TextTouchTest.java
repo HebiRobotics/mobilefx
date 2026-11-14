@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.controls;
 
-import com.sun.javafx.scene.SceneHelper;
 import com.sun.javafx.tk.Toolkit;
 import javafx.animation.Animation;
 import javafx.application.ColorScheme;
@@ -57,6 +56,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -3699,8 +3699,13 @@ public class TextTouchTest {
 
     // a finger's, picked by the scene as the glass sends it
     private static void touch(Scene scene, EventType<MouseEvent> type, Point2D at) {
-        SceneHelper.processMouseEvent(scene, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+        if (type == MouseEvent.MOUSE_PRESSED) {
+            Touch.press(scene, at.getX(), at.getY());
+        } else if (type == MouseEvent.MOUSE_DRAGGED) {
+            Touch.drag(scene, at.getX(), at.getY());
+        } else {
+            Touch.release(scene, at.getX(), at.getY());
+        }
     }
 
     private static void touchReleased(Node target, Point2D scene) {

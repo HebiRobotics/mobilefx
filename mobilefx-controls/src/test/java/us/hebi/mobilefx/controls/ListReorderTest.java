@@ -1,24 +1,21 @@
 package us.hebi.mobilefx.controls;
 
-import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.Animation;
 import javafx.application.Application;
 import javafx.collections.FXCollections;
 import javafx.event.Event;
-import javafx.event.EventType;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.skin.VirtualFlow;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,23 +50,23 @@ public class ListReorderTest {
                 double height = cell(list, 1).getHeight();
                 var scene = list.getScene();
                 var start = center(grip(list, 1));
-                finger(scene, MouseEvent.MOUSE_PRESSED, start);
+                Touch.press(scene, start.getX(), start.getY());
                 assertNotNull(list.lookup(".list-cell.lifted"), platform + " lifted");
                 assertEquals(List.of(MobileTheme.Haptic.SELECTION), haptics, platform + " the lift");
                 assertEquals(0, cell(list, 1).getOpacity(), platform + " the source under the lifted row");
 
                 // past the middle of the next row only
-                finger(scene, MouseEvent.MOUSE_DRAGGED, start.add(0, 0.75 * height));
+                Touch.drag(scene, start.getX(), start.getY() + 0.75 * height);
                 FxTester.finishTransitions();
                 assertEquals(List.of(0.0, -height, 0.0), offsets(list, 0, 2, 3), platform + " the next row made way");
                 assertEquals(2, reorder(list).getTarget(), platform.name());
 
                 // and the one after
-                finger(scene, MouseEvent.MOUSE_DRAGGED, start.add(0, 1.75 * height));
+                Touch.drag(scene, start.getX(), start.getY() + 1.75 * height);
                 FxTester.finishTransitions();
                 assertEquals(List.of(0.0, -height, -height, 0.0), offsets(list, 0, 2, 3, 4), platform + " two rows made way");
 
-                finger(scene, MouseEvent.MOUSE_RELEASED, start.add(0, 1.75 * height));
+                Touch.release(scene, start.getX(), start.getY() + 1.75 * height);
                 FxTester.finishTransitions();
                 assertEquals(List.of("Row 0", "Row 2", "Row 3", "Row 1", "Row 4"), list.getItems().subList(0, 5), platform.name());
                 assertNull(list.lookup(".list-cell.lifted"), platform + " dropped");
@@ -93,9 +90,9 @@ public class ListReorderTest {
         double height = cell(list, 1).getHeight();
         var scene = list.getScene();
         var start = center(grip(list, 1));
-        finger(scene, MouseEvent.MOUSE_PRESSED, start);
-        finger(scene, MouseEvent.MOUSE_DRAGGED, start.add(0, 1.75 * height));
-        finger(scene, MouseEvent.MOUSE_RELEASED, start.add(0, 1.75 * height));
+        Touch.press(scene, start.getX(), start.getY());
+        Touch.drag(scene, start.getX(), start.getY() + 1.75 * height);
+        Touch.release(scene, start.getX(), start.getY() + 1.75 * height);
         FxTester.finishTransitions();
         assertEquals(List.of("Row 0", "Row 2", "Row 3", "Row 1"), list.getItems().subList(0, 4));
     }
@@ -110,24 +107,24 @@ public class ListReorderTest {
 
             // a touch the system takes
             var start = center(grip(list, 2));
-            finger(scene, MouseEvent.MOUSE_PRESSED, start);
-            finger(scene, MouseEvent.MOUSE_DRAGGED, start.add(0, -1.75 * height));
+            Touch.press(scene, start.getX(), start.getY());
+            Touch.drag(scene, start.getX(), start.getY() - 1.75 * height);
             FxTester.finishTransitions();
             assertEquals(List.of(height, height, 0.0), offsets(list, 1, 0, 3), platform + " the rows above made way");
             Event.fireEvent(grip(list, 2), new Event(Gestures.CANCELED));
             FxTester.finishTransitions();
             assertNull(list.lookup(".list-cell.lifted"), platform + " put back");
             assertEquals(List.of(0.0, 0.0, 0.0), offsets(list, 1, 0, 3), platform.name());
-            finger(scene, MouseEvent.MOUSE_RELEASED, start.add(0, -1.75 * height));
+            Touch.release(scene, start.getX(), start.getY() - 1.75 * height);
             assertEquals(items, list.getItems(), platform + " no move");
 
             // the editing state ends under the finger
-            finger(scene, MouseEvent.MOUSE_PRESSED, start);
-            finger(scene, MouseEvent.MOUSE_DRAGGED, start.add(0, height));
+            Touch.press(scene, start.getX(), start.getY());
+            Touch.drag(scene, start.getX(), start.getY() + height);
             ListReorder.setReorderable(list, false);
             FxTester.finishTransitions();
             assertNull(list.lookup(".list-cell.lifted"), platform + " put back");
-            finger(scene, MouseEvent.MOUSE_RELEASED, start.add(0, height));
+            Touch.release(scene, start.getX(), start.getY() + height);
             assertEquals(items, list.getItems(), platform + " no move");
         }
     }
@@ -138,13 +135,13 @@ public class ListReorderTest {
             var list = show(platform, 60);
             var scene = list.getScene();
             var start = center(grip(list, 0));
-            finger(scene, MouseEvent.MOUSE_PRESSED, start);
+            Touch.press(scene, start.getX(), start.getY());
             var bottom = list.localToScene(0, list.getHeight() - 2);
-            finger(scene, MouseEvent.MOUSE_DRAGGED, new Point2D(start.getX(), bottom.getY()));
+            Touch.drag(scene, start.getX(), bottom.getY());
             FxTester.advance(Duration.seconds(1));
             int target = reorder(list).getTarget();
             assertTrue(target > 15, platform + " scrolled on to row " + target);
-            finger(scene, MouseEvent.MOUSE_RELEASED, new Point2D(start.getX(), bottom.getY()));
+            Touch.release(scene, start.getX(), bottom.getY());
             FxTester.finishTransitions();
             assertEquals("Row 0", list.getItems().get(target), platform.name());
             assertEquals("Row 1", list.getItems().getFirst(), platform.name());
@@ -163,21 +160,25 @@ public class ListReorderTest {
             // 1000 px/s up, a drag every 8 ms
             for (int i = 0; i <= 16; i++) {
                 nanos[0] = i * 8_000_000L;
-                finger(scene, i == 0 ? MouseEvent.MOUSE_PRESSED : MouseEvent.MOUSE_DRAGGED, new Point2D(40, 300 - 8 * i));
+                if (i == 0) {
+                    Touch.press(scene, 40, 300);
+                } else {
+                    Touch.drag(scene, 40, 300 - 8 * i);
+                }
             }
-            finger(scene, MouseEvent.MOUSE_RELEASED, new Point2D(40, 300 - 8 * 16));
+            Touch.release(scene, 40, 300 - 8 * 16);
             assertEquals(Animation.Status.RUNNING, scrolling.fling.getStatus(), platform + " flung");
             FxTester.advance(Duration.millis(50));
 
             var flow = (VirtualFlow<?>) list.lookup(".virtual-flow");
             int row = flow.getFirstVisibleCell().getIndex() + 3;
             var grip = center(grip(list, row));
-            finger(scene, MouseEvent.MOUSE_PRESSED, grip);
+            Touch.press(scene, grip.getX(), grip.getY());
             double position = flow.getPosition();
             FxTester.advance(Duration.millis(500));
             assertEquals(position, flow.getPosition(), platform + " held");
             assertEquals(Animation.Status.STOPPED, scrolling.fling.getStatus(), platform.name());
-            finger(scene, MouseEvent.MOUSE_RELEASED, grip);
+            Touch.release(scene, grip.getX(), grip.getY());
             FxTester.finishTransitions();
         }
     }
@@ -189,13 +190,13 @@ public class ListReorderTest {
             double height = cell(list, 1).getHeight();
             var scene = list.getScene();
             var start = center(grip(list, 1));
-            finger(scene, MouseEvent.MOUSE_PRESSED, start);
-            finger(scene, MouseEvent.MOUSE_DRAGGED, start.add(0, 3.75 * height));
+            Touch.press(scene, start.getX(), start.getY());
+            Touch.drag(scene, start.getX(), start.getY() + 3.75 * height);
             FxTester.finishTransitions();
             assertEquals(5, reorder(list).getTarget(), platform.name());
             // the app removes the rows past the third under the finger
             list.getItems().remove(3, 30);
-            finger(scene, MouseEvent.MOUSE_RELEASED, start.add(0, 3.75 * height));
+            Touch.release(scene, start.getX(), start.getY() + 3.75 * height);
             FxTester.finishTransitions();
             assertEquals(List.of("Row 0", "Row 2", "Row 1"), list.getItems(), platform.name());
         }
@@ -268,12 +269,6 @@ public class ListReorderTest {
 
     private static List<Double> offsets(ListView<?> list, int... rows) {
         return IntStream.of(rows).mapToObj(row -> cell(list, row).getTranslateY()).toList();
-    }
-
-    // a finger, whose mouse events JavaFX synthesizes from the touch
-    private static void finger(Scene scene, EventType<MouseEvent> type, Point2D at) {
-        SceneHelper.processMouseEvent(scene, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
     private static Point2D center(Node node) {

@@ -1,16 +1,14 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -55,8 +53,7 @@ public class ColorGridTest {
             grid.layout();
 
             var swatch = swatches[2 * ColorGrid.COLUMNS + 5];
-            swatch.fireEvent(mouse(swatch, MouseEvent.MOUSE_PRESSED));
-            swatch.fireEvent(mouse(swatch, MouseEvent.MOUSE_RELEASED));
+            Touch.tap(swatch);
             assertEquals(ColorGrid.SWATCHES.get(2 * ColorGrid.COLUMNS + 5), grid.getValue());
             assertTrue(selected(swatch));
             // a color stored as #rrggbb finds its swatch
@@ -67,13 +64,6 @@ public class ColorGridTest {
 
     private static boolean selected(Node node) {
         return node.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("selected"));
-    }
-
-    private static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
-        var bounds = node.getLayoutBounds();
-        var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
-        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, true, false, false, true, false, false, null);
     }
 
 }

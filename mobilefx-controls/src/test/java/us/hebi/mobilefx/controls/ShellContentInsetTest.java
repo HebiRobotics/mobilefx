@@ -1,9 +1,7 @@
 package us.hebi.mobilefx.controls;
 
-import com.sun.javafx.scene.SceneHelper;
 import javafx.collections.FXCollections;
 import javafx.event.Event;
-import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -27,8 +25,8 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -593,16 +591,7 @@ public class ShellContentInsetTest {
 
     // the node that a tap at the scene's point goes to, picked by the scene as from a touch
     private static Node pressed(Shell shell, double x, double y) {
-        var scene = shell.getScene();
-        var targets = new ArrayList<Node>();
-        EventHandler<MouseEvent> onPressed = event -> targets.add((Node) event.getTarget());
-        scene.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
-        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
-            SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
-                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
-        }
-        scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
-        return targets.get(0);
+        return Touch.tap(shell.getScene(), x, y);
     }
 
     private static boolean isIn(Node node, Node parent) {

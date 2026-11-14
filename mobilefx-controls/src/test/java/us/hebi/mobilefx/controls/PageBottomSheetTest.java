@@ -1,9 +1,7 @@
 package us.hebi.mobilefx.controls;
 
-import com.sun.javafx.scene.SceneHelper;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
-import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -57,8 +55,8 @@ public class PageBottomSheetTest {
                 var scroll = scroll(sheet);
                 assertEquals(PEEK, inScene(scroll.getParent().getParent()).getMaxY() - inScene(scroll).getMinY(), 0.5, platform + " peeks");
                 assertNull(shell.lookup(".scrim"), platform + " no scrim");
-                assertSame(content, pressed(shell, 200, 300), platform + " the content takes taps");
-                assertTrue(isIn(pressed(shell, 200, inScene(scroll).getMinY() + 40), sheet), platform + " the sheet its own");
+                assertSame(content, Touch.tap(shell.getScene(), 200, 300), platform + " the content takes taps");
+                assertTrue(isIn(Touch.tap(shell.getScene(), 200, inScene(scroll).getMinY() + 40), sheet), platform + " the sheet its own");
 
                 // neither hide() nor the handle at its largest takes it away
                 sheet.hide();
@@ -199,14 +197,14 @@ public class PageBottomSheetTest {
                 // docked on the first drag, and taken off on the next gesture's
                 for (int i = 0; i < 2; i++) {
                     heard.clear();
-                    double x = center.getX();
-                    for (var type : GESTURE) {
-                        SceneHelper.processMouseEvent(shell.getScene(), new MouseEvent(type, x, center.getY(), x, center.getY(),
-                                MouseButton.PRIMARY, 1, false, false, false, false, type != MouseEvent.MOUSE_RELEASED,
-                                false, false, true, false, false, null));
-                        layOut(shell);
-                        x += 10;
-                    }
+                    Touch.press(shell.getScene(), center.getX(), center.getY());
+                    layOut(shell);
+                    Touch.drag(shell.getScene(), center.getX() + 10, center.getY());
+                    layOut(shell);
+                    Touch.drag(shell.getScene(), center.getX() + 20, center.getY());
+                    layOut(shell);
+                    Touch.release(shell.getScene(), center.getX() + 30, center.getY());
+                    layOut(shell);
                     assertEquals(GESTURE, heard, platform + " gesture " + i);
                     assertEquals(i == 0, sheet.isShowing(), platform + " docked " + i);
                 }
@@ -549,20 +547,6 @@ public class PageBottomSheetTest {
     private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
         Event.fireEvent(target, new MouseEvent(type, 150, sceneY, 150, sceneY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
-    }
-
-    // the node that a tap at the scene's point goes to, picked by the scene as from a touch
-    private static Node pressed(Shell shell, double x, double y) {
-        var scene = shell.getScene();
-        var targets = new ArrayList<Node>();
-        EventHandler<MouseEvent> onPressed = event -> targets.add((Node) event.getTarget());
-        scene.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
-        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
-            SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
-                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
-        }
-        scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
-        return targets.get(0);
     }
 
     private static boolean isIn(Node node, Node parent) {

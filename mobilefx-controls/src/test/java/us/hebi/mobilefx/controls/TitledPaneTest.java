@@ -1,21 +1,17 @@
 package us.hebi.mobilefx.controls;
 
-import com.sun.javafx.scene.SceneHelper;
-import javafx.event.EventType;
-import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Accordion;
 import javafx.scene.control.TitledPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -191,18 +187,9 @@ public class TitledPaneTest {
             return node.localToScene(bounds.getCenterX(), bounds.getCenterY());
         });
         FxTester.runAndWait(() -> {
-            glass(scene, MouseEvent.MOUSE_PRESSED, at);
-            glass(scene, MouseEvent.MOUSE_RELEASED, at);
+            Touch.tap(scene, at.getX(), at.getY());
         });
         FxTester.waitForEvents();
-    }
-
-    private static void glass(Scene scene, EventType<MouseEvent> type, Point2D at) {
-        double screenX = scene.getWindow().getX() + scene.getX() + at.getX();
-        double screenY = scene.getWindow().getY() + scene.getY() + at.getY();
-        SceneHelper.processMouseEvent(scene, new MouseEvent(type, at.getX(), at.getY(), screenX, screenY,
-                MouseButton.PRIMARY, 1, false, false, false, false,
-                type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
     }
 
 }

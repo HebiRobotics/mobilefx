@@ -177,8 +177,7 @@ public class ActionSheetTest {
             var modal = ModalSheet.of(sheet);
             modal.finishMotion();
             var action = sheet.lookup(".action");
-            action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
-            action.fireEvent(mouse(action, MouseEvent.MOUSE_RELEASED));
+            Touch.tap(action);
             assertFalse(shell.isSheetShowing());
             assertEquals(0, runs.get(), "while it leaves");
             modal.finishMotion();
@@ -207,8 +206,7 @@ public class ActionSheetTest {
         FxTester.runAndWait(() -> {
             ModalSheet.of(sheet).finishMotion();
             var action = sheet.lookup(".action");
-            action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
-            action.fireEvent(mouse(action, MouseEvent.MOUSE_RELEASED));
+            Touch.tap(action);
             assertEquals(0, runs.get(), "while it leaves");
             sheet.show(shell);
             assertTrue(sheet.isShowing());
@@ -383,8 +381,7 @@ public class ActionSheetTest {
             assertFalse(cancel.isManaged(), "no Cancel");
 
             var action = sheet.lookup(".action");
-            action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
-            action.fireEvent(mouse(action, MouseEvent.MOUSE_RELEASED));
+            Touch.tap(action);
             assertEquals(1, runs.get());
             assertNull(popover.getParent(), "closed");
 

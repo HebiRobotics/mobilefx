@@ -52,6 +52,21 @@ public class TouchTest {
         });
     }
 
+    // e.g. a photo viewer's zoom, whose handler sees the second click
+    @FxTest
+    public void doubleTapCountsTwoClicks() {
+        FxTester.runAndWait(() -> {
+            var counts = new ArrayList<Integer>();
+            var photo = new Region();
+            photo.setMaxSize(200, 200);
+            photo.setOnMouseClicked(event -> counts.add(event.getClickCount()));
+            scene(new StackPane(photo));
+            Touch.doubleTap(photo);
+            Touch.doubleTap(photo, 10, 10);
+            assertEquals(List.of(1, 2, 1, 2), counts);
+        });
+    }
+
     // e.g. a swipe action's Delete under the row
     @FxTest
     public void tapOnACoveredNodeFails() {

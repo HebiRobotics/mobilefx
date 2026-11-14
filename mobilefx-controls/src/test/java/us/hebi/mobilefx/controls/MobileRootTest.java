@@ -1,12 +1,10 @@
 package us.hebi.mobilefx.controls;
 
-import com.sun.javafx.scene.SceneHelper;
 import javafx.application.ColorScheme;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.css.TransitionEvent;
-import javafx.event.EventType;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
@@ -20,7 +18,6 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
@@ -33,6 +30,7 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -635,16 +633,8 @@ public class MobileRootTest {
     private static void press(Node node, double x, double y) {
         FxTester.runAndWait(() -> {
             var at = node.localToScene(x, y);
-            glass(node.getScene(), MouseEvent.MOUSE_PRESSED, at.getX(), at.getY());
-            glass(node.getScene(), MouseEvent.MOUSE_RELEASED, at.getX(), at.getY());
+            Touch.tap(node.getScene(), at.getX(), at.getY());
         });
-    }
-
-    private static void glass(Scene scene, EventType<MouseEvent> type, double x, double y) {
-        double screenX = scene.getWindow().getX() + scene.getX() + x;
-        double screenY = scene.getWindow().getY() + scene.getY() + y;
-        SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, screenX, screenY, MouseButton.PRIMARY, 1,
-                false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
     }
 
     // each field's box and outline, and its texts with their size, fill and place

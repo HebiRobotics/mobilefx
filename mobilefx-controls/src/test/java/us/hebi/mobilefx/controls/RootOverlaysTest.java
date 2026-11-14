@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.controls;
 
-import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.Animation;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
@@ -30,6 +29,7 @@ import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -847,11 +847,7 @@ public class RootOverlaysTest {
 
     // a tap on the node at the scene's height, picked by the scene as from a touch
     private static void press(Scene scene, Node node, double y) {
-        double x = bounds(node).getCenterX();
-        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
-            SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
-                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
-        }
+        Touch.tap(scene, bounds(node).getCenterX(), y);
     }
 
     // as the keyboard sends it, to the focus owner or the scene

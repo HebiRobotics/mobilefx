@@ -1,8 +1,6 @@
 package us.hebi.mobilefx.controls;
 
-import com.sun.javafx.scene.SceneHelper;
 import javafx.css.PseudoClass;
-import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -12,8 +10,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -23,6 +19,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -189,8 +186,7 @@ public class SkeletonTest {
             FxTester.runAndWait(() -> {
                 pressed.clear();
                 var title = content.title.localToScene(content.title.getLayoutBounds());
-                glass(scene, MouseEvent.MOUSE_PRESSED, title.getCenterX(), title.getCenterY());
-                glass(scene, MouseEvent.MOUSE_RELEASED, title.getCenterX(), title.getCenterY());
+                Touch.tap(scene, title.getCenterX(), title.getCenterY());
                 assertEquals(List.of(content.title), pressed, loading ? "through the fills" : "loaded");
             });
         }
@@ -285,13 +281,6 @@ public class SkeletonTest {
             rows.getChildren().add(new Content().box);
         }
         return rows;
-    }
-
-    private static void glass(Scene scene, EventType<MouseEvent> type, double x, double y) {
-        double screenX = scene.getWindow().getX() + scene.getX() + x;
-        double screenY = scene.getWindow().getY() + scene.getY() + y;
-        SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, screenX, screenY, MouseButton.PRIMARY, 1,
-                false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
     }
 
     private static Scene show(MobileOs platform, boolean reducedMotion, Node content) throws Exception {

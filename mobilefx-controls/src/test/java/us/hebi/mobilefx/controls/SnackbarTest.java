@@ -1,16 +1,12 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.animation.AnimationTimer;
-import javafx.event.Event;
-import javafx.event.EventType;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Text;
@@ -19,6 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -213,12 +210,12 @@ public class SnackbarTest {
         FxTester.runAndWait(() -> {
             snackbar.show(host);
             host.layout();
-            press(snackbar, MouseEvent.MOUSE_PRESSED);
+            Touch.press(snackbar.lookup(".bar"));
         });
         Thread.sleep(600);
         FxTester.runAndWait(() -> {
             assertTrue(shown(host).contains(snackbar), "held");
-            press(snackbar, MouseEvent.MOUSE_RELEASED);
+            release(snackbar);
             assertTrue(shown(host).contains(snackbar), "the duration starts over");
         });
         FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !shown(host).contains(snackbar)));
@@ -463,11 +460,10 @@ public class SnackbarTest {
         return List.copyOf(root.getLayer(MobileRoot.Layer.SNACKBAR).getChildrenUnmodifiable());
     }
 
-    private static void press(Snackbar snackbar, EventType<MouseEvent> type) {
+    private static void release(Snackbar snackbar) {
         var bar = snackbar.lookup(".bar");
         var at = bar.localToScene(bar.getLayoutBounds().getCenterX(), bar.getLayoutBounds().getCenterY());
-        Event.fireEvent(bar, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
+        Touch.release(bar.getScene(), at.getX(), at.getY());
     }
 
 }

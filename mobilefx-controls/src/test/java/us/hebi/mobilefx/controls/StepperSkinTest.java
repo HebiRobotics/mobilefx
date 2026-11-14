@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.controls;
 
 import com.sun.javafx.scene.SceneHelper;
-import javafx.event.EventType;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -19,6 +18,7 @@ import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -92,10 +92,7 @@ public class StepperSkinTest {
                 var increment = (Region) spinner.lookup(".increment-arrow-button");
                 var target = increment.localToScene(increment.getBoundsInLocal());
                 double x = target.getCenterX(), y = target.getMinY() + 0.5;
-                SceneHelper.processMouseEvent(scene, new MouseEvent(MouseEvent.MOUSE_PRESSED, x, y, x, y, MouseButton.PRIMARY, 1,
-                        false, false, false, false, true, false, false, true, false, false, null));
-                SceneHelper.processMouseEvent(scene, new MouseEvent(MouseEvent.MOUSE_RELEASED, x, y, x, y, MouseButton.PRIMARY, 1,
-                        false, false, false, false, false, false, false, true, false, false, null));
+                Touch.tap(scene, x, y);
                 assertEquals(4, spinner.getValue(), platform + " incremented by a press on the target's edge");
             });
         }
@@ -323,18 +320,17 @@ public class StepperSkinTest {
             var scene = layOut(spinner, MobileOs.IOS);
             var plus = center(spinner.lookup(".increment-arrow-button"));
             var minus = center(spinner.lookup(".decrement-arrow-button"));
-            finger(scene, MouseEvent.MOUSE_PRESSED, plus);
+            Touch.press(scene, plus.getX(), plus.getY());
             assertEquals(3, spinner.getValue(), "not at the press");
-            finger(scene, MouseEvent.MOUSE_RELEASED, plus);
+            Touch.release(scene, plus.getX(), plus.getY());
             assertEquals(4, spinner.getValue());
-            finger(scene, MouseEvent.MOUSE_PRESSED, minus);
-            finger(scene, MouseEvent.MOUSE_RELEASED, minus);
+            Touch.tap(scene, minus.getX(), minus.getY());
             assertEquals(3, spinner.getValue());
             // lifted off the button, over the value
             var value = center(spinner.getEditor());
-            finger(scene, MouseEvent.MOUSE_PRESSED, plus);
-            finger(scene, MouseEvent.MOUSE_DRAGGED, value);
-            finger(scene, MouseEvent.MOUSE_RELEASED, value);
+            Touch.press(scene, plus.getX(), plus.getY());
+            Touch.drag(scene, value.getX(), value.getY());
+            Touch.release(scene, value.getX(), value.getY());
             assertEquals(3, spinner.getValue(), "no step for a lift off the button");
         });
     }
@@ -347,10 +343,10 @@ public class StepperSkinTest {
             var scene = layOut(spinner, MobileOs.IOS);
             long[] nanos = clock(spinner);
             var plus = center(spinner.lookup(".increment-arrow-button"));
-            finger(scene, MouseEvent.MOUSE_PRESSED, plus);
+            Touch.press(scene, plus.getX(), plus.getY());
             assertEquals(List.of(654, 1154, 1654, 2154, 2654, 3154, 3254, 3354, 3454, 3554, 3654, 3754, 3854, 3954),
                     hold(spinner, nanos, 4000));
-            finger(scene, MouseEvent.MOUSE_RELEASED, plus);
+            Touch.release(scene, plus.getX(), plus.getY());
             assertEquals(14, spinner.getValue(), "no step for the lift after a hold");
             assertEquals(List.of(), hold(spinner, nanos, 5000), "stops with the lift");
         });
@@ -366,10 +362,10 @@ public class StepperSkinTest {
             int first = (int) spinner.getInitialDelay().toMillis();
             int repeat = (int) spinner.getRepeatDelay().toMillis();
             var plus = center(spinner.lookup(".increment-arrow-button"));
-            finger(scene, MouseEvent.MOUSE_PRESSED, plus);
+            Touch.press(scene, plus.getX(), plus.getY());
             assertEquals(1, spinner.getValue(), "at the press");
             assertEquals(List.of(first, first + repeat, first + 2 * repeat), hold(spinner, nanos, first + 2 * repeat));
-            finger(scene, MouseEvent.MOUSE_RELEASED, plus);
+            Touch.release(scene, plus.getX(), plus.getY());
             assertEquals(4, spinner.getValue(), "no step for the lift");
             assertEquals(List.of(), hold(spinner, nanos, first + 4 * repeat), "stops with the lift");
         });
@@ -391,9 +387,9 @@ public class StepperSkinTest {
                 root.layout();
                 other.requestFocus();
                 var plus = center(spinner.lookup(".increment-arrow-button"));
-                finger(scene, MouseEvent.MOUSE_PRESSED, plus);
+                Touch.press(scene, plus.getX(), plus.getY());
                 assertSame(other, scene.getFocusOwner(), platform + " at the press");
-                finger(scene, MouseEvent.MOUSE_RELEASED, plus);
+                Touch.release(scene, plus.getX(), plus.getY());
                 assertEquals(4, spinner.getValue(), platform.name());
                 assertSame(other, scene.getFocusOwner(), platform + " after the tap");
                 // a mouse's click focuses the spinner as SpinnerSkin does, for its keys
@@ -415,7 +411,8 @@ public class StepperSkinTest {
             var scene = layOut(spinner, MobileOs.ANDROID);
             var plus = (Region) spinner.lookup(".increment-arrow-button");
             var rest = plus.getBackground();
-            finger(scene, MouseEvent.MOUSE_PRESSED, center(plus));
+            var at = center(plus);
+            Touch.press(scene, at.getX(), at.getY());
             plus.applyCss();
             assertNotEquals(rest, plus.getBackground(), "while pressed");
             // Material's 40 dp state layer around the glyph
@@ -423,7 +420,7 @@ public class StepperSkinTest {
             assertEquals(40, plus.getWidth() - layer.getInsets().getLeft() - layer.getInsets().getRight(), "state layer");
             assertEquals(40, plus.getHeight() - layer.getInsets().getTop() - layer.getInsets().getBottom(), "state layer");
             assertTrue(layer.getRadii().getTopLeftHorizontalRadius() >= 20, "a circle");
-            finger(scene, MouseEvent.MOUSE_RELEASED, center(plus));
+            Touch.release(scene, at.getX(), at.getY());
             plus.applyCss();
             assertTrue(plus.isHover(), "the finger's mouse stays over it");
             assertEquals(rest, plus.getBackground(), "after the lift");
@@ -486,12 +483,6 @@ public class StepperSkinTest {
             }
         }
         return steppedAt;
-    }
-
-    // a finger, whose mouse events JavaFX synthesizes from the touch
-    private static void finger(Scene scene, EventType<MouseEvent> type, Point2D at) {
-        SceneHelper.processMouseEvent(scene, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
     private static Point2D center(Node node) {

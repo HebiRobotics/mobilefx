@@ -1,18 +1,15 @@
 package us.hebi.mobilefx.controls;
 
-import com.sun.javafx.scene.SceneHelper;
-import javafx.event.EventType;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -82,16 +79,16 @@ public class PageIndicatorTest {
                 double pitch = FxTester.runAndWait(() -> dots(indicator).get(0).getWidth());
                 double from = FxTester.runAndWait(() -> center(dots(indicator).get(0)));
                 FxTester.runAndWait(() -> {
-                    mouse(scene, indicator, MouseEvent.MOUSE_PRESSED, from);
-                    mouse(scene, indicator, MouseEvent.MOUSE_DRAGGED, from + pitch);
+                    Touch.press(scene, from, row(indicator));
+                    Touch.drag(scene, from + pitch, row(indicator));
                     assertTrue(indicator.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("scrubbing")),
                             platform + " the capsule while scrubbing");
-                    mouse(scene, indicator, MouseEvent.MOUSE_DRAGGED, from + 3 * pitch);
+                    Touch.drag(scene, from + 3 * pitch, row(indicator));
                     assertEquals(3, indicator.getSelectedIndex(), platform + " a page per pitch");
-                    mouse(scene, indicator, MouseEvent.MOUSE_DRAGGED, from + 9 * pitch);
+                    Touch.drag(scene, from + 9 * pitch, row(indicator));
                     assertEquals(4, indicator.getSelectedIndex(), platform + " up to the last page");
-                    mouse(scene, indicator, MouseEvent.MOUSE_DRAGGED, from + 2 * pitch);
-                    mouse(scene, indicator, MouseEvent.MOUSE_RELEASED, from + 2 * pitch);
+                    Touch.drag(scene, from + 2 * pitch, row(indicator));
+                    Touch.release(scene, from + 2 * pitch, row(indicator));
                     assertEquals(2, indicator.getSelectedIndex(), platform + " the release steps no further");
                     assertTrue(indicator.getPseudoClassStates().stream().noneMatch(state -> state.getPseudoClassName().equals("scrubbing")),
                             platform.name());
@@ -183,21 +180,14 @@ public class PageIndicatorTest {
 
     private static void tap(Scene scene, PageIndicator indicator, double sceneX) {
         FxTester.runAndWait(() -> {
-            mouse(scene, indicator, MouseEvent.MOUSE_PRESSED, sceneX);
-            mouse(scene, indicator, MouseEvent.MOUSE_RELEASED, sceneX);
+            Touch.tap(scene, sceneX, row(indicator));
         });
         FxTester.waitForEvents();
     }
 
-    // through the scene at the indicator's middle row
-    private static void mouse(Scene scene, PageIndicator indicator, EventType<MouseEvent> type, double sceneX) {
-        var bounds = indicator.localToScene(indicator.getLayoutBounds());
-        double sceneY = bounds.getCenterY();
-        double screenX = scene.getWindow().getX() + scene.getX() + sceneX;
-        double screenY = scene.getWindow().getY() + scene.getY() + sceneY;
-        SceneHelper.processMouseEvent(scene, new MouseEvent(type, sceneX, sceneY, screenX, screenY,
-                MouseButton.PRIMARY, 1, false, false, false, false,
-                type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    // the indicator's middle row in the scene
+    private static double row(PageIndicator indicator) {
+        return indicator.localToScene(indicator.getLayoutBounds()).getCenterY();
     }
 
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};

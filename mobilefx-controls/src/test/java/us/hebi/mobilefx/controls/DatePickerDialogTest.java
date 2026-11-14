@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -365,8 +366,7 @@ public class DatePickerDialogTest {
     private static void tap(Scene scene, Point2D at) {
         FxTester.runAndWait(() -> {
             glass(scene, MouseEvent.MOUSE_MOVED, at);
-            glass(scene, MouseEvent.MOUSE_PRESSED, at);
-            glass(scene, MouseEvent.MOUSE_RELEASED, at);
+            Touch.tap(scene, at.getX(), at.getY());
         });
         FxTester.waitForEvents();
     }
