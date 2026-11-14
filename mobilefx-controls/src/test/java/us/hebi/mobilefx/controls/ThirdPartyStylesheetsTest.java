@@ -3,6 +3,8 @@ package us.hebi.mobilefx.controls;
 import javafx.css.CssParser;
 import javafx.css.Rule;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -24,10 +26,10 @@ public class ThirdPartyStylesheetsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void parseAndReadRootColors() throws Exception {
         var ios = rootTokens("ios.css");
         var android = rootTokens("android.css");

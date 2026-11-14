@@ -10,6 +10,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -26,12 +28,12 @@ public class TopAppBarTitleGraphicTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void graphicInPlaceOfAnEmptyTitle() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var bar = new TopAppBar();
             var graphic = new Rectangle(60, 20);
             bar.setTitleGraphic(graphic);
@@ -47,9 +49,9 @@ public class TopAppBarTitleGraphicTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void graphicBeforeTheTitle() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 var bar = new TopAppBar("Modules");
                 var graphic = new Rectangle(20, 20);
@@ -68,9 +70,9 @@ public class TopAppBarTitleGraphicTest {
     }
 
     // the Files app's select mode shows the close, the count and the actions only
-    @TestFx
+    @FxTest
     public void hiddenWhileContextual() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 var bar = new TopAppBar("Modules");
                 var graphic = new Rectangle(20, 20);
@@ -93,9 +95,9 @@ public class TopAppBarTitleGraphicTest {
     }
 
     // UIKit's titleView stays alone in the bar at every offset, the large title below shows the text or a blank band
-    @TestFx
+    @FxTest
     public void aloneInTheBarOverALargeTitle() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 for (var text : List.of("", "Modules")) {
                     var page = new ScrollPage(text);

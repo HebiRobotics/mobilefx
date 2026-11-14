@@ -8,9 +8,9 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.controls.FxPlatform;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.io.IOException;
 import java.net.URI;
@@ -36,9 +36,9 @@ public class CssReloadTest {
     // One for all tests, as its listener on the theme's platform stays
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
         directory = Files.createTempDirectory("css reload");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             MobileTheme.setPlatform(MobileOs.IOS);
             // again after a test class before this one reset it, install runs once per JVM
@@ -52,7 +52,7 @@ public class CssReloadTest {
     public void removeFiles() throws IOException {
         Files.deleteIfExists(directory.resolve("ios.css"));
         Files.deleteIfExists(directory.resolve("android.css"));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.IOS);
             reload.check();
             log.clear();
@@ -62,7 +62,7 @@ public class CssReloadTest {
     @AfterAll
     public static void reset() throws IOException {
         Files.deleteIfExists(directory);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
         });
@@ -76,7 +76,7 @@ public class CssReloadTest {
         assertEquals(MobileTheme.getStylesheet(MobileOs.IOS), Application.getUserAgentStylesheet());
         assertEquals(IOS_HEIGHT, height(button), 0.5);
 
-        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
         check();
         assertEquals(MobileTheme.getStylesheet(MobileOs.ANDROID), Application.getUserAgentStylesheet());
         assertEquals(ANDROID_HEIGHT, height(button), 0.5);
@@ -107,8 +107,8 @@ public class CssReloadTest {
         check();
         assertEquals(90, height(button), 0.5);
 
-        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        FxTester.waitForEvents();
         assertEquals(MobileTheme.getStylesheet(MobileOs.ANDROID), Application.getUserAgentStylesheet(), "no android.css");
         assertEquals(ANDROID_HEIGHT, height(button), 0.5);
 
@@ -117,11 +117,11 @@ public class CssReloadTest {
         assertEquals(100, height(button), 0.5);
 
         // without a check, as from the sampler's switch
-        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        FxTester.waitForEvents();
         assertEquals(90, height(button), 0.5);
-        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        FxTester.waitForEvents();
         assertEquals(100, height(button), 0.5);
     }
 
@@ -162,18 +162,18 @@ public class CssReloadTest {
 
     private static Button show() throws Exception {
         var button = new Button("plain");
-        FxPlatform.showScene(() -> new Scene(new StackPane(button)), 300, 400);
-        FxPlatform.waitForEvents();
+        FxTester.showScene(() -> new Scene(new StackPane(button)), 300, 400);
+        FxTester.waitForEvents();
         return button;
     }
 
     private static void check() {
-        FxPlatform.runAndWait(reload::check);
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(reload::check);
+        FxTester.waitForEvents();
     }
 
     private static double height(Button button) {
-        return FxPlatform.runAndWait(button::getHeight);
+        return FxTester.runAndWait(button::getHeight);
     }
 
     // The platform's whole theme with the rules after it, as a push of a changed theme is. Each write gets a

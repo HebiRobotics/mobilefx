@@ -1,4 +1,4 @@
-package us.hebi.mobilefx.controls;
+package us.hebi.mobilefx.testing;
 
 import com.sun.javafx.tk.Toolkit;
 import javafx.animation.AnimationTimer;
@@ -8,11 +8,13 @@ import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import us.hebi.mobilefx.controls.ControlClock;
 
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -23,7 +25,6 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Starts JavaFX on its headless platform (JavaFX 26+) once per JVM and runs work on the FX thread,
@@ -32,7 +33,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * @author Florian Enner
  * @since 11 Oct 2026
  */
-public class FxPlatform {
+public class FxTester {
 
     public static synchronized void startOrAttach() throws Exception {
         if (started) {
@@ -43,10 +44,19 @@ public class FxPlatform {
         if (System.getProperty("glass.platform") == null) {
             System.setProperty("glass.platform", "Headless");
         }
+        // animations in steps of 1/60 s per pulse, which a @FxTest steps, read as the toolkit's timer is made
+        boolean fixedPulses = System.getProperty(FIXED_PULSE_LENGTH) == null;
+        if (fixedPulses) {
+            System.setProperty(FIXED_PULSE_LENGTH, "true");
+        }
         var latch = new CountDownLatch(1);
         try {
             Platform.startup(latch::countDown);
         } catch (IllegalStateException toolkitAlreadyRunning) {
+            if (fixedPulses) {
+                // too late for the running toolkit, a @FxTest says so
+                System.clearProperty(FIXED_PULSE_LENGTH);
+            }
             Platform.runLater(latch::countDown);
         }
         if (!latch.await(FX_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) {
@@ -119,7 +129,7 @@ public class FxPlatform {
     }
 
     /**
-     * Returns once the queued events have been handled and the pulses they caused have run. In a {@link TestFx} it
+     * Returns once the queued events have been handled and the pulses they caused have run. In a {@link FxTest} it
      * steps that many frames at once.
      */
     public static void waitForEvents() {
@@ -181,28 +191,6 @@ public class FxPlatform {
     }
 
     /**
-     * The scene as MobileTheme leaves it for the level, any but SYSTEM, without the theme's other changes: the reduced
-     * motion preference and :motion-reduced, :motion-cross-fade or :motion-off on its root. On the FX thread.
-     */
-    public static void setAnimations(Scene scene, MobileTheme.Animations level) {
-        scene.getPreferences().setReducedMotion(level != MobileTheme.Animations.FULL);
-        scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_REDUCED, level == MobileTheme.Animations.REDUCED
-                || level == MobileTheme.Animations.CROSS_FADE);
-        scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_CROSS_FADE, level == MobileTheme.Animations.CROSS_FADE);
-        scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_OFF, level == MobileTheme.Animations.OFF);
-    }
-
-    /**
-     * The scene as MobileTheme leaves it for Android's motion scheme: :motion-standard, :motion-expressive or
-     * :motion-views on its root, and through them -mobile-motion-scheme. On the FX thread.
-     */
-    public static void setAndroidMotion(Scene scene, MobileTheme.AndroidMotion scheme) {
-        scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_STANDARD, scheme == MobileTheme.AndroidMotion.STANDARD);
-        scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_EXPRESSIVE, scheme == MobileTheme.AndroidMotion.EXPRESSIVE);
-        scene.getRoot().pseudoClassStateChanged(MobileTheme.MOTION_VIEWS, scheme == MobileTheme.AndroidMotion.VIEWS);
-    }
-
-    /**
      * Polls the condition on the calling thread, which must therefore not be the FX thread
      */
     public static void waitFor(long timeout, TimeUnit unit, Callable<Boolean> condition) throws Exception {
@@ -222,30 +210,6 @@ public class FxPlatform {
             }
             Thread.sleep(POLL_INTERVAL_MILLIS);
         }
-    }
-
-    /**
-     * The pulses while the calling thread sleeps, in a {@link TestFx} the frames of the duration that asked for one.
-     * Any running animation pulses about 18 times in 300 ms.
-     */
-    public static int countPulses(Scene scene, Duration duration) throws InterruptedException {
-        var pulses = new AtomicInteger();
-        Runnable pulsed = pulses::incrementAndGet;
-        runAndWait(() -> scene.addPostLayoutPulseListener(pulsed));
-        if (Platform.isFxApplicationThread()) {
-            advance(duration);
-        } else {
-            Thread.sleep((long) duration.toMillis());
-        }
-        runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
-        return pulses.get();
-    }
-
-    /**
-     * Returns once 100 ms went by without a pulse, e.g. past the motion that a test class before left running
-     */
-    public static void waitForRest(Scene scene) throws Exception {
-        waitFor(5, TimeUnit.SECONDS, () -> countPulses(scene, Duration.millis(100)) == 0);
     }
 
     /**
@@ -275,12 +239,12 @@ public class FxPlatform {
     }
 
     /**
-     * Steps the frames of the duration at once, in a {@link TestFx}: each moves the controls' timers on by 1/60 s, runs
+     * Steps the frames of the duration at once, in a {@link FxTest}: each moves the controls' timers on by 1/60 s, runs
      * the actions queued so far and then the pulse that was asked for, which moves the animations on by as much
      */
     public static void advance(Duration duration) {
         if (!Platform.isFxApplicationThread()) {
-            throw new IllegalStateException("steps the time of a @TestFx only");
+            throw new IllegalStateException("steps the time of a @FxTest only");
         }
         for (long stepped = 0; stepped < Math.round(duration.toMillis() * 1e6); stepped += FRAME_NANOS) {
             frame();
@@ -288,11 +252,11 @@ public class FxPlatform {
     }
 
     /**
-     * Steps frames until one asks for no pulse, past every running motion and CSS transition, in a {@link TestFx}
+     * Steps frames until one asks for no pulse, past every running motion and CSS transition, in a {@link FxTest}
      */
     public static void finishTransitions() {
         if (!Platform.isFxApplicationThread()) {
-            throw new IllegalStateException("steps the time of a @TestFx only");
+            throw new IllegalStateException("steps the time of a @FxTest only");
         }
         long stepped = 0;
         do {
@@ -305,7 +269,54 @@ public class FxPlatform {
     }
 
     /**
-     * Whether the pulses of a {@link TestFx} run only when it steps them, not also from the toolkit's timer whenever a
+     * Steps frames until the scene is at rest, in a {@link FxTest}, as Flutter's pumpAndSettle. The controls' timers
+     * move on only by the frames it steps, a snackbar's stays pending until then.
+     */
+    public static void settle(Scene scene) {
+        if (!Platform.isFxApplicationThread()) {
+            throw new IllegalStateException("steps the time of a @FxTest only");
+        }
+        long stepped = 0;
+        do {
+            if (stepped > FINISH_NANOS) {
+                throw new IllegalStateException("not at rest after " + FINISH_NANOS / 1_000_000_000 + " s of stepped time: " + unrest(scene));
+            }
+            frame();
+            stepped += FRAME_NANOS;
+        } while (!isAtRest(scene));
+    }
+
+    /**
+     * Whether the scene is at rest: no animation runs, no pulse was asked for and its layout is done. On the FX thread.
+     */
+    public static boolean isAtRest(Scene scene) {
+        if (!Platform.isFxApplicationThread()) {
+            throw new IllegalStateException("reads the pulses on the FX thread only");
+        }
+        return !isPulseDue() && !scene.getRoot().isNeedsLayout();
+    }
+
+    private static String unrest(Scene scene) {
+        try {
+            var toolkit = Toolkit.getToolkit();
+            var unrest = new ArrayList<String>();
+            if (ANIMATION_RUNNABLE.get(toolkit) != null) {
+                unrest.add("an animation or animation timer runs");
+            }
+            if (PULSE_REQUESTED.getBoolean(NEXT_PULSE_REQUESTED.get(toolkit))) {
+                unrest.add("a pulse was asked for");
+            }
+            if (scene.getRoot().isNeedsLayout()) {
+                unrest.add("the layout is pending");
+            }
+            return String.join(", ", unrest);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Whether the pulses of a {@link FxTest} run only when it steps them, not also from the toolkit's timer whenever a
      * nested loop of runQueued lets them in. On the FX thread.
      */
     static void holdPulses(boolean hold) {
@@ -416,5 +427,6 @@ public class FxPlatform {
     }
     private static final int POLL_INTERVAL_MILLIS = 50;
     private static final int FX_TIMEOUT_MILLIS = 10_000;
+    static final String FIXED_PULSE_LENGTH = "com.sun.scenario.animation.fixed.pulse.length";
 
 }

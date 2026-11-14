@@ -32,6 +32,8 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.motion.Spring;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -57,13 +59,13 @@ public class SceneDialogTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void buttonsBackAndScrim() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = new Shell();
                 var scene = new Scene(new MobileRoot(shell), 393, 700);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -100,9 +102,9 @@ public class SceneDialogTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void showingUntilItStartsToLeave() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -117,9 +119,9 @@ public class SceneDialogTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void promptConfirmAndChoiceCallBackOnlyWithAResult() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
@@ -146,9 +148,9 @@ public class SceneDialogTest {
     }
 
     // Material's single-choice dialog: the current one checked, a tap on another closes it with that one
-    @TestFx
+    @FxTest
     public void chooseWithASelectionShowsRadioButtons() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -168,9 +170,9 @@ public class SceneDialogTest {
     }
 
     // the ring's inside is opaque in the color behind it, the page's or the dialog's
-    @TestFx
+    @FxTest
     public void radioInsideTakesTheColorBehindIt() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var onPage = new RadioButton("Page");
             var root = new MobileRoot(new VBox(onPage));
             var scene = new Scene(root, 393, 700);
@@ -186,17 +188,17 @@ public class SceneDialogTest {
     }
 
     // TextInputDialog's default value, in the field that UIAlertController focuses
-    @TestFx
+    @FxTest
     public void promptStartsWithItsValue() throws Exception {
-        var host = FxPlatform.runAndWait(() -> new MobileRoot());
-        var scene = FxPlatform.showScene(() -> {
+        var host = FxTester.runAndWait(() -> new MobileRoot());
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(host);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return created;
         }, 393, 700);
-        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var results = new ArrayList<String>();
             var prompt = SceneDialog.prompt(host, "Rename", "The arm's new name", "Left arm", results::add);
             var field = (TextField) prompt.lookup(".text-field");
@@ -210,9 +212,9 @@ public class SceneDialogTest {
     }
 
     // UIAlertController's secure text field: the prompt's anatomy with a PasswordField
-    @TestFx
+    @FxTest
     public void securePromptConcealsItsField() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
@@ -235,9 +237,9 @@ public class SceneDialogTest {
     // UIAlertController's two text fields of iOS 27 (r257, r258): 48 pt each, stacked without a gap 16.3 pt from the
     // card's sides, as one filled block without an outline whose outer corners round, the 1 pt line between them the
     // upper field's, inset as its 17 pt text
-    @TestFx
+    @FxTest
     public void iosAlertFieldsAsOneBlock() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var host = new MobileRoot();
             host.setMinHeight(400);
             var scene = new Scene(new VBox(host), 393, 700);
@@ -281,9 +283,9 @@ public class SceneDialogTest {
     }
 
     // UIAlertController's placeholder and UIAlertAction's titles on the secure prompt
-    @TestFx
+    @FxTest
     public void securePromptWithItsPlaceholderAndLabels() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
@@ -310,9 +312,9 @@ public class SceneDialogTest {
     }
 
     // UIAlertAction's labels and destructive style, which leaves the preferred action to the cancel button
-    @TestFx
+    @FxTest
     public void confirmWithItsLabelsAndADestructiveAction() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
@@ -351,9 +353,9 @@ public class SceneDialogTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void messageCallsBackWithItsResult() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
@@ -373,9 +375,9 @@ public class SceneDialogTest {
     }
 
     // as the other statics that take a node: shown at once, OK without buttons given
-    @TestFx
+    @FxTest
     public void alertShowsAtOnce() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
@@ -392,9 +394,9 @@ public class SceneDialogTest {
     }
 
     // as Alert's constructor: built and not shown
-    @TestFx
+    @FxTest
     public void constructorBuildsThePane() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var dialog = new SceneDialog("Delete?", "The arm", ButtonType.YES, ButtonType.NO);
             var pane = dialog.getDialogPane();
             assertEquals("Delete?", pane.getHeaderText());
@@ -405,10 +407,10 @@ public class SceneDialogTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void androidEndsInTextButtonsTheConfirmingOneLast() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var inline = new DialogPane();
                 inline.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
                 var ordered = new DialogPane();
@@ -447,10 +449,10 @@ public class SceneDialogTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void androidButtonsHugTheirLabelsAtTheTrailingEdge() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var dialog = new SceneDialog("Save?", "The arm", ButtonType.OK, ButtonType.CANCEL);
                 var host = new MobileRoot();
                 var scene = new Scene(host, 393, 400);
@@ -491,10 +493,10 @@ public class SceneDialogTest {
 
     // the sampler's switch of the platform at runtime: each skin replaces the other's row, and Material's still hugs
     // the labels at its own spacing
-    @TestFx
+    @FxTest
     public void buttonBarSkinsReplaceEachOthersRow() throws Exception {
         for (MobileOs first : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var dialog = new SceneDialog("Save?", "The arm", ButtonType.OK, ButtonType.CANCEL);
                 var host = new MobileRoot();
                 var scene = new Scene(host, 393, 400);
@@ -532,9 +534,9 @@ public class SceneDialogTest {
 
     // Compose's AlertDialog puts its buttons in a FlowRow: what does not fit side by side goes below, the confirming
     // button on top, each row at the trailing edge, the rows' 48 dp targets without a gap
-    @TestFx
+    @FxTest
     public void androidButtonsStackWhenTheyDoNotFit() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var keep = new ButtonType("Keep editing the arm's settings", ButtonBar.ButtonData.CANCEL_CLOSE);
             var discard = new ButtonType("Discard all of the changes", ButtonBar.ButtonData.OK_DONE);
             var dialog = new SceneDialog("Discard?", "The arm", discard, keep);
@@ -574,7 +576,7 @@ public class SceneDialogTest {
     // The row's own padding and the gap from the button order leave the buttons less than the bar: the sampler's
     // two actions in cards of 280 to 312 dp each keep their whole label, also on two rows 24 dp from the card's
     // trailing edge as Compose's, and OK and Cancel stay side by side in the narrowest
-    @TestFx
+    @FxTest
     public void androidButtonsKeepTheirLabels() throws Exception {
         for (double hostWidth = 320; hostWidth <= 440; hostWidth += 8) {
             var delete = new ButtonType("Delete all downloaded files", ButtonBar.ButtonData.OK_DONE);
@@ -593,7 +595,7 @@ public class SceneDialogTest {
     }
 
     private static DialogPane showAndroid(Supplier<SceneDialog> dialogs, double hostWidth) throws Exception {
-        return FxPlatform.runAndWait(() -> {
+        return FxTester.runAndWait(() -> {
             var host = new MobileRoot();
             var scene = new Scene(host, hostWidth, 600);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -614,9 +616,9 @@ public class SceneDialogTest {
 
     // UIAlertController of iOS 27 (gallery-Present-03.txt and -04.txt): 320 pt with a radius of 34, the title 22 pt
     // below the top and 30 pt from the sides, the actions as capsules of 48 pt 16 pt from the sides and the bottom
-    @TestFx
+    @FxTest
     public void iosCardAsUIAlertController() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var two = new MobileRoot();
             var three = new MobileRoot();
             var adapted = new MobileRoot();
@@ -719,9 +721,9 @@ public class SceneDialogTest {
     }
 
     // UIAlertController puts two actions side by side only while both titles fit their halves
-    @TestFx
+    @FxTest
     public void iosStacksTwoActionsThatDoNotFitSideBySide() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var host = new MobileRoot();
             var longHost = new MobileRoot();
             var root = new VBox(host, longHost);
@@ -763,10 +765,10 @@ public class SceneDialogTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void dialogsAndAlertsWithoutHeaderBandAndIcon() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var own = new MobileRoot();
                 var adapted = new MobileRoot();
                 var marked = new MobileRoot();
@@ -819,10 +821,10 @@ public class SceneDialogTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void messageShowsWholeAtAnyLength() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var own = new MobileRoot();
                 var adapted = new MobileRoot();
                 var root = new VBox(own, adapted);
@@ -884,10 +886,10 @@ public class SceneDialogTest {
     }
 
     // a DialogPane placed in a page, which neither a Dialog nor a SceneDialog gives its header's padding
-    @TestFx
+    @FxTest
     public void plainPaneTitleOverItsContent() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var pane = new DialogPane();
                 pane.setHeaderText("A dialog");
                 pane.setContentText("Its content, with the buttons below.");
@@ -909,9 +911,9 @@ public class SceneDialogTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void backWithoutCancelButton() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -940,9 +942,9 @@ public class SceneDialogTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void cancelsWithTheButtonADialogWould() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -957,37 +959,37 @@ public class SceneDialogTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void showAgainWhileClosing() throws Exception {
-        var shell = FxPlatform.runAndWait(() -> new Shell());
-        FxPlatform.showScene(() -> {
+        var shell = FxTester.runAndWait(() -> new Shell());
+        FxTester.showScene(() -> {
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return scene;
         }, 393, 700);
         var results = new ArrayList<ButtonType>();
-        var dialog = FxPlatform.runAndWait(() -> new SceneDialog(null, "Again?", ButtonType.OK, ButtonType.CANCEL));
-        FxPlatform.runAndWait(() -> {
+        var dialog = FxTester.runAndWait(() -> new SceneDialog(null, "Again?", ButtonType.OK, ButtonType.CANCEL));
+        FxTester.runAndWait(() -> {
             dialog.show(shell, results::add);
             // shown again before the fade out of the close ended
             dialog.close(ButtonType.OK);
             dialog.show(shell, results::add);
             assertTrue(shell.back(), "back still reaches it");
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> dialog.getParent() == null));
-        assertEquals(List.of(ButtonType.CANCEL), FxPlatform.runAndWait(() -> List.copyOf(results)));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> dialog.getParent() == null));
+        assertEquals(List.of(ButtonType.CANCEL), FxTester.runAndWait(() -> List.copyOf(results)));
     }
 
     // e.g. an error that comes up while a Delete's dialog is on its way out
-    @TestFx
+    @FxTest
     public void replacedWhileClosingKeepsItsChoice() throws Exception {
-        var shell = FxPlatform.runAndWait(() -> new Shell());
-        FxPlatform.showScene(() -> {
+        var shell = FxTester.runAndWait(() -> new Shell());
+        FxTester.showScene(() -> {
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return scene;
         }, 393, 700);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var results = new ArrayList<ButtonType>();
             var delete = new SceneDialog("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
             delete.show(shell, results::add);
@@ -1004,9 +1006,9 @@ public class SceneDialogTest {
     }
 
     // an app that keeps its pane and shows it in a new dialog each time, each closed one would set the buttons again
-    @TestFx
+    @FxTest
     public void closedDialogLeavesThePane() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.getPreferences().setReducedMotion(true);
@@ -1039,9 +1041,9 @@ public class SceneDialogTest {
 
     // MaterialAlertDialog as measured on the S20 (motion-reference.md): the dim, the card's alpha and its scale
     // each have their time, the card is within 1 % of its size after 166 ms, card and dim leave together
-    @TestFx
+    @FxTest
     public void androidMovesAsMeasured() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var host = new MobileRoot();
             var scene = new Scene(host, 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -1076,10 +1078,10 @@ public class SceneDialogTest {
 
     // UIAlertController as measured on iOS 27: one spring(0.275, 1.0) for the dim, the alpha and the scale from 1.2,
     // the same spring for the dim and the alpha on the way out
-    @TestFx
+    @FxTest
     public void iosMovesOnTheAlertSpring() throws Exception {
         var results = new ArrayList<ButtonType>();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var host = new MobileRoot();
             var scene = new Scene(host, 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
@@ -1112,17 +1114,17 @@ public class SceneDialogTest {
             assertEquals(1, pane.getScaleX(), "no scale on the way out");
             assertNotNull(dialog.getParent(), "until it has faded");
         });
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !results.isEmpty()));
-        assertEquals(List.of(ButtonType.OK), FxPlatform.runAndWait(() -> List.copyOf(results)));
+        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !results.isEmpty()));
+        assertEquals(List.of(ButtonType.OK), FxTester.runAndWait(() -> List.copyOf(results)));
     }
 
     // JavaFX gives a focus that left the scene with the dialog to the scene's first control in the next pulse
-    @TestFx
+    @FxTest
     public void givesTheFocusBackHoweverItCloses() throws Exception {
-        var first = FxPlatform.runAndWait(() -> new TextField());
-        var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
-        var shell = FxPlatform.runAndWait(() -> new Shell());
-        var scene = FxPlatform.showScene(() -> {
+        var first = FxTester.runAndWait(() -> new TextField());
+        var opener = FxTester.runAndWait(() -> new Button("Delete"));
+        var shell = FxTester.runAndWait(() -> new Shell());
+        var scene = FxTester.showScene(() -> {
             // with a height of its own, which a dialog on its layer does not give it
             var root = new MobileRoot(shell);
             VBox.setVgrow(root, Priority.ALWAYS);
@@ -1131,8 +1133,8 @@ public class SceneDialogTest {
             return created;
         }, 393, 700);
         // after the show, a theme that another test class installed sets the scene's preference when it shows
-        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+        FxTester.waitForEvents();
 
         assertFocusBack("a button", shell, opener, dialog -> ((Button) dialog.getDialogPane().lookupButton(ButtonType.OK)).fire());
         assertFocusBack("cancel()", shell, opener, SceneDialog::cancel);
@@ -1146,18 +1148,18 @@ public class SceneDialogTest {
         });
 
         // a dialog in the place of another passes it on
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             opener.requestFocus();
             shown(new SceneDialog(null, "Delete?", ButtonType.OK), shell);
             var second = new SceneDialog(null, "With its modules?", ButtonType.OK);
             assertSame(second.getDialogPane().lookupButton(ButtonType.OK), shown(second, shell).getScene().getFocusOwner());
             second.cancel();
         });
-        FxPlatform.waitForEvents();
-        assertSame(opener, FxPlatform.runAndWait(scene::getFocusOwner), "after the second of two");
+        FxTester.waitForEvents();
+        assertSame(opener, FxTester.runAndWait(scene::getFocusOwner), "after the second of two");
 
         // and so does one that shows again while it fades out
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             scene.getPreferences().setReducedMotion(false);
             opener.requestFocus();
             var dialog = new SceneDialog(null, "Again?", ButtonType.OK, ButtonType.CANCEL);
@@ -1169,23 +1171,23 @@ public class SceneDialogTest {
             dialog.cancel();
             assertNull(dialog.getParent());
         });
-        FxPlatform.waitForEvents();
-        assertSame(opener, FxPlatform.runAndWait(scene::getFocusOwner), "after it showed twice");
+        FxTester.waitForEvents();
+        assertSame(opener, FxTester.runAndWait(scene::getFocusOwner), "after it showed twice");
     }
 
     // UIAlertController's first text field takes the focus with the alert, Compose leaves it on the default button
-    @TestFx
+    @FxTest
     public void iosFocusesTheFirstTextField() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var host = FxPlatform.runAndWait(() -> new MobileRoot());
-            var scene = FxPlatform.showScene(() -> {
+            var host = FxTester.runAndWait(() -> new MobileRoot());
+            var scene = FxTester.showScene(() -> {
                 var created = new Scene(host);
                 created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return created;
             }, 393, 700);
-            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var name = new TextField();
                 var fields = new VBox(name, new TextField());
                 fields.getStyleClass().add("alert-fields");
@@ -1204,18 +1206,18 @@ public class SceneDialogTest {
     }
 
     // UIAlertController's preferredAction is the Button the app made default, not the ButtonData's
-    @TestFx
+    @FxTest
     public void appsDefaultButtonTakesTheFocus() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var host = FxPlatform.runAndWait(() -> new MobileRoot());
-            var scene = FxPlatform.showScene(() -> {
+            var host = FxTester.runAndWait(() -> new MobileRoot());
+            var scene = FxTester.showScene(() -> {
                 var created = new Scene(host);
                 created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return created;
             }, 393, 700);
-            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var pane = new DialogPane();
                 pane.setHeaderText("Discard changes?");
                 pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
@@ -1234,18 +1236,18 @@ public class SceneDialogTest {
     }
 
     // a dialog that the app keeps for its next show does not keep the page's node with it
-    @TestFx
+    @FxTest
     public void closedDialogForgetsTheNodeThatHadTheFocus() throws Exception {
-        var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
-        var host = FxPlatform.runAndWait(() -> new MobileRoot());
-        var scene = FxPlatform.showScene(() -> {
+        var opener = FxTester.runAndWait(() -> new Button("Delete"));
+        var host = FxTester.runAndWait(() -> new MobileRoot());
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(new VBox(opener, host));
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return created;
         }, 393, 700);
-        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             opener.requestFocus();
             var dialog = new SceneDialog(null, "Delete?", ButtonType.OK, ButtonType.CANCEL);
             shown(dialog, host);
@@ -1264,15 +1266,15 @@ public class SceneDialogTest {
     }
 
     // The page as a phone scrolls it, with a text field as its first control
-    @TestFx
+    @FxTest
     public void scrolledPageStaysAndItsFirstFieldGetsNoFocus() throws Exception {
-        var first = FxPlatform.runAndWait(() -> new TextField());
-        var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
-        var slot = FxPlatform.runAndWait(() -> new StackPane(opener));
-        var host = FxPlatform.runAndWait(() -> new MobileRoot());
+        var first = FxTester.runAndWait(() -> new TextField());
+        var opener = FxTester.runAndWait(() -> new Button("Delete"));
+        var slot = FxTester.runAndWait(() -> new StackPane(opener));
+        var host = FxTester.runAndWait(() -> new MobileRoot());
         // shown before its host is in a scene, so there is no focus to give back
-        var sample = FxPlatform.runAndWait(() -> shown(new SceneDialog(null, "A sample", ButtonType.OK, ButtonType.CANCEL), host));
-        var scroll = FxPlatform.runAndWait(() -> {
+        var sample = FxTester.runAndWait(() -> shown(new SceneDialog(null, "A sample", ButtonType.OK, ButtonType.CANCEL), host));
+        var scroll = FxTester.runAndWait(() -> {
             var filler = new Region();
             filler.setMinHeight(1200);
             slot.setMinHeight(60);
@@ -1281,39 +1283,39 @@ public class SceneDialogTest {
             created.setFitToWidth(true);
             return created;
         });
-        var scene = FxPlatform.showScene(() -> {
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(new StackPane(scroll));
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return created;
         }, 393, 600);
-        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> scroll.setVvalue(1));
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> scroll.setVvalue(1));
+        FxTester.waitForEvents();
 
         // a press focuses the button that it closes with
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var cancel = (Button) sample.lookupButton(ButtonType.CANCEL);
             cancel.requestFocus();
             cancel.fire();
         });
         assertStays("without a focus before", scroll, first, host);
 
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             opener.requestFocus();
             ((Button) shown(new SceneDialog(null, "Delete?", ButtonType.OK), host).lookupButton(ButtonType.OK)).fire();
         });
         assertStays("with the focus on a button", scroll, first, opener);
 
         // the page under the dialog changed
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             opener.requestFocus();
             var pane = shown(new SceneDialog(null, "Delete?", ButtonType.OK), host);
             opener.setDisable(true);
             ((Button) pane.lookupButton(ButtonType.OK)).fire();
         });
         assertStays("with the focus on a button that is disabled now", scroll, first, host);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             opener.setDisable(false);
             opener.requestFocus();
             var pane = shown(new SceneDialog(null, "Delete?", ButtonType.OK), host);
@@ -1325,8 +1327,8 @@ public class SceneDialogTest {
 
     // After the pulse in which JavaFX looks for a focus owner
     private static void assertStays(String at, ScrollPane scroll, Node first, Node focused) {
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(1, scroll.getVvalue(), at + ", the page stays at its end");
             assertNotSame(first, scroll.getScene().getFocusOwner(), at + ", the page's first field");
             assertSame(focused, scroll.getScene().getFocusOwner(), at);
@@ -1337,7 +1339,7 @@ public class SceneDialogTest {
     private static void assertFocusBack(String how, Shell shell, Node opener, Consumer<SceneDialog> close) {
         for (boolean adapted : new boolean[]{false, true}) {
             String at = how + (adapted ? " of an Alert" : "");
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 opener.requestFocus();
                 var dialog = adapted ? SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), shell, null)
                         : new SceneDialog(null, "Delete?", ButtonType.OK, ButtonType.CANCEL);
@@ -1348,8 +1350,8 @@ public class SceneDialogTest {
                 close.accept(dialog);
                 assertNull(dialog.getParent(), at);
             });
-            FxPlatform.waitForEvents();
-            assertSame(opener, FxPlatform.runAndWait(() -> shell.getScene().getFocusOwner()), at);
+            FxTester.waitForEvents();
+            assertSame(opener, FxTester.runAndWait(() -> shell.getScene().getFocusOwner()), at);
         }
     }
 

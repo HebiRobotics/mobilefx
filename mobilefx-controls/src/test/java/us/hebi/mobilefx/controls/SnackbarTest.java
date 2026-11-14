@@ -17,6 +17,8 @@ import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,13 +38,13 @@ public class SnackbarTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void edgeByPlatformOnePerHost() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var host = new MobileRoot();
                 var scene = new Scene(host, 393, 600);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -67,9 +69,9 @@ public class SnackbarTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void showsAPlainMessage() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var host = new MobileRoot();
             var scene = new Scene(host, 393, 600);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -82,10 +84,10 @@ public class SnackbarTest {
     }
 
     // a long message wraps beside the action, which keeps its label
-    @TestFx
+    @FxTest
     public void longMessageKeepsTheAction() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var host = new MobileRoot();
                 var scene = new Scene(host, 393, 600);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -104,10 +106,10 @@ public class SnackbarTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void clearOfTheShellsSafeAreaAndTabBar() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = new Shell();
                 shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
                 // a second tab, whose bar shows
@@ -134,45 +136,45 @@ public class SnackbarTest {
     }
 
     // Views' SnackbarManager with the Views scheme
-    @TestFx
+    @FxTest
     public void newestWaitsUntilTheOneShowingHasGone() throws Exception {
-        var host = FxPlatform.runAndWait(() -> new MobileRoot());
-        var scene = FxPlatform.showScene(() -> {
+        var host = FxTester.runAndWait(() -> new MobileRoot());
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(host);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 393, 600);
-        FxPlatform.runAndWait(() -> FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS));
-        var first = FxPlatform.runAndWait(() -> snackbar("First", Duration.minutes(1)));
-        var second = FxPlatform.runAndWait(() -> snackbar("Second", Duration.minutes(1)));
-        var third = FxPlatform.runAndWait(() -> snackbar("Third", Duration.minutes(1)));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> MotionScenes.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS));
+        var first = FxTester.runAndWait(() -> snackbar("First", Duration.minutes(1)));
+        var second = FxTester.runAndWait(() -> snackbar("Second", Duration.minutes(1)));
+        var third = FxTester.runAndWait(() -> snackbar("Third", Duration.minutes(1)));
+        FxTester.runAndWait(() -> {
             first.show(host);
             second.show(host);
             assertEquals(List.of(first), shown(host), "the first one on its way out");
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> shown(host).equals(List.of(second))));
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> shown(host).equals(List.of(second))));
+        FxTester.runAndWait(() -> {
             // the newest one takes the waiting place, a closed one that waits never shows
             third.show(host);
             first.show(host);
             first.hide();
             assertEquals(List.of(second), shown(host));
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> shown(host).isEmpty()));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> assertTrue(shown(host).isEmpty(), "none waiting: " + shown(host)));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> shown(host).isEmpty()));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertTrue(shown(host).isEmpty(), "none waiting: " + shown(host)));
     }
 
     // Compose's SnackbarHostState with its motion schemes, and the banner on iOS
-    @TestFx
+    @FxTest
     public void eachWaitsItsTurnBehindTheOneShowing() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var host = new MobileRoot();
                 var scene = new Scene(host, 393, 600);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
-                FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.STANDARD);
+                MotionScenes.setAndroidMotion(scene, MobileTheme.AndroidMotion.STANDARD);
                 scene.getPreferences().setReducedMotion(true);
                 var first = snackbar("First", Duration.minutes(1));
                 var second = snackbar("Second", Duration.minutes(1));
@@ -201,76 +203,76 @@ public class SnackbarTest {
 
     @Test
     public void fingerHoldsIt() throws Exception {
-        var host = FxPlatform.runAndWait(() -> new MobileRoot());
-        FxPlatform.showScene(() -> {
+        var host = FxTester.runAndWait(() -> new MobileRoot());
+        FxTester.showScene(() -> {
             var scene = new Scene(host);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return scene;
         }, 393, 600);
-        var snackbar = FxPlatform.runAndWait(() -> snackbar("Saved", Duration.millis(200)));
-        FxPlatform.runAndWait(() -> {
+        var snackbar = FxTester.runAndWait(() -> snackbar("Saved", Duration.millis(200)));
+        FxTester.runAndWait(() -> {
             snackbar.show(host);
             host.layout();
             press(snackbar, MouseEvent.MOUSE_PRESSED);
         });
         Thread.sleep(600);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertTrue(shown(host).contains(snackbar), "held");
             press(snackbar, MouseEvent.MOUSE_RELEASED);
             assertTrue(shown(host).contains(snackbar), "the duration starts over");
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
-    @TestFx
+    @FxTest
     public void goesAwayByItself() throws Exception {
-        var host = FxPlatform.runAndWait(() -> new MobileRoot());
-        FxPlatform.showScene(() -> {
+        var host = FxTester.runAndWait(() -> new MobileRoot());
+        FxTester.showScene(() -> {
             var scene = new Scene(host);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return scene;
         }, 393, 600);
-        var snackbar = FxPlatform.runAndWait(() -> snackbar("Saved", Duration.millis(100)));
-        FxPlatform.runAndWait(() -> snackbar.show(host));
-        assertTrue(FxPlatform.runAndWait(() -> shown(host).contains(snackbar)));
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
+        var snackbar = FxTester.runAndWait(() -> snackbar("Saved", Duration.millis(100)));
+        FxTester.runAndWait(() -> snackbar.show(host));
+        assertTrue(FxTester.runAndWait(() -> shown(host).contains(snackbar)));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
     // The iPhone: the timeout was a PauseTransition, which pulsed 120 times a second for the 4 s that the bar stood still
     @Test
     public void restsWhileItShows() throws Exception {
-        var host = FxPlatform.runAndWait(() -> new MobileRoot());
-        var scene = FxPlatform.showScene(() -> {
+        var host = FxTester.runAndWait(() -> new MobileRoot());
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(host);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 393, 600);
-        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
-        FxPlatform.waitForRest(scene);
-        var snackbar = FxPlatform.runAndWait(() -> snackbar("Saved", Duration.seconds(1)));
-        FxPlatform.runAndWait(() -> snackbar.show(host));
-        FxPlatform.waitForEvents();
-        int pulses = FxPlatform.countPulses(scene, Duration.millis(300));
-        assertTrue(FxPlatform.runAndWait(() -> shown(host).contains(snackbar)), "still there");
+        FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+        Pulses.waitForRest(scene);
+        var snackbar = FxTester.runAndWait(() -> snackbar("Saved", Duration.seconds(1)));
+        FxTester.runAndWait(() -> snackbar.show(host));
+        FxTester.waitForEvents();
+        int pulses = Pulses.countPulses(scene, Duration.millis(300));
+        assertTrue(FxTester.runAndWait(() -> shown(host).contains(snackbar)), "still there");
         assertTrue(pulses <= 1, pulses + " pulses while it shows");
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
     // the S20 took longer for the snackbar's first frame than its enter lasts (round 280624c), so the bar was there at once:
     // it starts on the frame after, as ValueAnimator starts its time once its first frame is drawn
     @Test
     public void entersAfterASlowFirstFrame() throws Exception {
-        var host = FxPlatform.runAndWait(() -> new MobileRoot());
-        var scene = FxPlatform.showScene(() -> {
+        var host = FxTester.runAndWait(() -> new MobileRoot());
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(host);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 393, 600);
-        FxPlatform.runAndWait(() -> FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS));
-        var snackbar = FxPlatform.runAndWait(() -> snackbar("Saved", Duration.minutes(1)));
+        FxTester.runAndWait(() -> MotionScenes.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS));
+        var snackbar = FxTester.runAndWait(() -> snackbar("Saved", Duration.minutes(1)));
         // opacity and scale of the bar on each pulse
         var frames = new ArrayList<double[]>();
-        var pulses = FxPlatform.runAndWait(() -> {
+        var pulses = FxTester.runAndWait(() -> {
             // the bar's first frame takes longer than its enter, as on the S20
             scene.addPostLayoutPulseListener(new Runnable() {
                 @Override
@@ -296,8 +298,8 @@ public class SnackbarTest {
             timer.start();
             return timer;
         });
-        FxPlatform.waitOut(Duration.millis(900));
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitOut(Duration.millis(900));
+        FxTester.runAndWait(() -> {
             pulses.stop();
             var text = frames.stream().map(frame -> frame[0] + "/" + frame[1]).toList().toString();
             assertTrue(frames.stream().anyMatch(frame -> frame[0] > 0.1 && frame[0] < 0.9 && frame[1] > 0.8 && frame[1] < 1),
@@ -307,25 +309,25 @@ public class SnackbarTest {
             assertEquals(1, last[1], "scale at the end: " + text);
             snackbar.hide();
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !shown(host).contains(snackbar)));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !shown(host).contains(snackbar)));
     }
 
     // Compose's SnackbarResult, for an undo that deletes for good once it went without one, also with motion off where
     // the snackbar left before its action ran
-    @TestFx
+    @FxTest
     public void reportsTheActionOnceAfterItRan() throws Exception {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
             var host = host(level, MobileTheme.AndroidMotion.STANDARD);
             var events = new ArrayList<String>();
             var snackbar = new Snackbar("Deleted").action("Undo", () -> events.add("undo"));
             snackbar.show(host, result -> events.add(result.name()));
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             var action = snackbar.lookup(".action");
             action.executeAccessibleAction(AccessibleAction.FIRE);
             assertEquals(List.of("undo", "ACTION_PERFORMED"), events, level.name());
             // a tap while it leaves, and a hide after it went
             action.executeAccessibleAction(AccessibleAction.FIRE);
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             snackbar.hide();
             assertEquals(List.of("undo", "ACTION_PERFORMED"), events, level.name());
             assertTrue(shown(host).isEmpty(), level.name());
@@ -333,7 +335,7 @@ public class SnackbarTest {
     }
 
     // the action's text and handler as properties, as FXML sets them
-    @TestFx
+    @FxTest
     public void actionFollowsItsProperties() throws Exception {
         var host = host(MobileTheme.Animations.OFF, MobileTheme.AndroidMotion.STANDARD);
         var sources = new ArrayList<Object>();
@@ -342,7 +344,7 @@ public class SnackbarTest {
         snackbar.setActionText("Undo");
         snackbar.setOnAction(event -> sources.add(event.getSource()));
         snackbar.show(host);
-        FxPlatform.finishTransitions();
+        FxTester.finishTransitions();
         var action = (Label) snackbar.lookup(".action");
         assertEquals("Undo", action.getText());
         action.executeAccessibleAction(AccessibleAction.FIRE);
@@ -351,28 +353,28 @@ public class SnackbarTest {
         snackbar.setActionText(null);
     }
 
-    @TestFx
+    @FxTest
     public void reportsDismissedOnceItGoesAway() throws Exception {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
             var host = host(level, MobileTheme.AndroidMotion.STANDARD);
             var results = new ArrayList<Snackbar.Result>();
             var timedOut = snackbar("Saved", Duration.millis(100)).action("View", () -> fail("not tapped"));
             timedOut.show(host, results::add);
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> !shown(host).contains(timedOut));
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> !shown(host).contains(timedOut));
             assertEquals(List.of(Snackbar.Result.DISMISSED), results, level.name());
 
             var hidden = snackbar("Saved", Duration.minutes(1));
             hidden.show(host, results::add);
             hidden.hide();
             hidden.hide();
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertEquals(List.of(Snackbar.Result.DISMISSED, Snackbar.Result.DISMISSED), results, level.name());
         }
     }
 
     // Compose's Snackbar(withDismissAction = true): the close at the end, also before an action added after it, whose
     // tap reports DISMISSED without the action
-    @TestFx
+    @FxTest
     public void dismissActionReportsDismissed() throws Exception {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
             var host = host(level, MobileTheme.AndroidMotion.STANDARD);
@@ -381,21 +383,21 @@ public class SnackbarTest {
             snackbar.setDismissAction(true);
             snackbar.action("Undo", () -> events.add("undo"));
             snackbar.show(host, result -> events.add(result.name()));
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             var dismiss = snackbar.lookup(".dismiss");
             assertSame(dismiss, ((Region) snackbar.lookup(".bar")).getChildrenUnmodifiable().getLast(), level.name());
             dismiss.executeAccessibleAction(AccessibleAction.FIRE);
             assertEquals(List.of("DISMISSED"), events, level.name());
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertTrue(shown(host).isEmpty(), level.name());
         }
     }
 
     // the banner and the bar keep their height of one line with it
-    @TestFx
+    @FxTest
     public void dismissActionKeepsTheHeight() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var host = new MobileRoot();
                 var scene = new Scene(host, 393, 600);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
@@ -418,7 +420,7 @@ public class SnackbarTest {
     }
 
     // the one showing sent away and the one waiting dropped, Views' SnackbarManager
-    @TestFx
+    @FxTest
     public void replacedIsDismissed() throws Exception {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.OFF, MobileTheme.Animations.FULL}) {
             var host = host(level, MobileTheme.AndroidMotion.VIEWS);
@@ -429,24 +431,24 @@ public class SnackbarTest {
             first.show(host, result -> events.add("first " + result));
             second.show(host, result -> events.add("second " + result));
             third.show(host, result -> events.add("third " + result));
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertEquals(List.of(third), shown(host), level.name());
             assertEquals(List.of("first DISMISSED", "second DISMISSED"), events, level.name());
             third.hide();
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertEquals(List.of("first DISMISSED", "second DISMISSED", "third DISMISSED"), events, level.name());
         }
     }
 
     private static MobileRoot host(MobileTheme.Animations level, MobileTheme.AndroidMotion scheme) throws Exception {
         var host = new MobileRoot();
-        var scene = FxPlatform.showScene(() -> {
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(host);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 393, 600);
-        FxPlatform.setAnimations(scene, level);
-        FxPlatform.setAndroidMotion(scene, scheme);
+        MotionScenes.setAnimations(scene, level);
+        MotionScenes.setAndroidMotion(scene, scheme);
         return host;
     }
 

@@ -16,6 +16,8 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
@@ -34,16 +36,16 @@ public class ScrollIndicatorTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     // the bar's hide after the last taps and the stock skins' 1 s timelines, which pulse until they end
     @AfterAll
     public static void comeToRest() {
-        FxPlatform.waitOut(Duration.seconds(1));
+        FxTester.waitOut(Duration.seconds(1));
     }
 
-    @TestFx
+    @FxTest
     public void scrollPaneShowsItDuringADrag() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var rows = new VBox();
@@ -58,7 +60,7 @@ public class ScrollIndicatorTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void listViewShowsItDuringADrag() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var list = new ListView<String>();
@@ -70,7 +72,7 @@ public class ScrollIndicatorTest {
     }
 
     // a pane that scrolls sideways, e.g. a row of chips: its bar lies along the bottom edge, the finger goes left
-    @TestFx
+    @FxTest
     public void horizontalScrollPaneShowsItDuringADrag() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             String what = platform + " sideways";
@@ -82,24 +84,24 @@ public class ScrollIndicatorTest {
             }
             var scroll = new ScrollPane(row);
             scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-            var scene = FxPlatform.showScene(() -> {
+            var scene = FxTester.showScene(() -> {
                 var created = new Scene(scroll);
                 created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return created;
             }, WIDTH, HEIGHT);
-            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
-            FxPlatform.waitForEvents();
-            var finger = FxPlatform.runAndWait(() -> new TouchHoldTest.Finger(scene));
-            FxPlatform.runAndWait(() -> finger.down(new Point2D(X + 100, 50)));
-            FxPlatform.waitForEvents();
+            FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+            FxTester.waitForEvents();
+            var finger = FxTester.runAndWait(() -> new TouchHoldTest.Finger(scene));
+            FxTester.runAndWait(() -> finger.down(new Point2D(X + 100, 50)));
+            FxTester.waitForEvents();
             double[] thumbAt = new double[2];
             for (int i = 1; i <= 20; i++) {
                 int step = i;
-                FxPlatform.runAndWait(() -> finger.move(new Point2D(X + 100 - 10 * step, 50)));
-                FxPlatform.waitForEvents();
+                FxTester.runAndWait(() -> finger.move(new Point2D(X + 100 - 10 * step, 50)));
+                FxTester.waitForEvents();
                 if (i % 10 == 0) {
                     String at = what + " after " + 10 * i + " px";
-                    thumbAt[i / 10 - 1] = FxPlatform.runAndWait(() -> {
+                    thumbAt[i / 10 - 1] = FxTester.runAndWait(() -> {
                         var bar = scroll.lookupAll(".scroll-bar").stream().map(ScrollBar.class::cast)
                                 .filter(each -> each.getOrientation() == Orientation.HORIZONTAL && each.getParent() != null)
                                 .findFirst().orElseThrow();
@@ -119,8 +121,8 @@ public class ScrollIndicatorTest {
                     });
                 }
             }
-            FxPlatform.runAndWait(finger::lift);
-            FxPlatform.waitForEvents();
+            FxTester.runAndWait(finger::lift);
+            FxTester.waitForEvents();
             stopFling(finger, new Point2D(X + 100, 50));
             assertTrue(thumbAt[1] > thumbAt[0], what + ", the thumb follows the content: " + Arrays.toString(thumbAt));
         }
@@ -139,47 +141,47 @@ public class ScrollIndicatorTest {
             }
             var scroll = new ScrollPane(rows);
             scroll.setFitToWidth(true);
-            var scene = FxPlatform.showScene(() -> {
+            var scene = FxTester.showScene(() -> {
                 var created = new Scene(scroll);
                 created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return created;
             }, WIDTH, HEIGHT);
-            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
-            FxPlatform.waitForRest(scene);
-            FxPlatform.runAndWait(() -> Event.fireEvent(scroll, new ScrollEvent(ScrollEvent.SCROLL, X, Y, X, Y,
+            FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+            Pulses.waitForRest(scene);
+            FxTester.runAndWait(() -> Event.fireEvent(scroll, new ScrollEvent(ScrollEvent.SCROLL, X, Y, X, Y,
                     false, false, false, false, false, false, 0, -40, 0, -40, ScrollEvent.HorizontalTextScrollUnits.NONE, 0,
                     ScrollEvent.VerticalTextScrollUnits.NONE, 0, 0, null)));
-            FxPlatform.waitForEvents();
-            int pulses = FxPlatform.countPulses(scene, Duration.millis(300));
-            assertEquals(1, FxPlatform.runAndWait(() -> bar(scroll).getOpacity()), platform + " shown");
+            FxTester.waitForEvents();
+            int pulses = Pulses.countPulses(scene, Duration.millis(300));
+            assertEquals(1, FxTester.runAndWait(() -> bar(scroll).getOpacity()), platform + " shown");
             assertTrue(pulses <= 1, platform + " " + pulses + " pulses until the bar fades");
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> bar(scroll).getOpacity() == 0));
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> bar(scroll).getOpacity() == 0));
         }
     }
 
     // A finger through glass, 200 px up in 20 moves with the pulses of each, and still down at the end
     private static void assertShowsDuringADrag(MobileOs platform, Control scroller) throws Exception {
         String what = platform + " " + scroller.getClass().getSimpleName();
-        var scene = FxPlatform.showScene(() -> {
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(scroller);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return created;
         }, WIDTH, HEIGHT);
         // after the show, a theme that another test class installed sets the scene's preference when it shows.
         // Without motion the bar shows at once instead of fading in over time.
-        FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
-        FxPlatform.waitForEvents();
-        var finger = FxPlatform.runAndWait(() -> new TouchHoldTest.Finger(scene));
-        FxPlatform.runAndWait(() -> finger.down(new Point2D(X, Y)));
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+        FxTester.waitForEvents();
+        var finger = FxTester.runAndWait(() -> new TouchHoldTest.Finger(scene));
+        FxTester.runAndWait(() -> finger.down(new Point2D(X, Y)));
+        FxTester.waitForEvents();
         double[] thumbAt = new double[4];
         for (int i = 1; i <= 20; i++) {
             int step = i;
-            FxPlatform.runAndWait(() -> finger.move(new Point2D(X, Y - 10 * step)));
-            FxPlatform.waitForEvents();
+            FxTester.runAndWait(() -> finger.move(new Point2D(X, Y - 10 * step)));
+            FxTester.waitForEvents();
             if (i % 5 == 0) {
                 String at = what + " after " + 10 * i + " px";
-                thumbAt[i / 5 - 1] = FxPlatform.runAndWait(() -> {
+                thumbAt[i / 5 - 1] = FxTester.runAndWait(() -> {
                     var bar = bar(scroller);
                     assertTrue(bar.isVisible(), at + ", the bar is visible");
                     assertEquals(1, bar.getOpacity(), at + ", and opaque");
@@ -198,8 +200,8 @@ public class ScrollIndicatorTest {
                 });
             }
         }
-        FxPlatform.runAndWait(finger::lift);
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(finger::lift);
+        FxTester.waitForEvents();
         stopFling(finger, new Point2D(X, Y));
         for (int i = 1; i < thumbAt.length; i++) {
             assertTrue(thumbAt[i] > thumbAt[i - 1], what + ", the thumb follows the content: " + Arrays.toString(thumbAt));
@@ -208,11 +210,11 @@ public class ScrollIndicatorTest {
 
     // A tap stops the fling of the lift, which went on pulsing into the next test class for 2 s
     private static void stopFling(TouchHoldTest.Finger finger, Point2D at) {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             finger.down(at);
             finger.lift();
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
     }
 
     private static ScrollBar bar(Control scroller) {

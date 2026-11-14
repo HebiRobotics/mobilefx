@@ -66,6 +66,8 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -92,8 +94,8 @@ public class SceneMenuTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
@@ -103,7 +105,7 @@ public class SceneMenuTest {
 
     @AfterEach
     public void hideMenus() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             List.copyOf(Window.getWindows()).stream().filter(window -> window instanceof PopupWindow).forEach(Window::hide);
             MobileTheme.Host.setSystemSafeArea(null);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
@@ -112,7 +114,7 @@ public class SceneMenuTest {
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
@@ -121,17 +123,17 @@ public class SceneMenuTest {
     }
 
     // under a root a menu shows on the scene's menu layer, without one in the stock window
-    @TestFx
+    @FxTest
     public void rootShowsTheMenuInTheSceneAndNoRootInAWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
                 var what = platform + " " + kind;
                 var plain = control(platform, kind);
-                FxPlatform.showScene(() -> new Scene(new VBox(plain)), 393, 700);
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> show(plain));
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.showScene(() -> new Scene(new VBox(plain)), 393, 700);
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> show(plain));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     assertNotNull(window(plain), what + ": the stock window without a root");
                     assertTrue(window(plain).isShowing(), what);
                     hide(plain);
@@ -139,9 +141,9 @@ public class SceneMenuTest {
 
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
-                FxPlatform.runAndWait(() -> show(control));
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> show(control));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     assertTrue(isShowing(control), what);
                     assertNull(window(control), what + ": no window under a root");
                     assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), what);
@@ -165,21 +167,21 @@ public class SceneMenuTest {
     }
 
     // the container as large as the stock menu's, with the same rows at the same places in it
-    @TestFx
+    @FxTest
     public void sameSizeAndRowsAsTheStockMenu() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : KINDS) {
                 var what = platform + " " + kind;
                 var plain = control(platform, kind);
-                FxPlatform.showScene(() -> {
+                FxTester.showScene(() -> {
                     var pane = new Pane(plain);
                     plain.relocate(100, 60);
                     return new Scene(pane);
                 }, 393, 700);
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> show(plain));
-                FxPlatform.waitForEvents();
-                var stock = FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> show(plain));
+                FxTester.waitForEvents();
+                var stock = FxTester.runAndWait(() -> {
                     var content = (Region) window(plain).getSkin().getNode();
                     var box = content.localToScreen(content.getLayoutBounds());
                     var shape = new ArrayList<String>();
@@ -198,9 +200,9 @@ public class SceneMenuTest {
 
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
-                FxPlatform.runAndWait(() -> show(control));
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> show(control));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var card = menu(page.root).getCard();
                     var box = card.localToScene(card.getLayoutBounds());
                     var shape = new ArrayList<String>();
@@ -222,20 +224,20 @@ public class SceneMenuTest {
 
     // A ComboBox's list under a root is the list of its window, as large and with the same rows. The container's
     // fill and shadow are the menu's, and the box keeps the focus, which it would hide its list without.
-    @TestFx
+    @FxTest
     public void comboBoxListAsInItsWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " ComboBox";
             var plain = (ComboBox<?>) control(platform, "ComboBox");
-            FxPlatform.showScene(() -> {
+            FxTester.showScene(() -> {
                 var pane = new Pane(plain);
                 plain.relocate(100, 60);
                 return new Scene(pane);
             }, 393, 700);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(plain::show);
-            FxPlatform.waitForEvents();
-            var stock = FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(plain::show);
+            FxTester.waitForEvents();
+            var stock = FxTester.runAndWait(() -> {
                 assertNotNull(window(plain), what + ": the stock window without a root");
                 var shape = listShape(plain, true);
                 plain.hide();
@@ -244,12 +246,12 @@ public class SceneMenuTest {
 
             var combo = (ComboBox<?>) control(platform, "ComboBox");
             var page = page(combo, 100, 60);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 combo.requestFocus();
                 combo.show();
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var list = list(combo);
                 var menu = menu(page.root);
                 assertSame(menu.getCard(), list.getParent(), what + ": the box's own list in the menu");
@@ -271,28 +273,28 @@ public class SceneMenuTest {
     }
 
     // A tap on a row picks it and closes the list. The list takes no focus, from the box, an editor or another control.
-    @TestFx
+    @FxTest
     public void comboBoxTapPicksWithoutTheFocus() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (boolean editable : new boolean[]{false, true}) {
                 var what = platform + (editable ? " editable" : "") + " ComboBox";
                 @SuppressWarnings("unchecked")
                 var combo = (ComboBox<String>) control(platform, "ComboBox");
-                FxPlatform.runAndWait(() -> combo.setEditable(editable));
+                FxTester.runAndWait(() -> combo.setEditable(editable));
                 var page = page(combo, 100, 60);
-                var onArrow = FxPlatform.runAndWait(() -> sceneCenter(combo.lookup(".arrow-button")));
+                var onArrow = FxTester.runAndWait(() -> sceneCenter(combo.lookup(".arrow-button")));
                 touch(page.scene, platform == MobileOs.IOS, onArrow, onArrow);
-                FxPlatform.waitForEvents();
-                var focused = FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                var focused = FxTester.runAndWait(() -> {
                     assertTrue(combo.isShowing(), what + ": a tap on the arrow opens");
                     assertNotNull(menu(page.root), what + ": in the scene");
                     assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), what);
                     return page.scene.getFocusOwner();
                 });
-                var onRow = FxPlatform.runAndWait(() -> sceneCenter(cell(list(combo), 2)));
+                var onRow = FxTester.runAndWait(() -> sceneCenter(cell(list(combo), 2)));
                 touch(page.scene, platform == MobileOs.IOS, onRow, onRow);
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     assertEquals("Three", combo.getValue(), what + ": picked");
                     assertFalse(combo.isShowing(), what + ": closed by the pick");
                     assertNull(menu(page.root), what);
@@ -309,23 +311,23 @@ public class SceneMenuTest {
 
     // A list longer than its ten rows opens on the selected item, scrolls under a finger that picks nothing, and is
     // as tall as the room that the keyboard leaves
-    @TestFx
+    @FxTest
     public void comboBoxListScrollsInItsRoom() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " ComboBox";
             var fired = new ArrayList<String>();
             var combo = (ComboBox<?>) tall(platform, "ComboBox", fired);
             var page = page(combo, 100, 60);
-            FxPlatform.runAndWait(combo::show);
-            FxPlatform.waitForEvents();
-            var onRow = FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(combo::show);
+            FxTester.waitForEvents();
+            var onRow = FxTester.runAndWait(() -> {
                 var card = cardBounds(page.root);
                 assertTrue(card.getMinY() >= 0 && card.getMaxY() <= page.root.getHeight(), what + ": inside the root " + card);
                 var selected = cell(list(combo), 20);
                 assertEquals(card.getMinY() + card.getHeight() / 2, sceneCenter(selected).getY(), selected.getHeight(), what + ": opens on the selected item");
                 return sceneCenter(selected);
             });
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 long[] nanos = {0};
                 ((ScrollingListViewSkin<?>) list(combo).getSkin()).scrolling().nanoTime = () -> nanos[0];
                 glass(page.scene, MouseEvent.MOUSE_PRESSED, onRow);
@@ -341,8 +343,8 @@ public class SceneMenuTest {
                 assertEquals(List.of(), fired, what + ": a drag picks nothing");
                 page.root.applyKeyboard(450, Duration.ZERO, null);
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var card = cardBounds(page.root);
                 assertTrue(card.getMinY() >= 0 && card.getMaxY() <= page.root.getHeight() - 450 + 0.5, what + ": above the keyboard " + card);
                 assertEquals(card.getHeight(), list(combo).getHeight(), 0.5, what + ": the list is as tall as its room");
@@ -353,21 +355,21 @@ public class SceneMenuTest {
     }
 
     // A finger on a list that a fling took past its end catches it there and picks nothing, the next tap picks
-    @TestFx
+    @FxTest
     public void comboBoxListCaughtPastItsEndPicksNothing() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " ComboBox";
             var fired = new ArrayList<String>();
             var combo = (ComboBox<?>) tall(platform, "ComboBox", fired);
             var page = page(combo, 100, 60);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 // the cells go past an end only with motion
                 MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
                 combo.show();
             });
-            var menu = FxPlatform.runAndWait(() -> menu(page.root));
-            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
-            FxPlatform.runAndWait(() -> {
+            var menu = FxTester.runAndWait(() -> menu(page.root));
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
+            FxTester.runAndWait(() -> {
                 var list = list(combo);
                 var scrolling = ((ScrollingListViewSkin<?>) list.getSkin()).scrolling();
                 var onRow = sceneCenter(cell(list, 20));
@@ -418,19 +420,19 @@ public class SceneMenuTest {
                 assertFalse(combo.isShowing(), what + ": closed by the pick");
                 MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
             });
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
         }
     }
 
     // PopupsTest.comboBoxKeepsItsWidthWhenItOpens for a list in the scene, which the box does not measure itself by
-    @TestFx
+    @FxTest
     public void comboBoxKeepsItsWidthWhenItOpens() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             // a row much wider than the box, and rows about as wide as it
             for (var items : List.of(List.of("Buttons", "Navigation", "A page with a much longer name"), List.of("Apple", "Banana", "Cherry"), List.of("longest"))) {
                 // the last as wide as its longest item in either theme, where the list's rows count
                 boolean longest = items.size() == 1;
-                var combo = FxPlatform.runAndWait(() -> {
+                var combo = FxTester.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     var created = new ComboBox<String>();
                     created.getItems().addAll(longest ? List.of("Buttons", "Navigation", "A page with a much longer name") : items);
@@ -438,31 +440,31 @@ public class SceneMenuTest {
                     created.setStyle(longest ? "-mobile-width: widest" : null);
                     return created;
                 });
-                FxPlatform.showScene(() -> new Scene(new MobileRoot(new VBox(combo))), 393, 600);
-                FxPlatform.waitForEvents();
+                FxTester.showScene(() -> new Scene(new MobileRoot(new VBox(combo))), 393, 600);
+                FxTester.waitForEvents();
                 var what = platform + " " + items;
-                double closed = FxPlatform.runAndWait(combo::getWidth);
-                FxPlatform.runAndWait(combo::show);
-                FxPlatform.waitForEvents();
+                double closed = FxTester.runAndWait(combo::getWidth);
+                FxTester.runAndWait(combo::show);
+                FxTester.waitForEvents();
                 // the box is measured again at its next layout, as after a pick
-                FxPlatform.runAndWait(combo::requestLayout);
-                FxPlatform.waitForEvents();
-                double open = FxPlatform.runAndWait(combo::getWidth);
-                assertNotNull(FxPlatform.runAndWait(() -> menu(MobileRoot.of(combo))), what + ": in the scene");
+                FxTester.runAndWait(combo::requestLayout);
+                FxTester.waitForEvents();
+                double open = FxTester.runAndWait(combo::getWidth);
+                assertNotNull(FxTester.runAndWait(() -> menu(MobileRoot.of(combo))), what + ": in the scene");
                 // UIMenu's 300 pt at most, under a box of a longer item
-                assertTrue(longest || FxPlatform.runAndWait(() -> list(combo).getWidth()) >= closed, what + " a list as wide as the box or wider");
-                FxPlatform.runAndWait(combo::hide);
-                FxPlatform.runAndWait(combo::requestLayout);
-                FxPlatform.waitForEvents();
+                assertTrue(longest || FxTester.runAndWait(() -> list(combo).getWidth()) >= closed, what + " a list as wide as the box or wider");
+                FxTester.runAndWait(combo::hide);
+                FxTester.runAndWait(combo::requestLayout);
+                FxTester.waitForEvents();
                 assertEquals(closed, open, 1E-6, what + " open");
-                assertEquals(closed, FxPlatform.runAndWait(combo::getWidth), 1E-6, what + " closed again");
+                assertEquals(closed, FxTester.runAndWait(combo::getWidth), 1E-6, what + " closed again");
             }
         }
     }
 
     // A box that moves out from under its root shows the same list or calendar in the stock window, and in the
     // scene again when it is back, whichever of the two showed it first
-    @TestFx
+    @FxTest
     public void listAndCalendarMoveBetweenTheSceneAndTheirWindow() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : List.of("ComboBox", "ComboBox window first", "DatePicker", "DatePicker window first")) {
@@ -472,29 +474,29 @@ public class SceneMenuTest {
                 boolean windowFirst = kind.endsWith("window first");
                 var what = platform + " " + kind;
                 var combo = (ComboBoxBase<?>) control(platform, kind.split(" ")[0]);
-                var plain = FxPlatform.runAndWait(() -> new VBox());
-                var rooted = FxPlatform.runAndWait(() -> new VBox());
-                var root = FxPlatform.runAndWait(() -> new MobileRoot(rooted));
-                FxPlatform.showScene(() -> {
+                var plain = FxTester.runAndWait(() -> new VBox());
+                var rooted = FxTester.runAndWait(() -> new VBox());
+                var root = FxTester.runAndWait(() -> new MobileRoot(rooted));
+                FxTester.showScene(() -> {
                     var both = new VBox(plain, root);
                     VBox.setVgrow(root, Priority.ALWAYS);
                     (windowFirst ? plain : rooted).getChildren().add(combo);
                     return new Scene(both);
                 }, 393, 700);
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
                 var steps = windowFirst ? List.of(plain, rooted, plain, rooted) : List.of(rooted, plain, rooted);
                 for (int i = 0; i < steps.size(); i++) {
                     var parent = steps.get(i);
                     var step = what + " step " + i;
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.runAndWait(() -> {
                         if (combo.getParent() != parent) {
                             parent.getChildren().add(combo);
                         }
                     });
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(combo::show);
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.waitForEvents();
+                    FxTester.runAndWait(combo::show);
+                    FxTester.waitForEvents();
+                    FxTester.runAndWait(() -> {
                         var list = (Region) (combo.getSkin() instanceof DatePickerSkin skin ? skin.getPopupContent() : list((ComboBox<?>) combo));
                         assertTrue(combo.isShowing(), step);
                         assertEquals(parent == plain, window(combo) != null && window(combo).isShowing(), step + ": a window only without a root");
@@ -505,7 +507,7 @@ public class SceneMenuTest {
                         combo.hide();
                         assertFalse(combo.isShowing(), step);
                     });
-                    FxPlatform.waitForEvents();
+                    FxTester.waitForEvents();
                 }
             }
         }
@@ -514,20 +516,20 @@ public class SceneMenuTest {
     // A DatePicker's calendar under a root is the calendar of its window, as large and at the same place from the
     // field, with the menu's fill and shadow. A chevron keeps it open, a pick sets the date and closes it, and the
     // focus stays where it was.
-    @TestFx
+    @FxTest
     public void datePickerCalendarAsInItsWindow() throws Exception {
         for (MobileOs platform : COMPACT) {
             var what = platform + " DatePicker";
             var plain = (DatePicker) control(platform, "DatePicker");
-            FxPlatform.showScene(() -> {
+            FxTester.showScene(() -> {
                 var pane = new Pane(plain);
                 plain.relocate(20, 60);
                 return new Scene(pane);
             }, 393, 700);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(plain::show);
-            FxPlatform.waitForEvents();
-            var stock = FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(plain::show);
+            FxTester.waitForEvents();
+            var stock = FxTester.runAndWait(() -> {
                 var calendar = window(plain).getSkin().getNode();
                 var shape = describe(calendar.localToScreen(calendar.getLayoutBounds()), plain.localToScreen(plain.getLayoutBounds()));
                 plain.hide();
@@ -536,16 +538,16 @@ public class SceneMenuTest {
 
             var date = (DatePicker) control(platform, "DatePicker");
             var page = page(date, 20, 60);
-            var other = FxPlatform.runAndWait(() -> {
+            var other = FxTester.runAndWait(() -> {
                 var created = new ToggleButton("Other");
                 page.content.getChildren().add(created);
                 created.relocate(20, 600);
                 created.requestFocus();
                 return created;
             });
-            FxPlatform.runAndWait(date::show);
-            FxPlatform.waitForEvents();
-            var calendar = FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(date::show);
+            FxTester.waitForEvents();
+            var calendar = FxTester.runAndWait(() -> {
                 var menu = menu(page.root);
                 var shown = (CalendarView) menu.getCard().lookup(".calendar-view");
                 assertSame(menu.getCard(), shown.getParent(), what + ": the picker's calendar in the menu");
@@ -562,17 +564,17 @@ public class SceneMenuTest {
                 assertSame(other, page.scene.getFocusOwner(), what + ": the calendar takes no focus");
                 return shown;
             });
-            var onNext = FxPlatform.runAndWait(() -> sceneCenter(calendar.lookup(".next")));
+            var onNext = FxTester.runAndWait(() -> sceneCenter(calendar.lookup(".next")));
             touch(page.scene, platform == MobileOs.IOS, onNext, onNext);
-            FxPlatform.waitForEvents();
-            var onDay = FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            var onDay = FxTester.runAndWait(() -> {
                 assertTrue(date.isShowing(), what + ": a chevron keeps it open");
                 assertSame(other, page.scene.getFocusOwner(), what + ": nor does its chevron");
                 return sceneCenter(CalendarViewTest.day(calendar, 20));
             });
             touch(page.scene, platform == MobileOs.IOS, onDay, onDay);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertEquals(LocalDate.of(2026, 11, 20), date.getValue(), what + ": picked");
                 assertFalse(date.isShowing(), what + ": a pick closes it");
                 assertNull(menu(page.root), what);
@@ -584,18 +586,18 @@ public class SceneMenuTest {
     // A calendar cannot shrink: without room on either side of its field it keeps its height and lies over the
     // field, inside the root and above the keyboard. In a root narrower than it its days shrink to the root's width
     // less the margins. A picker with a day cell factory keeps the stock calendar in its window.
-    @TestFx
+    @FxTest
     public void datePickerCalendarKeepsItsHeight() throws Exception {
         for (MobileOs platform : COMPACT) {
             var what = platform + " DatePicker";
             var date = (DatePicker) control(platform, "DatePicker");
             var page = page(date, 20, 250);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 page.root.applyKeyboard(300, Duration.ZERO, null);
                 date.show();
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var card = cardBounds(page.root);
                 var box = date.localToScene(date.getLayoutBounds());
                 var calendar = (CalendarView) menu(page.root).getCard().lookup(".calendar-view");
@@ -608,11 +610,11 @@ public class SceneMenuTest {
             });
 
             var narrow = (DatePicker) control(platform, "DatePicker");
-            FxPlatform.showScene(() -> new Scene(new MobileRoot(new Pane(narrow))), 280, 700);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(narrow::show);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.showScene(() -> new Scene(new MobileRoot(new Pane(narrow))), 280, 700);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(narrow::show);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var root = MobileRoot.of(narrow);
                 var card = cardBounds(root);
                 var calendar = (CalendarView) menu(root).getCard().lookup(".calendar-view");
@@ -625,12 +627,12 @@ public class SceneMenuTest {
 
             var factory = (DatePicker) control(platform, "DatePicker");
             var factoryPage = page(factory, 20, 60);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 factory.setDayCellFactory(picker -> new DateCell());
                 factory.show();
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertTrue(factory.isShowing(), what);
                 assertNull(menu(factoryPage.root), what + ": the stock calendar is not in the scene");
                 assertTrue(window(factory) != null && window(factory).isShowing(), what + ": but in its window");
@@ -640,14 +642,14 @@ public class SceneMenuTest {
     }
 
     // The keyboard stays and the calendar lies above it. Android's dialog takes it down (DatePickerDialogTest).
-    @TestFx
+    @FxTest
     public void calendarStaysAboveTheKeyboard() throws Exception {
         for (MobileOs platform : COMPACT) {
             var what = platform + " DatePicker";
             var date = (DatePicker) control(platform, "DatePicker");
             var page = page(date, 20, 200);
             var withoutKeyboard = new ArrayList<Node>();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 // as the phone's host, whose keyboard goes for the node
                 MobileTheme.Host.setSystemHideKeyboard(node -> {
                     withoutKeyboard.add(node);
@@ -658,9 +660,9 @@ public class SceneMenuTest {
                 date.show();
             });
             try {
-                FxPlatform.waitForEvents();
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var card = cardBounds(page.root);
                     var box = date.localToScene(date.getLayoutBounds());
                     assertTrue(date.isShowing(), what + ": open");
@@ -677,7 +679,7 @@ public class SceneMenuTest {
                     date.hide();
                 });
             } finally {
-                FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHideKeyboard(null));
+                FxTester.runAndWait(() -> MobileTheme.Host.setSystemHideKeyboard(null));
             }
         }
     }
@@ -685,14 +687,14 @@ public class SceneMenuTest {
     // A finger that rests on a control with a ContextMenu opens it in the scene at the finger, once, also when the
     // glass asks for it too, and its lift fires nothing. A tap fires the control and opens nothing, and a text
     // field keeps the long press for its own menu.
-    @TestFx
+    @FxTest
     public void longPressOpensAControlsContextMenu() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " long press";
             var haptics = new ArrayList<MobileTheme.Haptic>();
             var events = new ArrayList<String>();
             var fired = new ArrayList<String>();
-            var button = FxPlatform.runAndWait(() -> {
+            var button = FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(platform);
                 var created = new Button("Held");
                 created.setContextMenu(contextMenu(events, fired));
@@ -700,17 +702,17 @@ public class SceneMenuTest {
                 return created;
             });
             var page = page(button, 100, 300);
-            var at = FxPlatform.runAndWait(() -> sceneCenter(button));
+            var at = FxTester.runAndWait(() -> sceneCenter(button));
             touch(page.scene, platform == MobileOs.IOS, at, at);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertEquals(List.of("action"), fired, what + ": a tap fires the button");
                 assertNull(menu(page.root), what + ": and opens no menu");
                 fired.clear();
                 MobileTheme.Host.setSystemHaptics(haptics::add);
                 glass(page.scene, MouseEvent.MOUSE_PRESSED, at);
             });
-            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu(page.root) != null));
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) != null));
+            FxTester.runAndWait(() -> {
                 MobileTheme.Host.setSystemHaptics(null);
                 // UIContextMenuInteraction's and a View's long click
                 assertEquals(List.of(MobileTheme.Haptic.LONG_PRESS), haptics, what);
@@ -738,13 +740,13 @@ public class SceneMenuTest {
                 assertTrue(page.root.back(), what);
             });
 
-            var field = FxPlatform.runAndWait(() -> {
+            var field = FxTester.runAndWait(() -> {
                 var created = new TextField("Text");
                 created.setContextMenu(contextMenu(events, fired));
                 return created;
             });
             var fieldPage = page(field, 100, 300);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertSame(button, page.root.contextMenuOwner(button), what);
                 assertNull(fieldPage.root.contextMenuOwner(field.lookup(".text")), what + ": a text field's long press is its own");
             });
@@ -754,14 +756,14 @@ public class SceneMenuTest {
     // A long press lifts the control on iOS: a picture of it, or the app's preview, on a platter in its place, which
     // stays empty, over the page blurred once in its cache, and the menu below it. Android's opens over the page as
     // it is. A tap beside the menu and a chosen row both close it and leave the page as it was.
-    @TestFx
+    @FxTest
     public void longPressLiftsTheControlOnIos() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (boolean custom : new boolean[]{false, true}) {
                 var what = platform + (custom ? " app's preview" : " picture");
                 var fired = new ArrayList<String>();
-                var own = FxPlatform.runAndWait(() -> new Label("Preview"));
-                var button = FxPlatform.runAndWait(() -> {
+                var own = FxTester.runAndWait(() -> new Label("Preview"));
+                var button = FxTester.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     var created = new Button("Held");
                     created.setContextMenu(contextMenu(new ArrayList<>(), fired));
@@ -769,18 +771,18 @@ public class SceneMenuTest {
                     return created;
                 });
                 var page = page(button, 100, 300);
-                var at = FxPlatform.runAndWait(() -> sceneCenter(button));
+                var at = FxTester.runAndWait(() -> sceneCenter(button));
                 var beside = new Point2D(380, 690);
                 for (boolean picks : new boolean[]{false, true}) {
                     var how = what + (picks ? ", a row" : ", beside");
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.runAndWait(() -> {
                         button.requestFocus();
                         glass(page.scene, MouseEvent.MOUSE_PRESSED, at);
                     });
-                    FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu(page.root) != null));
-                    FxPlatform.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_RELEASED, at));
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) != null));
+                    FxTester.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_RELEASED, at));
+                    FxTester.waitForEvents();
+                    FxTester.runAndWait(() -> {
                         boolean ios = platform == MobileOs.IOS;
                         var preview = preview(page.root);
                         assertEquals(ios, preview != null, how + ": a preview on iOS only");
@@ -801,10 +803,10 @@ public class SceneMenuTest {
                             assertTrue(cardBounds(page.root).getMinY() > lifted.getMaxY(), how + ": the menu below it");
                         }
                     });
-                    var onShare = FxPlatform.runAndWait(() -> sceneCenter(rows(page.root).get(1)));
+                    var onShare = FxTester.runAndWait(() -> sceneCenter(rows(page.root).get(1)));
                     touch(page.scene, platform == MobileOs.IOS, picks ? onShare : beside, picks ? onShare : beside);
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.waitForEvents();
+                    FxTester.runAndWait(() -> {
                         assertNull(menu(page.root), how + ": closes");
                         assertEquals(picks ? List.of("Share") : List.of(), fired, how);
                         assertEquals(1, button.getOpacity(), 0, how + ": the control is back");
@@ -827,14 +829,14 @@ public class SceneMenuTest {
 
     // The app's preview wider than the root on a control at its edge stays inside the root, as wide as it, and the
     // menu below it
-    @TestFx
+    @FxTest
     public void wideLiftedPreviewStaysInTheRoot() throws Exception {
-        var own = FxPlatform.runAndWait(() -> {
+        var own = FxTester.runAndWait(() -> {
             var created = new Region();
             created.setPrefSize(420, 80);
             return created;
         });
-        var button = FxPlatform.runAndWait(() -> {
+        var button = FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.IOS);
             var created = new Button("Held");
             created.setContextMenu(contextMenu(new ArrayList<>(), new ArrayList<>()));
@@ -842,12 +844,12 @@ public class SceneMenuTest {
             return created;
         });
         var page = page(button, 8, 300);
-        var at = FxPlatform.runAndWait(() -> sceneCenter(button));
-        FxPlatform.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_PRESSED, at));
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu(page.root) != null));
-        FxPlatform.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_RELEASED, at));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        var at = FxTester.runAndWait(() -> sceneCenter(button));
+        FxTester.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_PRESSED, at));
+        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) != null));
+        FxTester.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_RELEASED, at));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var lifted = page.root.sceneToLocal(bounds(preview(page.root)));
             assertEquals(0, lifted.getMinX(), 1, "at the root's leading edge");
             assertEquals(page.root.getWidth(), lifted.getWidth(), 1, "as wide as the root");
@@ -860,33 +862,33 @@ public class SceneMenuTest {
     // With motion the control shrinks while the finger rests on iOS, the page blurs as it dims, and the preview springs
     // back into its place after the menu closes while the blur fades with the dim before the page drops it. Android's
     // control stays as it is.
-    @TestFx
+    @FxTest
     public void liftedPreviewGoesBackBeforeThePageClears() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " motion";
-            var button = FxPlatform.runAndWait(() -> {
+            var button = FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(platform);
                 var created = new Button("Held");
                 created.setContextMenu(contextMenu(new ArrayList<>(), new ArrayList<>()));
                 return created;
             });
             var page = page(button, 100, 300);
-            var at = FxPlatform.runAndWait(() -> sceneCenter(button));
-            FxPlatform.runAndWait(() -> {
+            var at = FxTester.runAndWait(() -> sceneCenter(button));
+            FxTester.runAndWait(() -> {
                 MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
                 glass(page.scene, MouseEvent.MOUSE_PRESSED, at);
                 assertEquals(platform == MobileOs.IOS ? 1 : 0, button.getTransforms().size(), what + ": shrinks on iOS");
             });
-            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu(page.root) != null));
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) != null));
             // lifted, past the start of its spring
-            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> preview(page.root) == null
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> preview(page.root) == null
                     || preview(page.root).getScaleX() > 1));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertTrue(button.getTransforms().isEmpty(), what + ": the preview takes over");
                 if (platform == MobileOs.IOS) {
                     double radius = blurRadius(page.content);
                     assertTrue(radius > 0 && radius < ContextMenuLift.BLUR_RADIUS, what + ": blurs as it dims, " + radius);
-                    FxPlatform.finishTransitions();
+                    FxTester.finishTransitions();
                     assertEquals(ContextMenuLift.BLUR_RADIUS, blurRadius(page.content), 0, what + ": at rest");
                 }
                 glass(page.scene, MouseEvent.MOUSE_RELEASED, at);
@@ -895,13 +897,13 @@ public class SceneMenuTest {
                     assertNotNull(preview(page.root), what + ": goes back");
                     assertTrue(page.content.getEffect() instanceof GaussianBlur, what + ": over the blurred page");
                     assertEquals(0, button.getOpacity(), 0, what);
-                    FxPlatform.advance(Duration.millis(100));
+                    FxTester.advance(Duration.millis(100));
                     double radius = blurRadius(page.content);
                     assertTrue(radius > 0 && radius < ContextMenuLift.BLUR_RADIUS, what + ": clears as it brightens, " + radius);
                 }
             });
-            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu(page.root) == null));
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu(page.root) == null));
+            FxTester.runAndWait(() -> {
                 assertEquals(1, button.getOpacity(), 0, what + ": the control is back, without the fade of its press");
                 assertNull(page.content.getEffect(), what + ": without the blur");
                 assertFalse(page.content.isCache(), what + ": and the cache");
@@ -912,24 +914,24 @@ public class SceneMenuTest {
     // An app's ContextMenu on a control below a root: a request shows its items in the scene at the request's point
     // and opens no window, the menu's own onShowing, onShown, onHiding and onHidden run in that order, back and a
     // chosen row close it, and its control leaving the scene takes it along. Without a root the stock window shows.
-    @TestFx
+    @FxTest
     public void contextMenuOfAControlShowsInTheScene() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " ContextMenu";
             var events = new ArrayList<String>();
             var fired = new ArrayList<String>();
-            var menu = FxPlatform.runAndWait(() -> {
+            var menu = FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(platform);
                 return contextMenu(events, fired);
             });
-            var button = FxPlatform.runAndWait(() -> {
+            var button = FxTester.runAndWait(() -> {
                 var created = new Button("Held");
                 created.setContextMenu(menu);
                 return created;
             });
             var page = page(button, 100, 300);
-            var at = FxPlatform.runAndWait(() -> sceneCenter(button));
-            FxPlatform.runAndWait(() -> {
+            var at = FxTester.runAndWait(() -> sceneCenter(button));
+            FxTester.runAndWait(() -> {
                 request(button, at);
                 assertEquals(List.of("showing", "shown"), events, what);
                 assertFalse(menu.isShowing(), what + ": its window does not show");
@@ -937,8 +939,8 @@ public class SceneMenuTest {
                 assertNotNull(menu(page.root), what + ": on the menu layer");
                 assertEquals(List.of("Copy", "Share", "Delete"), rows(page.root).stream().map(SceneMenuTest::text).toList(), what);
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var card = cardBounds(page.root);
                 assertEquals(at.getX(), card.getMinX(), 1, what + ": from the request's point");
                 assertEquals(at.getY(), card.getMinY(), 1, what + ": down in the upper half");
@@ -948,11 +950,11 @@ public class SceneMenuTest {
                 events.clear();
                 request(button, at);
             });
-            FxPlatform.waitForEvents();
-            var onShare = FxPlatform.runAndWait(() -> sceneCenter(rows(page.root).get(1)));
+            FxTester.waitForEvents();
+            var onShare = FxTester.runAndWait(() -> sceneCenter(rows(page.root).get(1)));
             touch(page.scene, platform == MobileOs.IOS, onShare, onShare);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertEquals(List.of("Share"), fired, what + ": a row fires its item once");
                 assertNull(menu(page.root), what + ": and closes the menu");
                 assertEquals(List.of("showing", "shown", "hiding", "hidden"), events, what);
@@ -961,18 +963,18 @@ public class SceneMenuTest {
                 // in the lower half it opens upward, and a press beside it only closes it
                 button.relocate(100, 600);
             });
-            FxPlatform.waitForEvents();
-            var low = FxPlatform.runAndWait(() -> sceneCenter(button));
-            FxPlatform.runAndWait(() -> request(button, low));
-            FxPlatform.waitForEvents();
-            var beside = FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            var low = FxTester.runAndWait(() -> sceneCenter(button));
+            FxTester.runAndWait(() -> request(button, low));
+            FxTester.waitForEvents();
+            var beside = FxTester.runAndWait(() -> {
                 var card = cardBounds(page.root);
                 assertEquals(low.getY(), card.getMaxY(), 1, what + ": up in the lower half");
                 return new Point2D(card.getMaxX() + 10, card.getMinY() - 10);
             });
             touch(page.scene, platform == MobileOs.IOS, beside, beside);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertNull(menu(page.root), what + ": closed by the press beside it");
                 assertEquals(List.of("showing", "shown", "hiding", "hidden"), events, what);
                 events.clear();
@@ -988,38 +990,38 @@ public class SceneMenuTest {
                 events.clear();
                 page.content.getChildren().remove(button);
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertNull(menu(page.root), what + ": gone with its control");
                 assertEquals(List.of("hiding", "hidden"), events, what);
                 events.clear();
             });
 
             // a text field keeps the request for its edit menu
-            var field = FxPlatform.runAndWait(() -> {
+            var field = FxTester.runAndWait(() -> {
                 var created = new TextField("Text");
                 created.setContextMenu(menu);
                 page.content.getChildren().add(created);
                 created.relocate(100, 100);
                 return created;
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 request(field, sceneCenter(field));
                 assertNull(menu(page.root), what + ": not a text field's");
                 assertEquals(List.of(), events, what);
             });
 
-            var plain = FxPlatform.runAndWait(() -> {
+            var plain = FxTester.runAndWait(() -> {
                 var created = new Button("Held");
                 created.setContextMenu(menu);
                 return created;
             });
-            FxPlatform.showScene(() -> new Scene(new VBox(plain)), 393, 700);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> request(plain, sceneCenter(plain)));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.showScene(() -> new Scene(new VBox(plain)), 393, 700);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> request(plain, sceneCenter(plain)));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertTrue(menu.isShowing(), what + ": the stock window without a root");
                 menu.hide();
             });
@@ -1028,25 +1030,25 @@ public class SceneMenuTest {
 
     // What an app calls in place of menu.show(node, x, y): any node below a root, at a point of the scene. An empty
     // menu shows nothing, as the stock one, and without a root the stock window shows.
-    @TestFx
+    @FxTest
     public void appShowsAContextMenuInTheScene() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var what = platform + " SceneMenu.show";
             var events = new ArrayList<String>();
             var fired = new ArrayList<String>();
-            var menu = FxPlatform.runAndWait(() -> {
+            var menu = FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(platform);
                 return contextMenu(events, fired);
             });
-            var holder = FxPlatform.runAndWait(() -> new ToggleButton("Row"));
+            var holder = FxTester.runAndWait(() -> new ToggleButton("Row"));
             var page = page(holder, 100, 60);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 // a node that is no control
                 var node = holder.lookup(".text");
                 SceneMenu.show(menu, node, 90, 200);
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var card = cardBounds(page.root);
                 assertEquals(90, card.getMinX(), 0.5, what + ": at the point");
                 assertEquals(200, card.getMinY(), 0.5, what);
@@ -1055,8 +1057,8 @@ public class SceneMenuTest {
                 // follows its node, as a page that scrolls
                 holder.relocate(120, 100);
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var card = cardBounds(page.root);
                 assertEquals(110, card.getMinX(), 0.5, what + ": follows its node");
                 assertEquals(240, card.getMinY(), 0.5, what);
@@ -1067,12 +1069,12 @@ public class SceneMenuTest {
                 assertNull(menu(page.root), what + ": nothing for a menu without items");
             });
 
-            var plain = FxPlatform.runAndWait(() -> new ToggleButton("Row"));
-            FxPlatform.showScene(() -> new Scene(new VBox(plain)), 393, 700);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> SceneMenu.show(menu, plain, 20, 30));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            var plain = FxTester.runAndWait(() -> new ToggleButton("Row"));
+            FxTester.showScene(() -> new Scene(new VBox(plain)), 393, 700);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> SceneMenu.show(menu, plain, 20, 30));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertTrue(menu.isShowing(), what + ": the stock window without a root");
                 assertEquals(List.of("showing", "shown"), events, what);
                 menu.hide();
@@ -1081,7 +1083,7 @@ public class SceneMenuTest {
     }
 
     // a showing menu neither lays out nor restyles the page or another layer, on real pulses
-    @TestFx
+    @FxTest
     public void menuNeverLaysOutOrRestylesThePageOrAnotherLayer() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -1089,17 +1091,17 @@ public class SceneMenuTest {
                 // a list that scrolls, so the finger that leaves its row picks none
                 var control = kind.equals("ComboBox") ? tall(platform, kind, new ArrayList<>()) : control(platform, kind);
                 var page = page(control, 100, 60);
-                var other = FxPlatform.runAndWait(CountingRegion::new);
-                FxPlatform.runAndWait(() -> page.root.show(Layer.POPOVER, other));
-                FxPlatform.waitForEvents();
+                var other = FxTester.runAndWait(CountingRegion::new);
+                FxTester.runAndWait(() -> page.root.show(Layer.POPOVER, other));
+                FxTester.waitForEvents();
                 // a positive control: both count
                 int layouts = page.content.layouts;
                 int styled = page.counted.styled;
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     page.content.requestLayout();
                     page.counted.pseudoClassStateChanged(PseudoClass.getPseudoClass("test"), true);
                 });
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
                 assertTrue(page.content.layouts > layouts && page.counted.styled > styled, what + ": the counters count");
                 layouts = page.content.layouts;
                 styled = page.counted.styled;
@@ -1111,8 +1113,8 @@ public class SceneMenuTest {
                 boolean restyleLaysOut = false;
                 if (kind.equals("DatePicker")) {
                     for (boolean state : new boolean[]{true, false}) {
-                        FxPlatform.runAndWait(() -> control.pseudoClassStateChanged(PseudoClass.getPseudoClass("showing"), state));
-                        FxPlatform.waitForEvents();
+                        FxTester.runAndWait(() -> control.pseudoClassStateChanged(PseudoClass.getPseudoClass("showing"), state));
+                        FxTester.waitForEvents();
                     }
                     restyleLaysOut = page.content.layouts > layouts;
                     assertFalse(restyleLaysOut, what + ": its own restyle lays out nothing");
@@ -1121,13 +1123,13 @@ public class SceneMenuTest {
                     rootLayouts = page.root.layouts;
                 }
 
-                FxPlatform.runAndWait(() -> show(control));
-                FxPlatform.waitForEvents();
-                var row = FxPlatform.runAndWait(() -> rows(page.root).get(1));
-                var onRow = FxPlatform.runAndWait(() -> sceneCenter(row));
-                FxPlatform.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_PRESSED, onRow));
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> show(control));
+                FxTester.waitForEvents();
+                var row = FxTester.runAndWait(() -> rows(page.root).get(1));
+                var onRow = FxTester.runAndWait(() -> sceneCenter(row));
+                FxTester.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_PRESSED, onRow));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     assertTrue(row.getPseudoClassStates().contains(Gestures.ACTIVE), what + ": the row under the finger");
                     // (e) the container and its shadow are a node of their own, cached, which a lit row is not part of
                     var surface = menu(page.root).lookup(".menu-surface");
@@ -1148,10 +1150,10 @@ public class SceneMenuTest {
                     assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE), what);
                     assertTrue(isShowing(control), what);
                 });
-                FxPlatform.waitForEvents();
-                var menu = FxPlatform.runAndWait(() -> menu(page.root));
-                FxPlatform.runAndWait(() -> hide(control));
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
+                var menu = FxTester.runAndWait(() -> menu(page.root));
+                FxTester.runAndWait(() -> hide(control));
+                FxTester.waitForEvents();
 
                 if (!restyleLaysOut) {
                     assertEquals(layouts, page.content.layouts, what + ": the page was not laid out");
@@ -1162,14 +1164,14 @@ public class SceneMenuTest {
                 assertEquals(otherStyled, other.styled, what + ": no CSS pass over the other layer");
 
                 // At rest the menu listens to nothing: a control that moves asks a showing menu for a layout
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     assertNull(menu.getParent(), what);
                     menu.layout();
                     assertFalse(menu.isNeedsLayout(), what);
                     control.relocate(120, 90);
                 });
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     control.getLocalToSceneTransform();
                     assertFalse(menu.isNeedsLayout(), what + ": no listener on the control after the hide");
                     page.root.hide(Layer.POPOVER, other);
@@ -1181,7 +1183,7 @@ public class SceneMenuTest {
     // UIMenu over the capsule that the iOS theme draws 5 pt inside the control, down from its top in the upper half
     // of the root and up from its bottom in the lower half. Material's below the control, above it without room.
     // 8 px from the root's sides, inside the safe area and above the keyboard, and it follows its control.
-    @TestFx
+    @FxTest
     public void placedAtItsControlInsideTheRoot() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -1193,12 +1195,12 @@ public class SceneMenuTest {
                 var page = page(control, 100, 60);
                 // upper half, lower half, at the right and at the left edge
                 for (Point2D at : List.of(new Point2D(100, 60), new Point2D(100, 600), new Point2D(280, 60), new Point2D(0, 60))) {
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.runAndWait(() -> {
                         control.relocate(at.getX(), at.getY());
                         show(control);
                     });
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.waitForEvents();
+                    FxTester.runAndWait(() -> {
                         var where = what + " at " + at;
                         var box = control.localToScene(control.getLayoutBounds());
                         var card = cardBounds(page.root);
@@ -1224,15 +1226,15 @@ public class SceneMenuTest {
                 }
 
                 // follows a control that moves, e.g. with a page that scrolls
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     control.relocate(100, 60);
                     show(control);
                 });
-                FxPlatform.waitForEvents();
-                var before = FxPlatform.runAndWait(() -> cardBounds(page.root));
-                FxPlatform.runAndWait(() -> control.relocate(130, 100));
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                var before = FxTester.runAndWait(() -> cardBounds(page.root));
+                FxTester.runAndWait(() -> control.relocate(130, 100));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var after = cardBounds(page.root);
                     assertEquals(left(control.localToScene(control.getLayoutBounds()), after, page.root), after.getMinX(), 0.5, what + ": follows its control");
                     assertTrue(kind.equals("DatePicker") || after.getMinX() == before.getMinX() + 30, what);
@@ -1241,13 +1243,13 @@ public class SceneMenuTest {
                 });
 
                 // the system bars and the keyboard
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(59, 20, 34, 30)));
                     control.relocate(0, 20);
                     show(control);
                 });
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var card = cardBounds(page.root);
                     assertEquals(38, card.getMinX(), 0.5, what + ": the margin from the safe area");
                     if (ios) {
@@ -1259,15 +1261,15 @@ public class SceneMenuTest {
                     page.root.applyKeyboard(keyboard, Duration.ZERO, null);
                     show(control);
                 });
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var card = cardBounds(page.root);
                     assertTrue(card.getMaxY() <= page.root.getHeight() - keyboard, what + ": above the keyboard " + card);
                     assertTrue(card.getMinY() >= 59, what + ": in the safe area " + card);
                     page.root.applyKeyboard(0, Duration.ZERO, null);
                 });
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var card = cardBounds(page.root);
                     assertTrue(card.getMaxY() > page.root.getHeight() - keyboard, what + ": back down with the keyboard " + card);
                     hide(control);
@@ -1278,7 +1280,7 @@ public class SceneMenuTest {
     }
 
     // taller than its room it fills the room, scrolls with a finger that picks nothing, and opens on the selected item
-    @TestFx
+    @FxTest
     public void tallMenuScrollsInItsRoom() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : KINDS) {
@@ -1287,9 +1289,9 @@ public class SceneMenuTest {
                 var fired = new ArrayList<String>();
                 var control = tall(platform, kind, fired);
                 var page = page(control, 100, 200);
-                FxPlatform.runAndWait(() -> show(control));
-                FxPlatform.waitForEvents();
-                var row = FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> show(control));
+                FxTester.waitForEvents();
+                var row = FxTester.runAndWait(() -> {
                     var box = control.localToScene(control.getLayoutBounds());
                     var card = cardBounds(page.root);
                     if (ios) {
@@ -1309,7 +1311,7 @@ public class SceneMenuTest {
                     return rows.stream().filter(candidate -> Math.abs(sceneCenter(candidate).getY() - (card.getMinY() + card.getHeight() / 2)) <= 24)
                             .findFirst().orElseThrow();
                 });
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     long[] nanos = {0};
                     scrolling(page.root).nanoTime = () -> nanos[0];
                     var onRow = sceneCenter(row);
@@ -1324,8 +1326,8 @@ public class SceneMenuTest {
                     assertTrue(isShowing(control), what + ": open after the drag");
                     assertEquals(List.of(), fired, what + ": a drag picks nothing");
                 });
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     // from where the finger left the slop
                     assertEquals(-90, sceneCenter(row).getY() - (cardBounds(page.root).getMinY() + cardBounds(page.root).getHeight() / 2), 25, what + ": followed the finger");
                     hide(control);
@@ -1336,7 +1338,7 @@ public class SceneMenuTest {
 
     // A flick goes on after the lift as far as the same flick takes a page of the theme, UIScrollView's decay or
     // OverScroller's spline, also under reduced motion as a page's. A slow lift leaves the rows where they are.
-    @TestFx
+    @FxTest
     public void flickCoastsAsFarAsAPage() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : KINDS) {
@@ -1345,9 +1347,9 @@ public class SceneMenuTest {
                 var fired = new ArrayList<String>();
                 var control = tall(platform, kind, fired);
                 var page = page(control, 100, 200);
-                FxPlatform.runAndWait(() -> show(control));
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> show(control));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var rows = menuRows(page.root);
                     var scrolling = scrolling(page.root);
                     for (double speed : new double[]{1000, 3000, -1000}) {
@@ -1383,7 +1385,7 @@ public class SceneMenuTest {
     }
 
     // A press on rows that are on their way stops them where they are and chooses nothing, the next tap chooses
-    @TestFx
+    @FxTest
     public void pressCatchesAFlingAndChoosesNothing() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : KINDS) {
@@ -1391,9 +1393,9 @@ public class SceneMenuTest {
                 var fired = new ArrayList<String>();
                 var control = tall(platform, kind, fired);
                 var page = page(control, 100, 200);
-                FxPlatform.runAndWait(() -> show(control));
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> show(control));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var rows = menuRows(page.root);
                     var scrolling = scrolling(page.root);
                     rows.scrollPixels(-rows.getScroll());
@@ -1429,7 +1431,7 @@ public class SceneMenuTest {
 
     // A fling that reaches an end carries its speed past it: UIScrollView's bounce on iOS, EdgeEffect's stretch on
     // Android, and back to the end
-    @TestFx
+    @FxTest
     public void flingIntoAnEndBouncesOrStretches() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : KINDS) {
@@ -1437,14 +1439,14 @@ public class SceneMenuTest {
                 var what = platform + " " + kind;
                 var control = tall(platform, kind, new ArrayList<>());
                 var page = page(control, 100, 200);
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     // the rows go past an end only with motion
                     MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
                     show(control);
                 });
-                var menu = FxPlatform.runAndWait(() -> menu(page.root));
-                FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
-                FxPlatform.runAndWait(() -> {
+                var menu = FxTester.runAndWait(() -> menu(page.root));
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
+                FxTester.runAndWait(() -> {
                     var rows = menuRows(page.root);
                     var scrolling = scrolling(page.root);
                     rows.scrollPixels(200 - rows.getScroll());
@@ -1488,22 +1490,22 @@ public class SceneMenuTest {
                     MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
                     hide(control);
                 });
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
             }
         }
     }
 
     // A tap beside the menu closes it and goes no further, nor does a drag from there scroll the page. A ChoiceBox's
     // in the Android theme passes the tap on, as the exposed dropdown menu does (PopupsTest.outsideTapOnlyCloses).
-    @TestFx
+    @FxTest
     public void outsideTapOnlyCloses() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
                 boolean passesOn = passesOn(platform, kind);
                 var clicks = new ArrayList<String>();
                 var control = control(platform, kind);
-                var toggle = FxPlatform.runAndWait(() -> new ToggleButton("Other"));
-                var scroll = FxPlatform.runAndWait(() -> {
+                var toggle = FxTester.runAndWait(() -> new ToggleButton("Other"));
+                var scroll = FxTester.runAndWait(() -> {
                     toggle.setOnMouseClicked(event -> clicks.add("click"));
                     var above = new Region();
                     above.setMinHeight(150);
@@ -1511,19 +1513,19 @@ public class SceneMenuTest {
                     below.setMinHeight(1200);
                     return new ScrollPane(new VBox(above, toggle, control, below));
                 });
-                var scene = FxPlatform.showScene(() -> new Scene(new MobileRoot(scroll)), 393, 600);
-                FxPlatform.waitForEvents();
-                var root = FxPlatform.runAndWait(() -> MobileRoot.of(scroll));
+                var scene = FxTester.showScene(() -> new Scene(new MobileRoot(scroll)), 393, 600);
+                FxTester.waitForEvents();
+                var root = FxTester.runAndWait(() -> MobileRoot.of(scroll));
                 for (boolean drag : new boolean[]{false, true}) {
                     var what = platform + " " + kind + (drag ? " drag" : " tap");
-                    FxPlatform.runAndWait(() -> show(control));
-                    FxPlatform.waitForEvents();
-                    assertNotNull(FxPlatform.runAndWait(() -> menu(root)), what + ": open in the scene");
-                    var onToggle = FxPlatform.runAndWait(() -> sceneCenter(toggle));
-                    assertFalse(FxPlatform.runAndWait(() -> cardBounds(root).contains(onToggle)), what + ": beside the menu");
+                    FxTester.runAndWait(() -> show(control));
+                    FxTester.waitForEvents();
+                    assertNotNull(FxTester.runAndWait(() -> menu(root)), what + ": open in the scene");
+                    var onToggle = FxTester.runAndWait(() -> sceneCenter(toggle));
+                    assertFalse(FxTester.runAndWait(() -> cardBounds(root).contains(onToggle)), what + ": beside the menu");
                     touch(scene, platform == MobileOs.IOS, onToggle, drag ? onToggle.add(0, -DRAG) : onToggle);
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.waitForEvents();
+                    FxTester.runAndWait(() -> {
                         assertFalse(isShowing(control), what + ": closed");
                         assertNull(menu(root), what + ": closed");
                         assertEquals(passesOn && !drag, toggle.isSelected(), what + ": the button under the finger");
@@ -1534,14 +1536,14 @@ public class SceneMenuTest {
                         clicks.clear();
                         scroll.setVvalue(0);
                     });
-                    FxPlatform.waitForEvents();
+                    FxTester.waitForEvents();
                     if (passesOn && drag) {
                         // the page's fling takes the next press
                         continue;
                     }
-                    var again = FxPlatform.runAndWait(() -> sceneCenter(toggle));
+                    var again = FxTester.runAndWait(() -> sceneCenter(toggle));
                     touch(scene, platform == MobileOs.IOS, again, again);
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.runAndWait(() -> {
                         assertTrue(toggle.isSelected(), what + ": the next tap acts");
                         toggle.setSelected(false);
                         clicks.clear();
@@ -1553,7 +1555,7 @@ public class SceneMenuTest {
 
     // 10 px beside the container, over a button of the page: the press acts on the button or closes the menu,
     // never both and never neither (plan section 4 (d))
-    @TestFx
+    @FxTest
     public void pressTenPixelsBesideTheMenu() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -1561,14 +1563,14 @@ public class SceneMenuTest {
                 var what = platform + " " + kind;
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
-                var toggle = FxPlatform.runAndWait(() -> {
+                var toggle = FxTester.runAndWait(() -> {
                     var created = new ToggleButton("Under");
                     page.content.getChildren().add(created);
                     return created;
                 });
-                FxPlatform.runAndWait(() -> show(control));
-                FxPlatform.waitForEvents();
-                var beside = FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> show(control));
+                FxTester.waitForEvents();
+                var beside = FxTester.runAndWait(() -> {
                     var card = cardBounds(page.root);
                     if (card.getMaxX() + 100 > page.root.getWidth()) {
                         // a calendar leaves no room at its side
@@ -1578,10 +1580,10 @@ public class SceneMenuTest {
                     toggle.resizeRelocate(card.getMaxX(), card.getMinY() + 60, 100, 48);
                     return new Point2D(card.getMaxX() + 10, card.getMinY() + 84);
                 });
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
                 touch(page.scene, platform == MobileOs.IOS, beside, beside);
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     assertFalse(isShowing(control), what + ": closed");
                     assertEquals(passesOn, toggle.isSelected(), what + ": the button under the press");
                 });
@@ -1590,19 +1592,19 @@ public class SceneMenuTest {
     }
 
     // The box under a menu without a scrim closes it with its own tap, and opens it with the next
-    @TestFx
+    @FxTest
     public void tapOnTheBoxOfAnOpenMenuCloses() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
-                var onBox =FxPlatform.runAndWait(() -> sceneCenter(opener(control)));
-                FxPlatform.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_MOVED, new Point2D(300, 500)));
+                var onBox =FxTester.runAndWait(() -> sceneCenter(opener(control)));
+                FxTester.runAndWait(() -> glass(page.scene, MouseEvent.MOUSE_MOVED, new Point2D(300, 500)));
                 for (String step : List.of("opens", "closes", "opens again", "closes again")) {
                     touch(page.scene, platform == MobileOs.IOS, onBox, onBox);
-                    FxPlatform.waitForEvents();
-                    assertEquals(step.startsWith("opens"), FxPlatform.runAndWait(() -> isShowing(control)), platform + " " + kind + ": a tap on the box " + step);
-                    assertEquals(step.startsWith("opens"), FxPlatform.runAndWait(() -> menu(page.root) != null), platform + " " + kind + ": " + step);
+                    FxTester.waitForEvents();
+                    assertEquals(step.startsWith("opens"), FxTester.runAndWait(() -> isShowing(control)), platform + " " + kind + ": a tap on the box " + step);
+                    assertEquals(step.startsWith("opens"), FxTester.runAndWait(() -> menu(page.root) != null), platform + " " + kind + ": " + step);
                 }
             }
         }
@@ -1611,7 +1613,7 @@ public class SceneMenuTest {
     // UIMenu opens at the press and takes that finger: the row it slides over is lit and the one it lifts on chosen,
     // and a lift beside the menu leaves it open. Android's opens at the lift on the button. A SplitMenuButton's arrow
     // is that button.
-    @TestFx
+    @FxTest
     public void menuButtonTouchTakesTheFinger() throws Exception {
         for (String kind : List.of("MenuButton", "SplitMenuButton")) {
             menuButtonTouchTakesTheFinger(kind);
@@ -1621,21 +1623,21 @@ public class SceneMenuTest {
     private static void menuButtonTouchTakesTheFinger(String kind) throws Exception {
         var fired = new ArrayList<String>();
         var button = (MenuButton) control(MobileOs.IOS, kind);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             button.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText())));
             button.setOnAction(event -> fired.add("action"));
         });
         var page = page(button, 100, 60);
-        var onButton = FxPlatform.runAndWait(() -> sceneCenter(opener(button)));
+        var onButton = FxTester.runAndWait(() -> sceneCenter(opener(button)));
         var haptics = new ArrayList<MobileTheme.Haptic>();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             glass(page.scene, MouseEvent.MOUSE_ENTERED, onButton);
             glass(page.scene, MouseEvent.MOUSE_PRESSED, onButton);
             assertTrue(button.isShowing(), "open at the press");
         });
         // placed in the pulse after the press
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var row = rows(page.root).get(2);
             var onRow = sceneCenter(row);
             MobileTheme.Host.setSystemHaptics(haptics::add);
@@ -1650,8 +1652,8 @@ public class SceneMenuTest {
             assertFalse(button.isArmed());
             fired.clear();
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var beside = onButton.add(-80, 0);
             glass(page.scene, MouseEvent.MOUSE_PRESSED, onButton);
             slide(page.scene, onButton, beside);
@@ -1671,8 +1673,8 @@ public class SceneMenuTest {
 
         var material = (MenuButton) control(MobileOs.ANDROID, kind);
         var materialPage = page(material, 100, 60);
-        var onMaterial = FxPlatform.runAndWait(() -> sceneCenter(opener(material)));
-        FxPlatform.runAndWait(() -> {
+        var onMaterial = FxTester.runAndWait(() -> sceneCenter(opener(material)));
+        FxTester.runAndWait(() -> {
             glass(materialPage.scene, MouseEvent.MOUSE_MOVED, onMaterial);
             glass(materialPage.scene, MouseEvent.MOUSE_PRESSED, onMaterial);
             assertFalse(material.isShowing(), kind + ": closed while held");
@@ -1686,19 +1688,19 @@ public class SceneMenuTest {
 
     // A SplitMenuButton's label is a button: armed under the finger, it fires the action at the lift and opens no
     // menu, and lets go of a finger that leaves it. The arrow opens the menu and fires nothing.
-    @TestFx
+    @FxTest
     public void splitMenuButtonLabelFiresItsAction() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var fired = new ArrayList<String>();
             var split = (SplitMenuButton) control(platform, "SplitMenuButton");
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 split.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText())));
                 split.setOnAction(event -> fired.add("action"));
             });
             var page = page(split, 100, 60);
-            var onLabel = FxPlatform.runAndWait(() -> sceneCenter(split.lookup(".label")));
-            var onArrow = FxPlatform.runAndWait(() -> sceneCenter(split.lookup(".arrow-button")));
-            FxPlatform.runAndWait(() -> {
+            var onLabel = FxTester.runAndWait(() -> sceneCenter(split.lookup(".label")));
+            var onArrow = FxTester.runAndWait(() -> sceneCenter(split.lookup(".arrow-button")));
+            FxTester.runAndWait(() -> {
                 glass(page.scene, MouseEvent.MOUSE_MOVED, onLabel);
                 glass(page.scene, MouseEvent.MOUSE_PRESSED, onLabel);
                 assertTrue(split.isArmed(), platform + ": pressed while held");
@@ -1718,15 +1720,15 @@ public class SceneMenuTest {
                 assertEquals(List.of(), fired, platform + ": no action after sliding off");
             });
             touch(page.scene, platform == MobileOs.IOS, onArrow, onArrow);
-            FxPlatform.waitForEvents();
-            var onRow = FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            var onRow = FxTester.runAndWait(() -> {
                 assertTrue(split.isShowing(), platform + ": the arrow opens the menu");
                 assertNotNull(menu(page.root), platform + ": in the scene");
                 assertEquals(List.of(), fired, platform + ": the arrow fires nothing");
                 return sceneCenter(rows(page.root).get(1));
             });
             touch(page.scene, platform == MobileOs.IOS, onRow, onRow);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertEquals(List.of("Two"), fired, platform + ": the row's own action");
                 assertFalse(split.isShowing(), platform + ": closed by the choice");
             });
@@ -1734,26 +1736,26 @@ public class SceneMenuTest {
     }
 
     // a tap on a row acts once and closes, on a ChoiceBox it selects, and a disabled row does nothing
-    @TestFx
+    @FxTest
     public void tapOnARowChoosesOnce() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var fired = new ArrayList<String>();
             var choice = (ChoiceBox<String>) control(platform, "ChoiceBox");
-            FxPlatform.runAndWait(() -> choice.valueProperty().addListener((observable, old, value) -> fired.add(value)));
+            FxTester.runAndWait(() -> choice.valueProperty().addListener((observable, old, value) -> fired.add(value)));
             var page = page(choice, 100, 60);
-            FxPlatform.runAndWait(choice::show);
-            FxPlatform.waitForEvents();
-            var onRow = FxPlatform.runAndWait(() -> sceneCenter(rows(page.root).get(2)));
+            FxTester.runAndWait(choice::show);
+            FxTester.waitForEvents();
+            var onRow = FxTester.runAndWait(() -> sceneCenter(rows(page.root).get(2)));
             touch(page.scene, platform == MobileOs.IOS, onRow, onRow.add(0, 3));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertEquals(List.of("Three"), fired, platform + ": selected once");
                 assertEquals(2, choice.getSelectionModel().getSelectedIndex(), platform.name());
                 assertFalse(choice.isShowing(), platform + ": closed by the tap");
                 assertNull(menu(page.root), platform.name());
                 choice.show();
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var rows = rows(page.root);
                 assertTrue(rows.get(2).getPseudoClassStates().stream().anyMatch(state -> state.toString().equals("checked")), platform + ": the mark on the new selection");
                 assertFalse(rows.get(1).getPseudoClassStates().stream().anyMatch(state -> state.toString().equals("checked")), platform.name());
@@ -1761,20 +1763,20 @@ public class SceneMenuTest {
             });
 
             var button = (MenuButton) control(platform, "MenuButton");
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 fired.clear();
                 button.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText())));
                 button.getItems().get(3).setDisable(true);
             });
             var buttonPage = page(button, 100, 60);
-            FxPlatform.runAndWait(button::show);
-            FxPlatform.waitForEvents();
-            var onDisabled = FxPlatform.runAndWait(() -> sceneCenter(rows(buttonPage.root).get(3)));
+            FxTester.runAndWait(button::show);
+            FxTester.waitForEvents();
+            var onDisabled = FxTester.runAndWait(() -> sceneCenter(rows(buttonPage.root).get(3)));
             touch(buttonPage.scene, platform == MobileOs.IOS, onDisabled, onDisabled);
-            assertTrue(FxPlatform.runAndWait(button::isShowing), platform + ": a disabled row keeps the menu");
-            var onFirst = FxPlatform.runAndWait(() -> sceneCenter(rows(buttonPage.root).get(0)));
+            assertTrue(FxTester.runAndWait(button::isShowing), platform + ": a disabled row keeps the menu");
+            var onFirst = FxTester.runAndWait(() -> sceneCenter(rows(buttonPage.root).get(0)));
             touch(buttonPage.scene, platform == MobileOs.IOS, onFirst, onFirst);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertEquals(List.of("One"), fired, platform + ": fired once");
                 assertFalse(button.isShowing(), platform + ": closed by the tap");
             });
@@ -1782,20 +1784,20 @@ public class SceneMenuTest {
     }
 
     // a section's title is a lower row in smaller type that is a text to a screen reader, and a tap chooses nothing
-    @TestFx
+    @FxTest
     public void titleIsACaptionAboveItsRows() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var fired = new ArrayList<String>();
             var button = (MenuButton) control(platform, "MenuButton");
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var title = Menus.title("Section");
                 title.setOnAction(event -> fired.add(title.getText()));
                 button.getItems().add(0, title);
             });
             var page = page(button, 100, 60);
-            FxPlatform.runAndWait(button::show);
-            FxPlatform.waitForEvents();
-            var onTitle = FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(button::show);
+            FxTester.waitForEvents();
+            var onTitle = FxTester.runAndWait(() -> {
                 var title = (Region) rows(page.root).get(0);
                 var row = (Region) rows(page.root).get(1);
                 assertEquals("Section", text(title), platform.name());
@@ -1807,7 +1809,7 @@ public class SceneMenuTest {
                 return sceneCenter(title);
             });
             touch(page.scene, platform == MobileOs.IOS, onTitle, onTitle);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertTrue(button.isShowing(), platform + ": a tap on the title keeps the menu");
                 assertEquals(List.of(), fired, platform.name());
                 button.hide();
@@ -1818,11 +1820,11 @@ public class SceneMenuTest {
     // a checked item's mark: UIMenu's checkmark 23 pt into the row before the text, Material's radio button and check
     // box ending 37 dp before the row's end after it; the text where the title's starts. A ChoiceBox's choice on
     // Android has no mark.
-    @TestFx
+    @FxTest
     public void marksBeforeTheTextOnIosAndAtTheEndOnAndroid() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var button = (MenuButton) control(platform, "MenuButton");
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var radio = new RadioMenuItem("Radio");
                 radio.setSelected(true);
                 var check = new CheckMenuItem("Check");
@@ -1830,9 +1832,9 @@ public class SceneMenuTest {
                 button.getItems().setAll(Menus.title("Section"), radio, check);
             });
             var page = page(button, 100, 60);
-            FxPlatform.runAndWait(button::show);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(button::show);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var title = bounds(rows(page.root).get(0).lookup(".label"));
                 for (int i = 1; i <= 2; i++) {
                     var row = rows(page.root).get(i);
@@ -1854,9 +1856,9 @@ public class SceneMenuTest {
             if (platform == MobileOs.ANDROID) {
                 var choice = control(platform, "ChoiceBox");
                 var choicePage = page(choice, 100, 60);
-                FxPlatform.runAndWait(() -> show(choice));
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> show(choice));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var row = rows(choicePage.root).get(1);
                     assertEquals(0, row.lookup(".radio").getLayoutBounds().getWidth(), "the choice's mark");
                     hide(choice);
@@ -1868,23 +1870,23 @@ public class SceneMenuTest {
     // a ChoiceBox's titled groups break as a menu's: the line, then the title as a menu's section title. Without
     // titles (-mobile-group-titles false) only the line parts them, in Material's 4 + 1 + 4 dp band on Android and
     // UIMenu's 10 + 1 + 10 pt on iOS.
-    @TestFx
+    @FxTest
     public void choiceBoxGroupsBreakAsAMenusOrByTheLineAlone() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var button = (MenuButton) control(platform, "MenuButton");
-            FxPlatform.runAndWait(() -> button.getItems().setAll(Menus.title("A"), new MenuItem("One"),
+            FxTester.runAndWait(() -> button.getItems().setAll(Menus.title("A"), new MenuItem("One"),
                     new SeparatorMenuItem(), Menus.title("B"), new MenuItem("Two")));
             var buttonPage = page(button, 100, 60);
-            FxPlatform.runAndWait(button::show);
-            FxPlatform.waitForEvents();
-            var menu = FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(button::show);
+            FxTester.waitForEvents();
+            var menu = FxTester.runAndWait(() -> {
                 var groupBreak = groupBreak(buttonPage.root, buttonPage.root.lookupAll(".scene-menu .menu-item.title > .label"));
                 button.hide();
                 return groupBreak;
             });
             for (boolean titles : new boolean[]{true, false}) {
                 var what = platform + (titles ? " with titles" : " without titles");
-                var choice = FxPlatform.runAndWait(() -> {
+                var choice = FxTester.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     var box = new ChoiceBox<Object>();
                     box.getItems().addAll(choiceTitle("A"), "One", new Separator(), choiceTitle("B"), "Two");
@@ -1894,9 +1896,9 @@ public class SceneMenuTest {
                     return box;
                 });
                 var page = page(choice, 100, 60);
-                FxPlatform.runAndWait(() -> show(choice));
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> show(choice));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var shown = page.root.lookupAll(".scene-menu .label.title");
                     var groupBreak = groupBreak(page.root, shown);
                     assertEquals(1, page.root.lookupAll(".scene-menu .separator .line").size(), what + " lines");
@@ -1921,22 +1923,22 @@ public class SceneMenuTest {
 
     // a caption right after rows sits where a SeparatorMenuItem before it puts it on iOS, as UIMenu parts its inline
     // sections by the line, and right under the rows on Android
-    @TestFx
+    @FxTest
     public void captionAfterRowsStartsASection() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var gaps = new ArrayList<Double>();
             for (boolean separated : new boolean[]{true, false}) {
                 var button = (MenuButton) control(platform, "MenuButton");
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     button.getItems().setAll(Menus.title("A"), new MenuItem("One"), Menus.title("B"), new MenuItem("Two"));
                     if (separated) {
                         button.getItems().add(2, new SeparatorMenuItem());
                     }
                 });
                 var page = page(button, 100, 60);
-                FxPlatform.runAndWait(button::show);
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(button::show);
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var one = rows(page.root).stream().filter(row -> "One".equals(text(row))).findFirst().orElseThrow();
                     var titles = List.copyOf(page.root.lookupAll(".scene-menu .menu-item.title > .label"));
                     gaps.add(bounds(titles.get(1).lookup(".text")).getMinY() - bounds(one).getMaxY());
@@ -1971,14 +1973,14 @@ public class SceneMenuTest {
     }
 
     // back and Escape through the root, and a navigation
-    @TestFx
+    @FxTest
     public void backEscapeAndANavigationCloseIt() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
                 var what = platform + " " + kind;
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     show(control);
                     assertTrue(page.root.back(), what + ": back takes it");
                     assertFalse(isShowing(control), what + ": closed by back");
@@ -2002,7 +2004,7 @@ public class SceneMenuTest {
     }
 
     // a control that leaves the scene takes its menu along, by itself or with the page it is on
-    @TestFx
+    @FxTest
     public void closesWhenItsControlLeavesTheScene() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -2010,9 +2012,9 @@ public class SceneMenuTest {
                     var what = platform + " " + kind + " without " + leaves;
                     var control = control(platform, kind);
                     var page = page(control, 100, 60);
-                    FxPlatform.runAndWait(() -> show(control));
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.runAndWait(() -> show(control));
+                    FxTester.waitForEvents();
+                    FxTester.runAndWait(() -> {
                         assertNotNull(menu(page.root), what + ": open");
                         if (leaves.equals("its page")) {
                             page.root.setContent(new Region());
@@ -2020,8 +2022,8 @@ public class SceneMenuTest {
                             page.content.getChildren().remove(control);
                         }
                     });
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.waitForEvents();
+                    FxTester.runAndWait(() -> {
                         assertNull(menu(page.root), what + ": gone with it");
                         assertFalse(isShowing(control), what);
                     });
@@ -2031,9 +2033,9 @@ public class SceneMenuTest {
     }
 
     // a root that is in no scene has none to watch for a press beside an Android dropdown
-    @TestFx
+    @FxTest
     public void showsOnARootWithoutAScene() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
             var opener = new Region();
             var root = new MobileRoot(new Pane(opener));
@@ -2049,7 +2051,7 @@ public class SceneMenuTest {
 
     // UIMenu's spring from its control and back, Material's expansion from the control's edge and its fade out,
     // none under reduced motion
-    @TestFx
+    @FxTest
     public void opensAndClosesWithMotionUnlessReduced() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (String kind : inScene(platform)) {
@@ -2057,7 +2059,7 @@ public class SceneMenuTest {
                 var what = platform + " " + kind;
                 var control = control(platform, kind);
                 var page = page(control, 100, 60);
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     show(control);
                     var frame = menu(page.root).lookup(".menu-surface").getParent();
                     assertEquals(1, scale(frame).getY(), 0, what + ": at rest under reduced motion");
@@ -2066,8 +2068,8 @@ public class SceneMenuTest {
                     assertNull(menu(page.root), what + ": gone at once under reduced motion");
                     MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
                 });
-                FxPlatform.waitForEvents();
-                var menu = FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                var menu = FxTester.runAndWait(() -> {
                     show(control);
                     var shown = menu(page.root);
                     var frame = shown.lookup(".menu-surface").getParent();
@@ -2078,8 +2080,8 @@ public class SceneMenuTest {
                     assertTrue(frame.isCache(), what + ": a texture while it moves");
                     return shown;
                 });
-                FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !menu.lookup(".menu-surface").getParent().isCache()));
+                FxTester.runAndWait(() -> {
                     var frame = menu.lookup(".menu-surface").getParent();
                     assertEquals(1, scale(frame).getX(), 0, what + ": at rest");
                     assertEquals(1, scale(frame).getY(), 0, what);
@@ -2090,8 +2092,8 @@ public class SceneMenuTest {
                     assertTrue(menu.isMouseTransparent(), what + ": takes no touch on its way out");
                     assertFalse(page.root.back(), what + ": back has nothing to close");
                 });
-                FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu.getParent() == null));
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu.getParent() == null));
+                FxTester.runAndWait(() -> {
                     // opens again while the last close still runs
                     show(control);
                     hide(control);
@@ -2102,7 +2104,7 @@ public class SceneMenuTest {
                     hide(control);
                     if (!ios) {
                         // Views' popup unfolds from half its height with the Views scheme
-                        FxPlatform.setAndroidMotion(page.scene, MobileTheme.AndroidMotion.VIEWS);
+                        MotionScenes.setAndroidMotion(page.scene, MobileTheme.AndroidMotion.VIEWS);
                         page.root.applyCss();
                         show(control);
                         var frame = menu.lookup(".menu-surface").getParent();
@@ -2112,45 +2114,45 @@ public class SceneMenuTest {
                     }
                     MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
                 });
-                FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> menu.getParent() == null));
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> menu.getParent() == null));
             }
         }
     }
 
     // a Menu's row shows its items in place, under a row that leads back
-    @TestFx
+    @FxTest
     public void submenuShowsInPlace() throws Exception {
         var fired = new ArrayList<String>();
         var more = new Menu("More", null, new MenuItem("Inner"), new MenuItem("Other"));
-        var button = FxPlatform.runAndWait(() -> {
+        var button = FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.IOS);
             more.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText())));
             return new MenuButton("Menu", null, new MenuItem("One"), new SeparatorMenuItem(), more);
         });
         var page = page(button, 100, 60);
-        FxPlatform.runAndWait(button::show);
-        FxPlatform.waitForEvents();
-        var onMore = FxPlatform.runAndWait(() -> sceneCenter(rows(page.root).get(1)));
+        FxTester.runAndWait(button::show);
+        FxTester.waitForEvents();
+        var onMore = FxTester.runAndWait(() -> sceneCenter(rows(page.root).get(1)));
         touch(page.scene, true, onMore, onMore);
-        FxPlatform.waitForEvents();
-        var onBack = FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        var onBack = FxTester.runAndWait(() -> {
             assertTrue(button.isShowing(), "open with the submenu");
             assertTrue(more.isShowing());
             assertEquals(List.of("More", "Inner", "Other"), rows(page.root).stream().map(SceneMenuTest::text).toList());
             return sceneCenter(rows(page.root).get(0));
         });
         touch(page.scene, true, onBack, onBack);
-        FxPlatform.waitForEvents();
-        var again = FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        var again = FxTester.runAndWait(() -> {
             assertFalse(more.isShowing());
             assertEquals(List.of("One", "More"), rows(page.root).stream().map(SceneMenuTest::text).toList());
             return sceneCenter(rows(page.root).get(1));
         });
         touch(page.scene, true, again, again);
-        FxPlatform.waitForEvents();
-        var onInner = FxPlatform.runAndWait(() -> sceneCenter(rows(page.root).get(1)));
+        FxTester.waitForEvents();
+        var onInner = FxTester.runAndWait(() -> sceneCenter(rows(page.root).get(1)));
         touch(page.scene, true, onInner, onInner);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertEquals(List.of("Inner"), fired);
             assertFalse(button.isShowing(), "closed by the choice");
             assertFalse(more.isShowing());
@@ -2159,18 +2161,18 @@ public class SceneMenuTest {
 
     // the row that leads back is first, a button with the submenu's title after the theme's back glyph, and a Menu
     // without items is dimmed and opens nothing, as UIMenu's
-    @TestFx
+    @FxTest
     public void submenuUnderAHeaderThatLeadsBack() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             boolean ios = platform == MobileOs.IOS;
             var more = new Menu("More", null, new MenuItem("Inner"), new MenuItem("Other"));
             var empty = new Menu("Empty");
             var button = (MenuButton) control(platform, "MenuButton");
-            FxPlatform.runAndWait(() -> button.getItems().setAll(new MenuItem("One"), more, empty));
+            FxTester.runAndWait(() -> button.getItems().setAll(new MenuItem("One"), more, empty));
             var page = page(button, 100, 60);
-            FxPlatform.runAndWait(button::show);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(button::show);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var row = rows(page.root).get(2);
                 assertTrue(row.getPseudoClassStates().contains(PseudoClass.getPseudoClass("disabled")), platform + ": dimmed");
                 assertEquals(true, row.queryAccessibleAttribute(AccessibleAttribute.DISABLED), platform.name());
@@ -2207,18 +2209,18 @@ public class SceneMenuTest {
     }
 
     // UIMenu's spring takes the card from its height to the submenu's while the rows cross-fade
-    @TestFx
+    @FxTest
     public void submenuRowsCrossFadeAndTheCardFollows() throws Exception {
         var more = new Menu("More", null, IntStream.rangeClosed(1, 6).mapToObj(i -> new MenuItem("Inner " + i)).toArray(MenuItem[]::new));
         var button = (MenuButton) control(MobileOs.IOS, "MenuButton");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             button.getItems().add(more);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL);
         });
         var page = page(button, 100, 60);
-        FxPlatform.runAndWait(button::show);
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !menu(page.root).lookup(".menu-surface").getParent().isCache()));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(button::show);
+        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !menu(page.root).lookup(".menu-surface").getParent().isCache()));
+        FxTester.runAndWait(() -> {
             var menu = menu(page.root);
             var card = menu.getCard();
             double before = card.getHeight();
@@ -2237,13 +2239,13 @@ public class SceneMenuTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void rolesForAScreenReader() throws Exception {
         var choice = control(MobileOs.IOS, "ChoiceBox");
         var page = page(choice, 100, 60);
-        FxPlatform.runAndWait(() -> show(choice));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> show(choice));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var menu = menu(page.root);
             assertEquals(AccessibleRole.CONTEXT_MENU, menu.getCard().getAccessibleRole());
             var rows = rows(page.root);
@@ -2262,22 +2264,22 @@ public class SceneMenuTest {
     }
 
     // a screen reader's double tap (FIRE) on a row chooses it as a tap, on the scrim closes the menu
-    @TestFx
+    @FxTest
     public void readerChoosesARowAndDismissesThePopup() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var fired = new ArrayList<String>();
             var more = new Menu("More", null, new MenuItem("Inner"));
             var button = (MenuButton) control(platform, "MenuButton");
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 button.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText())));
                 button.getItems().get(3).setDisable(true);
                 more.getItems().get(0).setOnAction(event -> fired.add("Inner"));
                 button.getItems().add(more);
             });
             var page = page(button, 100, 60);
-            FxPlatform.runAndWait(button::show);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(button::show);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 fire(rows(page.root).get(3));
                 assertTrue(button.isShowing(), platform + ": a disabled row keeps the menu");
                 fire(rows(page.root).get(4));
@@ -2288,8 +2290,8 @@ public class SceneMenuTest {
                 assertNull(menu(page.root), platform.name());
                 button.show();
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 fire(menu(page.root).lookup(".scrim"));
                 assertFalse(button.isShowing(), platform + ": dismissed");
                 assertNull(menu(page.root), platform.name());
@@ -2298,9 +2300,9 @@ public class SceneMenuTest {
 
             var choice = (ChoiceBox<String>) control(platform, "ChoiceBox");
             var choicePage = page(choice, 100, 60);
-            FxPlatform.runAndWait(choice::show);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(choice::show);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 fire(rows(choicePage.root).get(2));
                 assertEquals("Three", choice.getValue(), platform.name());
                 assertFalse(choice.isShowing(), platform + ": closed by the choice");
@@ -2309,17 +2311,17 @@ public class SceneMenuTest {
     }
 
     // a disabled item reads dimmed, a section's caption, which is a disabled item, does not
-    @TestFx
+    @FxTest
     public void disabledRowForAScreenReader() throws Exception {
         var button = (MenuButton) control(MobileOs.IOS, "MenuButton");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             button.getItems().get(1).setDisable(true);
             button.getItems().add(0, Menus.title("Section"));
         });
         var page = page(button, 100, 60);
-        FxPlatform.runAndWait(button::show);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(button::show);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(List.of(false, false, true, false, false), rows(page.root).stream()
                     .map(row -> row.queryAccessibleAttribute(AccessibleAttribute.DISABLED)).toList());
             button.hide();
@@ -2332,7 +2334,7 @@ public class SceneMenuTest {
 
     // four items, the second selected in a ChoiceBox
     private static Control control(MobileOs platform, String kind) {
-        return FxPlatform.runAndWait(() -> {
+        return FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
             if (kind.equals("ChoiceBox")) {
                 var choice = new ChoiceBox<String>();
@@ -2358,7 +2360,7 @@ public class SceneMenuTest {
 
     // forty items, more than fit, the twenty-first selected in a ChoiceBox. An item that is chosen adds its text.
     private static Control tall(MobileOs platform, String kind, List<String> fired) {
-        return FxPlatform.runAndWait(() -> {
+        return FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
             if (kind.equals("ChoiceBox")) {
                 var choice = new ChoiceBox<String>();
@@ -2476,16 +2478,16 @@ public class SceneMenuTest {
     // The control at a place of a page that counts its layouts, with a node that counts its CSS passes, in a root
     // that is the scene's
     private static Page page(Control control, double x, double y) throws Exception {
-        var page = FxPlatform.runAndWait(() -> new Page(control));
-        FxPlatform.showScene(() -> {
+        var page = FxTester.runAndWait(() -> new Page(control));
+        FxTester.showScene(() -> {
             control.relocate(x, y);
             return new Scene(page.root);
         }, 393, 700);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             page.scene = page.root.getScene();
             page.scene.getStylesheets().add(COUNTED);
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         return page;
     }
 
@@ -2717,7 +2719,7 @@ public class SceneMenuTest {
     // A finger through the scene in steps of 10 px, as the glass makes it: Android's moves the pointer to the press
     // and leaves it at the lift, iOS's enters the window at the press and exits it after the lift
     private static void touch(Scene scene, boolean ios, Point2D from, Point2D to) {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             glass(scene, ios ? MouseEvent.MOUSE_ENTERED : MouseEvent.MOUSE_MOVED, from);
             glass(scene, MouseEvent.MOUSE_PRESSED, from);
             slide(scene, from, to);

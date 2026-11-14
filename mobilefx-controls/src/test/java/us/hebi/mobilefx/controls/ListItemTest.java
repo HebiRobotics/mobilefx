@@ -28,6 +28,8 @@ import javafx.scene.paint.Paint;
 import javafx.scene.shape.Circle;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -51,13 +53,13 @@ public class ListItemTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void heightsByLines() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var one = row("One", null);
                 var two = row("Two", "A subtitle");
                 var three = row("Three", "A subtitle");
@@ -81,10 +83,10 @@ public class ListItemTest {
     }
 
     // Compose's overlineContent: overline and title two lines, with the subtitle three
-    @TestFx
+    @FxTest
     public void overlineAddsALine() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var one = row("One", null);
                 var two = row("Two", null);
                 two.setOverline("Overline");
@@ -105,9 +107,9 @@ public class ListItemTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void integerSliderMovesInSteps() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var count = new SimpleIntegerProperty(4);
             var row = ListItem.slider("Count", 0, 10, 2, count, value -> value + " x");
             var slider = (Slider) row.getContent();
@@ -126,9 +128,9 @@ public class ListItemTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void integerSliderLeavesABoundValue() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var errors = new ArrayList<Throwable>();
             var thread = Thread.currentThread();
             var previous = thread.getUncaughtExceptionHandler();
@@ -151,9 +153,9 @@ public class ListItemTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void integerSliderLeavesTheRowCollectable() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var count = new SimpleIntegerProperty(4);
             var row = new WeakReference<>(ListItem.slider("Count", 0, 10, 2, count, value -> value + " x"));
             for (int i = 0; i < 20 && row.get() != null; i++) {
@@ -164,10 +166,10 @@ public class ListItemTest {
     }
 
     // a SwiftUI row with a Slider under its label, and Compose's supportingContent with one
-    @TestFx
+    @FxTest
     public void contentUnderTheText() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var plain = new ListItem();
                 plain.setTitle("Plain");
                 var row = new ListItem();
@@ -209,10 +211,10 @@ public class ListItemTest {
 
     // iOS Settings' brightness row and Android's SeekBarPreference: the slider under the title as wide as the text,
     // the value at the end of the title line following the slider, and no tap on the row
-    @TestFx
+    @FxTest
     public void sliderRow() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var plain = ListItem.slider("Brightness", new Slider(0, 100, 40));
                 var slider = new Slider(0, 100, 40);
                 var valued = ListItem.slider("Speed", slider, value -> String.format("%.0f %%", value));
@@ -237,10 +239,10 @@ public class ListItemTest {
     }
 
     // a range slider row shows both ends at the end of the title line, in the same text as a slider row's value
-    @TestFx
+    @FxTest
     public void rangeSliderRow() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var slider = new Slider(0, 100, 40);
                 var single = ListItem.slider("Speed", slider, value -> String.format("%.0f %%", value));
                 var range = new RangeSlider(-180, 180, -90, 120);
@@ -260,10 +262,10 @@ public class ListItemTest {
 
     // a row with content shows its value at the end of the title line in the title's text, else at the trailing end;
     // a trailing node takes its place in both
-    @TestFx
+    @FxTest
     public void valueOfAContentRow() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var row = new ListItem("Volume");
                 row.setValue("50 %");
                 var slider = new Slider(0, 100, 50);
@@ -296,10 +298,10 @@ public class ListItemTest {
     }
 
     // a press or a drag on a slider in a tappable row is the slider's, as a button's: no highlight, ripple or tap
-    @TestFx
+    @FxTest
     public void sliderInATappableRow() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var actions = new AtomicInteger();
                 var content = row("Volume", "Of the alerts");
                 var below = new Slider(0, 100, 50);
@@ -336,10 +338,10 @@ public class ListItemTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void accessories() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 boolean ios = platform == MobileOs.IOS;
                 var none = row("None", null);
                 var disclosure = row("Disclosure", null);
@@ -368,10 +370,10 @@ public class ListItemTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void detailIsItsOwnTarget() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var taps = new AtomicInteger();
                 var details = new AtomicInteger();
                 var row = row("Module", null);
@@ -390,9 +392,9 @@ public class ListItemTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void onActionBesideTheTap() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var order = new StringBuilder();
             var row = row("Module", null);
             row.gestures().onTap(() -> order.append("tap "));
@@ -417,10 +419,10 @@ public class ListItemTest {
     }
 
     // a control in a row handles its own tap, as a UISwitch or a button in a cell, the row's action only the row's
-    @TestFx
+    @FxTest
     public void controlsInTheRowKeepTheirActions() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var actions = new AtomicInteger();
                 var on = new Switch();
                 var button = new Button("More");
@@ -452,10 +454,10 @@ public class ListItemTest {
     }
 
     // a trailing control too wide for the row gives way to the title, which a wide one cut down to "..." in the row
-    @TestFx
+    @FxTest
     public void wideTrailingKeepsTheTitle() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var theme = new ListItem();
                 theme.setTitle("Theme");
                 theme.setTrailing(new SegmentedControl("Automatic", "Light", "Dark"));
@@ -495,10 +497,10 @@ public class ListItemTest {
     }
 
     // the trailing node moved after HBox laid it out, which laid the sampler's chat list out again in every pulse
-    @TestFx
+    @FxTest
     public void rowBesideATrailingNodeRests() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var time = row("Ada Lovelace", "A subtitle longer than the row, which ends in an ellipsis before the time");
                 time.setTrailing(new Label("9:41"));
                 var wider = new ListItem();
@@ -515,9 +517,9 @@ public class ListItemTest {
     }
 
     // a row from its title and subtitle, a disclosure row has the chevron and runs its action
-    @TestFx
+    @FxTest
     public void disclosureRow() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var plain = new ListItem("Module", "Connected");
             assertEquals("Module", plain.getTitle());
             assertEquals("Connected", plain.getSubtitle());
@@ -537,9 +539,9 @@ public class ListItemTest {
     }
 
     // a control row has its node at the trailing end, a toggle row a switch bound both ways
-    @TestFx
+    @FxTest
     public void controlAndToggleRows() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var tag = new Tag(Tag.Kind.OK, "OK");
             var control = ListItem.control("Shoulder", "Connected", tag);
             assertEquals("Shoulder", control.getTitle());
@@ -561,9 +563,9 @@ public class ListItemTest {
     }
 
     // a tap anywhere on an Android toggle row flips its switch once with the row's press, as Samsung's settings
-    @TestFx
+    @FxTest
     public void androidToggleRowFlipsOnTheTitle() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var on = new SimpleBooleanProperty(false);
             var row = ListItem.toggle("Wi-Fi", on);
             layOut(MobileOs.ANDROID, row);
@@ -581,9 +583,9 @@ public class ListItemTest {
     }
 
     // an app's handler replaces the flip and gives it back as it goes
-    @TestFx
+    @FxTest
     public void androidToggleRowFlipsAgainWithoutTheAppsHandler() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var on = new SimpleBooleanProperty(false);
             var row = ListItem.toggle("Wi-Fi", on);
             layOut(MobileOs.ANDROID, row);
@@ -599,9 +601,9 @@ public class ListItemTest {
     }
 
     // only the switch of an iOS toggle row reacts, as in Settings
-    @TestFx
+    @FxTest
     public void iosToggleRowFlipsOnTheSwitch() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var on = new SimpleBooleanProperty(false);
             var row = ListItem.toggle("Wi-Fi", on);
             layOut(MobileOs.IOS, row);
@@ -618,10 +620,10 @@ public class ListItemTest {
     }
 
     // the title and the subtitle wrap as on both platforms, a row set to one line keeps the ellipsis
-    @TestFx
+    @FxTest
     public void titleAndSubtitleWrap() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var plain = row("Title", "Subtitle");
                 var wrapped = row(chars(90), chars(90));
                 var oneLine = row(chars(90), chars(90));
@@ -641,9 +643,9 @@ public class ListItemTest {
     }
 
     // a row is tappable while it has a handler: no highlight and no button role without one
-    @TestFx
+    @FxTest
     public void tappableWithHandler() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var row = row("Module", null);
             layOut(MobileOs.IOS, row);
             press(row);
@@ -673,9 +675,9 @@ public class ListItemTest {
 
     // the value at the end as a label in the value role, a valueCell as a label set as the trailing node is, which a
     // trailing node replaces until it goes and an empty value leaves out
-    @TestFx
+    @FxTest
     public void valueAtTheEnd() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var row = new ListItem();
             row.setTitle("Version");
             row.setValue("1.0 (12)");
@@ -703,12 +705,12 @@ public class ListItemTest {
     // UIKit's valueCell on a 393 pt screen, 2026-11-12 rulings: no ellipsis, the value under the title where the two do not
     // fit side by side and both wrap, rows of 53, 75.7, 97.7 and 119.7 pt for one to four lines at UIKit's 22 pt line.
     // JavaFX's System font has its own line, so the rows compare at UIKit's; Android keeps its split, the title wrapping in it
-    @TestFx
+    @FxTest
     public void valueUnderALongTitle() throws Exception {
         int[][] chars = {{10, 10}, {30, 30}, {60, 60}, {5, 60}, {60, 5}};
         double[] measured = {53, 75.7, 119.7, 97.7, 97.7};
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var rows = new ListItem[chars.length];
                 for (int i = 0; i < rows.length; i++) {
                     rows[i] = new ListItem();
@@ -749,10 +751,10 @@ public class ListItemTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void separators() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 boolean ios = platform == MobileOs.IOS;
                 var plain = row("Plain", "Without an icon");
                 var icon = row("Icon", "With a leading icon");
@@ -780,9 +782,9 @@ public class ListItemTest {
     }
 
     // UITableViewCell's title is Body in the regular weight
-    @TestFx
+    @FxTest
     public void iosTitleIsRegular() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var row = row("Row", "A subtitle");
             layOut(MobileOs.IOS, row);
             assertEquals(17, row.getTitleLabel().getFont().getSize());
@@ -792,9 +794,9 @@ public class ListItemTest {
     }
 
     // Material 3's list item headline is Body Large in the regular weight
-    @TestFx
+    @FxTest
     public void androidTitleIsRegular() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var row = row("Row", "A subtitle");
             layOut(MobileOs.ANDROID, row);
             assertEquals(16, row.getTitleLabel().getFont().getSize());
@@ -804,9 +806,9 @@ public class ListItemTest {
     }
 
     // the trailing text in the subtitle's size and color
-    @TestFx
+    @FxTest
     public void androidValueIsSecondary() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var row = row("Version", "A subtitle");
             row.setValue("1.0 (12)");
             layOut(MobileOs.ANDROID, row);
@@ -819,10 +821,10 @@ public class ListItemTest {
 
     // UITableView's header of a section in a plain list, Headline in a 28 pt band below the air of the first on a page,
     // and Material's list subheader, Title Small in Medium in a 48 dp band
-    @TestFx
+    @FxTest
     public void listHeader() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 boolean ios = platform == MobileOs.IOS;
                 var header = new ListSection("Accessories");
                 header.setSticky(true);
@@ -837,9 +839,9 @@ public class ListItemTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void iosHighlight() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var row = row("Row", null);
             row.setOnAction(event -> {
             });
@@ -859,21 +861,21 @@ public class ListItemTest {
     }
 
     // UITableView's deselect fades the highlight after a release, a scroll that takes the press drops it at once
-    @TestFx
+    @FxTest
     public void iosHighlightFadesUnlessCanceled() throws Exception {
         var row = row("Row", null);
         row.setOnAction(event -> {
         });
-        FxPlatform.showScene(() -> {
+        FxTester.showScene(() -> {
             // under a root, which takes :canceled back after the pass that saw it
             var scene = new Scene(new MobileRoot(new VBox(row)), 393, 600);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             scene.getPreferences().setReducedMotion(false);
             return scene;
         }, 393, 600);
-        FxPlatform.waitForEvents();
-        var rest = FxPlatform.runAndWait(() -> fill(row.getBackground()));
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        var rest = FxTester.runAndWait(() -> fill(row.getBackground()));
+        FxTester.runAndWait(() -> {
             press(row);
             row.applyCss();
             assertNotEquals(rest, fill(row.getBackground()), "highlighted");
@@ -881,9 +883,9 @@ public class ListItemTest {
             row.applyCss();
             assertNotEquals(rest, fill(row.getBackground()), "fades after a release");
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> rest.equals(fill(row.getBackground()))));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> rest.equals(fill(row.getBackground()))));
 
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             press(row);
             row.applyCss();
             assertNotEquals(rest, fill(row.getBackground()), "highlighted");
@@ -892,11 +894,11 @@ public class ListItemTest {
             row.applyCss();
             assertEquals(rest, fill(row.getBackground()), "gone with the cancel");
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !row.getPseudoClassStates().contains(CANCELED)));
-        assertEquals(rest, FxPlatform.runAndWait(() -> fill(row.getBackground())), "and stays gone");
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !row.getPseudoClassStates().contains(CANCELED)));
+        assertEquals(rest, FxTester.runAndWait(() -> fill(row.getBackground())), "and stays gone");
 
         // a finger that leaves the slop sideways, before a scroll takes it
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             press(row);
             row.applyCss();
             row.fireEvent(mouse(row, MouseEvent.MOUSE_DRAGGED, 10 + 2 * Gestures.TOUCH_SLOP, 10));
@@ -910,7 +912,7 @@ public class ListItemTest {
         });
 
         // the next release fades again
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             press(row);
             row.applyCss();
             release(row);
@@ -920,19 +922,19 @@ public class ListItemTest {
     }
 
     // a row whose press a scroll took fades a later deselect like its neighbors, not at once
-    @TestFx
+    @FxTest
     public void iosDeselectFadesAfterCancel() throws Exception {
         var row = row("Row", null);
         var neighbor = row("Neighbor", null);
-        FxPlatform.showScene(() -> {
+        FxTester.showScene(() -> {
             var scene = new Scene(new MobileRoot(new VBox(row, neighbor)), 393, 600);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             scene.getPreferences().setReducedMotion(false);
             return scene;
         }, 393, 600);
-        FxPlatform.waitForEvents();
-        var rest = FxPlatform.runAndWait(() -> fill(row.getBackground()));
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        var rest = FxTester.runAndWait(() -> fill(row.getBackground()));
+        FxTester.runAndWait(() -> {
             press(row);
             row.applyCss();
             Event.fireEvent(row, new Event(Gestures.CANCELED));
@@ -941,9 +943,9 @@ public class ListItemTest {
             row.setSelected(true);
             neighbor.setSelected(true);
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() ->
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() ->
                 !rest.equals(fill(row.getBackground())) && fill(row.getBackground()).equals(fill(neighbor.getBackground()))));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             row.setSelected(false);
             neighbor.setSelected(false);
             row.getParent().applyCss();
@@ -952,9 +954,9 @@ public class ListItemTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void androidRipple() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var row = row("Row", "Two lines");
             row.setOnAction(event -> {
             });
@@ -973,10 +975,10 @@ public class ListItemTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void tapsSurviveJitter() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var taps = new AtomicInteger();
                 var row = row("Row", "A subtitle");
                 row.gestures().onTap(taps::incrementAndGet);
@@ -1000,10 +1002,10 @@ public class ListItemTest {
 
     // SwiftUI's Picker in a list: UIMenu over the value from its top, ending at its trailing edge, a checkmark on the
     // current one, and a tap that closes it with the value set
-    @TestFx
+    @FxTest
     public void iosChoiceOpensAMenuAtTheValue() throws Exception {
         var mode = new SimpleObjectProperty<>("Velocity");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.IOS);
             var row = ListItem.choice("Mode", List.of("Position", "Velocity", "Effort"), String::toUpperCase, mode);
             var root = new MobileRoot(new VBox(row));
@@ -1034,10 +1036,10 @@ public class ListItemTest {
     }
 
     // a settings choice on Android is Material's single-choice dialog with radio buttons
-    @TestFx
+    @FxTest
     public void androidChoiceOpensADialog() throws Exception {
         var mode = new SimpleObjectProperty<>("Velocity");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
             var row = ListItem.choice("Mode", List.of("Position", "Velocity", "Effort"), String::toUpperCase, mode);
             var root = new MobileRoot(new VBox(row));
@@ -1061,10 +1063,10 @@ public class ListItemTest {
     }
 
     // a value that is none of the values shows through the text, and null shows none
-    @TestFx
+    @FxTest
     public void choiceShowsAValueOutsideTheValues() {
         var mode = new SimpleObjectProperty<>("Torque");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var row = ListItem.choice("Mode", List.of("Position", "Velocity", "Effort"), String::toUpperCase, mode);
             assertEquals("TORQUE", row.getValue());
             mode.set(null);
@@ -1073,10 +1075,10 @@ public class ListItemTest {
     }
 
     // a StringProperty is a choice's value as it is
-    @TestFx
+    @FxTest
     public void choiceTakesAStringProperty() throws Exception {
         var mode = new SimpleStringProperty("Velocity");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
             try {
                 var row = ListItem.choice("Mode", List.of("Position", "Velocity", "Effort"), String::toUpperCase, mode);

@@ -14,13 +14,13 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.controls.FxPlatform;
 import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -39,8 +39,8 @@ public class SamplerPageSwitchTest {
 
     @BeforeAll
     public static void start() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
@@ -53,12 +53,12 @@ public class SamplerPageSwitchTest {
             // the tab's root, the catalog beside or below the page
             split = (ListDetailPage) ((Shell) root.getContent()).getCurrentPage();
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
     }
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             stage.hide();
             Application.setUserAgentStylesheet(null);
         });
@@ -67,12 +67,12 @@ public class SamplerPageSwitchTest {
     @Test
     public void noPageShowsOnTheSamplersRoot() {
         var pages = SamplerPages.all().stream().filter(page -> !page.isDemo()).toList();
-        var frame = FxPlatform.runAndWait(() -> (MobileRoot) stage.getScene().lookup(".mobile-root"));
+        var frame = FxTester.runAndWait(() -> (MobileRoot) stage.getScene().lookup(".mobile-root"));
         for (int i = 0; i <= pages.size(); i++) {
             var page = pages.get(i % pages.size()).getName();
             open(page);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertSame(frame, stage.getScene().lookup(".mobile-root"), page + " in the sampler's frame");
                 // the frame's layers above its content
                 for (var layer : frame.getChildrenUnmodifiable().subList(1, frame.getChildrenUnmodifiable().size())) {
@@ -84,11 +84,11 @@ public class SamplerPageSwitchTest {
 
     @Test
     public void theNextPageClosesADialogOnTheSamplersRoot() throws Exception {
-        var frame = FxPlatform.runAndWait(() -> (MobileRoot) stage.getScene().lookup(".mobile-root"));
+        var frame = FxTester.runAndWait(() -> (MobileRoot) stage.getScene().lookup(".mobile-root"));
         for (String button : new String[]{"Open a dialog", "Open an alert"}) {
             open("Dialogs and snackbars");
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 stage.getScene().getRoot().lookupAll(".button").stream().map(Button.class::cast)
                         .filter(onPage -> button.equals(onPage.getText())).findFirst().orElseThrow().fire();
                 assertEquals(0, dialogs(), button + " without a window");
@@ -96,14 +96,14 @@ public class SamplerPageSwitchTest {
                 open("Buttons");
             });
             // which it leaves by its motion
-            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> overlays(frame).isEmpty()));
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> overlays(frame).isEmpty()));
         }
     }
 
     // the light and dark button and the platform's name were two switches, one menu has both, captioned
     @Test
     public void theLookMenuChecksAndSetsThePlatformAndTheAppearance() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var actions = Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions();
             assertEquals(1, actions.size(), actions.toString());
             var look = (MenuButton) actions.getFirst();
@@ -141,7 +141,7 @@ public class SamplerPageSwitchTest {
             CatalogTest.openCheck(root, name);
             return;
         }
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             if (!((Shell) root.getContent()).getSelectedTab().getName().equals("Components")) {
                 root.lookup("#tab-components").executeAccessibleAction(AccessibleAction.FIRE);
             }

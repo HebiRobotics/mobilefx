@@ -4,6 +4,8 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -19,13 +21,13 @@ public class TopAppBarActionsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     // Material's 64 dp bar around its 48 dp icon buttons, which sat 8 px high
-    @TestFx
+    @FxTest
     public void actionsCenteredInTheBar() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 var bar = new TopAppBar("Modules");
                 var action = new IconButton(Icons.SEARCH, () -> {

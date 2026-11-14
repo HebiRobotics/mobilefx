@@ -8,6 +8,8 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,10 +28,10 @@ public class ListStackFromEndTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void shortRowsSitAtTheEnd() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var list = list(3);
@@ -52,7 +54,7 @@ public class ListStackFromEndTest {
     }
 
     // a list squeezed to nothing, as the sampler's chat list in a column of all its pages, kept the phone pulsing
-    @TestFx
+    @FxTest
     public void aCollapsedListAsksForNoLayout() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var list = list(4);
@@ -63,7 +65,7 @@ public class ListStackFromEndTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void newRowsKeepTheEndInView() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var list = list(60);
@@ -86,7 +88,7 @@ public class ListStackFromEndTest {
     }
 
     // away from the end, rows at the end leave the view, and rows above it, also all at once, leave the row at its top
-    @TestFx
+    @FxTest
     public void rowsInViewStayWhereTheyAre() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var list = list(60);
@@ -113,7 +115,7 @@ public class ListStackFromEndTest {
     }
 
     // a scroll back to the end and a jump there keep it in view again, a jump to a row leaves it
-    @TestFx
+    @FxTest
     public void scrollToTheEndKeepsItInView() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var list = list(60);
@@ -151,7 +153,7 @@ public class ListStackFromEndTest {
 
     // a chat's send, where the row before loses its receipt, a row comes in at the end and the app jumps to it, which
     // the flow places from its estimates
-    @TestFx
+    @FxTest
     public void aJumpToANewRowAtTheEndKeepsItInView() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var list = list(60);
@@ -173,7 +175,7 @@ public class ListStackFromEndTest {
 
     // VirtualFlow places the rows anew in each scroll and layout from estimates of the rows it has not measured yet, which
     // moved the rows in view by a few px on the first pass through the list
-    @TestFx
+    @FxTest
     public void theRowsMoveWithTheFingerOnTheFirstPass() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var list = list(100);

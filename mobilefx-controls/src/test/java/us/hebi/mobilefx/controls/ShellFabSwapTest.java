@@ -8,6 +8,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet.Detent;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -24,12 +26,12 @@ public class ShellFabSwapTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void swapsInPlaceDuringATabsFade() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var content = new StackPane();
             var shown = new Page("Second", content);
             shown.setFab(new FloatingActionButton(Icons.ADD, () -> {
@@ -57,17 +59,17 @@ public class ShellFabSwapTest {
 
             layOut(shell);
             assertNotNull(fab.getSkin());
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertEquals(1, view.getScaleX(), "there");
             assertTrue(isIn(fab, area));
         });
     }
 
     // the sheet keeps its dock and with it where it rests and what it scrolled to
-    @TestFx
+    @FxTest
     public void keepsTheDockedSheet() {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var page = new Page("Map", content);
                 var sheet = new BottomSheet("Places");
@@ -103,10 +105,10 @@ public class ShellFabSwapTest {
     }
 
     // content set while the page shows goes into the same view, under the page's FAB
-    @TestFx
+    @FxTest
     public void swapsTheContent() {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var old = new StackPane();
                 var page = new Page("Map", old);
                 var fab = new FloatingActionButton(Icons.ADD, () -> {
@@ -140,7 +142,7 @@ public class ShellFabSwapTest {
     }
 
     private static void layOut(Shell shell) {
-        FxPlatform.layoutPulse(shell.getScene());
+        FxTester.layoutPulse(shell.getScene());
     }
 
     private static boolean isIn(Node node, Node parent) {

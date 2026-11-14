@@ -22,13 +22,13 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import us.hebi.mobilefx.controls.FxPlatform;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Shell;
-import us.hebi.mobilefx.controls.TestFx;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,8 +53,8 @@ public class PhoneKeyboardOverlaysTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
@@ -64,7 +64,7 @@ public class PhoneKeyboardOverlaysTest {
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.Host.setSystemSafeArea(null);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
@@ -72,13 +72,13 @@ public class PhoneKeyboardOverlaysTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void sheetStaysAboveTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
             var sampler = new PhoneSampler(phone, "Stacked overlays");
             var open = sampler.openAndFocus("Sheet with field", ".overlay .sheet-scroll");
             sampler.showKeyboard();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 sampler.assertRootsAndPageInPlace();
                 var sheet = bounds(sampler.root.lookup(".overlay .sheet-scroll"));
                 // its padding for the home indicator goes under the keyboard
@@ -90,23 +90,23 @@ public class PhoneKeyboardOverlaysTest {
                         phone + " field in the sheet above the keyboard " + field);
             });
             sampler.hideKeyboard();
-            FxPlatform.runAndWait(() -> assertEquals(open, bounds(sampler.root.lookup(".overlay .sheet-scroll")), phone + " back down"));
+            FxTester.runAndWait(() -> assertEquals(open, bounds(sampler.root.lookup(".overlay .sheet-scroll")), phone + " back down"));
         }
     }
 
-    @TestFx
+    @FxTest
     public void dialogStaysAboveTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
             var sampler = new PhoneSampler(phone, "Stacked overlays");
             var open = sampler.openAndFocus("Dialog with field", ".scene-dialog .dialog-pane");
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var title = bounds(sampler.root.lookup(".scene-dialog .header-panel .label"));
                 var field = bounds(sampler.field(".scene-dialog"));
                 assertTrue(field.getMinY() >= title.getMaxY(), phone + " field below the title " + field + " under " + title);
                 assertTrue(field.getMinX() > open.getMinX() && field.getMaxX() < open.getMaxX(), phone + " inside the card's sides " + field);
             });
             sampler.showKeyboard();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 sampler.assertRootsAndPageInPlace();
                 var card = bounds(sampler.root.lookup(".scene-dialog .dialog-pane"));
                 assertEquals(open.getHeight(), card.getHeight(), phone + " card keeps its height");
@@ -121,17 +121,17 @@ public class PhoneKeyboardOverlaysTest {
                 }
             });
             sampler.hideKeyboard();
-            FxPlatform.runAndWait(() -> assertEquals(open, bounds(sampler.root.lookup(".scene-dialog .dialog-pane")), phone + " back down"));
+            FxTester.runAndWait(() -> assertEquals(open, bounds(sampler.root.lookup(".scene-dialog .dialog-pane")), phone + " back down"));
         }
     }
 
-    @TestFx
+    @FxTest
     public void sideSheetEndsAtTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
             var sampler = new PhoneSampler(phone, "Stacked overlays");
             var open = sampler.openAndFocus("Side sheet", ".side-sheet .body");
             sampler.showKeyboard();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 sampler.assertRootsAndPageInPlace();
                 var body = bounds(sampler.root.lookup(".side-sheet .body"));
                 assertEquals(phone.safeArea.getTop(), body.getMinY(), phone + " body from the status bar");
@@ -141,28 +141,28 @@ public class PhoneKeyboardOverlaysTest {
                         phone + " field in the body above the keyboard " + field);
             });
             sampler.hideKeyboard();
-            FxPlatform.runAndWait(() -> assertEquals(open, bounds(sampler.root.lookup(".side-sheet .body")), phone + " back down"));
+            FxTester.runAndWait(() -> assertEquals(open, bounds(sampler.root.lookup(".side-sheet .body")), phone + " back down"));
         }
     }
 
     // The S20's window pans by just enough that the focused field's bottom sits on the keyboard, top bar and tab bar
     // included, and back when the keyboard goes or a field above it takes the focus
-    @TestFx
+    @FxTest
     public void androidPansAPageThatCannotScroll() throws Exception {
         var phone = Phone.GALAXY_S20;
         var sampler = new PhoneSampler(phone, "Keyboard pan");
-        var frame = FxPlatform.runAndWait(() -> sampler.shell.lookup(".frame"));
-        var bar = FxPlatform.runAndWait(() -> sampler.shell.getCurrentPage().getTopAppBar());
-        var tabs = FxPlatform.runAndWait(() -> sampler.shell.lookup(".tab-bar"));
+        var frame = FxTester.runAndWait(() -> sampler.shell.lookup(".frame"));
+        var bar = FxTester.runAndWait(() -> sampler.shell.getCurrentPage().getTopAppBar());
+        var tabs = FxTester.runAndWait(() -> sampler.shell.lookup(".tab-bar"));
         var note = sampler.focus("Note");
-        var rest = FxPlatform.runAndWait(() -> bounds(note));
-        var barRest = FxPlatform.runAndWait(() -> bounds(bar));
-        var tabsRest = FxPlatform.runAndWait(() -> bounds(tabs));
+        var rest = FxTester.runAndWait(() -> bounds(note));
+        var barRest = FxTester.runAndWait(() -> bounds(bar));
+        var tabsRest = FxTester.runAndWait(() -> bounds(tabs));
         double overlap = rest.getMaxY() - phone.keyboardTop();
         assertTrue(overlap > 0 && rest.getMaxY() <= tabsRest.getMinY(), phone + " field on the page, where the keyboard will be " + rest);
 
         sampler.showKeyboard();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             sampler.assertRootsInPlace();
             assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " up by what the keyboard covered of the field");
             assertEquals(phone.keyboardTop(), bounds(note).getMaxY(), 0.01, phone + " field's bottom on the keyboard");
@@ -174,7 +174,7 @@ public class PhoneKeyboardOverlaysTest {
 
         // The keyboard stays up for the next field, which is above it, and a touch on the panned field is the field's
         // (part 23: the sampler's bar took it)
-        var name = FxPlatform.runAndWait(() -> {
+        var name = FxTester.runAndWait(() -> {
             var field = sampler.root.lookupAll(".text-field").stream().map(TextField.class::cast)
                     .filter(each -> "Name".equals(each.getPromptText())).findFirst().orElseThrow();
             var shown = bounds(field);
@@ -187,16 +187,16 @@ public class PhoneKeyboardOverlaysTest {
             assertSame(field, field.getScene().getFocusOwner(), phone + " a touch on Name focuses it");
             return field;
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> frame.getTranslateY() == 0));
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> frame.getTranslateY() == 0));
+        FxTester.runAndWait(() -> {
             assertEquals(barRest.getMinY(), bounds(bar).getMinY(), phone + " top bar back");
             assertTrue(bounds(name).getMaxY() <= phone.keyboardTop(), phone + " needs no pan " + bounds(name));
         });
         sampler.focus("Note");
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> Math.abs(frame.getTranslateY() + overlap) < 0.01));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> Math.abs(frame.getTranslateY() + overlap) < 0.01));
 
         sampler.hideKeyboard();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertEquals(0, frame.getTranslateY(), phone + " back down");
             assertEquals(rest, bounds(note), phone + " back down");
             assertEquals(tabsRest, bounds(tabs), phone + " back down");
@@ -204,24 +204,24 @@ public class PhoneKeyboardOverlaysTest {
 
         sampler.focus("Name");
         sampler.showKeyboard();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             sampler.assertRootsAndPageInPlace();
             assertEquals(0, frame.getTranslateY(), phone + " no pan for a field above the keyboard");
         });
     }
 
     // a page that scrolls is lifted and scrolls its field above the keyboard, and UIKit moves nothing
-    @TestFx
+    @FxTest
     public void scrollingPageAndIosDoNotPan() throws Exception {
         var scrolling = new PhoneSampler(Phone.GALAXY_S20, "Shell navigation");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             scrolling.shell.lookupAll(".tab-bar .tab").stream().filter(tab -> "Large title".equals(((Label) tab.lookup(".label")).getText()))
                     .findFirst().orElseThrow().executeAccessibleAction(AccessibleAction.FIRE);
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
         });
         var scrolled = scrolling.focus("Note");
         scrolling.showKeyboard();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             scrolling.assertRootsAndPageInPlace();
             assertEquals(0, scrolling.shell.lookup(".frame").getTranslateY(), scrolling.phone + " a page that scrolls");
             assertTrue(bounds(scrolled).getMaxY() <= scrolling.phone.keyboardTop(), scrolling.phone + " scrolled above the keyboard " + bounds(scrolled));
@@ -230,7 +230,7 @@ public class PhoneKeyboardOverlaysTest {
         var ios = new PhoneSampler(Phone.IPHONE_14_PRO, "Keyboard pan");
         var covered = ios.focus("Note");
         ios.showKeyboard();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             ios.assertRootsAndPageInPlace();
             assertEquals(0, ios.shell.lookup(".frame").getTranslateY(), ios.phone.name());
             assertTrue(bounds(covered).getMaxY() > ios.phone.keyboardTop(), ios.phone + " field stays under the keyboard " + bounds(covered));
@@ -239,30 +239,30 @@ public class PhoneKeyboardOverlaysTest {
 
     // MaterialAlertDialog without a field leaves the IME up and the window panned (S20): the field keeps the focus
     // while the alert shows above the keyboard and after OK, and the platform library hears of no focus change
-    @TestFx
+    @FxTest
     public void androidAlertLeavesTheKeyboardAndThePan() throws Exception {
         var phone = Phone.GALAXY_S20;
         var sampler = new PhoneSampler(phone, "Keyboard pan");
-        var frame = FxPlatform.runAndWait(() -> sampler.shell.lookup(".frame"));
+        var frame = FxTester.runAndWait(() -> sampler.shell.lookup(".frame"));
         var withKeyboard = new ArrayList<Node>();
-        FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemShowKeyboard(node -> {
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemShowKeyboard(node -> {
             withKeyboard.add(node);
             node.requestFocus();
         }));
         try {
             var note = sampler.focus("Note");
-            double overlap = FxPlatform.runAndWait(() -> bounds(note).getMaxY()) - phone.keyboardTop();
+            double overlap = FxTester.runAndWait(() -> bounds(note).getMaxY()) - phone.keyboardTop();
             sampler.showKeyboard();
-            FxPlatform.runAndWait(() -> assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " panned for the field"));
+            FxTester.runAndWait(() -> assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " panned for the field"));
 
-            FxPlatform.runAndWait(() -> tap(row(sampler.root, "Dialog")));
-            FxPlatform.waitForEvents();
+            FxTester.runAndWait(() -> tap(row(sampler.root, "Dialog")));
+            FxTester.waitForEvents();
             // it scales and fades in by itself
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> {
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> {
                 var card = sampler.root.lookup(".scene-dialog .dialog-pane");
                 return card.getScaleY() == 1 && card.getOpacity() == 1;
             }));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertSame(note, note.getScene().getFocusOwner(), phone + " field keeps the focus under the alert");
                 sampler.assertRootsInPlace();
                 assertEquals(-overlap, frame.getTranslateY(), 0.01, phone + " page stays panned");
@@ -278,8 +278,8 @@ public class PhoneKeyboardOverlaysTest {
                 assertSame(note, note.getScene().getFocusOwner(), phone + " a press on OK leaves the focus");
             });
             // it fades out by itself
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> sampler.root.lookup(".scene-dialog") == null));
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> sampler.root.lookup(".scene-dialog") == null));
+            FxTester.runAndWait(() -> {
                 assertSame(note, note.getScene().getFocusOwner(), phone + " after OK");
                 assertEquals(List.of(), withKeyboard, phone + " no focus change for the platform library");
                 sampler.assertRootsInPlace();
@@ -287,43 +287,43 @@ public class PhoneKeyboardOverlaysTest {
                 assertEquals(phone.keyboardTop(), bounds(note).getMaxY(), 0.01, phone + " field's bottom on the keyboard");
             });
         } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemShowKeyboard(null));
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemShowKeyboard(null));
         }
     }
 
     // A tap on a row leaves the focus with the field, the sheet or dialog takes it and gives it back when it closes:
     // on the S20 as a plain focus, which leaves the keyboard down until a tap on the field, on the iPhone through the
     // app's hook into the platform library, which brings the keyboard back. The S20's alert never takes it.
-    @TestFx
+    @FxTest
     public void focusComesBackToTheFieldUnderASheet() throws Exception {
         for (Phone phone : Phone.values()) {
             for (String overlay : phone.platform == MobileOs.ANDROID ? new String[]{"Sheet"} : new String[]{"Sheet", "Dialog"}) {
                 var sampler = new PhoneSampler(phone, "Keyboard pan");
                 var withKeyboard = new ArrayList<Node>();
-                FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemShowKeyboard(node -> {
+                FxTester.runAndWait(() -> MobileTheme.Host.setSystemShowKeyboard(node -> {
                     withKeyboard.add(node);
                     node.requestFocus();
                 }));
                 try {
                     var note = sampler.focus("Note");
                     sampler.showKeyboard();
-                    FxPlatform.runAndWait(() -> tap(row(sampler.root, overlay)));
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> assertNotSame(note, note.getScene().getFocusOwner(), phone + " " + overlay + " took the focus"));
+                    FxTester.runAndWait(() -> tap(row(sampler.root, overlay)));
+                    FxTester.waitForEvents();
+                    FxTester.runAndWait(() -> assertNotSame(note, note.getScene().getFocusOwner(), phone + " " + overlay + " took the focus"));
                     // the keyboard goes with the field's focus
                     sampler.hideKeyboard();
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.runAndWait(() -> {
                         assertTrue(sampler.root.back(), phone + " " + overlay);
-                        FxPlatform.finishTransitions();
+                        FxTester.finishTransitions();
                     });
                     // a dialog fades out by itself
-                    FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> note.getScene().getFocusOwner() == note));
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> note.getScene().getFocusOwner() == note));
+                    FxTester.runAndWait(() -> {
                         assertEquals(phone.platform == MobileOs.ANDROID ? List.of() : List.of(note), withKeyboard, phone + " " + overlay);
                         assertEquals(0, sampler.shell.lookup(".frame").getTranslateY(), phone + " " + overlay + " page in place");
                     });
                 } finally {
-                    FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemShowKeyboard(null));
+                    FxTester.runAndWait(() -> MobileTheme.Host.setSystemShowKeyboard(null));
                 }
             }
         }
@@ -331,13 +331,13 @@ public class PhoneKeyboardOverlaysTest {
 
     // The library's dismissal where nothing scrolls (fable-decisions-5, 6a): a tap beside the controls takes the focus
     // from the field, which hides the keyboard, a drag there keeps it as a drag on a page that scrolls does
-    @TestFx
+    @FxTest
     public void tapBesideTheRowsHidesTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
             var sampler = new PhoneSampler(phone, "Keyboard pan");
             var note = sampler.focus("Note");
             sampler.showKeyboard();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var scene = note.getScene();
                 double x = phone.width / 2, y = bounds(row(sampler.root, "Dialog")).getMaxY() + 60;
                 assertTrue(y < bounds(note).getMinY() && y < phone.keyboardTop(), phone + " between the rows and Note " + y);
@@ -360,10 +360,10 @@ public class PhoneKeyboardOverlaysTest {
     }
 
     // The "Edit menu" page in Sampler's scroll, whose pane takes the focus at a tap beside the field
-    @TestFx
+    @FxTest
     public void tapBesideAFieldInTheScrollHidesTheKeyboard() throws Exception {
         for (Phone phone : Phone.values()) {
-            var scroll = FxPlatform.runAndWait(() -> {
+            var scroll = FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(phone.platform);
                 var page = new StackPane(SamplerPages.all().stream().filter(sample -> sample.getName().equals("Edit menu"))
                         .findFirst().orElseThrow().create());
@@ -371,9 +371,9 @@ public class PhoneKeyboardOverlaysTest {
                 pane.setFitToWidth(true);
                 return pane;
             });
-            var scene = FxPlatform.showScene(() -> new Scene(new MobileRoot(scroll)), phone.width, phone.height);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            var scene = FxTester.showScene(() -> new Scene(new MobileRoot(scroll)), phone.width, phone.height);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var field = (TextField) scroll.lookup(".text-field");
                 var area = (TextArea) scroll.lookup(".text-area");
                 field.requestFocus();
@@ -396,14 +396,14 @@ public class PhoneKeyboardOverlaysTest {
 
         PhoneSampler(Phone phone, String page) throws Exception {
             this.phone = phone;
-            var sample = FxPlatform.runAndWait(() -> {
+            var sample = FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(phone.platform);
                 MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(phone.safeArea));
                 return SamplerPages.all().stream().filter(each -> each.getName().equals(page)).findFirst().orElseThrow();
             });
-            var intro = FxPlatform.runAndWait(sample::create);
-            root = FxPlatform.runAndWait(() -> new MobileRoot());
-            FxPlatform.showScene(() -> {
+            var intro = FxTester.runAndWait(sample::create);
+            root = FxTester.runAndWait(() -> new MobileRoot());
+            FxTester.showScene(() -> {
                 var bar = new Region();
                 bar.setMinHeight(phone.pageTop - phone.safeArea.getTop());
                 var frame = new BorderPane();
@@ -413,25 +413,25 @@ public class PhoneKeyboardOverlaysTest {
                 root.setContent(frame);
                 return new Scene(root);
             }, phone.width, phone.height);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> sample.openDemo(intro));
-            FxPlatform.finishTransitions();
-            FxPlatform.waitForEvents();
-            shell = FxPlatform.runAndWait(() -> (Shell) root.lookup(".full-screen-cover .shell"));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> sample.openDemo(intro));
+            FxTester.finishTransitions();
+            FxTester.waitForEvents();
+            shell = FxTester.runAndWait(() -> (Shell) root.lookup(".full-screen-cover .shell"));
         }
 
         // taps the row, lets the overlay come in and focuses its field as a tap on it does
         Bounds openAndFocus(String row, String selector) throws Exception {
-            FxPlatform.runAndWait(() -> tap(row(root, row)));
-            FxPlatform.waitForEvents();
-            FxPlatform.finishTransitions();
+            FxTester.runAndWait(() -> tap(row(root, row)));
+            FxTester.waitForEvents();
+            FxTester.finishTransitions();
             // a dialog scales and fades in by itself
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> {
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> {
                 var shown = root.lookup(selector);
                 return shown.getScaleY() == 1 && shown.getOpacity() == 1;
             }));
-            FxPlatform.waitForEvents();
-            return FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            return FxTester.runAndWait(() -> {
                 assertEquals(0, bounds(shell).getMinY(), phone + " demo from the screen's top");
                 assertEquals(phone.height, bounds(shell).getMaxY(), phone + " to the screen's bottom");
                 root.lookup(selector).getParent().lookup(".text-field").requestFocus();
@@ -450,10 +450,10 @@ public class PhoneKeyboardOverlaysTest {
         // as the host passes the system's animation on to the root, until it is over
         private void moveKeyboard(double height) throws Exception {
             double covered = height;
-            FxPlatform.runAndWait(() -> root.applyKeyboard(height, KEYBOARD_DURATION, phone.keyboardCurve));
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() ->
+            FxTester.runAndWait(() -> root.applyKeyboard(height, KEYBOARD_DURATION, phone.keyboardCurve));
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() ->
                     height > 0 ? root.getKeyboard() >= covered : root.getKeyboard() == 0));
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
         }
 
         TextField field(String overlay) {
@@ -464,7 +464,7 @@ public class PhoneKeyboardOverlaysTest {
 
         // the page's field with the prompt text, focused as a tap on it does
         TextField focus(String prompt) {
-            return FxPlatform.runAndWait(() -> {
+            return FxTester.runAndWait(() -> {
                 var field = root.lookupAll(".text-field").stream().map(TextField.class::cast)
                         .filter(each -> prompt.equals(each.getPromptText())).findFirst().orElseThrow();
                 field.requestFocus();

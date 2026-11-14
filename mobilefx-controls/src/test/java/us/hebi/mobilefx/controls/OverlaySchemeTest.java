@@ -12,6 +12,8 @@ import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -28,8 +30,8 @@ public class OverlaySchemeTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
             MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
@@ -38,7 +40,7 @@ public class OverlaySchemeTest {
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
@@ -46,7 +48,7 @@ public class OverlaySchemeTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void menuTakesTheSchemeOfItsButton() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             var plain = menuButton();
@@ -59,17 +61,17 @@ public class OverlaySchemeTest {
             var darkInLight = menuFill(root, inDark);
             assertNotEquals(light, darkInLight, platform + " dark in light");
             // the same menu, out of the container
-            FxPlatform.runAndWait(() -> page.getChildren().add(inDark));
+            FxTester.runAndWait(() -> page.getChildren().add(inDark));
             assertEquals(light, menuFill(root, inDark), platform + " light again");
 
-            FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
-            settle();
+            FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+            FxTester.settle(root.getScene());
             assertEquals(darkInLight, menuFill(root, plain), platform + " the dark scheme's");
         }
     }
 
     // through the shell, which shows the sheet itself
-    @TestFx
+    @FxTest
     public void bottomSheetTakesTheSchemeOfItsNode() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             var plain = new Region();
@@ -83,34 +85,34 @@ public class OverlaySchemeTest {
             assertNotEquals(light, darkInLight, platform + " dark in light");
             assertEquals(light, sheetFill(sheet, plain), platform + " light again");
 
-            FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
-            settle();
+            FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+            FxTester.settle(plain.getScene());
             assertEquals(darkInLight, sheetFill(sheet, plain), platform + " the dark scheme's");
         }
     }
 
     // a light scene with a shell whose page shows the content
     private static MobileRoot show(MobileOs platform, Node content) throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT);
         });
-        var shell = FxPlatform.runAndWait(() -> {
+        var shell = FxTester.runAndWait(() -> {
             var created = new Shell();
             var holder = new StackPane(content);
             created.addTab("First", Icons.CHECK, new Page("First", holder));
             return created;
         });
-        var scene = FxPlatform.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);
-        settle();
+        var scene = FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);
+        FxTester.settle(scene);
         return (MobileRoot) scene.getRoot();
     }
 
     // the fill of the menu's surface while it shows from the button
     private static Paint menuFill(MobileRoot root, MenuButton button) {
-        FxPlatform.runAndWait(button::show);
-        settle();
-        return FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(button::show);
+        FxTester.settle(root.getScene());
+        return FxTester.runAndWait(() -> {
             var menu = root.getLayer(Layer.MENU).children().stream()
                     .filter(SceneMenu.class::isInstance)
                     .findFirst().orElseThrow();
@@ -122,9 +124,9 @@ public class OverlaySchemeTest {
 
     // the sheet's fill while it shows from the node
     private static Paint sheetFill(BottomSheet sheet, Node from) {
-        FxPlatform.runAndWait(() -> sheet.show(from));
-        settle();
-        return FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> sheet.show(from));
+        FxTester.settle(from.getScene());
+        return FxTester.runAndWait(() -> {
             assertTrue(sheet.isShowing());
             var fill = sheet.getBackground().getFills().get(0).getFill();
             sheet.hide();
@@ -136,11 +138,6 @@ public class OverlaySchemeTest {
         var button = new MenuButton("Menu");
         button.getItems().addAll(new MenuItem("One"), new MenuItem("Two"));
         return button;
-    }
-
-    private static void settle() {
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(FxPlatform::finishTransitions);
     }
 
 }

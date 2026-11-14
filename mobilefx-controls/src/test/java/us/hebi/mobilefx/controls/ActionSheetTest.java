@@ -19,6 +19,8 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.motion.Spring;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,13 +41,13 @@ public class ActionSheetTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void cancelOnlyOnIos() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var sheet = new ActionSheet("Title", "A message").action("Share", () -> {
                 }).action("Delete", () -> {
                 }, ActionStyle.DESTRUCTIVE);
@@ -67,9 +69,9 @@ public class ActionSheetTest {
 
     // UIAlertController's action sheet of iOS 27 (gallery-Present-05.txt): the alert's card, 320 pt with a radius of
     // 34, the title 22 pt below the top and 30 pt from the sides, capsules of 288 x 48 pt 8 pt apart, Cancel last
-    @TestFx
+    @FxTest
     public void iosCardAsUIAlertController() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var sheet = new ActionSheet("ActionSheet", "Arm, 3 modules").action("Share", () -> {
             }).action("Delete", () -> {
             }, ActionStyle.DESTRUCTIVE);
@@ -114,10 +116,10 @@ public class ActionSheetTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void iosCardInTheMiddleOfTheSafeArea() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = new Shell();
                 shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
                 var scene = new Scene(new MobileRoot(shell), 393, 852);
@@ -131,7 +133,7 @@ public class ActionSheetTest {
                     });
                     sheet.setCentered(true);
                     sheet.show(shell);
-                    FxPlatform.finishTransitions();
+                    FxTester.finishTransitions();
                     MobileRoot.of(shell).applyCss();
                     MobileRoot.of(shell).layout();
                     var body = (Region) sheet.lookup(".body");
@@ -145,31 +147,31 @@ public class ActionSheetTest {
                         assertEquals(393, body.getWidth(), at);
                     }
                     shell.hideSheet();
-                    FxPlatform.finishTransitions();
+                    FxTester.finishTransitions();
                 }
             });
         }
     }
 
     // as UIAlertController, whose handler runs once the sheet has gone
-    @TestFx
+    @FxTest
     public void actionClosesAndRuns() throws Exception {
         var runs = new AtomicInteger();
-        var shell = FxPlatform.runAndWait(() -> new Shell());
-        var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
-        FxPlatform.showScene(() -> {
+        var shell = FxTester.runAndWait(() -> new Shell());
+        var page = FxTester.runAndWait(() -> new Page("Page", new StackPane()));
+        FxTester.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return scene;
         }, 393, 700);
-        var sheet = FxPlatform.runAndWait(() -> new ActionSheet(null, null).action("Share", runs::incrementAndGet));
-        FxPlatform.runAndWait(() -> {
+        var sheet = FxTester.runAndWait(() -> new ActionSheet(null, null).action("Share", runs::incrementAndGet));
+        FxTester.runAndWait(() -> {
             sheet.setCentered(true);
             sheet.show(shell);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertTrue(shell.isSheetShowing());
             var modal = ModalSheet.of(sheet);
             modal.finishMotion();
@@ -184,24 +186,24 @@ public class ActionSheetTest {
     }
 
     // shown again while it leaves, the new sheet takes the content over and the tapped action does not wait for it
-    @TestFx
+    @FxTest
     public void actionRunsOnTheHandOver() throws Exception {
         var runs = new AtomicInteger();
-        var shell = FxPlatform.runAndWait(() -> new Shell());
-        var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
-        FxPlatform.showScene(() -> {
+        var shell = FxTester.runAndWait(() -> new Shell());
+        var page = FxTester.runAndWait(() -> new Page("Page", new StackPane()));
+        FxTester.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return scene;
         }, 393, 700);
-        var sheet = FxPlatform.runAndWait(() -> new ActionSheet(null, null).action("Share", runs::incrementAndGet));
-        FxPlatform.runAndWait(() -> {
+        var sheet = FxTester.runAndWait(() -> new ActionSheet(null, null).action("Share", runs::incrementAndGet));
+        FxTester.runAndWait(() -> {
             sheet.setCentered(true);
             sheet.show(shell);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             ModalSheet.of(sheet).finishMotion();
             var action = sheet.lookup(".action");
             action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
@@ -218,19 +220,19 @@ public class ActionSheetTest {
     }
 
     // an action sheet on iOS: the action runs, a hide does not
-    @TestFx
+    @FxTest
     public void confirmShowsASheetOnIos() throws Exception {
         var runs = new AtomicInteger();
-        var shell = FxPlatform.runAndWait(() -> new Shell());
-        var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
-        var scene = FxPlatform.showScene(() -> {
+        var shell = FxTester.runAndWait(() -> new Shell());
+        var page = FxTester.runAndWait(() -> new Page("Page", new StackPane()));
+        var scene = FxTester.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
             var created = new Scene(new MobileRoot(shell));
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             created.getPreferences().setReducedMotion(true);
             return created;
         }, 393, 700);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shown = ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet,
                     ActionStyle.DESTRUCTIVE);
             shown.setId("delete");
@@ -243,8 +245,8 @@ public class ActionSheetTest {
             sheet.hide();
             assertEquals(0, runs.get());
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             ActionSheet.confirm(shell, null, null, "Update", runs::incrementAndGet);
             var sheet = (ActionSheet) popover(shell).getContent();
             layOut(shell);
@@ -259,19 +261,19 @@ public class ActionSheetTest {
     }
 
     // Material has no action sheet, so it is SceneDialog's confirm: the action runs, a cancel does not
-    @TestFx
+    @FxTest
     public void confirmShowsADialogOnAndroid() throws Exception {
         var runs = new AtomicInteger();
-        var shell = FxPlatform.runAndWait(() -> new Shell());
-        var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
-        var scene = FxPlatform.showScene(() -> {
+        var shell = FxTester.runAndWait(() -> new Shell());
+        var page = FxTester.runAndWait(() -> new Page("Page", new StackPane()));
+        var scene = FxTester.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
             var created = new Scene(new MobileRoot(shell));
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             created.getPreferences().setReducedMotion(true);
             return created;
         }, 393, 700);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shown = ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet,
                     ActionStyle.DESTRUCTIVE);
             shown.setId("delete");
@@ -289,9 +291,9 @@ public class ActionSheetTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void actionsFollowTheList() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var share = new Action("Share", () -> {
             });
             var sheet = new ActionSheet("Title", null).action("Delete", () -> {
@@ -307,25 +309,25 @@ public class ActionSheetTest {
     }
 
     // as a disabled UIAlertAction: grayed out, and neither a tap nor a screen reader's FIRE runs it or closes the sheet
-    @TestFx
+    @FxTest
     public void disabledActionIgnoresTaps() throws Exception {
         var runs = new AtomicInteger();
-        var shell = FxPlatform.runAndWait(() -> new Shell());
-        var page = FxPlatform.runAndWait(() -> new Page("Page", new StackPane()));
-        FxPlatform.showScene(() -> {
+        var shell = FxTester.runAndWait(() -> new Shell());
+        var page = FxTester.runAndWait(() -> new Page("Page", new StackPane()));
+        FxTester.showScene(() -> {
             shell.addTab("Page", Icons.CHECK, page);
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return scene;
         }, 393, 700);
-        var sheet = FxPlatform.runAndWait(() -> new ActionSheet(null, null)
+        var sheet = FxTester.runAndWait(() -> new ActionSheet(null, null)
                 .action("Share", runs::incrementAndGet, ActionStyle.DISABLED));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             sheet.setCentered(true);
             sheet.show(shell);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var action = sheet.lookup(".action");
             assertTrue(action.getPseudoClassStates().contains(PseudoClass.getPseudoClass("disabled")));
             action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
@@ -336,10 +338,10 @@ public class ActionSheetTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void clearOfTheShellsSafeArea() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = new Shell();
                 shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
                 var scene = new Scene(new MobileRoot(shell), 393, 700);
@@ -361,9 +363,9 @@ public class ActionSheetTest {
 
     // UIAlertController's action sheet with a sourceView on iOS 27 (round-280624c item 12): a popover 240 pt wide
     // pointing at the source, without Cancel and without a dim
-    @TestFx
+    @FxTest
     public void iosFromASourceIsAPopoverAtIt() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, MobileTheme.Animations.OFF);
             var source = source(shell, 300, 120);
             var runs = new AtomicInteger();
@@ -396,15 +398,15 @@ public class ActionSheetTest {
 
     // the popover as measured on iOS 27: alpha and scale on spring(0.345, 0.80) out of the arrow's tip at the source,
     // back into it on spring(0.373, 0.85)
-    @TestFx
+    @FxTest
     public void iosFromASourceGrowsOutOfItsArrow() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, MobileTheme.Animations.FULL);
             var source = source(shell, 300, 120);
             new ActionSheet("Title", "Message").action("Share", () -> {
             }).show(source);
             // placed by the pulse's layout
-            FxPlatform.layoutPulse(shell.getScene());
+            FxTester.layoutPulse(shell.getScene());
             var popover = popover(shell);
             var bubble = popover.getBubble();
             double tipX = bounds(source).getCenterX();
@@ -433,9 +435,9 @@ public class ActionSheetTest {
 
     // UIAlertController's action sheet without a source on iOS 27: the alert's spring(0.275, 1.0) for the dim, the
     // alpha and the zoom from 1.2, no slide, and the dim and the alpha on the way out
-    @TestFx
+    @FxTest
     public void iosWithoutASourceZoomsAsTheAlert() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, MobileTheme.Animations.FULL);
             var sheet = new ActionSheet("Title", "Message").action("Share", () -> {
             });
@@ -470,15 +472,15 @@ public class ActionSheetTest {
     }
 
     // Reduce Motion on iOS 27 left the alpha alone on the same springs, also with Prefer Cross-Fade Transitions
-    @TestFx
+    @FxTest
     public void iosReducedOnlyFades() {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.REDUCED, MobileTheme.Animations.CROSS_FADE}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = shell(MobileOs.IOS, level);
                 var source = source(shell, 300, 120);
                 new ActionSheet("Title", null).action("Share", () -> {
                 }).show(source);
-                FxPlatform.layoutPulse(shell.getScene());
+                FxTester.layoutPulse(shell.getScene());
                 var popover = popover(shell);
                 var in = (SpringTransition) popover.current;
                 SpringTransitions.interpolate(in, 0.1 / in.getCycleDuration().toSeconds());
@@ -505,9 +507,9 @@ public class ActionSheetTest {
     }
 
     // Compose's modal bottom sheet from a source and without one alike, coming up from the bottom
-    @TestFx
+    @FxTest
     public void androidBottomSheetEitherWay() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, MobileTheme.Animations.FULL);
             var source = source(shell, 300, 120);
             for (boolean fromSource : new boolean[]{true, false}) {
@@ -525,12 +527,12 @@ public class ActionSheetTest {
                 var modal = ModalSheet.of(sheet);
                 assertTrue(modal.motion instanceof SpringTransition, how + " Compose's spring with the default scheme");
                 assertTrue(modal.lookup(".sheet-scroll").getTranslateY() > 0, how + " comes up");
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 layOut(shell);
                 assertEquals(852, sceneY(sheet) + sheet.getHeight(), how + " at the bottom");
                 assertEquals(393, sheet.lookup(".body").getLayoutBounds().getWidth(), how);
                 shell.hideSheet();
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
             }
         });
     }
@@ -548,7 +550,7 @@ public class ActionSheetTest {
         shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
         var scene = new Scene(new MobileRoot(shell), 393, 852);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
-        FxPlatform.setAnimations(scene, animations);
+        MotionScenes.setAnimations(scene, animations);
         layOut(shell);
         return shell;
     }

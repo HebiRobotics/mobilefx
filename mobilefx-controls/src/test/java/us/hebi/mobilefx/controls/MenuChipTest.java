@@ -11,6 +11,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -27,13 +29,13 @@ public class MenuChipTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void chipWithItsArrow() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var chip = new MenuChip("Size", new MenuItem("Small"), new MenuItem("Large"));
                 layOut(chip, platform);
                 assertEquals(List.of("menu-button", "chip", "menu-chip", TextRole.CHIP.getStyleClass()), chip.getStyleClass());
@@ -52,10 +54,10 @@ public class MenuChipTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void tapShowsItsItems() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var chip = new MenuChip("Size", new MenuItem("Small"), new MenuItem("Medium"), new MenuItem("Large"));
                 var root = new MobileRoot(new StackPane(chip));
                 var scene = new Scene(root, 393, 600);
@@ -74,9 +76,9 @@ public class MenuChipTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void selectedWhileACheckItemIs() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var small = new CheckMenuItem("Small");
             var large = new CheckMenuItem("Large");
             var chip = new MenuChip("Size", new MenuItem("Any"), small);

@@ -11,6 +11,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,12 +32,12 @@ public class CupertinoSliderSkinTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void tapOnTheTrackDoesNothing() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, true);
             assertInstanceOf(CupertinoSliderSkin.class, slider.getSkin());
@@ -47,9 +49,9 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void grabBesideTheThumbDragsFromThere() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, true);
             var track = part(slider, "track");
@@ -69,9 +71,9 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void sceneFiltersSeeAGrabOnce() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, true);
             var track = part(slider, "track");
@@ -86,26 +88,26 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void valueByCodeSprings() throws Exception {
-        var slider = FxPlatform.runAndWait(() -> {
+        var slider = FxTester.runAndWait(() -> {
             var created = new Slider(0, 100, 40);
             layOut(created, false);
             return created;
         });
-        var thumb = FxPlatform.runAndWait(() -> part(slider, "thumb"));
-        double start = FxPlatform.runAndWait(thumb::getLayoutX);
-        FxPlatform.runAndWait(() -> {
+        var thumb = FxTester.runAndWait(() -> part(slider, "thumb"));
+        double start = FxTester.runAndWait(thumb::getLayoutX);
+        FxTester.runAndWait(() -> {
             slider.setValue(80);
             assertTrue(thumb.getLayoutX() > start);
             assertEquals(start, thumb.getLayoutX() + thumb.getTranslateX(), 0.5, "still where it was");
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> thumb.getTranslateX() == 0));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> thumb.getTranslateX() == 0));
     }
 
-    @TestFx
+    @FxTest
     public void reducedMotionJumps() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, true);
             var thumb = part(slider, "thumb");
@@ -114,9 +116,9 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void trackIsTintedUpToTheThumb() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, true);
             var track = part(slider, "track");
@@ -137,9 +139,9 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void tintFollowsTheSpringingThumb() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, false);
             var thumb = part(slider, "thumb");
@@ -151,9 +153,9 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void draggedThumbKeepsThePageStill() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 20);
             var scroll = inAPage(slider, MobileOs.IOS);
             var thumb = part(slider, "thumb");
@@ -181,9 +183,9 @@ public class CupertinoSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void snapsToTicksWhileDragged() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 0);
             slider.setMajorTickUnit(25);
             slider.setMinorTickCount(0);

@@ -16,6 +16,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,12 +36,12 @@ public class MaterialSliderSkinTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void onlyAndroid() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var android = new Slider();
             layOut(android, MobileOs.ANDROID);
             assertInstanceOf(MaterialSliderSkin.class, android.getSkin());
@@ -51,9 +53,9 @@ public class MaterialSliderSkinTest {
 
     // the sampler's switch of the platform at runtime, where the new skin comes before the old one goes: the slider
     // still follows a finger itself, so the edge swipe back leaves it alone
-    @TestFx
+    @FxTest
     public void swappedSkinsKeepTheDragMark() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider();
             layOut(slider, MobileOs.ANDROID);
             var scene = slider.getScene();
@@ -69,9 +71,9 @@ public class MaterialSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void tracksAroundTheHandle() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, MobileOs.ANDROID);
             var thumb = part(slider, "thumb");
@@ -96,9 +98,9 @@ public class MaterialSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void sharesTheRangeSlidersTrack() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             var range = new RangeSlider(0, 100, 20, 80);
             var root = new VBox(slider, range);
@@ -116,9 +118,9 @@ public class MaterialSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void tapJumps() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, MobileOs.ANDROID);
             var track = part(slider, "track");
@@ -132,9 +134,9 @@ public class MaterialSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void verticalFillsFromTheBottom() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 25);
             slider.setOrientation(Orientation.VERTICAL);
             slider.setPrefHeight(200);
@@ -149,9 +151,9 @@ public class MaterialSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void partsSurviveTickMarks() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             layOut(slider, MobileOs.ANDROID);
             slider.setShowTickMarks(true);
@@ -163,15 +165,15 @@ public class MaterialSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void bubbleWhilePressed() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new PressableSlider(0, 100, 40);
             slider.setMajorTickUnit(25);
             slider.setMinorTickCount(0);
             slider.setSnapToTicks(true);
             layOut(slider, MobileOs.ANDROID);
-            FxPlatform.setAndroidMotion(slider.getScene(), MobileTheme.AndroidMotion.VIEWS);
+            MotionScenes.setAndroidMotion(slider.getScene(), MobileTheme.AndroidMotion.VIEWS);
             slider.getScene().getRoot().applyCss();
             var bubble = part(slider, "value-indicator");
             assertFalse(bubble.isVisible());
@@ -201,10 +203,10 @@ public class MaterialSliderSkinTest {
     }
 
     // Compose's Slider and RangeSlider: SliderDefaults.Thumb without a label
-    @TestFx
+    @FxTest
     public void noBubbleWithComposesSchemes() throws Exception {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var slider = new PressableSlider(0, 100, 40);
                 slider.setMajorTickUnit(25);
                 slider.setMinorTickCount(0);
@@ -214,7 +216,7 @@ public class MaterialSliderSkinTest {
                 range.setSnapToTicks(true);
                 layOut(slider, MobileOs.ANDROID);
                 ((StackPane) slider.getParent()).getChildren().add(range);
-                FxPlatform.setAndroidMotion(slider.getScene(), scheme);
+                MotionScenes.setAndroidMotion(slider.getScene(), scheme);
                 slider.getScene().getRoot().applyCss();
                 slider.press(true);
                 slider.applyCss();
@@ -229,9 +231,9 @@ public class MaterialSliderSkinTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void draggedHandleKeepsThePageStill() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 20);
             var scroll = inAPage(slider, MobileOs.ANDROID);
             var thumb = part(slider, "thumb");
@@ -259,9 +261,9 @@ public class MaterialSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void dragFromTheTrackKeepsThePageStill() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 20);
             var scroll = inAPage(slider, MobileOs.ANDROID);
             var track = part(slider, "track");
@@ -279,9 +281,9 @@ public class MaterialSliderSkinTest {
     }
 
     // Material's handle is a bar of 4 x 44 dp across the 16 dp track, which a finger takes by its top beside the bar
-    @TestFx
+    @FxTest
     public void pressAtTheHandlesTopTakesIt() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 40);
             var scroll = inAPage(slider, MobileOs.ANDROID);
             var thumb = part(slider, "thumb");
@@ -302,9 +304,9 @@ public class MaterialSliderSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void snapsToTicksWhileDragged() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new Slider(0, 100, 0);
             slider.setMajorTickUnit(25);
             slider.setMinorTickCount(0);

@@ -12,6 +12,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,10 +31,10 @@ public class SectionIndexTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void tapAndDragPickTheSection() throws Exception {
         var haptics = new ArrayList<MobileTheme.Haptic>();
         MobileTheme.Host.setSystemHaptics(haptics::add);
@@ -53,19 +55,19 @@ public class SectionIndexTest {
                 var index = new SectionIndex(scroll, sections.toArray(ListSection[]::new));
                 var picked = new ArrayList<Integer>();
                 index.selectedIndexProperty().addListener((obs, old, value) -> picked.add(value.intValue()));
-                var scene = FxPlatform.showScene(() -> {
+                var scene = FxTester.showScene(() -> {
                     var created = new Scene(new StackPane(scroll, index), 300, 400);
                     created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                     return created;
                 }, 300, 400);
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
                 assertTrue(index.getWidth() < 40, platform + " a narrow strip, " + index.getWidth() + " px");
 
                 // a tap on D
                 var d = center(title(index, 3));
                 finger(scene, MouseEvent.MOUSE_PRESSED, d);
                 finger(scene, MouseEvent.MOUSE_RELEASED, d);
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
                 assertEquals(List.of(3), picked, platform.name());
                 assertEquals(List.of(MobileTheme.Haptic.SELECTION), haptics, platform.name());
                 assertEquals(sections.get(3).getLayoutY(), Scrolling.getOffset(scroll), 0.5, platform + " D at the top");
@@ -78,7 +80,7 @@ public class SectionIndexTest {
                     finger(scene, MouseEvent.MOUSE_DRAGGED, new Point2D(a.getX(), a.getY() + (c.getY() - a.getY()) * step / 8));
                 }
                 finger(scene, MouseEvent.MOUSE_RELEASED, c);
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
                 assertEquals(List.of(3, 0, 1, 2), picked, platform.name());
                 assertEquals(4, haptics.size(), platform.name());
                 assertEquals(sections.get(2).getLayoutY(), Scrolling.getOffset(scroll), 0.5, platform + " C at the top");

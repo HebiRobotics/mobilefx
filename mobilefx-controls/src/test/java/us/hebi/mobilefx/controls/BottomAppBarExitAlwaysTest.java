@@ -16,6 +16,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,12 +36,12 @@ public class BottomAppBarExitAlwaysTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void followsTheScrollOnAndroid() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
             var shell = phone(MobileOs.ANDROID, page);
             var bar = page.getBottomBar();
@@ -77,9 +79,9 @@ public class BottomAppBarExitAlwaysTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void followsTheFingerOneToOne() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
             var shell = phone(MobileOs.ANDROID, page);
             var bar = page.getBottomBar();
@@ -109,9 +111,9 @@ public class BottomAppBarExitAlwaysTest {
 
     // a release with the bar part way snaps the bar alone to its nearer end on the scheme's fast spatial spring, the
     // standard one's with the Views scheme, and jumps there without motion
-    @TestFx
+    @FxTest
     public void snapsToTheNearerEndAtRest() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var scheme : new String[]{"standard", "views", "off"}) {
                 for (boolean hides : new boolean[]{false, true}) {
                     var page = new ScrollPage(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
@@ -145,9 +147,9 @@ public class BottomAppBarExitAlwaysTest {
 
     // the bar alone: as far as the spline takes the speed, then to the nearer end, or at once without motion, and a
     // scroll of the content takes it over again
-    @TestFx
+    @FxTest
     public void settlesTheBarAlone() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (double velocity : new double[]{0.5, 300, -300, 3000}) {
                 for (boolean motion : new boolean[]{true, false}) {
                     var page = new ScrollPage(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
@@ -191,9 +193,9 @@ public class BottomAppBarExitAlwaysTest {
 
     // a fling that the page's end stops with the bar part way, here after the bar came back whole near the end, hands
     // the speed it had left to the bar, which goes on alone and stops hidden
-    @TestFx
+    @FxTest
     public void takesOnAFlingThatTheEndStopped() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
             var shell = phone(MobileOs.ANDROID, page);
             shell.getScene().getPreferences().setReducedMotion(false);
@@ -222,9 +224,9 @@ public class BottomAppBarExitAlwaysTest {
     }
 
     // the pinned default stays below the page, iOS's toolbar where it was
-    @TestFx
+    @FxTest
     public void pinnedAndIosStay() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
                 for (var behavior : BottomAppBar.ScrollBehavior.values()) {
                     if (platform == MobileOs.ANDROID && behavior == BottomAppBar.ScrollBehavior.EXIT_ALWAYS) {
@@ -256,9 +258,9 @@ public class BottomAppBarExitAlwaysTest {
     }
 
     // a bar that hid goes back in place when it turns pinned, below the page again, and follows again from there
-    @TestFx
+    @FxTest
     public void behaviorChangesInPlace() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
             var shell = phone(MobileOs.ANDROID, page);
             var bar = page.getBottomBar();

@@ -2,8 +2,6 @@ package us.hebi.mobilefx.controls;
 
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.css.PseudoClass;
-import javafx.event.Event;
-import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.AccessibleAction;
@@ -12,12 +10,13 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,12 +36,12 @@ public class IconButtonTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void badge() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 boolean ios = platform == MobileOs.IOS;
                 var button = new IconButton(Icons.REFRESH, () -> {
@@ -99,9 +98,9 @@ public class IconButtonTest {
     }
 
     // the badge's leading edge in the icon from its trailing side, which is the left one under RTL
-    @TestFx
+    @FxTest
     public void badgeMirrorsUnderRtl() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var button = new IconButton(Icons.REFRESH, () -> {
             });
             button.setBadge("3");
@@ -117,33 +116,33 @@ public class IconButtonTest {
     }
 
     // at once rather than at the first tap
-    @TestFx
+    @FxTest
     public void nullActionThrows() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertThrows(NullPointerException.class, () -> new IconButton(Icons.CHECK, (Runnable) null));
             assertThrows(NullPointerException.class, () -> new IconButton(Icons.CHECK, (Consumer<IconButton>) null));
         });
     }
 
     // the button for an action that needs its source, e.g. to show a sheet from it
-    @TestFx
+    @FxTest
     public void actionGetsTheButton() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var sources = new ArrayList<IconButton>();
             var button = new IconButton(Icons.MORE, sources::add);
             var root = new StackPane(button);
             new Scene(root, 200, 200).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             layOut(root);
-            tap(button);
+            Touch.tap(button);
             button.executeAccessibleAction(AccessibleAction.FIRE);
             assertEquals(List.of(button, button), sources);
         });
     }
 
     // Compose's IconToggleButton: a tap flips selected before the action, a plain icon button stays as it is
-    @TestFx
+    @FxTest
     public void toggle() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var actions = new AtomicInteger();
             var toggle = new IconButton(Icons.CHECK, actions::incrementAndGet);
             toggle.setToggle(true);
@@ -156,7 +155,7 @@ public class IconButtonTest {
 
             var seen = new ArrayList<Boolean>();
             toggle.setOnAction(event -> seen.add(toggle.isSelected()));
-            tap(toggle);
+            Touch.tap(toggle);
             assertTrue(toggle.isSelected());
             assertEquals(List.of(true), seen, "selected before the action");
             assertTrue(toggle.getPseudoClassStates().contains(PseudoClass.getPseudoClass("selected")));
@@ -165,7 +164,7 @@ public class IconButtonTest {
             assertFalse(toggle.isSelected(), "the reader's tap too");
             assertFalse(toggle.getPseudoClassStates().contains(PseudoClass.getPseudoClass("selected")));
 
-            tap(plain);
+            Touch.tap(plain);
             assertEquals(1, actions.get());
             assertFalse(plain.isSelected());
             assertNull(plain.queryAccessibleAttribute(AccessibleAttribute.SELECTED), "no state of its own");
@@ -175,9 +174,9 @@ public class IconButtonTest {
     // the selected one and the variants on the button's capsule in the target, 40 dp on Android and 34 pt on iOS, the
     // outlined one with an outline there
     // Compose's IconToggleButton(checked, onCheckedChange): bound to the model, a tap is a request
-    @TestFx
+    @FxTest
     public void boundToggleFiresOnly() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var actions = new AtomicInteger();
             var toggle = new IconButton(Icons.CHECK, actions::incrementAndGet);
             toggle.setToggle(true);
@@ -186,7 +185,7 @@ public class IconButtonTest {
             layOut(root);
             var model = new SimpleBooleanProperty(false);
             toggle.selectedProperty().bind(model);
-            tap(toggle);
+            Touch.tap(toggle);
             assertEquals(1, actions.get());
             assertFalse(toggle.isSelected());
             toggle.executeAccessibleAction(AccessibleAction.FIRE);
@@ -198,9 +197,9 @@ public class IconButtonTest {
     }
 
     // as ButtonBase.fire: a toggle flips, then the action runs
-    @TestFx
+    @FxTest
     public void fireAsATap() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var runs = new AtomicInteger();
             var button = new IconButton(Icons.CHECK, runs::incrementAndGet);
             button.setToggle(true);
@@ -210,9 +209,9 @@ public class IconButtonTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void containers() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 double inset = platform == MobileOs.IOS ? 5 : 4;
                 var selected = new IconButton(Icons.CHECK, () -> {
@@ -250,16 +249,6 @@ public class IconButtonTest {
         });
     }
 
-    private static void tap(Node node) {
-        var at = node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
-        Event.fireEvent(node, mouse(MouseEvent.MOUSE_PRESSED, at.getX(), at.getY()));
-        Event.fireEvent(node, mouse(MouseEvent.MOUSE_RELEASED, at.getX(), at.getY()));
-    }
-
-    private static MouseEvent mouse(EventType<MouseEvent> type, double sceneX, double sceneY) {
-        return new MouseEvent(type, sceneX, sceneY, sceneX, sceneY, MouseButton.PRIMARY, 1,
-                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null);
-    }
 
     static void layOut(StackPane root) {
         root.applyCss();

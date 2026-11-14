@@ -17,6 +17,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,12 +33,12 @@ public class FormFieldTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void withoutSlotsTheFieldDrawsTheOutline() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var form = new FormField("Name", "Ada");
                 layOut(platform, form);
@@ -47,9 +49,9 @@ public class FormFieldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void slotsInsideTheOutline() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 String name = platform.name();
                 var form = new FormField("Weight", "3.5");
@@ -80,9 +82,9 @@ public class FormFieldTest {
     }
 
     // Compose's text 16 dp from the outline, 4 dp after an icon's target, 2 dp after a prefix
-    @TestFx
+    @FxTest
     public void androidTextFromTheSlots() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var plain = new FormField("Name", "Ada");
             var leading = new FormField("Name", "Ada");
             leading.setLeadingIcon(Icons.SEARCH);
@@ -106,9 +108,9 @@ public class FormFieldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void slotsRemoved() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var form = new FormField("Name", "Ada");
             form.setLeadingIcon(Icons.SEARCH);
             form.setPrefix("$");
@@ -124,9 +126,9 @@ public class FormFieldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void slotsFollowBoundProperties() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var form = new FormField("Weight", "3.5");
             var unit = new SimpleStringProperty("kg");
             var problem = new SimpleStringProperty();
@@ -148,16 +150,16 @@ public class FormFieldTest {
     }
 
     // the box draws the outline in the primary while the field has the focus
-    @TestFx
+    @FxTest
     public void androidOutlineFocusedWithTheField() throws Exception {
-        var form = FxPlatform.runAndWait(() -> {
+        var form = FxTester.runAndWait(() -> {
             var created = new FormField("Name", "Ada");
             created.setLeadingIcon(Icons.SEARCH);
             return created;
         });
-        FxPlatform.showScene(() -> scene(MobileOs.ANDROID, new VBox(form)), 300, 400);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.showScene(() -> scene(MobileOs.ANDROID, new VBox(form)), 300, 400);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(8 + 1, box(form).getBackground().getFills().get(1).getInsets().getTop());
             form.getField().requestFocus();
             form.applyCss();
@@ -165,9 +167,9 @@ public class FormFieldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void slotsMirroredRightToLeft() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var form = new FormField("Name", "Ada");
             form.setLeadingIcon(Icons.SEARCH);
             var root = new VBox(form);
@@ -182,9 +184,9 @@ public class FormFieldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void counterOfTheMaxLength() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var form = new FormField("Name", "Ada");
             form.setMaxLength(10);
             layOut(MobileOs.ANDROID, form);
@@ -204,9 +206,9 @@ public class FormFieldTest {
     }
 
     // Compose's supporting text and counter on one line 16 dp from the outline's ends, the error text in its place
-    @TestFx
+    @FxTest
     public void supportingTextGivesWayToTheProblem() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var form = new FormField("Address", "10.0.0.");
             form.setSupporting("The robot's address");
             form.setMaxLength(15);
@@ -233,9 +235,9 @@ public class FormFieldTest {
 
     // Compose's OutlinedTextField keeps the half of its label above the outline inside its bounds
     // (topPaddingForLabelCutout), so the next field's label clears a supporting line as it clears a plain outline
-    @TestFx
+    @FxTest
     public void androidLabelOnTheOutlineInsideTheField() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var plain = new FormField("Name", "Ada");
             var afterPlain = new FormField("Price", "12.50");
             var described = new FormField("Description", "Arm");
@@ -259,9 +261,9 @@ public class FormFieldTest {
     }
 
     // the box that draws the outline keeps the overhang, its field none
-    @TestFx
+    @FxTest
     public void androidLabelOverhangInsideTheBox() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var form = new FormField("Name", "Ada");
             form.setLeadingIcon(Icons.SEARCH);
             var nameless = new FormField();
@@ -277,9 +279,9 @@ public class FormFieldTest {
     }
 
     // Compose's OutlinedTextFieldMeasurePolicy places the floated label at the start padding, past a leading icon
-    @TestFx
+    @FxTest
     public void androidLabelFloatsToTheOutlinesStart() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var plain = new FormField("Name", "Ada");
             var leading = new FormField("Name", "Ada");
             leading.setLeadingIcon(Icons.SEARCH);
@@ -302,9 +304,9 @@ public class FormFieldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void noLineUnderAPlainField() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var form = new FormField("Name", "Ada");
             layOut(MobileOs.IOS, form);
             assertFalse(form.lookup(".footer").isManaged());
@@ -314,9 +316,9 @@ public class FormFieldTest {
     }
 
     // Compose's visibility toggle of a password field, which Material's content descriptions name
-    @TestFx
+    @FxTest
     public void eyeButtonRevealsThePassword() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 String name = platform.name();
                 var form = FormField.secure();
@@ -340,18 +342,18 @@ public class FormFieldTest {
     }
 
     // Compose's TextField(label, placeholder) shows the placeholder under the floated label, UITextField's under the name
-    @TestFx
+    @FxTest
     public void placeholderUnderTheName() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             String name = platform.name();
-            var form = FxPlatform.runAndWait(() -> {
+            var form = FxTester.runAndWait(() -> {
                 var created = new FormField("Address", "");
                 created.setPlaceholder("10.0.0.2");
                 return created;
             });
-            FxPlatform.showScene(() -> scene(platform, new VBox(form)), 300, 400);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.showScene(() -> scene(platform, new VBox(form)), 300, 400);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertEquals("10.0.0.2", form.getField().getPromptText(), name);
                 if (platform == MobileOs.IOS) {
                     assertTrue(form.lookup(".name").isVisible(), name);
@@ -378,9 +380,9 @@ public class FormFieldTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void androidPlaceholderWithoutAName() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var form = new FormField();
             form.setPlaceholder("Search");
             layOut(MobileOs.ANDROID, form);
@@ -437,7 +439,7 @@ public class FormFieldTest {
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setColorScheme(ColorScheme.LIGHT);
         scene.getPreferences().setReducedMotion(true);
-        FxPlatform.setAnimations(scene, MobileTheme.Animations.OFF);
+        MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF);
         return scene;
     }
 

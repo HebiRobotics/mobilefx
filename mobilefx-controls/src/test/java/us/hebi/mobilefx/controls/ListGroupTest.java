@@ -14,6 +14,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -31,10 +33,10 @@ public class ListGroupTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void firstAndLast() {
         var one = row("One");
         var two = row("Two");
@@ -61,7 +63,7 @@ public class ListGroupTest {
         assertEquals(List.of(three, one), group.getRows());
     }
 
-    @TestFx
+    @FxTest
     public void header() {
         var group = new ListGroup();
         var header = (ListSection) group.lookup(".list-header");
@@ -84,7 +86,7 @@ public class ListGroupTest {
     }
 
     // a footer under the rows only with a text, which wraps at the header's margin
-    @TestFx
+    @FxTest
     public void footer() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var group = new ListGroup("Developer", row("Test pages"));
@@ -109,7 +111,7 @@ public class ListGroupTest {
 
     // as much air above the first header as a group gives the next one's, also under a bar (Android 16 round c8ac0841), and
     // only where no group is before it
-    @TestFx
+    @FxTest
     public void firstHeaderHasTheAirOfTheOthers() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var first = new ListGroup("First", row("One"));
@@ -130,7 +132,7 @@ public class ListGroupTest {
     }
 
     // iOS's rows without a gap on one card with 26 pt corners, Compose's 16 dp outer and 4 dp inner corners 2 dp apart
-    @TestFx
+    @FxTest
     public void corners() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             boolean ios = platform == MobileOs.IOS;
@@ -159,7 +161,7 @@ public class ListGroupTest {
 
     // Compose's segmented list item turns CornerLarge all round while pressed or selected and back, on FastSpatial, the
     // ripple's clip with it
-    @TestFx
+    @FxTest
     public void androidPressedAndSelectedCornersMorph() throws Exception {
         var first = row("First");
         var middle = row("Middle");
@@ -167,38 +169,38 @@ public class ListGroupTest {
         first.setOnAction(event -> {
         });
         var group = new ListGroup("Group", first, middle, last);
-        var scene = FxPlatform.showScene(() -> {
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(new MobileRoot(group), 393, 400);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 393, 400);
-        FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL);
-        FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.STANDARD);
-        FxPlatform.finishTransitions();
+        MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
+        MotionScenes.setAndroidMotion(scene, MobileTheme.AndroidMotion.STANDARD);
+        FxTester.finishTransitions();
         assertCorners(first, 16, 4, MobileOs.ANDROID);
 
         first.fireEvent(mouse(first, MouseEvent.MOUSE_PRESSED));
-        FxPlatform.advance(Duration.millis(50));
+        FxTester.advance(Duration.millis(50));
         double bottom = bottomRadius(first);
         assertTrue(bottom > 4 && bottom < 16, "on its way: " + bottom);
         assertEquals(bottom, rippleBottomRadius(first), 1e-6, "the ripple's clip follows");
-        FxPlatform.finishTransitions();
+        FxTester.finishTransitions();
         assertCorners(first, 16, 16, MobileOs.ANDROID);
         assertEquals(16, rippleBottomRadius(first), 1e-6);
 
         first.fireEvent(mouse(first, MouseEvent.MOUSE_RELEASED));
-        FxPlatform.advance(Duration.millis(50));
+        FxTester.advance(Duration.millis(50));
         bottom = bottomRadius(first);
         assertTrue(bottom > 4 && bottom < 16, "on its way back: " + bottom);
-        FxPlatform.finishTransitions();
+        FxTester.finishTransitions();
         assertCorners(first, 16, 4, MobileOs.ANDROID);
         assertEquals(4, rippleBottomRadius(first), 1e-6);
 
         middle.setSelected(true);
-        FxPlatform.finishTransitions();
+        FxTester.finishTransitions();
         assertCorners(middle, 16, 16, MobileOs.ANDROID);
         middle.setSelected(false);
-        FxPlatform.finishTransitions();
+        FxTester.finishTransitions();
         assertCorners(middle, 4, 4, MobileOs.ANDROID);
     }
 

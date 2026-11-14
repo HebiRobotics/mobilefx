@@ -17,6 +17,8 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,13 +39,13 @@ public class SwitchSkinTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void themesSelectTheSkin() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var plain = new ToggleButton("plain");
                 plain.getStyleClass().add("switch");
                 var library = new Switch();
@@ -56,9 +58,9 @@ public class SwitchSkinTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void thumbCrossesTheTrack() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var off = new Switch();
             var on = new Switch();
             on.setSelected(true);
@@ -71,9 +73,9 @@ public class SwitchSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void thumbDrawsItsShadowOnce() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var control = new Switch();
             layOut(MobileOs.IOS, control);
             assertNotNull(thumb(control).getEffect());
@@ -81,9 +83,9 @@ public class SwitchSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void tapToggles() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var control = new Switch();
             layOut(MobileOs.IOS, control);
             control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
@@ -100,9 +102,9 @@ public class SwitchSkinTest {
     }
 
     // Compose's Switch(checked, onCheckedChange): bound to the model, a tap is a request
-    @TestFx
+    @FxTest
     public void boundTapFiresOnly() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var control = new Switch();
             layOut(MobileOs.IOS, control);
             var model = new SimpleBooleanProperty(false);
@@ -121,10 +123,10 @@ public class SwitchSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void tapTicksOnIos() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var haptics = new ArrayList<MobileTheme.Haptic>();
                 MobileTheme.Host.setSystemHaptics(haptics::add);
                 try {
@@ -146,10 +148,10 @@ public class SwitchSkinTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void dragTogglesPastTheMiddle() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var control = new Switch();
                 layOut(platform, control);
                 control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
@@ -177,9 +179,9 @@ public class SwitchSkinTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void verticalMoveDoesNotDrag() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var control = new Switch();
             layOut(MobileOs.IOS, control);
             control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10, 20));
@@ -192,9 +194,9 @@ public class SwitchSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void scrollEndingOnTheSwitchDoesNotToggle() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var control = new Switch();
             layOut(MobileOs.IOS, control);
             control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10, 20));
@@ -206,9 +208,9 @@ public class SwitchSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void canceledDragGoesBack() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var control = new Switch();
             layOut(MobileOs.IOS, control);
             control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
@@ -224,9 +226,9 @@ public class SwitchSkinTest {
     }
 
     // a scroller disarms the buttons under the finger before it cancels them, a carousel only disarms them
-    @TestFx
+    @FxTest
     public void disarmedDragGoesBack() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var control = new Switch();
             layOut(MobileOs.IOS, control);
             control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 10));
@@ -250,9 +252,9 @@ public class SwitchSkinTest {
     }
 
     // the knob's drag is the switch's, a scroller around it hears of it once and the switch does not cancel itself
-    @TestFx
+    @FxTest
     public void knobDragCancelsTheOthers() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var control = new Switch();
             layOut(MobileOs.IOS, control);
             var canceled = new int[1];
@@ -272,9 +274,9 @@ public class SwitchSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void iosKnobStretchesWhileHeld() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var off = new Switch();
             var on = new Switch();
             on.setSelected(true);
@@ -296,9 +298,9 @@ public class SwitchSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void androidThumbGrowsInItsStateLayerWhileHeld() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var off = new Switch();
             var on = new Switch();
             on.setSelected(true);
@@ -325,9 +327,9 @@ public class SwitchSkinTest {
 
     // A transition fades fill by fill: a track with one fill when on started the way there as its outline's color
     // all over, and a handle without its state layer's fill would start in that layer's color after a press
-    @TestFx
+    @FxTest
     public void androidStatesHaveTheSameFills() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var off = new Switch();
             var on = new Switch();
             on.setSelected(true);
@@ -346,44 +348,44 @@ public class SwitchSkinTest {
 
     // MaterialSwitch as measured on the S20, Android's Views scheme: the handle changes its size in about 70 ms where it
     // is and its color with the track on the thumb's 250 ms across
-    @TestFx
+    @FxTest
     public void androidHandleChangesOnItsWay() throws Exception {
         var control = new Switch();
         for (boolean reducedMotion : new boolean[]{false, true}) {
-            var scene = FxPlatform.showScene(() -> {
+            var scene = FxTester.showScene(() -> {
                 var content = new Scene(new VBox(control), 393, 600);
                 content.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
                 return content;
             }, 393, 600);
             // once shown, where a MobileTheme that another test installed gives the scene its own
-            FxPlatform.runAndWait(() -> {
-                FxPlatform.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL);
-                FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS);
+            FxTester.runAndWait(() -> {
+                MotionScenes.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL);
+                MotionScenes.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS);
             });
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             for (boolean on : new boolean[]{true, false}) {
                 String what = (on ? "on" : "off") + (reducedMotion ? " without motion" : "");
                 var events = new ArrayList<TransitionEvent>();
                 EventHandler<TransitionEvent> onTransition = events::add;
-                var thumb = (Region) FxPlatform.runAndWait(() -> thumb(control));
-                FxPlatform.runAndWait(() -> {
+                var thumb = (Region) FxTester.runAndWait(() -> thumb(control));
+                FxTester.runAndWait(() -> {
                     control.addEventHandler(TransitionEvent.ANY, onTransition);
                     control.setSelected(on);
                 });
                 if (reducedMotion) {
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> assertEquals(List.of(), events, what));
+                    FxTester.waitForEvents();
+                    FxTester.runAndWait(() -> assertEquals(List.of(), events, what));
                 } else {
-                    FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() ->
+                    FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() ->
                             ended(events, thumb, "-fx-background-color") != null && ended(events, track(control), "-fx-background-color") != null));
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.runAndWait(() -> {
                         assertEquals(Motion.SWITCH_HANDLE_GROW, ended(events, thumb, "-fx-scale-x"), what + " size");
                         assertEquals(Motion.SWITCH_HANDLE_GROW, ended(events, thumb, "-fx-scale-y"), what + " size");
                         assertEquals(Motion.SWITCH_SLIDE, ended(events, thumb, "-fx-background-color"), what + " handle's color");
                         assertEquals(Motion.SWITCH_SLIDE, ended(events, track(control), "-fx-background-color"), what + " track");
                     });
                 }
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     control.removeEventHandler(TransitionEvent.ANY, onTransition);
                     assertEquals(on ? 0.857 : 0.571, thumb.getScaleX(), what);
                 });
@@ -393,33 +395,33 @@ public class SwitchSkinTest {
 
     // Compose's Switch: colors at once, the handle's size on FastSpatial as the thumb across, which overshoots with
     // the expressive scheme only. The size snaps while pressed (androidThumbGrowsInItsStateLayerWhileHeld).
-    @TestFx
+    @FxTest
     public void androidSchemesSpringTheThumb() throws Exception {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
-            var control = FxPlatform.runAndWait(() -> new Switch());
-            var scene = FxPlatform.showScene(() -> {
+            var control = FxTester.runAndWait(() -> new Switch());
+            var scene = FxTester.showScene(() -> {
                 var content = new Scene(new VBox(control), 393, 600);
                 content.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
                 return content;
             }, 393, 600);
-            FxPlatform.runAndWait(() -> {
-                FxPlatform.setAnimations(scene, Animations.FULL);
-                FxPlatform.setAndroidMotion(scene, scheme);
+            FxTester.runAndWait(() -> {
+                MotionScenes.setAnimations(scene, Animations.FULL);
+                MotionScenes.setAndroidMotion(scene, scheme);
             });
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             var events = new ArrayList<TransitionEvent>();
-            var thumb = (Region) FxPlatform.runAndWait(() -> thumb(control));
-            double end = FxPlatform.runAndWait(() -> track(control).getWidth() - track(control).snappedLeftInset()
+            var thumb = (Region) FxTester.runAndWait(() -> thumb(control));
+            double end = FxTester.runAndWait(() -> track(control).getWidth() - track(control).snappedLeftInset()
                     - track(control).snappedRightInset() - thumb.getWidth());
             double[] farthest = {0};
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 control.addEventHandler(TransitionEvent.ANY, events::add);
                 thumb.translateXProperty().addListener((obs, old, x) -> farthest[0] = Math.max(farthest[0], x.doubleValue()));
                 control.setSelected(true);
             });
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() ->
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() ->
                     ended(events, thumb, "-fx-scale-x") != null && thumb.getTranslateX() == end));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var spring = Motion.Token.FAST_SPATIAL.spring(scheme, false);
                 var size = ended(events, thumb, "-fx-scale-x");
                 assertEquals(scheme == MobileTheme.AndroidMotion.STANDARD ? 165 : 350, size.toMillis(), scheme + " size");
@@ -434,26 +436,26 @@ public class SwitchSkinTest {
 
     // UISwitch under Reduce Motion as measured on iOS 27: the knob slides as without it, settled about 0.39 s after
     // the tap, only its stretch goes. MaterialSwitch has no such setting and slides as with full motion.
-    @TestFx
+    @FxTest
     public void knobSlidesUnderReducedMotion() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var control = FxPlatform.runAndWait(() -> new Switch());
-            var scene = FxPlatform.showScene(() -> {
+            var control = FxTester.runAndWait(() -> new Switch());
+            var scene = FxTester.showScene(() -> {
                 var content = new Scene(new VBox(control), 393, 600);
                 content.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return content;
             }, 393, 600);
-            FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, Animations.REDUCED));
-            FxPlatform.waitForEvents();
-            double end = FxPlatform.runAndWait(() -> track(control).getWidth() - track(control).snappedLeftInset()
+            FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, Animations.REDUCED));
+            FxTester.waitForEvents();
+            double end = FxTester.runAndWait(() -> track(control).getWidth() - track(control).snappedLeftInset()
                     - track(control).snappedRightInset() - ((Region) thumb(control)).getWidth());
             assertTrue(end > 0, platform.name());
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertTrue(Motion.isReduced(control), platform.name());
                 control.setSelected(true);
                 assertEquals(0, thumb(control).getTranslateX(), platform + " right after the change");
             });
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> thumb(control).getTranslateX() == end));
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> thumb(control).getTranslateX() == end));
         }
     }
 

@@ -11,6 +11,8 @@ import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.shape.StrokeType;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -27,13 +29,13 @@ public class IconsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void oneRegionSizedAndStrokedByTheTheme() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var icon = (Region) Icons.CHECK.create();
                 assertEquals(List.of("icon", "icon-check"), icon.getStyleClass(), platform.name());
                 assertTrue(icon.getChildrenUnmodifiable().isEmpty(), platform.name());
@@ -54,9 +56,9 @@ public class IconsTest {
     }
 
     // M5 12.5l4.5 4.5L19 7.5 with half the stroke around it, not stretched to the box
-    @TestFx
+    @FxTest
     public void glyphKeepsItsMarginAndItsAspect() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var icon = (Region) Icons.CHECK.create();
             layOut(MobileOs.IOS, icon, "");
             assertBounds(4.1, 6.6, 19.9, 17.9, icon.getBoundsInLocal(), "24");
@@ -72,9 +74,9 @@ public class IconsTest {
     }
 
     // an app's icon of a path is drawn like the library's of the same path
-    @TestFx
+    @FxTest
     public void pathIconIsDrawnLikeIcons() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var own = Icon.ofPath("done", "Done", "M5 12.5l4.5 4.5L19 7.5");
             assertEquals("Done", own.getText());
             var icon = (Region) own.create();
@@ -94,9 +96,9 @@ public class IconsTest {
     }
 
     // the circles of INFO and SEARCH are arcs, whose rotation and flags are no lengths
-    @TestFx
+    @FxTest
     public void arcsScaleWithTheirBox() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var info = (Region) Icons.INFO.create();
             layOut(MobileOs.ANDROID, info, size(48));
             assertBounds(6 - 0.9, 6 - 0.9, 42 + 0.9, 42 + 0.9, info.getBoundsInLocal(), "a circle of 9 around 12, 12");
@@ -108,11 +110,11 @@ public class IconsTest {
     }
 
     // what is drawn, e.g. the two lines of ADD enclose no area and an inner stroke would leave nothing of them
-    @TestFx
+    @FxTest
     public void everyGlyphIsDrawnWhereItsBoundsAre() {
         for (Icons glyph : Icons.values()) {
             for (double size : new double[]{24, 30}) {
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     String what = glyph + " at " + size;
                     var icon = (Region) glyph.create();
                     var root = layOut(MobileOs.IOS, icon, size(size));
@@ -140,10 +142,10 @@ public class IconsTest {
     }
 
     // UITabBar's round symbol is 24.3 pt across (iOS 27, iPhone 14 Pro), Material's icon a box of 24 dp
-    @TestFx
+    @FxTest
     public void tabBarSizes() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 boolean ios = platform == MobileOs.IOS;
                 var shell = new Shell();
                 shell.addTab("One", Icons.INFO, page("One"));

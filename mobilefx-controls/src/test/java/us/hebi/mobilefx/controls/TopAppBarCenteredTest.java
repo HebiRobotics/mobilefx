@@ -4,6 +4,8 @@ import javafx.scene.Scene;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -21,12 +23,12 @@ public class TopAppBarCenteredTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void titleOnTheBarsCenter() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 for (boolean centered : new boolean[]{false, true}) {
                     var bar = new TopAppBar("Modules");
@@ -58,9 +60,9 @@ public class TopAppBarCenteredTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void titleBetweenTheButtonsWhereTheyWouldCoverIt() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var text : List.of("Browse", "Recently Deleted Items")) {
                 var bar = new TopAppBar(text);
                 bar.setNavigation(new IconButton(Icons.CHECK, () -> {
@@ -85,9 +87,9 @@ public class TopAppBarCenteredTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void titleOnTheBarsCenterWithOneAction() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var bar = new TopAppBar("Centered");
             bar.getStyleClass().add("center-aligned");
             bar.setNavigation(new IconButton(Icons.CLOSE, () -> {

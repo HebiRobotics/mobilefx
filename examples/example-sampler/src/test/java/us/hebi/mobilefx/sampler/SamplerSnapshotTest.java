@@ -25,13 +25,13 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet;
-import us.hebi.mobilefx.controls.FxPlatform;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Shell;
-import us.hebi.mobilefx.controls.TestFx;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -69,8 +69,8 @@ public class SamplerSnapshotTest {
         System.setProperty("java.awt.headless", "true");
         // still frames of the indeterminate progress, which runs under reduced motion
         System.setProperty("mobilefx.controls.stillProgress", "true");
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
@@ -84,7 +84,7 @@ public class SamplerSnapshotTest {
     public static void reset() {
         Logger.getLogger("javafx.css").removeHandler(warnings);
         System.clearProperty("mobilefx.controls.stillProgress");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(Appearance.SYSTEM);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
@@ -92,22 +92,22 @@ public class SamplerSnapshotTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void snapshotEveryPageInIosLight() throws Exception {
         snapshotEveryPage(MobileOs.IOS, ColorScheme.LIGHT);
     }
 
-    @TestFx
+    @FxTest
     public void snapshotEveryPageInIosDark() throws Exception {
         snapshotEveryPage(MobileOs.IOS, ColorScheme.DARK);
     }
 
-    @TestFx
+    @FxTest
     public void snapshotEveryPageInAndroidLight() throws Exception {
         snapshotEveryPage(MobileOs.ANDROID, ColorScheme.LIGHT);
     }
 
-    @TestFx
+    @FxTest
     public void snapshotEveryPageInAndroidDark() throws Exception {
         snapshotEveryPage(MobileOs.ANDROID, ColorScheme.DARK);
     }
@@ -116,7 +116,7 @@ public class SamplerSnapshotTest {
         var problems = new ArrayList<String>();
         warnings.messages.clear();
         String theme = platform.name().toLowerCase() + "-" + scheme.name().toLowerCase();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             CssParser.errorsProperty().clear();
             MobileTheme.setPlatform(platform);
             MobileTheme.appearanceProperty().set(scheme == ColorScheme.DARK ? Appearance.DARK : Appearance.LIGHT);
@@ -124,69 +124,69 @@ public class SamplerSnapshotTest {
         var images = new LinkedHashMap<String, BufferedImage>();
         snapshotCatalog(theme, images, problems);
         for (var page : SamplerPages.all()) {
-            var content = FxPlatform.runAndWait(page::create);
+            var content = FxTester.runAndWait(page::create);
             // whole, as in the sampler's scroll pane: a page taller than the stage would squeeze its lists
-            FxPlatform.runAndWait(() -> content.setMinHeight(Region.USE_PREF_SIZE));
+            FxTester.runAndWait(() -> content.setMinHeight(Region.USE_PREF_SIZE));
             // in a frame as the sampler's, as tall as the stage like a phone's, so a menu has its room
             // below a short page
             var frame = new MobileRoot(new VBox(content));
             VBox.setVgrow(frame, Priority.ALWAYS);
             var root = new VBox(frame);
             root.setPrefWidth(page.getWidth());
-            FxPlatform.showScene(() -> {
+            FxTester.showScene(() -> {
                 var scene = new Scene(root);
                 SamplerFonts.install(scene);
                 return scene;
             }, page.getWidth(), STAGE_HEIGHT);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertEquals(scheme, root.getScene().getPreferences().getColorScheme(), theme);
                 unskinned(root).forEach(control -> problems.add(theme + "/" + page.getName() + ": no skin on " + control));
             });
-            FxPlatform.runAndWait(() -> open(content.lookup("#" + SamplerPages.OPEN)));
-            FxPlatform.waitForEvents();
-            var image = FxPlatform.runAndWait(() -> withPopups(root, content));
+            FxTester.runAndWait(() -> open(content.lookup("#" + SamplerPages.OPEN)));
+            FxTester.waitForEvents();
+            var image = FxTester.runAndWait(() -> withPopups(root, content));
             images.put(page.getName(), image);
             write(image, DIRECTORY.resolve(theme).resolve(fileName(page.getName()) + ".png"));
             if (!page.isDemo()) {
                 continue;
             }
             // the demo over its page, then its other tabs
-            var demo = FxPlatform.runAndWait(() -> page.openDemo(content));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> unskinned(demo).forEach(control -> problems.add(theme + "/" + page.getName() + " demo: no skin on " + control)));
-            var demoImage = FxPlatform.runAndWait(() -> withPopups(root, demo));
+            var demo = FxTester.runAndWait(() -> page.openDemo(content));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> unskinned(demo).forEach(control -> problems.add(theme + "/" + page.getName() + " demo: no skin on " + control)));
+            var demoImage = FxTester.runAndWait(() -> withPopups(root, demo));
             images.put(page.getName() + " - demo", demoImage);
             write(demoImage, DIRECTORY.resolve(theme).resolve(fileName(page.getName() + " - demo") + ".png"));
             // its intro in the sheet of its info button
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 demo.lookup(".info-button").executeAccessibleAction(AccessibleAction.FIRE);
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
             });
-            FxPlatform.waitForEvents();
-            var introImage = FxPlatform.runAndWait(() -> withPopups(root, demo));
+            FxTester.waitForEvents();
+            var introImage = FxTester.runAndWait(() -> withPopups(root, demo));
             images.put(page.getName() + " - intro", introImage);
             write(introImage, DIRECTORY.resolve(theme).resolve(fileName(page.getName() + " - intro") + ".png"));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 root.lookupAll(".bottom-sheet").stream().filter(sheet -> sheet instanceof BottomSheet bottom && bottom.isShowing())
                         .forEach(sheet -> ((BottomSheet) sheet).hide());
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
             });
-            FxPlatform.waitForEvents();
-            for (Node tab : FxPlatform.runAndWait(() -> furtherTabs(demo))) {
-                String name = page.getName() + " - " + FxPlatform.runAndWait(() -> ((Label) tab.lookup(".label")).getText());
-                FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            for (Node tab : FxTester.runAndWait(() -> furtherTabs(demo))) {
+                String name = page.getName() + " - " + FxTester.runAndWait(() -> ((Label) tab.lookup(".label")).getText());
+                FxTester.runAndWait(() -> {
                     tab.executeAccessibleAction(AccessibleAction.FIRE);
-                    FxPlatform.finishTransitions();
+                    FxTester.finishTransitions();
                 });
-                FxPlatform.waitForEvents();
-                var tabImage = FxPlatform.runAndWait(() -> withPopups(root, demo));
+                FxTester.waitForEvents();
+                var tabImage = FxTester.runAndWait(() -> withPopups(root, demo));
                 images.put(name, tabImage);
                 write(tabImage, DIRECTORY.resolve(theme).resolve(fileName(name) + ".png"));
             }
         }
         write(contactSheet(theme, images), DIRECTORY.resolve(theme + ".png"));
-        FxPlatform.runAndWait(() -> CssParser.errorsProperty()
+        FxTester.runAndWait(() -> CssParser.errorsProperty()
                 .forEach(error -> problems.add(theme + ": " + error)));
         System.out.println("Snapshots: " + DIRECTORY.toAbsolutePath());
         warnings.messages.forEach(message -> problems.add("javafx.css: " + message));
@@ -197,33 +197,33 @@ public class SamplerSnapshotTest {
     // rows scroll below it
     private static void snapshotCatalog(String theme, Map<String, BufferedImage> images, List<String> problems) throws Exception {
         var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
-        var scroll = (ScrollPane) FxPlatform.runAndWait(() -> CatalogTest.split(root).getList().getContent());
-        double below = FxPlatform.runAndWait(() -> scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
+        var scroll = (ScrollPane) FxTester.runAndWait(() -> CatalogTest.split(root).getList().getContent());
+        double below = FxTester.runAndWait(() -> scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
         snapshotCatalog(theme, "Catalog", root, images, problems);
-        var look = FxPlatform.runAndWait(() -> (MenuButton) root.lookup("." + LookMenu.STYLE_CLASS));
-        FxPlatform.runAndWait(() -> {
+        var look = FxTester.runAndWait(() -> (MenuButton) root.lookup("." + LookMenu.STYLE_CLASS));
+        FxTester.runAndWait(() -> {
             look.show();
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
         });
-        FxPlatform.waitForEvents();
-        var lookImage = FxPlatform.runAndWait(() -> withPopups(root, root));
+        FxTester.waitForEvents();
+        var lookImage = FxTester.runAndWait(() -> withPopups(root, root));
         images.put("Catalog - look", lookImage);
         write(lookImage, DIRECTORY.resolve(theme).resolve(fileName("Catalog - look") + ".png"));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             look.hide();
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         snapshotCatalog(theme, "Catalog - all", CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852 + Math.max(0, below)), images, problems);
     }
 
     private static void snapshotCatalog(String theme, String name, MobileRoot root, Map<String, BufferedImage> images, List<String> problems) throws IOException {
-        FxPlatform.runAndWait(() -> {
-            FxPlatform.finishTransitions();
+        FxTester.runAndWait(() -> {
+            FxTester.finishTransitions();
             unskinned(root).forEach(control -> problems.add(theme + "/" + name + ": no skin on " + control));
         });
-        FxPlatform.waitForEvents();
-        var image = FxPlatform.runAndWait(() -> toBufferedImage(snapshot(root, root.getWidth(), root.getHeight())));
+        FxTester.waitForEvents();
+        var image = FxTester.runAndWait(() -> toBufferedImage(snapshot(root, root.getWidth(), root.getHeight())));
         images.put(name, image);
         write(image, DIRECTORY.resolve(theme).resolve(fileName(name) + ".png"));
     }

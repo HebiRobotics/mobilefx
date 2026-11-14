@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.scene.layout.Region;
+import us.hebi.mobilefx.testing.FxTest;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class TextRoleTest {
 
-    @TestFx
+    @FxTest
     public void cssAgreesWithTextRole() throws IOException {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             var seen = EnumSet.noneOf(TextRole.class);
@@ -48,7 +49,7 @@ public class TextRoleTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void labelInARole() {
         var label = TextRole.CAPTION.label("12 modules");
         assertEquals("12 modules", label.getText());
@@ -56,7 +57,7 @@ public class TextRoleTest {
     }
 
     // A node has one role, which apply sets once and replaces, the node's other classes stay
-    @TestFx
+    @FxTest
     public void applySetsOneRole() {
         var text = new Region();
         text.getStyleClass().add("subtitle");
@@ -69,7 +70,7 @@ public class TextRoleTest {
 
     // An absolute font size only in a rule that also has the role's style class, as the type mixin of _type.scss
     // writes it. A relative one (em, %) follows the role of the text it is in.
-    @TestFx
+    @FxTest
     public void cssSizesTextByRole() throws IOException {
         var problems = new ArrayList<String>();
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -85,7 +86,7 @@ public class TextRoleTest {
     }
 
     // A role wins over AtlantaFX's size classes (text-caption, title-1, ...) on the same node, as theirs come first
-    @TestFx
+    @FxTest
     public void rolesFollowSizeClasses() throws IOException {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             var rules = rules(platform);
@@ -104,7 +105,7 @@ public class TextRoleTest {
 
     // No font size in Java but the role sizes of FontScaleSheet, the copies of a node's font and the font loader's
     // nominal size
-    @TestFx
+    @FxTest
     public void javaSizesNoText() throws IOException {
         var problems = new ArrayList<String>();
         var sources = Path.of("src", "main", "java");

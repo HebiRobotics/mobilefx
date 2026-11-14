@@ -15,6 +15,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -31,13 +33,13 @@ public class FilterChipTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void targetAndCheck() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var chip = new FilterChip("Arms");
                 var root = new StackPane(chip);
                 var scene = new Scene(root, 393, 200);
@@ -53,10 +55,10 @@ public class FilterChipTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void inputChipClosesOnItsOwn() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var closes = new AtomicInteger();
                 var actions = new AtomicInteger();
                 var chip = new InputChip("Arm", closes::incrementAndGet);
@@ -86,10 +88,10 @@ public class FilterChipTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void assistChipHasNoSelection() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var actions = new AtomicInteger();
                 var chip = new AssistChip(Icons.ADD, "Add module", actions::incrementAndGet);
                 layOut(chip, platform);
@@ -103,10 +105,10 @@ public class FilterChipTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void elevatedOnAndroid() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var filter = new FilterChip("Arms");
                 var assist = new AssistChip(Icons.ADD, "Add", () -> {
                 });
@@ -139,9 +141,9 @@ public class FilterChipTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void inputChipIgnoresElevated() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var plain = new InputChip("Arm", () -> {
             });
             var elevated = new InputChip("Arm", () -> {
@@ -156,9 +158,9 @@ public class FilterChipTest {
     }
 
     // Compose's FilterChip(selected, onClick): bound to the model, a tap is a request
-    @TestFx
+    @FxTest
     public void boundTapFiresOnly() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var chip = new FilterChip("Arms");
             layOut(chip, MobileOs.ANDROID);
             var model = new SimpleBooleanProperty(false);

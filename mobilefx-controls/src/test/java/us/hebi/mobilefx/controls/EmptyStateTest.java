@@ -4,6 +4,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ProgressIndicator;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -18,12 +20,12 @@ public class EmptyStateTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void loadingShowsASpinnerOverItsWords() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var state = EmptyState.loading();
             var spinner = assertInstanceOf(ProgressIndicator.class, state.getChildren().getFirst());
             assertTrue(spinner.isIndeterminate());
@@ -37,9 +39,9 @@ public class EmptyStateTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void searchNamesTheQuery() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var state = EmptyState.search("Gripper");
             assertEquals(Icons.SEARCH, state.getIcon());
             assertEquals(3, state.getChildren().size());
@@ -53,9 +55,9 @@ public class EmptyStateTest {
     }
 
     // ContentUnavailableView's actions under the description
-    @TestFx
+    @FxTest
     public void actionUnderTheText() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var state = new EmptyState(Icons.REFRESH, "No connection", "The robot did not answer.");
             var retry = new Button("Try again");
             state.setAction(retry);

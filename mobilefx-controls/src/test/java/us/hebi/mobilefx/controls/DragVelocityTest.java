@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.geometry.Orientation;
+import us.hebi.mobilefx.testing.FxTest;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -21,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class DragVelocityTest {
 
-    @TestFx
+    @FxTest
     public void steadyFinger() {
         for (Motion.Scheme style : Motion.Scheme.values()) {
             var finger = new DragVelocity(Orientation.VERTICAL);
@@ -38,7 +39,7 @@ public class DragVelocityTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void swipeAfterARest() {
         // pressed for 50 ms, then 100 px in 100 ms from a standstill: 2000 px/s at the lift, 1600 px/s over the
         // last 40 ms, 1000 px/s over the move
@@ -61,7 +62,7 @@ public class DragVelocityTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void slowingFinger() {
         // 1120 px/s that fall to 750 px/s over the last 40 ms, as the finger of the iPhone's test drags: UIPickerView
         // coasted from 903 to 940 pt/s then
@@ -77,7 +78,7 @@ public class DragVelocityTest {
         assertEquals(1063, finger.lift(millis(120), Motion.Scheme.ANDROID), 1, "the line through the last 100 ms");
     }
 
-    @TestFx
+    @FxTest
     public void bunchedDrags() {
         for (Motion.Scheme style : Motion.Scheme.values()) {
             // 600 px/s as a turning wheel had its drags on the phones: two a millisecond apart, the second with
@@ -123,7 +124,7 @@ public class DragVelocityTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void swipesLoggedOnThePhones() throws Exception {
         int swipes = 0;
         try (var reader = new BufferedReader(new InputStreamReader(
@@ -163,7 +164,7 @@ public class DragVelocityTest {
         assertEquals(15, swipes);
     }
 
-    @TestFx
+    @FxTest
     public void systemSamplesOfASteadyFinger() {
         double[] track = new double[2 * 19];
         for (int i = 0; i <= 18; i++) {
@@ -188,7 +189,7 @@ public class DragVelocityTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void systemSamplesOfASwipeAfterARest() {
         // as swipeAfterARest: 2000 px/s at the lift, 1600 px/s over the last 40 ms. The press is 58 ms before the
         // first move, so it is no part of either
@@ -206,7 +207,7 @@ public class DragVelocityTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void systemSamplesOfASlowingFinger() {
         // as slowingFinger, where UIPickerView coasted from 903 to 940 pt/s
         double[] track = new double[2 * 16];
@@ -222,7 +223,7 @@ public class DragVelocityTest {
         assertEquals(904.73, lift(Motion.Scheme.ANDROID, 120, track), 0.01);
     }
 
-    @TestFx
+    @FxTest
     public void systemSamplesWithTheLiftsRepeat() {
         // logged on the iPhone: the newest sample at the lift's time in the place of the move 8 ms before it,
         // which read 1000 pt/s as 650 and 3000 as 2400
@@ -234,7 +235,7 @@ public class DragVelocityTest {
         assertEquals(857.14, slowed, 0.01, "a finger that stopped for two samples slowed down");
     }
 
-    @TestFx
+    @FxTest
     public void systemSamplesAfterAStop() {
         // VelocityTracker forgets what came before 40 ms without a move, and the line on iOS does not reach that far
         for (Motion.Scheme style : Motion.Scheme.values()) {
@@ -245,7 +246,7 @@ public class DragVelocityTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void systemSamplesInWholeMilliseconds() {
         // adb's swipes of wheel-drags.txt [dp/s, ms] as the S20 samples a finger, 240 times a second. Before
         // Android 14 a MotionEvent tells its times in whole milliseconds, wherever in one the sample fell
@@ -265,7 +266,7 @@ public class DragVelocityTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void swipeLoggedAtTheScreensRate() throws Exception {
         // G350 is the one swipe of wheel-drags.txt whose drags were handled as the screen sent them, 8 ms apart,
         // as its wheel sat at the end and was not drawn. Its times stand in for the touches' own. Those of the
@@ -293,7 +294,7 @@ public class DragVelocityTest {
         assertTrue(speed < Motion.WHEEL_MIN_FLING, "coasts at " + speed + " px/s where UIPickerView snapped");
     }
 
-    @TestFx
+    @FxTest
     public void systemSamplesInPlaceOfTheHandlersTimes() {
         // a finger at 1000 px/s whose drags were all handled long after the press and at once, which tells no speed
         var finger = new DragVelocity(Orientation.VERTICAL);

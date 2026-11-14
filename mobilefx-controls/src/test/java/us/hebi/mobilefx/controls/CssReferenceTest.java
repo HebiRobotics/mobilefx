@@ -8,6 +8,7 @@ import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
+import us.hebi.mobilefx.testing.FxTest;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -39,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class CssReferenceTest {
 
-    @TestFx
+    @FxTest
     public void referenceIsCurrent() throws Exception {
         String generated = generate();
         Path file = Path.of("docs", "css-reference.md");
@@ -52,7 +53,7 @@ public class CssReferenceTest {
     }
 
     // the public properties in the first table, the internal ones in the second under the public one
-    @TestFx
+    @FxTest
     public void referenceListsInternalPropertiesApart() throws Exception {
         String generated = generate();
         int internal = generated.indexOf("\n### May change\n");
@@ -71,7 +72,7 @@ public class CssReferenceTest {
     }
 
     // a new token or property is public or internal, and a listed one still exists
-    @TestFx
+    @FxTest
     public void everyTokenIsClassified() throws Exception {
         var properties = new TreeSet<>(properties().keySet());
         var rootColors = new TreeSet<String>();

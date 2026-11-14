@@ -11,6 +11,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,13 +31,13 @@ public class PageIndicatorTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void followsAndMovesACarousel() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            var carousel = FxPlatform.runAndWait(() -> {
+            var carousel = FxTester.runAndWait(() -> {
                 var created = new Carousel();
                 for (int i = 0; i < 8; i++) {
                     var item = new Region();
@@ -44,9 +46,9 @@ public class PageIndicatorTest {
                 }
                 return created;
             });
-            var indicator = FxPlatform.runAndWait(() -> new PageIndicator(carousel));
+            var indicator = FxTester.runAndWait(() -> new PageIndicator(carousel));
             var scene = show(platform, carousel, indicator);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertTrue(carousel.getPageCount() > 1 && carousel.getPageCount() < 8, platform + " the last items rest together " + carousel.getPageCount());
                 assertEquals(carousel.getPageCount(), indicator.getPageCount(), platform.name());
                 assertEquals(Math.min(7, carousel.getPageCount()), dots(indicator).size(), platform + " a dot a page");
@@ -55,31 +57,31 @@ public class PageIndicatorTest {
                 assertEquals(List.of(2), selected(indicator), platform.name());
             });
 
-            tap(scene, indicator, FxPlatform.runAndWait(() -> center(dots(indicator).get(2)) + 20));
-            FxPlatform.runAndWait(() -> {
+            tap(scene, indicator, FxTester.runAndWait(() -> center(dots(indicator).get(2)) + 20));
+            FxTester.runAndWait(() -> {
                 assertEquals(3, indicator.getSelectedIndex(), platform + " a tap to the right, a page on");
                 assertEquals(3, carousel.getSelectedIndex(), platform + " moves the carousel");
             });
-            tap(scene, indicator, FxPlatform.runAndWait(() -> center(dots(indicator).get(3)) - 20));
-            FxPlatform.runAndWait(() -> assertEquals(2, indicator.getSelectedIndex(), platform + " a tap to the left, a page back"));
+            tap(scene, indicator, FxTester.runAndWait(() -> center(dots(indicator).get(3)) - 20));
+            FxTester.runAndWait(() -> assertEquals(2, indicator.getSelectedIndex(), platform + " a tap to the left, a page back"));
         }
     }
 
-    @TestFx
+    @FxTest
     public void fingerAlongTheDotsMovesPageByPage() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            var indicator = FxPlatform.runAndWait(() -> {
+            var indicator = FxTester.runAndWait(() -> {
                 var created = new PageIndicator();
                 created.setPageCount(5);
                 return created;
             });
             var scene = show(platform, indicator);
             var haptics = new ArrayList<MobileTheme.Haptic>();
-            FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHaptics(haptics::add));
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemHaptics(haptics::add));
             try {
-                double pitch = FxPlatform.runAndWait(() -> dots(indicator).get(0).getWidth());
-                double from = FxPlatform.runAndWait(() -> center(dots(indicator).get(0)));
-                FxPlatform.runAndWait(() -> {
+                double pitch = FxTester.runAndWait(() -> dots(indicator).get(0).getWidth());
+                double from = FxTester.runAndWait(() -> center(dots(indicator).get(0)));
+                FxTester.runAndWait(() -> {
                     mouse(scene, indicator, MouseEvent.MOUSE_PRESSED, from);
                     mouse(scene, indicator, MouseEvent.MOUSE_DRAGGED, from + pitch);
                     assertTrue(indicator.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("scrubbing")),
@@ -97,21 +99,21 @@ public class PageIndicatorTest {
                             MobileTheme.Haptic.SELECTION), haptics, platform + " a tick at each change: 1, 3, 4, 2");
                 });
             } finally {
-                FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHaptics(null));
+                FxTester.runAndWait(() -> MobileTheme.Host.setSystemHaptics(null));
             }
         }
     }
 
-    @TestFx
+    @FxTest
     public void manyPagesShowAWindowThatFollows() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            var indicator = FxPlatform.runAndWait(() -> {
+            var indicator = FxTester.runAndWait(() -> {
                 var created = new PageIndicator();
                 created.setPageCount(20);
                 return created;
             });
             show(platform, indicator);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertEquals(7, dots(indicator).size(), platform + " a window of dots");
                 assertEquals(List.of(0), selected(indicator), platform.name());
                 assertEquals(List.of(1.0, 1.0, 1.0, 1.0, 1.0, 0.75, 0.5), scales(indicator), platform + " more pages to the right");
@@ -128,9 +130,9 @@ public class PageIndicatorTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void adjustableForAScreenReader() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var indicator = new PageIndicator();
             indicator.setPageCount(5);
             assertEquals(Strings.format("page.position", 1, 5), indicator.queryAccessibleAttribute(AccessibleAttribute.VALUE_STRING));
@@ -143,14 +145,14 @@ public class PageIndicatorTest {
     }
 
     private static Scene show(MobileOs platform, Node... nodes) throws Exception {
-        var scene = FxPlatform.showScene(() -> {
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(new VBox(nodes), 393, 700);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return created;
         }, 393, 700);
         // after the show, where an installed MobileTheme sets the scene's own
-        FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, MobileTheme.Animations.OFF));
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF));
+        FxTester.waitForEvents();
         return scene;
     }
 
@@ -180,11 +182,11 @@ public class PageIndicatorTest {
     }
 
     private static void tap(Scene scene, PageIndicator indicator, double sceneX) {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             mouse(scene, indicator, MouseEvent.MOUSE_PRESSED, sceneX);
             mouse(scene, indicator, MouseEvent.MOUSE_RELEASED, sceneX);
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
     }
 
     // through the scene at the indicator's middle row

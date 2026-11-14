@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.scene.control.Button;
+import us.hebi.mobilefx.testing.FxTest;
 
 import java.io.IOException;
 import java.lang.reflect.Modifier;
@@ -20,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class StylesTest {
 
-    @TestFx
+    @FxTest
     public void everyClassHasRulesInBothThemes() throws Exception {
         for (String name : List.of("theme/ios.css", "theme/android.css")) {
             String selectors = selectors(name);
@@ -37,7 +38,7 @@ public class StylesTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void togglesAStyleClass() {
         var button = new Button();
         Styles.toggleStyleClass(button, Styles.FLAT);

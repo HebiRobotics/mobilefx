@@ -6,6 +6,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,12 +26,12 @@ public class OneTimeCodeFieldTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void digitsGoAfterTheLastOne() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var code = new OneTimeCodeField();
             var field = code.getField();
             field.replaceSelection("4");
@@ -47,9 +49,9 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void wholeCodeReplacesTheDigits() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var code = new OneTimeCodeField();
             code.getField().replaceSelection("47");
             code.getField().replaceSelection("Your code is 123-456");
@@ -59,9 +61,9 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void backspaceTakesTheLastDigit() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var code = new OneTimeCodeField();
             code.setCode("1234");
             code.getField().positionCaret(1);
@@ -74,9 +76,9 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void completesOncePerCode() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var code = new OneTimeCodeField(4);
             var completed = new ArrayList<String>();
             code.setOnComplete(event -> completed.add(code.getCode()));
@@ -92,9 +94,9 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void invalidUntilTheNextEdit() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var code = new OneTimeCodeField();
             code.setCode("123456");
             code.setInvalid(true);
@@ -105,9 +107,9 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void fewerBoxesCutTheCode() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var code = new OneTimeCodeField();
             code.setCode("123456");
             code.setLength(4);
@@ -116,16 +118,16 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void asksForTheCodeKeyboard() {
-        var code = FxPlatform.runAndWait(() -> new OneTimeCodeField());
+        var code = FxTester.runAndWait(() -> new OneTimeCodeField());
         assertEquals(InputTraits.Keys.ONE_TIME_CODE, InputTraits.getKeyboard(code.getField()));
         assertEquals(InputTraits.ContentType.ONE_TIME_CODE, InputTraits.getContentType(code.getField()));
     }
 
-    @TestFx
+    @FxTest
     public void screenReaderGetsTheField() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var code = new OneTimeCodeField();
             code.setAccessibleText("Verification code");
             assertEquals(List.of(code.getField()), code.queryAccessibleAttribute(AccessibleAttribute.CHILDREN));
@@ -133,21 +135,21 @@ public class OneTimeCodeFieldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void themedBoxesWithTheCaretInTheNext() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            var code = FxPlatform.runAndWait(() -> new OneTimeCodeField());
-            FxPlatform.showScene(() -> {
+            var code = FxTester.runAndWait(() -> new OneTimeCodeField());
+            FxTester.showScene(() -> {
                 var themed = new Scene(new MobileRoot(new StackPane(code)));
                 themed.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return themed;
             }, 393, 600);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 code.getField().requestFocus();
                 code.setCode("12");
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var boxes = boxes(code);
                 double width = platform == MobileOs.IOS ? 44 : 48;
                 assertEquals(width, boxes.get(0).getWidth(), platform.toString());

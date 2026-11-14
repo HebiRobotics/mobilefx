@@ -22,6 +22,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -52,13 +54,13 @@ public class ThemesTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void parsesWithoutErrors() throws Exception {
         for (String name : THEMES) {
-            var errors = FxPlatform.runAndWait(() -> {
+            var errors = FxTester.runAndWait(() -> {
                 CssParser.errorsProperty().clear();
                 var url = Objects.requireNonNull(ThemesTest.class.getResource(PATH + name), name);
                 var stylesheet = new CssParser().parse(url);
@@ -77,7 +79,7 @@ public class ThemesTest {
     }
 
     // CSS never resets a control's skin, so a switch of the platform keeps a skin that only the other theme names
-    @TestFx
+    @FxTest
     public void bothThemesNameTheSkins() throws Exception {
         var skinned = new ArrayList<Set<String>>();
         for (String name : THEMES) {
@@ -94,7 +96,7 @@ public class ThemesTest {
 
     // an app's stylesheet reads the same tokens on both platforms, a token of one theme only is a lookup warning on the
     // other, and only the root's reach every node
-    @TestFx
+    @FxTest
     public void bothThemesDeclareTheSameTokens() throws Exception {
         var declared = new ArrayList<Set<String>>();
         for (String name : THEMES) {
@@ -118,7 +120,7 @@ public class ThemesTest {
     }
 
     // the role table of mobilefx-styles/README.md is the roles on the root, the control tokens and tints aside
-    @TestFx
+    @FxTest
     public void readmeTableListsTheRoles() throws Exception {
         var roles = new TreeSet<String>();
         for (Rule rule : new CssParser().parse(ThemesTest.class.getResource(PATH + "ios.css")).getRules()) {
@@ -140,26 +142,26 @@ public class ThemesTest {
         assertEquals(roles, documented);
     }
 
-    @TestFx
+    @FxTest
     public void colorSchemeRestylesLive() throws Exception {
         for (String name : THEMES) {
             var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
             var label = new Label("plain");
-            var scene = FxPlatform.showScene(() -> {
+            var scene = FxTester.showScene(() -> {
                 var root = new VBox(label);
                 var created = new Scene(root);
                 created.setUserAgentStylesheet(url);
                 created.getPreferences().setColorScheme(ColorScheme.LIGHT);
                 return created;
             }, 300, 200);
-            FxPlatform.waitForEvents();
-            var light = FxPlatform.runAndWait(() -> textFill(label));
-            var lightRoot = FxPlatform.runAndWait(() -> rootFill(scene));
+            FxTester.waitForEvents();
+            var light = FxTester.runAndWait(() -> textFill(label));
+            var lightRoot = FxTester.runAndWait(() -> rootFill(scene));
 
-            FxPlatform.runAndWait(() -> scene.getPreferences().setColorScheme(ColorScheme.DARK));
-            FxPlatform.waitForEvents();
-            var dark = FxPlatform.runAndWait(() -> textFill(label));
-            var darkRoot = FxPlatform.runAndWait(() -> rootFill(scene));
+            FxTester.runAndWait(() -> scene.getPreferences().setColorScheme(ColorScheme.DARK));
+            FxTester.waitForEvents();
+            var dark = FxTester.runAndWait(() -> textFill(label));
+            var darkRoot = FxTester.runAndWait(() -> rootFill(scene));
 
             assertTrue(brightness(light) < 0.5, name + " light text " + light);
             assertTrue(brightness(dark) > 0.5, name + " dark text " + dark);
@@ -167,7 +169,7 @@ public class ThemesTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void lookupsResolve() throws Exception {
         var warnings = new ArrayList<String>();
         var handler = new Handler() {
@@ -192,7 +194,7 @@ public class ThemesTest {
             for (String name : THEMES) {
                 for (var scheme : ColorScheme.values()) {
                     var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
-                    FxPlatform.showScene(() -> {
+                    FxTester.showScene(() -> {
                         var combo = new ComboBox<String>();
                         combo.getItems().addAll("a", "b");
                         var list = new ListView<String>();
@@ -203,7 +205,7 @@ public class ThemesTest {
                         scene.getPreferences().setColorScheme(scheme);
                         return scene;
                     }, 400, 600);
-                    FxPlatform.waitForEvents();
+                    FxTester.waitForEvents();
                 }
             }
         } finally {
@@ -212,28 +214,28 @@ public class ThemesTest {
         assertEquals(List.of(), warnings);
     }
 
-    @TestFx
+    @FxTest
     public void motionReachesSkinsInsideControls() throws Exception {
         for (String name : THEMES) {
             var url = ThemesTest.class.getResource(PATH + name).toExternalForm();
             var toggle = new ToggleButton("switch");
             toggle.getStyleClass().add("switch");
-            FxPlatform.showScene(() -> {
+            FxTester.showScene(() -> {
                 var created = new Scene(new VBox(new ScrollPane(new VBox(toggle))));
                 created.setUserAgentStylesheet(url);
                 return created;
             }, 300, 200);
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             var expected = name.equals("ios.css") ? Motion.Scheme.IOS : Motion.Scheme.ANDROID;
-            assertEquals(expected, FxPlatform.runAndWait(() -> ((MotionSkin<?>) toggle.getSkin()).getMotion()), name);
+            assertEquals(expected, FxTester.runAndWait(() -> ((MotionSkin<?>) toggle.getSkin()).getMotion()), name);
         }
     }
 
     // an icon above the text stays inside the button's capsule, a plain button keeps the target's height
-    @TestFx
+    @FxTest
     public void buttonCapsuleHoldsContentDisplayTop() {
         for (String name : THEMES) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var icon = new Region();
                 icon.setPrefSize(24, 24);
                 var stacked = new Button("Scan", icon);
@@ -257,10 +259,10 @@ public class ThemesTest {
     }
 
     // the label on a primary fill follows -color-on-primary, a destructive fill keeps -color-on-error
-    @TestFx
+    @FxTest
     public void onPrimaryReachesPrimaryFillsOnly() {
         for (String name : THEMES) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var accent = new Button("Save");
                 accent.setDefaultButton(true);
                 var destructive = new Button("Delete");
@@ -276,10 +278,10 @@ public class ThemesTest {
     }
 
     // a destructive button is filled in the error color, a dialog's destructive action keeps the dialog's button
-    @TestFx
+    @FxTest
     public void destructiveFillsButtonsOutsideDialogs() {
         for (String name : THEMES) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var destructive = new Button("Delete");
                 destructive.getStyleClass().add(Styles.DESTRUCTIVE);
                 var dialog = new DialogPane();

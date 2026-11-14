@@ -8,6 +8,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,12 +24,12 @@ public class ShellTopAppBarVisibleTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void contentStartsBelowTheStatusBar() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var scroll = new ScrollPane(rows(40));
                 var page = page(scroll);
@@ -56,9 +58,9 @@ public class ShellTopAppBarVisibleTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void pushedPageHidesItsBarUntilPopped() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var rootScroll = new ScrollPane(rows(40));
             var root = page(rootScroll);
             var shell = phone(MobileOs.IOS, root);
@@ -96,7 +98,7 @@ public class ShellTopAppBarVisibleTest {
     }
 
     private static void layOut(Shell shell) {
-        FxPlatform.layoutPulse(shell.getScene());
+        FxTester.layoutPulse(shell.getScene());
     }
 
     private static Page page(Node content) {

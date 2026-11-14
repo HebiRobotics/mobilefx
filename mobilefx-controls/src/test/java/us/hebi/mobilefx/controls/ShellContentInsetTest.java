@@ -25,6 +25,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,12 +46,12 @@ public class ShellContentInsetTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void columnAtItsWidth() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var row = new Label("Row");
             var page = new Page("Page");
             page.setContent(page.column(row));
@@ -59,9 +61,9 @@ public class ShellContentInsetTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void scrollPaneRunsOnUnderTheCapsule() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var rows = rows(40);
             var scroll = new ScrollPane(rows);
             var page = page(scroll);
@@ -84,9 +86,9 @@ public class ShellContentInsetTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void listViewRunsOnUnderTheCapsule() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var list = list(100);
             var page = page(list);
             var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page);
@@ -94,7 +96,7 @@ public class ShellContentInsetTest {
             assertEquals(HEIGHT, inScene(list).getMaxY(), "to the shell's bottom");
             assertEquals(capsuleTop, inScene(list.lookup(".virtual-flow")).getMaxY(), "the room that scrolls");
             // with JavaFX's touch input the flow shows and places its bar only from a press on
-            if (FxPlatform.isTouch()) {
+            if (FxTester.isTouch()) {
                 fire(cells(list).getFirst(), MouseEvent.MOUSE_PRESSED, 100);
                 layOut(shell);
                 fire(cells(list).getFirst(), MouseEvent.MOUSE_RELEASED, 100);
@@ -127,9 +129,9 @@ public class ShellContentInsetTest {
 
     // UIKit's scroll edge effect: a fade over the page and under the capsule, from 40 pt above it to the bottom, that
     // shows while rows run on under the capsule and takes no touch
-    @TestFx
+    @FxTest
     public void edgeFadeShowsWhileContentRunsUnderTheBar() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var scroll = new ScrollPane(rows(40));
             var list = list(100);
             var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page(scroll), page(list));
@@ -163,9 +165,9 @@ public class ShellContentInsetTest {
     }
 
     // the same fade below the top bar, 40 pt over the top of the content, while rows run on above it
-    @TestFx
+    @FxTest
     public void topEdgeFadeShowsWhileContentRunsUnderTheTopBar() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var scroll = new ScrollPane(rows(40));
             var list = list(100);
             var first = page(scroll);
@@ -197,9 +199,9 @@ public class ShellContentInsetTest {
     }
 
     // Material's bars are opaque surfaces below the page
-    @TestFx
+    @FxTest
     public void noEdgeFadeOnMaterial() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = phone(MobileOs.ANDROID, WIDTH, HEIGHT, page(new ScrollPane(rows(40))));
             var fade = (Region) shell.lookup(".edge-fade");
             assertEquals(0, fade.getHeight());
@@ -208,9 +210,9 @@ public class ShellContentInsetTest {
     }
 
     // a page whose content has the style class grouped gives its bar and the fade :grouped, a plain page takes it off
-    @TestFx
+    @FxTest
     public void groupedPageGroupsTheBarAndTheFade() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var content = new ScrollPane(rows(40));
             content.getStyleClass().add("grouped");
             var grouped = page(content);
@@ -233,9 +235,9 @@ public class ShellContentInsetTest {
     }
 
     // the ScrollPane of a PullToRefresh area takes the inset like a bare one
-    @TestFx
+    @FxTest
     public void pullToRefreshRunsOnUnderTheCapsule() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var rows = rows(40);
             var scroll = new ScrollPane(rows);
             var pull = new PullToRefresh(scroll, rows, () -> false);
@@ -251,9 +253,9 @@ public class ShellContentInsetTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void pushedPageAndToolbar() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = phone(MobileOs.IOS, WIDTH, HEIGHT, page(new ScrollPane(rows(40))));
             var rows = rows(40);
             var scroll = new ScrollPane(rows);
@@ -290,9 +292,9 @@ public class ShellContentInsetTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void otherPagesKeepTheirLayout() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             // content that does not scroll ends above the capsule
             var content = new StackPane();
             var plain = page(content);
@@ -323,9 +325,9 @@ public class ShellContentInsetTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void materialBarsStayBelowThePage() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var rows = rows(40);
             var scroll = new ScrollPane(rows);
             var list = list(100);
@@ -369,9 +371,9 @@ public class ShellContentInsetTest {
 
     // Material's lists pad their end clear of the FAB over them: the rows run on under it and the last one ends a
     // margin above it, while the page keeps its size. iOS has the FAB in its bar.
-    @TestFx
+    @FxTest
     public void scrollerEndsAboveTheFab() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
                 var rows = rows(40);
                 var scroll = new ScrollPane(rows);
@@ -396,9 +398,9 @@ public class ShellContentInsetTest {
     }
 
     // the keyboard covers the capsule, so the page ends at the keyboard and comes back to rest above the capsule
-    @TestFx
+    @FxTest
     public void keyboardTakesTheInset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var fields = new VBox(8);
             for (int i = 0; i < 30; i++) {
                 fields.getChildren().add(new TextField("Field " + i));
@@ -433,9 +435,9 @@ public class ShellContentInsetTest {
     }
 
     // UITabBar's capsule takes the taps on its tabs, the 21 pt beside and below it belong to the page that shows there
-    @TestFx
+    @FxTest
     public void pressBesideTheCapsuleGoesToThePage() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var rows = rows(40);
             var scroll = new ScrollPane(rows);
             // as wide as the page, so there is a row under each press
@@ -460,9 +462,9 @@ public class ShellContentInsetTest {
 
     // UIToolbar's discs take the taps, the rest of the bar's row belongs to the page that shows there. Material's
     // bar is a surface and takes them all.
-    @TestFx
+    @FxTest
     public void pressBesideTheToolbarDiscsGoesToThePage() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var rows = rows(40);
             var scroll = new ScrollPane(rows);
             // as wide as the page, so there is a row under each press
@@ -483,7 +485,7 @@ public class ShellContentInsetTest {
             assertTrue(isIn(pressed(shell, disc.getMinX() + 1, disc.getCenterY()), first), "the disc from its rim on");
             assertTrue(isIn(pressed(shell, disc.getCenterX(), disc.getMaxY() - 1), first));
         });
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var scroll = new ScrollPane(rows(40));
             scroll.setFitToWidth(true);
             var page = page(scroll);
@@ -530,7 +532,7 @@ public class ShellContentInsetTest {
     }
 
     private static void layOut(Shell shell) {
-        FxPlatform.layoutPulse(shell.getScene());
+        FxTester.layoutPulse(shell.getScene());
     }
 
     // a list lays its cells out over two layouts, the fade's style follows in the next pulse

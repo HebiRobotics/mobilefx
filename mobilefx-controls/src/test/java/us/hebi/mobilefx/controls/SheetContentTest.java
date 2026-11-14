@@ -8,6 +8,8 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,13 +23,13 @@ public class SheetContentTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void belowWhatCameBeforeEdgeToEdge() {
         for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(platform, content);
                 // six cells of 80 px that do not fit one row of the 400 px sheet
@@ -47,10 +49,10 @@ public class SheetContentTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void scrollsWithTheSheet() {
         for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(platform, content);
                 var bottomSheet = new BottomSheet("Tall").content(cell(100, 2000));

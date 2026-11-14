@@ -19,6 +19,8 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -39,7 +41,7 @@ public class DatePickerDialogTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     @BeforeEach
@@ -51,16 +53,16 @@ public class DatePickerDialogTest {
     @AfterEach
     public void restore() {
         Locale.setDefault(Locale.Category.FORMAT, format);
-        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
     }
 
-    @TestFx
+    @FxTest
     public void androidOpensTheModalPicker() throws Exception {
         var page = page(MobileOs.ANDROID);
-        FxPlatform.runAndWait(() -> assertEquals(280, page.date.getWidth(), 0.5, "Compose's TextFieldDefaults.MinWidth, as the TimePicker's field"));
-        FxPlatform.runAndWait(page.date::show);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> assertEquals(280, page.date.getWidth(), 0.5, "Compose's TextFieldDefaults.MinWidth, as the TimePicker's field"));
+        FxTester.runAndWait(page.date::show);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var dialog = dialog(page);
             assertNotNull(dialog, "a dialog on the root's dialog layer");
             assertNull(page.root.lookup(".scene-menu"), "no docked calendar");
@@ -81,45 +83,45 @@ public class DatePickerDialogTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void dayTapSelectsAndOkCommits() throws Exception {
         var page = page(MobileOs.ANDROID);
-        FxPlatform.runAndWait(page.date::show);
-        FxPlatform.waitForEvents();
-        var dialog = FxPlatform.runAndWait(() -> dialog(page));
-        tap(page.scene, FxPlatform.runAndWait(() -> center(CalendarViewTest.day(dialog.calendar, 20))));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(page.date::show);
+        FxTester.waitForEvents();
+        var dialog = FxTester.runAndWait(() -> dialog(page));
+        tap(page.scene, FxTester.runAndWait(() -> center(CalendarViewTest.day(dialog.calendar, 20))));
+        FxTester.runAndWait(() -> {
             assertEquals(LocalDate.of(2026, 10, 20), dialog.getValue(), "selected");
             assertEquals(LocalDate.of(2026, 10, 12), page.date.getValue(), "a day tap does not commit");
             assertTrue(page.date.isShowing(), "and does not close");
             assertSame(dialog, dialog(page));
             assertEquals("Oct 20, 2026", ((Label) dialog.lookup(".headline")).getText());
         });
-        tap(page.scene, FxPlatform.runAndWait(() -> center(dialog.getDialogPane().lookupButton(ButtonType.OK))));
-        FxPlatform.runAndWait(() -> {
+        tap(page.scene, FxTester.runAndWait(() -> center(dialog.getDialogPane().lookupButton(ButtonType.OK))));
+        FxTester.runAndWait(() -> {
             assertEquals(LocalDate.of(2026, 10, 20), page.date.getValue(), "OK commits");
             assertFalse(page.date.isShowing());
             assertNull(dialog(page));
         });
     }
 
-    @TestFx
+    @FxTest
     public void cancelBackAndScrimDiscard() throws Exception {
         var page = page(MobileOs.ANDROID);
         for (String way : List.of("Cancel", "back", "scrim")) {
-            FxPlatform.runAndWait(page.date::show);
-            FxPlatform.waitForEvents();
-            var dialog = FxPlatform.runAndWait(() -> dialog(page));
-            tap(page.scene, FxPlatform.runAndWait(() -> center(CalendarViewTest.day(dialog.calendar, 3))));
-            FxPlatform.runAndWait(() -> assertEquals(LocalDate.of(2026, 10, 3), dialog.getValue(), way));
+            FxTester.runAndWait(page.date::show);
+            FxTester.waitForEvents();
+            var dialog = FxTester.runAndWait(() -> dialog(page));
+            tap(page.scene, FxTester.runAndWait(() -> center(CalendarViewTest.day(dialog.calendar, 3))));
+            FxTester.runAndWait(() -> assertEquals(LocalDate.of(2026, 10, 3), dialog.getValue(), way));
             switch (way) {
-                case "Cancel" -> tap(page.scene, FxPlatform.runAndWait(() -> center(button(dialog, ButtonBar.ButtonData.CANCEL_CLOSE))));
-                case "back" -> FxPlatform.runAndWait(() -> assertTrue(page.root.back(), way));
+                case "Cancel" -> tap(page.scene, FxTester.runAndWait(() -> center(button(dialog, ButtonBar.ButtonData.CANCEL_CLOSE))));
+                case "back" -> FxTester.runAndWait(() -> assertTrue(page.root.back(), way));
                 // the button under the scrim at the page's top
-                default -> tap(page.scene, FxPlatform.runAndWait(() -> center(page.under)));
+                default -> tap(page.scene, FxTester.runAndWait(() -> center(page.under)));
             }
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertEquals(LocalDate.of(2026, 10, 12), page.date.getValue(), way + " leaves the date");
                 assertFalse(page.date.isShowing(), way);
                 assertNull(dialog(page), way);
@@ -128,14 +130,14 @@ public class DatePickerDialogTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void inputModeParsesAndRejects() throws Exception {
         var page = page(MobileOs.ANDROID);
-        FxPlatform.runAndWait(page.date::show);
-        FxPlatform.waitForEvents();
-        var dialog = FxPlatform.runAndWait(() -> dialog(page));
-        tap(page.scene, FxPlatform.runAndWait(() -> center(dialog.lookup(".mode"))));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(page.date::show);
+        FxTester.waitForEvents();
+        var dialog = FxTester.runAndWait(() -> dialog(page));
+        tap(page.scene, FxTester.runAndWait(() -> center(dialog.lookup(".mode"))));
+        FxTester.runAndWait(() -> {
             assertEquals(DatePickerDialog.DisplayMode.INPUT, dialog.getDisplayMode());
             assertNull(dialog.lookup(".calendar-view"), "the field in place of the calendar");
             var field = dialog.input.getField();
@@ -172,15 +174,15 @@ public class DatePickerDialogTest {
             field.setText("12/24/2026");
             ((Button) ok).fire();
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(LocalDate.of(2026, 12, 24), page.date.getValue(), "OK takes the entered date");
             assertFalse(page.date.isShowing());
         });
 
-        FxPlatform.runAndWait(page.date::show);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(page.date::show);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(DatePickerDialog.DisplayMode.PICKER, dialog.getDisplayMode(), "the picker again at the next show");
             dialog.setDisplayMode(DatePickerDialog.DisplayMode.INPUT);
             dialog.input.getField().setText("12/25/2026");
@@ -193,12 +195,12 @@ public class DatePickerDialogTest {
     // No keyboard shows over the dialog: it takes the focus from the field, which gets it back without the keyboard,
     // or while OK waits for a date the field keeps the focus and the keyboard goes through the app's hook. A day cell
     // factory keeps the stock calendar in its window.
-    @TestFx
+    @FxTest
     public void androidKeyboardGoesAndAFactoryKeepsTheWindow() throws Exception {
         var page = page(MobileOs.ANDROID);
         var shown = new ArrayList<Node>();
         var hidden = new ArrayList<Node>();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             // as the phone's host
             MobileTheme.Host.setSystemShowKeyboard(node -> {
                 shown.add(node);
@@ -209,43 +211,43 @@ public class DatePickerDialogTest {
             page.date.show();
         });
         try {
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertSame(dialog(page).getDialogPane().lookupButton(ButtonType.OK), page.scene.getFocusOwner(), "the dialog takes the focus");
                 page.date.hide();
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertSame(page.date, page.scene.getFocusOwner(), "back to the field");
                 assertEquals(List.of(), shown, "without its keyboard");
                 page.date.setValue(null);
                 page.date.show();
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertSame(page.date, page.scene.getFocusOwner(), "the field keeps the focus while OK waits");
                 assertEquals(List.of(page.date), hidden, "and its keyboard goes");
                 page.date.hide();
                 page.date.setDayCellFactory(picker -> new DateCell());
                 page.date.show();
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertNull(dialog(page), "no dialog with a day cell factory");
                 assertTrue(Window.getWindows().stream().anyMatch(window -> window instanceof PopupWindow && window.isShowing()),
                         "the stock calendar in its window");
                 page.date.hide();
             });
         } finally {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 MobileTheme.Host.setSystemShowKeyboard(null);
                 MobileTheme.Host.setSystemHideKeyboard(null);
             });
         }
     }
 
-    @TestFx
+    @FxTest
     public void inputPatternOfTheLocale() {
         assertEquals("MM/dd/yyyy", DatePickerDialog.inputPattern("M/d/yy"));
         assertEquals("dd.MM.yyyy", DatePickerDialog.inputPattern("dd.MM.yy"));
@@ -253,12 +255,12 @@ public class DatePickerDialogTest {
         assertEquals("yyyy.MM.dd", DatePickerDialog.inputPattern("yy. M. d."));
     }
 
-    @TestFx
+    @FxTest
     public void iosKeepsTheCompactCalendar() throws Exception {
         var page = page(MobileOs.IOS);
-        FxPlatform.runAndWait(page.date::show);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(page.date::show);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertNull(dialog(page), "no dialog");
             assertNotNull(page.root.lookup(".scene-menu .calendar-view"), "the calendar in the scene's menu");
             page.date.hide();
@@ -266,19 +268,19 @@ public class DatePickerDialogTest {
     }
 
     private static Page page(MobileOs platform) throws Exception {
-        var page = FxPlatform.runAndWait(() -> {
+        var page = FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
             return new Page();
         });
-        FxPlatform.showScene(() -> {
+        FxTester.showScene(() -> {
             var scene = new Scene(page.root);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             // closes at once
             scene.getPreferences().setReducedMotion(true);
             return scene;
         }, 412, 900);
-        FxPlatform.runAndWait(() -> page.scene = page.root.getScene());
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(() -> page.scene = page.root.getScene());
+        FxTester.waitForEvents();
         return page;
     }
 
@@ -303,14 +305,14 @@ public class DatePickerDialogTest {
 
     // Android's DatePicker was 213 px wide in its first frame, then 249 (9c5e4e73), here added to a page that shows and
     // not as a root's new content, which the root styles at once
-    @TestFx
+    @FxTest
     public void addedPickerIsSettledInItsFirstFrame() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
             var page = page(platform);
             var frames = new ArrayList<String>();
             var pickers = new ArrayList<DatePicker>();
             Runnable pulsed = () -> frames.add(widths(pickers));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 page.scene.addPostLayoutPulseListener(pulsed);
                 var readOnly = new DatePicker(LocalDate.of(2026, 10, 12));
                 readOnly.setEditable(false);
@@ -319,9 +321,9 @@ public class DatePickerDialogTest {
                 pickers.get(1).relocate(20, 460);
                 ((Pane) page.root.getContent()).getChildren().addAll(pickers);
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> page.scene.removePostLayoutPulseListener(pulsed));
-            assertEquals(FxPlatform.runAndWait(() -> widths(pickers)), frames.getFirst(), platform + " first frame");
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> page.scene.removePostLayoutPulseListener(pulsed));
+            assertEquals(FxTester.runAndWait(() -> widths(pickers)), frames.getFirst(), platform + " first frame");
         }
     }
 
@@ -361,12 +363,12 @@ public class DatePickerDialogTest {
 
     // a finger's tap through the scene, which picks the node under it
     private static void tap(Scene scene, Point2D at) {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             glass(scene, MouseEvent.MOUSE_MOVED, at);
             glass(scene, MouseEvent.MOUSE_PRESSED, at);
             glass(scene, MouseEvent.MOUSE_RELEASED, at);
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
     }
 
     private static void glass(Scene scene, EventType<MouseEvent> type, Point2D at) {

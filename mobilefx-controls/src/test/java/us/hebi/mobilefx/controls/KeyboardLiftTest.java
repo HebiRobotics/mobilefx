@@ -18,6 +18,8 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.Collections;
 
@@ -35,13 +37,13 @@ public class KeyboardLiftTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void fieldLowOnTheScreenRises() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var fields = fields();
                 var scroll = page(platform, fields);
                 // a field the keyboard would cover, as the Name field on the sampler's Text input page
@@ -64,10 +66,10 @@ public class KeyboardLiftTest {
     }
 
     // a dialog on a root of its own in the page, as the sampler's Sign in, whose root has no keyboard
-    @TestFx
+    @FxTest
     public void fieldOfANestedRootRises() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var fields = fields();
                 var scroll = page(platform, fields);
                 var low = fields.getChildren().stream()
@@ -86,10 +88,10 @@ public class KeyboardLiftTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void fieldClearOfTheKeyboardStays() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var fields = fields();
                 var scroll = page(platform, fields);
                 scroll.setVvalue(0.5);
@@ -115,10 +117,10 @@ public class KeyboardLiftTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void nextFieldUnderTheKeyboardRises() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var fields = fields();
                 var scroll = page(platform, fields);
                 var first = fields.getChildren().get(0);
@@ -143,9 +145,9 @@ public class KeyboardLiftTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void lastFieldGetsRoom() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var fields = fields();
             var scroll = page(MobileOs.ANDROID, fields);
             var last = fields.getChildren().get(fields.getChildren().size() - 1);
@@ -161,10 +163,10 @@ public class KeyboardLiftTest {
     }
 
     // as UIScrollView once its inset for the keyboard is gone: no farther than the page scrolls by itself
-    @TestFx
+    @FxTest
     public void pageRestsAtItsEndAfterTheKeyboard() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var fields = fields();
                 var scroll = page(platform, fields);
                 double end = fields.getHeight() - scroll.getViewportBounds().getHeight();
@@ -185,10 +187,10 @@ public class KeyboardLiftTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void tallTextAreaShowsItsCaret() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var fields = fields();
                 var area = new TextArea("First line\nSecond line");
                 area.setPrefRowCount(30);
@@ -210,9 +212,9 @@ public class KeyboardLiftTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void tallTextAreaShowsTheCaretLineFarDown() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var fields = fields();
             var area = new TextArea(String.join("\n", Collections.nCopies(20, "Line")));
             area.setPrefRowCount(30);
@@ -231,10 +233,10 @@ public class KeyboardLiftTest {
 
     // Compose brings the focused field's whole node into view as the keyboard resizes the window, the decoration box
     // with its supporting text (CoreTextField's bringSelectionEndIntoView, case 5)
-    @TestFx
+    @FxTest
     public void formFieldRisesWithItsSupportingLine() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var fields = fields();
                 var form = new FormField("Description", "Arm");
                 form.setSupporting("Shown in the robot list");
@@ -252,9 +254,9 @@ public class KeyboardLiftTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void shortTextAreaRises() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var fields = fields();
             var area = new TextArea("Several lines\nof text");
             area.setPrefRowCount(3);
@@ -269,10 +271,10 @@ public class KeyboardLiftTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void editableComboBoxAndSpinnerRise() {
         for (boolean spinner : new boolean[]{false, true}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var fields = fields();
                 Control owner = spinner ? new Spinner<Integer>(0, 10, 7) : new ComboBox<String>();
                 if (owner instanceof Spinner<?> stepper) {
@@ -296,9 +298,9 @@ public class KeyboardLiftTest {
 
     // UIKit moves the keyboard on its spring, not on the 0.383 s and curve 7 of its notification (keyboard in
     // docs/measurements). The tests run as iOS.
-    @TestFx
+    @FxTest
     public void iosKeyboardMovesOnUIKitsSpring() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var keyboard = new SimpleDoubleProperty();
             var motion = KeyboardLift.animate(keyboard, KEYBOARD, Duration.millis(383), Interpolator.SPLINE(0.38, 0.7, 0.125, 1));
             assertInstanceOf(SpringTransition.class, motion);
@@ -330,7 +332,7 @@ public class KeyboardLiftTest {
         frame.setPadding(new Insets(0, 0, SAFE_BOTTOM, 0));
         var root = new MobileRoot(frame);
         try {
-            FxPlatform.showScene(() -> {
+            FxTester.showScene(() -> {
                 var scene = new Scene(root, WIDTH, HEIGHT);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getPreferences().setReducedMotion(true);
@@ -346,7 +348,7 @@ public class KeyboardLiftTest {
     }
 
     private static void layOut(Node node) {
-        FxPlatform.layoutPulse(node.getScene());
+        FxTester.layoutPulse(node.getScene());
     }
 
     // [px] how far the content is scrolled

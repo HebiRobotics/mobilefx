@@ -14,6 +14,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -33,32 +35,32 @@ public class TitledPaneTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void tapOpensAndCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var pane = FxPlatform.runAndWait(() -> new TitledPane("Arm", block(200)));
+            var pane = FxTester.runAndWait(() -> new TitledPane("Arm", block(200)));
             pane.setExpanded(false);
             var scene = show(platform, MobileTheme.Animations.FULL, pane);
-            var skin = FxPlatform.runAndWait(() -> assertInstanceOf(DisclosureTitledPaneSkin.class, pane.getSkin(), platform.name()));
+            var skin = FxTester.runAndWait(() -> assertInstanceOf(DisclosureTitledPaneSkin.class, pane.getSkin(), platform.name()));
             double titleHeight = platform == MobileOs.IOS ? 44 : 56;
             double closed = platform == MobileOs.IOS ? 0 : 90;
             double open = platform == MobileOs.IOS ? 90 : 270;
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertEquals(titleHeight, pane.getHeight(), platform + " only the title");
                 assertEquals(closed, chevron(pane).getRotate(), platform.name());
                 assertFalse(pane.lookup(".content").isVisible(), platform + " no content");
             });
 
             tap(scene, pane.lookup(".title"));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertTrue(pane.isExpanded(), platform.name());
                 assertTrue(skin.getExpansion() < 1, platform + " on its way");
             });
             settle(skin, 1);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = (Region) pane.lookup(".content");
                 assertEquals(titleHeight + content.getHeight(), pane.getHeight(), 0.5, platform + " the title and the content");
                 assertTrue(content.getHeight() >= 200, platform.name());
@@ -68,7 +70,7 @@ public class TitledPaneTest {
 
             tap(scene, pane.lookup(".title"));
             settle(skin, 0);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertFalse(pane.isExpanded(), platform.name());
                 assertEquals(titleHeight, pane.getHeight(), 0.5, platform + " closed again");
                 assertEquals(closed, chevron(pane).getRotate(), 0.01, platform.name());
@@ -81,59 +83,59 @@ public class TitledPaneTest {
                 assertFalse(pane.lookup(".arrow-button").isVisible(), platform + " no chevron when it cannot close");
             });
             tap(scene, pane.lookup(".title"));
-            FxPlatform.runAndWait(() -> assertTrue(pane.isExpanded(), platform + " a tap leaves it open"));
+            FxTester.runAndWait(() -> assertTrue(pane.isExpanded(), platform + " a tap leaves it open"));
         }
     }
 
-    @TestFx
+    @FxTest
     public void jumpsWithoutMotionNoOvershootReduced() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var pane = FxPlatform.runAndWait(() -> new TitledPane("Arm", block(200)));
+            var pane = FxTester.runAndWait(() -> new TitledPane("Arm", block(200)));
             pane.setExpanded(false);
             var scene = show(platform, MobileTheme.Animations.OFF, pane);
-            var skin = (DisclosureTitledPaneSkin) FxPlatform.runAndWait(pane::getSkin);
-            FxPlatform.runAndWait(() -> {
+            var skin = (DisclosureTitledPaneSkin) FxTester.runAndWait(pane::getSkin);
+            FxTester.runAndWait(() -> {
                 pane.setExpanded(true);
                 assertEquals(1, skin.getExpansion(), platform + " jumps without motion");
-                FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL);
+                MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
                 pane.setAnimated(false);
                 pane.setExpanded(false);
                 assertEquals(0, skin.getExpansion(), platform + " jumps when not animated");
                 pane.setAnimated(true);
-                FxPlatform.setAnimations(scene, MobileTheme.Animations.REDUCED);
+                MotionScenes.setAnimations(scene, MobileTheme.Animations.REDUCED);
             });
             var highest = new AtomicReference<>(0.0);
             Runnable sample = () -> highest.set(Math.max(highest.get(), skin.getExpansion()));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 scene.addPostLayoutPulseListener(sample);
                 pane.setExpanded(true);
                 assertTrue(skin.getExpansion() < 1, platform + " moves under reduced motion");
             });
             settle(skin, 1);
-            FxPlatform.runAndWait(() -> scene.removePostLayoutPulseListener(sample));
+            FxTester.runAndWait(() -> scene.removePostLayoutPulseListener(sample));
             assertTrue(highest.get() <= 1, platform + " without an overshoot " + highest.get());
         }
     }
 
-    @TestFx
+    @FxTest
     public void accordionKeepsOneOpen() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var panes = FxPlatform.runAndWait(() -> List.of(new TitledPane("One", block(100)), new TitledPane("Two", block(120)),
+            var panes = FxTester.runAndWait(() -> List.of(new TitledPane("One", block(100)), new TitledPane("Two", block(120)),
                     new TitledPane("Three", block(140))));
-            var accordion = FxPlatform.runAndWait(() -> new Accordion(panes.toArray(TitledPane[]::new)));
+            var accordion = FxTester.runAndWait(() -> new Accordion(panes.toArray(TitledPane[]::new)));
             var scene = show(platform, MobileTheme.Animations.OFF, accordion);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertInstanceOf(DisclosureAccordionSkin.class, accordion.getSkin(), platform.name());
                 assertTrue(panes.stream().noneMatch(TitledPane::isExpanded), platform + " all closed");
                 assertEquals(sumOfHeights(panes), accordion.getHeight(), 0.5, platform + " as tall as its sections");
             });
             tap(scene, panes.get(0).lookup(".title"));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertSame(panes.get(0), accordion.getExpandedPane(), platform.name());
                 assertTrue(panes.get(0).isExpanded(), platform.name());
             });
             tap(scene, panes.get(1).lookup(".title"));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertSame(panes.get(1), accordion.getExpandedPane(), platform.name());
                 assertFalse(panes.get(0).isExpanded(), platform + " the other one closes");
                 assertTrue(panes.get(1).isExpanded(), platform.name());
@@ -142,7 +144,7 @@ public class TitledPaneTest {
                 assertEquals(panes.get(0).getHeight(), panes.get(1).getLayoutY(), 0.5, platform + " one under the other");
             });
             tap(scene, panes.get(1).lookup(".title"));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertNull(accordion.getExpandedPane(), platform + " none open");
                 accordion.setExpandedPane(panes.get(2));
                 assertTrue(panes.get(2).isExpanded(), platform + " by the expanded pane");
@@ -152,20 +154,20 @@ public class TitledPaneTest {
     }
 
     private static Scene show(MobileOs platform, MobileTheme.Animations level, Node node) throws Exception {
-        var scene = FxPlatform.showScene(() -> {
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(new VBox(node), 393, 700);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return created;
         }, 393, 700);
         // after the show, where an installed MobileTheme sets the scene's own
-        FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, level));
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, level));
+        FxTester.waitForEvents();
         return scene;
     }
 
     private static void settle(DisclosureTitledPaneSkin skin, double target) throws Exception {
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> skin.getExpansion() == target));
-        FxPlatform.waitForEvents();
+        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> skin.getExpansion() == target));
+        FxTester.waitForEvents();
     }
 
     private static Region block(double height) {
@@ -184,15 +186,15 @@ public class TitledPaneTest {
 
     // a finger's tap through the scene, which picks the node under it
     private static void tap(Scene scene, Node node) {
-        var at = FxPlatform.runAndWait(() -> {
+        var at = FxTester.runAndWait(() -> {
             var bounds = node.getLayoutBounds();
             return node.localToScene(bounds.getCenterX(), bounds.getCenterY());
         });
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             glass(scene, MouseEvent.MOUSE_PRESSED, at);
             glass(scene, MouseEvent.MOUSE_RELEASED, at);
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
     }
 
     private static void glass(Scene scene, EventType<MouseEvent> type, Point2D at) {

@@ -6,6 +6,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.stream.IntStream;
 
@@ -21,10 +23,10 @@ public class ListVisibleRowsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void fixedCellSize() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var list = list(8);
@@ -36,7 +38,7 @@ public class ListVisibleRowsTest {
     }
 
     // the platform's -fx-cell-size, which the cells only have after the list's CSS pass
-    @TestFx
+    @FxTest
     public void themedRows() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var list = list(8);
@@ -50,7 +52,7 @@ public class ListVisibleRowsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void noCountKeepsTheStockHeight() throws Exception {
         var list = list(8);
         layOut(MobileOs.IOS, list);

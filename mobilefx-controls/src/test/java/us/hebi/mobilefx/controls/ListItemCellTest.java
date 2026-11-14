@@ -6,6 +6,8 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -21,12 +23,12 @@ public class ListItemCellTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void fillsOneRowPerCell() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var fills = new AtomicInteger();
             var cell = new ListItemCell<String>((row, item) -> {
                 fills.incrementAndGet();
@@ -51,10 +53,10 @@ public class ListItemCellTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void emptyCellsShowNothing() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var list = new ListView<>(FXCollections.observableArrayList("Base", "Elbow"));
                 list.setCellFactory(view -> new ListItemCell<>(ListItem::setTitle));
                 var root = new StackPane(list);

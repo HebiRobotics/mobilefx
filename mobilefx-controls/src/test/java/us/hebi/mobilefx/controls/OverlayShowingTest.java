@@ -17,6 +17,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,12 +38,12 @@ public class OverlayShowingTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void eachCoveringOverlay() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var button = new Button("Open");
             var content = new StackPane(button);
             var root = root(content);
@@ -85,9 +87,9 @@ public class OverlayShowingTest {
     }
 
     // a preview must not blink on every toast
-    @TestFx
+    @FxTest
     public void snackbarsAndTooltipsDoNotCount() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var button = new Button("Open");
             var content = new StackPane(button);
             var root = root(content);
@@ -105,9 +107,9 @@ public class OverlayShowingTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void staysTrueWhileAnotherShows() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var button = new Button("Open");
             var content = new StackPane(button);
             var root = root(content);
@@ -123,10 +125,10 @@ public class OverlayShowingTest {
     }
 
     // until the last of stacked sheets left, whichever closes first
-    @TestFx
+    @FxTest
     public void staysTrueUntilTheLastStackedSheet() {
         for (boolean lowerFirst : new boolean[]{false, true}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(content);
                 var lower = ModalSheet.show(content, new BottomSheet("Settings"), null);
@@ -141,9 +143,9 @@ public class OverlayShowingTest {
     }
 
     // until the sheet left its layer, not as it starts to leave
-    @TestFx
+    @FxTest
     public void falseAfterTheExitAnimation() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var content = new StackPane();
             var root = root(content);
             root.getScene().getPreferences().setReducedMotion(false);
@@ -161,19 +163,19 @@ public class OverlayShowingTest {
 
     // the overlays' own showing and onHidden, as PopupWindow's: false as it starts to leave, onHidden once after its
     // exit motion
-    @TestFx
+    @FxTest
     public void eachOverlaysShowingAndOnHidden() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var button = FxPlatform.runAndWait(() -> new Button("Open"));
-            var content = FxPlatform.runAndWait(() -> new StackPane(button));
-            FxPlatform.showScene(() -> {
+            var button = FxTester.runAndWait(() -> new Button("Open"));
+            var content = FxTester.runAndWait(() -> new StackPane(button));
+            FxTester.showScene(() -> {
                 var scene = new Scene(new MobileRoot(content));
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
-                FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL);
+                MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
                 return scene;
             }, 393, 700);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var fromButton = new ActionSheet("Arm", null).action("Share", () -> {
                 });
                 assertHides(platform + " action sheet", fromButton.showingProperty(), fromButton::setOnHidden,
@@ -217,12 +219,12 @@ public class OverlayShowingTest {
         onHidden.accept(event -> hidden.incrementAndGet());
         assertFalse(showing.get(), name);
         show.run();
-        FxPlatform.finishTransitions();
+        FxTester.finishTransitions();
         assertTrue(showing.get(), name);
         hide.run();
         assertFalse(showing.get(), name + " as it starts to leave");
         assertEquals(0, hidden.get(), name + " before its exit motion ended");
-        FxPlatform.finishTransitions();
+        FxTester.finishTransitions();
         assertEquals(1, hidden.get(), name + " once it has gone");
         assertEquals(List.of(true, false), changes, name);
     }

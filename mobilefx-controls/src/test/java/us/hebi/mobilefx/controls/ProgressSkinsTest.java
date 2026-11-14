@@ -12,6 +12,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Arc;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -29,12 +31,12 @@ public class ProgressSkinsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void themesSelectTheSkins() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var iosBar = new ProgressBar(0.5);
             var iosIndicator = new ProgressIndicator(0.5);
             layOut(MobileOs.IOS, iosBar, iosIndicator);
@@ -57,9 +59,9 @@ public class ProgressSkinsTest {
 
     // the sampler's switch of the platform at runtime: each skin replaces the other's parts, a known progress and an
     // indeterminate one, also when that one turns on and off
-    @TestFx
+    @FxTest
     public void indicatorSkinsReplaceEachOthersParts() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var known = new ProgressIndicator(0.6);
             var indeterminate = new ProgressIndicator();
             layOut(MobileOs.ANDROID, known, indeterminate);
@@ -84,9 +86,9 @@ public class ProgressSkinsTest {
     }
 
     // the same for the bars, a known progress and an indeterminate one
-    @TestFx
+    @FxTest
     public void barSkinsReplaceEachOthersParts() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var known = new ProgressBar(0.6);
             var indeterminate = new ProgressBar();
             layOut(MobileOs.ANDROID, known, indeterminate);
@@ -103,9 +105,9 @@ public class ProgressSkinsTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void progressFillsTheBar() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var ios = bar(0.4);
             layOut(MobileOs.IOS, ios);
             assertEquals(120, visible(ios, ".bar").getFirst().getWidth());
@@ -132,9 +134,9 @@ public class ProgressSkinsTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void progressFillsTheArc() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var ios = new ProgressIndicator(0.25);
             layOut(MobileOs.IOS, ios);
             assertEquals(90, arc(ios, ".indicator").getStartAngle());
@@ -160,9 +162,9 @@ public class ProgressSkinsTest {
     }
 
     // UIButton.Configuration's showsActivityIndicator: the spinner beside the title with no gap, in the title's color
-    @TestFx
+    @FxTest
     public void busyButton() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 boolean ios = platform == MobileOs.IOS;
                 var idle = new Button("Sign in");
@@ -195,14 +197,14 @@ public class ProgressSkinsTest {
 
     // Compose's LinearProgressIndicator and CircularProgressIndicator with the standard and expressive schemes, Views'
     // cycles of Material Components 1.13 with the Views scheme
-    @TestFx
+    @FxTest
     public void indeterminateCyclesByScheme() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var bar = new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS);
                 var indicator = new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS);
                 layOut(MobileOs.ANDROID, bar, indicator);
-                FxPlatform.setAndroidMotion(bar.getScene(), scheme);
+                MotionScenes.setAndroidMotion(bar.getScene(), scheme);
                 bar.getScene().getRoot().applyCss();
                 var barSkin = (MaterialProgressBarSkin) bar.getSkin();
                 var arcSkin = (MaterialProgressIndicatorSkin) indicator.getSkin();
@@ -237,16 +239,16 @@ public class ProgressSkinsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void indeterminateRunsOnlyWhileShown() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var bar = FxPlatform.runAndWait(() -> new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS));
-            var indicator = FxPlatform.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
-            var root = FxPlatform.runAndWait(() -> new VBox(bar, indicator));
+            var bar = FxTester.runAndWait(() -> new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS));
+            var indicator = FxTester.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+            var root = FxTester.runAndWait(() -> new VBox(bar, indicator));
             var scene = show(platform, root);
-            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertTrue(animating(bar), platform.name());
                 assertTrue(animating(indicator), platform.name());
                 bar.setProgress(0.5);
@@ -265,18 +267,18 @@ public class ProgressSkinsTest {
     }
 
     // e.g. on a tab that is not selected, whose content TabPaneSkin hides
-    @TestFx
+    @FxTest
     public void pausesWhileAnAncestorIsHidden() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var bar = FxPlatform.runAndWait(() -> new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS));
-            var indicator = FxPlatform.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
-            var inner = FxPlatform.runAndWait(() -> new VBox(bar, indicator));
-            var outer = FxPlatform.runAndWait(() -> new VBox(inner));
-            var other = FxPlatform.runAndWait(() -> new VBox());
+            var bar = FxTester.runAndWait(() -> new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS));
+            var indicator = FxTester.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+            var inner = FxTester.runAndWait(() -> new VBox(bar, indicator));
+            var outer = FxTester.runAndWait(() -> new VBox(inner));
+            var other = FxTester.runAndWait(() -> new VBox());
             var scene = show(platform, new VBox(outer, other));
-            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertTrue(animating(bar), platform.name());
                 assertTrue(animating(indicator), platform.name());
                 outer.setVisible(false);
@@ -299,55 +301,55 @@ public class ProgressSkinsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void standsStillOutOfSight() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var bar = FxPlatform.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
-            var indicator = FxPlatform.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
-            var scroll = FxPlatform.runAndWait(() -> {
+            var bar = FxTester.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
+            var indicator = FxTester.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+            var scroll = FxTester.runAndWait(() -> {
                 var space = new Region();
                 space.setMinHeight(1000);
                 return new ScrollPane(new VBox(space, bar, indicator));
             });
             var scene = show(platform, scroll);
-            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
-            FxPlatform.waitForEvents();
-            String still = FxPlatform.runAndWait(() -> parts(bar) + parts(indicator));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(false));
+            FxTester.waitForEvents();
+            String still = FxTester.runAndWait(() -> parts(bar) + parts(indicator));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertTrue(animating(bar), platform.name());
                 assertTrue(animating(indicator), platform.name());
                 assertEquals(still, parts(bar) + parts(indicator), platform.name() + " below the viewport");
                 scroll.setVvalue(1);
             });
-            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !still.equals(parts(bar) + parts(indicator))));
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !still.equals(parts(bar) + parts(indicator))));
         }
     }
 
-    @TestFx
+    @FxTest
     public void runsUnderReducedMotion() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var bar = FxPlatform.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
-            var indicator = FxPlatform.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+            var bar = FxTester.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
+            var indicator = FxTester.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
             var scene = show(platform, new VBox(bar, indicator));
-            FxPlatform.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> scene.getPreferences().setReducedMotion(true));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertTrue(animating(bar), platform.name());
                 assertTrue(animating(indicator), platform.name());
             });
         }
     }
 
-    @TestFx
+    @FxTest
     public void stillFramesForSnapshots() throws Exception {
         System.setProperty(ProgressLoop.STILL_PROPERTY, "true");
         try {
-            var iosBar = FxPlatform.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
-            var iosIndicator = FxPlatform.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+            var iosBar = FxTester.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
+            var iosIndicator = FxTester.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
             show(MobileOs.IOS, new VBox(iosBar, iosIndicator));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertFalse(animating(iosBar));
                 assertFalse(animating(iosIndicator));
                 // a third in the middle, the brightest spoke at the top
@@ -361,11 +363,11 @@ public class ProgressSkinsTest {
                 assertEquals(0.3, spokes.get(1).getOpacity(), 1e-9);
             });
 
-            var androidBar = FxPlatform.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
-            var androidIndicator = FxPlatform.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+            var androidBar = FxTester.runAndWait(() -> bar(ProgressBar.INDETERMINATE_PROGRESS));
+            var androidIndicator = FxTester.runAndWait(() -> new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
             show(MobileOs.ANDROID, new VBox(androidBar, androidIndicator));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertFalse(animating(androidBar));
                 assertFalse(animating(androidIndicator));
                 var bars = visible(androidBar, ".bar");
@@ -427,7 +429,7 @@ public class ProgressSkinsTest {
 
     // set the motion preference afterwards, an installed MobileTheme sets it when the window gets the scene
     private static Scene show(MobileOs platform, Region root) throws Exception {
-        return FxPlatform.showScene(() -> {
+        return FxTester.showScene(() -> {
             var scene = new Scene(root);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return scene;

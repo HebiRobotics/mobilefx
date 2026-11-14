@@ -13,6 +13,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,36 +35,36 @@ public class SwipeRowTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void settlesByTheTheme() throws Exception {
-        var row = FxPlatform.runAndWait(() -> {
+        var row = FxTester.runAndWait(() -> {
             var created = new ListItem();
             created.setTitle("Row");
             return created;
         });
-        var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row).action(Icons.CLOSE, "Delete", () -> {
+        var swipe = FxTester.runAndWait(() -> new SwipeRow(row).action(Icons.CLOSE, "Delete", () -> {
         }, ActionStyle.DESTRUCTIVE));
-        var scene = FxPlatform.showScene(() -> {
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(new VBox(swipe), 393, 600);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             created.getPreferences().setReducedMotion(false);
             return created;
         }, 393, 600);
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform)));
-            FxPlatform.waitForEvents();
-            double width = FxPlatform.runAndWait(() -> ((Region) swipe.lookup(".swipe-actions")).getWidth());
+            FxTester.runAndWait(() -> scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform)));
+            FxTester.waitForEvents();
+            double width = FxTester.runAndWait(() -> ((Region) swipe.lookup(".swipe-actions")).getWidth());
             assertTrue(width > 40, platform + " actions " + width + " px wide");
 
             // a flick to the left opens it
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 flick(row);
                 assertTrue(swipe.isOpen(), platform + " open after the flick");
             });
-            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> row.getTranslateX() == -width));
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> row.getTranslateX() == -width));
 
             double left = closeAndSample(swipe, row);
             if (platform == MobileOs.ANDROID) {
@@ -70,34 +72,34 @@ public class SwipeRowTest {
             } else {
                 assertTrue(left < -1, "the spring is still " + left + " px out after " + SAMPLE_MILLIS + " ms");
             }
-            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> row.getTranslateX() == 0));
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> row.getTranslateX() == 0));
         }
     }
 
     // a cell that takes another item closes its row at once
-    @TestFx
+    @FxTest
     public void resetWithoutMotion() throws Exception {
-        var row = FxPlatform.runAndWait(() -> new ListItem());
-        var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row).action(Icons.CLOSE, "Delete", () -> {
+        var row = FxTester.runAndWait(() -> new ListItem());
+        var swipe = FxTester.runAndWait(() -> new SwipeRow(row).action(Icons.CLOSE, "Delete", () -> {
         }, ActionStyle.DESTRUCTIVE));
-        var scene = FxPlatform.showScene(() -> {
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(new VBox(swipe), 393, 600);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             created.getPreferences().setReducedMotion(false);
             return created;
         }, 393, 600);
         for (MobileOs platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform)));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform)));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 flick(row);
                 assertTrue(swipe.isOpen(), platform + " open");
-                FxPlatform.advance(Duration.millis(16));
+                FxTester.advance(Duration.millis(16));
                 assertNotEquals(0, row.getTranslateX(), platform + " on the way");
                 swipe.reset(false);
                 assertFalse(swipe.isOpen(), platform.name());
                 assertEquals(0, row.getTranslateX(), platform + " closed at once");
-                FxPlatform.advance(Duration.millis(SAMPLE_MILLIS));
+                FxTester.advance(Duration.millis(SAMPLE_MILLIS));
                 assertEquals(0, row.getTranslateX(), platform + " and stays");
             });
         }
@@ -105,28 +107,28 @@ public class SwipeRowTest {
 
     // UIKit closes the open row from the touch down anywhere else and that touch does nothing more. Android has no
     // such modal touch outside of a scrim, so there the touch also taps, scrolls or swipes what it hit.
-    @TestFx
+    @FxTest
     public void touchElsewhereCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             boolean ios = platform == MobileOs.IOS;
             var taps = new AtomicInteger();
             var actions = new AtomicInteger();
-            var first = FxPlatform.runAndWait(() -> new ListItem());
-            var second = FxPlatform.runAndWait(() -> new ListItem());
-            var other = FxPlatform.runAndWait(() -> new ListItem());
-            var swipe = FxPlatform.runAndWait(() -> new SwipeRow(first).action(Icons.CLOSE, "Delete", actions::incrementAndGet, ActionStyle.DESTRUCTIVE));
-            var next = FxPlatform.runAndWait(() -> new SwipeRow(second).action(Icons.CLOSE, "Delete", () -> {
+            var first = FxTester.runAndWait(() -> new ListItem());
+            var second = FxTester.runAndWait(() -> new ListItem());
+            var other = FxTester.runAndWait(() -> new ListItem());
+            var swipe = FxTester.runAndWait(() -> new SwipeRow(first).action(Icons.CLOSE, "Delete", actions::incrementAndGet, ActionStyle.DESTRUCTIVE));
+            var next = FxTester.runAndWait(() -> new SwipeRow(second).action(Icons.CLOSE, "Delete", () -> {
             }, ActionStyle.DESTRUCTIVE));
-            var shown = FxPlatform.showScene(() -> {
+            var shown = FxTester.showScene(() -> {
                 other.gestures().onTap(taps::incrementAndGet);
                 var scene = new Scene(new VBox(swipe, next, other), 393, 600);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 393, 600);
             // after the show, where an installed MobileTheme sets the scene's preferences
-            FxPlatform.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 // a tap on another row
                 flick(first);
                 assertTrue(swipe.isOpen(), platform + " open");
@@ -164,27 +166,27 @@ public class SwipeRowTest {
 
     // UIKit's full swipe: the row goes on with the finger, past 0.53 of its width the action at the edge takes the
     // place of the others and runs at the release. Material's row holds back past its actions and only opens.
-    @TestFx
+    @FxTest
     public void fullSwipeRunsTheEdgeActionOnIos() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             boolean ios = platform == MobileOs.IOS;
             var deletes = new AtomicInteger();
             var others = new AtomicInteger();
             var haptics = new ArrayList<MobileTheme.Haptic>();
-            var row = FxPlatform.runAndWait(() -> new ListItem());
-            var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row)
+            var row = FxTester.runAndWait(() -> new ListItem());
+            var swipe = FxTester.runAndWait(() -> new SwipeRow(row)
                     .action(Icons.CLOSE, "Delete", deletes::incrementAndGet, ActionStyle.DESTRUCTIVE)
                     .action(Icons.REFRESH, "Again", others::incrementAndGet));
-            var shown = FxPlatform.showScene(() -> {
+            var shown = FxTester.showScene(() -> {
                 var scene = new Scene(new VBox(swipe), 393, 600);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 393, 600);
             // after the show, where an installed MobileTheme sets the scene's preferences
-            FxPlatform.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHaptics(haptics::add));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemHaptics(haptics::add));
+            FxTester.runAndWait(() -> {
                 var actions = (Region) swipe.lookup(".swipe-actions");
                 var delete = (Region) swipe.lookup(".swipe-action.destructive");
                 var again = action(swipe, "Again");
@@ -248,7 +250,7 @@ public class SwipeRowTest {
 
     // The leading actions come out from the start edge by a drag toward the trailing one, which is to the left under
     // RIGHT_TO_LEFT, and a full swipe there runs the first of them on iOS. One side is open at a time.
-    @TestFx
+    @FxTest
     public void leadingActionsFromTheStartEdge() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (NodeOrientation orientation : new NodeOrientation[]{NodeOrientation.LEFT_TO_RIGHT, NodeOrientation.RIGHT_TO_LEFT}) {
@@ -259,25 +261,25 @@ public class SwipeRowTest {
                 var dones = new AtomicInteger();
                 var pins = new AtomicInteger();
                 var deletes = new AtomicInteger();
-                var only = FxPlatform.runAndWait(() -> new ListItem());
-                var both = FxPlatform.runAndWait(() -> new ListItem());
-                var leading = FxPlatform.runAndWait(() -> new SwipeRow(only)
+                var only = FxTester.runAndWait(() -> new ListItem());
+                var both = FxTester.runAndWait(() -> new ListItem());
+                var leading = FxTester.runAndWait(() -> new SwipeRow(only)
                         .leadingAction(Icons.CHECK, "Done", dones::incrementAndGet)
                         .leadingAction(Icons.ADD, "Pin", pins::incrementAndGet));
-                var sides = FxPlatform.runAndWait(() -> new SwipeRow(both)
+                var sides = FxTester.runAndWait(() -> new SwipeRow(both)
                         .leadingAction(Icons.CHECK, "Done", () -> {
                         })
                         .action(Icons.CLOSE, "Delete", deletes::incrementAndGet, ActionStyle.DESTRUCTIVE));
-                var shown = FxPlatform.showScene(() -> {
+                var shown = FxTester.showScene(() -> {
                     var scene = new Scene(new VBox(leading, sides), 393, 600);
                     scene.getRoot().setNodeOrientation(orientation);
                     scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                     return scene;
                 }, 393, 600);
                 // after the show, where an installed MobileTheme sets the scene's preferences
-                FxPlatform.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var actions = (Region) leading.lookup(".swipe-actions.leading");
                     var done = action(leading, "Done");
                     var pin = action(leading, "Pin");
@@ -337,23 +339,23 @@ public class SwipeRowTest {
 
     // A swipe shows the actions of the lists as they are, e.g. Remove only for a module that went offline. A change
     // while the row is open closes it, as does one during a swipe, and the next swipe shows the new ones.
-    @TestFx
+    @FxTest
     public void actionsFollowTheLists() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var removes = new AtomicInteger();
-            var row = FxPlatform.runAndWait(() -> new ListItem());
-            var swipe = FxPlatform.runAndWait(() -> new SwipeRow(row).action(Icons.REFRESH, "Again", () -> {
+            var row = FxTester.runAndWait(() -> new ListItem());
+            var swipe = FxTester.runAndWait(() -> new SwipeRow(row).action(Icons.REFRESH, "Again", () -> {
             }));
             var remove = new Action(Icons.CLOSE, "Remove", removes::incrementAndGet, ActionStyle.DESTRUCTIVE);
-            var shown = FxPlatform.showScene(() -> {
+            var shown = FxTester.showScene(() -> {
                 var scene = new Scene(new VBox(swipe), 393, 600);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 393, 600);
             // after the show, where an installed MobileTheme sets the scene's preferences
-            FxPlatform.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> shown.getPreferences().setReducedMotion(true));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 flick(row);
                 assertTrue(swipe.isOpen(), platform.name());
                 assertEquals(List.of("Again"), actionTexts(swipe), platform.name());
@@ -397,9 +399,9 @@ public class SwipeRowTest {
     }
 
     // no native swipe action is disabled
-    @TestFx
+    @FxTest
     public void disabledActionsAreRejected() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var swipe = new SwipeRow(new ListItem());
             assertThrows(IllegalArgumentException.class, () -> swipe.action(Icons.CLOSE, "Remove", () -> {
             }, ActionStyle.DISABLED));
@@ -411,9 +413,9 @@ public class SwipeRowTest {
     }
 
     // let go short of half of the actions, a flick of more than 600 px/s opens the row and a slower finger leaves it shut
-    @TestFx
+    @FxTest
     public void flickDecidesByTheSpeedOfTheRelease() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 for (double[] release : RELEASES) {
                     var swipe = swipeRow(platform);
@@ -429,9 +431,9 @@ public class SwipeRowTest {
     }
 
     // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
-    @TestFx
+    @FxTest
     public void queuedDragsFlickAsOneAFrame() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 for (double[] release : RELEASES) {
                     for (long gapNanos : new long[]{0, 20_000}) {
@@ -445,9 +447,9 @@ public class SwipeRowTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void flicksAtTheSpeedOfTheSystemsSamples() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 double[] slow = RELEASES[0];
                 double[] fast = RELEASES[1];
@@ -583,17 +585,17 @@ public class SwipeRowTest {
     private static void flick(Region row) {
         fire(row, MouseEvent.MOUSE_PRESSED, 300);
         for (double x = 290; x >= 270; x -= 10) {
-            FxPlatform.advance(Duration.millis(16));
+            FxTester.advance(Duration.millis(16));
             fire(row, MouseEvent.MOUSE_DRAGGED, x);
         }
-        FxPlatform.advance(Duration.millis(16));
+        FxTester.advance(Duration.millis(16));
         fire(row, MouseEvent.MOUSE_RELEASED, 270);
     }
 
     // where the row is a little after Material's timeline has ended, by the stepped time of the pulses
     private static double closeAndSample(SwipeRow swipe, Region row) {
         swipe.reset();
-        FxPlatform.advance(Duration.millis(SAMPLE_MILLIS));
+        FxTester.advance(Duration.millis(SAMPLE_MILLIS));
         return row.getTranslateX();
     }
 

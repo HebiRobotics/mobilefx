@@ -10,7 +10,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.BottomSheet;
-import us.hebi.mobilefx.controls.FxPlatform;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
@@ -20,6 +19,7 @@ import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.TopAppBar;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -38,8 +38,8 @@ public class TopAppBarsPageTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
@@ -49,7 +49,7 @@ public class TopAppBarsPageTest {
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.animationsProperty().set(Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
@@ -61,8 +61,8 @@ public class TopAppBarsPageTest {
     public void theBarsButtonsShowWhatTheyDid() throws Exception {
         var root = CatalogTest.startSampler(393, 852);
         CatalogTest.open(CatalogTest.split(root), "Top app bars");
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var content = ((Shell) root.getContent()).getCurrentPage().getContent();
             var bars = content.lookupAll(".top-app-bar").stream().map(TopAppBar.class::cast).toList();
             var lasts = content.lookupAll(".list-item").stream().map(ListItem.class::cast)
@@ -98,18 +98,18 @@ public class TopAppBarsPageTest {
     @Test
     public void sectionsOpenWithoutErrors() throws Exception {
         var errors = new CopyOnWriteArrayList<Throwable>();
-        var handler = FxPlatform.runAndWait(() -> Thread.currentThread().getUncaughtExceptionHandler());
-        FxPlatform.runAndWait(() -> Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> errors.add(error)));
+        var handler = FxTester.runAndWait(() -> Thread.currentThread().getUncaughtExceptionHandler());
+        FxTester.runAndWait(() -> Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> errors.add(error)));
         try {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+                FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
                 var checks = CatalogTest.startSampler(393, 852);
                 CatalogTest.openCheck(checks, "Bars, rows and fields");
                 var shell = (Shell) checks.getContent();
-                Node content = FxPlatform.runAndWait(() -> shell.getCurrentPage().getContent());
+                Node content = FxTester.runAndWait(() -> shell.getCurrentPage().getContent());
 
                 fire(content, "Selection mode");
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     var page = shell.getCurrentPage();
                     var bar = page.getTopAppBar();
                     assertEquals("Modules", bar.getTitle(), platform + " pushed");
@@ -117,8 +117,8 @@ public class TopAppBarsPageTest {
                     assertTrue(bar.isContextual(), platform + " contextual");
                     assertEquals("2 selected", bar.getTitle(), platform.name());
                 });
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var page = shell.getCurrentPage();
                     assertTrue(shell.back(), platform + " back ends the selection");
                     assertSame(page, shell.getCurrentPage(), platform + " on the page");
@@ -126,10 +126,10 @@ public class TopAppBarsPageTest {
                     assertFalse(((Switch) page.getContent().lookup(".switch")).isSelected(), platform + " the switch off");
                     assertTrue(shell.back(), platform + " back to the bars");
                 });
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
 
                 fire(content, "Subtitle");
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     var page = shell.getCurrentPage();
                     assertEquals("20 online", page.getTopAppBar().getSubtitle(), platform + " pushed");
                     var below = (Label) page.getContent().lookup(".large-title > .subtitle");
@@ -138,15 +138,15 @@ public class TopAppBarsPageTest {
                     assertTrue(shell.back(), platform + " back to the bars");
                     checks.getScene().getWindow().hide();
                 });
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
 
                 var root = CatalogTest.startSampler(393, 852);
                 CatalogTest.open(CatalogTest.split(root), "Top app bars");
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
                 var bars = (Shell) root.getContent();
-                Node onPage = FxPlatform.runAndWait(() -> bars.getCurrentPage().getContent());
+                Node onPage = FxTester.runAndWait(() -> bars.getCurrentPage().getContent());
                 fire(onPage, "Transparent bar");
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     var page = bars.getCurrentPage();
                     assertTrue(page.isTopAppBarTransparent(), platform.name());
                     assertTrue(page.getTopContentInset() > 0, platform + " inset " + page.getTopContentInset());
@@ -156,37 +156,37 @@ public class TopAppBarsPageTest {
                             platform + " the first row below the bar");
                     assertTrue(bars.back(), platform + " back to the bars");
                 });
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
 
-                Node dark = FxPlatform.runAndWait(() -> onPage.lookup(".dark-scheme"));
-                var menu = FxPlatform.runAndWait(() -> (MenuButton) dark.lookup(".menu-button"));
-                FxPlatform.runAndWait(menu::show);
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                Node dark = FxTester.runAndWait(() -> onPage.lookup(".dark-scheme"));
+                var menu = FxTester.runAndWait(() -> (MenuButton) dark.lookup(".menu-button"));
+                FxTester.runAndWait(menu::show);
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     assertTrue(menu.isShowing(), platform + " the menu");
                     menu.hide();
                 });
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
                 fire(dark, "Sheet");
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     var sheet = shownSheet(root);
                     assertTrue(inDarkScheme(sheet), platform + " the sheet in the dark scheme");
                     sheet.hide();
                     root.getScene().getWindow().hide();
                 });
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
             }
         } finally {
-            FxPlatform.runAndWait(() -> Thread.currentThread().setUncaughtExceptionHandler(handler));
+            FxTester.runAndWait(() -> Thread.currentThread().setUncaughtExceptionHandler(handler));
         }
         assertEquals(List.of(), errors);
     }
 
     private static void fire(Node content, String text) {
-        FxPlatform.runAndWait(() -> content.lookupAll(".button").stream()
+        FxTester.runAndWait(() -> content.lookupAll(".button").stream()
                 .filter(button -> button instanceof Button && text.equals(((Button) button).getText()))
                 .map(Button.class::cast).findFirst().orElseThrow().fire());
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
     }
 
     private static BottomSheet shownSheet(MobileRoot root) {

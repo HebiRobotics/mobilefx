@@ -1,25 +1,21 @@
 package us.hebi.mobilefx.controls;
 
-import com.sun.javafx.scene.SceneHelper;
 import javafx.beans.binding.Bindings;
-import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.List;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,12 +30,12 @@ public class ShellTopAppBarTransparentTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void contentRunsUpUnderTheBar() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var map = new StackPane();
                 var page = page(map);
@@ -58,8 +54,8 @@ public class ShellTopAppBarTransparentTest {
                 assertEquals(opaque.getMaxY(), page.getTopContentInset(), platform + " what the bar covers");
                 assertTrue(bar.getBackground() == null || bar.getBackground().getFills().isEmpty(), platform + " no fill");
                 double middle = (TOP + opaque.getMaxY()) / 2;
-                assertTrue(isIn(pressed(shell, WIDTH / 2, middle), bar), platform + " the bar over the content takes taps");
-                assertSame(map, pressed(shell, WIDTH / 2, opaque.getMaxY() + 40), platform + " the content below it");
+                assertTrue(isIn(Touch.tap(shell.getScene(), WIDTH / 2, middle), bar), platform + " the bar over the content takes taps");
+                assertSame(map, Touch.tap(shell.getScene(), WIDTH / 2, opaque.getMaxY() + 40), platform + " the content below it");
                 assertEquals(0, bar.getEdgeFade().getHeight(), platform + " no edge fade");
 
                 page.setTopAppBarTransparent(false);
@@ -71,9 +67,9 @@ public class ShellTopAppBarTransparentTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void hiddenBarWins() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var map = new StackPane();
             var page = page(map);
             page.setTopAppBarTransparent(true);
@@ -85,9 +81,9 @@ public class ShellTopAppBarTransparentTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void fabAndSheetKeepTheirPlaces() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var page = page(new StackPane());
                 page.setFab(new FloatingActionButton(Icons.ADD, () -> {
@@ -106,9 +102,9 @@ public class ShellTopAppBarTransparentTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void largeTitleShowsSmallWhileTransparent() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var scroll = new ScrollPane(rows(40));
             var page = page(scroll);
             page.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
@@ -126,9 +122,9 @@ public class ShellTopAppBarTransparentTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void pushedPageIsTransparentUntilPopped() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var rootContent = new StackPane();
             var root = page(rootContent);
             var shell = phone(MobileOs.IOS, root);
@@ -153,18 +149,18 @@ public class ShellTopAppBarTransparentTest {
     @Test
     public void pushedPageRests() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var shell = FxPlatform.runAndWait(() -> {
+            var shell = FxTester.runAndWait(() -> {
                 var created = new Shell();
                 created.addTab("One", Icons.CHECK, page(new StackPane()));
                 return created;
             });
-            var scene = FxPlatform.showScene(() -> {
+            var scene = FxTester.showScene(() -> {
                 var created = new Scene(new MobileRoot(shell));
                 created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 created.getPreferences().setReducedMotion(true);
                 return created;
             }, WIDTH, HEIGHT);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 shell.safeAreaProperty().set(new Insets(TOP, 0, 34, 0));
                 var rows = new VBox(12, new Label("Transparent bar"), new Label("Its rows start below the bar"));
                 rows.setMaxHeight(Double.MAX_VALUE);
@@ -174,8 +170,8 @@ public class ShellTopAppBarTransparentTest {
                         () -> new Insets(page.getTopContentInset() + 16, 16, 16, 16), page.topContentInsetProperty()));
                 shell.push(page);
             });
-            FxPlatform.waitOut(Duration.seconds(1));
-            int pulses = FxPlatform.countPulses(scene, Duration.millis(300));
+            FxTester.waitOut(Duration.seconds(1));
+            int pulses = Pulses.countPulses(scene, Duration.millis(300));
             assertTrue(pulses <= 1, platform + " " + pulses + " pulses at rest");
         }
     }
@@ -198,7 +194,7 @@ public class ShellTopAppBarTransparentTest {
     }
 
     private static void layOut(Shell shell) {
-        FxPlatform.layoutPulse(shell.getScene());
+        FxTester.layoutPulse(shell.getScene());
     }
 
     private static Page page(Node content) {
@@ -216,19 +212,6 @@ public class ShellTopAppBarTransparentTest {
             sheet.getChildren().add(row);
         }
         return sheet;
-    }
-
-    private static Node pressed(Shell shell, double x, double y) {
-        var scene = shell.getScene();
-        var targets = new ArrayList<Node>();
-        EventHandler<MouseEvent> onPressed = event -> targets.add((Node) event.getTarget());
-        scene.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
-        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
-            SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
-                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
-        }
-        scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
-        return targets.get(0);
     }
 
     private static boolean isIn(Node node, Node parent) {

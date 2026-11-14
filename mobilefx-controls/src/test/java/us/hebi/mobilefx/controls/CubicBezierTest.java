@@ -7,6 +7,8 @@ import javafx.scene.Scene;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -26,10 +28,10 @@ public class CubicBezierTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void splineOvershoots() {
         var overshoot = Interpolator.SPLINE(0.3, 1.4, 0.6, 1);
         double max = 0;
@@ -41,13 +43,13 @@ public class CubicBezierTest {
         assertThrows(IllegalArgumentException.class, () -> Interpolator.SPLINE(1.2, 0, 0.6, 1));
     }
 
-    @TestFx
+    @FxTest
     public void cssParsesYOutsideTheUnitRange() {
         assertEquals(List.of(), parseErrors(".a { transition: -fx-translate-x 300ms cubic-bezier(0.3, 1.4, 0.6, 1); }"));
         assertEquals(List.of(), parseErrors(".a { transition-timing-function: cubic-bezier(0.3, -0.5, 0.6, 1.4); }"));
     }
 
-    @TestFx
+    @FxTest
     public void cssRejectsXOutsideTheUnitRange() {
         // reported twice, by the argument and by the declaration, which is dropped with a warning in the log
         var errors = parseErrors(".a { transition: -fx-translate-x 300ms cubic-bezier(1.2, 0, 0.6, 1); }");
@@ -58,14 +60,14 @@ public class CubicBezierTest {
         assertTrue(errors.get(1).contains("Expected '<number [0,1]>' while parsing 'transition-timing-function'"), errors.toString());
     }
 
-    @TestFx
+    @FxTest
     public void cssTransitionOvershoots() throws Exception {
         var overshoot = new Region();
         overshoot.getStyleClass().addAll("box", "overshoot");
         var rejected = new Region();
         rejected.getStyleClass().addAll("box", "rejected");
         // CSS transitions run only on a showing node
-        FxPlatform.showScene(() -> {
+        FxTester.showScene(() -> {
             var scene = new Scene(new HBox(overshoot, rejected));
             scene.getStylesheets().add(stylesheet("""
                     .box { -fx-translate-x: 0; -fx-pref-width: 10; -fx-pref-height: 10; }
@@ -75,10 +77,10 @@ public class CubicBezierTest {
                     """));
             return scene;
         }, 200, 100);
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
 
         double[] max = new double[1];
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             new AnimationTimer() {
                 @Override
                 public void handle(long now) {
@@ -96,13 +98,13 @@ public class CubicBezierTest {
             assertEquals(100, rejected.getTranslateX());
             assertTrue(overshoot.getTranslateX() < 100, "starts a transition");
         });
-        FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> overshoot.getTranslateX() == 100));
+        FxTester.waitFor(3, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> overshoot.getTranslateX() == 100));
         // the curve peaks at 1.053, which a pulse every 16 ms nearly hits in the flat top
         assertEquals(105.3, max[0], 0.5);
     }
 
     private static List<String> parseErrors(String css) {
-        return FxPlatform.runAndWait(() -> {
+        return FxTester.runAndWait(() -> {
             var errors = CssParser.errorsProperty();
             errors.clear();
             new CssParser().parse(css);

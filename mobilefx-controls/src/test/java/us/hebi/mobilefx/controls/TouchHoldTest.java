@@ -39,6 +39,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,8 +63,8 @@ public class TouchHoldTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
@@ -72,26 +74,26 @@ public class TouchHoldTest {
 
     @AfterEach
     public void hidePopups() {
-        FxPlatform.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
+        FxTester.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
                 .filter(window -> window instanceof PopupWindow)
                 .forEach(Window::hide));
     }
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
         });
     }
 
-    @TestFx
+    @FxTest
     public void buttonFiresOnceAtTheLift() throws Exception {
         var fired = new AtomicInteger();
         var button = button(fired);
         var scene = show(MobileOs.IOS, button);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var finger = new Finger(scene);
             finger.down(center(button));
             assertTrue(button.isArmed());
@@ -106,14 +108,14 @@ public class TouchHoldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void noRightClickAndNoContextMenu() throws Exception {
         var rightPresses = new AtomicInteger();
         var requests = new AtomicInteger();
         var button = button(new AtomicInteger());
-        var menu = FxPlatform.runAndWait(() -> new ContextMenu(new MenuItem("Item")));
+        var menu = FxTester.runAndWait(() -> new ContextMenu(new MenuItem("Item")));
         var scene = show(MobileOs.IOS, button);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             button.setContextMenu(menu);
             scene.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
                 if (event.getButton() != MouseButton.PRIMARY) {
@@ -126,8 +128,8 @@ public class TouchHoldTest {
             finger.longPress();
             finger.lift();
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(0, rightPresses.get());
             assertEquals(0, requests.get());
             assertFalse(menu.isShowing());
@@ -136,14 +138,14 @@ public class TouchHoldTest {
 
     // the release is the pressed button's wherever the finger lifts, which then fires only on the button or close to
     // it: the other one lies beyond UIControl's band
-    @TestFx
+    @FxTest
     public void firesWhereItLifts() throws Exception {
         var fired = new AtomicInteger();
         var releases = new AtomicInteger();
         var button = button(fired);
         var other = button(fired);
         var scene = show(MobileOs.IOS, button, gap(), other);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             button.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> releases.incrementAndGet());
             var finger = new Finger(scene);
             finger.down(center(button));
@@ -166,7 +168,7 @@ public class TouchHoldTest {
     }
 
     // the scene has no press-drag-release of its own for the touch after one that glass did not release
-    @TestFx
+    @FxTest
     public void nextTouchStaysWithItsButton() throws Exception {
         var fired = new AtomicInteger();
         var otherFired = new AtomicInteger();
@@ -174,7 +176,7 @@ public class TouchHoldTest {
         var button = button(fired);
         var other = button(otherFired);
         var scene = show(MobileOs.IOS, button, gap(), other);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             other.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> otherReleases.incrementAndGet());
             var finger = new Finger(scene);
             finger.down(center(button));
@@ -197,7 +199,7 @@ public class TouchHoldTest {
     }
 
     // without a long press the scene's targets stand, e.g. after a press whose release went to another window
-    @TestFx
+    @FxTest
     public void leavesOtherTouchesAlone() throws Exception {
         var drags = new AtomicInteger();
         var releases = new AtomicInteger();
@@ -206,7 +208,7 @@ public class TouchHoldTest {
         var button = button(new AtomicInteger());
         var other = button(new AtomicInteger());
         var scene = show(MobileOs.IOS, button, other);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             // a tap first, the stage is the one of the test before, which may have ended in a hold
             var finger = new Finger(scene);
             finger.down(center(other));
@@ -226,7 +228,7 @@ public class TouchHoldTest {
     }
 
     // the scene stays without its press-drag-release over a second hold, until the tap's release from glass
-    @TestFx
+    @FxTest
     public void twoHoldsThenATap() throws Exception {
         var fired = new AtomicInteger();
         var otherFired = new AtomicInteger();
@@ -234,7 +236,7 @@ public class TouchHoldTest {
         var button = button(fired);
         var other = button(otherFired);
         var scene = show(MobileOs.IOS, button, other);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             other.addEventHandler(MouseEvent.MOUSE_DRAGGED, event -> otherDrags.incrementAndGet());
             var finger = new Finger(scene);
             finger.down(center(button));
@@ -264,12 +266,12 @@ public class TouchHoldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void toggleButtonAndChipToggleAtTheLift() throws Exception {
-        var toggle = FxPlatform.runAndWait(() -> new ToggleButton("Toggle"));
-        var chip = FxPlatform.runAndWait(() -> new FilterChip("Chip"));
+        var toggle = FxTester.runAndWait(() -> new ToggleButton("Toggle"));
+        var chip = FxTester.runAndWait(() -> new FilterChip("Chip"));
         var scene = show(MobileOs.IOS, toggle, chip);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var finger = new Finger(scene);
             for (ToggleButton control : List.of(toggle, chip)) {
                 String what = control.getText();
@@ -284,11 +286,11 @@ public class TouchHoldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void switchTogglesAtTheLift() throws Exception {
-        var control = FxPlatform.runAndWait(Switch::new);
+        var control = FxTester.runAndWait(Switch::new);
         var scene = show(MobileOs.IOS, control);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var finger = new Finger(scene);
             finger.down(center(control));
             finger.longPress();
@@ -300,11 +302,11 @@ public class TouchHoldTest {
     }
 
     // the finger leaves the switch on its way, as a finger does
-    @TestFx
+    @FxTest
     public void switchKnobDragAfterTheHoldCommits() throws Exception {
-        var control = FxPlatform.runAndWait(Switch::new);
+        var control = FxTester.runAndWait(Switch::new);
         var scene = show(MobileOs.IOS, control);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var thumb = control.lookup(".thumb");
             Point2D start = center(thumb);
             var finger = new Finger(scene);
@@ -322,11 +324,11 @@ public class TouchHoldTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void segmentSelectsAtTheLift() throws Exception {
-        var control = FxPlatform.runAndWait(() -> new SegmentedControl("One", "Two", "Three"));
+        var control = FxTester.runAndWait(() -> new SegmentedControl("One", "Two", "Three"));
         var scene = show(MobileOs.IOS, control);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             control.setSelectedIndex(0);
             var segments = control.getSegments();
             var finger = new Finger(scene);
@@ -375,13 +377,13 @@ public class TouchHoldTest {
     public void switchKnobDragInAScrollingPageCommits() throws Exception {
         for (boolean held : new boolean[]{false, true}) {
             String what = held ? "held" : "at once";
-            var control = FxPlatform.runAndWait(() -> {
+            var control = FxTester.runAndWait(() -> {
                 var on = new Switch();
                 on.setSelected(true);
                 return on;
             });
             var scene = showScrolling(control);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var scroll = (ScrollPane) scene.getRoot();
                 var thumb = control.lookup(".thumb");
                 Point2D on = center(thumb);
@@ -417,9 +419,9 @@ public class TouchHoldTest {
     // a scroll that starts on the switch is the page's
     @Test
     public void scrollFromASwitchLeavesIt() throws Exception {
-        var control = FxPlatform.runAndWait(Switch::new);
+        var control = FxTester.runAndWait(Switch::new);
         var scene = showScrolling(control);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var scroll = (ScrollPane) scene.getRoot();
             // stands still, so the finger did not rest on the switch
             Scrolling.install(scroll).nanoTime = () -> 0;
@@ -444,7 +446,7 @@ public class TouchHoldTest {
         var fired = new ArrayList<String>();
         var controls = stockButtons(fired);
         var scene = showScrolling(controls.toArray(Node[]::new));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var scroll = (ScrollPane) scene.getRoot();
             long[] nanos = {0};
             Scrolling.install(scroll).nanoTime = () -> nanos[0];
@@ -494,13 +496,13 @@ public class TouchHoldTest {
 
     // UIControl's band: a button shows its press and acts while the finger is within about 70 pt of it, the one
     // under the finger does not. At once and after glass's long press, whose drags and release TouchHold sends on.
-    @TestFx
+    @FxTest
     public void buttonActsAtALiftInTheBand() throws Exception {
         for (boolean held : new boolean[]{false, true}) {
             var fired = new ArrayList<String>();
             var controls = stockButtons(fired);
             var scene = show(MobileOs.IOS, controls.toArray(Node[]::new));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var finger = new Finger(scene);
                 for (ButtonBase control : controls) {
                     String what = control.getText() + (held ? " held" : " at once");
@@ -552,7 +554,7 @@ public class TouchHoldTest {
         var fired = new ArrayList<String>();
         var controls = stockButtons(fired);
         var scene = showScrolling(controls.toArray(Node[]::new));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var scroll = (ScrollPane) scene.getRoot();
             // stands still, so the finger did not rest on the control
             Scrolling.install(scroll).nanoTime = () -> 0;
@@ -580,12 +582,12 @@ public class TouchHoldTest {
 
     // A row that swipes takes the touch as a scroller does. A stock button in it moves along under the finger, and
     // on iOS the finger stays in the band around it wherever it goes on.
-    @TestFx
+    @FxTest
     public void swipeFromAButtonInARowFiresNothing() throws Exception {
         for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             var fired = new ArrayList<String>();
             var controls = stockButtons(fired);
-            List<SwipeRow> rows = FxPlatform.runAndWait(() -> controls.stream().map(control -> {
+            List<SwipeRow> rows = FxTester.runAndWait(() -> controls.stream().map(control -> {
                 var row = new SwipeRow(new StackPane(control)).action(Icons.CLOSE, "Delete", () -> {
                 }, ActionStyle.DESTRUCTIVE);
                 // stands still, so the finger did not rest on the control
@@ -593,7 +595,7 @@ public class TouchHoldTest {
                 return row;
             }).toList());
             var scene = show(platform, rows.toArray(Node[]::new));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var finger = new Finger(scene);
                 for (int i = 0; i < controls.size(); i++) {
                     var control = controls.get(i);
@@ -627,21 +629,21 @@ public class TouchHoldTest {
 
     // The band is the stock buttons': a switch and a segmented control follow the finger in their skins, a
     // MenuButton has MenuTouch, and a text field takes a tap only
-    @TestFx
+    @FxTest
     public void bandLeavesTheOtherControlsAlone() throws Exception {
         var fired = new ArrayList<String>();
         var first = button(new AtomicInteger());
-        var toggle = FxPlatform.runAndWait(Switch::new);
-        var segmented = FxPlatform.runAndWait(() -> new SegmentedControl("Day", "Week", "Month"));
-        var split = FxPlatform.runAndWait(() -> {
+        var toggle = FxTester.runAndWait(Switch::new);
+        var segmented = FxTester.runAndWait(() -> new SegmentedControl("Day", "Week", "Month"));
+        var split = FxTester.runAndWait(() -> {
             var created = new SplitMenuButton(new MenuItem("Item"));
             created.setText("Split");
             created.setOnAction(event -> fired.add("Split"));
             return created;
         });
-        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
         var scene = show(MobileOs.IOS, first, toggle, segmented, split, field);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var finger = new Finger(scene);
             Point2D knob = center(toggle.lookup(".thumb"));
             finger.down(knob);
@@ -679,12 +681,12 @@ public class TouchHoldTest {
     }
 
     // the close is a target of its own, the chip that the scene keeps pressed under it stays unarmed
-    @TestFx
+    @FxTest
     public void inputChipCloseLeavesTheChipAlone() throws Exception {
         var closes = new AtomicInteger();
-        var chip = FxPlatform.runAndWait(() -> new InputChip("Ada", closes::incrementAndGet));
+        var chip = FxTester.runAndWait(() -> new InputChip("Ada", closes::incrementAndGet));
         var scene = show(MobileOs.IOS, chip);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var finger = new Finger(scene);
             Point2D close = center(chip.lookup(".close"));
             finger.down(close);
@@ -697,12 +699,12 @@ public class TouchHoldTest {
     }
 
     // a View's press is gone once the finger leaves it
-    @TestFx
+    @FxTest
     public void androidButtonLetsGoAtItsEdge() throws Exception {
         var fired = new ArrayList<String>();
         var controls = stockButtons(fired);
         var scene = show(MobileOs.ANDROID, controls.toArray(Node[]::new));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var finger = new Finger(scene);
             for (ButtonBase control : controls) {
                 String what = control.getText();
@@ -723,18 +725,18 @@ public class TouchHoldTest {
     @Test
     public void scrollFromAButtonFiresNothing() throws Exception {
         // the rubber band and the stretch need motion
-        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL));
+        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.FULL));
         try {
             scrollFromAButton();
         } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
+            FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF));
         }
     }
 
     private void scrollFromAButton() throws Exception {
         for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             var fired = new AtomicInteger();
-            List<ButtonBase> controls = FxPlatform.runAndWait(() -> {
+            List<ButtonBase> controls = FxTester.runAndWait(() -> {
                 var grouped = new ToggleButton("Grouped");
                 grouped.setToggleGroup(new ToggleGroup());
                 List<ButtonBase> all = List.of(new Button("Button"), new ToggleButton("Toggle"), new RadioButton("Radio"),
@@ -743,7 +745,7 @@ public class TouchHoldTest {
                 return all;
             });
             var scene = showScrolling(platform, controls.toArray(Node[]::new));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var scroll = (ScrollPane) scene.getRoot();
                 // stands still, so the finger did not rest on the control
                 Scrolling.install(scroll).nanoTime = () -> 0;
@@ -798,9 +800,9 @@ public class TouchHoldTest {
     @Test
     public void scrollFromASegmentSelectsNothing() throws Exception {
         for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            var control = FxPlatform.runAndWait(() -> new SegmentedControl("Day", "Week", "Month"));
+            var control = FxTester.runAndWait(() -> new SegmentedControl("Day", "Week", "Month"));
             var scene = showScrolling(platform, control);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var scroll = (ScrollPane) scene.getRoot();
                 long[] nanos = {0};
                 Scrolling.install(scroll).nanoTime = () -> nanos[0];
@@ -834,15 +836,15 @@ public class TouchHoldTest {
     }
 
     // the library's own tap, and its long press, which comes before glass's and is no tap
-    @TestFx
+    @FxTest
     public void gesturesTapAtTheLift() throws Exception {
         var taps = new AtomicInteger();
         var longPresses = new AtomicInteger();
-        var row = FxPlatform.runAndWait(() -> Gestures.buttonLabel("Row"));
-        var held = FxPlatform.runAndWait(() -> Gestures.buttonLabel("Held"));
+        var row = FxTester.runAndWait(() -> Gestures.buttonLabel("Row"));
+        var held = FxTester.runAndWait(() -> Gestures.buttonLabel("Held"));
         var scene = show(MobileOs.IOS, row, held);
-        var finger = FxPlatform.runAndWait(() -> new Finger(scene));
-        FxPlatform.runAndWait(() -> {
+        var finger = FxTester.runAndWait(() -> new Finger(scene));
+        FxTester.runAndWait(() -> {
             Gestures.target(row).onTap(taps::incrementAndGet);
             Gestures.target(held).onTap(taps::incrementAndGet).onLongPress(longPresses::incrementAndGet);
             finger.down(center(row));
@@ -853,8 +855,8 @@ public class TouchHoldTest {
             assertFalse(row.getPseudoClassStates().contains(Gestures.ACTIVE));
             finger.down(center(held));
         });
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> longPresses.get() > 0);
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitFor(5, TimeUnit.SECONDS, () -> longPresses.get() > 0);
+        FxTester.runAndWait(() -> {
             finger.longPress();
             finger.lift();
             assertEquals(1, taps.get(), "a long press is no tap");
@@ -863,13 +865,13 @@ public class TouchHoldTest {
     }
 
     // StepperSkin's hold starts over on a press and stops only on a release, on the skin's clock, which is the test's
-    @TestFx
+    @FxTest
     public void stepperRepeatsUntilTheLift() throws Exception {
-        var spinner = FxPlatform.runAndWait(() -> new Spinner<Integer>(0, 1_000_000, 0));
+        var spinner = FxTester.runAndWait(() -> new Spinner<Integer>(0, 1_000_000, 0));
         var scene = show(MobileOs.IOS, spinner);
-        var finger = FxPlatform.runAndWait(() -> new Finger(scene));
-        var increment = FxPlatform.runAndWait(() -> spinner.lookup(".increment-arrow-button"));
-        FxPlatform.runAndWait(() -> {
+        var finger = FxTester.runAndWait(() -> new Finger(scene));
+        var increment = FxTester.runAndWait(() -> spinner.lookup(".increment-arrow-button"));
+        FxTester.runAndWait(() -> {
             var skin = (StepperSkin<?>) spinner.getSkin();
             long[] nanos = {0};
             skin.nanoTime = () -> nanos[0];
@@ -894,13 +896,13 @@ public class TouchHoldTest {
     }
 
     // the release that glass leaves out after its long press is the tap's, which UIStepper steps on
-    @TestFx
+    @FxTest
     public void stepperStepsAtTheLiftOfAHeldTap() throws Exception {
-        var spinner = FxPlatform.runAndWait(() -> new Spinner<Integer>(0, 10, 3));
+        var spinner = FxTester.runAndWait(() -> new Spinner<Integer>(0, 10, 3));
         var scene = show(MobileOs.IOS, spinner);
-        var finger = FxPlatform.runAndWait(() -> new Finger(scene));
-        var increment = FxPlatform.runAndWait(() -> spinner.lookup(".increment-arrow-button"));
-        FxPlatform.runAndWait(() -> {
+        var finger = FxTester.runAndWait(() -> new Finger(scene));
+        var increment = FxTester.runAndWait(() -> spinner.lookup(".increment-arrow-button"));
+        FxTester.runAndWait(() -> {
             // stands still, so the hold has not come to its first step
             ((StepperSkin<?>) spinner.getSkin()).nanoTime = () -> 0;
             finger.down(center(increment));
@@ -912,15 +914,15 @@ public class TouchHoldTest {
     }
 
     // TextTouch's own long press comes first, its menu comes up at the lift and takes the click that follows
-    @TestFx
+    @FxTest
     public void textLongPressKeepsItsMenu() throws Exception {
         var clicks = new AtomicInteger();
         var longPresses = new AtomicInteger();
-        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
         var button = button(new AtomicInteger());
         var scene = show(MobileOs.IOS, field, button);
-        var finger = FxPlatform.runAndWait(() -> new Finger(scene));
-        FxPlatform.runAndWait(() -> {
+        var finger = FxTester.runAndWait(() -> new Finger(scene));
+        FxTester.runAndWait(() -> {
             scene.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> clicks.incrementAndGet());
             // which its long press makes the scrollers around it let go with
             field.addEventHandler(Gestures.CANCELED, event -> longPresses.incrementAndGet());
@@ -929,13 +931,13 @@ public class TouchHoldTest {
             field.positionCaret(field.getLength());
             finger.down(center(field));
         });
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> longPresses.get() > 0);
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitFor(5, TimeUnit.SECONDS, () -> longPresses.get() > 0);
+        FxTester.runAndWait(() -> {
             finger.longPress();
             finger.lift();
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertTrue(isTextMenuShowing(), "the edit menu at the lift");
             assertEquals(0, clicks.get(), "the long press is no tap");
             finger.down(center(button));
@@ -945,17 +947,17 @@ public class TouchHoldTest {
     }
 
     // a finger that rests on a selection handle before it drags, and leaves the field on its way
-    @TestFx
+    @FxTest
     public void selectionHandleDragsAfterTheHold() throws Exception {
-        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+        var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
         // under a root, which has the text handles
-        var scene = show(MobileOs.IOS, FxPlatform.runAndWait(() -> new MobileRoot(field)));
-        FxPlatform.runAndWait(() -> {
+        var scene = show(MobileOs.IOS, FxTester.runAndWait(() -> new MobileRoot(field)));
+        FxTester.runAndWait(() -> {
             field.requestFocus();
             field.selectRange(4, 8);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             Point2D grab = center(scene.getRoot().lookup(".text-handle.end").lookup(".target"));
             var finger = new Finger(scene);
             finger.down(grab);
@@ -965,36 +967,36 @@ public class TouchHoldTest {
             finger.lift();
             assertEquals(new IndexRange(4, 12), field.getSelection());
         });
-        FxPlatform.waitForEvents();
-        assertTrue(FxPlatform.runAndWait(TouchHoldTest::isTextMenuShowing), "the edit menu at the lift");
+        FxTester.waitForEvents();
+        assertTrue(FxTester.runAndWait(TouchHoldTest::isTextMenuShowing), "the edit menu at the lift");
     }
 
     // an iPhone that shows the Android theme
-    @TestFx
+    @FxTest
     public void tooltipStaysThroughTheLongPress() throws Exception {
         var fired = new AtomicInteger();
         var button = button(fired);
-        FxPlatform.runAndWait(() -> button.setTooltip(new Tooltip("A tooltip")));
-        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
-        var root = FxPlatform.runAndWait(() -> new MobileRoot(new VBox(button)));
-        var scene = FxPlatform.showScene(() -> new Scene(root), 393, 500);
-        FxPlatform.waitForEvents();
-        var tooltips = FxPlatform.runAndWait(() -> root.getLayer(MobileRoot.Layer.TOOLTIP).children());
-        var finger = FxPlatform.runAndWait(() -> new Finger(scene));
-        FxPlatform.runAndWait(() -> finger.down(center(button)));
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !tooltips.isEmpty()));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> button.setTooltip(new Tooltip("A tooltip")));
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        var root = FxTester.runAndWait(() -> new MobileRoot(new VBox(button)));
+        var scene = FxTester.showScene(() -> new Scene(root), 393, 500);
+        FxTester.waitForEvents();
+        var tooltips = FxTester.runAndWait(() -> root.getLayer(MobileRoot.Layer.TOOLTIP).children());
+        var finger = FxTester.runAndWait(() -> new Finger(scene));
+        FxTester.runAndWait(() -> finger.down(center(button)));
+        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !tooltips.isEmpty()));
+        FxTester.runAndWait(() -> {
             finger.longPress();
             assertFalse(tooltips.isEmpty(), "through glass's long press");
             finger.lift();
             assertEquals(0, fired.get(), "the long press does not fire");
             assertFalse(tooltips.isEmpty(), "until a while after the release");
         });
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(tooltips::isEmpty));
+        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(tooltips::isEmpty));
     }
 
     private static Button button(AtomicInteger fired) {
-        return FxPlatform.runAndWait(() -> {
+        return FxTester.runAndWait(() -> {
             var button = new Button("Button");
             button.setOnAction(event -> fired.incrementAndGet());
             return button;
@@ -1003,7 +1005,7 @@ public class TouchHoldTest {
 
     // the stock buttons, which share ButtonBehavior, each adds its text when it acts
     private static List<ButtonBase> stockButtons(List<String> fired) {
-        return FxPlatform.runAndWait(() -> {
+        return FxTester.runAndWait(() -> {
             List<ButtonBase> all = List.of(new Button("Button"), new ToggleButton("Toggle"), new CheckBox("Check"), new RadioButton("Radio"));
             all.forEach(control -> control.setOnAction(event -> fired.add(control.getText())));
             return all;
@@ -1012,7 +1014,7 @@ public class TouchHoldTest {
 
     // between two controls, so that one lies beyond UIControl's band around the other
     private static Region gap() {
-        return FxPlatform.runAndWait(() -> {
+        return FxTester.runAndWait(() -> {
             var gap = new Region();
             gap.setMinHeight(Gestures.LIFT_BAND);
             return gap;
@@ -1053,14 +1055,14 @@ public class TouchHoldTest {
     }
 
     private static Scene show(MobileOs platform, Node... nodes) throws Exception {
-        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
-        var root = FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
+        var root = FxTester.runAndWait(() -> {
             var box = new VBox(24, nodes);
             box.setPadding(new Insets(100, 40, 40, 40));
             return box;
         });
-        var scene = FxPlatform.showScene(() -> new Scene(root), 393, 500);
-        FxPlatform.waitForEvents();
+        var scene = FxTester.showScene(() -> new Scene(root), 393, 500);
+        FxTester.waitForEvents();
         return scene;
     }
 
@@ -1070,8 +1072,8 @@ public class TouchHoldTest {
     }
 
     private static Scene showScrolling(MobileOs platform, Node... nodes) throws Exception {
-        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
-        var page = FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
+        var page = FxTester.runAndWait(() -> {
             var box = new VBox(24, nodes);
             box.setPadding(new Insets(100, 40, 40, 40));
             box.setMinHeight(2000);
@@ -1079,8 +1081,8 @@ public class TouchHoldTest {
             scroll.setFitToWidth(true);
             return scroll;
         });
-        var scene = FxPlatform.showScene(() -> new Scene(page), 393, 500);
-        FxPlatform.waitForEvents();
+        var scene = FxTester.showScene(() -> new Scene(page), 393, 500);
+        FxTester.waitForEvents();
         return scene;
     }
 

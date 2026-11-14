@@ -27,6 +27,8 @@ import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -47,21 +49,21 @@ public class ShellBackTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     // a throw from onHide left the stack popped under the page that still showed, and the next back left the app
-    @TestFx
+    @FxTest
     public void pageThatThrowsStillLeaves() throws Exception {
-        var first = FxPlatform.runAndWait(() -> page(new StackPane()));
-        var throwing = FxPlatform.runAndWait(() -> new Page("Throwing", new StackPane()) {
+        var first = FxTester.runAndWait(() -> page(new StackPane()));
+        var throwing = FxTester.runAndWait(() -> new Page("Throwing", new StackPane()) {
             @Override
             public void onHide() {
                 throw new IllegalStateException("onHide of the test");
             }
         });
         var shell = show();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var root = shell.getCurrentPage();
             shell.push(first);
             shell.push(throwing);
@@ -72,17 +74,17 @@ public class ShellBackTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void popupsBeforeThePage() throws Exception {
-        var combo = FxPlatform.runAndWait(() -> new ComboBox<String>());
-        var choice = FxPlatform.runAndWait(() -> new ChoiceBox<String>());
-        var menuButton = FxPlatform.runAndWait(() -> new MenuButton("Menu", null, new MenuItem("One")));
-        var date = FxPlatform.runAndWait(() -> new DatePicker());
-        var target = FxPlatform.runAndWait(() -> new StackPane());
-        var menu = FxPlatform.runAndWait(() -> new ContextMenu(new MenuItem("One")));
-        var page = FxPlatform.runAndWait(() -> page(new VBox(combo, choice, menuButton, date, target)));
+        var combo = FxTester.runAndWait(() -> new ComboBox<String>());
+        var choice = FxTester.runAndWait(() -> new ChoiceBox<String>());
+        var menuButton = FxTester.runAndWait(() -> new MenuButton("Menu", null, new MenuItem("One")));
+        var date = FxTester.runAndWait(() -> new DatePicker());
+        var target = FxTester.runAndWait(() -> new StackPane());
+        var menu = FxTester.runAndWait(() -> new ContextMenu(new MenuItem("One")));
+        var page = FxTester.runAndWait(() -> page(new VBox(combo, choice, menuButton, date, target)));
         var shell = show();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             combo.getItems().addAll("One", "Two");
             choice.getItems().addAll("One", "Two");
         });
@@ -95,22 +97,22 @@ public class ShellBackTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void firstTapAfterBackOpens() throws Exception {
-        var combo = FxPlatform.runAndWait(() -> new ComboBox<String>());
-        var date = FxPlatform.runAndWait(() -> new DatePicker());
-        var page = FxPlatform.runAndWait(() -> page(new VBox(combo, date)));
+        var combo = FxTester.runAndWait(() -> new ComboBox<String>());
+        var date = FxTester.runAndWait(() -> new DatePicker());
+        var page = FxTester.runAndWait(() -> page(new VBox(combo, date)));
         var shell = show();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             combo.getItems().addAll("One", "Two");
             shell.push(page);
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         for (ComboBoxBase<?> box : List.of(combo, date)) {
             String name = box.getClass().getSimpleName();
-            FxPlatform.runAndWait(() -> tap(box));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> tap(box));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertTrue(box.isShowing(), name + " a tap opens it");
                 assertTrue(shell.back());
                 assertFalse(box.isShowing(), name);
@@ -118,26 +120,26 @@ public class ShellBackTest {
                 assertTrue(box.isShowing(), name + " the first tap after back");
                 box.hide();
             });
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
         }
     }
 
-    @TestFx
+    @FxTest
     public void innermostPopupFirst() throws Exception {
-        var target = FxPlatform.runAndWait(() -> new StackPane());
-        var page = FxPlatform.runAndWait(() -> page(target));
-        var menu = FxPlatform.runAndWait(() -> new ContextMenu(new MenuItem("One")));
-        var inner = FxPlatform.runAndWait(() -> new ContextMenu(new MenuItem("Two")));
+        var target = FxTester.runAndWait(() -> new StackPane());
+        var page = FxTester.runAndWait(() -> page(target));
+        var menu = FxTester.runAndWait(() -> new ContextMenu(new MenuItem("One")));
+        var inner = FxTester.runAndWait(() -> new ContextMenu(new MenuItem("Two")));
         var shell = show();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             shell.push(page);
             menu.show(target, 10, 10);
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         // owned by the menu's popup, as a submenu is
-        FxPlatform.runAndWait(() -> inner.show(menu.getScene().getRoot(), 20, 20));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> inner.show(menu.getScene().getRoot(), 20, 20));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(2, showingPopups(shell));
             escape(shell.getScene());
             assertFalse(inner.isShowing());
@@ -148,17 +150,17 @@ public class ShellBackTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void shellOutOfTheSceneLeavesPopupsAlone() throws Exception {
-        var page = FxPlatform.runAndWait(() -> page(new StackPane()));
-        var menu = FxPlatform.runAndWait(() -> new ContextMenu(new MenuItem("One")));
+        var page = FxTester.runAndWait(() -> page(new StackPane()));
+        var menu = FxTester.runAndWait(() -> new ContextMenu(new MenuItem("One")));
         var shell = show();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             shell.push(page);
             menu.show(shell.getScene().getWindow(), 10, 10);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             shell.getScene().setRoot(new StackPane());
             assertTrue(menu.isShowing(), "owned by the window");
             Event.fireEvent(menu.getScene(), new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ESCAPE, false, false, false, false));
@@ -168,12 +170,12 @@ public class ShellBackTest {
     }
 
     // e.g. an app that adds its tabs once it loaded
-    @TestFx
+    @FxTest
     public void shellWithoutATab() throws Exception {
-        var shell = FxPlatform.runAndWait(() -> new Shell());
-        var scene = FxPlatform.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        var shell = FxTester.runAndWait(() -> new Shell());
+        var scene = FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 700);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             shell.setDrawer(new NavigationDrawer());
             assertFalse(shell.back());
             back(shell, true);
@@ -186,11 +188,11 @@ public class ShellBackTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void actionSheetBeforeThePageSnackbarStays() throws Exception {
-        var page = FxPlatform.runAndWait(() -> page(new StackPane()));
+        var page = FxTester.runAndWait(() -> page(new StackPane()));
         var shell = show();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             shell.push(page);
             var snackbar = new Snackbar("Saved");
             snackbar.show(shell);
@@ -210,10 +212,10 @@ public class ShellBackTest {
     }
 
     // UIKit's edge swipe goes back when the page would coast past half: where it is plus 0.15 s at the finger's speed
-    @TestFx
+    @FxTest
     public void edgeSwipeDecidesByTheSpeedOfTheRelease() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (double[] release : EDGE_RELEASES) {
                 assertEquals(release[2] == 1, swipesBack(release, 1, 0), release[0] + " px/s");
             }
@@ -221,10 +223,10 @@ public class ShellBackTest {
     }
 
     // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
-    @TestFx
+    @FxTest
     public void queuedDragsSwipeBackAsOneAFrame() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (double[] release : EDGE_RELEASES) {
                 for (long gapNanos : new long[]{0, 20_000}) {
                     assertEquals(release[2] == 1, swipesBack(release, 3, gapNanos),
@@ -235,20 +237,20 @@ public class ShellBackTest {
     }
 
     // without motion the page still follows the finger, as a scroller does, and lands at once where it goes
-    @TestFx
+    @FxTest
     public void edgeSwipeWithoutMotion() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (double[] release : EDGE_RELEASES) {
                 assertEquals(release[2] == 1, swipesBack(release, 1, 0, true), release[0] + " px/s");
             }
         });
     }
 
-    @TestFx
+    @FxTest
     public void edgeSwipeGoesAtTheSpeedOfTheSystemsSamples() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             double[] slow = EDGE_RELEASES[0];
             double[] fast = EDGE_RELEASES[1];
             // a quick release whose drags are all handled with the last one tells the handlers no speed
@@ -279,10 +281,10 @@ public class ShellBackTest {
 
     // A row of chips with the bar policies a ScrollPane comes with, as tall as its chips: the desktop's horizontal bar
     // takes its height from the viewport, the row still scrolls sideways and both bars show only while it moves
-    @TestFx
+    @FxTest
     public void edgeSwipeOverAChipRowLeavesItsBarsHidden() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (boolean explicit : new boolean[]{false, true})
             for (boolean scrolledFirst : new boolean[]{false, true}) {
                 for (double[] release : EDGE_RELEASES) {
@@ -305,7 +307,7 @@ public class ShellBackTest {
                     layOut(shell);
                     var pushed = page(new VBox(row));
                     shell.push(pushed);
-                    FxPlatform.finishTransitions();
+                    FxTester.finishTransitions();
                     layOut(shell);
                     assertBarsHidden(row, what + ", pushed");
 
@@ -324,7 +326,7 @@ public class ShellBackTest {
                         nanos[0] += 100_000_000;
                         fire(chip, MouseEvent.MOUSE_DRAGGED, 150, y);
                         fire(chip, MouseEvent.MOUSE_RELEASED, 150, y);
-                        FxPlatform.advance(Duration.millis(300));
+                        FxTester.advance(Duration.millis(300));
                         assertTrue(row.getHvalue() > 0, what + ", the row went with the finger");
                         assertEquals(1, horizontalBar(row).getOpacity(), what + ", the bar shows");
                     }
@@ -336,8 +338,8 @@ public class ShellBackTest {
                         fire(chip, MouseEvent.MOUSE_DRAGGED, finger(release, i), y);
                     }
                     fire(chip, MouseEvent.MOUSE_RELEASED, finger(release, drags), y);
-                    FxPlatform.finishTransitions();
-                    FxPlatform.advance(Duration.seconds(2));
+                    FxTester.finishTransitions();
+                    FxTester.advance(Duration.seconds(2));
                     assertEquals(release[2] == 1, shell.getCurrentPage() != pushed, what);
                     assertBarsHidden(row, what);
                 }
@@ -384,7 +386,7 @@ public class ShellBackTest {
         var content = new StackPane();
         var pushed = page(content);
         shell.push(pushed);
-        FxPlatform.finishTransitions();
+        FxTester.finishTransitions();
         layOut(shell);
         long[] nanos = {0};
         shell.nanoTime = () -> nanos[0];
@@ -401,7 +403,7 @@ public class ShellBackTest {
         if (withoutMotion) {
             assertEquals(back, content.getScene() == null, "landed at the release");
         }
-        FxPlatform.finishTransitions();
+        FxTester.finishTransitions();
         return back;
     }
 
@@ -447,11 +449,11 @@ public class ShellBackTest {
     // back hides the popup and keeps the page, the next back pops it
     private static void check(Shell shell, Page page, String name, Runnable show, BooleanSupplier showing, boolean escape) {
         String what = name + (escape ? " escape" : " back");
-        FxPlatform.runAndWait(() -> shell.push(page));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(show);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> shell.push(page));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(show);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertTrue(showing.getAsBoolean(), what);
             assertEquals(1, showingPopups(shell), what);
             back(shell, escape);
@@ -461,19 +463,19 @@ public class ShellBackTest {
             back(shell, escape);
             assertNotSame(page, shell.getCurrentPage(), what + " pops the page");
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
     }
 
     private static Shell show() throws Exception {
-        var shell = FxPlatform.runAndWait(() -> new Shell());
-        FxPlatform.showScene(() -> {
+        var shell = FxTester.runAndWait(() -> new Shell());
+        FxTester.showScene(() -> {
             shell.addTab("Root", Icons.CHECK, page(new StackPane()));
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(true);
             return scene;
         }, 393, 700);
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         return shell;
     }
 

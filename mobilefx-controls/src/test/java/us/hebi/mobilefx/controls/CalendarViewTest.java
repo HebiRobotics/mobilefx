@@ -16,6 +16,8 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -38,7 +40,7 @@ public class CalendarViewTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     @BeforeEach
@@ -52,10 +54,10 @@ public class CalendarViewTest {
         Locale.setDefault(Locale.Category.FORMAT, format);
     }
 
-    @TestFx
+    @FxTest
     public void tapPicks() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
                 var actions = new AtomicInteger();
                 calendar.setOnAction(event -> actions.incrementAndGet());
@@ -77,9 +79,9 @@ public class CalendarViewTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void minAndMaxDisableDays() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 14));
             calendar.setMin(LocalDate.of(2026, 10, 5));
             calendar.setMax(LocalDate.of(2026, 11, 20));
@@ -99,9 +101,9 @@ public class CalendarViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void chevronsChangeTheMonth() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 12, 31));
             var actions = new AtomicInteger();
             calendar.setOnAction(event -> actions.incrementAndGet());
@@ -123,9 +125,9 @@ public class CalendarViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void slidesUnlessReduced() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             var root = new StackPane(calendar);
             var scene = new Scene(root, 393, 600);
@@ -146,9 +148,9 @@ public class CalendarViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void swipeChangesTheMonth() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.IOS, calendar);
             drag(day(calendar, 15), -100, 0);
@@ -168,9 +170,9 @@ public class CalendarViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void firstDayOfTheLocalesWeek() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.IOS, calendar);
             assertEquals("Sunday", weekdays(calendar).get(0).getAccessibleText());
@@ -178,18 +180,18 @@ public class CalendarViewTest {
             // Thursday 1 October, in the fifth column
             assertEquals(4, column(calendar, day(calendar, 1)));
         });
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.ANDROID, calendar);
             assertEquals(List.of("S", "M", "T", "W", "T", "F", "S"), weekdays(calendar).stream().map(Label::getText).toList());
         });
         Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.IOS, calendar);
             assertEquals(List.of("MO", "DI", "MI", "DO", "FR", "SA", "SO"), weekdays(calendar).stream().map(Label::getText).toList());
         });
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.ANDROID, calendar);
             assertEquals("Montag", weekdays(calendar).get(0).getAccessibleText());
@@ -199,9 +201,9 @@ public class CalendarViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void arrowKeysMoveTheFocusedDay() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.IOS, calendar);
             key(calendar, KeyCode.RIGHT);
@@ -228,9 +230,9 @@ public class CalendarViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void titleShowsMonthAndYearWheels() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.IOS, calendar);
             var wheels = calendar.lookupAll(".wheel-picker").stream().map(node -> (WheelPicker<?>) node).toList();
@@ -253,9 +255,9 @@ public class CalendarViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void titleShowsYearGridOnAndroid() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             calendar.setMin(LocalDate.of(2024, 1, 1));
             calendar.setMax(LocalDate.of(2028, 12, 31));
@@ -293,9 +295,9 @@ public class CalendarViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void yearGridKeepsInsideMinAndMax() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             calendar.setMin(LocalDate.of(2024, 3, 10));
             calendar.setMax(LocalDate.of(2028, 5, 20));
@@ -315,9 +317,9 @@ public class CalendarViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void yearGridOpensAtTheShownYear() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.ANDROID, calendar);
             tap(title(calendar));
@@ -344,10 +346,10 @@ public class CalendarViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void tapBesideOrOnTheBandShowsTheDays() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
                 // Android's by an app's own rule
                 calendar.setStyle("-mobile-year-picker: wheels;");
@@ -381,9 +383,9 @@ public class CalendarViewTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void accessibility() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var calendar = new CalendarView(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.ANDROID, calendar);
             var day = day(calendar, 12);

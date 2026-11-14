@@ -2,6 +2,8 @@ package us.hebi.mobilefx.controls;
 
 import javafx.beans.property.SimpleObjectProperty;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.Arrays;
 import java.util.List;
@@ -20,12 +22,12 @@ public class ChipGroupTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void exactlyOneChip() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var group = new ChipGroup<>(List.of(Part.BASE, Part.ELBOW, Part.WRIST), Part::text);
             assertEquals(List.of("Base", "Elbow", "Wrist"), group.getChips().stream().map(FilterChip::getText).toList());
             assertNull(group.getValue());
@@ -45,9 +47,9 @@ public class ChipGroupTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void unknownValueSelectsNone() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var group = new ChipGroup<>(List.of(Part.BASE, Part.ELBOW, Part.WRIST), Part::text);
             group.setValue(Part.ELBOW);
             assertSelected(group, 1);
@@ -65,18 +67,18 @@ public class ChipGroupTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void emptyListMakesNoChips() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var group = new ChipGroup<Part>(List.of(), Part::text);
             assertTrue(group.getChips().isEmpty());
             assertNull(group.getValue());
         });
     }
 
-    @TestFx
+    @FxTest
     public void bindsBothWays() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var group = new ChipGroup<>(List.of(Part.BASE, Part.ELBOW, Part.WRIST), Part::text);
             var model = new SimpleObjectProperty<>(Part.ELBOW);
             group.valueProperty().bindBidirectional(model);
@@ -92,9 +94,9 @@ public class ChipGroupTest {
     }
 
     // as the bound FilterChip: the tap is a request that the app answers through the model
-    @TestFx
+    @FxTest
     public void boundOneWayTapFiresOnly() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var group = new ChipGroup<>(List.of(Part.BASE, Part.ELBOW, Part.WRIST), Part::text);
             var model = new SimpleObjectProperty<>(Part.ELBOW);
             group.valueProperty().bind(model);
@@ -112,9 +114,9 @@ public class ChipGroupTest {
     }
 
     // e.g. "All" beside the series names of a filter
-    @TestFx
+    @FxTest
     public void nullIsAValue() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var group = new ChipGroup<>(Arrays.asList(null, Part.BASE, Part.ELBOW),
                     part -> part == null ? "All" : part.text());
             assertEquals(List.of("All", "Base", "Elbow"), group.getChips().stream().map(FilterChip::getText).toList());

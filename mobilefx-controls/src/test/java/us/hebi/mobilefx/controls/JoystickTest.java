@@ -20,6 +20,8 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -44,20 +46,20 @@ public class JoystickTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     @AfterEach
     public void noHaptics() {
-        FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHaptics(null));
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemHaptics(null));
     }
 
-    @TestFx
+    @FxTest
     public void sizesFromTheStylesheet() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var stick = FxPlatform.runAndWait(Joystick::new);
+            var stick = FxTester.runAndWait(Joystick::new);
             show(platform, false, stick);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertEquals(120, stick.getWidth(), platform.name());
                 assertEquals(120, stick.getHeight(), platform.name());
                 assertEquals(120, part(stick, "base").getWidth(), platform.name());
@@ -69,29 +71,29 @@ public class JoystickTest {
 
     @Test
     public void thumbStaysWithinTheBase() throws Exception {
-        var stick = FxPlatform.runAndWait(Joystick::new);
+        var stick = FxTester.runAndWait(Joystick::new);
         var fingers = show(MobileOs.IOS, false, stick);
-        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
+        var middle = FxTester.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertTrue(stick.isActive());
             assertEquals(0, stick.getX());
             assertEquals(0, stick.getY());
         });
         fingers.move(1, middle.add(200, 0));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertEquals(1, stick.getX(), 1e-9);
             assertEquals(0, stick.getY(), 1e-9);
             assertEquals(60, thumbOffset(stick).getX(), 0.5, "the thumb's middle on the rim");
         });
         fingers.move(1, middle.add(-100, -100));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertEquals(-Math.sqrt(0.5), stick.getX(), 1e-2, "up and left, clamped to the circle");
             assertEquals(Math.sqrt(0.5), stick.getY(), 1e-2, "up is positive");
             assertEquals(60, thumbOffset(stick).magnitude(), 1, "at a whole pixel");
         });
         fingers.up(1);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertFalse(stick.isActive());
             assertEquals(0, stick.getX(), "at once at the lift");
             assertEquals(0, stick.getY());
@@ -100,17 +102,17 @@ public class JoystickTest {
 
     @Test
     public void deadZoneGivesZero() throws Exception {
-        var stick = FxPlatform.runAndWait(Joystick::new);
-        FxPlatform.runAndWait(() -> stick.setDeadZone(0.2));
+        var stick = FxTester.runAndWait(Joystick::new);
+        FxTester.runAndWait(() -> stick.setDeadZone(0.2));
         var fingers = show(MobileOs.IOS, false, stick);
-        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
+        var middle = FxTester.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
         // 10 of 60 px is inside 20 %
         fingers.move(1, middle.add(10, 0));
-        FxPlatform.runAndWait(() -> assertEquals(0, stick.getX()));
+        FxTester.runAndWait(() -> assertEquals(0, stick.getX()));
         // 36 of 60 px is 60 %, half way from the dead zone to the rim
         fingers.move(1, middle.add(36, 0));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertEquals(0.5, stick.getX(), 1e-9);
             assertEquals(36, thumbOffset(stick).getX(), 0.5, "the thumb itself follows the finger");
         });
@@ -119,9 +121,9 @@ public class JoystickTest {
 
     @Test
     public void axisLock() throws Exception {
-        var horizontal = FxPlatform.runAndWait(Joystick::new);
-        var vertical = FxPlatform.runAndWait(Joystick::new);
-        FxPlatform.runAndWait(() -> {
+        var horizontal = FxTester.runAndWait(Joystick::new);
+        var vertical = FxTester.runAndWait(Joystick::new);
+        FxTester.runAndWait(() -> {
             horizontal.setAxis(Joystick.Axis.HORIZONTAL);
             vertical.setAxis(Joystick.Axis.VERTICAL);
         });
@@ -129,17 +131,17 @@ public class JoystickTest {
         for (Joystick stick : List.of(horizontal, vertical)) {
             boolean sideways = stick == horizontal;
             String axis = stick.getAxis().name();
-            var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
+            var middle = FxTester.runAndWait(() -> sceneCenter(stick));
             fingers.down(1, middle);
             fingers.move(1, middle.add(12, -12));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertEquals(sideways ? 12 : 0, thumbOffset(stick).getX(), 0.5, axis);
                 assertEquals(sideways ? 0 : -12, thumbOffset(stick).getY(), 0.5, axis);
                 assertEquals(sideways ? (12 / 24.0 - 0.1) / 0.9 : 0, stick.getX(), 1e-9, axis);
                 assertEquals(sideways ? 0 : (12 / 24.0 - 0.1) / 0.9, stick.getY(), 1e-9, axis);
             });
             fingers.move(1, middle.add(80, -80));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertEquals(1, Math.abs(stick.getX() + stick.getY()), 1e-9, axis);
                 assertEquals(24, thumbOffset(stick).magnitude(), 0.5, axis + ": 6 px from the thumb to the pill's end as to its sides");
             });
@@ -147,12 +149,12 @@ public class JoystickTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void axisLockIsAPill() throws Exception {
-        var stick = FxPlatform.runAndWait(Joystick::new);
-        FxPlatform.runAndWait(() -> stick.setAxis(Joystick.Axis.HORIZONTAL));
+        var stick = FxTester.runAndWait(Joystick::new);
+        FxTester.runAndWait(() -> stick.setAxis(Joystick.Axis.HORIZONTAL));
         show(MobileOs.IOS, false, stick);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertTrue(stick.getPseudoClassStates().contains(PseudoClass.getPseudoClass("horizontal")));
             assertEquals(120, part(stick, "base").getWidth());
             assertEquals(72, part(stick, "base").getHeight(), "the thumb and 6 px on either side");
@@ -173,34 +175,34 @@ public class JoystickTest {
 
     @Test
     public void heldStickIsActive() throws Exception {
-        var stick = FxPlatform.runAndWait(Joystick::new);
+        var stick = FxTester.runAndWait(Joystick::new);
         var fingers = show(MobileOs.ANDROID, false, stick);
-        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
+        var middle = FxTester.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertTrue(stick.getPseudoClassStates().contains(Gestures.ACTIVE));
             stick.applyCss();
             assertEquals(1.1, part(stick, "thumb").getScaleX(), 1e-9, "the held thumb grows");
         });
         fingers.up(1);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertFalse(stick.getPseudoClassStates().contains(Gestures.ACTIVE));
             stick.applyCss();
             assertEquals(1, part(stick, "thumb").getScaleX(), 1e-9);
         });
     }
 
-    @TestFx
+    @FxTest
     public void sizeClasses() throws Exception {
-        var small = FxPlatform.runAndWait(Joystick::new);
-        var large = FxPlatform.runAndWait(Joystick::new);
-        FxPlatform.runAndWait(() -> {
+        var small = FxTester.runAndWait(Joystick::new);
+        var large = FxTester.runAndWait(Joystick::new);
+        FxTester.runAndWait(() -> {
             small.getStyleClass().add("small");
             large.getStyleClass().addAll("large", "on-media");
             large.setAxis(Joystick.Axis.VERTICAL);
         });
         show(MobileOs.IOS, false, small, large);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertEquals(96, part(small, "base").getWidth());
             assertEquals(48, part(small, "thumb").getWidth());
             assertEquals(92, part(large, "base").getWidth(), "a large pill");
@@ -211,36 +213,36 @@ public class JoystickTest {
 
     @Test
     public void springsBackAndRests() throws Exception {
-        var stick = FxPlatform.runAndWait(Joystick::new);
+        var stick = FxTester.runAndWait(Joystick::new);
         var fingers = show(MobileOs.IOS, false, stick);
-        var scene = FxPlatform.runAndWait(stick::getScene);
-        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
+        var scene = FxTester.runAndWait(stick::getScene);
+        var middle = FxTester.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
         fingers.move(1, middle.add(50, 0));
         fingers.up(1);
-        FxPlatform.runAndWait(() -> assertTrue(thumbOffset(stick).getX() > 40, "still out after the lift " + thumbOffset(stick)));
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> thumbOffset(stick).magnitude() < 0.5));
-        FxPlatform.waitForRest(scene);
-        assertEquals(0, FxPlatform.countPulses(scene, Duration.millis(200)), "no pulses at rest");
-        FxPlatform.runAndWait(() -> assertEquals(new Point2D(0, 0), thumbOffset(stick)));
+        FxTester.runAndWait(() -> assertTrue(thumbOffset(stick).getX() > 40, "still out after the lift " + thumbOffset(stick)));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> thumbOffset(stick).magnitude() < 0.5));
+        Pulses.waitForRest(scene);
+        assertEquals(0, Pulses.countPulses(scene, Duration.millis(200)), "no pulses at rest");
+        FxTester.runAndWait(() -> assertEquals(new Point2D(0, 0), thumbOffset(stick)));
     }
 
     @Test
     public void reducedMotionJumpsBack() throws Exception {
-        var stick = FxPlatform.runAndWait(Joystick::new);
+        var stick = FxTester.runAndWait(Joystick::new);
         var fingers = show(MobileOs.IOS, true, stick);
-        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
+        var middle = FxTester.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
         fingers.move(1, middle.add(0, 50));
-        FxPlatform.runAndWait(() -> assertEquals(50, thumbOffset(stick).getY(), 0.5));
+        FxTester.runAndWait(() -> assertEquals(50, thumbOffset(stick).getY(), 0.5));
         fingers.up(1);
-        FxPlatform.runAndWait(() -> assertEquals(new Point2D(0, 0), thumbOffset(stick), "at the lift"));
+        FxTester.runAndWait(() -> assertEquals(new Point2D(0, 0), thumbOffset(stick), "at the lift"));
     }
 
-    @TestFx
+    @FxTest
     public void dynamicStickAppearsUnderTheFinger() throws Exception {
-        var stick = FxPlatform.runAndWait(Joystick::new);
-        FxPlatform.runAndWait(() -> {
+        var stick = FxTester.runAndWait(Joystick::new);
+        FxTester.runAndWait(() -> {
             stick.setDynamic(true);
             stick.setPrefSize(360, 300);
             stick.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -248,45 +250,45 @@ public class JoystickTest {
         var fingers = show(MobileOs.ANDROID, false, stick);
         var base = part(stick, "base");
         var thumb = part(stick, "thumb");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertFalse(base.isVisible(), "nothing until a finger");
             assertFalse(thumb.isVisible());
         });
-        var press = FxPlatform.runAndWait(() -> stick.localToScene(200, 150));
+        var press = FxTester.runAndWait(() -> stick.localToScene(200, 150));
         fingers.down(1, press);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertTrue(base.isVisible());
             assertEquals(new Point2D(200, 150), center(base), "under the finger");
             assertEquals(new Point2D(200, 150), center(thumb));
             assertEquals(0, stick.getX());
         });
         fingers.move(1, press.add(30, 0));
-        FxPlatform.runAndWait(() -> assertEquals((30 / 60.0 - 0.1) / 0.9, stick.getX(), 1e-9));
+        FxTester.runAndWait(() -> assertEquals((30 / 60.0 - 0.1) / 0.9, stick.getX(), 1e-9));
         fingers.up(1);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertFalse(base.isVisible(), "gone at the lift");
             assertFalse(thumb.isVisible());
             assertEquals(0, stick.getX());
         });
         // near a corner the base stays whole inside the area
-        fingers.down(1, FxPlatform.runAndWait(() -> stick.localToScene(10, 290)));
-        FxPlatform.runAndWait(() -> assertEquals(new Point2D(60, 240), center(base)));
+        fingers.down(1, FxTester.runAndWait(() -> stick.localToScene(10, 290)));
+        FxTester.runAndWait(() -> assertEquals(new Point2D(60, 240), center(base)));
         fingers.up(1);
     }
 
     // the second finger has no mouse, JavaFX synthesizes one only for the first
     @Test
     public void twoFingersDriveTwoSticks() throws Exception {
-        var left = FxPlatform.runAndWait(Joystick::new);
-        var right = FxPlatform.runAndWait(Joystick::new);
+        var left = FxTester.runAndWait(Joystick::new);
+        var right = FxTester.runAndWait(Joystick::new);
         var fingers = show(MobileOs.IOS, false, left, right);
-        var leftMiddle = FxPlatform.runAndWait(() -> sceneCenter(left));
-        var rightMiddle = FxPlatform.runAndWait(() -> sceneCenter(right));
+        var leftMiddle = FxTester.runAndWait(() -> sceneCenter(left));
+        var rightMiddle = FxTester.runAndWait(() -> sceneCenter(right));
         fingers.down(1, leftMiddle);
         fingers.down(2, rightMiddle);
         fingers.move(1, leftMiddle.add(0, -60));
         fingers.move(2, rightMiddle.add(60, 0));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertTrue(left.isActive());
             assertTrue(right.isActive());
             assertEquals(0, left.getX(), 1e-9);
@@ -297,7 +299,7 @@ public class JoystickTest {
         // the first finger lifts, the second goes on
         fingers.up(1);
         fingers.move(2, rightMiddle.add(0, 60));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertFalse(left.isActive());
             assertEquals(0, left.getY());
             assertEquals(0, right.getX(), 1e-9);
@@ -306,13 +308,13 @@ public class JoystickTest {
         // and the first one comes back to the left stick while the second still holds the right
         fingers.down(3, leftMiddle);
         fingers.move(3, leftMiddle.add(-60, 0));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertEquals(-1, left.getX(), 1e-9);
             assertEquals(-1, right.getY(), 1e-9);
         });
         fingers.up(2);
         fingers.up(3);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertFalse(left.isActive());
             assertFalse(right.isActive());
         });
@@ -321,10 +323,10 @@ public class JoystickTest {
     @Test
     public void ticksOncePerCrossing() throws Exception {
         var haptics = new ArrayList<MobileTheme.Haptic>();
-        FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemHaptics(haptics::add));
-        var stick = FxPlatform.runAndWait(Joystick::new);
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemHaptics(haptics::add));
+        var stick = FxTester.runAndWait(Joystick::new);
         var fingers = show(MobileOs.ANDROID, false, stick);
-        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
+        var middle = FxTester.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
         fingers.move(1, middle.add(3, 0));
         fingers.move(1, middle.add(20, 0));
@@ -332,25 +334,25 @@ public class JoystickTest {
         fingers.move(1, middle.add(80, 0));
         fingers.move(1, middle.add(58, 0));
         fingers.move(1, middle.add(90, 0));
-        FxPlatform.runAndWait(() -> assertEquals(List.of(MobileTheme.Haptic.SELECTION, MobileTheme.Haptic.THRESHOLD), haptics,
+        FxTester.runAndWait(() -> assertEquals(List.of(MobileTheme.Haptic.SELECTION, MobileTheme.Haptic.THRESHOLD), haptics,
                 "out of the dead zone once and to the rim once, a tremble at the rim does not tick again"));
         fingers.move(1, middle.add(20, 0));
         fingers.move(1, middle.add(90, 0));
-        FxPlatform.runAndWait(() -> assertEquals(MobileTheme.Haptic.THRESHOLD, haptics.get(haptics.size() - 1), "back from inside"));
+        FxTester.runAndWait(() -> assertEquals(MobileTheme.Haptic.THRESHOLD, haptics.get(haptics.size() - 1), "back from inside"));
         fingers.up(1);
         haptics.clear();
-        FxPlatform.runAndWait(() -> stick.setHapticFeedback(false));
+        FxTester.runAndWait(() -> stick.setHapticFeedback(false));
         fingers.down(1, middle);
         fingers.move(1, middle.add(90, 0));
         fingers.up(1);
-        FxPlatform.runAndWait(() -> assertEquals(List.of(), haptics));
+        FxTester.runAndWait(() -> assertEquals(List.of(), haptics));
     }
 
     // a drag on a stick in a scrolling page is the stick's either way
     @Test
     public void staysWithTheStickInAScrollingPage() throws Exception {
-        var stick = FxPlatform.runAndWait(Joystick::new);
-        var scroll = FxPlatform.runAndWait(() -> {
+        var stick = FxTester.runAndWait(Joystick::new);
+        var scroll = FxTester.runAndWait(() -> {
             var above = new Region();
             above.setMinHeight(100);
             var below = new Region();
@@ -360,15 +362,15 @@ public class JoystickTest {
             Scrolling.install(page);
             return page;
         });
-        var scene = FxPlatform.showScene(() -> themed(new MobileRoot(scroll), MobileOs.IOS), 393, 600);
-        FxPlatform.waitForEvents();
-        var fingers = FxPlatform.runAndWait(() -> new Fingers(scene));
-        var middle = FxPlatform.runAndWait(() -> sceneCenter(stick));
+        var scene = FxTester.showScene(() -> themed(new MobileRoot(scroll), MobileOs.IOS), 393, 600);
+        FxTester.waitForEvents();
+        var fingers = FxTester.runAndWait(() -> new Fingers(scene));
+        var middle = FxTester.runAndWait(() -> sceneCenter(stick));
         fingers.down(1, middle);
         for (int step = 1; step <= 6; step++) {
             fingers.move(1, middle.add(0, 10 * step));
         }
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertEquals(0, Scrolling.getOffset(scroll), "the page stays");
             assertEquals(-1, stick.getY(), 1e-3, "the finger at whole pixels");
         });
@@ -376,16 +378,16 @@ public class JoystickTest {
     }
 
     private static Fingers show(MobileOs platform, boolean reducedMotion, Joystick... sticks) throws Exception {
-        var row = FxPlatform.runAndWait(() -> {
+        var row = FxTester.runAndWait(() -> {
             var box = new HBox(40, sticks);
             box.setPadding(new Insets(40));
             return box;
         });
-        var scene = FxPlatform.showScene(() -> themed(new MobileRoot(row), platform), 800, 500);
-        FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, reducedMotion ? MobileTheme.Animations.REDUCED
+        var scene = FxTester.showScene(() -> themed(new MobileRoot(row), platform), 800, 500);
+        FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, reducedMotion ? MobileTheme.Animations.REDUCED
                 : MobileTheme.Animations.FULL));
-        FxPlatform.waitForEvents();
-        return FxPlatform.runAndWait(() -> new Fingers(scene));
+        FxTester.waitForEvents();
+        return FxTester.runAndWait(() -> new Fingers(scene));
     }
 
     private static Scene themed(Parent root, MobileOs platform) {
@@ -395,7 +397,7 @@ public class JoystickTest {
     }
 
     private static Region part(Joystick stick, String styleClass) {
-        return FxPlatform.runAndWait(() -> (Region) stick.getChildrenUnmodifiable().stream()
+        return FxTester.runAndWait(() -> (Region) stick.getChildrenUnmodifiable().stream()
                 .filter(child -> child.getStyleClass().contains(styleClass)).findFirst().orElseThrow());
     }
 
@@ -427,7 +429,7 @@ public class JoystickTest {
         }
 
         void down(long id, Point2D at) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 down.put(id, at);
                 touch(id, TouchEvent.TOUCH_PRESSED);
                 if (mouse == null) {
@@ -439,7 +441,7 @@ public class JoystickTest {
         }
 
         void move(long id, Point2D to) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 down.put(id, to);
                 touch(id, TouchEvent.TOUCH_MOVED);
                 if (Long.valueOf(id).equals(mouse)) {
@@ -449,7 +451,7 @@ public class JoystickTest {
         }
 
         void up(long id) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var at = down.get(id);
                 touch(id, TouchEvent.TOUCH_RELEASED);
                 down.remove(id);

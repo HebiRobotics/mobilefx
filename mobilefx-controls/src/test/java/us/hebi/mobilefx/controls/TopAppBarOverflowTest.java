@@ -17,6 +17,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -35,12 +37,12 @@ public class TopAppBarOverflowTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void noButtonWithoutItems() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = page();
             var search = new IconButton(Icons.SEARCH, () -> {
             });
@@ -50,9 +52,9 @@ public class TopAppBarOverflowTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void lastBeforeTheFabActionOnIos() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = page();
             page.setFab(new FloatingActionButton(Icons.ADD, () -> {
             }));
@@ -82,11 +84,11 @@ public class TopAppBarOverflowTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void iconAndWordsFollowThePlatform() {
-        var platform = FxPlatform.runAndWait(MobileTheme::getPlatform);
+        var platform = FxTester.runAndWait(MobileTheme::getPlatform);
         try {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(MobileOs.ANDROID);
                 var page = page();
                 page.getTopAppBar().getOverflowItems().add(new MenuItem("Export"));
@@ -100,13 +102,13 @@ public class TopAppBarOverflowTest {
                 assertEquals("More", overflow.getAccessibleText());
             });
         } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
         }
     }
 
-    @TestFx
+    @FxTest
     public void itemsReachTheMenu() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = page();
             var bar = page.getTopAppBar();
             var export = new MenuItem("Export");
@@ -126,9 +128,9 @@ public class TopAppBarOverflowTest {
     }
 
     // the title keeps 96 px, the overflow button takes the place of a 48 px action
-    @TestFx
+    @FxTest
     public void narrowBarOverflowsTheLastActions() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var search = new IconButton(Icons.SEARCH, () -> {
             });
             var refresh = new IconButton(Icons.REFRESH, () -> {
@@ -174,9 +176,9 @@ public class TopAppBarOverflowTest {
     }
 
     // the FAB's iOS twin takes room only where it shows
-    @TestFx
+    @FxTest
     public void hiddenFabActionTakesNoRoom() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var search = new IconButton(Icons.SEARCH, () -> {
             });
             var refresh = new IconButton(Icons.REFRESH, () -> {
@@ -197,9 +199,9 @@ public class TopAppBarOverflowTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void maxActions() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var search = new IconButton(Icons.SEARCH, () -> {
             });
             var refresh = new IconButton(Icons.REFRESH, () -> {
@@ -220,9 +222,9 @@ public class TopAppBarOverflowTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void togglesFollowTheirCheckItems() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var taps = new AtomicInteger();
             var favorite = new IconButton(Icons.CHECK, taps::incrementAndGet);
             favorite.setToggle(true);
@@ -254,9 +256,9 @@ public class TopAppBarOverflowTest {
     }
 
     // a bound toggle stays the model's, its check item shows it and fires the action, as a tap on the button does
-    @TestFx
+    @FxTest
     public void boundToggleFiresFromItsCheckItem() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var taps = new AtomicInteger();
             var model = new SimpleBooleanProperty(true);
             var favorite = new IconButton(Icons.CHECK, taps::incrementAndGet);
@@ -279,9 +281,9 @@ public class TopAppBarOverflowTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void nodesWithoutAMenuItemStay() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var clock = new Label("12:00");
             var search = new IconButton(Icons.SEARCH, () -> {
             });
@@ -300,9 +302,9 @@ public class TopAppBarOverflowTest {
     }
 
     // a pinned action keeps its place, the overflow takes the ones before it
-    @TestFx
+    @FxTest
     public void pinnedActionsStay() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var search = new IconButton(Icons.SEARCH, () -> {
             });
             var refresh = new IconButton(Icons.REFRESH, () -> {
@@ -334,9 +336,9 @@ public class TopAppBarOverflowTest {
 
     // A bar that narrows overflows in the frame of the resize, with its styled overflow button. The bar holds its
     // buttons from the change of its actions on, and the layout only shows and hides them.
-    @TestFx
+    @FxTest
     public void overflowsInTheFrameOfAResize() throws Exception {
-        var page = FxPlatform.runAndWait(() -> {
+        var page = FxTester.runAndWait(() -> {
             var created = page();
             created.getTopAppBar().getActions().setAll(new IconButton(Icons.SEARCH, () -> {
             }), new IconButton(Icons.REFRESH, () -> {
@@ -345,17 +347,17 @@ public class TopAppBarOverflowTest {
             }));
             return created;
         });
-        var scene = FxPlatform.showScene(() -> {
+        var scene = FxTester.showScene(() -> {
             var shell = new Shell();
             shell.addTab("Page", Icons.CHECK, page);
             var created = new Scene(new MobileRoot(shell), 393, 700);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 393, 700);
-        FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, MobileTheme.Animations.OFF));
-        FxPlatform.waitForEvents();
-        var actions = FxPlatform.runAndWait(() -> actions(page));
-        assertNull(FxPlatform.runAndWait(() -> shown(actions).stream().filter(node -> node instanceof MenuButton).findFirst().orElse(null)));
+        FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF));
+        FxTester.waitForEvents();
+        var actions = FxTester.runAndWait(() -> actions(page));
+        assertNull(FxTester.runAndWait(() -> shown(actions).stream().filter(node -> node instanceof MenuButton).findFirst().orElse(null)));
         var frames = new CopyOnWriteArrayList<String>();
         var changes = new CopyOnWriteArrayList<String>();
         boolean[] pulsing = {false};
@@ -369,19 +371,19 @@ public class TopAppBarOverflowTest {
                 changes.add(change.toString());
             }
         };
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             scene.addPreLayoutPulseListener(before);
             scene.addPostLayoutPulseListener(after);
             actions.getChildrenUnmodifiable().addListener(changed);
             scene.getWindow().setWidth(280);
         });
-        FxPlatform.waitOut(Duration.millis(500));
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitOut(Duration.millis(500));
+        FxTester.runAndWait(() -> {
             scene.removePreLayoutPulseListener(before);
             scene.removePostLayoutPulseListener(after);
             actions.getChildrenUnmodifiable().removeListener(changed);
         });
-        var settled = FxPlatform.runAndWait(() -> drawn(actions));
+        var settled = FxTester.runAndWait(() -> drawn(actions));
         assertTrue(settled.contains("overflow"), settled);
         assertEquals(settled, frames.getFirst(), "first frame");
         assertEquals(List.of(), changes, "no child added or removed in the CSS or layout pass");

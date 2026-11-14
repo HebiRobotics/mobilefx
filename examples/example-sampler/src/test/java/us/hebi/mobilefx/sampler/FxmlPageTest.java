@@ -4,9 +4,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.controls.FxPlatform;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.Switch;
+import us.hebi.mobilefx.testing.FxTester;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,12 +20,12 @@ public class FxmlPageTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     @Test
     public void buttonChangesTheLabel() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = SamplerPages.all().stream().filter(sample -> sample.getName().equals("FXML")).findFirst().orElseThrow().create();
             var row = (ListItem) page.lookup(".list-item");
             assertEquals("Arm", row.getTitle());

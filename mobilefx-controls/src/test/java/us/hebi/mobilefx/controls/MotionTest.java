@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.animation.Interpolator;
+import us.hebi.mobilefx.testing.FxTest;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -13,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class MotionTest {
 
-    @TestFx
+    @FxTest
     public void emphasizedLikeTheSharedAxis() {
         // android-axis-open-incoming-x: emphasized, 452 ms from 30 ms
         assertNative(Motion.EMPHASIZED, 30, 452, new double[][]{
@@ -24,7 +25,7 @@ public class MotionTest {
         assertEquals(1, Motion.EMPHASIZED.interpolate(0.0, 1.0, 1), 1E-9);
     }
 
-    @TestFx
+    @FxTest
     public void switchAndSheetSettle() {
         // android-switch-on-thumb: half cosine, 250 ms from 14 ms
         assertNative(Motion.ACCELERATE_DECELERATE, 14, 250, new double[][]{
@@ -34,7 +35,7 @@ public class MotionTest {
                 {29.8, 0.1843}, {62.8, 0.4791}, {112.6, 0.7580}, {162.4, 0.9020}, {212.3, 0.9673}});
     }
 
-    @TestFx
+    @FxTest
     public void settleDurationLikeViewDragHelper() {
         assertEquals(0, Motion.settleDuration(0, 1000, 360, 800).toMillis());
         assertEquals(256 * 1.5, Motion.settleDuration(400, 0, 360, 800).toMillis(), 1E-9, "longer for a longer way");
@@ -44,7 +45,7 @@ public class MotionTest {
         assertTrue(fast < Motion.settleDuration(100, 2000, 360, 800).toMillis() && fast > 100, "faster with a faster finger: " + fast);
     }
 
-    @TestFx
+    @FxTest
     public void pageTargetBeforeOrAfterTheFinger() {
         // iOS: wherever the deceleration would stop, at most the page before or after
         assertEquals(3, Motion.pageTarget(Motion.Scheme.IOS, 2.4, 100, 300, 50), "clamped to the ceiling");
@@ -61,7 +62,7 @@ public class MotionTest {
     }
 
     // the numbers behind the constants that other tests take from Motion and Gestures, so a retune shows here
-    @TestFx
+    @FxTest
     public void durationsTheOtherTestsReadBack() {
         // RadioButton on the S20: the ring about 110 ms, the gap about 125 ms of about 330 ms in all
         assertEquals(110, Motion.RADIO_FILL.toMillis());

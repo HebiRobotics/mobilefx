@@ -1,0 +1,169 @@
+package us.hebi.mobilefx.testing;
+
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import us.hebi.mobilefx.controls.MobileTheme.Haptic;
+import us.hebi.mobilefx.controls.MobileTheme.Host;
+import us.hebi.mobilefx.controls.ScreenOrientation;
+import us.hebi.mobilefx.controls.TouchSamples;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The phone's host in a test: records what the controls ask of the system from {@link #install()} on, fakes the
+ * system's state that a setter was called for, and takes every hook it set back on {@link #close()}. FX thread.
+ *
+ * @author Florian Enner
+ * @since 14 Nov 2026
+ */
+public final class FakeHost implements AutoCloseable {
+
+    public static FakeHost install() {
+        return new FakeHost();
+    }
+
+    private FakeHost() {
+        Host.setSystemHaptics(haptics::add);
+        Host.setSystemShowKeyboard(node -> {
+            shownKeyboards.add(node);
+            node.requestFocus();
+        });
+        Host.setSystemHideKeyboard(hiddenKeyboards::add);
+        Host.setSystemOrientationLock(orientationLocks::add);
+        Host.setSystemKeepScreenOn(keepScreenOnStates::add);
+    }
+
+    /**
+     * The finger behind the release being handled, as the system sampled it
+     */
+    public void setTouch(TouchSamples samples) {
+        if (!touchSet) {
+            Host.setSystemTouch(() -> touch);
+            touchSet = true;
+        }
+        touch = samples;
+    }
+
+    /**
+     * [scene px] the edges the system bars and a cutout cover
+     */
+    public void setSafeArea(Insets insets) {
+        if (safeArea == null) {
+            safeArea = new SimpleObjectProperty<>(insets);
+            Host.setSystemSafeArea(safeArea);
+        }
+        safeArea.set(insets);
+    }
+
+    /**
+     * The node the software keyboard is up for, null while it is down. Read when a text control's skin is made, so the
+     * first call goes before the scene; until then a focused text control takes keys as on the desktop
+     */
+    public void setKeyboardOwner(Node owner) {
+        if (keyboardOwner == null) {
+            keyboardOwner = new SimpleObjectProperty<>(owner);
+            Host.setSystemKeyboardOwner(keyboardOwner);
+        }
+        keyboardOwner.set(owner);
+    }
+
+    public void setDark(boolean dark) {
+        if (this.dark == null) {
+            this.dark = new SimpleBooleanProperty(dark);
+            Host.setSystemDark(this.dark);
+        }
+        this.dark.set(dark);
+    }
+
+    public void setReducedMotion(boolean reduced) {
+        if (reducedMotion == null) {
+            reducedMotion = new SimpleBooleanProperty(reduced);
+            Host.setSystemReducedMotion(reducedMotion);
+        }
+        reducedMotion.set(reduced);
+    }
+
+    /**
+     * Of the platform's default text size, 1.0 again on close
+     */
+    public void setFontScale(double scale) {
+        Host.setSystemFontScale(scale);
+        fontScaleSet = true;
+    }
+
+    public List<Haptic> getHaptics() {
+        return haptics;
+    }
+
+    /**
+     * The nodes the controls asked the keyboard up for, each given the focus as on the phones
+     */
+    public List<Node> getShownKeyboards() {
+        return shownKeyboards;
+    }
+
+    public List<Node> getHiddenKeyboards() {
+        return hiddenKeyboards;
+    }
+
+    /**
+     * The locks applied to the phone, starting with the one at install
+     */
+    public List<ScreenOrientation> getOrientationLocks() {
+        return orientationLocks;
+    }
+
+    /**
+     * True to keep the screen on and false to let it dim, starting with the state at install
+     */
+    public List<Boolean> getKeepScreenOnStates() {
+        return keepScreenOnStates;
+    }
+
+    @Override
+    public void close() {
+        Host.setSystemHaptics(null);
+        Host.setSystemShowKeyboard(null);
+        Host.setSystemHideKeyboard(null);
+        Host.setSystemOrientationLock(null);
+        Host.setSystemKeepScreenOn(null);
+        if (touchSet) {
+            Host.setSystemTouch(null);
+        }
+        if (safeArea != null) {
+            Host.setSystemSafeArea(null);
+        }
+        if (keyboardOwner != null) {
+            Host.setSystemKeyboardOwner(null);
+        }
+        if (dark != null) {
+            Host.setSystemDark(null);
+        }
+        if (reducedMotion != null) {
+            Host.setSystemReducedMotion(null);
+        }
+        if (fontScaleSet) {
+            Host.setSystemFontScale(1);
+        }
+    }
+
+    // the recorded lists stay mutable, so a test can clear one to start over
+    private final List<Haptic> haptics = new ArrayList<>();
+    private final List<Node> shownKeyboards = new ArrayList<>();
+    private final List<Node> hiddenKeyboards = new ArrayList<>();
+    private final List<ScreenOrientation> orientationLocks = new ArrayList<>();
+    private final List<Boolean> keepScreenOnStates = new ArrayList<>();
+    private TouchSamples touch;
+    private boolean touchSet;
+    private ObjectProperty<Insets> safeArea;
+    private ObjectProperty<Node> keyboardOwner;
+    private BooleanProperty dark;
+    private BooleanProperty reducedMotion;
+    private boolean fontScaleSet;
+
+}

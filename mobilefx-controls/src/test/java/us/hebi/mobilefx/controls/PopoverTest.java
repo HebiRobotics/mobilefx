@@ -15,6 +15,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -32,12 +34,12 @@ public class PopoverTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void placementAndArrow() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var anchors = new StackPane();
             anchors.setMouseTransparent(true);
@@ -96,9 +98,9 @@ public class PopoverTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void tallContentScrolls() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var anchors = new StackPane();
             anchors.setPickOnBounds(false);
@@ -130,9 +132,9 @@ public class PopoverTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void menuSurfaceWithoutArrowOnAndroid() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, TABLET_WIDTH);
             var anchors = new StackPane();
             anchors.setPickOnBounds(false);
@@ -147,9 +149,9 @@ public class PopoverTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void tapOutsideBackAndScreenReaderClose() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var anchors = new StackPane();
             anchors.setPickOnBounds(false);
@@ -186,9 +188,9 @@ public class PopoverTest {
     }
 
     // e.g. a list that makes its rows anew
-    @TestFx
+    @FxTest
     public void anchorLeavingTheRootClosesIt() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var anchors = new StackPane();
             anchors.setPickOnBounds(false);
@@ -205,9 +207,9 @@ public class PopoverTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void navigationClosesIt() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var popover = new Popover(content(240, 200));
             popover.show(shell.lookup(".top-app-bar"));
@@ -222,9 +224,9 @@ public class PopoverTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void sheetAtTheCompactWidth() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 393);
             var content = content(240, 200);
             var popover = new Popover(content);
@@ -245,9 +247,9 @@ public class PopoverTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void adaptsToAWidthChange() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var content = content(240, 200);
             var popover = new Popover(content);
@@ -284,9 +286,9 @@ public class PopoverTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void leavingSheetKeepsItsHeight() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var shell = shell(platform, 393);
                 var popover = new Popover(content(240, 200));

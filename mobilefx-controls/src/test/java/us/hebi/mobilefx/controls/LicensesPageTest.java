@@ -6,6 +6,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -23,12 +25,12 @@ public class LicensesPageTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void rowsFollowTheLicenses() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new LicensesPage("Sampler", "1.0", null);
             page.getLicenses().add(new LicensesPage.License("Android robot", "Creative Commons Attribution 3.0", "Google", null));
             shell(page, 400);
@@ -49,9 +51,9 @@ public class LicensesPageTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void rowOpensItsText() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new LicensesPage("Sampler", null, null);
             shell(page, 400);
             rows(page).getFirst().getOnAction().handle(new ActionEvent());
@@ -68,9 +70,9 @@ public class LicensesPageTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void reTapKeepsTheShownText() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new LicensesPage("Sampler", null, null);
             shell(page, 1000);
             assertTrue(page.isTiled());
@@ -88,9 +90,9 @@ public class LicensesPageTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void libraryTextsLoad() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (LicensesPage.License license : new LicensesPage("Sampler", null, null).getLicenses()) {
                 assertFalse(license.getText().isBlank(), license.getName());
             }

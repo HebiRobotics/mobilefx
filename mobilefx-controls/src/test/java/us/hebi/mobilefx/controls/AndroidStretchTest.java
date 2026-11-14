@@ -15,6 +15,7 @@ import javafx.scene.transform.Scale;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
@@ -40,16 +41,16 @@ public class AndroidStretchTest {
     @BeforeAll
     public static void startFx() throws Exception {
         assumeTrue(Motion.ANDROID, "Android's motion only, -Dmobilefx.controls.platform=android");
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     @Test
     public void pullPastTheBottomStretchesAndRecedes() throws Exception {
         var page = show();
-        FxPlatform.runAndWait(() -> page.scroll.setVvalue(1));
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(() -> page.scroll.setVvalue(1));
+        FxTester.waitForEvents();
         // the bar's scrolled color fades in first, the headless toolkit pulses without a pause while a transition runs
-        FxPlatform.waitOut(Duration.millis(200));
+        FxTester.waitOut(Duration.millis(200));
         var rows = page.rows.getChildren();
         Node near = rows.get(rows.size() - 14);
         Node far = rows.get(rows.size() - 2);
@@ -88,13 +89,13 @@ public class AndroidStretchTest {
         page.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, page);
-        FxPlatform.showScene(() -> {
+        FxTester.showScene(() -> {
             var scene = new Scene(new MobileRoot(shell), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(false);
             return scene;
         }, 393, 700);
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         return page;
     }
 
@@ -103,22 +104,22 @@ public class AndroidStretchTest {
     private static void pull(RowsPage page, Node row, double step) {
         double right = rightX(row);
         double y = sceneY(row) + 10;
-        FxPlatform.runAndWait(() -> fire(row, MouseEvent.MOUSE_PRESSED, y));
+        FxTester.runAndWait(() -> fire(row, MouseEvent.MOUSE_PRESSED, y));
         for (int i = 1; i <= STEPS; i++) {
             double to = y + step * i;
-            FxPlatform.runAndWait(() -> fire(row, MouseEvent.MOUSE_DRAGGED, to));
-            FxPlatform.waitForEvents();
-            var stretched = FxPlatform.runAndWait(() -> stretched(page));
-            var cached = FxPlatform.runAndWait(() -> cached(page));
+            FxTester.runAndWait(() -> fire(row, MouseEvent.MOUSE_DRAGGED, to));
+            FxTester.waitForEvents();
+            var stretched = FxTester.runAndWait(() -> stretched(page));
+            var cached = FxTester.runAndWait(() -> cached(page));
             assertEquals(stretched, cached, "cached while stretched at drag step " + i);
             if (cached != null) {
-                double height = FxPlatform.runAndWait(() -> cached.getBoundsInLocal().getHeight());
+                double height = FxTester.runAndWait(() -> cached.getBoundsInLocal().getHeight());
                 assertTrue(height <= page.scroll.getScene().getHeight(), "a cache of " + height + " px at drag step " + i);
             }
             assertEquals(right, rightX(row), 0, "no sideways growth at drag step " + i);
         }
-        assertNotNull(FxPlatform.runAndWait(() -> stretched(page)), "stretched at the end of the pull");
-        FxPlatform.runAndWait(() -> fire(row, MouseEvent.MOUSE_RELEASED, y + step * STEPS));
+        assertNotNull(FxTester.runAndWait(() -> stretched(page)), "stretched at the end of the pull");
+        FxTester.runAndWait(() -> fire(row, MouseEvent.MOUSE_RELEASED, y + step * STEPS));
     }
 
     // after the release the row goes back to rest a little each pulse, without growing sideways
@@ -126,7 +127,7 @@ public class AndroidStretchTest {
         var ys = new ArrayList<Double>();
         var rights = new ArrayList<Double>();
         var done = new CompletableFuture<Void>();
-        FxPlatform.runAndWait(() -> new AnimationTimer() {
+        FxTester.runAndWait(() -> new AnimationTimer() {
 
             @Override
             public void handle(long now) {
@@ -148,8 +149,8 @@ public class AndroidStretchTest {
             assertEquals(rights.getFirst(), rights.get(i), 0, "no sideways growth at pulse " + i);
         }
         assertEquals(rest, ys.getLast(), 0.5, "back at rest");
-        assertNull(FxPlatform.runAndWait(() -> cached(page)), "the cache goes with the stretch");
-        assertNull(FxPlatform.runAndWait(page.scroll::getClip), "no clip at rest");
+        assertNull(FxTester.runAndWait(() -> cached(page)), "the cache goes with the stretch");
+        assertNull(FxTester.runAndWait(page.scroll::getClip), "no clip at rest");
     }
 
     // the content or a viewport up to the pane, whichever the stretch is on
@@ -173,16 +174,16 @@ public class AndroidStretchTest {
     }
 
     private static double sceneY(Node node) {
-        return FxPlatform.runAndWait(() -> node.localToScene(0, 0).getY());
+        return FxTester.runAndWait(() -> node.localToScene(0, 0).getY());
     }
 
     private static double rightX(Node node) {
-        return FxPlatform.runAndWait(() -> node.localToScene(node.getLayoutBounds().getWidth(), 0).getX());
+        return FxTester.runAndWait(() -> node.localToScene(node.getLayoutBounds().getWidth(), 0).getX());
     }
 
     private static double bottomY(RowsPage page) {
         var last = (Region) page.rows.getChildren().getLast();
-        return FxPlatform.runAndWait(() -> last.localToScene(0, last.getHeight()).getY());
+        return FxTester.runAndWait(() -> last.localToScene(0, last.getHeight()).getY());
     }
 
     private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {

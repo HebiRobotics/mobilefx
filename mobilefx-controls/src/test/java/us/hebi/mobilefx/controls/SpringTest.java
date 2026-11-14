@@ -3,6 +3,8 @@ package us.hebi.mobilefx.controls;
 import us.hebi.mobilefx.controls.motion.Spring;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -15,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class SpringTest {
 
-    @TestFx
+    @FxTest
     public void settlesLikeUIKit() {
         // 99 % of a unit step, as measured on iOS 27
         assertEquals(0.315, crossing(new Spring(0.24, 1.12), 0.01), 0.005, "navigation push");
@@ -31,7 +33,7 @@ public class SpringTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void noOvershootWhenDamped() {
         for (Spring spring : new Spring[]{Motion.PAGE, Motion.SHEET, Motion.SWITCH, new Spring(0.5, 3)}) {
             // from rest, and with a velocity away from the target
@@ -48,7 +50,7 @@ public class SpringTest {
         assertTrue(peak > 0.001 && peak < 0.02, "the edge swipe overshoots a little: " + peak);
     }
 
-    @TestFx
+    @FxTest
     public void searchPeaksAtAQuarterSecond() {
         // 1.5 % past the target, measured on iOS 27 as 1.5 to 3.9 pt of 106
         double peakTime = 0;
@@ -64,7 +66,7 @@ public class SpringTest {
         assertEquals(0.25, peakTime, 0.002);
     }
 
-    @TestFx
+    @FxTest
     public void velocityIsTheDerivative() {
         for (Spring spring : new Spring[]{Motion.PAGE, Motion.SHEET, Motion.EDGE_SWIPE}) {
             for (double t : new double[]{0, 0.01, 0.05, 0.1, 0.2, 0.4}) {
@@ -77,10 +79,10 @@ public class SpringTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void retargetKeepsPositionAndVelocity() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             var shown = new double[1];
             var spring = new SpringTransition(0.01, value -> shown[0] = value);
             spring.set(0);

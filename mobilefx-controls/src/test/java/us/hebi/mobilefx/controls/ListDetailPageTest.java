@@ -11,6 +11,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,13 +31,13 @@ public class ListDetailPageTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     // Android's search field and actions, and the contextual color, end at the list's pane
-    @TestFx
+    @FxTest
     public void androidListBarStaysInItsPane() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var bar = list.getTopAppBar();
             bar.setSearch(new SearchBar());
@@ -71,9 +73,9 @@ public class ListDetailPageTest {
     }
 
     // the list's two-row large title and the detail's small one, each in its own pane
-    @TestFx
+    @FxTest
     public void iosTitlesInTheirPanes() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var list = new ScrollPage("Devices", TopAppBar.TitleSize.LARGE);
             var detail = new ScrollPage("Module", TopAppBar.TitleSize.SMALL);
             var split = new ListDetailPage(list, new CountingPage(""));
@@ -98,10 +100,10 @@ public class ListDetailPageTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void compactPushesTheDetail() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var list = new CountingPage("Devices");
                 var split = new ListDetailPage(list, new CountingPage(""));
                 var shell = shell(platform, split, 393);
@@ -134,9 +136,9 @@ public class ListDetailPageTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void listAndPlaceholderHaveTheShell() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var placeholder = new CountingPage("");
             var split = new ListDetailPage(list, placeholder);
@@ -157,9 +159,9 @@ public class ListDetailPageTest {
     }
 
     // a pushed detail that swaps for its sibling, e.g. the next module, stays the page's detail and moves into the pane
-    @TestFx
+    @FxTest
     public void siblingStaysTheDetail() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.ANDROID, split, 393);
             split.showDetail(new CountingPage("First"));
@@ -183,9 +185,9 @@ public class ListDetailPageTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void widthMovesTheDetail() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var placeholder = new CountingPage("");
             var split = new ListDetailPage(list, placeholder);
@@ -218,9 +220,9 @@ public class ListDetailPageTest {
     }
 
     // a phone in landscape
-    @TestFx
+    @FxTest
     public void tiledFromMedium() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             split.setTiledFrom(Shell.WidthClass.MEDIUM);
             var shell = shell(MobileOs.ANDROID, split, 700);
@@ -241,9 +243,9 @@ public class ListDetailPageTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void placeholderWithoutContent() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var split = new ListDetailPage(list, new Page(null));
             shell(MobileOs.IOS, split, 852);
@@ -252,9 +254,9 @@ public class ListDetailPageTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void placeholderWithoutContentTakesChromeChanges() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var errors = new ArrayList<Throwable>();
             var thread = Thread.currentThread();
             var previous = thread.getUncaughtExceptionHandler();
@@ -281,9 +283,9 @@ public class ListDetailPageTest {
     }
 
     // a large phone in landscape is EXPANDED
-    @TestFx
+    @FxTest
     public void neverTiledWithoutTiledFrom() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var split = new ListDetailPage(new CountingPage("Devices"), new CountingPage(""));
             var shell = shell(MobileOs.IOS, split, 852);
             var detail = new CountingPage("Module");
@@ -296,9 +298,9 @@ public class ListDetailPageTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void tiledFromMovesTheDetail() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var split = new ListDetailPage(list, new CountingPage(""));
             var shell = shell(MobileOs.ANDROID, split, 700);
@@ -324,9 +326,9 @@ public class ListDetailPageTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void placeholderWithoutADetail() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var placeholder = new CountingPage("");
             var split = new ListDetailPage(new CountingPage("Devices"), placeholder);
             var shell = shell(MobileOs.IOS, split, 1000);
@@ -349,9 +351,9 @@ public class ListDetailPageTest {
     }
 
     // the detail, the list, the detail beside the list, then the shell
-    @TestFx
+    @FxTest
     public void wideBackOrder() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var root = new CountingPage("Root");
             var shell = new Shell();
@@ -378,10 +380,10 @@ public class ListDetailPageTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void bothBarsGetTheSafeArea() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var list = new CountingPage("Devices");
                 var split = new ListDetailPage(list, new CountingPage(""));
                 var shell = new Shell();
@@ -402,9 +404,9 @@ public class ListDetailPageTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void drawerButtonOnTheListBar() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var list = new CountingPage("Devices");
             var split = new ListDetailPage(list, new CountingPage(""));
             var shell = new Shell();
@@ -419,9 +421,9 @@ public class ListDetailPageTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void largeTitleCollapsesPerPane() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var list = new ScrollPage("Devices", TopAppBar.TitleSize.LARGE);
             var detail = new ScrollPage("Module", TopAppBar.TitleSize.LARGE);
             var split = new ListDetailPage(list, new CountingPage(""));

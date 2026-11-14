@@ -9,6 +9,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -25,14 +27,14 @@ public class TopAppBarSubtitleTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     // UINavigationBar's 54 pt, the title's baseline 20.17 pt below its top and the subtitle's 15.1 below that, which
     // the themes turn into lines for SF that the texts are centered in
-    @TestFx
+    @FxTest
     public void belowTheTitleOnIos() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
             shell(MobileOs.IOS, page);
             var bar = page.getTopAppBar();
@@ -48,9 +50,9 @@ public class TopAppBarSubtitleTest {
     }
 
     // Title Large's 28 dp line on Label Medium's 16 dp, no gap, centered in the 64 dp row
-    @TestFx
+    @FxTest
     public void belowTheTitleOnAndroid() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
             shell(MobileOs.ANDROID, page);
             var bar = page.getTopAppBar();
@@ -65,9 +67,9 @@ public class TopAppBarSubtitleTest {
 
     // the bar 125.33 pt, the title 34 pt with its baseline 39.09 below the band's top, the subtitle 11 pt with its
     // 55.58 below, both at x 16; the bar's own pair once it collapsed
-    @TestFx
+    @FxTest
     public void belowTheLargeTitleOnIos() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var size : List.of(TopAppBar.TitleSize.MEDIUM, TopAppBar.TitleSize.LARGE)) {
                 var page = new ScrollPage(size);
                 var shell = shell(MobileOs.IOS, page);
@@ -97,9 +99,9 @@ public class TopAppBarSubtitleTest {
 
     // Compose's flexible bars: 136 and 152 dp, the subtitle's baseline 24 and 28 dp above the bottom, its line of 20 and
     // 24 dp below the title's of 32 and 36; collapsed the small bar's pair in the 64 dp row
-    @TestFx
+    @FxTest
     public void belowTheLargeTitleOnAndroid() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var size : List.of(TopAppBar.TitleSize.MEDIUM, TopAppBar.TitleSize.LARGE)) {
                 boolean medium = size == TopAppBar.TitleSize.MEDIUM;
                 var page = new ScrollPage(size);
@@ -126,9 +128,9 @@ public class TopAppBarSubtitleTest {
     }
 
     // the Files app's select mode shows the count alone, UIKit's titleView over a large title leaves the subtitle out
-    @TestFx
+    @FxTest
     public void leftOutOfTheContextualBarAndTheTitleView() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
                 var shell = shell(platform, page);
@@ -156,9 +158,9 @@ public class TopAppBarSubtitleTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void noneWhenEmpty() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
             page.getTopAppBar().setSubtitle("");
             var shell = shell(MobileOs.IOS, page);

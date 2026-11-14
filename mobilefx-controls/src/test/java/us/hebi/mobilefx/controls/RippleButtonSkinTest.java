@@ -22,6 +22,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,12 +42,12 @@ public class RippleButtonSkinTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void onlyAndroidRipples() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var android = new Button("Android");
             layOut(new StackPane(android), MobileOs.ANDROID);
             assertInstanceOf(RippleButtonSkin.class, android.getSkin());
@@ -55,9 +57,9 @@ public class RippleButtonSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void elevatedIsCachedWithItsShadow() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var elevated = new Button("Elevated");
             elevated.getStyleClass().add("elevated");
             var tonal = new Button("Tonal");
@@ -91,9 +93,9 @@ public class RippleButtonSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void pressLayerWithoutMotion() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var button = new Button("Button");
             layOut(new StackPane(button), MobileOs.ANDROID);
             var wave = wave(button);
@@ -106,9 +108,9 @@ public class RippleButtonSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void idleRippleIsNotRendered() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var button = new Button("Button");
             var root = new StackPane(button);
             layOut(root, MobileOs.ANDROID);
@@ -123,9 +125,9 @@ public class RippleButtonSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void pressLayerRendersAtItsOpacity() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var filled = new Button("Filled");
             filled.setDefaultButton(true);
             var controls = new ButtonBase[]{new Button("Tonal"), filled, new ToggleButton("Toggle"),
@@ -147,9 +149,9 @@ public class RippleButtonSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void staysBehindTheLabel() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var button = new Button("Button");
             var root = new StackPane(button);
             layOut(root, MobileOs.ANDROID);
@@ -161,9 +163,9 @@ public class RippleButtonSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void clipFollowsEachCorner() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var ripple = new Ripple();
             double width = 200;
             double height = 60;
@@ -183,9 +185,9 @@ public class RippleButtonSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void uniformClipIsARoundedRectangle() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var ripple = new Ripple();
             ripple.cover(100, 40, new Background(new BackgroundFill(Color.GRAY, new CornerRadii(100), new Insets(1))));
             var clip = (Rectangle) ripple.getClip();
@@ -206,7 +208,7 @@ public class RippleButtonSkinTest {
         return new double[]{x, y};
     }
 
-    @TestFx
+    @FxTest
     public void tapWithMotion() throws Exception {
         var button = new Button("Button");
         var samples = new ArrayList<double[]>();
@@ -217,25 +219,25 @@ public class RippleButtonSkinTest {
                 samples.add(new double[]{now / 1e6, wave.getOpacity(), wave.getRadius()});
             }
         };
-        FxPlatform.showScene(() -> {
+        FxTester.showScene(() -> {
             var scene = new Scene(new StackPane(button));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(false);
             return scene;
         }, 300, 200);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             timer.start();
             button.arm();
             button.disarm();
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> {
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> {
             return !samples.isEmpty() && samples.get(samples.size() - 1)[1] == 0
                     && samples.stream().anyMatch(sample -> sample[1] > 0);
         }));
-        FxPlatform.runAndWait(timer::stop);
+        FxTester.runAndWait(timer::stop);
         var showing = PseudoClass.getPseudoClass("showing");
-        assertFalse(FxPlatform.runAndWait(() -> button.lookup(".ripple").getPseudoClassStates().contains(showing)), "idle after the exit");
+        assertFalse(FxTester.runAndWait(() -> button.lookup(".ripple").getPseudoClassStates().contains(showing)), "idle after the exit");
         double radius = Math.hypot(button.getWidth() / 2, button.getHeight() / 2);
         List<double[]> visible = samples.stream().filter(sample -> sample[1] > 0).toList();
         // the first frame with the wave is about one frame into the enter

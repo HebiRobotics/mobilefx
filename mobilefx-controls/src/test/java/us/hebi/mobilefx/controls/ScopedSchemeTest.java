@@ -10,6 +10,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,8 +29,8 @@ public class ScopedSchemeTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
         });
@@ -36,34 +38,34 @@ public class ScopedSchemeTest {
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
         });
     }
 
-    @TestFx
+    @FxTest
     public void subtreeTakesTheOtherScheme() throws Exception {
         var plain = controls();
         var dark = controls();
         dark.getStyleClass().add("dark-scheme");
         var light = controls();
         light.getStyleClass().add("light-scheme");
-        FxPlatform.showScene(() -> new Scene(new VBox(plain, dark, light)), 300, 600);
+        FxTester.showScene(() -> new Scene(new VBox(plain, dark, light)), 300, 600);
         try {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT);
                 });
-                settle();
+                FxTester.settle(plain.getScene());
                 var lightColors = colors(plain);
                 var darkInLight = colors(dark);
                 assertEquals(lightColors, colors(light), platform + " light in light");
 
-                FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
-                settle();
+                FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+                FxTester.settle(plain.getScene());
                 var darkColors = colors(plain);
                 assertNotEquals(lightColors, darkColors, platform + " the schemes differ");
                 assertEquals(darkColors, darkInLight, platform + " dark in light");
@@ -71,7 +73,7 @@ public class ScopedSchemeTest {
                 assertEquals(lightColors, colors(light), platform + " light in dark");
             }
         } finally {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
@@ -80,36 +82,36 @@ public class ScopedSchemeTest {
 
     // setAccent's tones of each scheme, the dark seed's in a dark-scheme container on a light scene and the light one's
     // in a light-scheme container on a dark scene
-    @TestFx
+    @FxTest
     public void subtreeTakesTheAccentOfItsScheme() throws Exception {
         var plain = controls();
         var dark = controls();
         dark.getStyleClass().add("dark-scheme");
         var light = controls();
         light.getStyleClass().add("light-scheme");
-        FxPlatform.showScene(() -> new Scene(new VBox(plain, dark, light)), 300, 600);
+        FxTester.showScene(() -> new Scene(new VBox(plain, dark, light)), 300, 600);
         var lightSeed = Color.web("#E96E38");
         var darkSeed = Color.web("#3a7bd5");
         try {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     MobileTheme.setAccent(lightSeed, darkSeed);
                     MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT);
                 });
-                settle();
+                FxTester.settle(plain.getScene());
                 assertEquals(primary(platform, false, lightSeed), activeTrack(plain), platform + " light");
                 assertEquals(primary(platform, true, darkSeed), activeTrack(dark), platform + " dark in light");
                 assertEquals(primary(platform, false, lightSeed), activeTrack(light), platform + " light in light");
 
-                FxPlatform.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
-                settle();
+                FxTester.runAndWait(() -> MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK));
+                FxTester.settle(plain.getScene());
                 assertEquals(primary(platform, true, darkSeed), activeTrack(plain), platform + " dark");
                 assertEquals(primary(platform, true, darkSeed), activeTrack(dark), platform + " dark in dark");
                 assertEquals(primary(platform, false, lightSeed), activeTrack(light), platform + " light in dark");
             }
         } finally {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 MobileTheme.setAccent(null, null);
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
                 MobileTheme.setPlatform(MobileOs.IOS);
@@ -125,15 +127,10 @@ public class ScopedSchemeTest {
 
     // the slider's track up to the thumb, in the primary on both platforms
     private static Paint activeTrack(VBox controls) {
-        return FxPlatform.runAndWait(() -> ((Region) controls.lookup(".active-track")).getBackground().getFills().get(0).getFill());
+        return FxTester.runAndWait(() -> ((Region) controls.lookup(".active-track")).getBackground().getFills().get(0).getFill());
     }
 
     // past the switches' color transitions
-    private static void settle() {
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(FxPlatform::finishTransitions);
-    }
-
     // a switch off and on, a slider half way and a status tag
     private static VBox controls() {
         var on = new Switch();
@@ -145,7 +142,7 @@ public class ScopedSchemeTest {
 
     // the fills of the switches' tracks, of the slider's tracks as the skin of the platform names them and of the tag
     private static List<Paint> colors(VBox controls) {
-        return FxPlatform.runAndWait(() -> {
+        return FxTester.runAndWait(() -> {
             var paints = new ArrayList<Paint>();
             for (var node : controls.getChildren()) {
                 for (String selector : List.of(".track", ".active-track", ".inactive-track", ".tag")) {

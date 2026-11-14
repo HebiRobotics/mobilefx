@@ -1,10 +1,11 @@
-package us.hebi.mobilefx.controls;
+package us.hebi.mobilefx.testing;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.InvocationInterceptor;
 import org.junit.jupiter.api.extension.ReflectiveInvocationContext;
+import us.hebi.mobilefx.controls.ControlClock;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -13,7 +14,7 @@ import java.lang.annotation.Target;
 import java.lang.reflect.Method;
 
 /**
- * A test that runs on the FX thread in one go, as chart-fx's TestFx, on stepped time: FxPlatform's waitForEvents,
+ * A test that runs on the FX thread in one go, as chart-fx's TestFx, on stepped time: FxTester's waitForEvents,
  * waitOut, waitFor and advance step the controls' timers ({@link ControlClock}), the animations and the pulses at once,
  * frame by frame. Not for a test that counts pulses against the wall clock or sleeps.
  *
@@ -23,28 +24,28 @@ import java.lang.reflect.Method;
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 @Test
-@ExtendWith(TestFx.OnFxThread.class)
-public @interface TestFx {
+@ExtendWith(FxTest.OnFxThread.class)
+public @interface FxTest {
 
     class OnFxThread implements InvocationInterceptor {
 
         @Override
         public void interceptTestMethod(Invocation<Void> invocation, ReflectiveInvocationContext<Method> context,
                                         ExtensionContext extensionContext) throws Throwable {
-            FxPlatform.startOrAttach();
-            if (!Boolean.getBoolean("com.sun.scenario.animation.fixed.pulse.length")) {
-                throw new IllegalStateException("steps the animations only with -Dcom.sun.scenario.animation.fixed.pulse.length=true, see the pom");
+            FxTester.startOrAttach();
+            if (!Boolean.getBoolean(FxTester.FIXED_PULSE_LENGTH)) {
+                throw new IllegalStateException("steps the animations only with -Dcom.sun.scenario.animation.fixed.pulse.length=true, set before the toolkit started");
             }
             var error = new Throwable[1];
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 ControlClock.step(true);
-                FxPlatform.holdPulses(true);
+                FxTester.holdPulses(true);
                 try {
                     invocation.proceed();
                 } catch (Throwable e) {
                     error[0] = e;
                 } finally {
-                    FxPlatform.holdPulses(false);
+                    FxTester.holdPulses(false);
                     ControlClock.step(false);
                 }
             });

@@ -20,6 +20,8 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,44 +43,44 @@ public class PhotoViewerTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     @AfterEach
     public void hideViewers() throws Exception {
         // an Android viewer that stays would keep the system bars dark for the tests after
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             opened.forEach(PhotoViewer::hide);
             opened.clear();
         });
     }
 
     // UIScrollView's limits: three times the fit for photos that have fewer pixels, the fit at the other end
-    @TestFx
+    @FxTest
     public void pinchPastTheLimitsSpringsBack() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var viewer = shown(platform);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 zoom(viewer, ZoomEvent.ZOOM_STARTED, 1, 196.5, 426);
                 zoom(viewer, ZoomEvent.ZOOM, 5, 196.5, 426);
                 assertTrue(viewer.getScale() > 3.3 && viewer.getScale() < 4, platform + " past the maximum with a band: " + viewer.getScale());
                 zoom(viewer, ZoomEvent.ZOOM_FINISHED, 1, 196.5, 426);
             });
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getScale() == 3));
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> viewer.getScale() == 3));
+            FxTester.runAndWait(() -> {
                 zoom(viewer, ZoomEvent.ZOOM_STARTED, 1, 196.5, 426);
                 zoom(viewer, ZoomEvent.ZOOM, 0.2, 196.5, 426);
                 assertTrue(viewer.getScale() > 0.6 && viewer.getScale() < 0.95, platform + " below the fit with a band: " + viewer.getScale());
                 zoom(viewer, ZoomEvent.ZOOM_FINISHED, 1, 196.5, 426);
             });
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getScale() == 1));
-            FxPlatform.runAndWait(() -> assertEquals(0, viewer.getPanX(), platform.name()));
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> viewer.getScale() == 1));
+            FxTester.runAndWait(() -> assertEquals(0, viewer.getPanX(), platform.name()));
         }
     }
 
-    @TestFx
+    @FxTest
     public void pinchKeepsThePointUnderTheFingers() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var viewer = still(MobileOs.IOS);
             zoom(viewer, ZoomEvent.ZOOM_STARTED, 1, 96.5, 426);
             zoom(viewer, ZoomEvent.ZOOM, 2, 96.5, 426);
@@ -94,9 +96,9 @@ public class PhotoViewerTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void pinchFollowsTheFingersAsTheyMoveAndSpread() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var viewer = still(MobileOs.IOS);
             press(viewer, 96.5, 426, 50);
             // apart to twice the spread while their middle moves 10 px right and down
@@ -112,9 +114,9 @@ public class PhotoViewerTest {
     }
 
     // as in iOS Photos, also at the fit, from where the photo springs back
-    @TestFx
+    @FxTest
     public void twoFingersPanWithoutSpreading() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var viewer = still(MobileOs.IOS);
             press(viewer, 196.5, 426, 100);
             move(viewer, 226.5, 466, 100);
@@ -139,11 +141,11 @@ public class PhotoViewerTest {
     }
 
     // fills the height for the landscape photo, 852 / 294.75 = 2.89 times, more than 2.5
-    @TestFx
+    @FxTest
     public void doubleTapZoomsIntoThePointAndBack() throws Exception {
         var viewer = shown(MobileOs.IOS);
-        FxPlatform.runAndWait(() -> {
-            FxPlatform.setAnimations(viewer.getScene(), MobileTheme.Animations.OFF);
+        FxTester.runAndWait(() -> {
+            MotionScenes.setAnimations(viewer.getScene(), MobileTheme.Animations.OFF);
             long[] nanos = {0};
             viewer.nanoTime = () -> nanos[0];
             tap(viewer, 96.5, 400);
@@ -160,41 +162,41 @@ public class PhotoViewerTest {
             assertEquals(1, viewer.getScale());
             assertEquals(0, viewer.getPanX());
         });
-        FxPlatform.waitOut(Duration.millis(400));
-        FxPlatform.runAndWait(() -> assertTrue(viewer.isChromeShowing(), "no single tap"));
+        FxTester.waitOut(Duration.millis(400));
+        FxTester.runAndWait(() -> assertTrue(viewer.isChromeShowing(), "no single tap"));
     }
 
     @Test
     public void tapShowsAndHidesTheTopBar() throws Exception {
         var viewer = shown(MobileOs.ANDROID);
-        FxPlatform.runAndWait(() -> viewer.setCaptionFactory(index -> "Photo " + index));
-        FxPlatform.waitForRest(viewer.getScene());
-        var bar = FxPlatform.runAndWait(() -> (Region) viewer.lookup(".top-bar"));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> viewer.setCaptionFactory(index -> "Photo " + index));
+        Pulses.waitForRest(viewer.getScene());
+        var bar = FxTester.runAndWait(() -> (Region) viewer.lookup(".top-bar"));
+        FxTester.runAndWait(() -> {
             tap(viewer, 196.5, 426);
             assertTrue(viewer.isChromeShowing(), "waits for a second tap");
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !viewer.isChromeShowing()));
-        FxPlatform.waitForRest(viewer.getScene());
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !viewer.isChromeShowing()));
+        Pulses.waitForRest(viewer.getScene());
+        FxTester.runAndWait(() -> {
             assertTrue(viewer.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("immersive")));
             assertFalse(bar.isVisible());
             assertFalse(viewer.caption().isVisible(), "the caption with the bar");
             assertEquals(bar.getOpacity(), viewer.caption().getOpacity());
             tap(viewer, 196.5, 426);
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(viewer::isChromeShowing));
-        FxPlatform.waitForRest(viewer.getScene());
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(viewer::isChromeShowing));
+        Pulses.waitForRest(viewer.getScene());
+        FxTester.runAndWait(() -> {
             assertEquals(1, bar.getOpacity());
             assertEquals(1, viewer.caption().getOpacity());
             assertTrue(viewer.caption().isVisible());
         });
     }
 
-    @TestFx
+    @FxTest
     public void captionOfTheSelectedPhoto() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var viewer = still(platform);
                 var caption = viewer.caption();
@@ -218,9 +220,9 @@ public class PhotoViewerTest {
     }
 
     // the text swaps halfway to the next photo, before the pager comes to rest on it
-    @TestFx
+    @FxTest
     public void captionFollowsThePagerPastHalfway() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var viewer = still(MobileOs.ANDROID);
             viewer.setCaptionFactory(index -> "Photo " + index);
             long[] nanos = {0};
@@ -245,9 +247,9 @@ public class PhotoViewerTest {
     @Test
     public void captionTakesNoTaps() throws Exception {
         var viewer = shown(MobileOs.IOS);
-        FxPlatform.runAndWait(() -> viewer.setCaptionFactory(index -> "Photo " + index));
-        FxPlatform.waitForRest(viewer.getScene());
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> viewer.setCaptionFactory(index -> "Photo " + index));
+        Pulses.waitForRest(viewer.getScene());
+        FxTester.runAndWait(() -> {
             var caption = viewer.caption();
             assertTrue(caption.isMouseTransparent());
             var at = caption.localToScene(caption.getWidth() / 2, caption.getHeight() / 2);
@@ -257,12 +259,12 @@ public class PhotoViewerTest {
                         new PickResult(caption, at.getX(), at.getY())));
             }
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !viewer.isChromeShowing()));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !viewer.isChromeShowing()));
     }
 
-    @TestFx
+    @FxTest
     public void captionStaysOutOfTheSafeArea() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             try {
                 MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(59, 0, 34, 0)));
                 for (MobileOs platform : PLATFORMS) {
@@ -280,9 +282,9 @@ public class PhotoViewerTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void longCaptionKeepsToAThird() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var viewer = still(MobileOs.ANDROID);
             viewer.setCaptionFactory(index -> "A line of a long caption\n".repeat(60));
             viewer.applyCss();
@@ -296,9 +298,9 @@ public class PhotoViewerTest {
 
     // The portrait photo at 2.5 times is 982.5 x 1310 px, its middle moves 294.75 px sideways and 229 px up or down.
     // UIScrollView's rubber band past them on iOS while the finger holds it.
-    @TestFx
+    @FxTest
     public void panStaysInsideTheEdges() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var viewer = still(platform);
                 viewer.setSelectedIndex(1);
@@ -321,9 +323,9 @@ public class PhotoViewerTest {
     }
 
     // Compose's pager's 400 dp/s, a slower release short of the middle goes back
-    @TestFx
+    @FxTest
     public void slowReleaseIsNoFling() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var viewer = still(MobileOs.ANDROID);
             long[] nanos = {0};
             viewer.nanoTime = () -> nanos[0];
@@ -339,9 +341,9 @@ public class PhotoViewerTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void panHandsOverToThePager() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 double stride = 393 + (platform == MobileOs.IOS ? 20 : 16);
                 var viewer = still(platform);
@@ -383,7 +385,7 @@ public class PhotoViewerTest {
     public void swipeThatCatchesThePagerGoesOn() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var viewer = shown(platform);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 long[] nanos = {0};
                 viewer.nanoTime = () -> nanos[0];
                 drag(viewer, nanos, 300, 426, -250, 0);
@@ -391,8 +393,8 @@ public class PhotoViewerTest {
                 drag(viewer, nanos, 380, 426, -500, 0);
                 release(viewer, nanos);
             });
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getSelectedIndex() == viewer.getPosition()));
-            FxPlatform.runAndWait(() -> assertEquals(2, viewer.getSelectedIndex(), platform + " at " + viewer.getPosition()));
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> viewer.getSelectedIndex() == viewer.getPosition()));
+            FxTester.runAndWait(() -> assertEquals(2, viewer.getSelectedIndex(), platform + " at " + viewer.getPosition()));
         }
     }
 
@@ -402,12 +404,12 @@ public class PhotoViewerTest {
         for (MobileOs platform : PLATFORMS) {
             var viewer = shown(platform);
             long[] nanos = {0};
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 viewer.nanoTime = () -> nanos[0];
                 doubleTap(viewer, nanos, 196.5, 426);
             });
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getScale() > 2.8));
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> viewer.getScale() > 2.8));
+            FxTester.runAndWait(() -> {
                 drag(viewer, nanos, 300, 426, -650, 0);
                 release(viewer, nanos);
                 assertTrue(viewer.getPosition() > 0.5, platform + " past the middle: " + viewer.getPosition());
@@ -423,7 +425,7 @@ public class PhotoViewerTest {
     public void tapThatCatchesASettleLetsItSettle() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var paged = shown(platform);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 long[] nanos = {0};
                 paged.nanoTime = () -> nanos[0];
                 drag(paged, nanos, 300, 426, -250, 0);
@@ -431,9 +433,9 @@ public class PhotoViewerTest {
                 tap(paged, 300, 426);
                 assertNotEquals(Math.rint(paged.getPosition()), paged.getPosition(), platform + " caught between two photos");
             });
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> paged.getPosition() == Math.rint(paged.getPosition())));
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> paged.getPosition() == Math.rint(paged.getPosition())));
             var dragged = shown(platform);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 long[] nanos = {0};
                 dragged.nanoTime = () -> nanos[0];
                 drag(dragged, nanos, 196.5, 300, 0, 60);
@@ -441,13 +443,13 @@ public class PhotoViewerTest {
                 tap(dragged, 196.5, 300);
                 assertEquals(60, dragged.getDragY(), 1E-9, platform + " caught on its way back");
             });
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> dragged.getDragY() == 0));
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> dragged.getDragY() == 0));
         }
     }
 
-    @TestFx
+    @FxTest
     public void dragDownClosesOrSpringsBack() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var closed = new AtomicInteger();
                 var viewer = still(platform);
@@ -488,7 +490,7 @@ public class PhotoViewerTest {
     @Test
     public void backAndEscapeClose() throws Exception {
         var closed = new AtomicInteger();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var viewer = still(MobileOs.ANDROID);
             viewer.setOnHidden(event -> closed.incrementAndGet());
             var root = MobileRoot.of(viewer.getParent());
@@ -503,13 +505,13 @@ public class PhotoViewerTest {
             assertEquals(2, closed.get());
         });
         var viewer = shown(MobileOs.IOS);
-        FxPlatform.waitForRest(viewer.getScene());
-        FxPlatform.runAndWait(() -> {
+        Pulses.waitForRest(viewer.getScene());
+        FxTester.runAndWait(() -> {
             assertTrue(MobileRoot.of(viewer.getParent()).back());
             assertFalse(viewer.isShowing(), "leaving");
             assertNotNull(viewer.getParent(), "on its way out");
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> viewer.getParent() == null));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> viewer.getParent() == null));
     }
 
     // Android's navigation bar kept its dark icons over the black viewer. On iOS the status bar keeps the app's
@@ -519,9 +521,9 @@ public class PhotoViewerTest {
     public void systemBarsTurnLightOverTheBlack() throws Exception {
         var told = new ArrayList<MobileTheme.Appearance>();
         var hidden = new ArrayList<Boolean>();
-        var app = FxPlatform.runAndWait(MobileTheme::getAppearance);
+        var app = FxTester.runAndWait(MobileTheme::getAppearance);
         try {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 MobileTheme.Host.setSystemAppearance(told::add);
                 MobileTheme.Host.setSystemStatusBarHidden(hidden::add);
                 assertEquals(List.of(false), hidden, "the state when set");
@@ -534,31 +536,31 @@ public class PhotoViewerTest {
                 told.clear();
             });
             var viewer = shown(MobileOs.IOS);
-            FxPlatform.waitForRest(viewer.getScene());
-            FxPlatform.runAndWait(() -> {
+            Pulses.waitForRest(viewer.getScene());
+            FxTester.runAndWait(() -> {
                 assertEquals(List.of(), told, "on the system background");
                 assertEquals(List.of(), hidden, "with the top bar");
                 tap(viewer, 196.5, 426);
             });
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !viewer.isChromeShowing()));
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !viewer.isChromeShowing()));
+            FxTester.runAndWait(() -> {
                 assertEquals(List.of(), told, "immersive");
                 assertEquals(List.of(true), hidden, "immersive");
                 tap(viewer, 196.5, 426);
             });
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(viewer::isChromeShowing));
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(viewer::isChromeShowing));
+            FxTester.runAndWait(() -> {
                 assertEquals(List.of(true, false), hidden, "the top bar again");
                 tap(viewer, 196.5, 426);
             });
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !viewer.isChromeShowing()));
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !viewer.isChromeShowing()));
+            FxTester.runAndWait(() -> {
                 viewer.hide();
                 assertEquals(List.of(true, false, true, false), hidden, "leaving");
                 assertEquals(List.of(), told, "leaving");
             });
         } finally {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 MobileTheme.Host.setSystemAppearance(null);
                 MobileTheme.Host.setSystemStatusBarHidden(null);
             });
@@ -571,15 +573,15 @@ public class PhotoViewerTest {
         for (MobileOs platform : PLATFORMS) {
             var viewer = shown(platform);
             var scene = viewer.getScene();
-            FxPlatform.waitForRest(scene);
-            FxPlatform.runAndWait(() -> {
+            Pulses.waitForRest(scene);
+            FxTester.runAndWait(() -> {
                 long[] nanos = {0};
                 viewer.nanoTime = () -> nanos[0];
                 doubleTap(viewer, nanos, 196.5, 426);
             });
-            FxPlatform.waitForRest(scene);
-            FxPlatform.runAndWait(() -> assertTrue(viewer.getScale() > 2, platform.name()));
-            assertEquals(0, FxPlatform.countPulses(scene, Duration.millis(300)), platform.name());
+            Pulses.waitForRest(scene);
+            FxTester.runAndWait(() -> assertTrue(viewer.getScale() > 2, platform.name()));
+            assertEquals(0, Pulses.countPulses(scene, Duration.millis(300)), platform.name());
         }
     }
 
@@ -587,18 +589,18 @@ public class PhotoViewerTest {
     @Test
     public void reducedMotionFadesInPlace() throws Exception {
         for (MobileTheme.Animations level : new MobileTheme.Animations[]{MobileTheme.Animations.FULL, MobileTheme.Animations.REDUCED}) {
-            var root = FxPlatform.runAndWait(() -> new MobileRoot(new Region()));
-            FxPlatform.showScene(() -> scene(MobileOs.IOS, root), 393, 852);
-            FxPlatform.runAndWait(() -> {
-                FxPlatform.setAnimations(root.getScene(), level);
+            var root = FxTester.runAndWait(() -> new MobileRoot(new Region()));
+            FxTester.showScene(() -> scene(MobileOs.IOS, root), 393, 852);
+            FxTester.runAndWait(() -> {
+                MotionScenes.setAnimations(root.getScene(), level);
                 var viewer = new PhotoViewer(photos());
                 viewer.show(root);
-                FxPlatform.layoutPulse(root.getScene());
+                FxTester.layoutPulse(root.getScene());
                 assertEquals(0, viewer.current().getOpacity(), level.name());
                 assertEquals(level == MobileTheme.Animations.FULL ? 0.92 : 1, viewer.current().getScaleX(), 1E-9, level.name());
             });
-            FxPlatform.waitForRest(root.getScene());
-            FxPlatform.runAndWait(() -> FxPlatform.setAnimations(root.getScene(), MobileTheme.Animations.FULL));
+            Pulses.waitForRest(root.getScene());
+            FxTester.runAndWait(() -> MotionScenes.setAnimations(root.getScene(), MobileTheme.Animations.FULL));
         }
     }
 
@@ -617,17 +619,17 @@ public class PhotoViewerTest {
     }
 
     private static PhotoViewer shown(MobileOs platform) throws Exception {
-        var root = FxPlatform.runAndWait(() -> new MobileRoot(new Region()));
-        FxPlatform.showScene(() -> scene(platform, root), 393, 852);
-        FxPlatform.waitForEvents();
-        var shown = FxPlatform.runAndWait(() -> {
+        var root = FxTester.runAndWait(() -> new MobileRoot(new Region()));
+        FxTester.showScene(() -> scene(platform, root), 393, 852);
+        FxTester.waitForEvents();
+        var shown = FxTester.runAndWait(() -> {
             var viewer = new PhotoViewer(photos());
             viewer.show(root);
             opened.add(viewer);
             return viewer;
         });
         // laid out by the pulse
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         return shown;
     }
 

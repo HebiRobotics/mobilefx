@@ -11,6 +11,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.stream.IntStream;
 
@@ -27,10 +29,10 @@ public class ShellScrollToTopTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void scrollsThePageToItsTop() {
         for (var level : new MobileTheme.Animations[]{MobileTheme.Animations.FULL, MobileTheme.Animations.REDUCED}) {
             var scroll = scrollPane();
@@ -39,16 +41,16 @@ public class ShellScrollToTopTest {
             shell.scrollToTop();
             // a frame at a time: the way left falls as exp(-t / 104 ms), from full speed and without an overshoot
             for (int frame = 1; frame <= 30; frame++) {
-                FxPlatform.advance(Duration.millis(16));
+                FxTester.advance(Duration.millis(16));
                 double ms = frame * 1000 / 60.0;
                 assertEquals(600 * Math.exp(-ms / 104.0), Scrolling.getOffset(scroll), 12, level + " at " + ms + " ms");
             }
-            FxPlatform.advance(Duration.millis(300));
+            FxTester.advance(Duration.millis(300));
             assertEquals(0, Scrolling.getOffset(scroll), 0.5, level + " at rest");
         }
     }
 
-    @TestFx
+    @FxTest
     public void scrollsTheListToItsTop() {
         var list = new ListView<>(FXCollections.observableArrayList(IntStream.range(0, 100).mapToObj(i -> "Row " + i).toList()));
         var shell = shell(list, MobileTheme.Animations.FULL);
@@ -58,14 +60,14 @@ public class ShellScrollToTopTest {
         double start = flow.getPosition();
         assertTrue(start > 0);
         shell.scrollToTop();
-        FxPlatform.advance(Duration.millis(100));
+        FxTester.advance(Duration.millis(100));
         double during = flow.getPosition();
         assertTrue(during > 0 && during < start, "on its way at " + during);
-        FxPlatform.finishTransitions();
+        FxTester.finishTransitions();
         assertEquals(0, flow.getPosition());
     }
 
-    @TestFx
+    @FxTest
     public void jumpsWithTheAnimationsOff() {
         var scroll = scrollPane();
         var shell = shell(scroll, MobileTheme.Animations.OFF);
@@ -74,14 +76,14 @@ public class ShellScrollToTopTest {
         assertEquals(0, Scrolling.getOffset(scroll), 0.5);
     }
 
-    @TestFx
+    @FxTest
     public void notUnderASheet() {
         var scroll = scrollPane();
         var shell = shell(scroll, MobileTheme.Animations.FULL);
         scrollTo(shell, scroll, 600);
         shell.showSheet(new StackPane());
         shell.scrollToTop();
-        FxPlatform.finishTransitions();
+        FxTester.finishTransitions();
         assertEquals(600, Scrolling.getOffset(scroll), 0.5);
     }
 
@@ -103,7 +105,7 @@ public class ShellScrollToTopTest {
         var root = new MobileRoot(shell);
         var scene = new Scene(root, 393, 700);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
-        FxPlatform.setAnimations(scene, level);
+        MotionScenes.setAnimations(scene, level);
         root.applyCss();
         root.layout();
         // the skin made in the first pass gets its -mobile-motion in the second

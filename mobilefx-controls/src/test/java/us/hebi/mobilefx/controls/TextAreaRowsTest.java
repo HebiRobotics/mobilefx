@@ -8,6 +8,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,21 +28,21 @@ public class TextAreaRowsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void growsToTheMaxRows() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var area = area();
             InputTraits.setMaxRows(area, 3);
             var fixed = area();
-            FxPlatform.showScene(() -> {
+            FxTester.showScene(() -> {
                 var scene = new Scene(new VBox(area, fixed), 300, 400);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 300, 400);
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             double one = area.getHeight();
             double fixedHeight = fixed.getHeight();
 
@@ -58,35 +60,35 @@ public class TextAreaRowsTest {
             while (area.getLength() > 0) {
                 area.end();
                 area.deletePreviousChar();
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
             }
             assertEquals(one, area.getHeight(), 0.5, platform + " back to the pref row count");
 
             area.setText("A line long enough that it wraps onto the next one in a field of this width");
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             assertTrue(area.getHeight() > one + 5, platform + " a wrapped line is a row too");
 
             fixed.setText("1\n2\n3\n4");
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             assertEquals(fixedHeight, fixed.getHeight(), 0.5, platform + " without max rows it keeps its pref row count");
         }
     }
 
     // the stock min height is the inner scroll pane's, which can be taller than one row and depends on earlier layouts
-    @TestFx
+    @FxTest
     public void oneRowIsLaidOutAtItsPrefHeight() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var area = area();
             InputTraits.setMaxRows(area, 1);
             area.setText("1\n2\n3\n4");
-            FxPlatform.showScene(() -> {
+            FxTester.showScene(() -> {
                 var scene = new Scene(new VBox(area), 300, 400);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 300, 400);
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             area.setText("");
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             double pref = area.prefHeight(area.getWidth());
             assertTrue(area.minHeight(area.getWidth()) <= pref, platform + " min within the pref");
             assertEquals(area.snapSizeY(pref), area.getHeight(), 0.01, platform + " laid out at the pref");
@@ -94,17 +96,17 @@ public class TextAreaRowsTest {
     }
 
     // a wrapped text never shows the horizontal scroll bar, whose room the stock pref height keeps under the last row
-    @TestFx
+    @FxTest
     public void oneRowIsOneLineTall() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var area = area();
             InputTraits.setMaxRows(area, 6);
-            FxPlatform.showScene(() -> {
+            FxTester.showScene(() -> {
                 var scene = new Scene(new VBox(area), 300, 400);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 300, 400);
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             var content = (Region) area.lookup(".content");
             var text = content.lookup(".text");
             double line = content.snappedTopInset() + text.getLayoutBounds().getHeight() + content.snappedBottomInset();
@@ -113,7 +115,7 @@ public class TextAreaRowsTest {
     }
 
     // Arial has a line gap, which goes between the lines, so four rows are taller than four times one
-    @TestFx
+    @FxTest
     public void maxRowsFitTheLinesOfAFontWithALineGap() throws Exception {
         Path file = Path.of("C:/Windows/Fonts/arial.ttf");
         assumeTrue(Files.isRegularFile(file), "no " + file);
@@ -127,7 +129,7 @@ public class TextAreaRowsTest {
         var tall = area();
         tall.setFont(font);
         InputTraits.setMaxRows(tall, 10);
-        FxPlatform.showScene(() -> {
+        FxTester.showScene(() -> {
             var scene = new Scene(new VBox(area, tall), 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return scene;
@@ -135,32 +137,32 @@ public class TextAreaRowsTest {
 
         area.setText("1\n2\n3\n4");
         tall.setText(area.getText());
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         double four = area.getHeight();
         assertEquals(tall.getHeight(), four, 0.5, "four rows hold four lines");
         area.setText("1\n2\n3\n4\n5\n6");
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         assertEquals(four, area.getHeight(), 0.5, "capped at four lines");
     }
 
     // EditText clips its scrolled text flat at the padding (S20), so on Android the viewport ends where the text starts
     // at rest and the lines above stay out of the padding. iOS keeps the padding in the content that scrolls.
-    @TestFx
+    @FxTest
     public void scrolledTextClipsAtThePaddingOnAndroid() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var area = area();
             area.setPrefRowCount(3);
             area.setText("1\n2\n3\n4\n5\n6\n7\n8");
-            FxPlatform.showScene(() -> {
+            FxTester.showScene(() -> {
                 var scene = new Scene(new VBox(area), 300, 400);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 300, 400);
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             var text = area.lookup(".content").lookup(".text");
             double atRest = inArea(area, text).getMinY();
             area.setScrollTop(Double.MAX_VALUE);
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             assertTrue(inArea(area, text).getMinY() < atRest - 20, platform + " scrolled");
 
             var viewport = inArea(area, area.lookup(".viewport"));
@@ -189,7 +191,7 @@ public class TextAreaRowsTest {
         for (char c : text.toCharArray()) {
             area.end();
             area.replaceSelection(String.valueOf(c));
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
         }
     }
 

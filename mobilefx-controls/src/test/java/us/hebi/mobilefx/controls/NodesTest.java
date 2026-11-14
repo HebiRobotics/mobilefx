@@ -4,6 +4,8 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -17,12 +19,12 @@ public class NodesTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void setsVisibleAndManaged() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var node = new Region();
             Nodes.setShown(node, false);
             assertFalse(node.isVisible());
@@ -33,9 +35,9 @@ public class NodesTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void bindsVisibleAndManaged() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var node = new Region();
             var shown = new SimpleBooleanProperty(false);
             Nodes.bindShown(node, shown);
@@ -48,9 +50,9 @@ public class NodesTest {
     }
 
     // e.g. a map(...) result, which is no ObservableBooleanValue
-    @TestFx
+    @FxTest
     public void bindsAMappedValue() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var node = new Region();
             var text = new SimpleStringProperty("");
             Nodes.bindShown(node, text.map(value -> !value.isEmpty()));

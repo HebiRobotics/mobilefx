@@ -7,17 +7,17 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.controls.FxPlatform;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.ScrollingListViewSkin;
-import us.hebi.mobilefx.controls.TestFx;
 import us.hebi.mobilefx.sampler.ChatPage.Delivery;
 import us.hebi.mobilefx.sampler.ChatPage.Kind;
 import us.hebi.mobilefx.sampler.ChatPage.Row;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -34,8 +34,8 @@ public class ChatPageTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
@@ -45,7 +45,7 @@ public class ChatPageTest {
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.animationsProperty().set(Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
@@ -55,7 +55,7 @@ public class ChatPageTest {
     @Test
     public void opensAtTheNewestMessage() throws Exception {
         var page = show();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var items = page.getList().getItems();
             assertEquals(Kind.DAY, items.getFirst().kind());
             assertEquals("will do!", items.getLast().message().text());
@@ -66,10 +66,10 @@ public class ChatPageTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void aSentMessageIsDeliveredReadAndAnswered() throws Exception {
         var page = show();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var items = page.getList().getItems();
             int before = items.size();
             page.getComposer().getField().setText("  The wrist is fine too. ");
@@ -81,17 +81,17 @@ public class ChatPageTest {
             assertFalse(items.getLast().receipt(), "no receipt while it is sent");
             assertFalse(items.get(before - 1).last(), "in the run of the message a minute before");
             assertFalse(items.getLast().first());
-            FxPlatform.advance(Duration.millis(600));
+            FxTester.advance(Duration.millis(600));
             assertEquals(Delivery.DELIVERED, items.getLast().message().delivery());
             assertTrue(items.getLast().receipt());
-            FxPlatform.advance(Duration.millis(800));
+            FxTester.advance(Duration.millis(800));
             assertEquals(Kind.TYPING, items.getLast().kind());
             assertEquals(Delivery.READ, items.get(items.size() - 2).message().delivery());
-            FxPlatform.advance(Duration.millis(1600));
+            FxTester.advance(Duration.millis(1600));
             assertEquals(before + 2, items.size(), "the answer in place of the typing");
             assertFalse(items.getLast().message().own());
             assertEquals("Anything else I can help with?", items.getLast().message().text());
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertTrue(skin(page).isAtEnd(), "the newest message in view");
         });
     }
@@ -99,7 +99,7 @@ public class ChatPageTest {
     @Test
     public void aBlankMessageSendsNothing() throws Exception {
         var page = show();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             List<Row> before = List.copyOf(page.getList().getItems());
             page.getComposer().getField().setText("   ");
             send(page);
@@ -111,21 +111,21 @@ public class ChatPageTest {
     // one line while empty as in Google Messages, the pill as tall as the send button beside it, and growing with text
     @Test
     public void theEmptyFieldIsOneLine() throws Exception {
-        MobileOs before = FxPlatform.runAndWait(MobileTheme::getPlatform);
+        MobileOs before = FxTester.runAndWait(MobileTheme::getPlatform);
         try {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(MobileOs.ANDROID);
                 Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             });
             var page = show();
-            var field = FxPlatform.runAndWait(() -> (Region) page.getComposer().lookup(".chat-field"));
-            var send = FxPlatform.runAndWait(() -> (Region) page.getComposer().lookup(".chat-composer > .send"));
-            FxPlatform.runAndWait(() -> assertEquals(send.getHeight(), field.getHeight(), 0.5));
-            FxPlatform.runAndWait(() -> page.getComposer().getField().setText("The wrist\nand the elbow"));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> assertTrue(field.getHeight() > send.getHeight() + 10, "a second line at " + field.getHeight()));
+            var field = FxTester.runAndWait(() -> (Region) page.getComposer().lookup(".chat-field"));
+            var send = FxTester.runAndWait(() -> (Region) page.getComposer().lookup(".chat-composer > .send"));
+            FxTester.runAndWait(() -> assertEquals(send.getHeight(), field.getHeight(), 0.5));
+            FxTester.runAndWait(() -> page.getComposer().getField().setText("The wrist\nand the elbow"));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> assertTrue(field.getHeight() > send.getHeight() + 10, "a second line at " + field.getHeight()));
         } finally {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(before);
                 Application.setUserAgentStylesheet(MobileTheme.getStylesheet(before));
             });
@@ -133,10 +133,10 @@ public class ChatPageTest {
     }
 
     private static ChatPage show() throws Exception {
-        var shell = FxPlatform.runAndWait(ChatPage::create);
-        FxPlatform.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
-        FxPlatform.waitForEvents();
-        return FxPlatform.runAndWait(() -> (ChatPage) shell.getCurrentPage());
+        var shell = FxTester.runAndWait(ChatPage::create);
+        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
+        FxTester.waitForEvents();
+        return FxTester.runAndWait(() -> (ChatPage) shell.getCurrentPage());
     }
 
     private static void send(ChatPage page) {

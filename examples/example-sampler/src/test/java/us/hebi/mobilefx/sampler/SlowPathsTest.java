@@ -25,12 +25,12 @@ import javafx.scene.text.Text;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.controls.FxPlatform;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -57,8 +57,8 @@ public class SlowPathsTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
@@ -68,7 +68,7 @@ public class SlowPathsTest {
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.animationsProperty().set(Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
@@ -79,7 +79,7 @@ public class SlowPathsTest {
     public void noNewSlowPaths() throws Exception {
         var findings = new TreeSet<String>();
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
             var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
             String os = platform.name().toLowerCase();
             // the tab bar and the catalog once, a page's bar once, then each page's content
@@ -87,7 +87,7 @@ public class SlowPathsTest {
             var split = CatalogTest.split(root);
             var pages = SamplerPages.all();
             for (var page : pages) {
-                var detail = FxPlatform.runAndWait(() -> {
+                var detail = FxTester.runAndWait(() -> {
                     var shown = Sampler.detail(page);
                     split.showDetail(shown);
                     return shown;
@@ -100,21 +100,21 @@ public class SlowPathsTest {
                 if (!page.isDemo()) {
                     continue;
                 }
-                var demo = FxPlatform.runAndWait(() -> page.openDemo(detail.getScroller()));
+                var demo = FxTester.runAndWait(() -> page.openDemo(detail.getScroller()));
                 settle();
                 findings.addAll(walk(os, page.getName() + " - demo", demo));
-                for (Node tab : FxPlatform.runAndWait(() -> furtherTabs(demo))) {
-                    String name = page.getName() + " - " + FxPlatform.runAndWait(() -> ((Label) tab.lookup(".label")).getText());
-                    FxPlatform.runAndWait(() -> tab.executeAccessibleAction(AccessibleAction.FIRE));
+                for (Node tab : FxTester.runAndWait(() -> furtherTabs(demo))) {
+                    String name = page.getName() + " - " + FxTester.runAndWait(() -> ((Label) tab.lookup(".label")).getText());
+                    FxTester.runAndWait(() -> tab.executeAccessibleAction(AccessibleAction.FIRE));
                     settle();
                     findings.addAll(walk(os, name, demo));
                 }
-                FxPlatform.runAndWait(() -> MobileRoot.of(demo).hideFullScreen(demo));
+                FxTester.runAndWait(() -> MobileRoot.of(demo).hideFullScreen(demo));
                 settle();
             }
-            FxPlatform.runAndWait(() -> root.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE));
+            FxTester.runAndWait(() -> root.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE));
             settle();
-            findings.addAll(walk(os, "Settings", FxPlatform.runAndWait(() -> ((Shell) root.getContent()).getCurrentPage().getContent())));
+            findings.addAll(walk(os, "Settings", FxTester.runAndWait(() -> ((Shell) root.getContent()).getCurrentPage().getContent())));
         }
 
         Path file = Path.of("src", "test", "resources", "us", "hebi", "mobilefx", "sampler", "slow-paths.txt");
@@ -137,7 +137,7 @@ public class SlowPathsTest {
     }
 
     private static List<String> walk(String platform, String page, Node from) {
-        return FxPlatform.runAndWait(() -> {
+        return FxTester.runAndWait(() -> {
             var hits = new TreeMap<String, Integer>();
             walk(from, from.getScene(), false, false, false, hits);
             var lines = new ArrayList<String>();
@@ -288,8 +288,8 @@ public class SlowPathsTest {
     }
 
     private static void settle() {
-        FxPlatform.runAndWait(FxPlatform::finishTransitions);
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(FxTester::finishTransitions);
+        FxTester.waitForEvents();
     }
 
     // a phone's render scale, and the launcher's prism.fontSizeLimit (3aef792d)

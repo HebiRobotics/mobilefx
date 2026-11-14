@@ -12,6 +12,8 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -34,13 +36,13 @@ public class TimePickerTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void oneBandOverAllWheels() {
         var platform = MobileOs.IOS;
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var picker = new TimePicker(LocalTime.of(9, 41));
             layOut(platform, picker);
             var band = (Region) picker.getChildrenUnmodifiable().get(0);
@@ -66,9 +68,9 @@ public class TimePickerTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void twelveHourClock() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var picker = new TimePicker(LocalTime.of(21, 41));
             picker.setUse24Hour(false);
             layOut(MobileOs.IOS, picker);
@@ -93,9 +95,9 @@ public class TimePickerTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void twentyFourHourClock() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var picker = new TimePicker(LocalTime.of(21, 41));
             picker.setUse24Hour(true);
             layOut(MobileOs.IOS, picker);
@@ -114,9 +116,9 @@ public class TimePickerTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void minuteStep() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var picker = new TimePicker(LocalTime.of(9, 43, 20));
             picker.setUse24Hour(true);
             picker.setMinuteStep(5);
@@ -134,10 +136,10 @@ public class TimePickerTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void hoursAndMinutesGoAround() {
         var platform = MobileOs.IOS;
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             // 00 follows 23 and 59 as on UIDatePicker and NumberPicker, here each wheel by itself
             var picker = new TimePicker(LocalTime.of(23, 59));
             picker.setUse24Hour(true);
@@ -166,10 +168,10 @@ public class TimePickerTest {
     }
 
     // as remembered of UIDatePicker and of TimePickerSpinnerDelegate's hour spinner, not measured
-    @TestFx
+    @FxTest
     public void hourWheelPastTwelveChangesThePeriod() {
         var platform = MobileOs.IOS;
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var picker = new TimePicker(LocalTime.of(11, 59));
             picker.setUse24Hour(false);
             layOut(platform, picker);
@@ -249,16 +251,16 @@ public class TimePickerTest {
                 false, false, false, false, true, false, false, true, false, false, null);
     }
 
-    @TestFx
+    @FxTest
     public void localeClock() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
-            assertTrue(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "German");
+            assertTrue(FxTester.runAndWait(() -> new TimePicker().isUse24Hour()), "German");
             Locale.setDefault(Locale.Category.FORMAT, Locale.US);
-            assertFalse(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "US");
+            assertFalse(FxTester.runAndWait(() -> new TimePicker().isUse24Hour()), "US");
             Locale.setDefault(Locale.Category.FORMAT, Locale.KOREA);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var picker = new TimePicker(LocalTime.of(15, 0));
                 picker.setUse24Hour(false);
                 layOut(MobileOs.IOS, picker);
@@ -269,13 +271,13 @@ public class TimePickerTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void periodOfA24HourLocale() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
             for (Locale locale : new Locale[]{Locale.CHINA, Locale.JAPAN, Locale.GERMANY}) {
                 Locale.setDefault(Locale.Category.FORMAT, locale);
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     var picker = new TimePicker(LocalTime.of(15, 0));
                     assertTrue(picker.isUse24Hour(), locale.toString());
                     picker.setUse24Hour(false);
@@ -290,7 +292,7 @@ public class TimePickerTest {
     }
 
     // UIDatePicker under English / Austria showed "AM" and "PM", where CLDR has "am" and "pm"
-    @TestFx
+    @FxTest
     public void periodInCapitalsForEnglish() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
@@ -298,7 +300,7 @@ public class TimePickerTest {
                 var locale = Locale.forLanguageTag(tag);
                 Locale.setDefault(Locale.Category.FORMAT, locale);
                 var jdk = DateTimeFormatter.ofPattern("a", locale);
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     var picker = new TimePicker(LocalTime.of(15, 0));
                     picker.setUse24Hour(false);
                     layOut(MobileOs.IOS, picker);
@@ -316,12 +318,12 @@ public class TimePickerTest {
     }
 
     // the phone's 24 hour setting, which the hosts pass as the hc extension of the locale
-    @TestFx
+    @FxTest
     public void localeHourCycle() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("en-US-u-hc-h23"));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var picker = new TimePicker(LocalTime.of(21, 41));
                 layOut(MobileOs.IOS, picker);
                 assertEquals(List.of("Hour", "Minute"), wheels(picker).stream().map(Node::getAccessibleText).toList(), "no AM/PM");
@@ -330,7 +332,7 @@ public class TimePickerTest {
             });
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("de-AT-u-hc-h12"));
             var platform = MobileOs.IOS;
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var picker = new TimePicker(LocalTime.of(11, 59));
                 layOut(platform, picker);
                 var wheels = wheels(picker);
@@ -345,28 +347,28 @@ public class TimePickerTest {
             });
             // h11 and h24 number the same two clocks from 0 and to 24
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("de-AT-u-hc-h11"));
-            assertFalse(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "h11");
+            assertFalse(FxTester.runAndWait(() -> new TimePicker().isUse24Hour()), "h11");
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("en-US-u-hc-h24"));
-            assertTrue(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "h24");
+            assertTrue(FxTester.runAndWait(() -> new TimePicker().isUse24Hour()), "h24");
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("en-US-u-fw-mon"));
-            assertFalse(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "US without an hour cycle");
+            assertFalse(FxTester.runAndWait(() -> new TimePicker().isUse24Hour()), "US without an hour cycle");
             Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("de-AT-u-hc-h25"));
-            assertTrue(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "Austria with an unknown one");
+            assertTrue(FxTester.runAndWait(() -> new TimePicker().isUse24Hour()), "Austria with an unknown one");
         } finally {
             Locale.setDefault(Locale.Category.FORMAT, format);
         }
     }
 
     // iOS's own table of the styles, which the host passes through the theme
-    @TestFx
+    @FxTest
     public void systemPatterns() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.US);
             MobileTheme.Host.setSystemDateTimePatterns((date, time) -> time == FormatStyle.SHORT ? "HH:mm" : null);
-            assertTrue(FxPlatform.runAndWait(() -> new TimePicker().isUse24Hour()), "the system's 24 hour pattern");
+            assertTrue(FxTester.runAndWait(() -> new TimePicker().isUse24Hour()), "the system's 24 hour pattern");
             MobileTheme.Host.setSystemDateTimePatterns((date, time) -> time == FormatStyle.SHORT ? "a h:mm" : null);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var picker = new TimePicker(LocalTime.of(9, 41));
                 assertFalse(picker.isUse24Hour());
                 layOut(MobileOs.IOS, picker);
@@ -375,7 +377,7 @@ public class TimePickerTest {
             // ICU's b, AM, PM, noon and midnight, is no letter of java.time
             MobileTheme.Host.setSystemDateTimePatterns((date, time) -> "b h:mm");
             assertEquals("h:mm a", TimePicker.localizedPattern(null, FormatStyle.SHORT).replace(' ', ' '));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var picker = new TimePicker(LocalTime.of(9, 41));
                 assertFalse(picker.isUse24Hour());
                 layOut(MobileOs.IOS, picker);

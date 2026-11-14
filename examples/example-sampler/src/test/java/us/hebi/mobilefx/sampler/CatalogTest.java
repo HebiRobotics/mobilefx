@@ -22,7 +22,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.EmptyState;
-import us.hebi.mobilefx.controls.FxPlatform;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.ListGroup;
@@ -32,8 +31,9 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
-import us.hebi.mobilefx.controls.TestFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,8 +52,8 @@ public class CatalogTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
@@ -62,12 +62,12 @@ public class CatalogTest {
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> Application.setUserAgentStylesheet(null));
+        FxTester.runAndWait(() -> Application.setUserAgentStylesheet(null));
     }
 
     @Test
     public void aSectionPerGroupOverItsPages() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var expected = new ArrayList<String>();
             String group = null;
             for (SamplerPage page : SamplerPages.all()) {
@@ -86,7 +86,7 @@ public class CatalogTest {
 
     @Test
     public void searchKeepsTheMatchesUnderTheirSections() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var catalog = new Catalog("Components", SamplerPages.all());
             var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
             catalog.search.setText("DRAWER");
@@ -111,12 +111,12 @@ public class CatalogTest {
     public void backKeepsTheQueryAndItsFilter() throws Exception {
         var root = startSampler(393, 852);
         var catalog = (Catalog) split(root).getList();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             catalog.search.setExpanded(true);
             catalog.search.setText("drawer");
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertTrue(new Sampler().back(root));
             assertFalse(catalog.search.isExpanded());
             assertEquals("drawer", catalog.search.getText());
@@ -132,7 +132,7 @@ public class CatalogTest {
     // focus at once, as Compose's and UIKit's do, and stay gone while the view leaves: JavaFX gave a focus that left
     // with the view's results to the scene's first control, the bar's field, which selected all its text (Android 16 round
     // c8ac0841)
-    @TestFx
+    @FxTest
     public void aTappedResultTakesTheSelectionAlong() throws Exception {
         try {
             for (var platform : List.of(MobileOs.ANDROID, MobileOs.IOS)) {
@@ -141,11 +141,11 @@ public class CatalogTest {
                 var catalog = (Catalog) split(root).getList();
                 var editor = catalog.search.getEditor();
                 catalog.search.setExpanded(true);
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 editor.requestFocus();
                 editor.replaceSelection("button");
                 editor.selectRange(0, 3);
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
                 assertEquals(2, visibleHandles(root), platform + " the selection's handles");
                 var row = items((VBox) ((ScrollPane) catalog.search.getResults()).getContent()).getFirst();
                 var at = row.localToScene(row.getLayoutBounds());
@@ -157,7 +157,7 @@ public class CatalogTest {
                 assertFalse(catalog.search.isExpanded(), platform.toString());
                 var shell = (Shell) root.getContent();
                 for (int frame = 0; frame < 90; frame++) {
-                    FxPlatform.advance(Duration.millis(1));
+                    FxTester.advance(Duration.millis(1));
                     assertFalse(editor.isFocused(), platform + " frame " + frame);
                     assertEquals(0, visibleHandles(root), platform + " frame " + frame);
                     assertFalse(editor.lookup(".selection-highlight").isVisible(), platform + " frame " + frame);
@@ -171,7 +171,7 @@ public class CatalogTest {
 
     // iOS's search moves the page up with its field and leaves its bottom where it was, on the keyboard or at the
     // screen's end: the page had ended that far above them over the root's background (Android 16 round c8ac0841, the iOS look)
-    @TestFx
+    @FxTest
     public void iosSearchKeepsThePageDownToTheKeyboard() throws Exception {
         try {
             MobileTheme.setPlatform(MobileOs.IOS);
@@ -182,15 +182,15 @@ public class CatalogTest {
             var page = shell.lookup(".page");
             double bottom = bottom(page);
             catalog.search.setExpanded(true);
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertTrue(page.getTranslateY() < -50, "up with the field " + page.getTranslateY());
             assertEquals(bottom, bottom(page), 0.5, "at the screen's end");
             root.applyKeyboard(342, Duration.millis(200), Interpolator.LINEAR);
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertEquals(800 - 342, bottom(page), 0.5, "on the keyboard");
             root.applyKeyboard(0, Duration.millis(200), Interpolator.LINEAR);
             catalog.search.setExpanded(false);
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertEquals(0, page.getTranslateY());
             assertEquals(bottom, bottom(page), 0.5, "back");
         } finally {
@@ -208,7 +208,7 @@ public class CatalogTest {
         var root = startSampler(393, 852);
         var catalog = (Catalog) split(root).getList();
         try {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var rows = items(rows(catalog));
                 rows.forEach(row -> assertTrue(row.getLeading().getStyleClass().contains("catalog-icon"), row.getTitle()));
                 assertEquals(29, ((Region) rows.getFirst().getLeading()).getWidth(), "iOS");
@@ -222,7 +222,7 @@ public class CatalogTest {
                 matches.forEach(row -> assertTrue(row.getLeading().getStyleClass().contains("catalog-icon"), row.getTitle()));
             });
         } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         }
     }
 
@@ -233,7 +233,7 @@ public class CatalogTest {
         var root = startSampler(393, 852);
         var catalog = (Catalog) split(root).getList();
         try {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var bar = catalog.getTopAppBar();
                 for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                     MobileTheme.setPlatform(platform);
@@ -249,7 +249,7 @@ public class CatalogTest {
                 assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
             });
         } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         }
     }
 
@@ -258,7 +258,7 @@ public class CatalogTest {
     public void theFooterSaysWhatTheAppIs() throws Exception {
         var root = startSampler(393, 852);
         var catalog = (Catalog) split(root).getList();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var groups = rows(catalog).getChildren();
             var last = ((ListGroup) groups.getLast()).getChildren().getLast();
             assertEquals(Sampler.ABOUT, ((Label) last).getText());
@@ -275,8 +275,8 @@ public class CatalogTest {
         var split = split(root);
         var shell = (Shell) root.getContent();
         open(split, "Buttons");
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertSame(split.getDetail(), shell.getCurrentPage(), "pushed on a phone");
             assertEquals("Buttons", shell.getCurrentPage().getTopAppBar().getTitle());
             assertTrue(new Sampler().back(root));
@@ -293,15 +293,15 @@ public class CatalogTest {
         var shell = (Shell) root.getContent();
         open(split, "Tabs and pages");
         var demo = openDemo(root);
-        var demoRoot = FxPlatform.runAndWait(demo::getCurrentPage);
-        FxPlatform.runAndWait(() -> {
+        var demoRoot = FxTester.runAndWait(demo::getCurrentPage);
+        FxTester.runAndWait(() -> {
             assertNotNull(demoRoot.getTopAppBar().lookup(".close-button"), "a way out on iOS");
             assertNotNull(demoRoot.getTopAppBar().lookup(".info-button"), "the intro");
             assertNotNull(demoRoot.getTopAppBar().lookup("." + LookMenu.STYLE_CLASS), "the look");
             demo.push(new Page("Pushed", new Label()));
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertTrue(new Sampler().back(root));
             assertSame(demoRoot, demo.getCurrentPage(), "the demo's page went");
             assertTrue(root.isFullScreenShowing(), "the demo stays");
@@ -309,8 +309,8 @@ public class CatalogTest {
             assertFalse(root.isFullScreenShowing(), "then it closes");
             assertSame(split, shell.getCurrentPage(), "over the catalog");
         });
-        FxPlatform.waitOut(Duration.seconds(1));
-        FxPlatform.runAndWait(() -> assertNull(root.lookup(".full-screen-cover"), "gone after its exit"));
+        FxTester.waitOut(Duration.seconds(1));
+        FxTester.runAndWait(() -> assertNull(root.lookup(".full-screen-cover"), "gone after its exit"));
     }
 
     // the FAB's action in iOS's top bar shows something (iPhone round db7250fc)
@@ -319,22 +319,22 @@ public class CatalogTest {
         var root = startSampler(393, 852);
         open(split(root), "Tabs and pages");
         var demo = openDemo(root);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var add = (IconButton) demo.getCurrentPage().getTopAppBar().lookup(".fab-action");
             assertNull(root.lookup(".snackbar"));
             add.fire();
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> assertNotNull(root.lookup(".snackbar")));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertNotNull(root.lookup(".snackbar")));
     }
 
     @Test
     public void theChecksAreUnderSettings() throws Exception {
         var root = startSampler(393, 852);
         var shell = (Shell) root.getContent();
-        FxPlatform.runAndWait(() -> assertFalse(lines(rows((Catalog) split(root).getList())).contains("# Test pages"), "not among the components"));
+        FxTester.runAndWait(() -> assertFalse(lines(rows((Catalog) split(root).getList())).contains("# Test pages"), "not among the components"));
         var checks = checks(root);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var expected = new ArrayList<String>(List.of("# Test pages"));
             SamplerPages.all().stream().filter(page -> page.getGroup().equals("Test pages"))
                     .forEach(page -> expected.add(page.getName() + " - " + page.getDescription()));
@@ -342,8 +342,8 @@ public class CatalogTest {
             assertEquals("Test pages", checks.getTopAppBar().getTitle());
         });
         open(checks, "Long list");
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals("Long list", shell.getCurrentPage().getTopAppBar().getTitle(), "pushed over the checks");
             assertTrue(new Sampler().back(root));
             assertSame(checks, shell.getCurrentPage(), "back at the checks");
@@ -354,13 +354,13 @@ public class CatalogTest {
      * The sampler as HostApplication starts it on the desktop, in a scene of the size
      */
     static MobileRoot startSampler(double width, double height) throws Exception {
-        var root = FxPlatform.runAndWait(() -> new MobileRoot());
-        FxPlatform.showScene(() -> {
+        var root = FxTester.runAndWait(() -> new MobileRoot());
+        FxTester.showScene(() -> {
             var scene = new Scene(root);
             new Sampler().start(root);
             return scene;
         }, width, height);
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         return root;
     }
 
@@ -368,15 +368,15 @@ public class CatalogTest {
      * The demo's shell once it is up, after a tap on its row
      */
     static Shell openDemo(MobileRoot sampler) throws Exception {
-        FxPlatform.waitOut(Duration.seconds(1));
-        return FxPlatform.runAndWait(() -> (Shell) sampler.lookup(".full-screen-cover .shell"));
+        FxTester.waitOut(Duration.seconds(1));
+        return FxTester.runAndWait(() -> (Shell) sampler.lookup(".full-screen-cover .shell"));
     }
 
     /**
      * The tab's root, the catalog beside or below the page, while no page is pushed
      */
     static ListDetailPage split(MobileRoot sampler) {
-        return FxPlatform.runAndWait(() -> (ListDetailPage) ((Shell) sampler.getContent()).getCurrentPage());
+        return FxTester.runAndWait(() -> (ListDetailPage) ((Shell) sampler.getContent()).getCurrentPage());
     }
 
     /**
@@ -390,13 +390,13 @@ public class CatalogTest {
      * The Settings tab's catalog of the test pages, which its Test pages row pushes
      */
     static Catalog checks(MobileRoot sampler) {
-        FxPlatform.runAndWait(() -> sampler.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> sampler.lookupAll(".list-item").stream()
+        FxTester.runAndWait(() -> sampler.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> sampler.lookupAll(".list-item").stream()
                 .filter(row -> "Test pages".equals(((ListItem) row).getTitle()))
                 .findFirst().orElseThrow().fireEvent(new ActionEvent()));
-        FxPlatform.waitForEvents();
-        return FxPlatform.runAndWait(() -> (Catalog) ((Shell) sampler.getContent()).getCurrentPage());
+        FxTester.waitForEvents();
+        return FxTester.runAndWait(() -> (Catalog) ((Shell) sampler.getContent()).getCurrentPage());
     }
 
     /**
@@ -404,11 +404,11 @@ public class CatalogTest {
      */
     static void openCheck(MobileRoot sampler, String name) {
         open(checks(sampler), name);
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
     }
 
     private static void open(Catalog catalog, String name) {
-        FxPlatform.runAndWait(() -> items(rows(catalog)).stream()
+        FxTester.runAndWait(() -> items(rows(catalog)).stream()
                 .filter(row -> name.equals(row.getTitle()))
                 .findFirst().orElseThrow().fireEvent(new ActionEvent()));
     }

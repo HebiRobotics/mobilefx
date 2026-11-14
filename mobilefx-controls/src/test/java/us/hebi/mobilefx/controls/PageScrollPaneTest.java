@@ -4,6 +4,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import us.hebi.mobilefx.testing.FxTest;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -15,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class PageScrollPaneTest {
 
-    @TestFx
+    @FxTest
     public void rowsAtThePageWidth() {
         var rows = new VBox();
         for (int i = 1; i <= 20; i++) {
@@ -34,7 +35,7 @@ public class PageScrollPaneTest {
         assertTrue(rows.getHeight() > scroll.getViewportBounds().getHeight(), "scrolls up and down");
     }
 
-    @TestFx
+    @FxTest
     public void groupedPageReadsTheClass() {
         var scroll = Page.groupedScrollPane(new VBox(new ListGroup("Group", new ListItem("Row"))));
         assertTrue(scroll.getStyleClass().contains("grouped"));

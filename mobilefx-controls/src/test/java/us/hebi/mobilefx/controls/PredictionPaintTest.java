@@ -18,6 +18,8 @@ import javafx.scene.shape.Line;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,22 +38,22 @@ public class PredictionPaintTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void predictionLikeThePlaceholder() throws Exception {
-        var field = FxPlatform.runAndWait(() -> new TextField());
-        var area = FxPlatform.runAndWait(() -> new TextArea());
+        var field = FxTester.runAndWait(() -> new TextField());
+        var area = FxTester.runAndWait(() -> new TextArea());
         show(field, area);
         for (TextInputControl control : new TextInputControl[]{field, area}) {
             String name = control.getClass().getSimpleName();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 control.requestFocus();
                 predict(control, "hel", "p");
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var text = text(control);
                 assertEquals("help", control.getText(), name);
                 assertEquals(new IndexRange(3, 3), control.getSelection(), name + " a caret after the typed part");
@@ -68,39 +70,39 @@ public class PredictionPaintTest {
             });
 
             // TextAreaSkin sets the text's range again with every layout
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 control.requestLayout();
                 control.getScene().getRoot().layout();
                 assertEquals(3, text(control).getSelectionStart(), name + " after a layout");
                 assertEquals(4, text(control).getSelectionEnd(), name + " after a layout");
             });
 
-            FxPlatform.runAndWait(() -> control.selectRange(0, 4));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> control.selectRange(0, 4));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var text = text(control);
                 assertEquals(0, text.getSelectionStart(), name + " the user's selection");
                 assertEquals(4, text.getSelectionEnd(), name + " the user's selection");
                 assertEquals(text.getFill(), text.getSelectionFill(), name + " the selected text keeps its color");
                 control.positionCaret(3);
             });
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
 
-            FxPlatform.runAndWait(() -> control.getProperties().remove(PredictionPaint.PREDICTION_PROPERTY));
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> control.getProperties().remove(PredictionPaint.PREDICTION_PROPERTY));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var text = text(control);
                 assertEquals(-1, text.getSelectionStart(), name + " without a prediction");
                 assertEquals(-1, text.getSelectionEnd(), name + " without a prediction");
                 assertEquals(text.getFill(), text.getSelectionFill(), name + " without a prediction");
             });
 
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 predict(control, "tomo", "rrow");
                 control.setText("tom");
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var text = text(control);
                 assertEquals(-1, text.getSelectionEnd(), name + " a range past the text");
                 assertEquals(text.getFill(), text.getSelectionFill(), name + " a range past the text");
@@ -108,16 +110,16 @@ public class PredictionPaintTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void disposeGivesTheSkinsFillBack() throws Exception {
-        var field = FxPlatform.runAndWait(() -> new TextField());
+        var field = FxTester.runAndWait(() -> new TextField());
         show(field);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             field.requestFocus();
             predict(field, "hel", "p");
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var text = text(field);
             field.getSkin().dispose();
             assertEquals(-1, text.getSelectionEnd());
@@ -166,15 +168,15 @@ public class PredictionPaintTest {
 
     // under a root, which has the text handles
     private static void show(TextInputControl... controls) throws Exception {
-        var root = FxPlatform.runAndWait(() -> new MobileRoot(new VBox(controls)));
-        FxPlatform.showScene(() -> {
+        var root = FxTester.runAndWait(() -> new MobileRoot(new VBox(controls)));
+        FxTester.showScene(() -> {
             var scene = new Scene(root, 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             scene.getPreferences().setColorScheme(ColorScheme.LIGHT);
             scene.getPreferences().setReducedMotion(true);
             return scene;
         }, 300, 400);
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
     }
 
 }

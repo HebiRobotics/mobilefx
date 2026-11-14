@@ -28,6 +28,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.function.Executable;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -48,13 +50,13 @@ public class RootOverlaysTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void eachOverlayOnItsLayer() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = shell();
                 var root = root(platform, shell);
                 var anchor = shell.getCurrentPage().getTopAppBar();
@@ -89,10 +91,10 @@ public class RootOverlaysTest {
     }
 
     // by the order they were shown and not by layer: a dialog that a popover's bubble opened goes before the bubble
-    @TestFx
+    @FxTest
     public void backClosesWhatWasShownLast() {
         for (boolean dialogLast : new boolean[]{true, false}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = shell();
                 var root = root(MobileOs.ANDROID, shell);
                 var results = new ArrayList<ButtonType>();
@@ -121,9 +123,9 @@ public class RootOverlaysTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void backClosesFromTheTopDown() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell();
             var root = root(MobileOs.ANDROID, shell);
             var results = new ArrayList<ButtonType>();
@@ -154,9 +156,9 @@ public class RootOverlaysTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void sheetsShowAndCloseThemselves() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell();
             root(MobileOs.ANDROID, shell);
             var sheet = new BottomSheet("Sheet");
@@ -178,9 +180,9 @@ public class RootOverlaysTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void navigationLeavesTheDialog() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell();
             var root = root(MobileOs.ANDROID, shell);
             shell.showSheet(new BottomSheet("Sheet"));
@@ -203,9 +205,9 @@ public class RootOverlaysTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void escapeClosesWithoutAShell() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var content = new StackPane();
             var root = root(MobileOs.IOS, content);
             var passed = new ArrayList<KeyEvent>();
@@ -230,10 +232,10 @@ public class RootOverlaysTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void sheetsTakeTheFocusAndGiveItBack() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var first = new TextField("First");
                 var field = new TextField("Name");
                 var content = new VBox(first, field);
@@ -304,10 +306,10 @@ public class RootOverlaysTest {
 
     // Android leaves the keyboard down under a dismissed sheet until the next tap on the field, so there the focus goes
     // back alone. iOS gives the keyboard back through the app's hook into the platform library, to a field that had it.
-    @TestFx
+    @FxTest
     public void androidGivesTheFocusBackWithoutTheKeyboard() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var field = new TextField("Name");
                 var content = new VBox(new TextField("First"), field);
                 var root = root(platform, content);
@@ -350,10 +352,10 @@ public class RootOverlaysTest {
     // MaterialAlertDialog without a field leaves the IME up over a focused field before, while and after it shows
     // (S20), so the focus never leaves the field. One with a field takes it, and so does UIKit's alert, whose field
     // has the keyboard back after OK.
-    @TestFx
+    @FxTest
     public void androidAlertWithoutAFieldLeavesTheKeyboard() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 boolean android = platform == MobileOs.ANDROID;
                 var field = new TextField("Ada Lovelace");
                 var content = new VBox(new TextField("First"), field);
@@ -426,10 +428,10 @@ public class RootOverlaysTest {
 
     // A text field that gets the focus other than by a touch selects all its text (S20, part 22). The focus that a
     // sheet, a side sheet or a dialog gives back comes with the caret where it was.
-    @TestFx
+    @FxTest
     public void returnedFocusKeepsTheCaret() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var field = new TextField("Ada Lovelace");
                 var content = new VBox(new TextField("First"), field);
                 var root = root(platform, content);
@@ -456,9 +458,9 @@ public class RootOverlaysTest {
     }
 
     // a sheet's list, which is not below the shell, bounces past its end and back
-    @TestFx
+    @FxTest
     public void sheetsListBouncesBackToItsEnd() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell();
             var root = root(MobileOs.IOS, shell);
             var rows = new VBox();
@@ -487,16 +489,16 @@ public class RootOverlaysTest {
             assertEquals(Animation.Status.RUNNING, bounce.getStatus(), "past its end");
             assertTrue(bounds(rows).getMinY() < rest.getMinY(), "past its end at " + bounds(rows));
 
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertEquals(Animation.Status.STOPPED, bounce.getStatus());
             assertEquals(rest, bounds(rows), "back at its end");
         });
     }
 
     // e.g. an app that keeps the BottomSheet and shows it inline later
-    @TestFx
+    @FxTest
     public void keptBottomSheetsListLetsGoOfTheSheet() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var content = new StackPane();
             var root = root(MobileOs.IOS, content);
             var rows = new VBox();
@@ -525,10 +527,10 @@ public class RootOverlaysTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void sheetStaysAboveTheKeyboardWithoutAShell() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(platform, content);
                 var sheet = ModalSheet.show(content, new BottomSheet("Sheet").message("Message"), null);
@@ -537,23 +539,23 @@ public class RootOverlaysTest {
                 assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, platform + " at the bottom");
 
                 root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
-                FxPlatform.layoutPulse(root.getScene());
+                FxTester.layoutPulse(root.getScene());
                 layOut(root);
                 assertTrue(bounds(scroll).getMaxY() <= HEIGHT - KEYBOARD, platform + " above the keyboard at " + bounds(scroll));
                 assertEquals(HEIGHT, sheet.getHeight(), platform + " the scrim's node keeps the root's height");
 
                 root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
-                FxPlatform.layoutPulse(root.getScene());
+                FxTester.layoutPulse(root.getScene());
                 layOut(root);
                 assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, platform + " back down");
             });
         }
     }
 
-    @TestFx
+    @FxTest
     public void snackbarFillsItsLayerAndOnlyItsBarTakesAPress() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(platform, content);
                 var snackbar = new Snackbar("Deleted");
@@ -574,9 +576,9 @@ public class RootOverlaysTest {
     }
 
     // an overlay in the scene has no window to fall back on as a menu has, also not from a StackPane or a shell
-    @TestFx
+    @FxTest
     public void eachThrowsWithoutARoot() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell();
             shell.setDrawer(new NavigationDrawer("App"));
             var button = new Button("Open");
@@ -613,7 +615,7 @@ public class RootOverlaysTest {
 
     // Android's sheet of 400 px dragged down: Compose's ModalBottomSheet with the spring schemes, BottomSheetBehavior
     // with the Views scheme
-    @TestFx
+    @FxTest
     public void androidSheetLetsGoAsTheScheme() {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
             assertTrue(dismisses(scheme, 10, 125, 400), scheme + ": a fling");
@@ -635,13 +637,13 @@ public class RootOverlaysTest {
 
     // Compose's ModalBottomSheet with the spring schemes: from the bottom edge on DefaultSpatial without a fade, away on
     // FastEffects or a released drag on DefaultSpatial; the Views scheme keeps BottomSheetDialog's window
-    @TestFx
+    @FxTest
     public void androidSheetSlidesAsTheScheme() {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(MobileOs.ANDROID, content);
-                FxPlatform.setAndroidMotion(root.getScene(), scheme);
+                MotionScenes.setAndroidMotion(root.getScene(), scheme);
                 root.getScene().getPreferences().setReducedMotion(false);
                 var sheet = ModalSheet.show(content, new BottomSheet("Sheet").message("Message"), null);
                 var scroll = sheet.lookup(".sheet-scroll");
@@ -683,10 +685,10 @@ public class RootOverlaysTest {
 
     // as UIKit's sheet presented from a sheet and Compose's stacked ModalBottomSheets: the new one comes up on top with
     // its own scrim over the lower one, which stays as it is, and the scrim's tap and back close only the top one
-    @TestFx
+    @FxTest
     public void sheetOverAShownOneStacks() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = shell();
                 var root = root(platform, shell);
                 var scene = root.getScene();
@@ -755,10 +757,10 @@ public class RootOverlaysTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void navigationClosesStackedSheets() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = shell();
                 var root = root(platform, shell);
                 var closed = new ArrayList<String>();
@@ -781,7 +783,7 @@ public class RootOverlaysTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void androidSheetsFlingSlowsDownAboveHidden() {
         assertEquals(1000, ModalSheet.dampened(1000, 125), "outside the zone");
         assertEquals(-1000, ModalSheet.dampened(-1000, 10), "up");

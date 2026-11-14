@@ -21,6 +21,8 @@ import javafx.scene.shape.SVGPath;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,13 +45,13 @@ public class PressStatesTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void hyperlink() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var link = new Hyperlink("link");
                 var visited = new Hyperlink("visited");
                 visited.setVisited(true);
@@ -68,9 +70,9 @@ public class PressStatesTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void iosToggleDimsAndFills() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var off = new ToggleButton("off");
             var on = new ToggleButton("on");
             on.setSelected(true);
@@ -84,9 +86,9 @@ public class PressStatesTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void androidToggleRipples() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var toggle = new ToggleButton("toggle");
             var chip = new FilterChip("chip");
             var segments = new SegmentedControl("one", "two");
@@ -104,9 +106,9 @@ public class PressStatesTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void androidStateLayerAroundCheckBoxAndRadioButton() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var checked = new CheckBox("checked");
             checked.setSelected(true);
             var chosen = new RadioButton("chosen");
@@ -130,9 +132,9 @@ public class PressStatesTest {
 
     // A transition fades fill by fill, so the box has its state layer, outline and fill in every state. The radio's
     // dot waits unseen and as large as the ring's inside, from where it shrinks to its size when selected.
-    @TestFx
+    @FxTest
     public void androidFillsOfCheckBoxAndRadioButtonForTheirTransitions() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var checked = new CheckBox("checked");
             checked.setSelected(true);
             var radio = new RadioButton("radio");
@@ -163,72 +165,72 @@ public class PressStatesTest {
 
     // Material's CheckBox as measured on the S20, Android's Views scheme: the fill fades in about 50 ms, the mark
     // comes in about 65 ms and goes with the fill, a press shows at once
-    @TestFx
+    @FxTest
     public void androidCheckBoxFades() throws Exception {
         var check = new CheckBox("check");
         var scene = showAndroid(check);
         for (boolean reducedMotion : new boolean[]{false, true}) {
-            FxPlatform.runAndWait(() -> {
-                FxPlatform.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL);
-                FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS);
+            FxTester.runAndWait(() -> {
+                MotionScenes.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL);
+                MotionScenes.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS);
             });
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             for (boolean on : new boolean[]{true, false}) {
                 String what = (on ? "checked" : "unchecked") + (reducedMotion ? " without motion" : "");
                 var events = new ArrayList<TransitionEvent>();
                 EventHandler<TransitionEvent> onTransition = events::add;
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     check.addEventHandler(TransitionEvent.ANY, onTransition);
                     check.setSelected(on);
                 });
                 if (reducedMotion) {
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> assertEquals(List.of(), events, what));
+                    FxTester.waitForEvents();
+                    FxTester.runAndWait(() -> assertEquals(List.of(), events, what));
                 } else {
-                    FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() ->
+                    FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() ->
                             ended(events, check.lookup(".box")) != null && ended(events, check.lookup(".mark")) != null));
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.runAndWait(() -> {
                         assertEquals(Motion.CHECK_BOX_FILL, ended(events, check.lookup(".box")), what + " fill");
                         assertEquals(on ? Motion.CHECK_MARK : Motion.CHECK_BOX_FILL, ended(events, check.lookup(".mark")), what + " mark");
                         events.clear();
                         check.arm();
                     });
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.waitForEvents();
+                    FxTester.runAndWait(() -> {
                         assertEquals(40, layerWidth((Region) check.lookup(".box")), 0.5, what + " pressed");
                         assertEquals(List.of(), events, what + " pressed at once");
                         check.disarm();
                     });
-                    FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> ended(events, check.lookup(".box")) != null));
+                    FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> ended(events, check.lookup(".box")) != null));
                 }
-                FxPlatform.runAndWait(() -> check.removeEventHandler(TransitionEvent.ANY, onTransition));
+                FxTester.runAndWait(() -> check.removeEventHandler(TransitionEvent.ANY, onTransition));
             }
         }
     }
 
     // Compose's Checkbox and RadioButton with its springs, in the themes' transitions: the box in on DefaultEffects and
     // out on FastEffects, the mark with it, the radio's color on DefaultEffects and its dot on FastSpatial
-    @TestFx
+    @FxTest
     public void androidCheckBoxAndRadioButtonOnSprings() throws Exception {
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
             var check = new CheckBox("check");
             var radio = new RadioButton("radio");
             var scene = showAndroid(check, radio);
-            FxPlatform.runAndWait(() -> {
-                FxPlatform.setAnimations(scene, Animations.FULL);
-                FxPlatform.setAndroidMotion(scene, scheme);
+            FxTester.runAndWait(() -> {
+                MotionScenes.setAnimations(scene, Animations.FULL);
+                MotionScenes.setAndroidMotion(scene, scheme);
             });
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             var events = new ArrayList<TransitionEvent>();
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 scene.getRoot().addEventHandler(TransitionEvent.ANY, events::add);
                 check.setSelected(true);
                 radio.setSelected(true);
             });
-            var dot = FxPlatform.runAndWait(() -> radio.lookup(".dot"));
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> ended(events, check.lookup(".box")) != null
+            var dot = FxTester.runAndWait(() -> radio.lookup(".dot"));
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> ended(events, check.lookup(".box")) != null
                     && ended(events, check.lookup(".mark")) != null && ended(events, dot, "-fx-scale-x") != null));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertEquals(Duration.millis(200), ended(events, check.lookup(".box")), scheme + " fill in");
                 assertEquals(Duration.millis(200), ended(events, check.lookup(".mark")), scheme + " mark in");
                 assertEquals(Duration.millis(200), ended(events, dot, "-fx-opacity"), scheme + " radio's fill");
@@ -237,9 +239,9 @@ public class PressStatesTest {
                 events.clear();
                 check.setSelected(false);
             });
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> ended(events, check.lookup(".box")) != null
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> ended(events, check.lookup(".box")) != null
                     && ended(events, check.lookup(".mark")) != null));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertEquals(Duration.millis(130), ended(events, check.lookup(".box")), scheme + " fill out");
                 assertEquals(Duration.millis(130), ended(events, check.lookup(".mark")), scheme + " mark out");
             });
@@ -249,20 +251,20 @@ public class PressStatesTest {
     // Material's RadioButton as measured on the S20, Android's Views scheme: the ring thickens until it is solid in about 110 ms, here by
     // a fade of its inside, holds, and the gap between ring and dot opens in about 125 ms, about 330 ms in all.
     // The one that loses the selection changes at once.
-    @TestFx
+    @FxTest
     public void androidRadioButtonFillsUpBeforeItsGapOpens() throws Exception {
         var first = new RadioButton("first");
         first.setSelected(true);
         var second = new RadioButton("second");
         var scene = showAndroid(first, second);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             scene.getPreferences().setReducedMotion(false);
-            FxPlatform.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS);
+            MotionScenes.setAndroidMotion(scene, MobileTheme.AndroidMotion.VIEWS);
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         var events = new ArrayList<TransitionEvent>();
         var gapOpens = new long[1];
-        long selected = FxPlatform.runAndWait(() -> {
+        long selected = FxTester.runAndWait(() -> {
             scene.getRoot().addEventHandler(TransitionEvent.ANY, event -> {
                 events.add(event);
                 if (event.getEventType() == TransitionEvent.START && event.getPropertyName().equals("-fx-scale-x")) {
@@ -276,8 +278,8 @@ public class PressStatesTest {
             scene.getRoot().applyCss();
             return now;
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> ended(events, second.lookup(".dot"), "-fx-scale-x") != null));
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> ended(events, second.lookup(".dot"), "-fx-scale-x") != null));
+        FxTester.runAndWait(() -> {
             var dot = second.lookup(".dot");
             assertEquals(Motion.RADIO_FILL, ended(events, dot, "-fx-opacity"), "the ring's inside fills up");
             assertEquals(Motion.RADIO_GAP, ended(events, dot, "-fx-scale-x"), "the gap opens");
@@ -290,27 +292,27 @@ public class PressStatesTest {
         });
 
         // without motion
-        FxPlatform.runAndWait(() -> {
-            FxPlatform.setAnimations(scene, Animations.OFF);
+        FxTester.runAndWait(() -> {
+            MotionScenes.setAnimations(scene, Animations.OFF);
             events.clear();
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             events.clear();
             second.setSelected(false);
             first.setSelected(true);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(List.of(), events, "without motion");
             assertEquals(1, first.lookup(".dot").getScaleX());
         });
     }
 
     // a touch held past iOS's long press leaves :hover on the box
-    @TestFx
+    @FxTest
     public void iosCheckBoxHasNoHoverLook() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var checked = new CheckBox("checked");
             checked.setSelected(true);
             var controls = new CheckBox[]{new CheckBox("check"), checked};
@@ -325,10 +327,10 @@ public class PressStatesTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void iosRadioMarkAtTheTrailingEdge() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var chosen = new RadioButton("chosen");
                 chosen.setSelected(true);
                 var other = new RadioButton("another option");
@@ -353,9 +355,9 @@ public class PressStatesTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void androidStateLayerOnSplitMenuButtonLabel() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var split = new SplitMenuButton();
             split.setText("split");
             layOut(MobileOs.ANDROID, split);
@@ -369,11 +371,11 @@ public class PressStatesTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void menuButtonGlyphFollowsThePlatform() throws Exception {
         var glyphs = new ArrayList<String>();
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var menu = new MenuButton("menu");
                 var split = new SplitMenuButton();
                 var bare = new MenuButton("bare");
@@ -397,10 +399,10 @@ public class PressStatesTest {
     }
 
     // AtlantaFX's button-icon on a MenuButton without a text
-    @TestFx
+    @FxTest
     public void iconMenuButtonIsAnIconButtonsTarget() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var icon = Icons.SETTINGS.create();
                 var menu = new MenuButton(null, icon);
                 menu.getStyleClass().add("button-icon");
@@ -420,36 +422,36 @@ public class PressStatesTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void iosDimFadesBackAfterTheRelease() throws Exception {
         var controls = new ButtonBase[]{new Button("button"), new ToggleButton("toggle"), new Hyperlink("link")};
         for (boolean reducedMotion : new boolean[]{false, true}) {
-            var scene = FxPlatform.showScene(() -> {
+            var scene = FxTester.showScene(() -> {
                 var content = new Scene(new VBox(controls), 393, 600);
                 content.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
                 return content;
             }, 393, 600);
             // once shown, where a MobileTheme that another test installed gives the scene its own
-            FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL));
-            FxPlatform.waitForEvents();
+            FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, reducedMotion ? Animations.OFF : Animations.FULL));
+            FxTester.waitForEvents();
             for (ButtonBase control : controls) {
                 var events = new ArrayList<TransitionEvent>();
                 EventHandler<TransitionEvent> onTransition = events::add;
-                FxPlatform.runAndWait(control::arm);
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(control::arm);
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     assertEquals(0.6, control.getOpacity(), 1e-6, control.getText() + " dims at once");
                     control.addEventHandler(TransitionEvent.ANY, onTransition);
                     control.disarm();
                 });
                 if (reducedMotion) {
-                    FxPlatform.waitForEvents();
+                    FxTester.waitForEvents();
                 } else {
                     // a tap as short as this one still plays the whole fade
-                    FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> events.stream()
+                    FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> events.stream()
                             .anyMatch(event -> event.getEventType() == TransitionEvent.END)));
                 }
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     control.removeEventHandler(TransitionEvent.ANY, onTransition);
                     assertEquals(1, control.getOpacity(), control.getText());
                     if (reducedMotion) {
@@ -486,7 +488,7 @@ public class PressStatesTest {
 
     // in a showing scene with the Android theme, where CSS transitions run
     private static Scene showAndroid(Node... nodes) throws Exception {
-        return FxPlatform.showScene(() -> {
+        return FxTester.showScene(() -> {
             var content = new Scene(new VBox(nodes), 393, 600);
             content.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return content;

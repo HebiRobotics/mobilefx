@@ -3,6 +3,8 @@ package us.hebi.mobilefx.controls;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.time.LocalDate;
 import java.time.Month;
@@ -24,12 +26,12 @@ public class WheelDatePickerTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void wheelsInLocaleOrder() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var picker = new WheelDatePicker(LocalDate.of(2026, 10, 12));
             layOut(MobileOs.IOS, picker);
             var wheels = wheels(picker);
@@ -41,7 +43,7 @@ public class WheelDatePickerTest {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var picker = new WheelDatePicker(LocalDate.of(2026, 10, 12));
                 layOut(MobileOs.ANDROID, picker);
                 assertEquals(List.of("Day", "Month", "Year"), wheels(picker).stream().map(Node::getAccessibleText).toList());
@@ -53,13 +55,13 @@ public class WheelDatePickerTest {
     }
 
     // the system's medium date in place of the JDK's, here the US's with the month first
-    @TestFx
+    @FxTest
     public void wheelsInSystemOrder() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.US);
             MobileTheme.Host.setSystemDateTimePatterns((date, time) -> date == FormatStyle.MEDIUM ? "dd.MM.y" : null);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var picker = new WheelDatePicker(LocalDate.of(2026, 10, 14));
                 layOut(MobileOs.IOS, picker);
                 assertEquals(List.of("Day", "Month", "Year"), wheels(picker).stream().map(Node::getAccessibleText).toList());
@@ -70,9 +72,9 @@ public class WheelDatePickerTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void dayClampsToMonth() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var picker = new WheelDatePicker(LocalDate.of(2024, 1, 30));
             layOut(MobileOs.IOS, picker);
             var months = wheels(picker).get(0);
@@ -92,9 +94,9 @@ public class WheelDatePickerTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void monthsAndDaysGoAround() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             // UIDatePicker: January follows December and 1 follows 31, the years end
             var picker = new WheelDatePicker(LocalDate.of(2026, 12, 31));
             layOut(MobileOs.IOS, picker);
@@ -123,9 +125,9 @@ public class WheelDatePickerTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void minAndMax() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var picker = new WheelDatePicker(LocalDate.of(2026, 10, 12));
             picker.setMin(LocalDate.of(2026, 3, 15));
             picker.setMax(LocalDate.of(2027, 2, 10));

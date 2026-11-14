@@ -8,6 +8,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.concurrent.TimeUnit;
 
@@ -24,13 +26,13 @@ public class SearchBarTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void partsAndSizesFromTheThemes() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var control = new SearchBar();
                 layOut(platform, control);
                 assertInstanceOf(SearchBarSkin.class, control.getSkin(), platform.name());
@@ -54,10 +56,10 @@ public class SearchBarTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void clearTargetFromTheThemes() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var control = new SearchBar();
                 control.setText("arm");
                 layOut(platform, control);
@@ -78,9 +80,9 @@ public class SearchBarTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void clearOnlyWithText() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var control = new SearchBar();
             layOut(MobileOs.IOS, control);
             var clear = control.lookup(".clear");
@@ -93,39 +95,39 @@ public class SearchBarTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void cancelOpensWithATapOnIos() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var control = FxPlatform.runAndWait(SearchBar::new);
-            FxPlatform.showScene(() -> {
+            var control = FxTester.runAndWait(SearchBar::new);
+            FxTester.showScene(() -> {
                 var scene = new Scene(new StackPane(control));
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return scene;
             }, 393, 200);
-            FxPlatform.runAndWait(() -> SearchViewTest.tap(control.getEditor()));
+            FxTester.runAndWait(() -> SearchViewTest.tap(control.getEditor()));
             if (platform == MobileOs.IOS) {
                 // open and laid out with the field beside it
-                FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> cancel(control).getWidth() >= 11 + 44 - 0.5
+                FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> cancel(control).getWidth() >= 11 + 44 - 0.5
                         && Math.abs(control.getWidth() - cancel(control).getWidth() - field(control).getWidth()) <= 1));
                 // the 44 pt round button 11 pt beside the field, measured on the iPhone 14 Pro, iOS 27
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     assertEquals(11 + 44, cancel(control).getWidth(), 0.5);
                     assertEquals(44, cancel(control).getHeight());
                     assertTrue(cancel(control).isVisible());
                 });
             } else {
-                FxPlatform.waitForEvents();
-                assertEquals(0, FxPlatform.runAndWait(() -> cancel(control).getWidth()));
+                FxTester.waitForEvents();
+                assertEquals(0, FxTester.runAndWait(() -> cancel(control).getWidth()));
                 // closed, no target of zero width for a finger or a screen reader
-                assertFalse(FxPlatform.runAndWait(() -> cancel(control).isVisible()));
+                assertFalse(FxTester.runAndWait(() -> cancel(control).isVisible()));
             }
         }
     }
 
-    @TestFx
+    @FxTest
     public void cancelDropsTheFocusUnderARootThatRefusesIt() throws Exception {
-        var control = FxPlatform.runAndWait(SearchBar::new);
-        var scene = FxPlatform.showScene(() -> {
+        var control = FxTester.runAndWait(SearchBar::new);
+        var scene = FxTester.showScene(() -> {
             // ignores a focus request, as one that forwards it would
             var root = new StackPane(new VBox(control)) {
                 @Override
@@ -136,11 +138,11 @@ public class SearchBarTest {
             result.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return result;
         }, 393, 200);
-        FxPlatform.runAndWait(() -> SearchViewTest.tap(control.getEditor()));
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> cancel(control).getWidth() > 40));
-        FxPlatform.runAndWait(() -> fire(cancel(control)));
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> cancel(control).getWidth() == 0));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> SearchViewTest.tap(control.getEditor()));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> cancel(control).getWidth() > 40));
+        FxTester.runAndWait(() -> fire(cancel(control)));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> cancel(control).getWidth() == 0));
+        FxTester.runAndWait(() -> {
             assertNotSame(control.getEditor(), scene.getFocusOwner());
             assertFalse(control.getEditor().isFocused());
         });

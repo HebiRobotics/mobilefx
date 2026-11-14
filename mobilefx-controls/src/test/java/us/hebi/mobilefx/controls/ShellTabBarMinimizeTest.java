@@ -12,6 +12,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.concurrent.TimeUnit;
 
@@ -29,12 +31,12 @@ public class ShellTabBarMinimizeTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void capsuleMinimizesOnScrollDownOnIos() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage();
             var shell = phone(MobileOs.IOS, page, true);
             var tabBar = (Region) shell.lookup(".tab-bar");
@@ -86,59 +88,59 @@ public class ShellTabBarMinimizeTest {
     }
 
     // on its spring with motion, which ends where the bar is minimized or whole
-    @TestFx
+    @FxTest
     public void minimizesOnASpring() throws Exception {
         var page = new ScrollPage();
-        var shell = FxPlatform.runAndWait(() -> shell(page, true));
-        var scene = FxPlatform.showScene(() -> {
+        var shell = FxTester.runAndWait(() -> shell(page, true));
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(new MobileRoot(shell), WIDTH, 700);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
             return created;
         }, WIDTH, 700);
-        FxPlatform.runAndWait(() -> {
-            FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL);
+        FxTester.runAndWait(() -> {
+            MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
             shell.safeAreaProperty().set(SAFE_AREA);
         });
-        FxPlatform.waitForEvents();
-        var tabBar = FxPlatform.runAndWait(() -> (Region) shell.lookup(".tab-bar"));
-        double whole = FxPlatform.runAndWait(() -> fill(tabBar).getWidth());
-        FxPlatform.runAndWait(() -> scrollTo(shell, page.scroll, 60));
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        var tabBar = FxTester.runAndWait(() -> (Region) shell.lookup(".tab-bar"));
+        double whole = FxTester.runAndWait(() -> fill(tabBar).getWidth());
+        FxTester.runAndWait(() -> scrollTo(shell, page.scroll, 60));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> {
             var minimized = fill(tabBar);
             return Math.abs(minimized.getWidth() - minimized.getHeight()) < 0.5 && !shell.lookup("#tab-two").isVisible();
         }));
-        FxPlatform.runAndWait(() -> scrollTo(shell, page.scroll, 20));
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> Math.abs(fill(tabBar).getWidth() - whole) < 0.5
+        FxTester.runAndWait(() -> scrollTo(shell, page.scroll, 20));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> Math.abs(fill(tabBar).getWidth() - whole) < 0.5
                 && shell.lookup("#tab-two .label").getOpacity() == 1));
     }
 
     // the tabs where the whole bar at the new width has them, on the spring that expands it after a rotation
-    @TestFx
+    @FxTest
     public void expandsToTheNewWidth() {
         var page = new ScrollPage();
-        var shell = FxPlatform.runAndWait(() -> {
+        var shell = FxTester.runAndWait(() -> {
             var created = phone(MobileOs.IOS, page, true);
-            FxPlatform.setAnimations(MobileRoot.of(created).getScene(), MobileTheme.Animations.FULL);
+            MotionScenes.setAnimations(MobileRoot.of(created).getScene(), MobileTheme.Animations.FULL);
             scrollTo(created, page.scroll, 60);
             return created;
         });
-        FxPlatform.advance(Duration.seconds(1));
+        FxTester.advance(Duration.seconds(1));
         var tabBar = (Region) shell.lookup(".tab-bar");
         var two = (Region) shell.lookup("#tab-two");
-        double minimized = FxPlatform.runAndWait(() -> {
+        double minimized = FxTester.runAndWait(() -> {
             MobileRoot.of(shell).resize(WIDTH + 40, HEIGHT);
             layOut(shell);
             double width = fill(tabBar).getWidth();
             scrollTo(shell, page.scroll, 0);
             return width;
         });
-        FxPlatform.advance(Duration.millis(100));
-        var during = FxPlatform.runAndWait(() -> {
+        FxTester.advance(Duration.millis(100));
+        var during = FxTester.runAndWait(() -> {
             layOut(shell);
             return new double[]{fill(tabBar).getWidth(), two.getLayoutX()};
         });
-        FxPlatform.advance(Duration.seconds(1));
-        var whole = FxPlatform.runAndWait(() -> {
+        FxTester.advance(Duration.seconds(1));
+        var whole = FxTester.runAndWait(() -> {
             layOut(shell);
             return new double[]{fill(tabBar).getWidth(), two.getLayoutX()};
         });
@@ -146,9 +148,9 @@ public class ShellTabBarMinimizeTest {
         assertEquals(whole[1], during[1], 0.5);
     }
 
-    @TestFx
+    @FxTest
     public void navigationBarHidesWithTheFingerOnAndroid() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage();
             var shell = phone(MobileOs.ANDROID, page, true);
             var bar = (Region) shell.lookup(".tab-bar");
@@ -167,10 +169,10 @@ public class ShellTabBarMinimizeTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void staysByDefault() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var page = new ScrollPage();
                 var shell = phone(platform, page, false);
                 var bar = (Region) shell.lookup(".tab-bar");

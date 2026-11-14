@@ -11,6 +11,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,14 +34,14 @@ public class PullToRefreshTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     // UIRefreshControl of iOS 27 (r2-check/r2-184644-001.txt): a spoke of 3.67 x 10 pt that ends 15 pt from the middle
-    @TestFx
+    @FxTest
     public void iosIndicatorIsThePlainSpinner() throws Exception {
         var pull = shown(MobileOs.IOS);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var indicator = (Region) pull.getArea().lookup(".pull-indicator");
             var spinner = (ProgressIndicator) indicator.lookup(".progress-indicator");
             var skin = assertInstanceOf(CupertinoProgressIndicatorSkin.class, spinner.getSkin());
@@ -75,10 +77,10 @@ public class PullToRefreshTest {
 
     // UIRefreshControl's spokes come one by one with the pull, clockwise from the top, and stand still until
     // the last one is there. Here that is at the pull that refreshes, UIRefreshControl's is not measured.
-    @TestFx
+    @FxTest
     public void iosSpokesComeWithThePull() throws Exception {
         var pull = shown(MobileOs.IOS);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var spinner = (ProgressIndicator) pull.getArea().lookup(".pull-indicator > .progress-indicator");
             var skin = (CupertinoProgressIndicatorSkin) spinner.getSkin();
             var spokes = spinner.getChildrenUnmodifiable().stream().filter(node -> node.getStyleClass().contains("spoke")).toList();
@@ -109,10 +111,10 @@ public class PullToRefreshTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void androidIndicatorIsTheDiscWithTheArrow() throws Exception {
         var pull = shown(MobileOs.ANDROID);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var indicator = (Region) pull.getArea().lookup(".pull-indicator");
             pull.pulled(100);
             pull.getArea().applyCss();
@@ -129,10 +131,10 @@ public class PullToRefreshTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void listFollowsOnIosAndStaysOnAndroid() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var rows = new VBox(new Label("First"), new Label("Second"));
                 var scroll = new ScrollPane(rows);
                 var refreshes = new AtomicInteger();
@@ -169,10 +171,10 @@ public class PullToRefreshTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void thresholdTicksOnIos() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var haptics = new ArrayList<MobileTheme.Haptic>();
                 MobileTheme.Host.setSystemHaptics(haptics::add);
                 try {
@@ -200,9 +202,9 @@ public class PullToRefreshTest {
     }
 
     // Motion: everything but the progress indicators only while the scene does not prefer reduced motion
-    @TestFx
+    @FxTest
     public void listJumpsWithReducedMotion() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var rows = new VBox(new Label("First"), new Label("Second"));
             var scroll = new ScrollPane(rows);
             var busy = new AtomicBoolean();
@@ -235,9 +237,9 @@ public class PullToRefreshTest {
     }
 
     // UIRefreshControl's beginRefreshing and endRefreshing, and isRefreshing after a pull
-    @TestFx
+    @FxTest
     public void refreshingFromThePageAndFromAPull() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var rows = new VBox(new Label("First"), new Label("Second"));
             var busy = new AtomicBoolean();
             var pull = new PullToRefresh(new ScrollPane(rows), rows, () -> true, busy::get);
@@ -276,9 +278,9 @@ public class PullToRefreshTest {
         turn.getOnFinished().handle(null);
     }
 
-    @TestFx
+    @FxTest
     public void stopsTurningOffTheScene() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var rows = new VBox(new Label("First"), new Label("Second"));
             var busy = new AtomicBoolean(true);
             var pull = new PullToRefresh(new ScrollPane(rows), rows, () -> true, busy::get);
@@ -303,9 +305,9 @@ public class PullToRefreshTest {
     }
 
     // UIRefreshControl above the large title and the search bar, which go down with the list as in Mail
-    @TestFx
+    @FxTest
     public void aboveTheLargeTitleAndSearchOnIos() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new RefreshPage(TopAppBar.TitleSize.LARGE);
             page.getTopAppBar().setSearch(page.search);
             shell(MobileOs.IOS, page);
@@ -330,9 +332,9 @@ public class PullToRefreshTest {
 
     // Compose's PullToRefreshBox below the expanded medium or large top app bar, or at the top below the bar with
     // its search bar, which replaces the large title
-    @TestFx
+    @FxTest
     public void belowTheExpandedTitleOnAndroid() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var size : new TopAppBar.TitleSize[]{TopAppBar.TitleSize.MEDIUM, TopAppBar.TitleSize.LARGE}) {
                 for (boolean search : new boolean[]{false, true}) {
                     String of = size + (search ? " with search" : "");
@@ -392,17 +394,17 @@ public class PullToRefreshTest {
     }
 
     private static PullToRefresh shown(MobileOs platform) throws Exception {
-        var pull = FxPlatform.runAndWait(() -> {
+        var pull = FxTester.runAndWait(() -> {
             var rows = new VBox(new Region());
             rows.setMinHeight(600);
             return new PullToRefresh(new ScrollPane(rows), rows, () -> true);
         });
-        FxPlatform.showScene(() -> {
+        FxTester.showScene(() -> {
             var scene = new Scene(pull.getArea());
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return scene;
         }, 393, 400);
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         return pull;
     }
 

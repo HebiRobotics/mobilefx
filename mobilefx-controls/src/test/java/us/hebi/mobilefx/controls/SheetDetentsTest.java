@@ -13,6 +13,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet.Detent;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -31,13 +33,13 @@ public class SheetDetentsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void wholeSheetAloneByDefault() {
         for (var kind : Kind.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(kind, content);
                 var bottomSheet = tallSheet();
@@ -60,10 +62,10 @@ public class SheetDetentsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void opensAtTheSmallestAtThePlatformsMediumHeight() {
         for (var kind : Kind.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(kind, content);
                 var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
@@ -77,10 +79,10 @@ public class SheetDetentsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void dragUpExpandsBeforeTheContentScrolls() {
         for (var kind : Kind.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(kind, content);
                 var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
@@ -113,10 +115,10 @@ public class SheetDetentsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void dragBetweenDetentsAndAwayFromTheSmallest() {
         for (var kind : Kind.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(kind, content);
                 var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
@@ -148,7 +150,7 @@ public class SheetDetentsTest {
     }
 
     // [px] at the release of a sheet whose detents rest at 0 and 300 of 700
-    @TestFx
+    @FxTest
     public void releasedAsThePlatform() {
         double[] rests = {0, 300};
         for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
@@ -177,10 +179,10 @@ public class SheetDetentsTest {
         assertEquals(0, ModalSheet.settles(null, rests, 700, 140, 0), "iOS: the nearest");
     }
 
-    @TestFx
+    @FxTest
     public void backStepsDownWithComposesSchemes() {
         for (var kind : Kind.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(kind, content);
                 var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
@@ -200,10 +202,10 @@ public class SheetDetentsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void appAndScreenReaderMoveIt() {
         for (var kind : Kind.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(kind, content);
                 var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
@@ -238,10 +240,10 @@ public class SheetDetentsTest {
     }
 
     // as Compose's show(), also for a sheet that closed at another detent
-    @TestFx
+    @FxTest
     public void reopensAtTheSmallest() {
         for (var kind : Kind.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(kind, content);
                 var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
@@ -259,10 +261,10 @@ public class SheetDetentsTest {
     }
 
     // the finger keeps the sheet, and the release takes it to the app's detent rather than the nearest
-    @TestFx
+    @FxTest
     public void appsDetentWhileAFingerHoldsItWinsOnRelease() {
         for (var kind : Kind.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(kind, content);
                 var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
@@ -284,10 +286,10 @@ public class SheetDetentsTest {
     }
 
     // a finger that catches it while it comes up takes it from there, up to its largest detent
-    @TestFx
+    @FxTest
     public void caughtOnItsWay() {
         for (var kind : Kind.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(kind, content);
                 root.getScene().getPreferences().setReducedMotion(false);
@@ -310,10 +312,10 @@ public class SheetDetentsTest {
     }
 
     // e.g. a rotation, or the keyboard that shortens the sheet
-    @TestFx
+    @FxTest
     public void mediumFollowsTheScreensHeight() {
         for (var kind : Kind.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(kind, content);
                 var sheet = ModalSheet.show(content, tallSheet().detents(Detent.MEDIUM, Detent.LARGE), null);
@@ -331,9 +333,9 @@ public class SheetDetentsTest {
     }
 
     // UIKit's sheet that fades in with Prefer Cross-Fade Transitions and is moved while it does shows whole
-    @TestFx
+    @FxTest
     public void crossFadeMovedWhileItFadesInShowsWhole() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var content = new StackPane();
             var root = root(Kind.IOS, content);
             root.pseudoClassStateChanged(MobileTheme.MOTION_REDUCED, true);
@@ -351,10 +353,10 @@ public class SheetDetentsTest {
     }
 
     // UIKit's custom detents and Compose's peek height, ordered with the others by the height each has here
-    @TestFx
+    @FxTest
     public void restsAtAFixedHeight() {
         for (var kind : Kind.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(kind, content);
                 var bottomSheet = tallSheet().detents(Detent.LARGE, Detent.height(600), Detent.MEDIUM, Detent.height(200));
@@ -380,9 +382,9 @@ public class SheetDetentsTest {
     }
 
     // one taller than the sheet shows all of it, where the whole sheet is the one that rests
-    @TestFx
+    @FxTest
     public void fixedHeightAtMostTheWholeSheet() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var content = new StackPane();
             var root = root(Kind.IOS, content);
             var bottomSheet = tallSheet().detents(Detent.height(2000), Detent.height(300));
@@ -396,7 +398,7 @@ public class SheetDetentsTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void detentsByHeight() {
         assertEquals(Detent.height(120), Detent.height(120));
         assertNotEquals(Detent.height(120), Detent.height(121));
@@ -413,14 +415,14 @@ public class SheetDetentsTest {
         detents.sort(order);
         assertEquals(List.of(Detent.height(100), Detent.height(400), Detent.MEDIUM, Detent.height(500), Detent.height(800),
                 Detent.LARGE), detents);
-        assertEquals(List.of(Detent.height(50), Detent.MEDIUM), FxPlatform.runAndWait(() -> new BottomSheet()
+        assertEquals(List.of(Detent.height(50), Detent.MEDIUM), FxTester.runAndWait(() -> new BottomSheet()
                 .detents(Detent.height(50), Detent.MEDIUM, Detent.height(50)).getDetents()), "each once");
     }
 
-    @TestFx
+    @FxTest
     public void needsADetent() {
-        assertThrows(IllegalArgumentException.class, () -> FxPlatform.runAndWait(() -> new BottomSheet().detents()));
-        assertEquals(List.of(Detent.MEDIUM), FxPlatform.runAndWait(() -> new BottomSheet().detents(Detent.MEDIUM).getDetents()));
+        assertThrows(IllegalArgumentException.class, () -> FxTester.runAndWait(() -> new BottomSheet().detents()));
+        assertEquals(List.of(Detent.MEDIUM), FxTester.runAndWait(() -> new BottomSheet().detents(Detent.MEDIUM).getDetents()));
     }
 
     // the medium height of a sheet of 736 px (92 % of 800) on a screen of 400 x 800
@@ -462,7 +464,7 @@ public class SheetDetentsTest {
         var scene = new Scene(root, WIDTH, HEIGHT);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(kind.platform));
         if (kind.scheme != null) {
-            FxPlatform.setAndroidMotion(scene, kind.scheme);
+            MotionScenes.setAndroidMotion(scene, kind.scheme);
         }
         scene.getPreferences().setReducedMotion(true);
         layOut(root);

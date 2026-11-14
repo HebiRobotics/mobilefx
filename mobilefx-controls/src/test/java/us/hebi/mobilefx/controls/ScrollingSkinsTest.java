@@ -29,6 +29,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,12 +51,12 @@ public class ScrollingSkinsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void scrollPaneScrollsByFinger() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var scroll = new ScrollPane(rows(40));
                 scroll.setPrefSize(300, 400);
@@ -66,9 +68,9 @@ public class ScrollingSkinsTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void scrollPaneKeepsItsOwnScrolling() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var sheet = new ScrollPane(rows(40));
             var installed = Scrolling.install(sheet);
             var chips = new ScrollPane(new Region());
@@ -86,9 +88,9 @@ public class ScrollingSkinsTest {
     }
 
     // an app's own drag scrolling, from before the skin or after it scrolled by the finger
-    @TestFx
+    @FxTest
     public void paneWhoseDragsAreItsOwnGetsNoScrolling() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var before = new ScrollPane(rows(40));
                 Scrolling.ownsDrags(before);
@@ -109,7 +111,7 @@ public class ScrollingSkinsTest {
                     assertEquals(scroll == plain, scroll.getProperties().get(Scrolling.class) instanceof Scrolling, what);
                     drag(scroll.getContent(), 300, 100);
                     // with JavaFX's touch input the stock skin pans by itself
-                    if (scroll == plain || !FxPlatform.isTouch()) {
+                    if (scroll == plain || !FxTester.isTouch()) {
                         assertEquals(scroll == plain, Scrolling.getOffset(scroll) > 150, what + " scrolled " + Scrolling.getOffset(scroll));
                     }
                 }
@@ -118,16 +120,16 @@ public class ScrollingSkinsTest {
     }
 
     // with the theme's -mobile-motion and -mobile-motion-scheme, also when the sampler switches them
-    @TestFx
+    @FxTest
     public void textAreaScrollsOnEveryMotion() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var area = new TextArea("text");
             var root = layOut(MobileOs.ANDROID, area);
             // the pane's own CSS, which the pass that made the area's skin left out
             root.applyCss();
             var inArea = (ScrollPane) area.lookup(".scroll-pane");
             assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "a Compose text field's text scrolls");
-            FxPlatform.setAndroidMotion(root.getScene(), MobileTheme.AndroidMotion.VIEWS);
+            MotionScenes.setAndroidMotion(root.getScene(), MobileTheme.AndroidMotion.VIEWS);
             root.applyCss();
             assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "Android's Views scheme");
             root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
@@ -137,16 +139,16 @@ public class ScrollingSkinsTest {
             root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             root.applyCss();
             assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "Android's Views scheme again");
-            FxPlatform.setAndroidMotion(root.getScene(), MobileTheme.AndroidMotion.EXPRESSIVE);
+            MotionScenes.setAndroidMotion(root.getScene(), MobileTheme.AndroidMotion.EXPRESSIVE);
             root.applyCss();
             assertInstanceOf(Scrolling.class, inArea.getProperties().get(Scrolling.class), "Compose's expressive");
         });
     }
 
     // a strip or a plot in a page, with the bar policies a ScrollPane comes with
-    @TestFx
+    @FxTest
     public void paneThatOverflowsSidewaysScrollsSidewaysInAPage() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var wide = new Region();
                 wide.setPrefSize(1000, 50);
@@ -179,9 +181,9 @@ public class ScrollingSkinsTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void listViewScrollsByFinger() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(100);
                 layOut(platform, list);
@@ -199,9 +201,9 @@ public class ScrollingSkinsTest {
     }
 
     // the user's scrolls apart from the app's and the flow's own moves, which also change its position
-    @TestFx
+    @FxTest
     public void listTellsTheUsersScrolls() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(100);
                 layOut(platform, list);
@@ -230,9 +232,9 @@ public class ScrollingSkinsTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void shortListLeavesTheDragToThePage() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(3);
                 var scroll = new ScrollPane(new VBox(list, rows(20)));
@@ -250,9 +252,9 @@ public class ScrollingSkinsTest {
     // and the S20: the iPhone's page goes past its end, the S20's list. Compose's keeps the drag it got and hands what it
     // leaves to the page, also on the way back to its end, and goes past it only for what the page cannot take, which
     // Android's Views scheme follows as well.
-    @TestFx
+    @FxTest
     public void nestedScrollerAtItsEndLeavesTheDragToThePage() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var schemes = platform == MobileOs.ANDROID
                         ? List.of(MobileTheme.AndroidMotion.VIEWS, MobileTheme.AndroidMotion.STANDARD)
@@ -338,7 +340,7 @@ public class ScrollingSkinsTest {
             page.setFitToWidth(true);
             page.setPrefSize(300, 400);
             var root = layOut(platform, page);
-            FxPlatform.setAndroidMotion(root.getScene(), scheme);
+            MotionScenes.setAndroidMotion(root.getScene(), scheme);
             page.setVvalue(0.1);
             if (atEnd && inner instanceof ScrollPane pane) {
                 pane.setVvalue(pane.getVmax());
@@ -397,9 +399,9 @@ public class ScrollingSkinsTest {
 
     }
 
-    @TestFx
+    @FxTest
     public void listViewBouncesPastTheTop() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var list = list(100);
             layOut(MobileOs.IOS, list);
             var sheet = list.lookup(".sheet");
@@ -421,12 +423,12 @@ public class ScrollingSkinsTest {
 
     // The stretch in the Android theme and the rubber band in the iOS one, whatever the system, in the same scene
     // from the next gesture after the theme changed. Only the iOS theme moves a pane that does not overflow.
-    @TestFx
+    @FxTest
     public void overscrollFollowsTheTheme() throws Exception {
-        var scroll = FxPlatform.runAndWait(() -> new ScrollPane(rows(40)));
-        var list = FxPlatform.runAndWait(() -> list(100));
-        var small = FxPlatform.runAndWait(() -> new ScrollPane(rows(2)));
-        var scene = FxPlatform.showScene(() -> {
+        var scroll = FxTester.runAndWait(() -> new ScrollPane(rows(40)));
+        var list = FxTester.runAndWait(() -> list(100));
+        var small = FxTester.runAndWait(() -> new ScrollPane(rows(2)));
+        var scene = FxTester.showScene(() -> {
             for (Region region : List.of(scroll, list, small)) {
                 region.setMinHeight(200);
                 region.setMaxHeight(200);
@@ -437,11 +439,11 @@ public class ScrollingSkinsTest {
             return created;
         }, 300, 600);
         for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform)));
-            FxPlatform.waitForEvents();
+            FxTester.runAndWait(() -> scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform)));
+            FxTester.waitForEvents();
             boolean stretches = platform == MobileOs.ANDROID;
-            var contents = FxPlatform.runAndWait(() -> List.of(scroll.getContent(), list.lookup(".sheet"), small.getContent()));
-            FxPlatform.runAndWait(() -> {
+            var contents = FxTester.runAndWait(() -> List.of(scroll.getContent(), list.lookup(".sheet"), small.getContent()));
+            FxTester.runAndWait(() -> {
                 for (Node content : contents) {
                     var what = platform + " " + List.of("pane", "list", "short pane").get(contents.indexOf(content));
                     var target = content == contents.get(1) ? cell(list, 0) : ((VBox) content).getChildren().getFirst();
@@ -455,14 +457,14 @@ public class ScrollingSkinsTest {
                     fire(target, MouseEvent.MOUSE_RELEASED, 200);
                 }
             });
-            FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> contents.stream()
+            FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> contents.stream()
                     .allMatch(content -> stretch(content) == 1 && shift(content) == 0)));
         }
     }
 
-    @TestFx
+    @FxTest
     public void listCellsAreTouchTargets() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var list = list(10);
                 layOut(platform, list);
@@ -474,9 +476,9 @@ public class ScrollingSkinsTest {
     }
 
     // a plain UITableView: no frame on either platform, a 1 pt line under each row and the text, both 16 pt from the edges
-    @TestFx
+    @FxTest
     public void iosListHasSeparatorsAndNoFrame() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 boolean ios = platform == MobileOs.IOS;
                 var list = list(3);
@@ -504,9 +506,9 @@ public class ScrollingSkinsTest {
 
     // UIScrollView's indicator of iOS 27 as measured on an iPhone 14 Pro: a thumb of 3 pt with round ends and
     // nothing behind it, 3 pt from the edge and from the ends. Android keeps AtlantaFX's bar, which is not measured.
-    @TestFx
+    @FxTest
     public void scrollBarIsThePlatformsIndicator() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 boolean ios = platform == MobileOs.IOS;
                 var scroll = new ScrollPane(rows(40));
@@ -547,9 +549,9 @@ public class ScrollingSkinsTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void tapSelectsDespiteJitter() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var list = list(10);
             layOut(MobileOs.ANDROID, list);
             var cell = cell(list, 2);
@@ -573,13 +575,13 @@ public class ScrollingSkinsTest {
 
     // A touch on a row leaves the focus and the keyboard with a field, as a chat's composer under its messages on both
     // platforms, and the row still selects at the lift. A mouse press focuses the list as the stock behavior does.
-    @TestFx
+    @FxTest
     public void touchOnAListKeepsTheFieldFocused() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            var field = FxPlatform.runAndWait(() -> new TextField("Ada"));
-            var list = FxPlatform.runAndWait(() -> list(10));
-            FxPlatform.showScene(() -> layOut(platform, field, list).getScene(), 300, 1200);
-            FxPlatform.runAndWait(() -> {
+            var field = FxTester.runAndWait(() -> new TextField("Ada"));
+            var list = FxTester.runAndWait(() -> list(10));
+            FxTester.showScene(() -> layOut(platform, field, list).getScene(), 300, 1200);
+            FxTester.runAndWait(() -> {
                 field.requestFocus();
                 var cell = cell(list, 2);
                 tap(cell, center(cell));
@@ -597,16 +599,16 @@ public class ScrollingSkinsTest {
 
     // A drag that scrolls a list hands a field's focus to the root, which takes the keyboard down, as a page's scroll
     // does, and one whose list opted out leaves it
-    @TestFx
+    @FxTest
     public void listScrollPutsTheKeyboardDown() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             for (boolean dismiss : new boolean[]{true, false}) {
                 var what = platform + (dismiss ? "" : " opted out");
-                var field = FxPlatform.runAndWait(() -> new TextField("Ada"));
-                var list = FxPlatform.runAndWait(() -> list(100));
-                var root = FxPlatform.runAndWait(() -> layOut(platform, field, list));
-                FxPlatform.showScene(root::getScene, 300, 1200);
-                FxPlatform.runAndWait(() -> {
+                var field = FxTester.runAndWait(() -> new TextField("Ada"));
+                var list = FxTester.runAndWait(() -> list(100));
+                var root = FxTester.runAndWait(() -> layOut(platform, field, list));
+                FxTester.showScene(root::getScene, 300, 1200);
+                FxTester.runAndWait(() -> {
                     InputTraits.setDismissKeyboardOnScroll(list, dismiss);
                     field.requestFocus();
                     drag(cell(list, 5), 300, 100);
@@ -618,9 +620,9 @@ public class ScrollingSkinsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void sliderInACellGetsItsFirstDrag() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var list = list(3);
             list.setCellFactory(view -> new ListCell<>() {
                 @Override
@@ -642,9 +644,9 @@ public class ScrollingSkinsTest {
     }
 
     // as UITableView's and LazyColumn's, a row wider than the list ends in an ellipsis and what trails it stays in view
-    @TestFx
+    @FxTest
     public void cellsAreAsWideAsTheList() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var wide = new ListItem();
                 wide.setTitle("Row");
@@ -666,9 +668,9 @@ public class ScrollingSkinsTest {
     }
 
     // a ListItem in a cell, also in a SwipeRow, takes its own height and divider in place of the cell's
-    @TestFx
+    @FxTest
     public void listItemRowsTakeTheirOwnHeight() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var plain = new ListItem();
                 plain.setTitle("Ada Lovelace");
@@ -697,9 +699,9 @@ public class ScrollingSkinsTest {
 
     // A plain UITableView's section header and Compose's stickyHeader stay at the top while their rows scroll under
     // them, until the next header pushes them up. Only a header with the style class sticky does.
-    @TestFx
+    @FxTest
     public void stickyHeaderPinsAtTheTop() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 for (boolean sticky : new boolean[]{true, false}) {
                     String where = platform + (sticky ? " sticky" : " not sticky");
@@ -758,9 +760,9 @@ public class ScrollingSkinsTest {
 
     // A plain UITableView's header after rows has 22 pt of air above its band, the first on a page 32 pt (iPhone r258),
     // and Compose's list subheader none
-    @TestFx
+    @FxTest
     public void headerAfterRowsIsSpacedOnIos() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 var first = header("First", false);
                 var second = header("Second", false);
@@ -783,9 +785,9 @@ public class ScrollingSkinsTest {
     }
 
     // The same for a ListView whose items are its headers and rows, also once the header's row is no longer a cell
-    @TestFx
+    @FxTest
     public void stickyHeaderPinsAtTheTopOfAList() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : PLATFORMS) {
                 for (boolean sticky : new boolean[]{true, false}) {
                     String where = platform + (sticky ? " sticky" : " not sticky");
@@ -873,9 +875,9 @@ public class ScrollingSkinsTest {
 
     // Its headers take no selection, also through the pinned copy over a row, and are no list items to a screen reader.
     // A control in a header takes its own taps.
-    @TestFx
+    @FxTest
     public void headerOfAListTakesNoSelection() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var items = FXCollections.<Node>observableArrayList();
             var button = new Button("Edit");
             for (String section : new String[]{"First", "Second"}) {
@@ -1019,7 +1021,7 @@ public class ScrollingSkinsTest {
     // The showing bars of the three scrollers, two down and one sideways. With JavaFX's touch input the stock skins
     // hide theirs at rest: the list's shows from a press on, the panes' through ScrollingScrollPaneSkin.
     private static List<ScrollBar> bars(Parent root) {
-        if (FxPlatform.isTouch()) {
+        if (FxTester.isTouch()) {
             var cell = cell((ListView<?>) root.lookup(".list-view"), 0);
             fire(cell, MouseEvent.MOUSE_PRESSED, 420);
             root.layout();

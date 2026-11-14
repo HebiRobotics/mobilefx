@@ -16,6 +16,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -33,13 +35,13 @@ public class ShellKeyboardTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void sideSheetScrollsTheFieldAboveIt() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = shell(platform, PHONE_WIDTH);
                 var fields = new VBox(8);
                 for (int i = 0; i < 20; i++) {
@@ -75,10 +77,10 @@ public class ShellKeyboardTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void nextFieldUnderTheKeyboardRises() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = shell(platform, PHONE_WIDTH);
                 var fields = new VBox(8);
                 for (int i = 0; i < 20; i++) {
@@ -106,9 +108,9 @@ public class ShellKeyboardTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void bubbleMovesUpAndShrinks() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, TABLET_WIDTH);
             var anchors = new StackPane();
             anchors.setPickOnBounds(false);
@@ -153,9 +155,9 @@ public class ShellKeyboardTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void compactSheetRises() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, PHONE_WIDTH);
             var field = new TextField("Name");
             var content = new VBox(field);
@@ -179,10 +181,10 @@ public class ShellKeyboardTest {
     }
 
     // a page's own scroll pane gets its height back with the scroll it had, no farther than its end
-    @TestFx
+    @FxTest
     public void pageRestsAtItsEndAfterTheKeyboard() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var fields = new VBox(8);
                 for (int i = 0; i < 20; i++) {
                     fields.getChildren().add(new TextField("Field " + i));
@@ -222,10 +224,10 @@ public class ShellKeyboardTest {
 
     // Android's window pans for a field that nothing scrolls above the keyboard, top bar included, UIKit moves
     // nothing. Under reduced motion the frame is there at once, also for the next field.
-    @TestFx
+    @FxTest
     public void pageThatCannotScrollPansOnAndroid() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var first = new TextField("First");
                 var space = new Region();
                 space.setMinHeight(400);
@@ -282,10 +284,10 @@ public class ShellKeyboardTest {
     // A UIStackView of six rows of 60 pt with a UITextField last keeps every frame while the keyboard covers the field
     // (iPhone 14 Pro, iOS 27), and the S20's window pans at its full height. So rows that could shrink keep their
     // heights, also while the keyboard leaves after the field lost the focus.
-    @TestFx
+    @FxTest
     public void pageThatCannotScrollKeepsItsRows() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new VBox(8);
                 for (int i = 0; i < 6; i++) {
                     var row = new Region();
@@ -340,10 +342,10 @@ public class ShellKeyboardTest {
 
     // A scroller anywhere in the page keeps the padding, also for a field outside it: a search field over a table
     // ends its rows above the keyboard on both platforms
-    @TestFx
+    @FxTest
     public void fieldAboveAListKeepsThePadding() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var search = new TextField("Search");
                 var list = new ListView<String>();
                 for (int i = 1; i <= 100; i++) {
@@ -377,11 +379,11 @@ public class ShellKeyboardTest {
     }
 
     // the keyboard's height is its overlap of the scene, which a shell above the scene's bottom edge sees less of
-    @TestFx
+    @FxTest
     public void shellAboveTheSceneBottomLiftsByLess() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (double below : new double[]{0, 34}) {
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     var shell = new Shell();
                     var content = new StackPane();
                     shell.addTab("First", Icons.CHECK, new Page("First", content));
@@ -421,12 +423,12 @@ public class ShellKeyboardTest {
     // Each pulse of the keyboard's animation lifts the pages and the frame where the reset to no padding before each
     // pulse did (keyboard-pulses.txt, recorded on c0cac00, Android's again with the 80 dp navigation bar), with one
     // layout of the shell instead of two. A page that cannot shrink by the padding still takes the reset.
-    @TestFx
+    @FxTest
     public void keyboardPulsesLayTheShellOutOnce() throws Exception {
         var lifts = new StringBuilder();
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (String page : new String[]{"scroll", "list", "rows", "tall", "below"}) {
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     var layouts = new AtomicInteger();
                     var field = new TextField("Focused");
                     var content = pulsePage(page, field);
@@ -474,9 +476,9 @@ public class ShellKeyboardTest {
     }
 
     // Return or Done, which the host sends as Enter after it put the keyboard down
-    @TestFx
+    @FxTest
     public void enterKeepsTheFocus() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, PHONE_WIDTH);
             var field = new TextField("Field");
             ((StackPane) shell.getCurrentPage().getContent()).getChildren().add(field);
@@ -549,7 +551,7 @@ public class ShellKeyboardTest {
     }
 
     private static void layOut(Shell shell) {
-        FxPlatform.layoutPulse(shell.getScene());
+        FxTester.layoutPulse(shell.getScene());
     }
 
     private static Bounds bounds(Node node) {

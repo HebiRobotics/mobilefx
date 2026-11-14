@@ -18,6 +18,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.concurrent.TimeUnit;
 
@@ -35,12 +37,12 @@ public class RangeSliderTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void lowStaysUnderHigh() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             slider.setLow(90);
             assertEquals(70, slider.getLow(), "stops at high");
@@ -65,9 +67,9 @@ public class RangeSliderTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void materialTracks() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             layOut(slider, MobileOs.ANDROID, true);
             assertEquals(48, slider.getHeight());
@@ -95,9 +97,9 @@ public class RangeSliderTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void cupertinoThumbs() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             layOut(slider, MobileOs.IOS, true);
             assertEquals(44, slider.getHeight());
@@ -114,9 +116,9 @@ public class RangeSliderTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void pressTakesTheNearerThumb() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             layOut(slider, MobileOs.ANDROID, true);
             tap(slider, xOf(slider, 50));
@@ -131,9 +133,9 @@ public class RangeSliderTest {
     }
 
     // Material's handle is a bar of 4 x 44 dp across the 16 dp track, which a finger takes by its top beside the bar
-    @TestFx
+    @FxTest
     public void pressAtAHandlesTopTakesIt() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             layOut(slider, MobileOs.ANDROID, true);
             var high = part(slider, "thumb", "high");
@@ -148,9 +150,9 @@ public class RangeSliderTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void thumbsDoNotCross() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             layOut(slider, MobileOs.ANDROID, true);
             slider.fireEvent(mouse(slider, MouseEvent.MOUSE_PRESSED, xOf(slider, 20)));
@@ -171,9 +173,9 @@ public class RangeSliderTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void cupertinoGrabsOnlyNearAThumb() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             layOut(slider, MobileOs.IOS, true);
             tap(slider, xOf(slider, 45));
@@ -189,9 +191,9 @@ public class RangeSliderTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void snapsOnTheRelease() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             slider.setSnapToTicks(true);
             layOut(slider, MobileOs.ANDROID, true);
@@ -214,9 +216,9 @@ public class RangeSliderTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void noBubbleOnIos() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             slider.setSnapToTicks(true);
             layOut(slider, MobileOs.IOS, true);
@@ -227,9 +229,9 @@ public class RangeSliderTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void keysMoveTheFocusedThumb() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             layOut(slider, MobileOs.ANDROID, true);
             key(slider, KeyCode.RIGHT);
@@ -244,9 +246,9 @@ public class RangeSliderTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void homeAndEndStopAtTheOtherThumb() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             layOut(slider, MobileOs.ANDROID, true);
             key(slider, KeyCode.END);
@@ -262,9 +264,9 @@ public class RangeSliderTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void thumbsAreSliders() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             layOut(slider, MobileOs.IOS, true);
             assertEquals(AccessibleRole.PARENT, slider.queryAccessibleAttribute(AccessibleAttribute.ROLE));
@@ -291,9 +293,9 @@ public class RangeSliderTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void dragInASideSheetStaysWithTheThumb() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             var host = new MobileRoot();
             var scene = new Scene(host, 393, 700);
@@ -314,9 +316,9 @@ public class RangeSliderTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void grabbedThumbFollowsAFingerOffTheSlider() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (boolean high : new boolean[]{false, true}) {
                     String thumb = platform + (high ? " high" : " low");
@@ -355,26 +357,26 @@ public class RangeSliderTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void valueByCodeSpringsOnIos() throws Exception {
-        var slider = FxPlatform.runAndWait(() -> {
+        var slider = FxTester.runAndWait(() -> {
             var created = new RangeSlider(0, 100, 20, 70);
             layOut(created, MobileOs.IOS, false);
             return created;
         });
-        var high = FxPlatform.runAndWait(() -> part(slider, "thumb", "high"));
-        double start = FxPlatform.runAndWait(() -> center(high));
-        double target = FxPlatform.runAndWait(() -> {
+        var high = FxTester.runAndWait(() -> part(slider, "thumb", "high"));
+        double start = FxTester.runAndWait(() -> center(high));
+        double target = FxTester.runAndWait(() -> {
             slider.setHigh(90);
             assertEquals(start, center(high), 0.5, "still where it was");
             return xOf(slider, 90);
         });
-        FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> Math.abs(center(high) - target) < 0.5));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> Math.abs(center(high) - target) < 0.5));
     }
 
-    @TestFx
+    @FxTest
     public void reducedMotionJumps() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var slider = new RangeSlider(0, 100, 20, 70);
             layOut(slider, MobileOs.IOS, true);
             slider.setHigh(90);

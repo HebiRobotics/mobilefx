@@ -27,6 +27,8 @@ import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -49,12 +51,12 @@ public class TextSkinsTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void caretInTheTint() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var field = new TextField("text");
                 var password = new PasswordField();
@@ -71,9 +73,9 @@ public class TextSkinsTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void selectionInTheTint() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var field = new TextField("text");
                 var area = new TextArea("text");
@@ -89,27 +91,27 @@ public class TextSkinsTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void caretHiddenWithARange() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-            var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
+            var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
+            var area = FxTester.runAndWait(() -> new TextArea("Several lines\nof text"));
             showInRoot(platform, field, area);
             for (TextInputControl control : new TextInputControl[]{field, area}) {
                 String name = platform + " " + control.getClass().getSimpleName();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     control.requestFocus();
                     control.positionCaret(4);
                 });
-                FxPlatform.waitForEvents();
-                assertEquals(1, FxPlatform.runAndWait(() -> caret(control).getOpacity()), name + " collapsed");
-                FxPlatform.runAndWait(() -> control.selectRange(4, 8));
-                FxPlatform.waitForEvents();
-                assertEquals(0, FxPlatform.runAndWait(() -> caret(control).getOpacity()), name + " with a range");
-                FxPlatform.runAndWait(control::deselect);
-                FxPlatform.waitForEvents();
-                assertEquals(1, FxPlatform.runAndWait(() -> caret(control).getOpacity()), name + " collapsed again");
-                assertFalse(FxPlatform.runAndWait(() -> handle(control, "start").isVisible() || handle(control, "end").isVisible()),
+                FxTester.waitForEvents();
+                assertEquals(1, FxTester.runAndWait(() -> caret(control).getOpacity()), name + " collapsed");
+                FxTester.runAndWait(() -> control.selectRange(4, 8));
+                FxTester.waitForEvents();
+                assertEquals(0, FxTester.runAndWait(() -> caret(control).getOpacity()), name + " with a range");
+                FxTester.runAndWait(control::deselect);
+                FxTester.waitForEvents();
+                assertEquals(1, FxTester.runAndWait(() -> caret(control).getOpacity()), name + " collapsed again");
+                assertFalse(FxTester.runAndWait(() -> handle(control, "start").isVisible() || handle(control, "end").isVisible()),
                         name + " without handles");
             }
         }
@@ -117,25 +119,25 @@ public class TextSkinsTest {
 
     // TextInputControlSkin started its own blink with every move of the caret, also without the focus, which pulsed
     // in every frame with nothing to draw
-    @TestFx
+    @FxTest
     public void unfocusedTextRestsAfterACaretMove() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-            var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
-            var other = FxPlatform.runAndWait(() -> new Button("Other"));
-            show(platform, FxPlatform.runAndWait(() -> new VBox(other, field, area)));
-            FxPlatform.runAndWait(() -> {
+            var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
+            var area = FxTester.runAndWait(() -> new TextArea("Several lines\nof text"));
+            var other = FxTester.runAndWait(() -> new Button("Other"));
+            show(platform, FxTester.runAndWait(() -> new VBox(other, field, area)));
+            FxTester.runAndWait(() -> {
                 other.requestFocus();
                 field.positionCaret(4);
                 area.positionCaret(4);
             });
             // past what showing the scene runs
-            FxPlatform.waitOut(Duration.seconds(1));
+            FxTester.waitOut(Duration.seconds(1));
             var pulses = new AtomicInteger();
             Runnable pulsed = pulses::incrementAndGet;
-            FxPlatform.runAndWait(() -> field.getScene().addPostLayoutPulseListener(pulsed));
-            FxPlatform.advance(Duration.millis(300));
-            FxPlatform.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
+            FxTester.runAndWait(() -> field.getScene().addPostLayoutPulseListener(pulsed));
+            FxTester.advance(Duration.millis(300));
+            FxTester.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
             // at most the one after the pause that let it settle, where the blink pulsed about 18 times
             assertTrue(pulses.get() <= 1, platform + " " + pulses.get() + " pulses at rest");
         }
@@ -144,83 +146,83 @@ public class TextSkinsTest {
     // A field focused without the keyboard is not editing, as a native one that is not the first responder: no caret
     // and no blink, where the S20 spent about 12% of a core on a focused composer at rest. The caret blinks while the
     // keyboard is up for it.
-    @TestFx
+    @FxTest
     public void caretOnlyWithTheKeyboard() throws Exception {
         var keyboard = new SimpleObjectProperty<Node>();
-        FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemKeyboardOwner(keyboard));
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardOwner(keyboard));
         try {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+                var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
                 show(platform, field);
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     field.requestFocus();
                     field.positionCaret(4);
                 });
-                FxPlatform.waitOut(Duration.seconds(1));
+                FxTester.waitOut(Duration.seconds(1));
                 var pulses = new AtomicInteger();
                 Runnable pulsed = pulses::incrementAndGet;
-                FxPlatform.runAndWait(() -> field.getScene().addPostLayoutPulseListener(pulsed));
-                FxPlatform.advance(Duration.millis(1500));
-                FxPlatform.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
-                assertEquals(0, FxPlatform.runAndWait(() -> caret(field).getOpacity()), platform + " focused without the keyboard");
+                FxTester.runAndWait(() -> field.getScene().addPostLayoutPulseListener(pulsed));
+                FxTester.advance(Duration.millis(1500));
+                FxTester.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
+                assertEquals(0, FxTester.runAndWait(() -> caret(field).getOpacity()), platform + " focused without the keyboard");
                 assertTrue(pulses.get() <= 1, platform + " " + pulses.get() + " pulses at rest");
 
                 var opacities = new CopyOnWriteArrayList<Double>();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     keyboard.set(field);
                     assertEquals(1, caret(field).getOpacity(), platform + " with the keyboard");
                     caret(field).opacityProperty().addListener((obs, old, opacity) -> opacities.add(opacity.doubleValue()));
                 });
-                FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> opacities.contains(0.0) && opacities.get(opacities.size() - 1) == 1);
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitFor(3, TimeUnit.SECONDS, () -> opacities.contains(0.0) && opacities.get(opacities.size() - 1) == 1);
+                FxTester.runAndWait(() -> {
                     keyboard.set(null);
                     assertEquals(0, caret(field).getOpacity(), platform + " once the keyboard went");
                 });
             }
         } finally {
-            FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemKeyboardOwner(null));
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardOwner(null));
         }
     }
 
     // The iPhone: the blink was a Timeline, which pulses in every frame, so a focused field at rest pulsed 120 times a
     // second for 2 presents
-    @TestFx
+    @FxTest
     public void caretBlinksWithoutPulsingInBetween() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
+            var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
             show(platform, field);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 field.requestFocus();
                 field.positionCaret(4);
             });
-            FxPlatform.waitOut(Duration.seconds(1));
+            FxTester.waitOut(Duration.seconds(1));
             var pulses = new AtomicInteger();
             var opacities = new CopyOnWriteArrayList<Double>();
             Runnable pulsed = pulses::incrementAndGet;
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 field.getScene().addPostLayoutPulseListener(pulsed);
                 caret(field).opacityProperty().addListener((obs, old, opacity) -> opacities.add(opacity.doubleValue()));
             });
             // off and on again, one cycle
-            FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> opacities.contains(0.0) && opacities.get(opacities.size() - 1) == 1);
-            FxPlatform.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
+            FxTester.waitFor(3, TimeUnit.SECONDS, () -> opacities.contains(0.0) && opacities.get(opacities.size() - 1) == 1);
+            FxTester.runAndWait(() -> field.getScene().removePostLayoutPulseListener(pulsed));
             // a pulse per step, iOS fades in four steps each way, where a running animation pulses about 60 times
             assertTrue(pulses.get() <= 20, platform + " " + pulses.get() + " pulses for " + opacities);
         }
     }
 
-    @TestFx
+    @FxTest
     public void handlesAtBothEndsOfASelection() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-            var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
+            var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
+            var area = FxTester.runAndWait(() -> new TextArea("Several lines\nof text"));
             showInRoot(platform, field, area);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 field.requestFocus();
                 field.selectRange(8, 4);
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 String name = platform + " field";
                 var start = handle(field, "start");
                 var end = handle(field, "end");
@@ -250,13 +252,13 @@ public class TextSkinsTest {
                     assertEquals(0, part(start, "stem").getWidth(), name);
                 }
             });
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 area.requestFocus();
                 // from "eral" to "of t"
                 area.selectRange(3, 18);
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 String name = platform + " area";
                 var start = handle(area, "start");
                 var end = handle(area, "end");
@@ -270,46 +272,46 @@ public class TextSkinsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void handlesFollowTheScrolledText() throws Exception {
-        var field = FxPlatform.runAndWait(() -> new TextField("A rather long text that scrolls inside the field"));
+        var field = FxTester.runAndWait(() -> new TextField("A rather long text that scrolls inside the field"));
         showInRoot(MobileOs.IOS, field);
         int length = field.getLength();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             field.requestFocus();
             field.selectRange(0, length);
         });
-        FxPlatform.waitForEvents();
-        double end = FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        double end = FxTester.runAndWait(() -> {
             assertFalse(handle(field, "start").isVisible(), "the start scrolled out");
             assertTrue(handle(field, "end").isVisible(), "the end at the caret");
             return handle(field, "end").getLayoutX();
         });
-        FxPlatform.runAndWait(() -> field.selectRange(length, 0));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> field.selectRange(length, 0));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertTrue(handle(field, "start").isVisible(), "the start at the caret");
             assertFalse(handle(field, "end").isVisible(), "the end scrolled out");
             assertTrue(handle(field, "start").getLayoutX() < end);
         });
     }
 
-    @TestFx
+    @FxTest
     public void handlesStayOnTheTextInAMovedParent() throws Exception {
-        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-        var parent = FxPlatform.runAndWait(() -> new VBox(field));
+        var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
+        var parent = FxTester.runAndWait(() -> new VBox(field));
         showInRoot(MobileOs.IOS, parent);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             field.requestFocus();
             field.selectRange(4, 8);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             parent.setTranslateX(40);
             parent.setTranslateY(60);
             field.setPrefWidth(200);
             // the handles on the root's layer follow in the post-layout
-            FxPlatform.layoutPulse(field.getScene());
+            FxTester.layoutPulse(field.getScene());
             var start = handle(field, "start");
             var end = handle(field, "end");
             assertTrue(start.isVisible() && end.isVisible());
@@ -321,9 +323,9 @@ public class TextSkinsTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void areaHandlesFollowTheScrolledText() throws Exception {
-        var area = FxPlatform.runAndWait(() -> {
+        var area = FxTester.runAndWait(() -> {
             var lines = new StringBuilder("first");
             for (int i = 0; i < 40; i++) {
                 lines.append("\nline ").append(i);
@@ -333,41 +335,41 @@ public class TextSkinsTest {
             return control;
         });
         showInRoot(MobileOs.IOS, area);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             area.requestFocus();
             area.selectRange(0, 5);
             area.setScrollTop(0);
         });
-        FxPlatform.waitForEvents();
-        double top = FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        double top = FxTester.runAndWait(() -> {
             assertTrue(handle(area, "start").isVisible(), "the first line in view");
             return handle(area, "end").getLayoutY();
         });
-        FxPlatform.runAndWait(() -> area.setScrollTop(10));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> assertEquals(top - 10, handle(area, "end").getLayoutY(), 0.5, "moved with the text"));
-        FxPlatform.runAndWait(() -> area.setScrollTop(200));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> area.setScrollTop(10));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertEquals(top - 10, handle(area, "end").getLayoutY(), 0.5, "moved with the text"));
+        FxTester.runAndWait(() -> area.setScrollTop(200));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertFalse(handle(area, "start").isVisible(), "the first line scrolled out");
             assertFalse(handle(area, "end").isVisible(), "the first line scrolled out");
         });
     }
 
-    @TestFx
+    @FxTest
     public void noHandlesWithoutFocus() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var other = FxPlatform.runAndWait(() -> new TextField("other"));
-            var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-            var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
+            var other = FxTester.runAndWait(() -> new TextField("other"));
+            var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
+            var area = FxTester.runAndWait(() -> new TextArea("Several lines\nof text"));
             showInRoot(platform, other, field, area);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 other.requestFocus();
                 field.selectRange(4, 8);
                 area.selectRange(3, 18);
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 // the root's one set of handles, which the focused other shows on its own text
                 var onOther = other.localToScene(other.getLayoutBounds());
                 for (TextInputControl control : new TextInputControl[]{field, area}) {
@@ -381,9 +383,9 @@ public class TextSkinsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void labelFloatsOnFocusAndText() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var field = new TextField();
             field.setPromptText("Name");
             layOut(MobileOs.ANDROID, field);
@@ -404,15 +406,15 @@ public class TextSkinsTest {
 
     // Compose's TextField floats the label on FastSpatial, there 0.2 s in, the Views scheme on Views' 400 ms
     // emphasized curve, still moving then
-    @TestFx
+    @FxTest
     public void labelFloatsOnTheSchemesMotion() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var field = new TextField();
                 field.setPromptText("Name");
                 layOut(MobileOs.ANDROID, field);
                 field.getScene().getPreferences().setReducedMotion(false);
-                FxPlatform.setAndroidMotion(field.getScene(), scheme);
+                MotionScenes.setAndroidMotion(field.getScene(), scheme);
                 field.getScene().getRoot().applyCss();
                 var label = (Label) field.lookup(".floating-label");
                 var move = ((MaterialTextFieldSkin) field.getSkin()).move;
@@ -437,22 +439,22 @@ public class TextSkinsTest {
 
     // Compose's OutlinedTextField fades the label's color and the outline's on FastEffects and widens the outline on
     // FastSpatial, the Views scheme fades both in 150 ms. A JavaFX transition runs on a showing node only.
-    @TestFx
+    @FxTest
     public void labelAndOutlineFadeOnFocus() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
             var field = showFloating(scheme, MobileTheme.Animations.FULL);
             var events = new ArrayList<TransitionEvent>();
             var fills = new ArrayList<Paint>();
-            Paint unfocused = FxPlatform.runAndWait(() -> {
+            Paint unfocused = FxTester.runAndWait(() -> {
                 var label = (Label) field.lookup(".floating-label");
                 field.getScene().getRoot().addEventHandler(TransitionEvent.ANY, events::add);
                 label.textFillProperty().addListener((obs, old, fill) -> fills.add(fill));
                 field.requestFocus();
                 return label.getTextFill();
             });
-            FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> ends(events, "-fx-text-fill")
+            FxTester.waitFor(3, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> ends(events, "-fx-text-fill")
                     && ends(events, "-fx-background-color") && ends(events, "-fx-background-insets")));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var label = (Label) field.lookup(".floating-label");
                 assertEquals(accent(field), label.getTextFill(), scheme + " in the primary");
                 assertTrue(fills.stream().anyMatch(fill -> !fill.equals(unfocused) && !fill.equals(label.getTextFill())),
@@ -462,10 +464,10 @@ public class TextSkinsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void labelAndOutlineAtOnceWithoutAnimations() throws Exception {
         var field = showFloating(MobileTheme.AndroidMotion.STANDARD, MobileTheme.Animations.OFF);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             field.requestFocus();
             field.applyCss();
             var label = (Label) field.lookup(".floating-label");
@@ -476,9 +478,9 @@ public class TextSkinsTest {
 
     // Compose's OutlinedTextField with a label is the 56 dp field and the label's upper half above it
     // (topPaddingForLabelCutout), so nothing of the label lies outside the field
-    @TestFx
+    @FxTest
     public void androidLabelOverhangInsideTheField() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var labeled = new TextField("Ada");
             labeled.setPromptText("Name");
             var password = new PasswordField();
@@ -503,9 +505,9 @@ public class TextSkinsTest {
     // Compose's filled TextField: as tall as the outlined field without the overhang, the label floated inside the
     // container 16 dp below its top without a background, resting in its middle, the text under the floated label,
     // and the indicator line wider while focused. iOS ignores the class.
-    @TestFx
+    @FxTest
     public void androidFilledFieldHasItsLabelInside() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var filled = new TextField("Ada");
             filled.setPromptText("Name");
             var empty = new TextField();
@@ -534,7 +536,7 @@ public class TextSkinsTest {
             assertEquals(plain.getBackground(), ios.getBackground());
         });
         var field = showFloating(MobileTheme.AndroidMotion.STANDARD, MobileTheme.Animations.OFF);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             field.getStyleClass().add("filled");
             field.applyCss();
             assertEquals(1, field.getBackground().getFills().get(1).getInsets().getBottom(), "the indicator line");
@@ -545,9 +547,9 @@ public class TextSkinsTest {
     }
 
     // Material's outlined field, which the pickers have around their text and buttons
-    @TestFx
+    @FxTest
     public void androidFieldsAreAsTallAsTheTextField() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var controls = new Control[]{new TextField(), new PasswordField(), new ComboBox<String>(), new ChoiceBox<String>(),
                     new DatePicker(), new Spinner<Integer>(0, 10, 3)};
             layOut(MobileOs.ANDROID, controls);
@@ -558,23 +560,23 @@ public class TextSkinsTest {
     }
 
     // a FormField's field is the plain outlined field, its text as far in
-    @TestFx
+    @FxTest
     public void androidFormFieldIsThePlainField() throws Exception {
-        var plain = FxPlatform.runAndWait(() -> new TextField("Ada"));
-        var form = FxPlatform.runAndWait(() -> new FormField("Name", "Ada"));
-        show(MobileOs.ANDROID, FxPlatform.runAndWait(() -> {
+        var plain = FxTester.runAndWait(() -> new TextField("Ada"));
+        var form = FxTester.runAndWait(() -> new FormField("Name", "Ada"));
+        show(MobileOs.ANDROID, FxTester.runAndWait(() -> {
             plain.setPromptText("Name");
             return new VBox(plain, form);
         }));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertEquals(plain.getPadding(), form.getField().getPadding());
             assertEquals(plain.getHeight(), form.getField().getHeight());
         });
     }
 
-    @TestFx
+    @FxTest
     public void iosKeepsThePrompt() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var field = new TextField();
             field.setPromptText("Name");
             layOut(MobileOs.IOS, field);
@@ -586,34 +588,34 @@ public class TextSkinsTest {
 
     // UITextField's rounded rect of iOS 27: 34 pt inside the 44 pt target, radius 5, an outline of one pixel at 3x,
     // the text 7 pt in
-    @TestFx
+    @FxTest
     public void iosRectInsideTheTarget() throws Exception {
-        var field = FxPlatform.runAndWait(() -> new TextField("Ada Lovelace"));
-        var password = FxPlatform.runAndWait(PasswordField::new);
-        var area = FxPlatform.runAndWait(() -> new TextArea("Several lines\nof text"));
-        var combo = FxPlatform.runAndWait(() -> new ComboBox<String>());
-        var spinner = FxPlatform.runAndWait(() -> new Spinner<Integer>(0, 10, 3));
-        var plainForm = FxPlatform.runAndWait(() -> new FormField("Name", "Ada"));
-        var form = FxPlatform.runAndWait(() -> new FormField("Address", "10.0.0."));
-        showInRoot(MobileOs.IOS, FxPlatform.runAndWait(() -> {
+        var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
+        var password = FxTester.runAndWait(PasswordField::new);
+        var area = FxTester.runAndWait(() -> new TextArea("Several lines\nof text"));
+        var combo = FxTester.runAndWait(() -> new ComboBox<String>());
+        var spinner = FxTester.runAndWait(() -> new Spinner<Integer>(0, 10, 3));
+        var plainForm = FxTester.runAndWait(() -> new FormField("Name", "Ada"));
+        var form = FxTester.runAndWait(() -> new FormField("Address", "10.0.0."));
+        showInRoot(MobileOs.IOS, FxTester.runAndWait(() -> {
             combo.setEditable(true);
             spinner.setEditable(true);
             form.setProblem("Not an IP address");
             return new VBox(field, password, area, combo, spinner, plainForm, form);
         }));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             field.requestFocus();
             field.positionCaret(4);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             Bounds caret = field.sceneToLocal(caret(field).localToScene(caret(field).getLayoutBounds()));
             assertTrue(caret.getMinY() >= 5 && caret.getMaxY() <= 39, "the caret inside the rect at " + caret);
             assertEquals(22, caret.getCenterY(), 0.5, "the caret in the middle");
             field.selectRange(4, 8);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             // the node with the rect, the one with the target around it, and the text
             var rects = new Region[]{field, password, combo, spinner.getEditor(), plainForm.getField(), form.getField()};
             var targets = new Region[]{field, password, combo, spinner, plainForm.getField(), form.getField()};
@@ -648,9 +650,9 @@ public class TextSkinsTest {
     }
 
     // UIDatePicker's compact date: a rect of 36 pt in the target around the text, 11 pt beside it, without an arrow
-    @TestFx
+    @FxTest
     public void iosDatePickerIsACompactDate() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var date = new DatePicker(LocalDate.of(2026, 10, 11));
             var fixed = new DatePicker(LocalDate.of(2026, 10, 11));
             fixed.setEditable(false);
@@ -674,9 +676,9 @@ public class TextSkinsTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void passwordMaskedWithThePhonesDot() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var password = new PasswordField();
                 password.setText("abc");
@@ -703,23 +705,23 @@ public class TextSkinsTest {
 
     // shown, a control has the focus only in a showing window
     private static void show(MobileOs platform, TextInputControl... controls) throws Exception {
-        show(platform, FxPlatform.runAndWait(() -> new VBox(controls)));
+        show(platform, FxTester.runAndWait(() -> new VBox(controls)));
     }
 
     // under a root, which has the text handles
     private static void showInRoot(MobileOs platform, Node... nodes) throws Exception {
-        show(platform, FxPlatform.runAndWait(() -> new MobileRoot(new VBox(nodes))));
+        show(platform, FxTester.runAndWait(() -> new MobileRoot(new VBox(nodes))));
     }
 
     private static void show(MobileOs platform, Parent root) throws Exception {
-        FxPlatform.showScene(() -> {
+        FxTester.showScene(() -> {
             var scene = new Scene(root, 300, 400);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             scene.getPreferences().setColorScheme(ColorScheme.LIGHT);
             scene.getPreferences().setReducedMotion(true);
             return scene;
         }, 300, 400);
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
     }
 
     private static void layOut(MobileOs platform, Control... controls) {
@@ -736,8 +738,8 @@ public class TextSkinsTest {
     }
 
     private static TextField showFloating(MobileTheme.AndroidMotion scheme, MobileTheme.Animations level) throws Exception {
-        var field = FxPlatform.runAndWait(() -> new TextField());
-        var scene = FxPlatform.showScene(() -> {
+        var field = FxTester.runAndWait(() -> new TextField());
+        var scene = FxTester.showScene(() -> {
             field.setPromptText("Name");
             var created = new Scene(new VBox(field), 300, 400);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -747,11 +749,11 @@ public class TextSkinsTest {
             return created;
         }, 300, 400);
         // once shown, where a MobileTheme that another test installed gives the scene its own
-        FxPlatform.runAndWait(() -> {
-            FxPlatform.setAnimations(scene, level);
-            FxPlatform.setAndroidMotion(scene, scheme);
+        FxTester.runAndWait(() -> {
+            MotionScenes.setAnimations(scene, level);
+            MotionScenes.setAndroidMotion(scene, scheme);
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         return field;
     }
 

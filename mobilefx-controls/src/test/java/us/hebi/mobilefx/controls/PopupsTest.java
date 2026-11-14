@@ -43,6 +43,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.time.LocalDate;
 import java.time.format.FormatStyle;
@@ -73,8 +75,8 @@ public class PopupsTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
@@ -84,14 +86,14 @@ public class PopupsTest {
 
     @AfterEach
     public void hidePopups() {
-        FxPlatform.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
+        FxTester.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
                 .filter(window -> window instanceof PopupWindow)
                 .forEach(Window::hide));
     }
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
@@ -99,31 +101,31 @@ public class PopupsTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void choiceBoxOpensAboveWithoutRoomBelow() throws Exception {
         var choice = choiceBox();
-        var spacer = FxPlatform.runAndWait(Region::new);
-        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
-        FxPlatform.runAndWait(() -> spacer.setMinHeight(500));
-        var scene = FxPlatform.showScene(() -> new Scene(new VBox(spacer, choice)), 393, 600);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        var spacer = FxTester.runAndWait(Region::new);
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        FxTester.runAndWait(() -> spacer.setMinHeight(500));
+        var scene = FxTester.showScene(() -> new Scene(new VBox(spacer, choice)), 393, 600);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var window = scene.getWindow();
             window.setY(Screen.getPrimary().getVisualBounds().getMaxY() - window.getHeight());
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(choice::show);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(choice::show);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var box = choice.localToScreen(choice.getLayoutBounds());
             assertEquals(box.getMinY(), menuBounds(choice).getMaxY(), 1);
         });
         hidePopups();
     }
 
-    @TestFx
+    @FxTest
     public void choiceBoxKeepsItsWidthWhenItOpens() throws Exception {
-        var choice = FxPlatform.runAndWait(() -> {
+        var choice = FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.IOS);
             var created = new ChoiceBox<String>();
             // the menu wider than the box
@@ -131,52 +133,52 @@ public class PopupsTest {
             created.getSelectionModel().select(1);
             return created;
         });
-        FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
-        FxPlatform.waitForEvents();
-        double closed = FxPlatform.runAndWait(choice::getWidth);
-        FxPlatform.runAndWait(choice::show);
-        FxPlatform.waitForEvents();
-        double open = FxPlatform.runAndWait(choice::getWidth);
-        assertTrue(FxPlatform.runAndWait(() -> menuBounds(choice).getWidth()) > closed, "a menu wider than the box");
+        FxTester.showScene(() -> new Scene(new VBox(choice)), 393, 600);
+        FxTester.waitForEvents();
+        double closed = FxTester.runAndWait(choice::getWidth);
+        FxTester.runAndWait(choice::show);
+        FxTester.waitForEvents();
+        double open = FxTester.runAndWait(choice::getWidth);
+        assertTrue(FxTester.runAndWait(() -> menuBounds(choice).getWidth()) > closed, "a menu wider than the box");
         hidePopups();
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         assertEquals(closed, open, 1E-6, "open");
-        assertEquals(closed, FxPlatform.runAndWait(choice::getWidth), 1E-6, "closed again");
+        assertEquals(closed, FxTester.runAndWait(choice::getWidth), 1E-6, "closed again");
     }
 
-    @TestFx
+    @FxTest
     public void comboBoxKeepsItsWidthWhenItOpens() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             // a row much wider than the box, and rows about as wide as it
             for (var items : List.of(List.of("Buttons", "Navigation", "A page with a much longer name"), List.of("Apple", "Banana", "Cherry"))) {
-                var combo = FxPlatform.runAndWait(() -> {
+                var combo = FxTester.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     var created = new ComboBox<String>();
                     created.getItems().addAll(items);
                     created.getSelectionModel().select(1);
                     return created;
                 });
-                FxPlatform.showScene(() -> new Scene(new VBox(combo)), 393, 600);
-                FxPlatform.waitForEvents();
+                FxTester.showScene(() -> new Scene(new VBox(combo)), 393, 600);
+                FxTester.waitForEvents();
                 var what = platform + " " + items;
-                double closed = FxPlatform.runAndWait(combo::getWidth);
-                FxPlatform.runAndWait(combo::show);
-                FxPlatform.waitForEvents();
+                double closed = FxTester.runAndWait(combo::getWidth);
+                FxTester.runAndWait(combo::show);
+                FxTester.waitForEvents();
                 // the box is measured again at its next layout, as after a pick
-                FxPlatform.runAndWait(combo::requestLayout);
-                FxPlatform.waitForEvents();
-                double open = FxPlatform.runAndWait(combo::getWidth);
-                assertTrue(FxPlatform.runAndWait(() -> popupList(combo).getWidth()) >= closed, what + " a list as wide as the box or wider");
+                FxTester.runAndWait(combo::requestLayout);
+                FxTester.waitForEvents();
+                double open = FxTester.runAndWait(combo::getWidth);
+                assertTrue(FxTester.runAndWait(() -> popupList(combo).getWidth()) >= closed, what + " a list as wide as the box or wider");
                 hidePopups();
-                FxPlatform.runAndWait(combo::requestLayout);
-                FxPlatform.waitForEvents();
+                FxTester.runAndWait(combo::requestLayout);
+                FxTester.waitForEvents();
                 assertEquals(closed, open, 1E-6, what + " open");
-                assertEquals(closed, FxPlatform.runAndWait(combo::getWidth), 1E-6, what + " closed again");
+                assertEquals(closed, FxTester.runAndWait(combo::getWidth), 1E-6, what + " closed again");
             }
         }
     }
 
-    @TestFx
+    @FxTest
     public void boxWidthFollowsThePlatform() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (boolean combo : new boolean[]{true, false}) {
@@ -210,7 +212,7 @@ public class PopupsTest {
     // again, and its popup's
     private double[] boxWidths(MobileOs platform, boolean combo, boolean editable, String style) throws Exception {
         var items = List.of("Buttons", "Navigation", "A page with a longer name");
-        Control box = FxPlatform.runAndWait(() -> {
+        Control box = FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
             Control created;
             if (combo) {
@@ -226,60 +228,60 @@ public class PopupsTest {
             created.setStyle(style);
             return created;
         });
-        FxPlatform.showScene(() -> new Scene(new VBox(box)), 393, 600);
+        FxTester.showScene(() -> new Scene(new VBox(box)), 393, 600);
         double[] widths = new double[6];
         for (int i = 0; i < 4; i++) {
             int index = i % 3;
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 if (box instanceof ComboBox<?> comboBox) {
                     comboBox.getSelectionModel().select(index);
                 } else {
                     ((ChoiceBox<?>) box).getSelectionModel().select(index);
                 }
             });
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             if (i < 3) {
-                widths[i] = FxPlatform.runAndWait(box::getWidth);
+                widths[i] = FxTester.runAndWait(box::getWidth);
             }
         }
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             if (box instanceof ComboBox<?> comboBox) {
                 comboBox.show();
             } else {
                 ((ChoiceBox<?>) box).show();
             }
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         // the box is measured again at its next layout, as after a pick
-        FxPlatform.runAndWait(box::requestLayout);
-        FxPlatform.waitForEvents();
-        widths[3] = FxPlatform.runAndWait(box::getWidth);
-        widths[5] = FxPlatform.runAndWait(() -> box instanceof ChoiceBox<?> choiceBox
+        FxTester.runAndWait(box::requestLayout);
+        FxTester.waitForEvents();
+        widths[3] = FxTester.runAndWait(box::getWidth);
+        widths[5] = FxTester.runAndWait(() -> box instanceof ChoiceBox<?> choiceBox
                 ? menuBounds(choiceBox).getWidth()
                 : ((ComboBoxListViewSkin<?>) box.getSkin()).getPopupContent().getLayoutBounds().getWidth());
         hidePopups();
-        FxPlatform.runAndWait(box::requestLayout);
-        FxPlatform.waitForEvents();
-        widths[4] = FxPlatform.runAndWait(box::getWidth);
+        FxTester.runAndWait(box::requestLayout);
+        FxTester.waitForEvents();
+        widths[4] = FxTester.runAndWait(box::getWidth);
         return widths;
     }
 
     // UIDatePicker's compact style on iOS: no text entry and no arrow, as wide as the date. Android's docked picker
     // keeps its outlined text field.
-    @TestFx
+    @FxTest
     public void datePickerFollowsThePlatform() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var date = FxPlatform.runAndWait(() -> {
+            var date = FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(platform);
                 return new DatePicker(LocalDate.of(2026, 5, 4));
             });
-            FxPlatform.showScene(() -> new Scene(new VBox(date)), 393, 600);
-            FxPlatform.waitForEvents();
-            double shortDate = FxPlatform.runAndWait(date::getWidth);
-            FxPlatform.runAndWait(() -> date.setValue(LocalDate.of(2026, 12, 31)));
-            FxPlatform.waitForEvents();
-            double longDate = FxPlatform.runAndWait(date::getWidth);
-            double arrow = FxPlatform.runAndWait(() -> ((Region) date.lookup(".arrow-button")).getWidth());
+            FxTester.showScene(() -> new Scene(new VBox(date)), 393, 600);
+            FxTester.waitForEvents();
+            double shortDate = FxTester.runAndWait(date::getWidth);
+            FxTester.runAndWait(() -> date.setValue(LocalDate.of(2026, 12, 31)));
+            FxTester.waitForEvents();
+            double longDate = FxTester.runAndWait(date::getWidth);
+            double arrow = FxTester.runAndWait(() -> ((Region) date.lookup(".arrow-button")).getWidth());
             if (platform == MobileOs.IOS) {
                 assertFalse(date.isEditable(), "iOS takes no text");
                 assertEquals(0, arrow, 1E-6, "iOS has no arrow");
@@ -289,19 +291,19 @@ public class PopupsTest {
                 assertTrue(date.isEditable(), "Android types the date");
                 assertTrue(arrow > 0, "Android has its button");
                 assertEquals(shortDate, longDate, 1E-6, "Android keeps its width");
-                assertEquals(56, FxPlatform.runAndWait(date::getHeight), 1E-6, "Android's outlined field");
+                assertEquals(56, FxTester.runAndWait(date::getHeight), 1E-6, "Android's outlined field");
             }
         }
         // the app's own choice stays, and a DatePicker is editable again under another skin
-        var pickers = FxPlatform.runAndWait(() -> {
+        var pickers = FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.IOS);
             var readOnly = new DatePicker(LocalDate.of(2026, 5, 4));
             readOnly.setEditable(false);
             return List.of(readOnly, new DatePicker(LocalDate.of(2026, 5, 4)));
         });
-        FxPlatform.showScene(() -> new Scene(new VBox(pickers.get(0), pickers.get(1))), 393, 600);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.showScene(() -> new Scene(new VBox(pickers.get(0), pickers.get(1))), 393, 600);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertFalse(pickers.get(1).isEditable());
             pickers.forEach(picker -> picker.setSkin(new DatePickerSkin(picker)));
             assertFalse(pickers.get(0).isEditable(), "the app's");
@@ -310,13 +312,13 @@ public class PopupsTest {
     }
 
     // UIDatePicker's compact style shows the medium date, Android's field the short one
-    @TestFx
+    @FxTest
     public void datePickerTextFollowsThePlatform() throws Exception {
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         Locale.setDefault(Locale.Category.FORMAT, Locale.US);
         try {
             var date = LocalDate.of(2026, 10, 11);
-            var pickers = FxPlatform.runAndWait(() -> {
+            var pickers = FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 var ios = new DatePicker(date);
                 var own = new DatePicker(date);
@@ -334,9 +336,9 @@ public class PopupsTest {
                 MobileTheme.setPlatform(MobileOs.ANDROID);
                 return List.of(ios, own);
             });
-            FxPlatform.showScene(() -> new Scene(new VBox(pickers.get(0), pickers.get(1))), 393, 600);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.showScene(() -> new Scene(new VBox(pickers.get(0), pickers.get(1))), 393, 600);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertEquals("10/11/2026", pickers.get(0).getEditor().getText(), "Android");
                 // the platform of the theme when the skin is made, which a switch makes again
                 MobileTheme.setPlatform(MobileOs.IOS);
@@ -352,13 +354,13 @@ public class PopupsTest {
 
     // UIDatePicker's compact text in English / Austria is iOS's own medium date, "14.10.2026", where the JDK's CLDR
     // has "14 Oct 2026"
-    @TestFx
+    @FxTest
     public void datePickerTextFromTheSystem() {
         var locale = Locale.getDefault(Locale.Category.FORMAT);
         Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("en-AT"));
         try {
             var date = LocalDate.of(2026, 10, 14);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 var picker = new DatePicker(date);
                 picker.setSkin(new CalendarDatePickerSkin(picker));
@@ -380,11 +382,11 @@ public class PopupsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void choiceBoxArrowClearsALongLabel() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (double maxWidth : new double[]{Region.USE_COMPUTED_SIZE, 120}) {
-                var choice = FxPlatform.runAndWait(() -> {
+                var choice = FxTester.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     var created = new ChoiceBox<String>();
                     created.getItems().addAll("Buttons", "Navigation drawer", "Medium title scrolled");
@@ -392,12 +394,12 @@ public class PopupsTest {
                     created.setMaxWidth(maxWidth);
                     return created;
                 });
-                FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
-                FxPlatform.waitForEvents();
+                FxTester.showScene(() -> new Scene(new VBox(choice)), 393, 600);
+                FxTester.waitForEvents();
                 for (int index : new int[]{1, 2}) {
-                    FxPlatform.runAndWait(() -> choice.getSelectionModel().select(index));
-                    FxPlatform.waitForEvents();
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.runAndWait(() -> choice.getSelectionModel().select(index));
+                    FxTester.waitForEvents();
+                    FxTester.runAndWait(() -> {
                         var what = platform + " " + choice.getValue() + " in " + choice.getWidth();
                         var text = choice.lookup(".label > .text");
                         var textEnd = choice.sceneToLocal(text.localToScene(text.getBoundsInLocal())).getMaxX();
@@ -413,67 +415,67 @@ public class PopupsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void splitMenuButtonArrowClearsAfterItsMenu() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var split = FxPlatform.runAndWait(() -> {
+            var split = FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(platform);
                 var created = new SplitMenuButton(new MenuItem("One"), new MenuItem("Two"));
                 created.setText("Split");
                 return created;
             });
-            FxPlatform.showScene(() -> new Scene(new VBox(split)), 393, 600);
-            FxPlatform.waitForEvents();
-            var robot = FxPlatform.runAndWait(Robot::new);
-            var arrow = FxPlatform.runAndWait(() -> (Region) split.lookup(".arrow-button"));
+            FxTester.showScene(() -> new Scene(new VBox(split)), 393, 600);
+            FxTester.waitForEvents();
+            var robot = FxTester.runAndWait(Robot::new);
+            var arrow = FxTester.runAndWait(() -> (Region) split.lookup(".arrow-button"));
             for (String close : List.of("back", "pick")) {
                 var what = platform + " after " + close;
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     robot.mouseMove(arrow.localToScreen(arrow.getLayoutBounds().getCenterX(), arrow.getLayoutBounds().getCenterY()));
                     robot.mousePress(MouseButton.PRIMARY);
                     robot.mouseRelease(MouseButton.PRIMARY);
                 });
-                FxPlatform.waitForEvents();
-                assertTrue(FxPlatform.runAndWait(split::isShowing), what + ": open");
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                assertTrue(FxTester.runAndWait(split::isShowing), what + ": open");
+                FxTester.runAndWait(() -> {
                     if (close.equals("back")) {
                         split.hide();
                     } else {
                         tapOn(menuItem(split, 1));
                     }
                 });
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
                 // a touch leaves :hover where it opened the menu, the headless platform's menu window took it
-                FxPlatform.runAndWait(() -> robot.mouseMove(arrow.localToScreen(arrow.getLayoutBounds().getCenterX(), arrow.getLayoutBounds().getCenterY())));
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> robot.mouseMove(arrow.localToScreen(arrow.getLayoutBounds().getCenterX(), arrow.getLayoutBounds().getCenterY())));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     assertFalse(split.isShowing(), what);
                     assertTrue(split.isHover(), what + ": hover");
                     assertEquals(Color.TRANSPARENT, fill(arrow), what);
                     assertEquals(1, arrow.getOpacity(), 1E-6, what);
                 });
             }
-            FxPlatform.runAndWait(() -> robot.mouseMove(0, 0));
+            FxTester.runAndWait(() -> robot.mouseMove(0, 0));
         }
     }
 
     // A SplitMenuButton's label is a button: it fires the action at the lift and opens no menu. The arrow opens the
     // menu, without a MobileRoot in the stock menu's window, and fires nothing.
-    @TestFx
+    @FxTest
     public void splitMenuButtonLabelFiresItsAction() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var fired = new ArrayList<String>();
-            var split = FxPlatform.runAndWait(() -> {
+            var split = FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(platform);
                 var created = (SplitMenuButton) dropDown("SplitMenuButton");
                 created.setOnAction(event -> fired.add("action"));
                 return created;
             });
-            var scene = FxPlatform.showScene(() -> new Scene(new VBox(split)), 393, 600);
-            FxPlatform.waitForEvents();
-            var onLabel = FxPlatform.runAndWait(() -> sceneCenter(split.lookup(".label")));
-            var onArrow = FxPlatform.runAndWait(() -> sceneCenter(split.lookup(".arrow-button")));
-            FxPlatform.runAndWait(() -> {
+            var scene = FxTester.showScene(() -> new Scene(new VBox(split)), 393, 600);
+            FxTester.waitForEvents();
+            var onLabel = FxTester.runAndWait(() -> sceneCenter(split.lookup(".label")));
+            var onArrow = FxTester.runAndWait(() -> sceneCenter(split.lookup(".arrow-button")));
+            FxTester.runAndWait(() -> {
                 glass(scene, MouseEvent.MOUSE_MOVED, onLabel);
                 glass(scene, MouseEvent.MOUSE_PRESSED, onLabel);
                 assertTrue(split.isArmed(), platform + ": pressed while held");
@@ -484,8 +486,8 @@ public class PopupsTest {
                 fired.clear();
             });
             touch(scene, platform == MobileOs.IOS, onArrow, onArrow);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 assertTrue(split.isShowing(), platform + ": the arrow opens the menu");
                 assertNotNull(menuItem(split, 1), platform + ": in its window");
                 assertEquals(List.of(), fired, platform + ": the arrow fires nothing");
@@ -494,7 +496,7 @@ public class PopupsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void noCssWarningsInsidePopups() throws Exception {
         var warnings = new ArrayList<String>();
         var handler = new Handler() {
@@ -518,20 +520,20 @@ public class PopupsTest {
         try {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (var appearance : new MobileTheme.Appearance[]{MobileTheme.Appearance.LIGHT, MobileTheme.Appearance.DARK}) {
-                    FxPlatform.runAndWait(() -> {
+                    FxTester.runAndWait(() -> {
                         MobileTheme.setPlatform(platform);
                         MobileTheme.appearanceProperty().set(appearance);
                     });
-                    var combo = FxPlatform.runAndWait(() -> new ComboBox<String>());
-                    var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
+                    var combo = FxTester.runAndWait(() -> new ComboBox<String>());
+                    var date = FxTester.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
                     var choice = choiceBox();
-                    var menuButton = FxPlatform.runAndWait(() -> new MenuButton("Menu", null, new MenuItem("One")));
-                    FxPlatform.runAndWait(() -> combo.getItems().addAll("One", "Two"));
-                    FxPlatform.showScene(() -> new Scene(new VBox(combo, date, choice, menuButton)), 393, 600);
-                    FxPlatform.waitForEvents();
+                    var menuButton = FxTester.runAndWait(() -> new MenuButton("Menu", null, new MenuItem("One")));
+                    FxTester.runAndWait(() -> combo.getItems().addAll("One", "Two"));
+                    FxTester.showScene(() -> new Scene(new VBox(combo, date, choice, menuButton)), 393, 600);
+                    FxTester.waitForEvents();
                     for (Runnable show : new Runnable[]{combo::show, date::show, choice::show, menuButton::show}) {
-                        FxPlatform.runAndWait(show);
-                        FxPlatform.waitForEvents();
+                        FxTester.runAndWait(show);
+                        FxTester.waitForEvents();
                         hidePopups();
                     }
                 }
@@ -546,14 +548,14 @@ public class PopupsTest {
     public void comboBoxListScrollsWithoutPicking() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = comboBox(platform);
-            FxPlatform.runAndWait(combo::show);
-            FxPlatform.waitForEvents();
-            var list = FxPlatform.runAndWait(() -> popupList(combo));
-            var cell = FxPlatform.runAndWait(() -> cell(list, 5));
-            var center = FxPlatform.runAndWait(() -> dragUp(cell));
+            FxTester.runAndWait(combo::show);
+            FxTester.waitForEvents();
+            var list = FxTester.runAndWait(() -> popupList(combo));
+            var cell = FxTester.runAndWait(() -> cell(list, 5));
+            var center = FxTester.runAndWait(() -> dragUp(cell));
             // held still, so no fling outlives the test
             Thread.sleep(150);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 fire(cell, MouseEvent.MOUSE_DRAGGED, center, -DRAG);
                 fire(cell, MouseEvent.MOUSE_RELEASED, center, -DRAG);
                 var moved = cell(list, 5);
@@ -565,20 +567,20 @@ public class PopupsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void comboBoxRowLitUnderTheFingerOnly() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = comboBox(platform);
-            FxPlatform.runAndWait(combo::show);
-            FxPlatform.waitForEvents();
+            FxTester.runAndWait(combo::show);
+            FxTester.waitForEvents();
             // a touch leaves :hover on the row it lifted from
-            var robot = FxPlatform.runAndWait(Robot::new);
-            FxPlatform.runAndWait(() -> {
+            var robot = FxTester.runAndWait(Robot::new);
+            FxTester.runAndWait(() -> {
                 var row = cell(popupList(combo), 6);
                 robot.mouseMove(row.localToScreen(row.getLayoutBounds().getCenterX(), row.getLayoutBounds().getCenterY()));
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var list = popupList(combo);
                 var idle = fill(cell(list, 4));
                 assertEquals(Color.TRANSPARENT, idle, platform.name());
@@ -599,36 +601,36 @@ public class PopupsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void comboBoxTapPicksAndCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = comboBox(platform);
             // the second time on the row the first one selected
             for (int tap = 0; tap < 2; tap++) {
-                FxPlatform.runAndWait(combo::show);
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(combo::show);
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     tapOn(cell(popupList(combo), 5));
                     assertEquals("Item 5", combo.getValue(), platform.name());
                     assertFalse(combo.isShowing(), platform + " closed, also on the row that was selected");
                 });
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
             }
         }
     }
 
     // a screen reader's double tap on a row selects it and fires the list, as the reader bridge's AccessibleTree does
-    @TestFx
+    @FxTest
     public void comboBoxReaderChoiceCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (boolean editable : new boolean[]{false, true}) {
                 var combo = comboBox(platform);
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     combo.setEditable(editable);
                     combo.show();
                 });
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var list = popupList(combo);
                     list.executeAccessibleAction(AccessibleAction.SET_SELECTED_ITEMS, FXCollections.observableArrayList(cell(list, 5)));
                     list.executeAccessibleAction(AccessibleAction.FIRE);
@@ -644,14 +646,14 @@ public class PopupsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void comboBoxListOpensOnTheSelectedItem() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = comboBox(platform);
-            FxPlatform.runAndWait(() -> combo.getSelectionModel().select(20));
-            FxPlatform.runAndWait(combo::show);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> assertVisible(popupList(combo), 20));
+            FxTester.runAndWait(() -> combo.getSelectionModel().select(20));
+            FxTester.runAndWait(combo::show);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> assertVisible(popupList(combo), 20));
             hidePopups();
         }
     }
@@ -668,25 +670,25 @@ public class PopupsTest {
     }
 
     // The list and the calendar have no owner node, so a press on their own box hides them like one beside it
-    @TestFx
+    @FxTest
     public void tapOnTheBoxOfAnOpenPopupCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (String kind : List.of("MenuButton", "DatePicker", "ChoiceBox", "ComboBox")) {
-                var control = FxPlatform.runAndWait(() -> {
+                var control = FxTester.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     return dropDown(kind);
                 });
-                var scene = FxPlatform.showScene(() -> new Scene(new VBox(control)), 393, 600);
-                FxPlatform.waitForEvents();
+                var scene = FxTester.showScene(() -> new Scene(new VBox(control)), 393, 600);
+                FxTester.waitForEvents();
                 // Android's text field types the date, its button opens the calendar. iOS's compact date has no button.
                 boolean field = kind.equals("DatePicker") && platform == MobileOs.ANDROID;
-                var onBox = FxPlatform.runAndWait(() -> sceneCenter(field ? control.lookup(".arrow-button") : control));
+                var onBox = FxTester.runAndWait(() -> sceneCenter(field ? control.lookup(".arrow-button") : control));
                 // where an earlier touch left the pointer, the stock ComboBox goes by its enter (JDK-8118434)
-                FxPlatform.runAndWait(() -> glass(scene, MouseEvent.MOUSE_MOVED, new Point2D(300, 500)));
+                FxTester.runAndWait(() -> glass(scene, MouseEvent.MOUSE_MOVED, new Point2D(300, 500)));
                 for (String step : List.of("opens", "closes", "opens again", "closes again")) {
                     touch(scene, platform == MobileOs.IOS, onBox, onBox);
-                    FxPlatform.waitForEvents();
-                    assertEquals(step.startsWith("opens"), FxPlatform.runAndWait(() -> isShowing(control)), platform + " " + kind + ": a tap on the box " + step);
+                    FxTester.waitForEvents();
+                    assertEquals(step.startsWith("opens"), FxTester.runAndWait(() -> isShowing(control)), platform + " " + kind + ": a tap on the box " + step);
                 }
             }
         }
@@ -694,30 +696,30 @@ public class PopupsTest {
 
     // UIMenu opens at the press and takes that finger: the page stays and a lift beside the menu leaves it open.
     // The rows of the stock window do not follow that finger, those of a menu in the scene do (SceneMenuTest).
-    @TestFx
+    @FxTest
     public void iosMenuTakesTheFingerThatOpenedIt() throws Exception {
         for (String kind : List.of("MenuButton", "SplitMenuButton")) {
             var fired = new ArrayList<String>();
-            var button = FxPlatform.runAndWait(() -> {
+            var button = FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 var created = (MenuButton) dropDown(kind);
                 created.getItems().forEach(item -> item.setOnAction(event -> fired.add(item.getText())));
                 return created;
             });
-            var page = FxPlatform.runAndWait(() -> page(button));
-            var scene = FxPlatform.showScene(() -> new Scene(page), 393, 600);
-            FxPlatform.waitForEvents();
-            assertEquals(TouchMenuButtonSkin.class, FxPlatform.runAndWait(button::getSkin).getClass(), kind);
-            var onButton = FxPlatform.runAndWait(() -> sceneCenter(kind.equals("MenuButton") ? button : button.lookup(".arrow-button")));
+            var page = FxTester.runAndWait(() -> page(button));
+            var scene = FxTester.showScene(() -> new Scene(page), 393, 600);
+            FxTester.waitForEvents();
+            assertEquals(TouchMenuButtonSkin.class, FxTester.runAndWait(button::getSkin).getClass(), kind);
+            var onButton = FxTester.runAndWait(() -> sceneCenter(kind.equals("MenuButton") ? button : button.lookup(".arrow-button")));
 
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 glass(scene, MouseEvent.MOUSE_ENTERED, onButton);
                 glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
                 assertTrue(button.isShowing(), kind + ": open at the press");
             });
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
 
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var beside = onButton.add(0, -DRAG);
                 slide(scene, onButton, beside);
                 glass(scene, MouseEvent.MOUSE_RELEASED, beside);
@@ -727,9 +729,9 @@ public class PopupsTest {
                 assertFalse(button.isArmed(), kind);
                 button.hide();
             });
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
 
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
                 glass(scene, MouseEvent.MOUSE_RELEASED, onButton);
                 assertTrue(button.isShowing(), kind + ": open after a tap");
@@ -741,21 +743,21 @@ public class PopupsTest {
 
     // UIMenu of iOS 27 has 42 pt rows with no line between them and 10 pt above the first and below the last,
     // Material's menu 48 dp rows in 8 dp, in the menus and in a ComboBox's list alike
-    @TestFx
+    @FxTest
     public void menuRowsAndPaddingFollowThePlatform() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             double rowHeight = platform == MobileOs.IOS ? 42 : 48;
             double padding = platform == MobileOs.IOS ? 10 : 8;
             for (String kind : List.of("ChoiceBox", "ComboBox", "MenuButton")) {
-                var control = FxPlatform.runAndWait(() -> {
+                var control = FxTester.runAndWait(() -> {
                     MobileTheme.setPlatform(platform);
                     return dropDown(kind);
                 });
-                FxPlatform.showScene(() -> new Scene(new VBox(control)), 393, 600);
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> show(control));
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.showScene(() -> new Scene(new VBox(control)), 393, 600);
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> show(control));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var what = platform + " " + kind;
                     var card = ((PopupControl) showingPopup()).getSkin().getNode();
                     var rows = card.lookupAll(kind.equals("ComboBox") ? ".list-cell:filled" : ".menu-item").stream()
@@ -787,15 +789,15 @@ public class PopupsTest {
     @Test
     public void androidMenuOpensAtTheLift() throws Exception {
         for (String kind : List.of("MenuButton", "SplitMenuButton")) {
-            var button = FxPlatform.runAndWait(() -> {
+            var button = FxTester.runAndWait(() -> {
                 MobileTheme.setPlatform(MobileOs.ANDROID);
                 return (MenuButton) dropDown(kind);
             });
-            var page = FxPlatform.runAndWait(() -> page(button));
-            var scene = FxPlatform.showScene(() -> new Scene(page), 393, 600);
-            FxPlatform.waitForEvents();
-            var onButton = FxPlatform.runAndWait(() -> sceneCenter(kind.equals("MenuButton") ? button : button.lookup(".arrow-button")));
-            FxPlatform.runAndWait(() -> {
+            var page = FxTester.runAndWait(() -> page(button));
+            var scene = FxTester.showScene(() -> new Scene(page), 393, 600);
+            FxTester.waitForEvents();
+            var onButton = FxTester.runAndWait(() -> sceneCenter(kind.equals("MenuButton") ? button : button.lookup(".arrow-button")));
+            FxTester.runAndWait(() -> {
                 glass(scene, MouseEvent.MOUSE_MOVED, onButton);
                 glass(scene, MouseEvent.MOUSE_PRESSED, onButton);
                 assertFalse(button.isShowing(), kind + ": closed while held");
@@ -818,7 +820,7 @@ public class PopupsTest {
             });
             // held still, so no fling outlives the test
             Thread.sleep(150);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 glass(scene, MouseEvent.MOUSE_DRAGGED, onButton.add(0, -DRAG));
                 glass(scene, MouseEvent.MOUSE_RELEASED, onButton.add(0, -DRAG));
                 assertTrue(page.getVvalue() > 0, kind + ": the page scrolled");
@@ -846,14 +848,14 @@ public class PopupsTest {
     }
 
     // the stock behavior opens a closed menu at any release on the box
-    @TestFx
+    @FxTest
     public void choiceBoxClosedUnderTheFingerStaysClosed() throws Exception {
         var choice = choiceBox();
-        FxPlatform.showScene(() -> new Scene(new VBox(choice)), 393, 600);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(choice::show);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.showScene(() -> new Scene(new VBox(choice)), 393, 600);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(choice::show);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var center = sceneCenter(choice);
             fire(choice, MouseEvent.MOUSE_PRESSED, center, 0);
             choice.hide();
@@ -904,7 +906,7 @@ public class PopupsTest {
     // (and enters the window only at the first touch in it) and leaves it at the lift, iOS's enters the window at the
     // press and exits it after the lift
     private static void touch(Scene scene, boolean ios, Point2D from, Point2D to) {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             glass(scene, ios ? MouseEvent.MOUSE_ENTERED : MouseEvent.MOUSE_MOVED, from);
             glass(scene, MouseEvent.MOUSE_PRESSED, from);
             int steps = (int) Math.ceil(from.distance(to) / 10);
@@ -939,20 +941,20 @@ public class PopupsTest {
         return node.localToScene(node.getLayoutBounds().getCenterX(), node.getLayoutBounds().getCenterY());
     }
 
-    @TestFx
+    @FxTest
     public void datePickerOpensWithoutTheKeyboard() throws Exception {
-        var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
-        var other = FxPlatform.runAndWait(() -> new Button("Other"));
-        var scene = FxPlatform.showScene(() -> new Scene(new VBox(other, date)), 393, 600);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        var date = FxTester.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
+        var other = FxTester.runAndWait(() -> new Button("Other"));
+        var scene = FxTester.showScene(() -> new Scene(new VBox(other, date)), 393, 600);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             other.requestFocus();
             var arrow = date.lookup(".arrow-button");
             arrow.fireEvent(tap(MouseEvent.MOUSE_PRESSED, arrow));
             arrow.fireEvent(tap(MouseEvent.MOUSE_RELEASED, arrow));
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertTrue(date.isShowing());
             assertFalse(date.getEditor().isFocused(), "the editor, which would raise the keyboard");
             assertSame(other, scene.getFocusOwner());
@@ -960,33 +962,33 @@ public class PopupsTest {
         hidePopups();
     }
 
-    @TestFx
+    @FxTest
     public void editableComboBoxOpensWithoutTheKeyboard() throws Exception {
-        var combo = FxPlatform.runAndWait(() -> {
+        var combo = FxTester.runAndWait(() -> {
             var created = new ComboBox<String>();
             created.getItems().addAll("Apple", "Banana", "Cherry");
             created.setEditable(true);
             return created;
         });
-        var fixed = FxPlatform.runAndWait(() -> new ComboBox<String>());
-        var other = FxPlatform.runAndWait(() -> new Button("Other"));
-        var scene = FxPlatform.showScene(() -> new Scene(new VBox(other, combo, fixed)), 393, 600);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        var fixed = FxTester.runAndWait(() -> new ComboBox<String>());
+        var other = FxTester.runAndWait(() -> new Button("Other"));
+        var scene = FxTester.showScene(() -> new Scene(new VBox(other, combo, fixed)), 393, 600);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertTrue(fixed.isFocusTraversable(), "a ComboBox without an editor");
             other.requestFocus();
             var arrow = combo.lookup(".arrow-button");
             arrow.fireEvent(tap(MouseEvent.MOUSE_PRESSED, arrow));
             arrow.fireEvent(tap(MouseEvent.MOUSE_RELEASED, arrow));
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertTrue(combo.isShowing());
             assertFalse(combo.getEditor().isFocused(), "the editor, which would raise the keyboard");
             assertSame(other, scene.getFocusOwner());
         });
         hidePopups();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var editor = combo.getEditor();
             editor.fireEvent(tap(MouseEvent.MOUSE_PRESSED, editor));
             editor.fireEvent(tap(MouseEvent.MOUSE_RELEASED, editor));
@@ -995,16 +997,16 @@ public class PopupsTest {
     }
 
     // the editor's setText leaves the caret before the text
-    @TestFx
+    @FxTest
     public void editableComboBoxPickLeavesTheCaretAtTheEnd() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var combo = comboBox(platform);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 combo.setEditable(true);
                 combo.show();
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 tapOn(cell(popupList(combo), 5));
                 assertEquals("Item 5", combo.getEditor().getText(), platform.name());
                 assertEquals(6, combo.getEditor().getCaretPosition(), platform + " behind the picked text");
@@ -1014,25 +1016,25 @@ public class PopupsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void datePickerAsksForTheKeysOfADate() throws Exception {
-        var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
-        FxPlatform.showScene(() -> new Scene(new VBox(date)), 393, 600);
-        FxPlatform.waitForEvents();
-        assertEquals(InputTraits.Keys.DATE, FxPlatform.runAndWait(() -> InputTraits.getKeyboard(date)));
+        var date = FxTester.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
+        FxTester.showScene(() -> new Scene(new VBox(date)), 393, 600);
+        FxTester.waitForEvents();
+        assertEquals(InputTraits.Keys.DATE, FxTester.runAndWait(() -> InputTraits.getKeyboard(date)));
     }
 
-    @TestFx
+    @FxTest
     public void datePickerShowsACalendarThatAPickCloses() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
-            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
-            FxPlatform.showScene(() -> new Scene(new VBox(date)), 393, 600);
-            FxPlatform.waitForEvents();
-            assertInstanceOf(CalendarDatePickerSkin.class, FxPlatform.runAndWait(date::getSkin), platform.name());
-            FxPlatform.runAndWait(date::show);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            var date = FxTester.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
+            FxTester.showScene(() -> new Scene(new VBox(date)), 393, 600);
+            FxTester.waitForEvents();
+            assertInstanceOf(CalendarDatePickerSkin.class, FxTester.runAndWait(date::getSkin), platform.name());
+            FxTester.runAndWait(date::show);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var calendar = (CalendarView) showingPopup().getScene().getRoot().lookup(".calendar-view");
                 assertNotNull(calendar, platform.name());
                 assertEquals(LocalDate.of(2026, 10, 12), calendar.getValue(), platform.name());
@@ -1047,15 +1049,15 @@ public class PopupsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void datePickerWithDayCellsKeepsTheStockCalendar() throws Exception {
-        var date = FxPlatform.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
-        FxPlatform.runAndWait(() -> date.setDayCellFactory(picker -> new DateCell()));
-        FxPlatform.showScene(() -> new Scene(new VBox(date)), 393, 600);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(date::show);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        var date = FxTester.runAndWait(() -> new DatePicker(LocalDate.of(2026, 10, 12)));
+        FxTester.runAndWait(() -> date.setDayCellFactory(picker -> new DateCell()));
+        FxTester.showScene(() -> new Scene(new VBox(date)), 393, 600);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(date::show);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var root = showingPopup().getScene().getRoot();
             assertNull(root.lookup(".calendar-view"));
             assertNotNull(root.lookup(".date-picker-popup"));
@@ -1063,7 +1065,7 @@ public class PopupsTest {
     }
 
     private static ChoiceBox<String> choiceBox() {
-        return FxPlatform.runAndWait(() -> {
+        return FxTester.runAndWait(() -> {
             var choice = new ChoiceBox<String>();
             choice.getItems().addAll("One", "Two", "Three", "Four");
             choice.getSelectionModel().select(1);
@@ -1073,16 +1075,16 @@ public class PopupsTest {
 
     // longer than its ten visible rows, the third one selected
     private static ComboBox<String> comboBox(MobileOs platform) throws Exception {
-        var combo = FxPlatform.runAndWait(() -> {
+        var combo = FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
             var created = new ComboBox<String>();
             created.getItems().addAll(IntStream.range(0, 30).mapToObj(i -> "Item " + i).toList());
             created.getSelectionModel().select(2);
             return created;
         });
-        FxPlatform.showScene(() -> new Scene(new VBox(combo)), 393, 600);
-        FxPlatform.waitForEvents();
-        assertInstanceOf(ScrollingComboBoxSkin.class, FxPlatform.runAndWait(combo::getSkin), platform.name());
+        FxTester.showScene(() -> new Scene(new VBox(combo)), 393, 600);
+        FxTester.waitForEvents();
+        assertInstanceOf(ScrollingComboBoxSkin.class, FxTester.runAndWait(combo::getSkin), platform.name());
         return combo;
     }
 

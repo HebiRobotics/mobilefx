@@ -16,6 +16,8 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 import java.util.Locale;
@@ -34,12 +36,12 @@ public class NumberFilterTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void integersTakeDigits() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var spinner = new Spinner<Integer>(0, 100, 3);
                 var editor = layOut(spinner, platform);
@@ -69,9 +71,9 @@ public class NumberFilterTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void negativeMinimumTakesOneMinusInFront() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var spinner = new Spinner<Integer>(-10, 10, 3);
             var editor = layOut(spinner, MobileOs.ANDROID);
             editor.end();
@@ -101,9 +103,9 @@ public class NumberFilterTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void doublesTakeTheLocalesSeparator() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             Locale before = Locale.getDefault(Locale.Category.FORMAT);
             try {
                 Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
@@ -142,9 +144,9 @@ public class NumberFilterTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void appsFormatterStays() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var formatter = new TextFormatter<>(change -> change);
             var spinner = new Spinner<Integer>(0, 100, 3);
             spinner.getEditor().setTextFormatter(formatter);
@@ -171,9 +173,9 @@ public class NumberFilterTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void onlyForNumbers() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var spinner = new Spinner<String>(FXCollections.observableArrayList("Low", "Mid", "High"));
             var editor = layOut(spinner, MobileOs.ANDROID);
             assertNull(editor.getTextFormatter(), "a list's items are text");
@@ -198,9 +200,9 @@ public class NumberFilterTest {
     }
 
     // the spinner writes its value through the filter
-    @TestFx
+    @FxTest
     public void appsConverterWritesItsText() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 10, 3);
             var editor = layOut(spinner, MobileOs.IOS);
             spinner.getValueFactory().setConverter(new StringConverter<>() {
@@ -227,9 +229,9 @@ public class NumberFilterTest {
     }
 
     // the phones' keyboards write with the events of an input method (ControlText of mobilefx-host)
-    @TestFx
+    @FxTest
     public void composedTextPassesUntilItIsCommitted() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 100, 3);
             var editor = layOut(spinner, MobileOs.ANDROID);
             editor.end();
@@ -249,9 +251,9 @@ public class NumberFilterTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void undoSkipsWhatWasKeptOut() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var spinner = new Spinner<Integer>(0, 100, 3);
             var editor = layOut(spinner, MobileOs.IOS);
             editor.end();

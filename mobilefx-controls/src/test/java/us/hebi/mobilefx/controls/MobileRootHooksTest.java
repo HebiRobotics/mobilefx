@@ -7,6 +7,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,54 +27,54 @@ public class MobileRootHooksTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     @Test
     public void preCssLayoutPostInAPulse() throws Exception {
         var events = new ArrayList<String>();
-        var content = FxPlatform.runAndWait(() -> new Recording(events));
-        var root = FxPlatform.runAndWait(() -> {
+        var content = FxTester.runAndWait(() -> new Recording(events));
+        var root = FxTester.runAndWait(() -> {
             var created = new MobileRoot(content);
             created.addPreLayoutHook(() -> events.add("pre"));
             created.addPreLayoutHook(() -> events.add("pre 2"));
             created.addPostLayoutHook(() -> events.add("post"));
             return created;
         });
-        var scene = FxPlatform.showScene(() -> new Scene(root), 300, 300);
-        FxPlatform.waitForRest(scene);
-        FxPlatform.runAndWait(() -> {
+        var scene = FxTester.showScene(() -> new Scene(root), 300, 300);
+        Pulses.waitForRest(scene);
+        FxTester.runAndWait(() -> {
             events.clear();
             content.setStyle("-fx-padding: 4");
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> assertEquals(List.of("pre", "pre 2", "css", "layout", "post"), events.subList(0, 5)));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertEquals(List.of("pre", "pre 2", "css", "layout", "post"), events.subList(0, 5)));
     }
 
     @Test
     public void preRunsWhenTheRootGetsAScene() throws Exception {
         var events = new ArrayList<String>();
-        var root = FxPlatform.runAndWait(() -> {
+        var root = FxTester.runAndWait(() -> {
             var content = new Recording(events);
             content.setStyle("-fx-padding: 2");
             var created = new MobileRoot(content);
             created.addPreLayoutHook(() -> events.add("pre"));
             return created;
         });
-        var holder = FxPlatform.runAndWait(() -> new StackPane());
-        var scene = FxPlatform.showScene(() -> new Scene(holder), 300, 300);
-        FxPlatform.waitForRest(scene);
-        FxPlatform.runAndWait(() -> {
+        var holder = FxTester.runAndWait(() -> new StackPane());
+        var scene = FxTester.showScene(() -> new Scene(holder), 300, 300);
+        Pulses.waitForRest(scene);
+        FxTester.runAndWait(() -> {
             holder.getChildren().add(root);
             assertEquals(List.of("pre"), events, "right away");
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout"), events.subList(0, 4), "and in the pulse before its CSS pass"));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout"), events.subList(0, 4), "and in the pulse before its CSS pass"));
     }
 
-    @TestFx
+    @FxTest
     public void hooksChangeWhileTheyRun() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var events = new ArrayList<String>();
             var root = new MobileRoot();
             Runnable added = () -> events.add("added");
@@ -101,9 +103,9 @@ public class MobileRootHooksTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void afterNextLayoutRunsWhatItAdds() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var events = new ArrayList<String>();
             var root = new MobileRoot();
             var scene = new Scene(root);
@@ -111,9 +113,9 @@ public class MobileRootHooksTest {
                 events.add("first");
                 root.afterNextLayout(() -> events.add("added"));
             });
-            FxPlatform.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
             assertEquals(List.of("first", "added"), events, "the added one in the same pass");
-            FxPlatform.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
             assertEquals(List.of("first", "added"), events, "each once");
         });
     }
@@ -122,48 +124,48 @@ public class MobileRootHooksTest {
     public void layoutHooksOnTheRootOrTheScene() throws Exception {
         var events = new ArrayList<String>();
         Runnable pre = () -> events.add("pre");
-        var node = FxPlatform.runAndWait(() -> new Recording(events));
-        FxPlatform.runAndWait(() -> LayoutHooks.install(node, pre, () -> events.add("post")));
-        var plain = FxPlatform.runAndWait(() -> new StackPane());
-        var root = FxPlatform.runAndWait(() -> new MobileRoot(new StackPane()));
-        var scene = FxPlatform.showScene(() -> new Scene(new HBox(plain, root)), 300, 300);
-        FxPlatform.waitForRest(scene);
+        var node = FxTester.runAndWait(() -> new Recording(events));
+        FxTester.runAndWait(() -> LayoutHooks.install(node, pre, () -> events.add("post")));
+        var plain = FxTester.runAndWait(() -> new StackPane());
+        var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
+        var scene = FxTester.showScene(() -> new Scene(new HBox(plain, root)), 300, 300);
+        Pulses.waitForRest(scene);
 
         // without a root, on the scene
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             node.setStyle("-fx-padding: 1");
             plain.getChildren().add(node);
             assertEquals(List.of("pre"), events, "once right away");
             assertTrue(listens(scene, pre));
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout", "post"), events.subList(0, 5)));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout", "post"), events.subList(0, 5)));
 
         // into the root in the same scene, off the scene's listeners
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             events.clear();
             node.setStyle("-fx-padding: 2");
             ((StackPane) root.getContent()).getChildren().add(node);
             assertEquals(List.of("pre"), events, "once for the move");
             assertFalse(listens(scene, pre), "the root's hooks instead of the scene's");
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout", "post"), events.subList(0, 5)));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertEquals(List.of("pre", "pre", "css", "layout", "post"), events.subList(0, 5)));
 
         // into another scene, off the first scene's root
-        var other = FxPlatform.runAndWait(() -> new Scene(new StackPane()));
-        FxPlatform.runAndWait(() -> {
+        var other = FxTester.runAndWait(() -> new Scene(new StackPane()));
+        FxTester.runAndWait(() -> {
             events.clear();
             ((StackPane) other.getRoot()).getChildren().add(node);
             assertEquals(List.of("pre"), events);
             assertTrue(listens(other, pre));
         });
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             events.clear();
             root.setStyle("-fx-padding: 1");
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(List.of(), events, "nothing from the first scene's root");
             ((StackPane) other.getRoot()).getChildren().clear();
             assertFalse(listens(other, pre), "none left behind");
@@ -174,10 +176,10 @@ public class MobileRootHooksTest {
     @Test
     public void layoutHooksOnceWithTheRoot() throws Exception {
         var events = new ArrayList<String>();
-        var holder = FxPlatform.runAndWait(() -> new StackPane());
-        var scene = FxPlatform.showScene(() -> new Scene(holder), 300, 300);
-        FxPlatform.waitForRest(scene);
-        FxPlatform.runAndWait(() -> {
+        var holder = FxTester.runAndWait(() -> new StackPane());
+        var scene = FxTester.showScene(() -> new Scene(holder), 300, 300);
+        Pulses.waitForRest(scene);
+        FxTester.runAndWait(() -> {
             var node = new StackPane();
             LayoutHooks.install(node, () -> events.add("pre"), null);
             holder.getChildren().add(new MobileRoot(node));

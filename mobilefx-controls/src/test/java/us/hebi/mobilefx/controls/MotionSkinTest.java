@@ -23,6 +23,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -42,10 +44,10 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class MotionSkinTest {
 
-    @TestFx
+    @FxTest
     public void skinPropertyFromStylesheet() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             var label = new Label("x");
             var skin = new LengthSkin(label);
             label.setSkin(skin);
@@ -57,10 +59,10 @@ public class MotionSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void skinPropertyWithSkinFromCss() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             var label = new Label("x");
             var scene = new Scene(new StackPane(label));
             scene.getStylesheets().add(stylesheet(".label { -fx-skin: \"" + LengthSkin.class.getName() + "\"; -mobile-test-length: 42px; }"));
@@ -74,10 +76,10 @@ public class MotionSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void motionInheritedFromTheRoot() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             var label = new Label("x");
             var skin = new LengthSkin(label);
             label.setSkin(skin);
@@ -90,10 +92,10 @@ public class MotionSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void themesSetTheMotion() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var toggle = new Switch();
                 var shell = new Shell();
@@ -115,10 +117,10 @@ public class MotionSkinTest {
         return ((CssMetaData<Shell, Motion.Scheme>) metaData).getStyleableProperty(shell).getValue();
     }
 
-    @TestFx
+    @FxTest
     public void valueJumpsWithReducedMotion() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             var label = new Label("x");
             var skin = new LengthSkin(label);
             label.setSkin(skin);
@@ -129,10 +131,10 @@ public class MotionSkinTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void disposeStopsTheMotion() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             var label = new Label("x");
             var skin = new LengthSkin(label);
             label.setSkin(skin);
@@ -148,10 +150,10 @@ public class MotionSkinTest {
     }
 
     // e.g. a switch that the Android curve slid on, then a tap in the iOS theme
-    @TestFx
+    @FxTest
     public void springStartsWhereTheCurveLeftTheValue() throws Exception {
-        FxPlatform.startOrAttach();
-        var skin = FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        var skin = FxTester.runAndWait(() -> {
             var label = new Label("x");
             var created = new LengthSkin(label);
             label.setSkin(created);
@@ -164,8 +166,8 @@ public class MotionSkinTest {
             assertTrue(created.offset.isRunning(), "the curve");
             return created;
         });
-        FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !skin.offset.isRunning()));
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitFor(3, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !skin.offset.isRunning()));
+        FxTester.runAndWait(() -> {
             assertEquals(20, skin.part.getTranslateX());
             var root = skin.getSkinnable().getParent();
             root.getScene().getStylesheets().setAll(stylesheet(".root { -mobile-motion: ios; }"));
@@ -180,20 +182,20 @@ public class MotionSkinTest {
 
     // Material's springs by -mobile-motion-scheme: a spatial value overshoots with the expressive scheme only, and not
     // under reduced motion, an effects value never, and the Views scheme keeps the value's own curve, here none
-    @TestFx
+    @FxTest
     public void androidSchemesPickTheSprings() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
         for (var scheme : MobileTheme.AndroidMotion.values()) {
             for (boolean reduced : new boolean[]{false, true}) {
                 String what = scheme + (reduced ? " reduced" : "");
                 double[] farthest = {0, 0};
-                var skin = FxPlatform.runAndWait(() -> {
+                var skin = FxTester.runAndWait(() -> {
                     var label = new Label("x");
                     var created = new SchemeSkin(label, farthest);
                     label.setSkin(created);
                     var root = new StackPane(new StackPane(label));
                     var scene = new Scene(root);
-                    FxPlatform.setAnimations(scene, reduced ? MobileTheme.Animations.REDUCED : MobileTheme.Animations.FULL);
+                    MotionScenes.setAnimations(scene, reduced ? MobileTheme.Animations.REDUCED : MobileTheme.Animations.FULL);
                     scene.getStylesheets().add(stylesheet(".root { -mobile-motion: android; -mobile-motion-scheme: "
                             + scheme.name().toLowerCase() + "; }"));
                     root.applyCss();
@@ -204,8 +206,8 @@ public class MotionSkinTest {
                     assertEquals(scheme != MobileTheme.AndroidMotion.VIEWS, created.effects.isRunning(), what);
                     return created;
                 });
-                FxPlatform.waitFor(3, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> !skin.spatial.isRunning() && !skin.effects.isRunning()));
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitFor(3, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !skin.spatial.isRunning() && !skin.effects.isRunning()));
+                FxTester.runAndWait(() -> {
                     assertEquals(20, skin.spatial.get(), what);
                     assertEquals(20, skin.effects.get(), what);
                     assertEquals(scheme == MobileTheme.AndroidMotion.EXPRESSIVE && !reduced, farthest[0] > 20.5, what + " spatial " + farthest[0]);
@@ -217,10 +219,10 @@ public class MotionSkinTest {
     }
 
     // the stylesheet change resets the old skin's properties through its metadata
-    @TestFx
+    @FxTest
     public void otherSkinSurvivesAStylesheetChange() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             List<Control> controls = List.of(new ComboBox<>(), new MenuButton("Menu"), new ChoiceBox<>(), new TabPane(new Tab("Tab")),
                     new Spinner<Integer>(0, 9, 1), new ScrollPane(), new Carousel(), new CalendarView(), new RangeSlider(), new WheelPicker<>(),
                     new TextField(), new TextArea());

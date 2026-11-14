@@ -35,6 +35,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,15 +63,15 @@ public class ShellNavigationTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void railFromTheMediumWidthOnAndroid() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (double width : new double[]{393, 700, 1000}) {
                 String what = platform + " at " + width;
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     var shell = shell(platform, width, true);
                     var expected = width < 600 ? Shell.WidthClass.COMPACT : width < 840 ? Shell.WidthClass.MEDIUM : Shell.WidthClass.EXPANDED;
                     assertEquals(expected, shell.widthClassProperty().get(), what);
@@ -102,12 +104,12 @@ public class ShellNavigationTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void oneTabShowsNoTabBarUntilASecond() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (double width : new double[]{393, 700}) {
                 String what = platform + " at " + width;
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     var shell = new Shell();
                     var first = page("First");
                     first.setFab(new FloatingActionButton(Icons.ADD, () -> {
@@ -130,9 +132,9 @@ public class ShellNavigationTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void shellOfOneStackShowsItsRootWithoutTabs() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var root = page("Root");
             var shell = show(new Shell(root), MobileOs.IOS, 393, true);
             assertSame(root, shell.getCurrentPage());
@@ -149,9 +151,9 @@ public class ShellNavigationTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void pageKnowsItsShellWhileOnTheStack() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 393, true);
             var root = shell.getCurrentPage();
             assertSame(shell, root.getShell());
@@ -166,9 +168,9 @@ public class ShellNavigationTest {
     }
 
     // the next page's in one step as the navigation starts, so landscape to landscape does not turn through portrait
-    @TestFx
+    @FxTest
     public void orientationLockAndKeepScreenOnOfTheNextPage() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var locks = new ArrayList<ScreenOrientation>();
             var screenOn = new ArrayList<Boolean>();
             try {
@@ -212,9 +214,9 @@ public class ShellNavigationTest {
     }
 
     // e.g. a cover's shell built ahead, which turns the phone when it shows, not when it is built
-    @TestFx
+    @FxTest
     public void followsItsPageOnceInAScene() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var locks = new ArrayList<ScreenOrientation>();
             try {
                 MobileTheme.followPage(page("Any"));
@@ -234,9 +236,9 @@ public class ShellNavigationTest {
     }
 
     // e.g. a portrait app, whose pages set none of their own
-    @TestFx
+    @FxTest
     public void shellLockIsTheDefault() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var locks = new ArrayList<ScreenOrientation>();
             try {
                 var root = page("Root");
@@ -255,9 +257,9 @@ public class ShellNavigationTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void pageLockOverridesTheShell() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var locks = new ArrayList<ScreenOrientation>();
             try {
                 var shell = new Shell(page("Root"));
@@ -278,9 +280,9 @@ public class ShellNavigationTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void changingTheShellLockApplies() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var locks = new ArrayList<ScreenOrientation>();
             try {
                 var shell = show(new Shell(page("Root")), MobileOs.IOS, 393, true);
@@ -303,9 +305,9 @@ public class ShellNavigationTest {
     }
 
     // e.g. an app that locks to portrait once at the start, which its pages with the defaults leave as it is
-    @TestFx
+    @FxTest
     public void defaultsLeaveTheAppsOwnLock() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var locks = new ArrayList<ScreenOrientation>();
             var screenOn = new ArrayList<Boolean>();
             try {
@@ -334,9 +336,9 @@ public class ShellNavigationTest {
     }
 
     // UITabBar of iOS 27 as measured on an iPhone 14 Pro, whose points the JVM lays out on whole pixels
-    @TestFx
+    @FxTest
     public void tabBarFloatsAsCapsuleOnIos() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = phone(MobileOs.IOS, 393, 852, new Insets(59, 0, 34, 0));
             var tabBar = (Region) shell.lookup(".tab-bar");
             var capsule = fill(tabBar);
@@ -375,9 +377,9 @@ public class ShellNavigationTest {
     }
 
     // Material's bar and the bar of an iPhone in landscape, from edge to edge above the safe area
-    @TestFx
+    @FxTest
     public void tabBarFromEdgeToEdge() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var android = phone(MobileOs.ANDROID, 393, 852, new Insets(59, 0, 34, 0));
             var bar = (Region) android.lookup(".tab-bar");
             assertEquals(inScene(bar), fill(bar));
@@ -399,9 +401,9 @@ public class ShellNavigationTest {
     }
 
     // A system safe area whose bottom changes after the first layout, which the host sends on every insets dispatch
-    @TestFx
+    @FxTest
     public void tabBarFollowsALaterSystemBottom() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var system = new SimpleObjectProperty<>(new Insets(41, 0, 0, 0));
             try {
                 MobileTheme.Host.setSystemSafeArea(system);
@@ -421,33 +423,33 @@ public class ShellNavigationTest {
 
     // Compose's NavigationBar: the indicator 56 x 32 dp, grown from its middle on FastSpatial for the selected item with
     // the standard and expressive schemes, the Views scheme only fades it
-    @TestFx
+    @FxTest
     public void androidIndicatorGrowsFromTheMiddle() throws Exception {
         for (var scheme : MobileTheme.AndroidMotion.values()) {
-            var shell = FxPlatform.runAndWait(() -> {
+            var shell = FxTester.runAndWait(() -> {
                 var created = new Shell();
                 created.addTab("One", Icons.CHECK, page("One"));
                 created.addTab("Two", Icons.REFRESH, page("Two"));
                 return created;
             });
-            FxPlatform.showScene(() -> {
+            FxTester.showScene(() -> {
                 var scene = new Scene(new MobileRoot(shell), 393, 700);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
                 return scene;
             }, 393, 700);
-            FxPlatform.runAndWait(() -> {
-                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
-                FxPlatform.setAndroidMotion(shell.getScene(), scheme);
+            FxTester.runAndWait(() -> {
+                MotionScenes.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+                MotionScenes.setAndroidMotion(shell.getScene(), scheme);
             });
-            FxPlatform.waitForEvents();
+            FxTester.waitForEvents();
             var events = new ArrayList<TransitionEvent>();
-            var two = FxPlatform.runAndWait(() -> (Region) shell.lookup("#tab-two .pill"));
+            var two = FxTester.runAndWait(() -> (Region) shell.lookup("#tab-two .pill"));
             // the scheme's own change of the insets
             double collapsed = scheme == MobileTheme.AndroidMotion.VIEWS ? 0 : 28;
-            FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(
                     () -> Math.abs(two.getBackground().getFills().getLast().getInsets().getLeft() - collapsed) < 0.01));
-            FxPlatform.finishTransitions();
-            FxPlatform.runAndWait(() -> {
+            FxTester.finishTransitions();
+            FxTester.runAndWait(() -> {
                 var one = (Region) shell.lookup("#tab-one .pill");
                 assertEquals(56, one.getWidth(), scheme.name());
                 assertEquals(32, one.getHeight(), scheme.name());
@@ -458,19 +460,19 @@ public class ShellNavigationTest {
                 select(shell, "Two");
             });
             if (scheme != MobileTheme.AndroidMotion.VIEWS) {
-                FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> events.stream()
+                FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> events.stream()
                         .anyMatch(event -> event.getPropertyName().equals("-fx-background-insets"))));
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     var grown = events.stream().filter(event -> event.getPropertyName().equals("-fx-background-insets"))
                             .findFirst().orElseThrow();
                     assertEquals(Duration.millis(scheme == MobileTheme.AndroidMotion.STANDARD ? 165 : 350), grown.getElapsedTime(),
                             scheme.name());
                     assertEquals(0, two.getBackground().getFills().getLast().getInsets().getLeft(), scheme.name() + " grown");
-                    FxPlatform.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.VIEWS);
+                    MotionScenes.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.VIEWS);
                 });
                 // whole again with the Views scheme, also the one that was still shrinking
-                var one = FxPlatform.runAndWait(() -> (Region) shell.lookup("#tab-one .pill"));
-                FxPlatform.waitFor(2, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(
+                var one = FxTester.runAndWait(() -> (Region) shell.lookup("#tab-one .pill"));
+                FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(
                         () -> one.getBackground().getFills().getLast().getInsets().getLeft() < 0.01));
             }
         }
@@ -478,9 +480,9 @@ public class ShellNavigationTest {
 
     // Compose's NavigationBar, not ShortNavigationBar: 80 dp above the system bar, the indicator 12 dp below the top, the
     // label 4 dp below the indicator and 16 dp above the bottom
-    @TestFx
+    @FxTest
     public void androidTabBarIsComposesNavigationBar() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = phone(MobileOs.ANDROID, 393, 852, new Insets(41, 0, 24, 0));
             var bar = inScene(shell.lookup(".tab-bar"));
             var pill = inScene(shell.lookup("#tab-one .pill"));
@@ -495,9 +497,9 @@ public class ShellNavigationTest {
 
     // NavigationBarItem(alwaysShowLabel = false): the selected tab's label alone, the others' icons in the middle of the
     // item, which a select swaps. UITabBar keeps its labels.
-    @TestFx
+    @FxTest
     public void onlyTheSelectedTabsLabel() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
                 boolean android = platform == MobileOs.ANDROID;
                 var shell = phone(platform, 393, 852, new Insets(59, 0, 34, 0));
@@ -531,14 +533,14 @@ public class ShellNavigationTest {
 
     // A shell has no height before its first layout, which is no phone in landscape: the theme would fade
     // the bars from their landscape look into the portrait one at every start
-    @TestFx
+    @FxTest
     public void compactOnlyOnceLaidOutInLandscape() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (boolean landscape : new boolean[]{false, true}) {
                 String what = platform + (landscape ? " landscape" : " portrait");
                 // every state from its creation on
                 var compact = new ArrayList<Boolean>();
-                var shell = FxPlatform.runAndWait(() -> {
+                var shell = FxTester.runAndWait(() -> {
                     var created = new Shell();
                     compact.add(isCompact(created));
                     created.getPseudoClassStates().addListener((SetChangeListener<PseudoClass>) change -> compact.add(isCompact(created)));
@@ -549,13 +551,13 @@ public class ShellNavigationTest {
                 // inside another node, so the stylesheet reaches it before it has a size
                 double width = landscape ? 852 : 393;
                 double height = landscape ? 393 : 852;
-                FxPlatform.showScene(() -> {
+                FxTester.showScene(() -> {
                     var scene = new Scene(new StackPane(shell), width, height);
                     scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                     return scene;
                 }, width, height);
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     assertEquals(landscape, shell.getHeight() < 520, what + " laid out at " + shell.getHeight());
                     assertEquals(landscape, shell.compactProperty().get(), what);
                     assertEquals(landscape, isCompact(shell), what);
@@ -570,21 +572,21 @@ public class ShellNavigationTest {
 
     // A resize of the scene sets the size classes before the pulse: the rail, the tab bar and the page's bar show in
     // the new class in the frame of the resize, and no pseudo-class of the shell changes in its CSS or layout pass
-    @TestFx
+    @FxTest
     public void sizeClassesShowInTheFrameOfAResize() throws Exception {
-        var shell = FxPlatform.runAndWait(() -> {
+        var shell = FxTester.runAndWait(() -> {
             var created = new Shell();
             created.addTab("First", Icons.CHECK, page("First"));
             created.addTab("Second", Icons.REFRESH, page("Second"));
             return created;
         });
-        var scene = FxPlatform.showScene(() -> {
+        var scene = FxTester.showScene(() -> {
             var created = new Scene(new MobileRoot(shell), 393, 852);
             created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return created;
         }, 393, 852);
-        FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, MobileTheme.Animations.OFF));
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF));
+        FxTester.waitForEvents();
         for (double[] size : new double[][]{{700, 852}, {700, 400}, {393, 852}}) {
             String what = size[0] + " x " + size[1];
             var frames = new CopyOnWriteArrayList<String>();
@@ -600,23 +602,23 @@ public class ShellNavigationTest {
                     changes.add(change.wasAdded() ? "+" + change.getElementAdded() : "-" + change.getElementRemoved());
                 }
             };
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 scene.addPreLayoutPulseListener(before);
                 scene.addPostLayoutPulseListener(after);
                 shell.getPseudoClassStates().addListener(changed);
                 scene.getWindow().setWidth(size[0]);
                 scene.getWindow().setHeight(size[1]);
             });
-            FxPlatform.waitOut(Duration.millis(500));
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitOut(Duration.millis(500));
+            FxTester.runAndWait(() -> {
                 scene.removePreLayoutPulseListener(before);
                 scene.removePostLayoutPulseListener(after);
                 shell.getPseudoClassStates().removeListener(changed);
             });
-            var settled = FxPlatform.runAndWait(() -> drawn(shell));
+            var settled = FxTester.runAndWait(() -> drawn(shell));
             assertEquals(size[0] >= 600 ? Shell.WidthClass.MEDIUM : Shell.WidthClass.COMPACT,
-                    FxPlatform.runAndWait(() -> shell.widthClassProperty().get()), what);
-            assertEquals(size[1] < 520, FxPlatform.runAndWait(() -> shell.compactProperty().get()), what);
+                    FxTester.runAndWait(() -> shell.widthClassProperty().get()), what);
+            assertEquals(size[1] < 520, FxTester.runAndWait(() -> shell.compactProperty().get()), what);
             assertEquals(settled, frames.getFirst(), what + " first frame");
             assertEquals(List.of(), changes, what + " no pseudo-class set in the CSS or layout pass");
         }
@@ -634,10 +636,10 @@ public class ShellNavigationTest {
         return drawn.toString();
     }
 
-    @TestFx
+    @FxTest
     public void drawerByButtonScrimBackAndSwipes() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = shell(platform, 393, true);
                 var drawer = drawer(shell);
                 var page = shell.getCurrentPage();
@@ -645,7 +647,7 @@ public class ShellNavigationTest {
                 assertEquals("Menu", menu.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
                 fire(menu);
-                FxPlatform.layoutPulse(shell.getScene());
+                FxTester.layoutPulse(shell.getScene());
                 assertTrue(drawer.isShowing(), platform.name());
                 var panel = drawer.getPanel();
                 assertTrue(panel.getWidth() <= 393 - 56 && panel.getWidth() >= 300, platform + " at " + panel.getWidth());
@@ -660,15 +662,15 @@ public class ShellNavigationTest {
 
                 // a swipe towards the start edge on the panel, all the way so it closes also without a speed
                 shell.showDrawer();
-                FxPlatform.layoutPulse(shell.getScene());
+                FxTester.layoutPulse(shell.getScene());
                 var item = drawer.lookup("#drawer-second");
                 var start = item.localToScene(100, 10);
                 Event.fireEvent(item, mouse(MouseEvent.MOUSE_PRESSED, start.getX(), start.getY()));
-                FxPlatform.advance(Duration.millis(16));
+                FxTester.advance(Duration.millis(16));
                 Event.fireEvent(item, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() - 30, start.getY()));
-                FxPlatform.advance(Duration.millis(16));
+                FxTester.advance(Duration.millis(16));
                 Event.fireEvent(item, mouse(MouseEvent.MOUSE_DRAGGED, start.getX() - 30 - panel.getWidth(), start.getY()));
-                FxPlatform.advance(Duration.millis(16));
+                FxTester.advance(Duration.millis(16));
                 Event.fireEvent(item, mouse(MouseEvent.MOUSE_RELEASED, start.getX() - 30 - panel.getWidth(), start.getY()));
                 assertClosed(shell, drawer);
                 assertEquals("First", shell.getSelectedTab().getName(), "the item under the finger let go");
@@ -677,17 +679,17 @@ public class ShellNavigationTest {
                 var content = page.getContent();
                 double y = content.localToScene(0, 20).getY();
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_PRESSED, 5, y));
-                FxPlatform.advance(Duration.millis(16));
+                FxTester.advance(Duration.millis(16));
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 40, y));
                 // Compose's drawer leaves the first drag to the controls under the finger
                 assertEquals(platform == MobileOs.IOS, drawer.getParent() != null, platform.name());
-                FxPlatform.advance(Duration.millis(16));
+                FxTester.advance(Duration.millis(16));
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 60, y));
                 assertNotNull(drawer.getParent());
-                FxPlatform.advance(Duration.millis(16));
+                FxTester.advance(Duration.millis(16));
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 200, y));
                 assertTrue(panel.getTranslateX() < 0, "follows the finger");
-                FxPlatform.advance(Duration.millis(16));
+                FxTester.advance(Duration.millis(16));
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_RELEASED, 200, y));
                 assertTrue(drawer.isShowing());
                 assertEquals(0, panel.getTranslateX(), 1e-9);
@@ -705,10 +707,10 @@ public class ShellNavigationTest {
     }
 
     // DrawerLayout: a release of 400 dp/s or more goes on that way, a slower one to the nearer end
-    @TestFx
+    @FxTest
     public void sideSheetSwipesDecideByTheSpeedOfTheRelease() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 for (double[] release : RELEASES) {
                     boolean flung = release[2] == 1;
                     String what = platform + " at " + release[0] + " px/s";
@@ -718,7 +720,7 @@ public class ShellNavigationTest {
                     var shell = shell(platform, 393, true);
                     var drawer = drawer(shell);
                     shell.showDrawer();
-                    FxPlatform.layoutPulse(shell.getScene());
+                    FxTester.layoutPulse(shell.getScene());
                     long[] nanos = {0};
                     drawer.nanoTime = () -> nanos[0];
                     var item = drawer.lookup("#drawer-second");
@@ -729,7 +731,7 @@ public class ShellNavigationTest {
                     // and away from the start edge on a side sheet, which is at the end
                     var side = new SideSheet("Filters", new Label("Content"));
                     side.show(shell);
-                    FxPlatform.layoutPulse(shell.getScene());
+                    FxTester.layoutPulse(shell.getScene());
                     side.nanoTime = () -> nanos[0];
                     var at = side.getPanel().localToScene(20, 100);
                     swipe(side.getPanel(), nanos, at.getX(), at.getY(), release[0], (int) release[1], 1, 0);
@@ -740,10 +742,10 @@ public class ShellNavigationTest {
     }
 
     // JavaFX hands on several of the screen's samples in one frame, whose handlers then run back to back
-    @TestFx
+    @FxTest
     public void queuedDragsSwipeTheDrawerAsOneAFrame() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 for (double[] release : RELEASES) {
                     for (long gapNanos : new long[]{0, 20_000}) {
                         assertEquals(release[2] == 1, swipesTheDrawerOpen(platform, release, 3, gapNanos),
@@ -754,10 +756,10 @@ public class ShellNavigationTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void drawerSwipesAtTheSpeedOfTheSystemsSamples() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 double[] slow = RELEASES[0];
                 double[] fast = RELEASES[1];
                 // a quick release whose drags are all handled with the last one tells the handlers no speed
@@ -845,14 +847,14 @@ public class ShellNavigationTest {
     // Compose's ModalNavigationDrawer opens by a drag from anywhere on the page, unless a control under the finger takes
     // it, e.g. a sideways scroller or a swipe row, and never from a text, whose drag selects; Views' DrawerLayout of the
     // Views scheme and iOS from the edge only
-    @TestFx
+    @FxTest
     public void drawerFromAnywhereWithComposesSchemes() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (var scheme : MobileTheme.AndroidMotion.values()) {
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     var shell = shell(platform, 393, true);
                     var drawer = drawer(shell);
-                    FxPlatform.setAndroidMotion(shell.getScene(), scheme);
+                    MotionScenes.setAndroidMotion(shell.getScene(), scheme);
                     layOut(shell, 393);
                     String what = platform + " " + scheme;
                     boolean anywhere = platform == MobileOs.ANDROID && scheme != MobileTheme.AndroidMotion.VIEWS;
@@ -900,17 +902,17 @@ public class ShellNavigationTest {
         double y = node.localToScene(0, 20).getY();
         Event.fireEvent(node, mouse(MouseEvent.MOUSE_PRESSED, sceneX, y, picked));
         for (int i = 1; i <= 10; i++) {
-            FxPlatform.advance(Duration.millis(16));
+            FxTester.advance(Duration.millis(16));
             Event.fireEvent(node, mouse(MouseEvent.MOUSE_DRAGGED, sceneX + i * 15, y, picked));
         }
-        FxPlatform.advance(Duration.millis(16));
+        FxTester.advance(Duration.millis(16));
         Event.fireEvent(node, mouse(MouseEvent.MOUSE_RELEASED, sceneX + 150, y, picked));
         return drawer.isShowing();
     }
 
-    @TestFx
+    @FxTest
     public void edgeSwipeLeavesASliderAlone() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var drawer = drawer(shell);
             var slider = new Slider(0, 100, 0);
@@ -929,9 +931,9 @@ public class ShellNavigationTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void backOrder() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var drawer = drawer(shell);
             var pushed = page("Detail");
@@ -963,9 +965,9 @@ public class ShellNavigationTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void sheetShowingProperty() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var seen = new ArrayList<Boolean>();
             shell.sheetShowingProperty().addListener((obs, old, value) -> seen.add(value == shell.isSheetShowing() ? value : null));
@@ -978,9 +980,9 @@ public class ShellNavigationTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void drawerShowingProperty() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var seen = new ArrayList<Boolean>();
             shell.drawerShowingProperty().addListener((obs, old, value) -> seen.add(value == shell.isDrawerShowing() ? value : null));
@@ -997,9 +999,9 @@ public class ShellNavigationTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void chromeVisibleProperty() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var root = shell.getCurrentPage();
             var seen = new ArrayList<Boolean>();
@@ -1016,9 +1018,9 @@ public class ShellNavigationTest {
     }
 
     // e.g. a full screen plot that stays full screen under a pushed page
-    @TestFx
+    @FxTest
     public void chromeFollowsThePage() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var plot = page("Plot");
             plot.setChromeVisible(false);
             var shell = shell(MobileOs.ANDROID, 393, true);
@@ -1051,9 +1053,9 @@ public class ShellNavigationTest {
     }
 
     // e.g. a deep link to the page that shows, or a second tap that lands before the first push took the row away
-    @TestFx
+    @FxTest
     public void pushOfThePageThatShowsChangesNothing() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 393, true);
             var root = shell.getCurrentPage();
             var pushed = page("Detail");
@@ -1067,9 +1069,9 @@ public class ShellNavigationTest {
     }
 
     // the tab that shows, as a tap on it, and the others keep their pages
-    @TestFx
+    @FxTest
     public void popToRootPopsTheCurrentTab() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var first = page("First detail");
             shell.push(first);
@@ -1084,9 +1086,9 @@ public class ShellNavigationTest {
     }
 
     // a page pushed again or swapped back in keeps the back button of its first push
-    @TestFx
+    @FxTest
     public void pushReusesThePagesBackButton() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 393, true);
             var root = shell.getCurrentPage();
             var pushed = page("Detail");
@@ -1105,9 +1107,9 @@ public class ShellNavigationTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void navigationClosesTheSideSheet() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var side = new SideSheet("Filters", new Label("Content"));
             side.show(shell);
@@ -1125,17 +1127,17 @@ public class ShellNavigationTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void slidesUnlessReducedMotion() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = shell(platform, 393, true);
                 var drawer = drawer(shell);
                 var preferences = shell.getScene().getPreferences();
                 var panel = drawer.getPanel();
                 preferences.setReducedMotion(false);
                 shell.showDrawer();
-                FxPlatform.layoutPulse(shell.getScene());
+                FxTester.layoutPulse(shell.getScene());
                 assertTrue(panel.getTranslateX() < 0, platform + " slides in from the left");
                 preferences.setReducedMotion(true);
                 shell.showDrawer();
@@ -1148,7 +1150,7 @@ public class ShellNavigationTest {
 
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(shell);
-                FxPlatform.layoutPulse(shell.getScene());
+                FxTester.layoutPulse(shell.getScene());
                 assertNull(drawer.getParent(), "the side sheet replaced it");
                 assertTrue(side.getPanel().getTranslateX() > 0, platform + " slides in from the right");
                 assertEquals(393 - side.getPanel().getWidth(), side.getPanel().getLayoutX(), platform + " at the end edge");
@@ -1162,16 +1164,16 @@ public class ShellNavigationTest {
 
     // DrawerLayout as measured on the S20 (findings of the Android survey, part 3): closing decelerates like a
     // released drawer, the last pixel after about 400 ms, where the side sheet keeps SideSheetDialog's exit
-    @TestFx
+    @FxTest
     public void androidDrawerClosesAsMeasured() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, false);
-            FxPlatform.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.VIEWS);
+            MotionScenes.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.VIEWS);
             var drawer = drawer(shell);
             shell.showDrawer();
-            FxPlatform.layoutPulse(shell.getScene());
+            FxTester.layoutPulse(shell.getScene());
             assertEquals(Motion.SIDE_SHEET_OPEN, drawer.current.getCycleDuration(), "SideSheetDialog's enter");
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             drawer.hide();
             Animation out = drawer.current;
             assertEquals(512, out.getCycleDuration().toMillis(), "ViewDragHelper's settle over the whole width");
@@ -1184,13 +1186,13 @@ public class ShellNavigationTest {
             }
             out.jumpTo(Duration.millis(400));
             assertEquals(panel.getWidth(), -panel.getTranslateX(), 1, "within the last pixel after 400 ms");
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertNull(drawer.getParent());
 
             var side = new SideSheet("Filters", new Label("Content"));
             side.show(shell);
-            FxPlatform.layoutPulse(shell.getScene());
-            FxPlatform.finishTransitions();
+            FxTester.layoutPulse(shell.getScene());
+            FxTester.finishTransitions();
             side.hide();
             assertEquals(Motion.SIDE_SHEET_CLOSE, side.current.getCycleDuration(), "the side sheet");
         });
@@ -1198,61 +1200,61 @@ public class ShellNavigationTest {
 
     // Compose's ModalNavigationDrawer with the spring schemes: DefaultSpatial in, FastEffects out by a tap, while
     // the side sheet, which Compose does not have, keeps SideSheetDialog's
-    @TestFx
+    @FxTest
     public void androidDrawerSpringsWithComposeSchemes() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, false);
             for (var scheme : new MobileTheme.AndroidMotion[]{MobileTheme.AndroidMotion.STANDARD, MobileTheme.AndroidMotion.EXPRESSIVE}) {
-                FxPlatform.setAndroidMotion(shell.getScene(), scheme);
+                MotionScenes.setAndroidMotion(shell.getScene(), scheme);
                 var drawer = drawer(shell);
                 shell.showDrawer();
-                FxPlatform.layoutPulse(shell.getScene());
+                FxTester.layoutPulse(shell.getScene());
                 assertEquals(Motion.duration(Motion.Token.DEFAULT_SPATIAL.spring(scheme, false)), drawer.current.getCycleDuration(), scheme + " in");
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertEquals(0, drawer.getPanel().getTranslateX(), 0, scheme + " open");
                 drawer.hide();
                 assertEquals(Motion.duration(Motion.Token.FAST_EFFECTS.spring(scheme, false)), drawer.current.getCycleDuration(), scheme + " out");
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertNull(drawer.getParent(), scheme + " closed");
 
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(shell);
-                FxPlatform.layoutPulse(shell.getScene());
+                FxTester.layoutPulse(shell.getScene());
                 assertEquals(Motion.SIDE_SHEET_OPEN, side.current.getCycleDuration(), scheme + " the side sheet");
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 side.hide();
                 assertEquals(Motion.SIDE_SHEET_CLOSE, side.current.getCycleDuration(), scheme + " the side sheet");
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
             }
         });
     }
 
-    @TestFx
+    @FxTest
     public void slidesAndFadesEndInPlace() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = shell(platform, 393, false);
                 var drawer = drawer(shell);
                 var panel = drawer.getPanel();
                 shell.showDrawer();
-                FxPlatform.layoutPulse(shell.getScene());
+                FxTester.layoutPulse(shell.getScene());
                 assertTrue(panel.getTranslateX() < 0, platform + " on its way in");
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertEquals(0, panel.getTranslateX(), 1e-9, platform + " in place");
                 assertEquals(1, drawer.lookup(".scrim").getOpacity(), 1e-9, platform + " scrim");
                 drawer.hide();
                 assertNotNull(drawer.getParent(), platform + " on its way out");
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertNull(drawer.getParent(), platform + " gone");
 
                 var side = new SideSheet("Filters", new Label("Content"));
                 side.show(shell);
-                FxPlatform.layoutPulse(shell.getScene());
+                FxTester.layoutPulse(shell.getScene());
                 assertTrue(side.getPanel().getTranslateX() > 0, platform + " side sheet on its way in");
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertEquals(0, side.getPanel().getTranslateX(), 1e-9, platform + " side sheet in place");
                 side.hide();
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertNull(side.getParent(), platform + " side sheet gone");
 
                 // a popover's fade
@@ -1260,21 +1262,21 @@ public class ShellNavigationTest {
                 MobileRoot.of(shell).layout();
                 var popover = new Popover(new StackPane(new Label("Content")));
                 popover.show(shell.getCurrentPage().getTopAppBar());
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertEquals(1, popover.getOpacity(), 1e-9, platform + " popover shows");
                 popover.hide();
                 assertNotNull(popover.getParent(), platform + " popover fades out");
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertNull(popover.getParent(), platform + " popover gone");
             });
         }
     }
 
     // Material's fade through scales the incoming tab from a texture, which it draws live again once it is there
-    @TestFx
+    @FxTest
     public void fadeThroughScalesACachedPage() throws Exception {
-        var shell = FxPlatform.runAndWait(() -> shell(MobileOs.ANDROID, 393, false));
-        var view = FxPlatform.runAndWait(() -> {
+        var shell = FxTester.runAndWait(() -> shell(MobileOs.ANDROID, 393, false));
+        var view = FxTester.runAndWait(() -> {
             select(shell, "Second");
             var incoming = shell.getCurrentPage().getTopAppBar().getParent();
             assertTrue(incoming.getScaleX() < 1, "on its way in");
@@ -1282,8 +1284,8 @@ public class ShellNavigationTest {
             assertEquals(CacheHint.SCALE, incoming.getCacheHint());
             return incoming;
         });
-        FxPlatform.waitFor(5, TimeUnit.SECONDS, () -> FxPlatform.runAndWait(() -> view.getParent().getChildrenUnmodifiable().size() == 1));
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> view.getParent().getChildrenUnmodifiable().size() == 1));
+        FxTester.runAndWait(() -> {
             assertEquals(1, view.getScaleX(), "there");
             assertFalse(view.isCache(), "not cached at rest");
             assertEquals(CacheHint.DEFAULT, view.getCacheHint());
@@ -1291,7 +1293,7 @@ public class ShellNavigationTest {
             select(shell, "First");
             var incoming = shell.getCurrentPage().getTopAppBar().getParent();
             assertTrue(incoming.isCache(), "a texture while it scales");
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertEquals(1, incoming.getScaleX(), "there");
             assertFalse(incoming.isCache(), "not cached once there");
             assertEquals(CacheHint.DEFAULT, incoming.getCacheHint());
@@ -1299,9 +1301,9 @@ public class ShellNavigationTest {
     }
 
     // a FAB that a tab's page sets in its onShow joins the view that fades in, without cutting the fade
-    @TestFx
+    @FxTest
     public void fabSetOnShowKeepsTheFade() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var fab = new FloatingActionButton(Icons.ADD, () -> {
             });
             var content = new StackPane();
@@ -1320,7 +1322,7 @@ public class ShellNavigationTest {
             assertTrue(incoming.getScaleX() < 1, "still on its way in");
             assertEquals(2, incoming.getParent().getChildrenUnmodifiable().size(), "the old tab fades out");
             assertTrue(isIn(fab, incoming), "the FAB in the incoming view");
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertEquals(1, incoming.getScaleX(), "there");
             assertEquals(List.of(incoming), incoming.getParent().getChildrenUnmodifiable());
             assertTrue(isIn(fab, incoming));
@@ -1330,9 +1332,9 @@ public class ShellNavigationTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void selectsItsOwnTabs() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             var selected = new ArrayList<Shell.Tab>();
             shell.selectedTabProperty().addListener((obs, old, tab) -> selected.add(tab));
@@ -1348,9 +1350,9 @@ public class ShellNavigationTest {
     }
 
     // Material's contextual top app bar closes with an X in the back button's place, which comes back with its action
-    @TestFx
+    @FxTest
     public void contextualCloseInPlaceOfBack() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             shell.addTab("First", Icons.CHECK, page("First"));
             var selection = page("Selection");
@@ -1379,9 +1381,9 @@ public class ShellNavigationTest {
     }
 
     // Back leaves selection mode before the page sees it or anything pops, on both platforms
-    @TestFx
+    @FxTest
     public void backEndsTheContextualBarFirst() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 var shell = shell(platform, 393, true);
                 var root = shell.getCurrentPage();
@@ -1414,9 +1416,9 @@ public class ShellNavigationTest {
     }
 
     // the two phases of Scope Mobile's tabs in one, a root page that moves to a tab added after its own
-    @TestFx
+    @FxTest
     public void rootPageOnTheFirstSelect() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             var later = new Shell.Tab[1];
             var created = new ArrayList<Shell.Tab>();
@@ -1447,9 +1449,9 @@ public class ShellNavigationTest {
 
     // UITabBarItem's badgeValue and Compose's BadgedBox in NavigationBarItem at the icon's top trailing corner, a dot
     // for "", also under RTL, and the tab's reader text with it
-    @TestFx
+    @FxTest
     public void tabBadges() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 boolean ios = platform == MobileOs.IOS;
                 var shell = new Shell();
@@ -1492,9 +1494,9 @@ public class ShellNavigationTest {
     }
 
     // the handles of Shell.Tab: the item a tap selects and select(item) marks without its action
-    @TestFx
+    @FxTest
     public void drawerItemsAsHandles() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var drawer = drawer(shell);
             var opened = new AtomicInteger();
@@ -1523,9 +1525,9 @@ public class ShellNavigationTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void accessibility() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var drawer = drawer(shell);
             var opened = new AtomicInteger();
@@ -1563,9 +1565,9 @@ public class ShellNavigationTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void safeAreaPadsThePanel() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var drawer = drawer(shell);
             shell.safeAreaProperty().set(new javafx.geometry.Insets(24, 0, 48, 0));
@@ -1576,9 +1578,9 @@ public class ShellNavigationTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void systemSafeAreaWithoutTheShellsOwn() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 393, true);
             var drawer = drawer(shell);
             shell.showDrawer();
@@ -1606,7 +1608,7 @@ public class ShellNavigationTest {
 
     // JavaFX gives a scene without a focus owner, or one whose owner left with a page, its first control, which brought
     // up the keyboard for the search field of Scope Mobile's first tab at every start and return to the tab
-    @TestFx
+    @FxTest
     public void noFieldTakesTheFocusByItself() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var search = new SearchBar();
@@ -1614,37 +1616,37 @@ public class ShellNavigationTest {
             var shell = new Shell();
             shell.addTab("First", Icons.CHECK, page("First", search));
             shell.addTab("Second", Icons.REFRESH, page("Second", button));
-            var scene = FxPlatform.showScene(() -> {
+            var scene = FxTester.showScene(() -> {
                 var created = new Scene(new MobileRoot(shell), 393, 700);
                 created.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 return created;
             }, 393, 700);
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertNoFieldFocused(scene, platform + " after the start");
 
             select(shell, "Second");
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertNoFieldFocused(scene, platform + " on the second tab");
             // as a click on the desktop
             button.requestFocus();
             select(shell, "First");
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertNoFieldFocused(scene, platform + " back on the first tab");
 
             shell.push(page("Pushed", new TextField("Pushed")));
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertNoFieldFocused(scene, platform + " after a push");
             shell.back();
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertNoFieldFocused(scene, platform + " after a pop");
 
             search.getEditor().requestFocus();
             assertSame(search.getEditor(), scene.getFocusOwner(), platform + " a tap still focuses it");
             shell.push(page("Pushed", new TextField("Pushed")));
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertNoFieldFocused(scene, platform + " after a push from the field");
             shell.back();
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertNoFieldFocused(scene, platform + " after a pop to the field");
             // the Tab key on the desktop still goes on from there
             Event.fireEvent(scene.getFocusOwner(), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB, false, false, false, false));
@@ -1658,9 +1660,9 @@ public class ShellNavigationTest {
 
     // UIKit's chevron in the iOS theme and Material's arrow in the Android one, also for a shell that is not the
     // scene's root and after the theme of its scene changed
-    @TestFx
+    @FxTest
     public void backIconFollowsTheTheme() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = new Shell();
             shell.addTab("First", Icons.CHECK, page("First"));
             var root = new StackPane(shell);

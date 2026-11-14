@@ -17,6 +17,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,12 +38,12 @@ public class FloatingActionButtonTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void sizesAndRipple() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var small = new FloatingActionButton(Icons.ADD, () -> {
             });
             small.setSize(FloatingActionButton.Size.SMALL);
@@ -80,27 +82,27 @@ public class FloatingActionButtonTest {
 
     // Compose's ExtendedFloatingActionButton with expanded false, the icon alone at the regular size, the width moving
     // between them
-    @TestFx
+    @FxTest
     public void collapsesToTheIcon() throws Exception {
-        var fab = FxPlatform.runAndWait(() -> new FloatingActionButton(Icons.ADD, "Record", () -> {
+        var fab = FxTester.runAndWait(() -> new FloatingActionButton(Icons.ADD, "Record", () -> {
         }));
-        FxPlatform.showScene(() -> {
+        FxTester.showScene(() -> {
             var scene = new Scene(new StackPane(fab), 393, 700);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             scene.getPreferences().setReducedMotion(false);
             return scene;
         }, 393, 700);
-        FxPlatform.runAndWait(() -> {
-            FxPlatform.finishTransitions();
+        FxTester.runAndWait(() -> {
+            FxTester.finishTransitions();
             double extended = fab.getWidth();
             assertTrue(extended > 56);
             assertTrue(fab.isExpanded());
 
             fab.setExpanded(false);
-            FxPlatform.advance(Duration.millis(50));
+            FxTester.advance(Duration.millis(50));
             assertTrue(fab.getWidth() < extended && fab.getWidth() > 56, "on the way: " + fab.getWidth());
             assertTrue(fab.getStyleClass().contains("extended"), "the label still fading");
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertFalse(fab.getStyleClass().contains("extended"));
             assertEquals(56, fab.getWidth());
             assertEquals(56, fab.getHeight());
@@ -109,9 +111,9 @@ public class FloatingActionButtonTest {
 
             fab.setExpanded(true);
             assertTrue(fab.getStyleClass().contains("extended"), "at once");
-            FxPlatform.advance(Duration.millis(30));
+            FxTester.advance(Duration.millis(30));
             assertTrue(fab.getWidth() > 56 && fab.getWidth() < extended, "on the way: " + fab.getWidth());
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertEquals(extended, fab.getWidth());
             assertEquals(1, fab.lookup(".text").getOpacity());
             assertFalse(fab.getPseudoClassStates().contains(javafx.css.PseudoClass.getPseudoClass("collapsed")));
@@ -119,10 +121,10 @@ public class FloatingActionButtonTest {
     }
 
     // Compose's sample, expanded while the list shows its first item, here while the page's ScrollPane is at its top
-    @TestFx
+    @FxTest
     public void collapsesOnScrollOnAndroid() {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var rows = new Region();
                 rows.setPrefHeight(2000);
                 var scroll = new ScrollPane(rows);
@@ -159,9 +161,9 @@ public class FloatingActionButtonTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void accessibleText() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var taps = new AtomicInteger();
             var icon = new FloatingActionButton(Icons.ADD, taps::incrementAndGet);
             var extended = new FloatingActionButton(Icons.ADD, "Record", taps::incrementAndGet);
@@ -180,9 +182,9 @@ public class FloatingActionButtonTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void toolbarAndRailButtonsFollowTheFab() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var fab = new FloatingActionButton(Icons.ADD, "Record", () -> {
             });
             var toolbarButton = fab.toolbarButton();
@@ -205,9 +207,9 @@ public class FloatingActionButtonTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void overThePageClearOfTabBarAndSafeArea() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = page();
             var shell = shell(page, MobileOs.ANDROID);
             var fab = page.getFab();
@@ -228,17 +230,17 @@ public class FloatingActionButtonTest {
             fullScreen.setFab(new FloatingActionButton(Icons.ADD, () -> {
             }));
             shell.push(fullScreen);
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             shell.layout();
             assertEquals(700 - 34 - 16, inShell(fullScreen.getFab()).getMaxY());
         });
     }
 
     // a camera's shutter over a full screen plot
-    @TestFx
+    @FxTest
     public void keptWhileTheChromeHides() {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var page = new Page("Live", new StackPane());
                 page.setFabVisibleWithoutChrome(true);
                 page.setFab(new FloatingActionButton(Icons.ADD, "Record", () -> {
@@ -256,9 +258,9 @@ public class FloatingActionButtonTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void setWhileThePageShows() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new Page("Recordings", new StackPane());
             var shell = shell(page, MobileOs.ANDROID);
             var fab = new FloatingActionButton(Icons.ADD, () -> {
@@ -284,9 +286,9 @@ public class FloatingActionButtonTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void snackbarAboveTheFabOnAndroid() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = page();
             var shell = shell(page, MobileOs.ANDROID);
             var snackbar = new Snackbar("Saved");
@@ -297,9 +299,9 @@ public class FloatingActionButtonTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void topBarActionOnIos() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var taps = new AtomicInteger();
             var page = page();
             page.getTopAppBar().getActions().setAll(new IconButton(Icons.SEARCH, () -> {
@@ -324,10 +326,10 @@ public class FloatingActionButtonTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void bottomAppBarInPlaceOfTheTabBar() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var page = page();
                 var bar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
                 }), new IconButton(Icons.REFRESH, () -> {
@@ -361,9 +363,9 @@ public class FloatingActionButtonTest {
     }
 
     // UIToolbar of iOS 27 as measured on an iPhone 14 Pro, whose points the JVM lays out on whole pixels
-    @TestFx
+    @FxTest
     public void toolbarItemsOnDiscsOnIos() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = page();
             var bar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
             }), new IconButton(Icons.REFRESH, () -> {
@@ -389,9 +391,9 @@ public class FloatingActionButtonTest {
     }
 
     // a bar item with a title as UIKit shows one, e.g. Scope's running recording time, in the toolbar
-    @TestFx
+    @FxTest
     public void textAsTheTitleOnIos() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var bottom = page();
             bottom.setBottomBar(new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
             })));
@@ -424,9 +426,9 @@ public class FloatingActionButtonTest {
     }
 
     // the icon alone in the top bar, next to the overflow's symbol, the text as what a screen reader says
-    @TestFx
+    @FxTest
     public void iconAloneInTheTopBarOnIos() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = page();
             var shell = shell(page, MobileOs.IOS);
             var fab = page.getFab();

@@ -10,6 +10,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
@@ -26,13 +28,13 @@ public class ShellTabBarFadeTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     // measured on iOS 27 as 1.00 until about 90 ms, 0.41 at 150, 0.12 at 230, 0.02 at 330 and 0 from about 400 ms
-    @TestFx
+    @FxTest
     public void pushFadesItOutInPlaceOnIos() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, false);
             var tabBar = tabBar(shell);
             double y = tabBar.localToScene(0, 0).getY();
@@ -61,9 +63,9 @@ public class ShellTabBarFadeTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void pushHidesItAtOnceOnAndroidAndWithoutMotion() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (boolean withoutMotion : new boolean[]{false, true}) {
                     if (platform == MobileOs.IOS && !withoutMotion) {
@@ -79,9 +81,9 @@ public class ShellTabBarFadeTest {
     }
 
     // back in place at full opacity at once, also half way through the fade
-    @TestFx
+    @FxTest
     public void popShowsItAtOnce() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (boolean halfWay : new boolean[]{false, true}) {
                 var shell = shell(MobileOs.IOS, false);
                 var tabBar = tabBar(shell);
@@ -90,13 +92,13 @@ public class ShellTabBarFadeTest {
                     frames(9);
                     assertTrue(tabBar.getOpacity() < 1);
                 } else {
-                    FxPlatform.finishTransitions();
+                    FxTester.finishTransitions();
                     assertFalse(tabBar.isVisible());
                 }
                 assertTrue(shell.back());
                 assertTrue(tabBar.isVisible(), "half way " + halfWay);
                 assertEquals(1, tabBar.getOpacity(), "half way " + halfWay);
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertTrue(tabBar.isVisible(), "half way " + halfWay);
                 assertEquals(1, tabBar.getOpacity(), "half way " + halfWay);
             }
@@ -105,17 +107,17 @@ public class ShellTabBarFadeTest {
 
     // fully there from the start of the swipe whatever the finger's progress, stays on completion, fades out again on a
     // cancel
-    @TestFx
+    @FxTest
     public void swipeBackShowsItAtTheStart() {
         assumeFalse(Motion.ANDROID, "the swipe is the system's on Android");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (boolean completes : new boolean[]{false, true}) {
                 String what = completes ? "completed" : "cancelled";
                 var shell = shell(MobileOs.IOS, false);
                 var tabBar = tabBar(shell);
                 var pushed = new FullScreenPage();
                 shell.push(pushed);
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 layOut(shell);
                 assertFalse(tabBar.isVisible());
 
@@ -138,13 +140,13 @@ public class ShellTabBarFadeTest {
                 fire(content, MouseEvent.MOUSE_RELEASED, end);
                 assertEquals(completes, shell.getCurrentPage() != pushed, what);
                 if (completes) {
-                    FxPlatform.finishTransitions();
+                    FxTester.finishTransitions();
                     assertTrue(tabBar.isVisible(), what);
                     assertEquals(1, tabBar.getOpacity(), what);
                 } else {
                     frames(9);
                     assertEquals(0.41, tabBar.getOpacity(), 0.03, what + ", fades as after a push");
-                    FxPlatform.finishTransitions();
+                    FxTester.finishTransitions();
                     assertFalse(tabBar.isVisible(), what);
                 }
             }
@@ -154,7 +156,7 @@ public class ShellTabBarFadeTest {
     // frames of 1/60 s
     private static void frames(int count) {
         for (int i = 0; i < count; i++) {
-            FxPlatform.advance(Duration.millis(16));
+            FxTester.advance(Duration.millis(16));
         }
     }
 

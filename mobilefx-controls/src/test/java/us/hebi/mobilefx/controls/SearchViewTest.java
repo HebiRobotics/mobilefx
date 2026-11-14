@@ -19,6 +19,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -38,17 +40,17 @@ public class SearchViewTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void tapExpandsWithTheFieldStillFocused() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var bar = FxPlatform.runAndWait(SearchBar::new);
+            var bar = FxTester.runAndWait(SearchBar::new);
             var scene = platform == MobileOs.IOS
-                    ? showInShell(platform, FxPlatform.runAndWait(() -> searchPage(bar, new Label("Below")))).getScene()
+                    ? showInShell(platform, FxTester.runAndWait(() -> searchPage(bar, new Label("Below")))).getScene()
                     : showInRoot(platform, new VBox(new Label("Above"), bar));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 bar.setText("arm");
                 tap(bar.getEditor());
                 // in the same pulse, so the keyboard stays with the node
@@ -63,12 +65,12 @@ public class SearchViewTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void androidIsComposesFullScreenSearchBar() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
-        var results = FxPlatform.runAndWait(() -> new VBox(new Label("Arm")));
+        var bar = FxTester.runAndWait(SearchBar::new);
+        var results = FxTester.runAndWait(() -> new VBox(new Label("Arm")));
         var scene = showInRoot(MobileOs.ANDROID, new VBox(new Label("Above"), bar));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             bar.setResults(results);
             bar.setExpanded(true);
             scene.getRoot().applyCss();
@@ -91,14 +93,14 @@ public class SearchViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void backEndsTheSearchAndKeepsTheTextOnAndroid() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
+        var bar = FxTester.runAndWait(SearchBar::new);
         var scene = showInRoot(MobileOs.ANDROID, new VBox(bar));
         // back by the root, Escape and the back arrow
         for (int way = 0; way < 3; way++) {
             int by = way;
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 bar.setText("arm");
                 tap(bar.getEditor());
                 // the first back would end a selection (TextTouch)
@@ -121,11 +123,11 @@ public class SearchViewTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void cancelEndsTheSearchAndClearsTheTextOnIos() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
+        var bar = FxTester.runAndWait(SearchBar::new);
         var scene = showInRoot(MobileOs.IOS, new VBox(bar));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             bar.setText("arm");
             tap(bar.getEditor());
             var cancel = row(bar).lookup(".cancel");
@@ -140,11 +142,11 @@ public class SearchViewTest {
     }
 
     // UIKit's results controller shows once there is text, Compose's content whenever the bar is expanded
-    @TestFx
+    @FxTest
     public void resultsOnIosOnlyWithText() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
-        var scene = showInShell(MobileOs.IOS, FxPlatform.runAndWait(() -> searchPage(bar))).getScene();
-        FxPlatform.runAndWait(() -> {
+        var bar = FxTester.runAndWait(SearchBar::new);
+        var scene = showInShell(MobileOs.IOS, FxTester.runAndWait(() -> searchPage(bar))).getScene();
+        FxTester.runAndWait(() -> {
             bar.setResults(new Label("Arm"));
             bar.setExpanded(true);
             var results = view(scene).lookup(".results");
@@ -157,14 +159,14 @@ public class SearchViewTest {
     }
 
     // a screen reader reads only the search view on Android, on iOS once its results cover the page
-    @TestFx
+    @FxTest
     public void modalForAScreenReader() throws Exception {
         for (var os : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var bar = FxPlatform.runAndWait(SearchBar::new);
+            var bar = FxTester.runAndWait(SearchBar::new);
             var scene = os == MobileOs.IOS
-                    ? showInShell(os, FxPlatform.runAndWait(() -> searchPage(bar))).getScene()
+                    ? showInShell(os, FxTester.runAndWait(() -> searchPage(bar))).getScene()
                     : showInRoot(os, new VBox(bar));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 bar.setResults(new Label("Arm"));
                 bar.setExpanded(true);
                 var view = (SearchView) view(scene);
@@ -177,12 +179,12 @@ public class SearchViewTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void iosLiftsTheShellsPageUnderTheField() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
-        var page = FxPlatform.runAndWait(() -> searchPage(bar, new Label("Below")));
+        var bar = FxTester.runAndWait(SearchBar::new);
+        var page = FxTester.runAndWait(() -> searchPage(bar, new Label("Below")));
         var shell = showInShell(MobileOs.IOS, page);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var scene = shell.getScene();
             scene.getRoot().layout();
             double before = inScene(bar).getMinY();
@@ -208,12 +210,12 @@ public class SearchViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void enterKeepsTheSearchActive() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
-        var page = FxPlatform.runAndWait(() -> page(new VBox(bar)));
+        var bar = FxTester.runAndWait(SearchBar::new);
+        var page = FxTester.runAndWait(() -> page(new VBox(bar)));
         var shell = showInShell(MobileOs.ANDROID, page);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             tap(bar.getEditor());
             Event.fireEvent(bar.getEditor(), new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.ENTER, false, false, false, false));
             // the host puts the keyboard down, the focus and the results stay
@@ -223,32 +225,32 @@ public class SearchViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void navigationEndsTheSearch() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
-        var page = FxPlatform.runAndWait(() -> searchPage(bar));
+        var bar = FxTester.runAndWait(SearchBar::new);
+        var page = FxTester.runAndWait(() -> searchPage(bar));
         var shell = showInShell(MobileOs.IOS, page);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             bar.setExpanded(true);
             shell.push(page(new VBox()));
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertFalse(bar.isExpanded());
             assertNull(view(shell.getScene()));
         });
     }
 
     // without a root the search only shows as the open cancel button, an expanded bar shows its view once it has one
-    @TestFx
+    @FxTest
     public void withoutARootTheBarStays() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
-        var holder = FxPlatform.runAndWait(() -> new StackPane(bar));
-        var scene = FxPlatform.showScene(() -> {
+        var bar = FxTester.runAndWait(SearchBar::new);
+        var holder = FxTester.runAndWait(() -> new StackPane(bar));
+        var scene = FxTester.showScene(() -> {
             var result = new Scene(new StackPane(holder));
             result.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             result.getPreferences().setReducedMotion(true);
             return result;
         }, 393, 852);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             tap(bar.getEditor());
             assertTrue(bar.isExpanded());
             assertSame(bar, row(bar).getParent());
@@ -262,14 +264,14 @@ public class SearchViewTest {
     }
 
     // UIKit's inline UISearchBar in a page's content: the cancel button opens, nothing moves
-    @TestFx
+    @FxTest
     public void iosInlineBarsStay() throws Exception {
-        var upper = FxPlatform.runAndWait(SearchBar::new);
-        var lower = FxPlatform.runAndWait(SearchBar::new);
-        var shell = showInShell(MobileOs.IOS, FxPlatform.runAndWait(() -> inlinePage(upper, lower)));
+        var upper = FxTester.runAndWait(SearchBar::new);
+        var lower = FxTester.runAndWait(SearchBar::new);
+        var shell = showInShell(MobileOs.IOS, FxTester.runAndWait(() -> inlinePage(upper, lower)));
         for (var bar : List.of(upper, lower)) {
             var other = bar == upper ? lower : upper;
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var scene = shell.getScene();
                 var otherBefore = inScene(other);
                 double before = inScene(bar).getMinY();
@@ -291,12 +293,12 @@ public class SearchViewTest {
     }
 
     // Compose's SearchBar expands to the full screen wherever it sits
-    @TestFx
+    @FxTest
     public void androidInlineBarShowsTheView() throws Exception {
-        var upper = FxPlatform.runAndWait(SearchBar::new);
-        var lower = FxPlatform.runAndWait(SearchBar::new);
-        var shell = showInShell(MobileOs.ANDROID, FxPlatform.runAndWait(() -> inlinePage(upper, lower)));
-        FxPlatform.runAndWait(() -> {
+        var upper = FxTester.runAndWait(SearchBar::new);
+        var lower = FxTester.runAndWait(SearchBar::new);
+        var shell = showInShell(MobileOs.ANDROID, FxTester.runAndWait(() -> inlinePage(upper, lower)));
+        FxTester.runAndWait(() -> {
             lower.setExpanded(true);
             assertNotNull(view(shell.getScene()));
             assertSame(view(shell.getScene()), row(lower).getParent());
@@ -304,11 +306,11 @@ public class SearchViewTest {
     }
 
     // JavaFX focuses the scene's first control when its window shows, which must not start the search
-    @TestFx
+    @FxTest
     public void focusAloneDoesNotExpandTypingDoes() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
+        var bar = FxTester.runAndWait(SearchBar::new);
         var scene = showInRoot(MobileOs.ANDROID, new VBox(bar));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             bar.getEditor().requestFocus();
             assertSame(bar.getEditor(), scene.getFocusOwner());
             assertFalse(bar.isExpanded());
@@ -321,17 +323,17 @@ public class SearchViewTest {
     }
 
     // TextFieldBehavior selects all on the window's focus, which comes after a search expanded before the window showed
-    @TestFx
+    @FxTest
     public void caretAtTheEndWhenTheWindowFocusesLater() throws Exception {
-        var bar = FxPlatform.runAndWait(() -> {
+        var bar = FxTester.runAndWait(() -> {
             var result = new SearchBar();
             result.setText("Module 1");
             result.setExpanded(true);
             return result;
         });
         var scene = showInRoot(MobileOs.ANDROID, new VBox(bar));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertNotNull(view(scene));
             assertSame(bar.getEditor(), scene.getFocusOwner());
             assertEquals(0, bar.getEditor().getSelection().getLength());
@@ -339,11 +341,11 @@ public class SearchViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void screenReaderLabels() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
+        var bar = FxTester.runAndWait(SearchBar::new);
         showInRoot(MobileOs.ANDROID, new VBox(bar));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var field = bar.getEditor().getParent();
             assertEquals("Back", field.lookup(".back").queryAccessibleAttribute(AccessibleAttribute.TEXT));
             assertEquals("Close", field.getParent().lookup(".cancel").queryAccessibleAttribute(AccessibleAttribute.TEXT));
@@ -351,16 +353,16 @@ public class SearchViewTest {
     }
 
     // Under full motion the view moves on its way, also on the way out
-    @TestFx
+    @FxTest
     public void movesOnItsWayInAndOut() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var bar = FxPlatform.runAndWait(SearchBar::new);
-            var page = FxPlatform.runAndWait(() -> platform == MobileOs.IOS ? searchPage(bar, new Label("Below"))
+            var bar = FxTester.runAndWait(SearchBar::new);
+            var page = FxTester.runAndWait(() -> platform == MobileOs.IOS ? searchPage(bar, new Label("Below"))
                     : page(new VBox(new Label("Above"), bar)));
             var shell = showInShell(platform, page);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var scene = shell.getScene();
-                FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL);
+                MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
                 scene.getRoot().applyCss();
                 scene.getRoot().layout();
                 double before = inScene(bar).getMinY();
@@ -369,7 +371,7 @@ public class SearchViewTest {
                 assertNotNull(view.motion, platform + " on its way");
                 scene.getRoot().layout();
                 assertEquals(before, inScene(row(bar)).getMinY(), 0.5, platform + " starts at the bar");
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 scene.getRoot().layout();
                 assertNull(view.motion, platform.name());
                 assertTrue(inScene(row(bar)).getMinY() < before, platform + " moved up");
@@ -377,7 +379,7 @@ public class SearchViewTest {
                 bar.setExpanded(false);
                 assertSame(view, view(scene), platform + " on its way out");
                 assertNotNull(view.motion, platform.name());
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertNull(view(scene), platform.name());
                 assertSame(bar, row(bar).getParent(), platform.name());
                 assertEquals(0, shell.pageOf(bar).getTranslateY(), platform.name());
@@ -387,14 +389,14 @@ public class SearchViewTest {
 
     // Compose's SlowSpatial in and DefaultSpatial out of the scheme, Views' 300 and 250 ms with the Views scheme,
     // UISearchController's spring on iOS
-    @TestFx
+    @FxTest
     public void motionPerScheme() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
+        var bar = FxTester.runAndWait(SearchBar::new);
         var scene = showInRoot(MobileOs.ANDROID, new VBox(bar));
-        FxPlatform.runAndWait(() -> {
-            FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL);
+        FxTester.runAndWait(() -> {
+            MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
             for (var scheme : MobileTheme.AndroidMotion.values()) {
-                FxPlatform.setAndroidMotion(scene, scheme);
+                MotionScenes.setAndroidMotion(scene, scheme);
                 scene.getRoot().applyCss();
                 bar.setExpanded(true);
                 var view = (SearchView) view(scene);
@@ -410,10 +412,10 @@ public class SearchViewTest {
                 assertNull(view(scene));
             }
         });
-        var iosBar = FxPlatform.runAndWait(SearchBar::new);
-        var iosScene = showInShell(MobileOs.IOS, FxPlatform.runAndWait(() -> searchPage(iosBar))).getScene();
-        FxPlatform.runAndWait(() -> {
-            FxPlatform.setAnimations(iosScene, MobileTheme.Animations.FULL);
+        var iosBar = FxTester.runAndWait(SearchBar::new);
+        var iosScene = showInShell(MobileOs.IOS, FxTester.runAndWait(() -> searchPage(iosBar))).getScene();
+        FxTester.runAndWait(() -> {
+            MotionScenes.setAnimations(iosScene, MobileTheme.Animations.FULL);
             iosScene.getRoot().applyCss();
             iosBar.setExpanded(true);
             assertEquals(Motion.duration(Motion.SEARCH), ((SearchView) view(iosScene)).motion.getTotalDuration());
@@ -421,13 +423,13 @@ public class SearchViewTest {
     }
 
     // UIKit's spring passes the field's place by about 1.5 % of the travel and settles onto it, Compose's container must not
-    @TestFx
+    @FxTest
     public void iosPageSpringsPastItsPlace() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
-        var shell = showInShell(MobileOs.IOS, FxPlatform.runAndWait(() -> searchPage(bar, new Label("Below"))));
-        FxPlatform.runAndWait(() -> {
+        var bar = FxTester.runAndWait(SearchBar::new);
+        var shell = showInShell(MobileOs.IOS, FxTester.runAndWait(() -> searchPage(bar, new Label("Below"))));
+        FxTester.runAndWait(() -> {
             var scene = shell.getScene();
-            FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL);
+            MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
             scene.getRoot().applyCss();
             scene.getRoot().layout();
             double before = inScene(bar).getMinY();
@@ -435,7 +437,7 @@ public class SearchViewTest {
             double travel = top - before;
             bar.setExpanded(true);
             // whose layout starts the motion
-            FxPlatform.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
             var view = (SearchView) view(scene);
             var pageView = shell.pageOf(bar);
             view.motion.jumpTo(Duration.seconds(0.25));
@@ -451,13 +453,13 @@ public class SearchViewTest {
     }
 
     // the row's style and layout cost is before the motion's clock starts, so the first pulse does not skip ahead
-    @TestFx
+    @FxTest
     public void iosStylesAndLaysOutBeforeTheClockStarts() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
-        var shell = showInShell(MobileOs.IOS, FxPlatform.runAndWait(() -> searchPage(bar, new Label("Below"))));
-        FxPlatform.runAndWait(() -> {
+        var bar = FxTester.runAndWait(SearchBar::new);
+        var shell = showInShell(MobileOs.IOS, FxTester.runAndWait(() -> searchPage(bar, new Label("Below"))));
+        FxTester.runAndWait(() -> {
             var scene = shell.getScene();
-            FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL);
+            MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
             scene.getRoot().applyCss();
             scene.getRoot().layout();
             double before = inScene(bar).getMinY();
@@ -466,7 +468,7 @@ public class SearchViewTest {
             bar.setExpanded(true);
             var view = (SearchView) view(scene);
             assertNotEquals(Animation.Status.RUNNING, view.motion.getStatus(), "not before the pulse");
-            FxPlatform.layoutPulse(scene);
+            FxTester.layoutPulse(scene);
             assertEquals(Animation.Status.RUNNING, view.motion.getStatus(), "after its layout");
             // the page is where the spring has it after the first frame
             view.motion.jumpTo(Duration.millis(33));
@@ -475,12 +477,12 @@ public class SearchViewTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void jumpsWithoutAnimations() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
+        var bar = FxTester.runAndWait(SearchBar::new);
         var scene = showInRoot(MobileOs.ANDROID, new VBox(new Label("Above"), bar));
-        FxPlatform.runAndWait(() -> {
-            FxPlatform.setAnimations(scene, MobileTheme.Animations.OFF);
+        FxTester.runAndWait(() -> {
+            MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF);
             scene.getRoot().applyCss();
             bar.setExpanded(true);
             scene.getRoot().layout();
@@ -493,12 +495,12 @@ public class SearchViewTest {
     }
 
     // a search started again while the last one leaves takes the row from it at once
-    @TestFx
+    @FxTest
     public void startedAgainOnTheWayOut() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
+        var bar = FxTester.runAndWait(SearchBar::new);
         var scene = showInRoot(MobileOs.ANDROID, new VBox(bar));
-        FxPlatform.runAndWait(() -> {
-            FxPlatform.setAnimations(scene, MobileTheme.Animations.FULL);
+        FxTester.runAndWait(() -> {
+            MotionScenes.setAnimations(scene, MobileTheme.Animations.FULL);
             scene.getRoot().applyCss();
             bar.setExpanded(true);
             bar.setExpanded(false);
@@ -513,13 +515,13 @@ public class SearchViewTest {
 
     // UISearchBar's scope bar below the field on iOS, single-choice filter chips above the results on Android, from
     // two titles on, the selection both ways
-    @TestFx
+    @FxTest
     public void scopes() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var bar = FxPlatform.runAndWait(SearchBar::new);
-            var page = FxPlatform.runAndWait(() -> platform == MobileOs.IOS ? searchPage(bar) : page(new VBox(bar)));
+            var bar = FxTester.runAndWait(SearchBar::new);
+            var page = FxTester.runAndWait(() -> platform == MobileOs.IOS ? searchPage(bar) : page(new VBox(bar)));
             var shell = showInShell(platform, page);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var scene = shell.getScene();
                 bar.getScopes().setAll("All");
                 bar.setResults(new VBox(new Label("Arm")));
@@ -563,19 +565,19 @@ public class SearchViewTest {
     }
 
     // the clear button and an app's trailing node do their own, as Compose's trailing icons
-    @TestFx
+    @FxTest
     public void tapOnTheClearButtonOrATrailingNodeKeepsItCollapsed() throws Exception {
-        var mic = FxPlatform.runAndWait(() -> new IconButton(Icons.MORE, () -> {
+        var mic = FxTester.runAndWait(() -> new IconButton(Icons.MORE, () -> {
         }));
         // the text before the window shows, which focuses the field, where text that grows would start the search
-        var bar = FxPlatform.runAndWait(() -> {
+        var bar = FxTester.runAndWait(() -> {
             var result = new SearchBar();
             result.getActions().add(mic);
             result.setText("arm");
             return result;
         });
         var scene = showInRoot(MobileOs.ANDROID, new VBox(bar));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             scene.getRoot().applyCss();
             scene.getRoot().layout();
             var clear = bar.getEditor().getParent().lookup(".clear");
@@ -590,15 +592,15 @@ public class SearchViewTest {
     }
 
     // Compose's InputField expands when the text grew, not on the app's own reset of the query
-    @TestFx
+    @FxTest
     public void appResettingTheQueryKeepsItCollapsed() throws Exception {
-        var bar = FxPlatform.runAndWait(() -> {
+        var bar = FxTester.runAndWait(() -> {
             var result = new SearchBar();
             result.setText("arm");
             return result;
         });
         var scene = showInRoot(MobileOs.ANDROID, new VBox(bar));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             bar.getEditor().requestFocus();
             assertSame(bar.getEditor(), scene.getFocusOwner());
             bar.setText("");
@@ -608,14 +610,14 @@ public class SearchViewTest {
     }
 
     // A view that left before its window gave the field the focus moves no caret afterwards
-    @TestFx
+    @FxTest
     public void viewThatLeftUnfocusedLeavesNoListener() throws Exception {
-        var bar = FxPlatform.runAndWait(() -> {
+        var bar = FxTester.runAndWait(() -> {
             var result = new SearchBar();
             result.setText("Module 1");
             return result;
         });
-        var scene = FxPlatform.runAndWait(() -> {
+        var scene = FxTester.runAndWait(() -> {
             var root = new MobileRoot(new VBox(bar));
             var result = new Scene(root, 393, 852);
             result.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -628,10 +630,10 @@ public class SearchViewTest {
             assertNull(view(result));
             return result;
         });
-        FxPlatform.showScene(() -> scene, 393, 852);
-        FxPlatform.runAndWait(() -> bar.getEditor().requestFocus());
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.showScene(() -> scene, 393, 852);
+        FxTester.runAndWait(() -> bar.getEditor().requestFocus());
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertTrue(bar.getEditor().isFocused());
             assertFalse(bar.isExpanded());
             // TextFieldBehavior's select-all of a focus that no click gave stays
@@ -640,12 +642,12 @@ public class SearchViewTest {
     }
 
     // UIKit's overlays drop what overshoots under Reduce Motion
-    @TestFx
+    @FxTest
     public void reducedMotionWithoutTheOvershootOnIos() throws Exception {
-        var bar = FxPlatform.runAndWait(SearchBar::new);
-        var scene = showInShell(MobileOs.IOS, FxPlatform.runAndWait(() -> searchPage(bar))).getScene();
-        FxPlatform.runAndWait(() -> {
-            FxPlatform.setAnimations(scene, MobileTheme.Animations.REDUCED);
+        var bar = FxTester.runAndWait(SearchBar::new);
+        var scene = showInShell(MobileOs.IOS, FxTester.runAndWait(() -> searchPage(bar))).getScene();
+        FxTester.runAndWait(() -> {
+            MotionScenes.setAnimations(scene, MobileTheme.Animations.REDUCED);
             scene.getRoot().applyCss();
             bar.setExpanded(true);
             var view = (SearchView) view(scene);
@@ -656,7 +658,7 @@ public class SearchViewTest {
     }
 
     private static Scene showInRoot(MobileOs platform, Region content) throws Exception {
-        var scene = FxPlatform.showScene(() -> {
+        var scene = FxTester.showScene(() -> {
             var result = new Scene(new MobileRoot(content));
             result.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return result;
@@ -666,20 +668,20 @@ public class SearchViewTest {
     }
 
     private static Shell showInShell(MobileOs platform, Page page) throws Exception {
-        var shell = FxPlatform.runAndWait(() -> {
+        var shell = FxTester.runAndWait(() -> {
             var result = new Shell();
             result.addTab("First", Icons.CHECK, page);
             // a second tab, whose bar shows
             result.addTab("Second", Icons.REFRESH, new Page("Second", new StackPane()));
             return result;
         });
-        motionOff(FxPlatform.showScene(() -> {
+        motionOff(FxTester.showScene(() -> {
             var scene = new Scene(new MobileRoot(shell));
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return scene;
         }, 393, 852));
         // from the root, which sizes the shell to the window also when no pulse ran since the window showed
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             shell.getScene().getRoot().applyCss();
             shell.getScene().getRoot().layout();
         });
@@ -688,7 +690,7 @@ public class SearchViewTest {
 
     // once shown, as a MobileTheme that an earlier test class installed gives a shown scene its level
     private static void motionOff(Scene scene) {
-        FxPlatform.runAndWait(() -> FxPlatform.setAnimations(scene, MobileTheme.Animations.OFF));
+        FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, MobileTheme.Animations.OFF));
     }
 
     static Page page(Node content) {

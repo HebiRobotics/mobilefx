@@ -1,10 +1,8 @@
 package us.hebi.mobilefx.controls;
 
-import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.Animation;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
-import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -18,9 +16,9 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
-
-import java.util.ArrayList;
-import java.util.List;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -36,12 +34,12 @@ public class EnterAlwaysTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void followsTheScrollOnAndroid() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
             var shell = phone(MobileOs.ANDROID, page);
             var bar = page.getTopAppBar();
@@ -68,7 +66,7 @@ public class EnterAlwaysTest {
                 // the rows stay where the scroll puts them, the bar slides over them
                 assertEquals(viewportTop - step[0], inScene(page.rows).getMinY(), 0.5, "the rows " + at);
                 if (offset < 0) {
-                    assertTrue(isIn(pressed(shell, 200, viewportTop + offset + 2), page.rows), "a touch in the room the row left " + at);
+                    assertTrue(isIn(Touch.tap(shell.getScene(), 200, viewportTop + offset + 2), page.rows), "a touch in the room the row left " + at);
                     var clip = title.getClip();
                     assertNotNull(clip, at);
                     assertEquals(STATUS_BAR, title.localToScene(clip.getLayoutBounds()).getMinY(), 0.5, "the title under the status bar " + at);
@@ -80,9 +78,9 @@ public class EnterAlwaysTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void followsTheFingerOneToOne() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
             var shell = phone(MobileOs.ANDROID, page);
             var bar = page.getTopAppBar();
@@ -109,9 +107,9 @@ public class EnterAlwaysTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void pullPastTheTopLeavesTheBar() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
             var shell = phone(MobileOs.ANDROID, page);
             var row = page.rows.getChildren().get(3);
@@ -123,14 +121,14 @@ public class EnterAlwaysTest {
                 assertEquals(0, page.getTopAppBar().getHeightOffset(), "pulled at step " + i);
             }
             fire(row, MouseEvent.MOUSE_RELEASED, y + 150);
-            FxPlatform.finishTransitions();
+            FxTester.finishTransitions();
             assertEquals(0, page.getTopAppBar().getHeightOffset());
         });
     }
 
-    @TestFx
+    @FxTest
     public void pinnedAndIosStay() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
                 for (var behavior : TopAppBar.ScrollBehavior.values()) {
                     if (platform == MobileOs.ANDROID && behavior == TopAppBar.ScrollBehavior.ENTER_ALWAYS) {
@@ -157,9 +155,9 @@ public class EnterAlwaysTest {
     }
 
     // a bar that hid goes back in place when the page turns pinned, and follows again from there
-    @TestFx
+    @FxTest
     public void behaviorChangesInPlace() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
             var shell = phone(MobileOs.ANDROID, page);
             var bar = page.getTopAppBar();
@@ -177,9 +175,9 @@ public class EnterAlwaysTest {
     }
 
     // a transparent bar stays put as its large title does, and follows again once it has its background
-    @TestFx
+    @FxTest
     public void transparentStays() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
             var shell = phone(MobileOs.ANDROID, page);
             var bar = page.getTopAppBar();
@@ -202,9 +200,9 @@ public class EnterAlwaysTest {
 
     // a release with the bar part way springs the page, and the bar with it 1:1, to the bar's nearer end, from rest on
     // the scheme's effects spring, with the Views scheme as Views' AppBarLayout, and jumps there without motion
-    @TestFx
+    @FxTest
     public void snapsToTheNearerEndAtRest() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (var scheme : new String[]{"standard", "views", "off"}) {
                 // [px] the bar's offset at the release, where it rests, [ms] Views' (distance / 90 px + 1) * 150
                 for (double[] snap : new double[][]{{-20, 0, 183}, {-40, -64, 190}}) {
@@ -238,7 +236,7 @@ public class EnterAlwaysTest {
                         assertEquals(expected, moved, 0.5, at + " on its way");
                         assertEquals(snap[0] - moved, bar.getHeightOffset(), 0.5, at + " the bar with the page");
                     }
-                    FxPlatform.finishTransitions();
+                    FxTester.finishTransitions();
                     layOut(shell);
                     assertEquals(to, Scrolling.getOffset(page.scroll), 0.5, at + " the page");
                     assertEquals(snap[1], bar.getHeightOffset(), 0.5, at + " the bar");
@@ -248,9 +246,9 @@ public class EnterAlwaysTest {
     }
 
     // a bar at an end, pinned and iOS's stay where the release left them, with full motion
-    @TestFx
+    @FxTest
     public void restsAtAnEnd() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (double heightOffset : new double[]{0, -64}) {
                 var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
                 var shell = phone(MobileOs.ANDROID, page);
@@ -258,7 +256,7 @@ public class EnterAlwaysTest {
                 var scrolling = releaseAt(shell, page, heightOffset);
                 assertNotEquals(Animation.Status.RUNNING, scrolling.settle.getStatus(), "at " + heightOffset);
                 double offset = Scrolling.getOffset(page.scroll);
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 layOut(shell);
                 assertEquals(heightOffset, page.getTopAppBar().getHeightOffset(), 0.5);
                 assertEquals(offset, Scrolling.getOffset(page.scroll), 0.5);
@@ -271,7 +269,7 @@ public class EnterAlwaysTest {
                 var scrolling = releaseAt(shell, page, 0);
                 assertNotEquals(Animation.Status.RUNNING, scrolling.settle.getStatus(), platform + " " + behavior);
                 double offset = Scrolling.getOffset(page.scroll);
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 layOut(shell);
                 assertEquals(0, page.getTopAppBar().getHeightOffset());
                 assertEquals(offset, Scrolling.getOffset(page.scroll), 0.5);
@@ -310,9 +308,9 @@ public class EnterAlwaysTest {
 
     // :scrolled for Material's container color once the content is under the bar, pinned or not, also with the bar
     // scrolled away
-    @TestFx
+    @FxTest
     public void tellsScrolledUnder() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var scrolled = PseudoClass.getPseudoClass("scrolled");
             for (var behavior : TopAppBar.ScrollBehavior.values()) {
                 var page = new ScrollPage(behavior);
@@ -331,9 +329,9 @@ public class EnterAlwaysTest {
 
     // a fling that the page's end stops with the bar part way, here after the window grew taller, hands the speed it
     // had left to the bar, which goes on alone over the content and stops hidden
-    @TestFx
+    @FxTest
     public void takesOnAFlingThatTheEndStopped() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
             var shell = phone(MobileOs.ANDROID, page);
             shell.getScene().getPreferences().setReducedMotion(false);
@@ -365,9 +363,9 @@ public class EnterAlwaysTest {
 
     // the bar alone: as far as the spline takes the speed, then to the nearer end from rest, or at once without motion,
     // and a scroll of the content takes it over again
-    @TestFx
+    @FxTest
     public void settlesTheBarAlone() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (double velocity : new double[]{0.5, 300, -300, 3000}) {
                 for (boolean motion : new boolean[]{true, false}) {
                     var page = new ScrollPage(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
@@ -409,9 +407,9 @@ public class EnterAlwaysTest {
     }
 
     // Views' AppBarLayout snaps in (distance / height + 1) * 150 ms, at most 600, the bar alone too
-    @TestFx
+    @FxTest
     public void snapsInViewsTimeWithTheViewsScheme() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertEquals(150, Motion.topAppBarSnap(0, 90).toMillis());
             assertEquals(300, Motion.topAppBarSnap(90, 90).toMillis());
             assertEquals(600, Motion.topAppBarSnap(270, 90).toMillis(), "the cap");
@@ -476,20 +474,6 @@ public class EnterAlwaysTest {
     private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
         Event.fireEvent(target, new MouseEvent(type, 150, sceneY, 150, sceneY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
-    }
-
-    // the node that a tap at the scene's point goes to, picked by the scene as from a touch
-    private static Node pressed(Shell shell, double x, double y) {
-        var scene = shell.getScene();
-        var targets = new ArrayList<Node>();
-        EventHandler<MouseEvent> onPressed = event -> targets.add((Node) event.getTarget());
-        scene.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
-        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
-            SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1,
-                    false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, true, false, false, null));
-        }
-        scene.removeEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);
-        return targets.get(0);
     }
 
     private static boolean isIn(Node node, Node parent) {

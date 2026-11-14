@@ -14,6 +14,8 @@ import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,8 +34,8 @@ public class MotionLevelsTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             MobileTheme.setPlatform(MobileOs.IOS);
         });
@@ -41,18 +43,18 @@ public class MotionLevelsTest {
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.animationsProperty().set(Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
         });
     }
 
-    @TestFx
+    @FxTest
     public void pushSlidesFadesOrJumps() throws Exception {
         for (Animations level : LEVELS) {
             var shell = showShell(level);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var first = view(shell.getCurrentPage());
                 var detail = page("Detail");
                 shell.push(detail);
@@ -74,7 +76,7 @@ public class MotionLevelsTest {
                         assertNull(first.getParent(), "at once");
                     }
                 }
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertEquals(0, view.getTranslateX(), level.name());
                 assertEquals(1, view.getOpacity(), level.name());
                 assertNull(first.getParent(), level.name());
@@ -87,7 +89,7 @@ public class MotionLevelsTest {
                 } else if (level != Animations.OFF) {
                     assertTrue(back.getTranslateX() < 0, level + " back slides");
                 }
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertEquals(1, back.getOpacity(), level.name());
                 assertNull(view.getParent(), level.name());
             });
@@ -95,11 +97,11 @@ public class MotionLevelsTest {
     }
 
     // UITabBarController swaps the content in one frame at every level
-    @TestFx
+    @FxTest
     public void tabSwitchesAtOnce() throws Exception {
         for (Animations level : LEVELS) {
             var shell = showShell(level);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var second = page("Second");
                 var secondTab = shell.addTab("Second", Icons.REFRESH, second);
                 var first = view(shell.getCurrentPage());
@@ -113,11 +115,11 @@ public class MotionLevelsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void sheetSlidesFadesOrJumps() throws Exception {
         for (Animations level : LEVELS) {
             var shell = showShell(level);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 shell.showSheet(new StackPane(new Label("Sheet")));
                 var root = MobileRoot.of(shell);
                 root.layout();
@@ -136,7 +138,7 @@ public class MotionLevelsTest {
                         assertEquals(1, scroll.getOpacity());
                     }
                 }
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertEquals(0, scroll.getTranslateY(), level.name());
                 assertEquals(1, scroll.getOpacity(), level.name());
 
@@ -150,18 +152,18 @@ public class MotionLevelsTest {
                 if (level == Animations.CROSS_FADE) {
                     assertEquals(0, scroll.getTranslateY(), "fades out in place");
                 }
-                FxPlatform.finishTransitions();
+                FxTester.finishTransitions();
                 assertNull(root.lookup(".sheet-scroll"), level.name());
             });
         }
     }
 
     // UIAlertController comes in from 1.2 times its size, under Reduce Motion it only fades in
-    @TestFx
+    @FxTest
     public void alertZoomsOnlyWithFullMotion() throws Exception {
         for (Animations level : LEVELS) {
             var shell = showShell(level);
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var dialog = new SceneDialog("Title", "Message", ButtonType.OK);
                 dialog.show(shell, null);
                 var pane = MobileRoot.of(shell).lookup(".dialog-pane");
@@ -175,26 +177,26 @@ public class MotionLevelsTest {
     // UIButton's dim fades back with reduced motion too, the knob neither stretches nor moves its stretch, and without
     // motion nothing fades. JavaFX 27 asks only a simple selector for an @media, so the levels are pseudo-classes of
     // the root.
-    @TestFx
+    @FxTest
     public void stylesheetsKeepTheFadesWithReducedMotion() throws Exception {
         for (Animations level : LEVELS) {
             var button = new Button("button");
             var toggle = new ToggleButton();
             toggle.getStyleClass().add("switch");
-            var scene = FxPlatform.showScene(() -> ios(new Scene(new VBox(button, toggle), 393, 600)), 393, 600);
-            FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(level));
-            FxPlatform.waitForEvents();
+            var scene = FxTester.showScene(() -> ios(new Scene(new VBox(button, toggle), 393, 600)), 393, 600);
+            FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(level));
+            FxTester.waitForEvents();
             var events = new ArrayList<TransitionEvent>();
-            double size = FxPlatform.runAndWait(() -> ((Region) toggle.lookup(".thumb")).getMinWidth());
-            FxPlatform.runAndWait(() -> {
+            double size = FxTester.runAndWait(() -> ((Region) toggle.lookup(".thumb")).getMinWidth());
+            FxTester.runAndWait(() -> {
                 scene.getRoot().addEventHandler(TransitionEvent.ANY, events::add);
                 button.arm();
                 toggle.arm();
             });
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(button::disarm);
-            FxPlatform.waitForEvents();
-            FxPlatform.runAndWait(() -> {
+            FxTester.waitForEvents();
+            FxTester.runAndWait(button::disarm);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
                 var thumb = (Region) toggle.lookup(".thumb");
                 boolean reduced = level == Animations.REDUCED || level == Animations.CROSS_FADE;
                 assertEquals(level != Animations.OFF, runs(events, button, "-fx-opacity"), level + " the button's fade");
@@ -213,14 +215,14 @@ public class MotionLevelsTest {
     }
 
     private static Shell showShell(Animations level) throws Exception {
-        var shell = FxPlatform.runAndWait(() -> {
+        var shell = FxTester.runAndWait(() -> {
             MobileTheme.animationsProperty().set(level);
             var created = new Shell();
             created.addTab("First", Icons.CHECK, page("First"));
             return created;
         });
-        FxPlatform.showScene(() -> ios(new Scene(new MobileRoot(shell), 393, 700)), 393, 700);
-        FxPlatform.waitForEvents();
+        FxTester.showScene(() -> ios(new Scene(new MobileRoot(shell), 393, 700)), 393, 700);
+        FxTester.waitForEvents();
         return shell;
     }
 

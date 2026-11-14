@@ -1,0 +1,147 @@
+package us.hebi.mobilefx.testing;
+
+import javafx.application.Platform;
+import javafx.event.EventType;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+
+/**
+ * A finger on the scene: the mouse events JavaFX makes of a touch go in where glass hands them over, so the scene
+ * picks the node at the point and keeps the press's target for the drags and the release, as for a real one. A tap on
+ * a node checks first that the node would get it. FX thread only.
+ *
+ * @author Florian Enner
+ * @since 14 Nov 2026
+ */
+public final class Touch {
+
+    /**
+     * Taps the node's center
+     *
+     * @throws IllegalStateException if another node on top would get the tap
+     */
+    public static void tap(Node node) {
+        var at = hit(node);
+        tap(node.getScene(), at.getX(), at.getY());
+    }
+
+    /**
+     * Taps the point without a check
+     *
+     * @return the node that the tap went to, null for none
+     */
+    public static Node tap(Scene scene, double x, double y) {
+        checkFxThread();
+        var target = pick(scene, x, y);
+        press(scene, x, y);
+        release(scene, x, y);
+        return target;
+    }
+
+    /**
+     * Puts the finger down on the node's center
+     *
+     * @throws IllegalStateException if another node on top would get the press
+     */
+    public static void press(Node node) {
+        var at = hit(node);
+        press(node.getScene(), at.getX(), at.getY());
+    }
+
+    public static void press(Scene scene, double x, double y) {
+        send(scene, MouseEvent.MOUSE_PRESSED, x, y);
+    }
+
+    /**
+     * Moves the finger that is down to the point, for the node it went down on
+     */
+    public static void drag(Scene scene, double x, double y) {
+        send(scene, MouseEvent.MOUSE_DRAGGED, x, y);
+    }
+
+    /**
+     * Lifts the finger at the point, for the node it went down on
+     */
+    public static void release(Scene scene, double x, double y) {
+        send(scene, MouseEvent.MOUSE_RELEASED, x, y);
+    }
+
+    // the node that a touch at the scene's point goes to, as the scene picks it for a press, without sending one
+    private static Node pick(Scene scene, double x, double y) {
+        return (Node) invoke(PICK, scene, x, y);
+    }
+
+    // the node's center in the scene, where the node or one inside it takes a touch
+    private static Point2D hit(Node node) {
+        checkFxThread();
+        var scene = node.getScene();
+        if (scene == null) {
+            throw new IllegalStateException(node + " is in no scene");
+        }
+        var bounds = node.getLayoutBounds();
+        var at = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
+        var picked = pick(scene, at.getX(), at.getY());
+        for (Node inside = picked; inside != null; inside = inside.getParent()) {
+            if (inside == node) {
+                return at;
+            }
+        }
+        throw new IllegalStateException(node + " would not receive the tap, " + (picked == null ? "the scene" : picked) + " would");
+    }
+
+    private static void send(Scene scene, EventType<MouseEvent> type, double x, double y) {
+        checkFxThread();
+        var window = scene.getWindow();
+        double screenX = window == null ? x : window.getX() + scene.getX() + x;
+        double screenY = window == null ? y : window.getY() + scene.getY() + y;
+        invoke(PROCESS_MOUSE_EVENT, scene, new MouseEvent(type, x, y, screenX, screenY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static void checkFxThread() {
+        if (!Platform.isFxApplicationThread()) {
+            throw new IllegalStateException("not on the FX thread: " + Thread.currentThread().getName());
+        }
+    }
+
+    private static Object invoke(Method method, Scene scene, Object... args) {
+        try {
+            return method.invoke(scene, args);
+        } catch (InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException unchecked) {
+                throw unchecked;
+            }
+            if (e.getCause() instanceof Error fatal) {
+                throw fatal;
+            }
+            throw new RuntimeException(e.getCause());
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private Touch() {
+    }
+
+    // Scene's own, where glass hands over a mouse event (SceneHelper.processMouseEvent) and the pick its tests use
+    private static final Method PROCESS_MOUSE_EVENT;
+    private static final Method PICK;
+
+    static {
+        try {
+            PROCESS_MOUSE_EVENT = Scene.class.getDeclaredMethod("processMouseEvent", MouseEvent.class);
+            PICK = Scene.class.getDeclaredMethod("test_pick", double.class, double.class);
+            PROCESS_MOUSE_EVENT.setAccessible(true);
+            PICK.setAccessible(true);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+}

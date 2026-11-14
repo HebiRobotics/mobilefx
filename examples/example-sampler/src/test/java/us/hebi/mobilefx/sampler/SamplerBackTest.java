@@ -18,7 +18,6 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.controls.FxPlatform;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
@@ -26,6 +25,7 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SceneDialog;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,28 +43,28 @@ public class SamplerBackTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
     @AfterEach
     public void hidePopups() {
-        FxPlatform.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
+        FxTester.runAndWait(() -> List.copyOf(Window.getWindows()).stream()
                 .filter(window -> window instanceof PopupWindow)
                 .forEach(Window::hide));
     }
 
     @Test
     public void closesThePopupOfAPageWithoutShell() throws Exception {
-        var combo = FxPlatform.runAndWait(() -> {
+        var combo = FxTester.runAndWait(() -> {
             var created = new ComboBox<String>();
             created.getItems().addAll("One", "Two");
             return created;
         });
-        var page = FxPlatform.runAndWait(() -> new MobileRoot(new VBox(combo)));
+        var page = FxTester.runAndWait(() -> new MobileRoot(new VBox(combo)));
         show(new StackPane(page));
-        FxPlatform.runAndWait(combo::show);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(combo::show);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertTrue(combo.isShowing());
             assertTrue(new Sampler().back(page));
             assertFalse(combo.isShowing(), "told by its onAutoHide");
@@ -75,16 +75,16 @@ public class SamplerBackTest {
     // the sampler's root is the root of its pages, where a ChoiceBox's menu shows in the scene
     @Test
     public void closesTheSceneMenuOfAPageWithoutShell() throws Exception {
-        var choice = FxPlatform.runAndWait(() -> {
+        var choice = FxTester.runAndWait(() -> {
             var created = new ChoiceBox<String>();
             created.getItems().addAll("One", "Two");
             return created;
         });
-        var area = FxPlatform.runAndWait(() -> new MobileRoot(new VBox(choice)));
+        var area = FxTester.runAndWait(() -> new MobileRoot(new VBox(choice)));
         show(new StackPane(area));
-        FxPlatform.runAndWait(choice::show);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(choice::show);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertTrue(choice.isShowing());
             assertTrue(Window.getWindows().stream().noneMatch(window -> window instanceof PopupWindow), "in the scene");
             assertTrue(new Sampler().back(area));
@@ -95,9 +95,9 @@ public class SamplerBackTest {
 
     @Test
     public void closesTheDialogOfAPageWithoutShell() throws Exception {
-        var page = FxPlatform.runAndWait(() -> new MobileRoot());
+        var page = FxTester.runAndWait(() -> new MobileRoot());
         show(new StackPane(page));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var dialog = new Dialog<ButtonType>();
             dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
             dialog.initOwner(page.getScene().getWindow());
@@ -112,11 +112,11 @@ public class SamplerBackTest {
     // on the sampler's root, as the Overlays page's button opens it
     @Test
     public void cancelsTheAlertInTheSceneOfAPageWithoutShell() throws Exception {
-        var first = FxPlatform.runAndWait(() -> new TextField());
-        var opener = FxPlatform.runAndWait(() -> new Button("Delete"));
-        var area = FxPlatform.runAndWait(() -> new MobileRoot(new VBox(first, opener)));
+        var first = FxTester.runAndWait(() -> new TextField());
+        var opener = FxTester.runAndWait(() -> new Button("Delete"));
+        var area = FxTester.runAndWait(() -> new MobileRoot(new VBox(first, opener)));
         show(new StackPane(area));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var results = new ArrayList<ButtonType>();
             opener.requestFocus();
             SceneDialog.show(new Alert(Alert.AlertType.CONFIRMATION, "Delete?"), opener, results::add);
@@ -126,8 +126,8 @@ public class SamplerBackTest {
             assertNull(area.lookup(".scene-dialog"));
             assertFalse(new Sampler().back(area), "nothing left, the app leaves");
         });
-        FxPlatform.waitForEvents();
-        assertSame(opener, FxPlatform.runAndWait(() -> area.getScene().getFocusOwner()), "the focus is back, not on the page's first field");
+        FxTester.waitForEvents();
+        assertSame(opener, FxTester.runAndWait(() -> area.getScene().getFocusOwner()), "the focus is back, not on the page's first field");
     }
 
     // its dialogs on roots of their own are samples on the page, which back leaves as they are (S20 round df1d783)
@@ -135,7 +135,7 @@ public class SamplerBackTest {
     public void leavesTheOverlaysPagesSamples() throws Exception {
         var root = CatalogTest.startSampler(393, 700);
         CatalogTest.openCheck(root, "Dialog layouts");
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shell = (Shell) root.getContent();
             var opened = shell.getCurrentPage();
             var page = opened.getContent();
@@ -149,14 +149,14 @@ public class SamplerBackTest {
 
     @Test
     public void shellGoesBack() throws Exception {
-        var shell = FxPlatform.runAndWait(() -> new Shell());
-        var detail = FxPlatform.runAndWait(() -> page(new Label("Detail")));
-        var page = FxPlatform.runAndWait(() -> {
+        var shell = FxTester.runAndWait(() -> new Shell());
+        var detail = FxTester.runAndWait(() -> page(new Label("Detail")));
+        var page = FxTester.runAndWait(() -> {
             shell.addTab("Root", Icons.CHECK, page(new Label("Root")));
             return new MobileRoot(shell);
         });
         show(new StackPane(page));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             shell.push(detail);
             assertTrue(new Sampler().back(page));
             assertNotSame(detail, shell.getCurrentPage(), "popped");
@@ -171,12 +171,12 @@ public class SamplerBackTest {
         var split = CatalogTest.split(root);
         var shell = (Shell) root.getContent();
         CatalogTest.open(split, "Menus");
-        FxPlatform.waitForEvents();
-        var menu = FxPlatform.runAndWait(() -> (MenuButton) split.getDetail().getContent().lookup(".menu-button"));
-        FxPlatform.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
-        FxPlatform.runAndWait(menu::show);
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        var menu = FxTester.runAndWait(() -> (MenuButton) split.getDetail().getContent().lookup(".menu-button"));
+        FxTester.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
+        FxTester.runAndWait(menu::show);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var detail = split.getDetail();
             assertTrue(menu.isShowing());
             assertTrue(new Sampler().back(root));
@@ -189,14 +189,14 @@ public class SamplerBackTest {
     }
 
     private static void show(StackPane page) throws Exception {
-        FxPlatform.showScene(() -> {
+        FxTester.showScene(() -> {
             var scene = new Scene(page);
             scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return scene;
         }, 393, 700);
         // after the show, a theme that another test class installed sets the scene's preference when it shows
-        FxPlatform.runAndWait(() -> page.getScene().getPreferences().setReducedMotion(true));
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(() -> page.getScene().getPreferences().setReducedMotion(true));
+        FxTester.waitForEvents();
     }
 
     private static Page page(Node content) {

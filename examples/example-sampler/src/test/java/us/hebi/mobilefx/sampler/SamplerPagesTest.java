@@ -14,14 +14,15 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.EmptyState;
-import us.hebi.mobilefx.controls.FxPlatform;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.Pulses;
 import us.hebi.mobilefx.controls.Shell;
-import us.hebi.mobilefx.controls.TestFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -42,8 +43,8 @@ public class SamplerPagesTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             // again after a test class before this one reset it, install runs once per JVM
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileTheme.getPlatform()));
@@ -52,7 +53,7 @@ public class SamplerPagesTest {
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.animationsProperty().set(Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
@@ -73,7 +74,7 @@ public class SamplerPagesTest {
 
     @Test
     public void noFormerPageIsLost() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var known = new LinkedHashSet<String>();
             for (String[] former : FORMER_PAGES) {
                 String at = former[0] + " on " + former[1];
@@ -100,7 +101,7 @@ public class SamplerPagesTest {
     // Library rows' own top bar showed the iOS chevron on Android
     @Test
     public void libraryRowsBackIsThePlatforms() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var rows = SamplerPages.all().stream().filter(page -> page.getName().equals("Top app bars")).findFirst().orElseThrow();
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 var content = rows.create();
@@ -121,7 +122,7 @@ public class SamplerPagesTest {
     // Forms' empty state said "pull to refresh" on a page that the phone sampler gave no pull
     @Test
     public void aPageThatSaysPullToRefreshRefreshes() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             for (SamplerPage page : SamplerPages.all()) {
                 var content = page.create();
                 if (content.lookupAll(".empty-state").stream().anyMatch(empty -> ((EmptyState) empty).getText().contains("pull to refresh"))) {
@@ -137,7 +138,7 @@ public class SamplerPagesTest {
     // stayed where the finger was. A demo's page is a pane of its own over the sampler's
     @Test
     public void aNewPageIsANewScreen() throws Exception {
-        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
+        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
         var root = CatalogTest.startSampler(393, 852);
         var split = CatalogTest.split(root);
         var shell = (Shell) root.getContent();
@@ -148,12 +149,12 @@ public class SamplerPagesTest {
             if (!name.equals(shown)) {
                 CatalogTest.open(split, name);
                 shown = name;
-                FxPlatform.waitForEvents();
+                FxTester.waitForEvents();
             }
-            var page = FxPlatform.runAndWait(shell::getCurrentPage);
+            var page = FxTester.runAndWait(shell::getCurrentPage);
             if (name.equals("Tabs and pages")) {
                 var demo = CatalogTest.openDemo(root);
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     var demoPane = paneOf(demo.getCurrentPage().getTopAppBar());
                     assertEquals("Robots", demoPane.queryAccessibleAttribute(AccessibleAttribute.TEXT), "the demo's page");
                     root.hideFullScreen(demo);
@@ -161,47 +162,47 @@ public class SamplerPagesTest {
                 continue;
             }
             // the page's bar is the tree's first element
-            var pane = FxPlatform.runAndWait(() -> paneOf(page.getTopAppBar()));
-            sent.add(pane == null || pane == last ? "" : "pane	" + FxPlatform.runAndWait(() -> pane.queryAccessibleAttribute(AccessibleAttribute.TEXT)));
+            var pane = FxTester.runAndWait(() -> paneOf(page.getTopAppBar()));
+            sent.add(pane == null || pane == last ? "" : "pane	" + FxTester.runAndWait(() -> pane.queryAccessibleAttribute(AccessibleAttribute.TEXT)));
             last = pane;
         }
-        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.SYSTEM));
+        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.SYSTEM));
         assertEquals(List.of("pane	Buttons", "pane	Text fields", "", "pane	Buttons"), sent, "a line per new page");
     }
 
     // The long list laid itself out in every pulse in the phone sampler's scroll pane, which kept the Android 16 phone at 60 pulses/s
     @Test
     public void longListRestsInThePhoneSamplersScroll() throws Exception {
-        var list = FxPlatform.runAndWait(() -> SamplerPages.all().stream().filter(page -> page.getName().equals("Long list"))
+        var list = FxTester.runAndWait(() -> SamplerPages.all().stream().filter(page -> page.getName().equals("Long list"))
                 .findFirst().orElseThrow().create());
-        var scroll = FxPlatform.runAndWait(() -> new ScrollPane(new StackPane(list)));
-        var scene = FxPlatform.showScene(() -> {
+        var scroll = FxTester.runAndWait(() -> new ScrollPane(new StackPane(list)));
+        var scene = FxTester.showScene(() -> {
             scroll.setFitToWidth(true);
             return new Scene(new MobileRoot(scroll));
         }, 393, 852);
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         var layouts = new AtomicInteger();
-        FxPlatform.runAndWait(() -> scene.getRoot().needsLayoutProperty().addListener((obs, old, needs) -> {
+        FxTester.runAndWait(() -> scene.getRoot().needsLayoutProperty().addListener((obs, old, needs) -> {
             if (needs) {
                 layouts.incrementAndGet();
             }
         }));
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         assertEquals(0, layouts.get(), "layouts requested at rest");
-        FxPlatform.runAndWait(() -> assertEquals(scroll.getViewportBounds().getHeight(), list.getHeight(), "as tall as the viewport"));
+        FxTester.runAndWait(() -> assertEquals(scroll.getViewportBounds().getHeight(), list.getHeight(), "as tall as the viewport"));
     }
 
     // the close button of a demo whose bar has the drawer's button stays in the bar of an iPhone, it had gone into the
     // overflow after the page's own actions, and the swipe from the edge opens the drawer there
     @Test
     public void aDrawerDemosCloseStaysInTheBar() throws Exception {
-        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
-        var root = FxPlatform.runAndWait(() -> new MobileRoot(new StackPane()));
-        var scene = FxPlatform.showScene(() -> new Scene(root), 393, 852);
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
+        var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
         var sample = SamplerPages.all().stream().filter(page -> page.getName().equals("Drawer and rail")).findFirst().orElseThrow();
-        var shell = FxPlatform.runAndWait(() -> sample.openDemo(root.getContent()));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        var shell = FxTester.runAndWait(() -> sample.openDemo(root.getContent()));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var bar = shell.getCurrentPage().getTopAppBar();
             var close = bar.getActions().stream().filter(action -> action.getStyleClass().contains("close-button"))
                     .findFirst().orElseThrow();
@@ -215,16 +216,16 @@ public class SamplerPagesTest {
     // Lists and Dialogs pages (iPhone r258): the band 32 px below the bar on iOS, the header after rows as before
     @Test
     public void firstHeaderSitsBelowTheBar() throws Exception {
-        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
+        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
             var root = CatalogTest.startSampler(393, 852);
             var split = CatalogTest.split(root);
             var shell = (Shell) root.getContent();
             for (String name : List.of("Lists", "Dialogs and snackbars")) {
                 CatalogTest.open(split, name);
-                FxPlatform.waitForEvents();
-                FxPlatform.runAndWait(() -> {
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
                     var page = shell.getCurrentPage();
                     var bar = page.getTopAppBar();
                     double below = bar.localToScene(bar.getLayoutBounds()).getMaxY();
@@ -236,18 +237,18 @@ public class SamplerPagesTest {
                 });
             }
         }
-        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.SYSTEM));
+        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.SYSTEM));
     }
 
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
     // display's rate with nothing to draw. The loading page's indeterminate progress turns and its skeleton shimmers, as
     // the platforms' do. Each page opened from its catalog, then each demo open over the sampler.
-    @TestFx
+    @FxTest
     public void settledPagesRestOnIos() throws Exception {
         assertEquals(List.of(), pulsingPages(MobileOs.IOS), "pages that pulse at rest");
     }
 
-    @TestFx
+    @FxTest
     public void settledPagesRestOnAndroid() throws Exception {
         assertEquals(List.of(), pulsingPages(MobileOs.ANDROID), "pages that pulse at rest");
     }
@@ -258,18 +259,18 @@ public class SamplerPagesTest {
     @Test
     public void pagesAreSettledInTheirFirstFrame() throws Exception {
         var jumps = new ArrayList<String>();
-        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
+        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
-            var root = FxPlatform.runAndWait(() -> new MobileRoot());
-            var scene = FxPlatform.showScene(() -> new Scene(root), 393, 852);
-            FxPlatform.waitForEvents();
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
+            var root = FxTester.runAndWait(() -> new MobileRoot());
+            var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
+            FxTester.waitForEvents();
             for (String name : List.of("Selection", "Pickers", "Sliders and joysticks", "Progress and empty states", "Date and time", "Sheets and popovers")) {
                 var frames = new ArrayList<List<String>>();
                 var sample = SamplerPages.all().stream().filter(page -> page.getName().equals(name)).findFirst().orElseThrow();
                 var shown = new Node[1];
                 Runnable pulsed = () -> frames.add(controls(shown[0]));
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     if (sample.isDemo()) {
                         root.setContent(new StackPane());
                         shown[0] = sample.openDemo(root.getContent());
@@ -281,11 +282,11 @@ public class SamplerPagesTest {
                     }
                     scene.addPostLayoutPulseListener(pulsed);
                 });
-                FxPlatform.waitOut(Duration.millis(300));
-                FxPlatform.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
-                var settled = FxPlatform.runAndWait(() -> controls(shown[0]));
+                FxTester.waitOut(Duration.millis(300));
+                FxTester.runAndWait(() -> scene.removePostLayoutPulseListener(pulsed));
+                var settled = FxTester.runAndWait(() -> controls(shown[0]));
                 if (shown[0] instanceof Shell demo) {
-                    FxPlatform.runAndWait(() -> root.hideFullScreen(demo));
+                    FxTester.runAndWait(() -> root.hideFullScreen(demo));
                 }
                 if (!frames.getFirst().equals(settled)) {
                     var first = new ArrayList<>(frames.getFirst());
@@ -293,9 +294,9 @@ public class SamplerPagesTest {
                     jumps.add(platform + " " + name + " " + first);
                 }
             }
-            FxPlatform.runAndWait(() -> scene.getWindow().hide());
+            FxTester.runAndWait(() -> scene.getWindow().hide());
         }
-        FxPlatform.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.SYSTEM));
+        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.SYSTEM));
         assertEquals(List.of(), jumps, "controls that moved after the first frame");
     }
 
@@ -314,14 +315,14 @@ public class SamplerPagesTest {
 
     // past the pages' own motion when they show, then the pulses for 300 ms, about 18 with a running animation
     private static int pulsesAtRest(Scene scene) throws Exception {
-        FxPlatform.waitOut(Duration.seconds(1));
-        int pulses = FxPlatform.countPulses(scene, Duration.millis(300));
-        FxPlatform.runAndWait(() -> scene.getWindow().hide());
+        FxTester.waitOut(Duration.seconds(1));
+        int pulses = Pulses.countPulses(scene, Duration.millis(300));
+        FxTester.runAndWait(() -> scene.getWindow().hide());
         return pulses;
     }
 
     private static List<String> pulsingPages(MobileOs platform) throws Exception {
-        FxPlatform.runAndWait(() -> MobileTheme.setPlatform(platform));
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
         var pulsing = new ArrayList<String>();
         for (SamplerPage sample : SamplerPages.all()) {
             if (ANIMATED.contains(sample.getName())) {
@@ -343,7 +344,7 @@ public class SamplerPagesTest {
         for (SamplerPage sample : SamplerPages.all()) {
             if (sample.isDemo()) {
                 var sampler = CatalogTest.startSampler(393, 852);
-                FxPlatform.runAndWait(() -> sample.openDemo(sampler.getContent()));
+                FxTester.runAndWait(() -> sample.openDemo(sampler.getContent()));
                 int pulses = pulsesAtRest(sampler.getScene());
                 if (pulses > 5) {
                     pulsing.add(platform + " " + sample.getName() + " demo " + pulses);

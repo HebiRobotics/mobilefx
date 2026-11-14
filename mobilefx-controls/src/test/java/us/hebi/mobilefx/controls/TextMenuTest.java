@@ -15,6 +15,8 @@ import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -36,8 +38,8 @@ public class TextMenuTest {
 
     @BeforeAll
     public static void install() throws Exception {
-        FxPlatform.startOrAttach();
-        FxPlatform.runAndWait(() -> {
+        FxTester.startOrAttach();
+        FxTester.runAndWait(() -> {
             MobileTheme.install();
             MobileTheme.animationsProperty().set(MobileTheme.Animations.OFF);
         });
@@ -45,18 +47,18 @@ public class TextMenuTest {
 
     @AfterAll
     public static void reset() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
         });
     }
 
-    @TestFx
+    @FxTest
     public void itemsThatDoNotFitGoToTheNextPage() throws Exception {
         var fired = new ArrayList<String>();
         var shown = show(MobileOs.IOS, 300, fired);
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             assertTrue(bounds(bar).getMinX() >= TextMenu.MARGIN && bounds(bar).getMaxX() <= 300 - TextMenu.MARGIN,
                     "inside the margins: " + bounds(bar));
@@ -66,51 +68,51 @@ public class TextMenuTest {
             assertEquals(bar.getHeight(), next.getHeight(), 0, "as tall as the bar");
             next.executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             assertEquals(List.of("previous", "Select All Text"), items(bar));
             assertEquals("Previous", bar.lookup(".pager.previous").getAccessibleText());
             assertTrue(bounds(bar).getMinX() >= TextMenu.MARGIN && bounds(bar).getMaxX() <= 300 - TextMenu.MARGIN, "placed again");
             bar.lookup(".pager.previous").executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             assertEquals(List.of("Cut", "Copy", "Paste", "next"), items(bar));
             assertEquals(List.of(), fired, "a chevron chooses nothing");
             bar.lookup(".pager.next").executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         // a new show starts at the first page
-        FxPlatform.runAndWait(() -> shown.menu.show(shown.field, shown.field.getLayoutBounds(), shown.field.getLayoutBounds(), shown.items, true));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> shown.menu.show(shown.field, shown.field.getLayoutBounds(), shown.field.getLayoutBounds(), shown.items, true));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(List.of("Cut", "Copy", "Paste", "next"), items(bar(shown.root)));
             shown.menu.hide();
         });
     }
 
-    @TestFx
+    @FxTest
     public void allItemsWhereTheyFit() throws Exception {
         var wide = show(MobileOs.IOS, 400, new ArrayList<>());
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertEquals(List.of("Cut", "Copy", "Paste", "Select All Text"), items(bar(wide.root)));
             wide.menu.hide();
         });
         var android = show(MobileOs.ANDROID, 500, new ArrayList<>());
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertEquals(List.of("Cut", "Copy", "Paste", "Select All Text"), items(bar(android.root)));
             android.menu.hide();
         });
     }
 
-    @TestFx
+    @FxTest
     public void itemsThatDoNotFitGoToTheOverflowOnAndroid() throws Exception {
         var fired = new ArrayList<String>();
         var shown = show(MobileOs.ANDROID, 300, fired);
         var row = new ArrayList<String>();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             row.addAll(items(bar));
             assertTrue(row.size() > 1 && row.size() < 5 && row.get(row.size() - 1).equals("more"), "leading items and the overflow: " + row);
@@ -124,8 +126,8 @@ public class TextMenuTest {
             assertEquals("More options", more.getAccessibleText());
             more.executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             var column = (Parent) bar.lookup(".overflow");
             var rest = new ArrayList<>(ITEMS.subList(row.size() - 1, 4));
@@ -143,26 +145,26 @@ public class TextMenuTest {
             assertEquals("Close overflow", back.getAccessibleText());
             back.executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             assertEquals(row, items(bar), "the row again");
             assertEquals(List.of(), fired, "the overflow chooses nothing");
             bar.lookup(".more").executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var column = (Parent) bar(shown.root).lookup(".overflow");
             ((Label) column.getChildrenUnmodifiable().get(0)).executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(List.of(ITEMS.get(row.size() - 1)), fired, "as from the row");
             assertFalse(shown.menu.isShowing());
         });
     }
 
-    @TestFx
+    @FxTest
     public void theOverflowOpensFromTheRowsEdgeAtItsEnd() throws Exception {
         // a row above the field with room above it for the column, which opens up from its bottom edge
         assertOpensFromTheRow(250, true);
@@ -172,14 +174,14 @@ public class TextMenuTest {
 
     private static void assertOpensFromTheRow(double fieldY, boolean upwards) throws Exception {
         var shown = show(MobileOs.ANDROID, 200, fieldY, new ArrayList<>());
-        var row = FxPlatform.runAndWait(() -> {
+        var row = FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             assertTrue(bounds(bar).getMaxY() <= fieldY, "the row above the field: " + bounds(bar));
             bar.lookup(".more").executeAccessibleAction(AccessibleAction.FIRE);
             return bounds(bar);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             var column = (Parent) bar.lookup(".overflow");
             var open = bounds(bar);
@@ -195,37 +197,37 @@ public class TextMenuTest {
             }
             column.lookup(".back").executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(row, bounds(bar(shown.root)), "the row where it was");
             shown.menu.hide();
         });
     }
 
-    @TestFx
+    @FxTest
     public void theOverflowStaysInsideTheWindowWithoutARoot() throws Exception {
-        var field = FxPlatform.runAndWait(() -> {
+        var field = FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return new TextField("Ada Lovelace");
         });
-        var scene = FxPlatform.showScene(() -> {
+        var scene = FxTester.showScene(() -> {
             field.relocate(10, 120);
             field.setPrefWidth(280);
             return new Scene(new Pane(field));
         }, 300, 300);
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         var menu = new TextMenu();
-        FxPlatform.runAndWait(() -> menu.show(field, field.getLayoutBounds(), field.getLayoutBounds(), items(new ArrayList<>()), false));
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> menu.show(field, field.getLayoutBounds(), field.getLayoutBounds(), items(new ArrayList<>()), false));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var bar = popupBar();
             assertEquals("more", items(bar).get(items(bar).size() - 1));
             assertInside(bar, scene);
             bar.lookup(".more").executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var bar = popupBar();
             assertNotNull(bar.lookup(".overflow"), "the column");
             assertInside(bar, scene);
@@ -233,7 +235,7 @@ public class TextMenuTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void theOverflowStaysInsideTheBand() throws Exception {
         // a row below the field near the bottom, whose column fits neither way and moves up into the band
         assertInsideTheBand(260, false);
@@ -243,13 +245,13 @@ public class TextMenuTest {
 
     private static void assertInsideTheBand(double height, boolean capped) throws Exception {
         var shown = show(MobileOs.ANDROID, 200, height, 20, NodeOrientation.LEFT_TO_RIGHT, new ArrayList<>());
-        var row = FxPlatform.runAndWait(() -> {
+        var row = FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             bar.lookup(".more").executeAccessibleAction(AccessibleAction.FIRE);
             return bounds(bar);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             var column = (Parent) bar.lookup(".overflow");
             var open = bounds(bar);
@@ -263,25 +265,25 @@ public class TextMenuTest {
             }
             column.lookup(".back").executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(row, bounds(bar(shown.root)), "the row where it was");
             shown.menu.hide();
         });
     }
 
-    @TestFx
+    @FxTest
     public void theOverflowKeepsTheRowsLeftEdgeRightToLeft() throws Exception {
         var shown = show(MobileOs.ANDROID, 300, 300, 250, NodeOrientation.RIGHT_TO_LEFT, new ArrayList<>());
-        var row = FxPlatform.runAndWait(() -> {
+        var row = FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             var more = bar.lookup(".more");
             assertEquals(bounds(bar).getMinX() + bar.snappedLeftInset(), bounds(more).getMinX(), 1e-6, "the overflow button on the left");
             more.executeAccessibleAction(AccessibleAction.FIRE);
             return bounds(bar);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var bar = bar(shown.root);
             var open = bounds(bar);
             assertTrue(open.getWidth() < row.getWidth(), "a narrower column: " + open);
@@ -290,40 +292,40 @@ public class TextMenuTest {
             assertEquals(open.getMaxX() - bar.snappedRightInset(), bounds(back).getMaxX(), 1e-6, "the arrow back on the right");
             back.executeAccessibleAction(AccessibleAction.FIRE);
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             assertEquals(row, bounds(bar(shown.root)), "the row where it was");
             shown.menu.hide();
         });
     }
 
-    @TestFx
+    @FxTest
     public void theOverflowKeepsTheRowsLeftEdgeRightToLeftWithoutARoot() throws Exception {
-        var field = FxPlatform.runAndWait(() -> {
+        var field = FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             return new TextField("Ada Lovelace");
         });
-        var scene = FxPlatform.showScene(() -> {
+        var scene = FxTester.showScene(() -> {
             field.relocate(10, 250);
             field.setPrefWidth(280);
             var rtl = new Scene(new Pane(field));
             rtl.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
             return rtl;
         }, 300, 300);
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         var menu = new TextMenu();
-        FxPlatform.runAndWait(() -> menu.show(field, field.getLayoutBounds(), field.getLayoutBounds(), items(new ArrayList<>()), false));
-        FxPlatform.waitForEvents();
-        var row = FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> menu.show(field, field.getLayoutBounds(), field.getLayoutBounds(), items(new ArrayList<>()), false));
+        FxTester.waitForEvents();
+        var row = FxTester.runAndWait(() -> {
             var bar = popupBar();
             assertInside(bar, scene);
             var shown = bar.localToScreen(bar.getLayoutBounds());
             bar.lookup(".more").executeAccessibleAction(AccessibleAction.FIRE);
             return shown;
         });
-        FxPlatform.waitForEvents();
-        FxPlatform.runAndWait(() -> {
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
             var bar = popupBar();
             var open = bar.localToScreen(bar.getLayoutBounds());
             assertTrue(open.getWidth() < row.getWidth(), "a narrower column: " + open);
@@ -343,24 +345,24 @@ public class TextMenuTest {
     }
 
     private static Shown show(MobileOs platform, double width, double height, double fieldY, NodeOrientation orientation, List<String> fired) throws Exception {
-        var field = FxPlatform.runAndWait(() -> {
+        var field = FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(platform);
             Application.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return new TextField("Ada Lovelace");
         });
-        var root = FxPlatform.runAndWait(() -> new MobileRoot(new Pane(field)));
-        FxPlatform.showScene(() -> {
+        var root = FxTester.runAndWait(() -> new MobileRoot(new Pane(field)));
+        FxTester.showScene(() -> {
             field.relocate(10, fieldY);
             field.setPrefWidth(width - 20);
             var scene = new Scene(root);
             scene.setNodeOrientation(orientation);
             return scene;
         }, width, height);
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
         var items = items(fired);
         var menu = new TextMenu();
-        FxPlatform.runAndWait(() -> menu.show(field, field.getLayoutBounds(), field.getLayoutBounds(), items, platform == MobileOs.IOS));
-        FxPlatform.waitForEvents();
+        FxTester.runAndWait(() -> menu.show(field, field.getLayoutBounds(), field.getLayoutBounds(), items, platform == MobileOs.IOS));
+        FxTester.waitForEvents();
         return new Shown(root, field, menu, items);
     }
 

@@ -18,6 +18,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet.Detent;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,13 +40,13 @@ public class PageBottomSheetTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void showsWithThePageAtItsPeek() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var page = new Page("Map", content);
                 var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
@@ -68,10 +71,10 @@ public class PageBottomSheetTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void dragsBetweenItsDetentsButNotAway() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var page = new Page("Map", new StackPane());
                 var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
                 page.setBottomSheet(sheet);
@@ -105,9 +108,9 @@ public class PageBottomSheetTest {
     }
 
     // a scroller runs on under UITabBar's capsule, the sheet rests and ends above it
-    @TestFx
+    @FxTest
     public void restsAboveTheFloatingBar() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var rows = new Region();
             rows.setPrefHeight(2000);
             var page = new Page("Map", new ScrollPane(rows));
@@ -124,9 +127,9 @@ public class PageBottomSheetTest {
     }
 
     // each show builds the page's view anew, which docks the sheet again
-    @TestFx
+    @FxTest
     public void restsWhereItDidWhenThePageShowsAgain() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var page = new Page("Map", new StackPane());
             var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
             page.setBottomSheet(sheet);
@@ -148,10 +151,10 @@ public class PageBottomSheetTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void nullTakesItOff() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var page = new Page("Map", new StackPane());
                 var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
                 var hidden = new int[1];
@@ -172,10 +175,10 @@ public class PageBottomSheetTest {
     }
 
     // e.g. a ball selected as the finger starts to drag it shows its settings while it drags on
-    @TestFx
+    @FxTest
     public void dockingKeepsTheGestureOnThePage() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var dot = new Region();
                 dot.setMaxSize(100, 100);
                 var page = new Page("Map", new StackPane(dot));
@@ -211,17 +214,17 @@ public class PageBottomSheetTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void choiceMovesTheCheckRunsAndStaysDocked() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var chosen = new ArrayList<String>();
                 var page = new Page("Map", new StackPane());
                 var sheet = choices(chosen).detents(Detent.LARGE);
                 page.setBottomSheet(sheet);
                 phone(platform, page);
                 var rows = sheet.lookupAll(".choice").toArray(Node[]::new);
-                tap(rows[1]);
+                Touch.tap(rows[1]);
                 assertEquals(List.of("Two"), chosen, platform.name());
                 assertEquals(List.of(false, true, false), checked(rows), platform.name());
                 assertTrue(sheet.isShowing(), platform + " docked");
@@ -229,17 +232,17 @@ public class PageBottomSheetTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void choiceMovesTheCheckRunsAndCloses() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var chosen = new ArrayList<String>();
                 var shell = phone(platform, new Page("Map", new StackPane()));
                 var sheet = choices(chosen);
                 shell.showSheet(sheet);
                 layOut(shell);
                 var rows = sheet.lookupAll(".choice").toArray(Node[]::new);
-                tap(rows[2]);
+                Touch.tap(rows[2]);
                 assertEquals(List.of("Three"), chosen, platform.name());
                 assertEquals(List.of(false, false, true), checked(rows), platform.name());
                 assertFalse(sheet.isShowing(), platform + " closes");
@@ -249,20 +252,20 @@ public class PageBottomSheetTest {
 
     // as Compose's ModalBottomSheet and UIAlertController: the check moves at once, the callback runs once the sheet
     // has gone
-    @TestFx
+    @FxTest
     public void choiceRunsOnceTheSheetHasGone() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var chosen = new ArrayList<String>();
                 var shell = phone(platform, new Page("Map", new StackPane()));
-                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+                MotionScenes.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
                 var sheet = choices(chosen);
                 shell.showSheet(sheet);
                 var modal = ModalSheet.of(sheet);
                 modal.finishMotion();
                 layOut(shell);
                 var rows = sheet.lookupAll(".choice").toArray(Node[]::new);
-                tap(rows[2]);
+                Touch.tap(rows[2]);
                 assertEquals(List.of(false, false, true), checked(rows), platform.name());
                 assertFalse(sheet.isShowing(), platform + " closes");
                 assertEquals(List.of(), chosen, platform + " while it leaves");
@@ -274,29 +277,29 @@ public class PageBottomSheetTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void actionClosesAndRunsAtOnceWithoutMotion() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var runs = new int[1];
                 var shell = phone(platform, new Page("Map", new StackPane()));
-                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.OFF);
+                MotionScenes.setAnimations(shell.getScene(), MobileTheme.Animations.OFF);
                 var sheet = new BottomSheet("Robot").action(Icons.REFRESH, "Reboot", () -> runs[0]++);
                 shell.showSheet(sheet);
                 layOut(shell);
-                tap(sheet.lookup(".action"));
+                Touch.tap(sheet.lookup(".action"));
                 assertFalse(sheet.isShowing(), platform + " closes");
                 assertEquals(1, runs[0], platform + " at once without motion");
             });
         }
     }
 
-    @TestFx
+    @FxTest
     public void aLongHintLeavesTheTitleWhole() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var shell = phone(platform, new Page("Map", new StackPane()));
-                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.OFF);
+                MotionScenes.setAnimations(shell.getScene(), MobileTheme.Animations.OFF);
                 var sheet = new BottomSheet("Robot").action(Icons.PLAY, "Recording guide",
                         "Spin clips, the calibration walk-around in its second tab", () -> {
                         });
@@ -311,30 +314,30 @@ public class PageBottomSheetTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void actionRunsAndStaysDocked() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var runs = new int[1];
                 var page = new Page("Map", new StackPane());
                 var sheet = new BottomSheet("Robot").action(Icons.REFRESH, "Reboot", () -> runs[0]++);
                 page.setBottomSheet(sheet);
                 var shell = phone(platform, page);
-                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
-                tap(sheet.lookup(".action"));
+                MotionScenes.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+                Touch.tap(sheet.lookup(".action"));
                 assertEquals(1, runs[0], platform + " at once");
                 assertTrue(sheet.isShowing(), platform + " docked");
             });
         }
     }
 
-    @TestFx
+    @FxTest
     public void hideRunsOnceTheSheetHasGone() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var runs = new int[1];
                 var shell = phone(platform, new Page("Map", new StackPane()));
-                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+                MotionScenes.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
                 var sheet = new BottomSheet("Robot");
                 shell.showSheet(sheet);
                 var modal = ModalSheet.of(sheet);
@@ -350,13 +353,13 @@ public class PageBottomSheetTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void hideRunsAtOnceWithoutMotion() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var runs = new int[1];
                 var shell = phone(platform, new Page("Map", new StackPane()));
-                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.OFF);
+                MotionScenes.setAnimations(shell.getScene(), MobileTheme.Animations.OFF);
                 var sheet = new BottomSheet("Robot");
                 shell.showSheet(sheet);
                 sheet.hide(() -> runs[0]++);
@@ -366,16 +369,16 @@ public class PageBottomSheetTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void hideRunsAtOnceWhenDocked() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var runs = new int[1];
                 var page = new Page("Map", new StackPane());
                 var sheet = new BottomSheet("Robot");
                 page.setBottomSheet(sheet);
                 var shell = phone(platform, page);
-                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+                MotionScenes.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
                 sheet.hide(() -> runs[0]++);
                 assertEquals(1, runs[0], platform + " at once");
                 assertTrue(sheet.isShowing(), platform + " docked");
@@ -384,13 +387,13 @@ public class PageBottomSheetTest {
     }
 
     // the push closes the overlays once more, which finds the sheet gone
-    @TestFx
+    @FxTest
     public void actionThatPushesAPage() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var runs = new int[1];
                 var shell = phone(platform, new Page("Map", new StackPane()));
-                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+                MotionScenes.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
                 var detail = new Page("Detail", new StackPane());
                 var sheet = new BottomSheet("Robot").action(Icons.REFRESH, "Details", () -> {
                     runs[0]++;
@@ -400,7 +403,7 @@ public class PageBottomSheetTest {
                 var modal = ModalSheet.of(sheet);
                 modal.finishMotion();
                 layOut(shell);
-                tap(sheet.lookup(".action"));
+                Touch.tap(sheet.lookup(".action"));
                 modal.finishMotion();
                 assertEquals(1, runs[0], platform + " once");
                 assertSame(detail, shell.currentPageProperty().get(), platform + " pushed");
@@ -409,32 +412,32 @@ public class PageBottomSheetTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void closeButtonRunsAndStaysDocked() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var closed = new int[1];
                 var page = new Page("Map", new StackPane());
                 var sheet = new BottomSheet("Ball 1").closeAction(() -> closed[0]++);
                 page.setBottomSheet(sheet);
                 phone(platform, page);
-                tap(sheet.lookup(".header > .icon-button"));
+                Touch.tap(sheet.lookup(".header > .icon-button"));
                 assertEquals(1, closed[0], platform.name());
                 assertTrue(sheet.isShowing(), platform + " docked");
             });
         }
     }
 
-    @TestFx
+    @FxTest
     public void closeButtonRunsAndCloses() {
         for (var platform : PLATFORMS) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var closed = new int[1];
                 var shell = phone(platform, new Page("Map", new StackPane()));
                 var sheet = new BottomSheet("Ball 1").closeAction(() -> closed[0]++);
                 shell.showSheet(sheet);
                 layOut(shell);
-                tap(sheet.lookup(".header > .icon-button"));
+                Touch.tap(sheet.lookup(".header > .icon-button"));
                 assertEquals(1, closed[0], platform.name());
                 assertFalse(sheet.isShowing(), platform + " closes");
             });
@@ -462,15 +465,6 @@ public class PageBottomSheetTest {
         return checked;
     }
 
-    // in the middle of the node, as the event carries scene coordinates
-    private static void tap(Node node) {
-        var bounds = node.getLayoutBounds();
-        var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
-        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
-            Event.fireEvent(node, new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(),
-                    MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null));
-        }
-    }
 
     private static BottomSheet tallSheet() {
         var sheet = new BottomSheet("Places");
@@ -504,7 +498,7 @@ public class PageBottomSheetTest {
     }
 
     private static void layOut(Shell shell) {
-        FxPlatform.layoutPulse(shell.getScene());
+        FxTester.layoutPulse(shell.getScene());
     }
 
     private static ScrollPane scroll(BottomSheet sheet) {

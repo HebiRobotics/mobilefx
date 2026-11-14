@@ -12,6 +12,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.ImagePattern;
 import javafx.scene.shape.Rectangle;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -28,12 +30,12 @@ public class ImageRegionTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void coversAndCropsAroundTheMiddle() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             // landscape in portrait: as high as the region, wider and centered
             var portrait = sized(new ImageRegion(new WritableImage(300, 200)), 100, 200);
             var pattern = pattern(portrait);
@@ -55,9 +57,9 @@ public class ImageRegionTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void fitsInsideAroundTheMiddle() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             // landscape in portrait: as wide as the region, in the middle of its height
             var portrait = new ImageRegion(new WritableImage(300, 200));
             portrait.setContentScale(ImageRegion.ContentScale.FIT);
@@ -92,9 +94,9 @@ public class ImageRegionTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void switchesBetweenCropAndFit() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var region = sized(new ImageRegion(new WritableImage(300, 200)), 100, 200);
             var cropped = pattern(region);
             region.setContentScale(ImageRegion.ContentScale.FIT);
@@ -108,9 +110,9 @@ public class ImageRegionTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void hasNoSizeOfItsOwn() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var region = new ImageRegion(new WritableImage(1200, 800));
             var root = new StackPane(region);
             new Scene(root, 186, 160).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
@@ -125,10 +127,10 @@ public class ImageRegionTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void cornersFromTheBackgroundRadius() throws Exception {
         for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 var square = new ImageRegion(new WritableImage(40, 40));
                 var rounded = new ImageRegion(new WritableImage(40, 40));
                 rounded.setStyle("-fx-background-radius: 12;");
@@ -149,9 +151,9 @@ public class ImageRegionTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void showsTheBackgroundUntilTheImageHasASize() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var region = sized(new ImageRegion(), 100, 100);
             assertFalse(region.fill().isVisible(), "no image");
 
@@ -171,9 +173,9 @@ public class ImageRegionTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void keepsThePatternAtRest() throws Exception {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var region = sized(new ImageRegion(new WritableImage(300, 200)), 100, 200);
             var pattern = pattern(region);
             region.requestLayout();

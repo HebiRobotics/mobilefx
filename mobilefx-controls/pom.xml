@@ -61,16 +61,17 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        <!-- for FxTest in the testing package, apps bring their own -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
-            <scope>test</scope>
+            <optional>true</optional>
         </dependency>
     </dependencies>
 
     <build>
         <plugins>
-            <!-- the FX helper of the tests, which the sampler's snapshot test uses too, gets no module name -->
+            <!-- the test classes, which the sampler's tests use too, get no module name -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
@@ -101,7 +102,7 @@
                         <exclude>**/AndroidStretchTest.java</exclude>
                     </excludes>
                     <systemPropertyVariables>
-                        <!-- animations in steps of 1/60 s per pulse, which a @TestFx steps without the wall clock -->
+                        <!-- animations in steps of 1/60 s per pulse, which a @FxTest steps without the wall clock -->
                         <com.sun.scenario.animation.fixed.pulse.length>true</com.sun.scenario.animation.fixed.pulse.length>
                     </systemPropertyVariables>
                 </configuration>

@@ -16,6 +16,8 @@ import javafx.scene.shape.Circle;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextBoundsType;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
 
@@ -33,10 +35,10 @@ public class AvatarTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void initialsOfTheFirstAndLastWord() {
         assertEquals("AL", Avatar.initials("Ada Lovelace"));
         assertEquals("AL", Avatar.initials("  ada  King   lovelace "));
@@ -47,18 +49,18 @@ public class AvatarTest {
         assertEquals("", Avatar.initials(null));
     }
 
-    @TestFx
+    @FxTest
     public void sizesFromTheTheme() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            var small = FxPlatform.runAndWait(() -> new Avatar("Ada Lovelace"));
-            var medium = FxPlatform.runAndWait(() -> new Avatar("Ada Lovelace"));
-            var large = FxPlatform.runAndWait(() -> new Avatar("Ada Lovelace"));
-            FxPlatform.runAndWait(() -> {
+            var small = FxTester.runAndWait(() -> new Avatar("Ada Lovelace"));
+            var medium = FxTester.runAndWait(() -> new Avatar("Ada Lovelace"));
+            var large = FxTester.runAndWait(() -> new Avatar("Ada Lovelace"));
+            FxTester.runAndWait(() -> {
                 small.setSize(Avatar.Size.SMALL);
                 large.setSize(Avatar.Size.LARGE);
             });
             show(platform, new VBox(small, medium, large));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 assertEquals(24, small.getWidth(), platform.toString());
                 assertEquals(24, small.getHeight(), platform.toString());
                 assertEquals(40, medium.getWidth(), platform.toString());
@@ -74,18 +76,18 @@ public class AvatarTest {
     }
 
     // Scope Mobile's model of a device ("X8", "T25") under the module's name
-    @TestFx
+    @FxTest
     public void textOfTheAppsOwnFitsTheCircle() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
             for (String text : List.of("T25", "MMM", "+12")) {
-                var avatars = FxPlatform.runAndWait(() -> List.of(new Avatar("Shoulder Joint"), new Avatar("Shoulder Joint"), new Avatar("Shoulder Joint")));
-                FxPlatform.runAndWait(() -> {
+                var avatars = FxTester.runAndWait(() -> List.of(new Avatar("Shoulder Joint"), new Avatar("Shoulder Joint"), new Avatar("Shoulder Joint")));
+                FxTester.runAndWait(() -> {
                     avatars.get(0).setSize(Avatar.Size.SMALL);
                     avatars.get(2).setSize(Avatar.Size.LARGE);
                     avatars.forEach(avatar -> avatar.setInitials(text));
                 });
                 show(platform, new VBox(avatars.toArray(Node[]::new)));
-                FxPlatform.runAndWait(() -> {
+                FxTester.runAndWait(() -> {
                     for (Avatar avatar : avatars) {
                         String on = platform + " " + avatar.getSize() + " " + text;
                         var label = initials(avatar);
@@ -112,18 +114,18 @@ public class AvatarTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void toneByNameOnlyWhenAsked() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
-            var avatars = FxPlatform.runAndWait(() -> List.of(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"),
+            var avatars = FxTester.runAndWait(() -> List.of(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"),
                     byName("Ada Lovelace"), byName("Ada Lovelace"), byName("Grace Hopper"), byName("Ada Lovelace"),
                     new Avatar("Grace Hopper")));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 avatars.get(5).setStyle("-color-avatar-bg: #123456;");
                 avatars.get(6).setStyle("-mobile-color-by-name: true;");
             });
             show(platform, new VBox(avatars.toArray(Node[]::new)));
-            FxPlatform.runAndWait(() -> {
+            FxTester.runAndWait(() -> {
                 String on = platform.toString();
                 assertEquals(fill(avatars.get(0)), fill(avatars.get(1)), on + " one tint without colorByName");
                 assertEquals(fill(avatars.get(2)), fill(avatars.get(3)), on + " the same name, the same tone");
@@ -147,11 +149,11 @@ public class AvatarTest {
         assertEquals(1, Avatar.tone(null));
     }
 
-    @TestFx
+    @FxTest
     public void pictureInsteadOfTheInitials() throws Exception {
-        var avatar = FxPlatform.runAndWait(() -> new Avatar("Ada Lovelace", new WritableImage(80, 40)));
+        var avatar = FxTester.runAndWait(() -> new Avatar("Ada Lovelace", new WritableImage(80, 40)));
         show(MobileOs.IOS, new StackPane(avatar));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var view = (ImageView) avatar.lookup(".image");
             assertTrue(view.isVisible());
             assertFalse(initials(avatar).isVisible());
@@ -167,9 +169,9 @@ public class AvatarTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void readsTheName() {
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var avatar = new Avatar("Ada Lovelace");
             assertEquals("Ada Lovelace", avatar.queryAccessibleAttribute(AccessibleAttribute.TEXT));
             avatar.setAccessibleText("Ada, online");
@@ -177,12 +179,12 @@ public class AvatarTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void groupOverlapsAndCountsTheRest() throws Exception {
-        var group = FxPlatform.runAndWait(() -> new AvatarGroup(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"),
+        var group = FxTester.runAndWait(() -> new AvatarGroup(new Avatar("Ada Lovelace"), new Avatar("Grace Hopper"),
                 new Avatar("Alan Turing"), new Avatar("Edsger Dijkstra"), new Avatar("Barbara Liskov"), new Avatar("Donald Knuth")));
         show(MobileOs.ANDROID, new StackPane(group));
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             var shown = group.getChildren();
             assertEquals(4, shown.size(), "three and the count");
             assertSame(group.getAvatars().get(2), shown.get(2));
@@ -216,12 +218,12 @@ public class AvatarTest {
     }
 
     private static void show(MobileOs platform, Parent content) throws Exception {
-        FxPlatform.showScene(() -> {
+        FxTester.showScene(() -> {
             var themed = new Scene(new MobileRoot(content));
             themed.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
             return themed;
         }, 393, 600);
-        FxPlatform.waitForEvents();
+        FxTester.waitForEvents();
     }
 
 }

@@ -18,6 +18,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -43,16 +45,16 @@ public class FxmlTest {
 
     @BeforeAll
     public static void startFx() throws Exception {
-        FxPlatform.startOrAttach();
+        FxTester.startOrAttach();
     }
 
-    @TestFx
+    @FxTest
     public void loadsEachControl() throws Exception {
-        var controller = FxPlatform.runAndWait(FxmlTest::load);
+        var controller = FxTester.runAndWait(FxmlTest::load);
         for (Field field : Controller.class.getFields()) {
             assertNotNull(field.get(controller), field.getName());
         }
-        FxPlatform.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertInstanceOf(Label.class, controller.mobileRoot.getContent(), "the default property");
             assertSame(controller.mobileRoot, controller.mobileRoot.getContent().getParent());
             assertEquals(2, controller.carousel.getItems().size());
@@ -92,10 +94,10 @@ public class FxmlTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void buttonsCallTheController() {
-        var controller = FxPlatform.runAndWait(FxmlTest::load);
-        FxPlatform.runAndWait(() -> {
+        var controller = FxTester.runAndWait(FxmlTest::load);
+        FxTester.runAndWait(() -> {
             assertEquals(Icons.REFRESH, controller.iconButton.getIcon());
             assertEquals("Refresh", controller.iconButton.queryAccessibleAttribute(AccessibleAttribute.TEXT));
             assertTrue(controller.floatingActionButton.getStyleClass().contains("extended"), "with a text");
@@ -115,10 +117,10 @@ public class FxmlTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void takesAnAppsOwnIcons() {
-        var controller = FxPlatform.runAndWait(FxmlTest::load);
-        FxPlatform.runAndWait(() -> {
+        var controller = FxTester.runAndWait(FxmlTest::load);
+        FxTester.runAndWait(() -> {
             var button = controller.appIconButton;
             assertEquals(AppIcons.ROBOT, button.getIcon());
             assertNotNull(button.lookup(".app-icon"));
@@ -131,10 +133,10 @@ public class FxmlTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void barsTakeTheirActions() {
-        var controller = FxPlatform.runAndWait(FxmlTest::load);
-        FxPlatform.runAndWait(() -> {
+        var controller = FxTester.runAndWait(FxmlTest::load);
+        FxTester.runAndWait(() -> {
             var bar = controller.topBar;
             assertEquals("Devices", bar.getTitle());
             assertEquals(TopAppBar.TitleSize.LARGE, bar.getTitleSize());
@@ -156,10 +158,10 @@ public class FxmlTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void textHoldersShowTheirText() {
-        var controller = FxPlatform.runAndWait(FxmlTest::load);
-        FxPlatform.runAndWait(() -> {
+        var controller = FxTester.runAndWait(FxmlTest::load);
+        FxTester.runAndWait(() -> {
             assertTrue(controller.tag.getStyleClass().containsAll(List.of("tag", "warning")));
             controller.tag.setKind(Tag.Kind.OK);
             assertTrue(controller.tag.getStyleClass().contains("ok"));
@@ -191,10 +193,10 @@ public class FxmlTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void fieldsTakeTheirInputTraits() {
-        var controller = FxPlatform.runAndWait(FxmlTest::load);
-        FxPlatform.runAndWait(() -> {
+        var controller = FxTester.runAndWait(FxmlTest::load);
+        FxTester.runAndWait(() -> {
             assertEquals(InputTraits.Keys.NUMBER, InputTraits.getKeyboard(controller.traitsField));
             assertEquals(InputTraits.ReturnKey.NEXT, InputTraits.getReturnKey(controller.traitsField));
             assertEquals(false, InputTraits.getAutocorrect(controller.traitsField));
@@ -204,10 +206,10 @@ public class FxmlTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void overlaysTakeTheirContent() {
-        var controller = FxPlatform.runAndWait(FxmlTest::load);
-        FxPlatform.runAndWait(() -> {
+        var controller = FxTester.runAndWait(FxmlTest::load);
+        FxTester.runAndWait(() -> {
             var header = (Parent) controller.actionSheet.lookup(".header");
             assertEquals(2, header.getChildrenUnmodifiable().size(), "title and message");
             assertEquals("Not now", ((Label) controller.actionSheet.lookup(".cancel")).getText());
@@ -251,9 +253,9 @@ public class FxmlTest {
         });
     }
 
-    @TestFx
+    @FxTest
     public void declaresEveryControl() throws Exception {
-        var loader = FxPlatform.runAndWait(() -> loader(new Controller()));
+        var loader = FxTester.runAndWait(() -> loader(new Controller()));
         var declared = new TreeSet<String>();
         for (Object value : loader.getNamespace().values()) {
             if (value instanceof Node && value.getClass().getPackage() == MobileRoot.class.getPackage()) {
@@ -267,11 +269,11 @@ public class FxmlTest {
         assertEquals(controls, declared, "a new control is declared in controls.fxml too");
     }
 
-    @TestFx
+    @FxTest
     public void styledAndLaidOutByTheTheme() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            Parent root = FxPlatform.runAndWait(() -> loader(new Controller()).getRoot());
-            FxPlatform.runAndWait(() -> {
+            Parent root = FxTester.runAndWait(() -> loader(new Controller()).getRoot());
+            FxTester.runAndWait(() -> {
                 var scene = new Scene(new ScrollPane(root), 393, 852);
                 scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
                 scene.getRoot().applyCss();
@@ -286,7 +288,7 @@ public class FxmlTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void registeredForNativeImage() throws Exception {
         String metadata;
         try (var in = MobileRoot.class.getResourceAsStream("/META-INF/native-image/reachability-generated/us.hebi.mobilefx/mobilefx-controls/reflect-config.json")) {

@@ -1,5 +1,7 @@
 package us.hebi.mobilefx.controls;
 
+import us.hebi.mobilefx.testing.FxTest;
+
 
 import java.io.IOException;
 import java.io.Reader;
@@ -26,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class StringsTest {
 
-    @TestFx
+    @FxTest
     public void everyLanguageHasEveryWord() throws Exception {
         var languages = languages();
         var english = languages.remove("Strings.properties");
@@ -48,7 +50,7 @@ public class StringsTest {
         }
     }
 
-    @TestFx
+    @FxTest
     public void englishWithoutAFile() {
         assertEquals("Cancel", in("xx", () -> Strings.get("action.cancel")));
         assertEquals("Cancel", in("en-GB", () -> Strings.get("action.cancel")));
@@ -58,7 +60,7 @@ public class StringsTest {
         assertEquals("Cancel", in("iw-IL", () -> Strings.get("action.cancel")));
     }
 
-    @TestFx
+    @FxTest
     public void javaNamesOfPhoneLocales() {
         // Android passes the old codes in and no, a phone's Chinese comes with a region or a script
         assertEquals("Batalkan", in("in-ID", () -> Strings.get("action.cancel")));
@@ -73,7 +75,7 @@ public class StringsTest {
         assertEquals("Pesquisar", in("pt-PT", () -> Strings.get("icon.search")));
     }
 
-    @TestFx
+    @FxTest
     public void platformWords() {
         assertEquals("Einsetzen", in("de", () -> Strings.get("edit.paste", true)));
         assertEquals("Einfügen", in("de", () -> Strings.get("edit.paste", false)));
