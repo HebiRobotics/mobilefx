@@ -102,7 +102,8 @@ public class Page {
     /**
      * False hides the tab bar or bottom bar, the page's app bar and its FAB unless it is
      * {@link #fabVisibleWithoutChromeProperty() visible without the chrome} while the page shows, e.g. for a full
-     * screen plot. A page without {@link #tabBarVisibleProperty() the tab bar} never shows it. True by default.
+     * screen plot. A page without {@link #tabBarVisibleProperty() the tab bar} never shows it. True by default. In a
+     * {@link ListDetailPage} the split page's value counts, not its panes'.
      */
     public final BooleanProperty chromeVisibleProperty() {
         return chromeVisible;

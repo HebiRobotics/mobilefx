@@ -422,9 +422,17 @@ public final class MobileTheme {
         }
     }
 
+    // Also for a node around the one the keyboard is up for, e.g. a composer's box
     static void hideKeyboard(Node node) {
-        if (systemHideKeyboard != null) {
-            systemHideKeyboard.accept(node);
+        if (systemHideKeyboard == null) {
+            return;
+        }
+        Node owner = systemKeyboardOwner == null ? node : systemKeyboardOwner.getValue();
+        for (Node at = owner; at != null; at = at.getParent()) {
+            if (at == node) {
+                systemHideKeyboard.accept(owner);
+                return;
+            }
         }
     }
 

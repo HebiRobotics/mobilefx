@@ -38,7 +38,7 @@ $type-ios: (
 $type-android: (
   body: 16px, // Body Large
   secondary: 14px, // Body Medium
-  value: 11px, // Label Small, a list item's trailing text, medium
+  value: 14px, // Body Medium, a list item's trailing text
   label: 14px, // Label Large
   chip: 14px, // Label Large
   button: 14px, // Label Large
@@ -69,7 +69,6 @@ $weight-ios: (
 );
 
 $weight-android: (
-  value: medium,
   title-3: medium,
   emphasis: medium,
 );

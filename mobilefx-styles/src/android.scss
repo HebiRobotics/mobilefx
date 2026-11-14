@@ -185,7 +185,7 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   // ListTokens.kt ItemOverlineFont LabelSmall (TypeScaleTokens.kt: 11 sp, WeightMedium), ItemOverlineColor
   // OnSurfaceVariant
   $overline-medium: true,
-  // ListItem.kt's trailingContent: ListTokens.ItemTrailingSupportingTextFont LabelSmall (11 sp, WeightMedium),
+  // ListItem.kt's trailingContent: the value in Body Medium like the subtitle,
   // ListItemDefaults.kt's trailing color OnSurfaceVariant
   $value-color: -color-on-surface-variant,
   $divider-width: 1px,

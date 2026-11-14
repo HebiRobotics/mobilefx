@@ -323,7 +323,7 @@ public class SamplerPages {
                 new SamplerPage(CONTROLS, "Date and time", "Time and date pickers, calendar",
                         () -> joined(new ListSection("Date and time"), dateAndTime(), new ListSection("Calendar"), calendar())),
                 new SamplerPage(CONTROLS, "Sliders and joysticks", "Sliders, range slider, joysticks",
-                        () -> joined(new ListSection("Joystick"), joysticks(), new ListSection("Sliders"), sliders())),
+                        () -> joined(new ListSection("Sliders"), sliders(), new ListSection("Joystick"), joysticks())),
                 new SamplerPage(CONTROLS, "Menus", "Menu button and context menu",
                         () -> joined(new ListSection("Menus"), menus(), new ListSection("Context menu"), contextMenu())),
                 new SamplerPage(CONTENT, "Lists", "Rows, sections, swipe, reorder",
@@ -823,9 +823,9 @@ public class SamplerPages {
         var area = new StackPane(hint, anywhere);
         area.getStyleClass().add("card");
         return column(
-                section("Two joysticks over a view"), teleop(),
                 section("Joystick, both axes, horizontal and large"), sticks,
-                section("Joystick, dynamic in the card"), area, values(anywhere));
+                section("Joystick, dynamic in the card"), area, values(anywhere),
+                section("Two joysticks over a view"), teleop());
     }
 
     // two thumbs over a view, held as a robot's deadman

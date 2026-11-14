@@ -76,7 +76,8 @@ public class ActionSheet extends VBox {
 
     /**
      * Shows one action that confirms what the user just did: an action sheet from the node on iOS, as
-     * UIAlertController's, and {@link SceneDialog#confirm} on Android, as Material has no action sheet
+     * UIAlertController's, and {@link SceneDialog#confirm} on Android, as Material has no action sheet. Android's alert
+     * takes the action's text as its title when there is neither a title nor a message.
      *
      * @param title   null for none
      * @param message null for none
@@ -86,7 +87,8 @@ public class ActionSheet extends VBox {
         Objects.requireNonNull(from, "from");
         var root = MobileRoot.of(from);
         if (root != null && root.getMotion() == Motion.Scheme.ANDROID) {
-            SceneDialog.confirm(from, title, message, action, null, run, styles);
+            var alertTitle = title == null && message == null ? action : title;
+            SceneDialog.confirm(from, alertTitle, message, action, null, run, styles);
             return;
         }
         new ActionSheet(title, message).action(action, run, styles).show(from);

@@ -631,7 +631,7 @@ public class Shell extends StackPane {
 
     /**
      * The orientations of pages that set none of their own, as an app's supported orientations in Info.plist or the
-     * manifest; ANY by default.
+     * manifest; ANY by default. A full screen cover is a shell of its own with its own lock.
      */
     public final ObjectProperty<ScreenOrientation> orientationLockProperty() {
         return orientationLock;

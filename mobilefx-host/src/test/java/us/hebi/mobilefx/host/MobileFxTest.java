@@ -52,6 +52,7 @@ public class MobileFxTest {
             stage = new Stage();
             stage.setScene(new Scene(new StackPane(), 400, 800));
             stage.show();
+            MobileFx.followStage(stage);
             assertFalse(MobileFx.landscapeProperty().get(), "400x800");
 
             stage.setWidth(800);

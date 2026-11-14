@@ -50,6 +50,9 @@ public final class Styles {
     /** A button or any other region as wide as its parent lets it */
     public static final String FILL_WIDTH = "fill-width";
 
+    /** A list, table or tree view without its border, edge to edge with the page */
+    public static final String EDGE_TO_EDGE = "edge-to-edge";
+
     /** A label in the secondary text color */
     public static final String TEXT_MUTED = "text-muted";
 

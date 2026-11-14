@@ -163,19 +163,26 @@ public final class MobileFx {
         if (window != null && window.isShowing()) {
             return;
         }
+        for (Window shown : windows) {
+            if (shown instanceof Stage stage) {
+                followStage(stage);
+                return;
+            }
+        }
+        followStage(null);
+    }
+
+    // Also for a test's own window, as earlier tests may leave theirs open
+    static void followStage(Stage stage) {
         if (window != null) {
             window.widthProperty().removeListener(windowResized);
             window.heightProperty().removeListener(windowResized);
-            window = null;
         }
-        for (Window shown : windows) {
-            if (shown instanceof Stage stage) {
-                window = stage;
-                window.widthProperty().addListener(windowResized);
-                window.heightProperty().addListener(windowResized);
-                windowResized.invalidated(null);
-                return;
-            }
+        window = stage;
+        if (window != null) {
+            window.widthProperty().addListener(windowResized);
+            window.heightProperty().addListener(windowResized);
+            windowResized.invalidated(null);
         }
     }
 

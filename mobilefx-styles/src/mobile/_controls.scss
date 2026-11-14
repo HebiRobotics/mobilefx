@@ -844,6 +844,7 @@ $badge-offset-y: 9px !default;
   // the stock skin in place of iOS's checkmark
   .radio-button {
     -fx-skin: "javafx.scene.control.skin.RadioButtonSkin";
+    -fx-background-color: transparent;
   }
 
   .button, .toggle-button {

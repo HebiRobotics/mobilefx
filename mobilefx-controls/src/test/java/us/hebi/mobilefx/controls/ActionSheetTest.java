@@ -276,6 +276,7 @@ public class ActionSheetTest {
             assertEquals(0, runs.get());
             ActionSheet.confirm(shell, null, null, "Update", runs::incrementAndGet);
             dialog = (SceneDialog) scene.getRoot().lookup(".scene-dialog");
+            assertEquals("Update", dialog.getDialogPane().getHeaderText(), "not an empty alert");
             var types = dialog.getDialogPane().getButtonTypes();
             ((Button) dialog.getDialogPane().lookupButton(types.get(0))).fire();
             assertEquals(1, runs.get());

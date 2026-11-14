@@ -288,7 +288,7 @@ public class BottomSheet extends VBox {
         var row = new Node[1];
         addRow(Icons.CHECK, text, hint, () -> {
             for (Node child : getChildren()) {
-                if (child.getStyleClass().contains("choice")) {
+                if (child.getStyleClass().contains(CHOICE)) {
                     child.pseudoClassStateChanged(SELECTED, child == row[0]);
                     child.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
                 }
@@ -296,7 +296,7 @@ public class BottomSheet extends VBox {
             overlayState.hideThen(ModalSheet.of(this), action);
         });
         row[0] = lastAction;
-        lastAction.getStyleClass().add("choice");
+        lastAction.getStyleClass().add(CHOICE);
         lastAction.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
         lastAction.pseudoClassStateChanged(SELECTED, selected);
         return this;
@@ -462,5 +462,6 @@ public class BottomSheet extends VBox {
     private ScrollPane scrollArea;
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
+    private static final String CHOICE = "choice";
 
 }

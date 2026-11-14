@@ -79,9 +79,7 @@ Text {
 }
 
 .type-value {
-  -fx-font-size: 11px;
-  -fx-font-family: "Roboto Medium";
-  -fx-font-weight: normal;
+  -fx-font-size: 14px;
 }
 
 .type-label {
@@ -3715,6 +3713,7 @@ Text {
 
 .radio-button {
   -fx-skin: "javafx.scene.control.skin.RadioButtonSkin";
+  -fx-background-color: transparent;
 }
 
 .button > .ripple, .toggle-button > .ripple {

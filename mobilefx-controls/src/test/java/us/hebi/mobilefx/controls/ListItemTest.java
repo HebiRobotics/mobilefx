@@ -29,6 +29,8 @@ import javafx.scene.shape.Circle;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -118,6 +120,45 @@ public class ListItemTest {
             count.set(8);
             assertEquals(8, slider.getValue());
             assertEquals("8 x", row.getValue());
+            slider.executeAccessibleAction(AccessibleAction.DECREMENT);
+            assertEquals(6, count.get(), "a step, not Slider's 10");
+            assertEquals("Count", slider.getAccessibleText());
+        });
+    }
+
+    @TestFx
+    public void integerSliderLeavesABoundValue() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var errors = new ArrayList<Throwable>();
+            var thread = Thread.currentThread();
+            var previous = thread.getUncaughtExceptionHandler();
+            thread.setUncaughtExceptionHandler((t, e) -> errors.add(e));
+            try {
+                var model = new SimpleIntegerProperty(4);
+                var count = new SimpleIntegerProperty();
+                count.bind(model);
+                var row = ListItem.slider("Count", 0, 10, 2, count, value -> value + " x");
+                var slider = (Slider) row.getContent();
+                slider.setValue(6);
+                assertEquals(4, count.get(), "the model's");
+                model.set(8);
+                assertEquals(8, slider.getValue());
+            } finally {
+                thread.setUncaughtExceptionHandler(previous);
+            }
+            assertEquals(List.of(), errors, "no exception on the FX thread");
+        });
+    }
+
+    @TestFx
+    public void integerSliderLeavesTheRowCollectable() throws Exception {
+        FxPlatform.runAndWait(() -> {
+            var count = new SimpleIntegerProperty(4);
+            var row = new WeakReference<>(ListItem.slider("Count", 0, 10, 2, count, value -> value + " x"));
+            for (int i = 0; i < 20 && row.get() != null; i++) {
+                System.gc();
+            }
+            assertNull(row.get(), "the property keeps no row");
         });
     }
 
@@ -761,9 +802,9 @@ public class ListItemTest {
         });
     }
 
-    // Compose's trailing supporting text is Label Small in onSurfaceVariant, as the subtitle's color
+    // the trailing text in the subtitle's size and color
     @TestFx
-    public void androidValueIsLabelSmall() throws Exception {
+    public void androidValueIsSecondary() throws Exception {
         FxPlatform.runAndWait(() -> {
             var row = row("Version", "A subtitle");
             row.setValue("1.0 (12)");
@@ -771,35 +812,8 @@ public class ListItemTest {
             var value = (Label) trailing(row).lookup(".value");
             assertEquals(row.getSubtitleLabel().getTextFill(), value.getTextFill());
             assertNotEquals(row.getTitleLabel().getTextFill(), value.getTextFill());
-            assertEquals(11, value.getFont().getSize());
+            assertEquals(14, value.getFont().getSize());
         });
-    }
-
-    // also under the FontScaleSheet an installed theme gives each scene, at the default text size and a larger one
-    @TestFx
-    public void androidValueScalesFromLabelSmall() throws Exception {
-        var row = row("Version", "A subtitle");
-        row.setValue("1.0 (12)");
-        FxPlatform.runAndWait(MobileTheme::install);
-        FxPlatform.showScene(() -> new Scene(new VBox(row)), 393, 600);
-        try {
-            FxPlatform.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
-            FxPlatform.waitForEvents();
-            assertEquals(11, valueSize(row), "at 1.0");
-
-            FxPlatform.runAndWait(() -> MobileTheme.Host.setSystemFontScale(1.3));
-            FxPlatform.waitForEvents();
-            assertEquals(14, valueSize(row), "at 1.3");
-        } finally {
-            FxPlatform.runAndWait(() -> {
-                MobileTheme.Host.setSystemFontScale(1);
-                MobileTheme.setPlatform(MobileOs.IOS);
-            });
-        }
-    }
-
-    private static double valueSize(ListItem row) {
-        return FxPlatform.runAndWait(() -> ((Label) trailing(row).lookup(".value")).getFont().getSize());
     }
 
     // UITableView's header of a section in a plain list, Headline in a 28 pt band below the air of the first on a page,
@@ -1063,19 +1077,22 @@ public class ListItemTest {
         var mode = new SimpleStringProperty("Velocity");
         FxPlatform.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
-            var row = ListItem.choice("Mode", List.of("Position", "Velocity", "Effort"), String::toUpperCase, mode);
-            var root = new MobileRoot(new VBox(row));
-            var scene = new Scene(root, 393, 600);
-            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
-            scene.getPreferences().setReducedMotion(true);
-            assertEquals("VELOCITY", row.getValue());
+            try {
+                var row = ListItem.choice("Mode", List.of("Position", "Velocity", "Effort"), String::toUpperCase, mode);
+                var root = new MobileRoot(new VBox(row));
+                var scene = new Scene(root, 393, 600);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+                scene.getPreferences().setReducedMotion(true);
+                assertEquals("VELOCITY", row.getValue());
 
-            row.executeAccessibleAction(AccessibleAction.FIRE);
-            var dialog = (SceneDialog) root.getLayer(MobileRoot.Layer.DIALOG).children().get(0);
-            dialog.lookupAll(".radio-button").stream().map(RadioButton.class::cast).toList().get(2).fire();
-            assertEquals("Effort", mode.get());
-            assertEquals("EFFORT", row.getValue());
-            MobileTheme.setPlatform(MobileOs.IOS);
+                row.executeAccessibleAction(AccessibleAction.FIRE);
+                var dialog = (SceneDialog) root.getLayer(MobileRoot.Layer.DIALOG).children().get(0);
+                dialog.lookupAll(".radio-button").stream().map(RadioButton.class::cast).toList().get(2).fire();
+                assertEquals("Effort", mode.get());
+                assertEquals("EFFORT", row.getValue());
+            } finally {
+                MobileTheme.setPlatform(MobileOs.IOS);
+            }
         });
     }
 

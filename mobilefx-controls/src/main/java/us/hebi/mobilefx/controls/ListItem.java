@@ -9,6 +9,8 @@ import javafx.beans.property.Property;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.SetChangeListener;
@@ -210,7 +212,8 @@ public class ListItem extends HBox {
 
     /**
      * A slider row for an integer in steps, as SwiftUI's Slider(value:in:step:) and Compose's Slider(steps): the
-     * value moves in steps while it is dragged and the text shows it
+     * value moves in steps while it is dragged and the text shows it, and a key or a screen reader moves it a step.
+     * A bound value is the model's and stays as it is.
      */
     public static ListItem slider(String title, int min, int max, int step, IntegerProperty value,
                                   IntFunction<String> valueText) {
@@ -218,11 +221,17 @@ public class ListItem extends HBox {
         slider.setMajorTickUnit(step);
         slider.setMinorTickCount(0);
         slider.setSnapToTicks(true);
+        slider.setBlockIncrement(step);
+        slider.setAccessibleText(title);
         // Slider's snap rule, for a value set by code that skips it
-        slider.valueProperty().addListener((obs, old, now) ->
-                value.set(Math.clamp(min + Math.round((now.doubleValue() - min) / step) * step, min, max)));
-        value.addListener((obs, old, now) -> slider.setValue(now.intValue()));
+        slider.valueProperty().addListener((obs, old, now) -> {
+            if (!value.isBound()) {
+                value.set(Math.clamp(min + Math.round((now.doubleValue() - min) / step) * step, min, max));
+            }
+        });
         var row = slider(title, slider);
+        row.sliderSync = (obs, old, now) -> slider.setValue(now.intValue());
+        value.addListener(new WeakChangeListener<>(row.sliderSync));
         row.valueProperty().bind(Bindings.createStringBinding(() -> valueText.apply(value.get()), value));
         return row;
     }
@@ -758,6 +767,7 @@ public class ListItem extends HBox {
     private Gestures gestures;
     private boolean gesturesUsed;
     private EventHandler<ActionEvent> flip; // a toggle row's tap
+    private ChangeListener<Number> sliderSync; // an int slider row's, weak on the app's property
     private final EventHandler<Event> rippleCancel = event -> ripple.cancel();
     private final ObjectProperty<Node> leadingNode = new SimpleObjectProperty<>(this, "leading") {
         @Override
