@@ -1185,7 +1185,7 @@ public class Shell extends StackPane {
             bottomBar.exitWith(scroll);
         }
         // the content stays in the view's area as a FAB or a sheet comes and goes, so a finger on it keeps its gesture
-        var area = content.getParent() instanceof StackPane parent && parent.getParent() == view ? parent : area(page, content);
+        var area = content != null && content.getParent() instanceof StackPane parent && parent.getParent() == view ? parent : area(page, content);
         area.setAlignment(Pos.TOP_LEFT);
         area.getChildren().removeIf(child -> child != content);
         placeFab(area, page);
@@ -1227,19 +1227,23 @@ public class Shell extends StackPane {
     // The view's place below the bar. Under a transparent bar the content runs on up to the view's top, the FAB and a
     // docked sheet keep to the area.
     private static StackPane area(Page page, Node content) {
-        return new StackPane(content) {
+        var area = new StackPane() {
             @Override
             protected void layoutChildren() {
                 super.layoutChildren();
                 var bar = page.getTopAppBar();
                 double above = bar.isTransparent() && bar.isVisible() ? getLayoutY() : 0;
                 page.setTopContentInset(above);
-                if (above > 0 && content.getParent() == this && content.isManaged()) {
+                if (above > 0 && content != null && content.getParent() == this && content.isManaged()) {
                     layoutInArea(content, snappedLeftInset(), snappedTopInset() - above, getWidth() - snappedLeftInset() - snappedRightInset(),
                             getHeight() - snappedTopInset() - snappedBottomInset() + above, 0, Insets.EMPTY, HPos.LEFT, VPos.TOP);
                 }
             }
         };
+        if (content != null) {
+            area.getChildren().add(content);
+        }
+        return area;
     }
 
     // The list alone, or beside the detail or the placeholder, each pane a page's view of its own

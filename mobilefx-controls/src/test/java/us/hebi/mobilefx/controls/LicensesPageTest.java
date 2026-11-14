@@ -69,6 +69,26 @@ public class LicensesPageTest {
     }
 
     @TestFx
+    public void reTapKeepsTheShownText() {
+        FxPlatform.runAndWait(() -> {
+            var page = new LicensesPage("Sampler", null, null);
+            shell(page, 1000);
+            assertTrue(page.isTiled());
+            var rows = rows(page);
+            rows.getFirst().getOnAction().handle(new ActionEvent());
+            var shown = page.getDetail();
+
+            rows.getFirst().getOnAction().handle(new ActionEvent());
+            assertSame(shown, page.getDetail(), "the shown row keeps its page");
+
+            rows.get(1).getOnAction().handle(new ActionEvent());
+            assertEquals("OpenJFX", page.getDetail().getTopAppBar().getTitle());
+            rows.getFirst().getOnAction().handle(new ActionEvent());
+            assertNotSame(shown, page.getDetail(), "a row shown earlier opens anew");
+        });
+    }
+
+    @TestFx
     public void libraryTextsLoad() {
         FxPlatform.runAndWait(() -> {
             for (LicensesPage.License license : new LicensesPage("Sampler", null, null).getLicenses()) {

@@ -51,9 +51,18 @@ final class ActionMenuItem {
         return null;
     }
 
+    // both ways while the selection is not bound, a bound one stays the model's and the item's action alone fires
     private static CheckMenuItem check(BooleanProperty selected) {
         var item = new CheckMenuItem();
-        item.selectedProperty().bindBidirectional(selected);
+        item.setSelected(selected.get());
+        selected.addListener((obs, old, value) -> item.setSelected(value));
+        item.selectedProperty().addListener((obs, old, value) -> {
+            if (!selected.isBound()) {
+                selected.set(value);
+            } else if (value != selected.get()) {
+                item.setSelected(selected.get());
+            }
+        });
         return item;
     }
 

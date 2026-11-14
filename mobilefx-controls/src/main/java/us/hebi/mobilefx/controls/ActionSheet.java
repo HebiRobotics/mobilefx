@@ -79,12 +79,10 @@ public class ActionSheet extends VBox {
      *
      * @param title   null for none
      * @param message null for none
-     * @param style   null for a plain action
      */
-    public static ActionSheet confirm(Node from, String title, String message, String action, ActionStyle style,
-                                      Runnable run) {
+    public static ActionSheet confirm(Node from, String title, String message, String action, Runnable run,
+                                      ActionStyle... styles) {
         Objects.requireNonNull(from, "from");
-        var styles = style == null ? new ActionStyle[0] : new ActionStyle[]{style};
         var sheet = new ActionSheet(title, message).action(action, run, styles);
         sheet.show(from);
         return sheet;

@@ -215,6 +215,17 @@ public class ListDetailPageTest {
         });
     }
 
+    @TestFx
+    public void placeholderWithoutContent() {
+        FxPlatform.runAndWait(() -> {
+            var list = new CountingPage("Devices");
+            var split = new ListDetailPage(list, new Page(null));
+            shell(MobileOs.IOS, split, 852);
+            assertTrue(split.isTiled());
+            assertNotNull(list.getContent().getScene(), "the list beside an empty pane");
+        });
+    }
+
     // a large phone in landscape is EXPANDED
     @TestFx
     public void neverTiledWithoutTiledFrom() {

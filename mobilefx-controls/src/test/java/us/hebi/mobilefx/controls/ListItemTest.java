@@ -12,6 +12,7 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.RadioButton;
@@ -352,6 +353,41 @@ public class ListItemTest {
             row.accessoryProperty().set(ListItem.Accessory.CHECKMARK);
             assertNotNull(accessory(row).lookup(".icon-check"));
         });
+    }
+
+    // a control in a row handles its own tap, as a UISwitch or a button in a cell, the row's action only the row's
+    @TestFx
+    public void controlsInTheRowKeepTheirActions() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxPlatform.runAndWait(() -> {
+                var actions = new AtomicInteger();
+                var on = new Switch();
+                var button = new Button("More");
+                var more = new IconButton(Icons.MORE, () -> {
+                });
+                var rows = List.of(row("Wi-Fi", null), row("Camera", null), row("Robot", null));
+                rows.get(0).setTrailing(on);
+                rows.get(1).setTrailing(button);
+                rows.get(2).setTrailing(more);
+                for (var row : rows) {
+                    row.setOnAction(event -> actions.incrementAndGet());
+                }
+                layOut(platform, rows.toArray(Node[]::new));
+                tap(on, on.getLayoutBounds().getWidth() / 2);
+                assertTrue(on.isSelected(), platform.name());
+                assertEquals(0, actions.get(), platform.name() + " a tap on the switch");
+                on.fire();
+                assertEquals(0, actions.get(), platform.name() + " the switch's action");
+                tap(button, button.getLayoutBounds().getWidth() / 2);
+                assertEquals(0, actions.get(), platform.name() + " a tap on the button");
+                tap(more, more.getLayoutBounds().getWidth() / 2);
+                assertEquals(0, actions.get(), platform.name() + " a tap on the icon button");
+                for (var row : rows) {
+                    tap(row.getTitleLabel(), 1);
+                }
+                assertEquals(3, actions.get(), platform.name() + " a tap on each row's title");
+            });
+        }
     }
 
     // a trailing control too wide for the row gives way to the title, which a wide one cut down to "..." in the row

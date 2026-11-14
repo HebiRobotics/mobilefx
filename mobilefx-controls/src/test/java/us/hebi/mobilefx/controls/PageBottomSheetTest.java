@@ -10,6 +10,7 @@ import javafx.geometry.Insets;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -291,6 +292,26 @@ public class PageBottomSheetTest {
     }
 
     @TestFx
+    public void aLongHintLeavesTheTitleWhole() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var shell = phone(platform, new Page("Map", new StackPane()));
+                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.OFF);
+                var sheet = new BottomSheet("Robot").action(Icons.PLAY, "Recording guide",
+                        "Spin clips, the calibration walk-around in its second tab", () -> {
+                        });
+                shell.showSheet(sheet);
+                layOut(shell);
+                var labels = sheet.lookup(".action").lookupAll(".label").stream().map(Label.class::cast).toList();
+                var title = labels.stream().filter(label -> !label.getStyleClass().contains("hint")).findFirst().orElseThrow();
+                var hint = labels.stream().filter(label -> label.getStyleClass().contains("hint")).findFirst().orElseThrow();
+                assertTrue(title.getWidth() >= title.prefWidth(-1) - 0.5, platform + " title whole");
+                assertTrue(hint.getWidth() < hint.prefWidth(-1), platform + " hint shortened");
+            });
+        }
+    }
+
+    @TestFx
     public void actionRunsAndStaysDocked() {
         for (var platform : PLATFORMS) {
             FxPlatform.runAndWait(() -> {
@@ -301,6 +322,61 @@ public class PageBottomSheetTest {
                 var shell = phone(platform, page);
                 FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
                 tap(sheet.lookup(".action"));
+                assertEquals(1, runs[0], platform + " at once");
+                assertTrue(sheet.isShowing(), platform + " docked");
+            });
+        }
+    }
+
+    @TestFx
+    public void hideRunsOnceTheSheetHasGone() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var runs = new int[1];
+                var shell = phone(platform, new Page("Map", new StackPane()));
+                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+                var sheet = new BottomSheet("Robot");
+                shell.showSheet(sheet);
+                var modal = ModalSheet.of(sheet);
+                modal.finishMotion();
+                sheet.hide(() -> runs[0]++);
+                assertFalse(sheet.isShowing(), platform + " closes");
+                assertEquals(0, runs[0], platform + " while it leaves");
+                modal.finishMotion();
+                assertEquals(1, runs[0], platform + " once it has gone");
+                modal.finishMotion();
+                assertEquals(1, runs[0], platform + " once");
+            });
+        }
+    }
+
+    @TestFx
+    public void hideRunsAtOnceWithoutMotion() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var runs = new int[1];
+                var shell = phone(platform, new Page("Map", new StackPane()));
+                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.OFF);
+                var sheet = new BottomSheet("Robot");
+                shell.showSheet(sheet);
+                sheet.hide(() -> runs[0]++);
+                assertFalse(sheet.isShowing(), platform + " closes");
+                assertEquals(1, runs[0], platform + " at once without motion");
+            });
+        }
+    }
+
+    @TestFx
+    public void hideRunsAtOnceWhenDocked() {
+        for (var platform : PLATFORMS) {
+            FxPlatform.runAndWait(() -> {
+                var runs = new int[1];
+                var page = new Page("Map", new StackPane());
+                var sheet = new BottomSheet("Robot");
+                page.setBottomSheet(sheet);
+                var shell = phone(platform, page);
+                FxPlatform.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+                sheet.hide(() -> runs[0]++);
                 assertEquals(1, runs[0], platform + " at once");
                 assertTrue(sheet.isShowing(), platform + " docked");
             });

@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -249,6 +250,32 @@ public class TopAppBarOverflowTest {
             favoriteItem.fire();
             assertEquals(1, taps.get());
             assertTrue(favorite.isSelected());
+        });
+    }
+
+    // a bound toggle stays the model's, its check item shows it and fires the action, as a tap on the button does
+    @TestFx
+    public void boundToggleFiresFromItsCheckItem() {
+        FxPlatform.runAndWait(() -> {
+            var taps = new AtomicInteger();
+            var model = new SimpleBooleanProperty(true);
+            var favorite = new IconButton(Icons.CHECK, taps::incrementAndGet);
+            favorite.setToggle(true);
+            favorite.selectedProperty().bind(model);
+            var bar = bar(393, favorite);
+            bar.setMaxActions(0);
+            resize(bar, 393);
+            var item = (CheckMenuItem) ((MenuButton) bar.lookup(".overflow")).getItems().get(0);
+            assertTrue(item.isSelected());
+
+            // the menu flips the check before the action
+            item.setSelected(false);
+            item.fire();
+            assertEquals(1, taps.get());
+            assertTrue(favorite.isSelected());
+            assertTrue(item.isSelected(), "the model's");
+            model.set(false);
+            assertFalse(item.isSelected());
         });
     }
 

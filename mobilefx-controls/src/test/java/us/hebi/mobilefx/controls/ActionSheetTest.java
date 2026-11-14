@@ -230,7 +230,7 @@ public class ActionSheetTest {
             return scene;
         }, 393, 700);
         FxPlatform.runAndWait(() -> {
-            var sheet = ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", ActionStyle.DESTRUCTIVE, runs::incrementAndGet);
+            var sheet = ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet, ActionStyle.DESTRUCTIVE);
             assertTrue(sheet.isShowing());
             assertTrue(sheet.lookup(".action").getStyleClass().contains("destructive"));
             sheet.hide();
@@ -238,7 +238,7 @@ public class ActionSheetTest {
         });
         FxPlatform.waitForEvents();
         FxPlatform.runAndWait(() -> {
-            var sheet = ActionSheet.confirm(shell, null, null, "Update", null, runs::incrementAndGet);
+            var sheet = ActionSheet.confirm(shell, null, null, "Update", runs::incrementAndGet);
             layOut(shell);
             var action = sheet.lookup(".action");
             action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
@@ -246,7 +246,7 @@ public class ActionSheetTest {
             assertEquals(1, runs.get());
             assertFalse(sheet.isShowing());
         });
-        assertThrows(NullPointerException.class, () -> ActionSheet.confirm(null, null, null, "Update", null, () -> {
+        assertThrows(NullPointerException.class, () -> ActionSheet.confirm(null, null, null, "Update", () -> {
         }));
     }
 

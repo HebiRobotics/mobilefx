@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
  * @author Florian Enner
  * @since 13 Nov 2026
  */
-@Reachable(condition = Object.class, resources = {"licenses/*.txt", "theme/fonts/OFL.txt"})
+@Reachable(resources = {"licenses/*.txt", "theme/fonts/OFL.txt"})
 public class LicensesPage extends ListDetailPage {
 
     /**
@@ -87,7 +87,11 @@ public class LicensesPage extends ListDetailPage {
     private void showRows() {
         group.getRows().clear();
         for (License license : licenses) {
-            group.getRows().add(ListItem.disclosure(license.getName(), license.getLicenseName(), row -> showDetail(detail(license))));
+            group.getRows().add(ListItem.disclosure(license.getName(), license.getLicenseName(), row -> {
+                if (!isShown(license)) {
+                    showDetail(detail(license));
+                }
+            }));
         }
     }
 
@@ -100,7 +104,14 @@ public class LicensesPage extends ListDetailPage {
             column.getChildren().add(wrapped(TextRole.SECONDARY.label(reflow(license.getText()))));
         }
         column.setPadding(new Insets(16));
-        return new Page(license.getName(), Page.scrollPane(column));
+        var scroller = Page.scrollPane(column);
+        scroller.getProperties().put(License.class, license);
+        return new Page(license.getName(), scroller);
+    }
+
+    // a re-tap of the shown row keeps its page and scroll position
+    private boolean isShown(License license) {
+        return getDetail() != null && getDetail().getContent().getProperties().get(License.class) == license;
     }
 
     // license files break their lines at about 80 columns, the label wraps them at the page's width instead. Rules of

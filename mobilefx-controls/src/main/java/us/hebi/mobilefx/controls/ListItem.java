@@ -20,6 +20,7 @@ import javafx.css.StyleableProperty;
 import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.event.EventHandler;
+import javafx.event.EventTarget;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -131,6 +132,7 @@ public class ListItem extends HBox {
         addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
             pressX = event.getX();
             pressY = event.getY();
+            pressedButton = isInButton(event.getTarget());
         });
         getPseudoClassStates().addListener((SetChangeListener<PseudoClass>) change -> {
             if (change.getElementAdded() == Gestures.ACTIVE && ripple.isVisible()) {
@@ -181,13 +183,7 @@ public class ListItem extends HBox {
         var on = new Switch();
         on.selectedProperty().bindBidirectional(selected);
         var row = control(title, subtitle, on);
-        row.flip = event -> {
-            // the switch's own action bubbles up, and a tap on the switch has flipped it already
-            if (event.getTarget() == row
-                    && !on.localToScene(on.getLayoutBounds()).contains(row.localToScene(row.pressX, row.pressY))) {
-                on.fire();
-            }
-        };
+        row.flip = event -> on.fire();
         row.updateAction();
         return row;
     }
@@ -530,8 +526,12 @@ public class ListItem extends HBox {
         var toggle = onlyToggle();
         if (toggle != null && action == AccessibleAction.FIRE) {
             toggle.executeAccessibleAction(action, parameters);
-        } else if (!Gestures.fire(this, action)) {
-            super.executeAccessibleAction(action, parameters);
+        } else {
+            // a screen reader's FIRE comes without a press
+            pressedButton = false;
+            if (!Gestures.fire(this, action)) {
+                super.executeAccessibleAction(action, parameters);
+            }
         }
     }
 
@@ -556,8 +556,14 @@ public class ListItem extends HBox {
         return toggle;
     }
 
+    // A switch or button in the row handles its own tap and its action bubbles up, as a control in a UITableViewCell
     private void updateAction() {
-        setEventHandler(ActionEvent.ACTION, action());
+        var handler = action();
+        setEventHandler(ActionEvent.ACTION, handler == null ? null : event -> {
+            if (event.getTarget() == this) {
+                handler.handle(event);
+            }
+        });
         updateTappable();
     }
 
@@ -573,7 +579,11 @@ public class ListItem extends HBox {
             return;
         }
         if (tappable) {
-            gestures = Gestures.target(this).afterTap(() -> fireEvent(new ActionEvent()));
+            gestures = Gestures.target(this).afterTap(() -> {
+                if (!pressedButton) {
+                    fireEvent(new ActionEvent());
+                }
+            });
             setAccessibleRole(AccessibleRole.BUTTON);
             // after the gestures' own, which release the press first
             addEventHandler(Gestures.CANCELED, rippleCancel);
@@ -583,6 +593,16 @@ public class ListItem extends HBox {
             gestures = null;
             setAccessibleRole(AccessibleRole.PARENT);
         }
+    }
+
+    // a switch takes no press from the row, so the row's tap goes off with the switch's own
+    private boolean isInButton(EventTarget target) {
+        for (var node = target instanceof Node hit ? hit : null; node != null && node != this; node = node.getParent()) {
+            if (node instanceof ButtonBase) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // the value under the text at the text's start, both centered as one in the row, the others where HBox puts them
@@ -775,6 +795,7 @@ public class ListItem extends HBox {
     };
     private double pressX;
     private double pressY;
+    private boolean pressedButton;
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final Set<AccessibleAttribute> TOGGLE_ATTRIBUTES = EnumSet.of(AccessibleAttribute.ROLE,

@@ -259,6 +259,8 @@ public class BottomSheet extends VBox {
         if (hint != null) {
             var hintLabel = new Label(hint);
             hintLabel.getStyleClass().addAll("hint", TextRole.SECONDARY.getStyleClass());
+            label.setMinWidth(Region.USE_PREF_SIZE);
+            hintLabel.setMinWidth(0);
             row.getChildren().add(hintLabel);
         }
         Gestures.target(row).onTap(tap);
@@ -397,6 +399,15 @@ public class BottomSheet extends VBox {
         if (sheet != null) {
             sheet.hide();
         }
+    }
+
+    /**
+     * Closes it and runs then once it has gone, as a tapped row does, e.g. from a button that pushes a page; at once
+     * without motion and on one docked on a page
+     */
+    public void hide(Runnable then) {
+        Objects.requireNonNull(then, "then");
+        overlayState.hideThen(ModalSheet.of(this), then);
     }
 
     /**
