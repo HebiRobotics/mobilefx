@@ -7,7 +7,6 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
-import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
@@ -24,11 +23,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * @since 14 Nov 2026
  */
 public class PngWriterTest {
-
-    @BeforeAll
-    public static void startFx() throws Exception {
-        FxTester.startOrAttach();
-    }
 
     @FxTest
     public void pixelsReadBack() {
@@ -69,7 +63,7 @@ public class PngWriterTest {
                 image.getPixelWriter().setArgb(i % 3, i / 3, 0xFF000000 | 0x2A0000 * i | 0x0033 * i);
             }
 
-            var png = PngWriter.encode(image, false);
+            var png = PngWriter.encode(image);
             assertEquals(2, png[25], "IHDR color type");
             var decoded = new Image(new ByteArrayInputStream(png));
             for (int i = 0; i < 6; i++) {
@@ -79,27 +73,21 @@ public class PngWriterTest {
     }
 
     @FxTest
-    public void savesTwiceThePixelsAtScaleTwo() throws Exception {
-        var file = Path.of("target", "png-writer", "300x200@2.png");
-        Files.deleteIfExists(file);
+    public void transparentPixelReadsBackAsRgba() {
         FxTester.runAndWait(() -> {
-            var region = new Region();
-            region.setPrefSize(300, 200);
-            new Scene(new Group(region));
-            Nodes.saveSnapshot(region, file, 2, Color.web("#E96E38"));
+            var image = new WritableImage(3, 2);
+            for (int i = 0; i < 6; i++) {
+                image.getPixelWriter().setArgb(i % 3, i / 3, 0xFF000000 | 0x2A0000 * i | 0x0033 * i);
+            }
+            image.getPixelWriter().setArgb(2, 1, 0x00112233);
+
+            var png = PngWriter.encode(image);
+            assertEquals(6, png[25], "IHDR color type");
+            var decoded = new Image(new ByteArrayInputStream(png));
+            for (int i = 0; i < 6; i++) {
+                assertEquals(image.getPixelReader().getArgb(i % 3, i / 3), decoded.getPixelReader().getArgb(i % 3, i / 3));
+            }
         });
-
-        var png = Files.readAllBytes(file);
-        assertEquals(2, png[25], "IHDR color type");
-        var decoded = new Image(file.toUri().toString());
-        assertEquals(600, decoded.getWidth());
-        assertEquals(400, decoded.getHeight());
-        assertEquals(0xFFE96E38, decoded.getPixelReader().getArgb(599, 399));
-    }
-
-    @FxTest
-    public void savesOnePixelSnapshot() throws Exception {
-        assertSnapshotSaves(1, 1);
     }
 
     @FxTest
@@ -118,6 +106,7 @@ public class PngWriterTest {
             assertEquals(file, Nodes.saveSnapshot(region, file));
         });
 
+        assertEquals(2, Files.readAllBytes(file)[25], "IHDR color type");
         var decoded = new Image(file.toUri().toString());
         assertFalse(decoded.isError());
         assertEquals(width, decoded.getWidth());

@@ -20,29 +20,39 @@ import java.util.zip.DeflaterOutputStream;
  */
 public final class PngWriter {
 
-    /** The image as the bytes of a PNG file */
+    /** The image as the bytes of a PNG file, RGB when the image is opaque, as the app stores want */
     public static byte[] encode(Image image) {
-        return encode(image, true);
-    }
-
-    /** The image as the bytes of a PNG file, RGB without alpha when not alpha, e.g. for the app stores */
-    public static byte[] encode(Image image, boolean alpha) {
         var png = new ByteArrayOutputStream();
         try {
-            write(image, png, alpha);
+            write(image, png);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
         return png.toByteArray();
     }
 
-    /** Writes the image as a PNG file, and leaves the stream open */
+    /** Writes the image as a PNG file, RGB when the image is opaque, and leaves the stream open */
     public static void write(Image image, OutputStream out) throws IOException {
-        write(image, out, true);
+        write(image, out, !isOpaque(image));
     }
 
-    /** Writes the image as a PNG file, RGB without alpha when not alpha, and leaves the stream open */
-    public static void write(Image image, OutputStream out, boolean alpha) throws IOException {
+    private static boolean isOpaque(Image image) {
+        int width = (int) image.getWidth();
+        int height = (int) image.getHeight();
+        var reader = image.getPixelReader();
+        var argb = new int[width];
+        for (int y = 0; y < height; y++) {
+            reader.getPixels(0, y, width, 1, PixelFormat.getIntArgbInstance(), argb, 0, width);
+            for (int pixel : argb) {
+                if ((pixel >>> 24) != 0xFF) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static void write(Image image, OutputStream out, boolean alpha) throws IOException {
         int width = (int) image.getWidth();
         int height = (int) image.getHeight();
         var reader = image.getPixelReader();
