@@ -77,6 +77,23 @@ public class InputTraitsTest {
         }));
     }
 
+    @TestFx
+    public void hideKeyboardPutsItAway() {
+        var field = new TextField();
+        var hidden = new SimpleObjectProperty<Node>();
+        FxPlatform.runAndWait(() -> withKeyboard(MobileOs.IOS, new VBox(field), (root, owner) -> {
+            MobileTheme.Host.setSystemHideKeyboard(hidden::set);
+            try {
+                field.requestFocus();
+                owner.set(field);
+                InputTraits.hideKeyboard(field);
+                assertSame(field, hidden.get());
+            } finally {
+                MobileTheme.Host.setSystemHideKeyboard(null);
+            }
+        }));
+    }
+
     private static void showAndHide(MobileRoot root, SimpleObjectProperty<Node> owner, TextField field, boolean done) {
         field.requestFocus();
         owner.set(field);

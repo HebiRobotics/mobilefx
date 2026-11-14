@@ -87,7 +87,7 @@ public class LicensesPage extends ListDetailPage {
     private void showRows() {
         group.getRows().clear();
         for (License license : licenses) {
-            group.getRows().add(ListItem.disclosure(license.getName(), license.getLicenseName(), row -> {
+            group.getRows().add(ListItem.disclosure(license.getName(), license.getLicenseName(), () -> {
                 if (!isShown(license)) {
                     showDetail(detail(license));
                 }

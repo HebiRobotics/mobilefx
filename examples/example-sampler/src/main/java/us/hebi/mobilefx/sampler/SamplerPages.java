@@ -1683,7 +1683,7 @@ public class SamplerPages {
             sheet.setCentered(true);
             sheet.show(shell);
         });
-        var push = ListItem.disclosure("Push a page", row -> shell.push(new SamplePage("Pushed")));
+        var push = ListItem.disclosure("Push a page", () -> shell.push(new SamplePage("Pushed")));
         var minimize = ListItem.toggle("Minimize the tab bar on scroll", shell.tabBarMinimizesOnScrollProperty());
         var selectedOnly = new Switch();
         selectedOnly.setSelected(!shell.isAlwaysShowTabLabels());
@@ -1713,7 +1713,7 @@ public class SamplerPages {
         var shell = new Shell();
         var robots = new SamplePage("Robots", 0);
         for (String[] robot : ROSTER) {
-            robots.content.getChildren().add(ListItem.disclosure(robot[0], robot[1], row -> shell.push(robotPage(robot[0]))));
+            robots.content.getChildren().add(ListItem.disclosure(robot[0], robot[1], () -> shell.push(robotPage(robot[0]))));
         }
         robots.setFab(new FloatingActionButton(Icons.ADD, () -> undoSnackbar("Robot added").show(shell)));
         var modules = new SamplePage("Modules", 0);
@@ -1923,10 +1923,10 @@ public class SamplerPages {
                 new MenuItem("Export all"));
         var entering = new ScrollPage("Enter always", TopAppBar.TitleSize.SMALL);
         entering.getTopAppBar().setScrollBehavior(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
-        var push = ListItem.disclosure("With a bottom app bar", row -> shell.push(toolbar));
-        var pushEntering = ListItem.disclosure("With a bar that enters always", row -> shell.push(entering));
+        var push = ListItem.disclosure("With a bottom app bar", () -> shell.push(toolbar));
+        var pushEntering = ListItem.disclosure("With a bar that enters always", () -> shell.push(entering));
         var search = new SearchPage();
-        var pushSearch = ListItem.disclosure("With a search bar", row -> shell.push(search));
+        var pushSearch = ListItem.disclosure("With a search bar", () -> shell.push(search));
         modules.rows.getChildren().addAll(0, List.of(push, pushEntering, pushSearch));
         var updates = new IconButton(Icons.REFRESH, () -> {
         });
@@ -2133,7 +2133,7 @@ public class SamplerPages {
     // the other one pushes with the screen on or off, and a cover locked to portrait opens over it
     private static Page landscapePage(Shell shell, boolean screenOn) {
         var push = ListItem.disclosure(screenOn ? "Push a landscape page" : "Push a landscape page with the screen on",
-                row -> shell.push(landscapePage(shell, !screenOn)));
+                () -> shell.push(landscapePage(shell, !screenOn)));
         var cover = listItem("Open a portrait cover", null, ListItem.Accessory.NONE);
         cover.setOnAction(event -> portraitCover(MobileRoot.of(shell)));
         var page = new Page(screenOn ? "Screen on" : "Landscape", new VBox(push, cover));

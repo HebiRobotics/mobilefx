@@ -3,6 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -27,7 +28,6 @@ import javafx.scene.shape.Circle;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -453,7 +453,7 @@ public class ListItemTest {
         }
     }
 
-    // a row from its title and subtitle, a disclosure row has the chevron and hands its action the row
+    // a row from its title and subtitle, a disclosure row has the chevron and runs its action
     @TestFx
     public void disclosureRow() {
         FxPlatform.runAndWait(() -> {
@@ -462,16 +462,16 @@ public class ListItemTest {
             assertEquals("Connected", plain.getSubtitle());
             assertNull(new ListItem("Module").getSubtitle());
 
-            var opened = new ArrayList<ListItem>();
-            var row = ListItem.disclosure("Attributions", opened::add);
+            var opened = new AtomicInteger();
+            var row = ListItem.disclosure("Attributions", opened::incrementAndGet);
             assertEquals("Attributions", row.getTitle());
             assertEquals(ListItem.Accessory.DISCLOSURE, row.getAccessory());
             layOut(MobileOs.IOS, row);
             tap(row, 0);
-            assertEquals(List.of(row), opened);
+            assertEquals(1, opened.get());
             row.executeAccessibleAction(AccessibleAction.FIRE);
-            assertEquals(List.of(row, row), opened, "for a screen reader");
-            assertEquals("Units", ListItem.disclosure("Network", "Units", opened::add).getSubtitle());
+            assertEquals(2, opened.get(), "for a screen reader");
+            assertEquals("Units", ListItem.disclosure("Network", "Units", opened::incrementAndGet).getSubtitle());
         });
     }
 
@@ -1022,6 +1022,40 @@ public class ListItemTest {
             assertEquals("Effort", mode.get());
             assertEquals("EFFORT", row.getValue());
             assertFalse(dialog.isShowing());
+            MobileTheme.setPlatform(MobileOs.IOS);
+        });
+    }
+
+    // a value that is none of the values shows through the text, and null shows none
+    @TestFx
+    public void choiceShowsAValueOutsideTheValues() {
+        var mode = new SimpleObjectProperty<>("Torque");
+        FxPlatform.runAndWait(() -> {
+            var row = ListItem.choice("Mode", List.of("Position", "Velocity", "Effort"), String::toUpperCase, mode);
+            assertEquals("TORQUE", row.getValue());
+            mode.set(null);
+            assertEquals("", row.getValue());
+        });
+    }
+
+    // a StringProperty is a choice's value as it is
+    @TestFx
+    public void choiceTakesAStringProperty() throws Exception {
+        var mode = new SimpleStringProperty("Velocity");
+        FxPlatform.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            var row = ListItem.choice("Mode", List.of("Position", "Velocity", "Effort"), String::toUpperCase, mode);
+            var root = new MobileRoot(new VBox(row));
+            var scene = new Scene(root, 393, 600);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            scene.getPreferences().setReducedMotion(true);
+            assertEquals("VELOCITY", row.getValue());
+
+            row.executeAccessibleAction(AccessibleAction.FIRE);
+            var dialog = (SceneDialog) root.getLayer(MobileRoot.Layer.DIALOG).children().get(0);
+            dialog.lookupAll(".radio-button").stream().map(RadioButton.class::cast).toList().get(2).fire();
+            assertEquals("Effort", mode.get());
+            assertEquals("EFFORT", row.getValue());
             MobileTheme.setPlatform(MobileOs.IOS);
         });
     }

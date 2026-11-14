@@ -366,13 +366,18 @@ public class Gestures {
     static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
     // only for the CSS pass in which a canceled press lets go
     static final PseudoClass CANCELED_STATE = PseudoClass.getPseudoClass("canceled");
-    static final Duration LONG_PRESS = Duration.millis(450);
-    // Android's ViewConfiguration: DOUBLE_TAP_TIMEOUT
-    static final long DOUBLE_TAP_NANOS = 300_000_000;
     /**
-     * The distance a touch may move and still be a tap, 8 dp, as both platforms' slop.
+     * How long a touch holds before it is a long press
      */
-    static final double TOUCH_SLOP = 8;
+    public static final Duration LONG_PRESS = Duration.millis(450);
+    /**
+     * The longest gap between the taps of a double tap
+     */
+    public static final Duration DOUBLE_TAP = Duration.millis(300);
+    /**
+     * How far a finger moves before a touch is a drag, as Compose's touchSlop and Android's 8 dp
+     */
+    public static final double TOUCH_SLOP = 8;
     // measured on UIScrollView: a finger that rests 0.10 s on a control leaves a 10 pt slop after about 0.14 s and
     // keeps the touch, one that rests 0.05 s leaves it after about 0.09 s and scrolls
     static final long CONTROL_REST_NANOS = 100_000_000;

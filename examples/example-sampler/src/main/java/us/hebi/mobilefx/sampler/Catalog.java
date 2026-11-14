@@ -61,10 +61,11 @@ final class Catalog extends Page {
                 group = new ListGroup(page.getGroup());
                 rows.getChildren().add(group);
             }
-            var row = ListItem.disclosure(page.getName(), page.getDescription(), item -> {
+            var row = ListItem.disclosure(page.getName(), page.getDescription(), null);
+            row.setOnAction(event -> {
                 search.setExpanded(false);
                 if (page.isDemo()) {
-                    page.openDemo(item);
+                    page.openDemo(row);
                 } else {
                     onOpen.accept(page);
                 }

@@ -660,7 +660,7 @@ public class PhotoViewer extends Region implements Overlay {
 
     // A second tap within Android's double-tap timeout and slop zooms, a single one waits as long for it
     private void tapped(double x, double y, long now) {
-        if (singleTap.isPending() && now - tapNanos <= Gestures.DOUBLE_TAP_NANOS
+        if (singleTap.isPending() && now - tapNanos <= Gestures.DOUBLE_TAP.toMillis() * 1_000_000
                 && Math.hypot(x - tapX, y - tapY) <= DOUBLE_TAP_SLOP) {
             singleTap.stop();
             doubleTapped(x, y);
@@ -669,7 +669,7 @@ public class PhotoViewer extends Region implements Overlay {
         tapNanos = now;
         tapX = x;
         tapY = y;
-        singleTap.start(Duration.millis(Gestures.DOUBLE_TAP_NANOS / 1E6));
+        singleTap.start(Gestures.DOUBLE_TAP);
     }
 
     // Into the tapped point to fill the viewer or 2.5 times, whichever is more, as far as the maximum, or back to the fit

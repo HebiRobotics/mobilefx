@@ -11,7 +11,7 @@ $medium-font-weight: bold !default;
 $type-ios: (
   body: 17px, // Body
   secondary: 15px, // Subheadline
-  value: 15px, // Subheadline as the subtitle, a list item's value, not measured
+  value: 17px, // Body, a list item's value as UIKit's value cell, measured on the iPhone 14 Pro, iOS 27
   label: 15px, // Subheadline, flat buttons and swipe actions
   chip: 13px, // Footnote like a segmented control, three chips fit 360 px
   button: 17px, // Body, UIButton's medium size

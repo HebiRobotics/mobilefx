@@ -295,6 +295,14 @@ public final class InputTraits {
         MobileTheme.showKeyboard(node);
     }
 
+    /**
+     * Puts the software keyboard away if the node or a node in it has it, e.g. after sending a message. Does nothing on
+     * the desktop.
+     */
+    public static void hideKeyboard(Node node) {
+        MobileTheme.hideKeyboard(node);
+    }
+
     private InputTraits() {
     }
 

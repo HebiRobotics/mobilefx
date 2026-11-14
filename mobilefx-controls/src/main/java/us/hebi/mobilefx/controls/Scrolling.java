@@ -235,7 +235,7 @@ public class Scrolling {
     /**
      * Pixels the content is scrolled down
      */
-    static double getOffset(ScrollPane scroll) {
+    public static double getOffset(ScrollPane scroll) {
         return scroll.getVvalue() * range(scroll);
     }
 

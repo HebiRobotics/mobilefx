@@ -340,7 +340,7 @@ final class TextTouch {
 
     private int ownTaps(long now) {
         double slop = isMaterial() ? Gestures.TOUCH_SLOP : DOUBLE_TAP_SLOP;
-        boolean next = lastTap != null && now - lastTapNanos < Gestures.DOUBLE_TAP_NANOS && lastTap.distance(start) < slop;
+        boolean next = lastTap != null && now - lastTapNanos < Gestures.DOUBLE_TAP.toMillis() * 1_000_000 && lastTap.distance(start) < slop;
         return next ? Math.min(3, taps + 1) : 1;
     }
 
@@ -407,7 +407,7 @@ final class TextTouch {
         } else if (wasFocused && !hadRange && !menuWasShowing && control.getCaretPosition() == caretBefore) {
             // A tap on the caret, unless a second one makes it a double tap for the word: UIKit's bar comes about
             // 0.45 s after the finger went down (part 28)
-            caretMenu.start(Duration.millis(Gestures.DOUBLE_TAP_NANOS / 1e6));
+            caretMenu.start(Gestures.DOUBLE_TAP);
         }
     }
 

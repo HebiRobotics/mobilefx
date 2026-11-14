@@ -63,7 +63,7 @@ final class SettingsPage extends Page {
 
     // the test pages in a catalog of their own, pushed on the tab, whose rows push their pages
     private ListItem checks(List<SamplerPage> pages) {
-        return ListItem.disclosure("Test pages", row -> {
+        return ListItem.disclosure("Test pages", () -> {
             var catalog = new Catalog("Test pages", pages);
             catalog.setOnOpen(sample -> getShell().push(Sampler.detail(sample)));
             getShell().push(catalog);
@@ -85,12 +85,14 @@ final class SettingsPage extends Page {
     }
 
     private static ListItem about() {
-        return ListItem.disclosure("What this app is", row -> new BottomSheet("What this app is").message(Sampler.ABOUT).show(row));
+        var row = ListItem.disclosure("What this app is", null);
+        row.setOnAction(event -> new BottomSheet("What this app is").message(Sampler.ABOUT).show(row));
+        return row;
     }
 
     // the library's licenses and the Android robot's
     private ListItem licenses() {
-        return ListItem.disclosure("Open source licenses", row -> {
+        return ListItem.disclosure("Open source licenses", () -> {
             var licenses = new LicensesPage("MobileFX Sampler", versionText(), "© 2026 HEBI Robotics");
             licenses.getLicenses().add(new LicensesPage.License("Android robot", "Creative Commons Attribution 3.0", Sampler.ATTRIBUTIONS, null));
             getShell().push(licenses);

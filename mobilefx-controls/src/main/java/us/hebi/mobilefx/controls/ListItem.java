@@ -4,6 +4,7 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.Property;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
@@ -53,7 +54,6 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.IntStream;
 
@@ -145,16 +145,16 @@ public class ListItem extends HBox {
 
     /**
      * A tappable row with the DISCLOSURE accessory that opens a page or a sheet, as a settings row with iOS's chevron,
-     * which calls onAction with the row on a tap and for a screen reader's FIRE
+     * which runs onAction on a tap and for a screen reader's FIRE
      */
-    public static ListItem disclosure(String title, Consumer<ListItem> onAction) {
+    public static ListItem disclosure(String title, Runnable onAction) {
         return disclosure(title, null, onAction);
     }
 
-    public static ListItem disclosure(String title, String subtitle, Consumer<ListItem> onAction) {
+    public static ListItem disclosure(String title, String subtitle, Runnable onAction) {
         var row = new ListItem(title, subtitle);
         row.setAccessory(Accessory.DISCLOSURE);
-        row.setOnAction(event -> onAction.accept(row));
+        row.setOnAction(event -> onAction.run());
         return row;
     }
 
@@ -209,18 +209,19 @@ public class ListItem extends HBox {
     /**
      * A settings row with the current value's text at its trailing end, as SwiftUI's Picker in a list: a tap opens
      * UIMenu's pull-down at the value with a checkmark on the current one on iOS and Material's single-choice dialog
-     * on Android, and picking one sets value. A value that is none of the values shows no text.
+     * on Android, and picking one sets value. A value that is none of the values shows through text with nothing
+     * checked, a null that is none of them shows no text.
      */
-    public static <T> ListItem choice(String title, List<T> values, Function<T, String> text, ObjectProperty<T> value) {
+    public static <T> ListItem choice(String title, List<T> values, Function<T, String> text, Property<T> value) {
         var row = new ListItem(title);
         row.valueProperty().bind(Bindings.createStringBinding(
-                () -> indexOf(values, value.get()) >= 0 ? text.apply(value.get()) : "", value));
+                () -> value.getValue() == null && indexOf(values, null) < 0 ? "" : text.apply(value.getValue()), value));
         row.setOnAction(event -> {
-            int current = indexOf(values, value.get());
+            int current = indexOf(values, value.getValue());
             var root = MobileRoot.of(row);
             if (MobileTheme.getPlatform() == MobileOs.ANDROID) {
                 SceneDialog.choose(row, title, values.stream().map(text).toList(), current,
-                        index -> value.set(values.get(index)));
+                        index -> value.setValue(values.get(index)));
             } else if (root != null) {
                 var group = new ToggleGroup();
                 var items = new ArrayList<MenuItem>();
@@ -228,8 +229,8 @@ public class ListItem extends HBox {
                     var item = new RadioMenuItem(text.apply(each));
                     item.setMnemonicParsing(false);
                     item.setToggleGroup(group);
-                    item.setSelected(Objects.equals(each, value.get()));
-                    item.setOnAction(chosen -> value.set(each));
+                    item.setSelected(Objects.equals(each, value.getValue()));
+                    item.setOnAction(chosen -> value.setValue(each));
                     items.add(item);
                 }
                 new SceneMenu(row.value, false, () -> {
