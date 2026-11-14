@@ -3,6 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -146,6 +147,23 @@ public class SearchBarTest {
             assertNotSame(control.getEditor(), scene.getFocusOwner());
             assertFalse(control.getEditor().isFocused());
         });
+    }
+
+    @FxTest
+    public void aDisabledFieldDoesNotHandTheFocusToTheEditor() throws Exception {
+        var control = FxTester.runAndWait(SearchBar::new);
+        var other = FxTester.runAndWait(() -> new TextField());
+        var scene = FxTester.showScene(() -> {
+            var result = new Scene(new VBox(other, control));
+            result.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            return result;
+        }, 393, 200);
+        FxTester.runAndWait(() -> other.requestFocus());
+        FxTester.waitForEvents();
+        assertSame(other, FxTester.runAndWait(scene::getFocusOwner));
+        FxTester.runAndWait(() -> other.setDisable(true));
+        FxTester.waitForEvents();
+        assertNotSame(control.getEditor(), FxTester.runAndWait(scene::getFocusOwner));
     }
 
     private static void layOut(MobileOs platform, Node node) {

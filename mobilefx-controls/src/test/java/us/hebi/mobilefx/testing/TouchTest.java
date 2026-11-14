@@ -1,9 +1,14 @@
 package us.hebi.mobilefx.testing;
 
+import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -62,6 +67,46 @@ public class TouchTest {
         });
     }
 
+    // e.g. a menu row's label
+    @FxTest
+    public void tapOnAMouseTransparentNodeGoesToItsParent() {
+        FxTester.runAndWait(() -> {
+            var clicked = new AtomicInteger();
+            var label = new Label("Reset");
+            label.setMouseTransparent(true);
+            var row = new StackPane(label);
+            row.setMaxSize(200, 40);
+            row.setOnMouseClicked(event -> clicked.incrementAndGet());
+            var cover = new Region();
+            scene(new StackPane(row, cover));
+            cover.setMouseTransparent(true);
+            Touch.tap(label);
+            assertEquals(1, clicked.get());
+
+            cover.setMouseTransparent(false);
+            var error = assertThrows(IllegalStateException.class, () -> Touch.tap(label));
+            assertEquals(label + " would not receive the tap, " + cover + " would", error.getMessage());
+            assertEquals(1, clicked.get(), "nothing sent");
+        });
+    }
+
+    // e.g. a viewer's hidden chrome over its photo
+    @FxTest
+    public void tapInsideAMouseTransparentParentFails() {
+        FxTester.runAndWait(() -> {
+            var fired = new AtomicInteger();
+            var button = new Button("Close");
+            button.setOnAction(event -> fired.incrementAndGet());
+            var bar = new StackPane(button);
+            bar.setMouseTransparent(true);
+            var photo = new Region();
+            scene(new StackPane(photo, bar));
+            var error = assertThrows(IllegalStateException.class, () -> Touch.tap(button));
+            assertEquals(button + " would not receive the tap, " + photo + " would", error.getMessage());
+            assertEquals(0, fired.get(), "nothing sent");
+        });
+    }
+
     // the drags and the release go to the node the finger went down on, also once it left it
     @FxTest
     public void dragStaysWithThePress() {
@@ -84,6 +129,50 @@ public class TouchTest {
             Touch.release(scene, 150, 150);
             assertEquals(List.of("top MOUSE_PRESSED true", "top MOUSE_DRAGGED true", "top DRAG_DETECTED true",
                     "top MOUSE_RELEASED true"), events, "with the scene's drag detection");
+        });
+    }
+
+    // e.g. a spot in a diagram, checked as a tap on the node
+    @FxTest
+    public void tapAtAPointInTheNode() {
+        FxTester.runAndWait(() -> {
+            var left = new Region();
+            left.setPrefSize(100, 100);
+            var right = new Region();
+            right.setPrefSize(100, 100);
+            var row = new HBox(left, right);
+            var cover = new Region();
+            cover.setMaxSize(100, 100);
+            StackPane.setAlignment(cover, Pos.TOP_LEFT);
+            scene(new StackPane(row, cover));
+            var at = new ArrayList<Point2D>();
+            row.setOnMousePressed(event -> at.add(new Point2D(event.getX(), event.getY())));
+            Touch.tap(row, 150, 50);
+            assertEquals(List.of(new Point2D(150, 50)), at);
+            var error = assertThrows(IllegalStateException.class, () -> Touch.tap(row, 50, 50));
+            assertEquals(row + " would not receive the tap, " + cover + " would", error.getMessage());
+        });
+    }
+
+    // e.g. a form's Save below the fold
+    @FxTest
+    public void revealAndTapScrollsToTheNode() {
+        FxTester.runAndWait(() -> {
+            var fired = new AtomicInteger();
+            var spacer = new Region();
+            spacer.setPrefHeight(300);
+            var button = new Button("Save");
+            button.setOnAction(event -> fired.incrementAndGet());
+            var scroll = new ScrollPane(new VBox(spacer, button));
+            scroll.setPrefHeight(100);
+            scene(new VBox(scroll));
+            assertThrows(IllegalStateException.class, () -> Touch.tap(button));
+            Touch.revealAndTap(button);
+            assertEquals(1, fired.get());
+            assertTrue(scroll.getVvalue() > 0);
+
+            Touch.revealAndTap(button);
+            assertEquals(2, fired.get(), "already showing");
         });
     }
 

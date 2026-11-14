@@ -1614,7 +1614,7 @@ public class ShellNavigationTest {
             var search = new SearchBar();
             var button = new Button("Second");
             var shell = new Shell();
-            shell.addTab("First", Icons.CHECK, page("First", search));
+            shell.addTab("First", Icons.CHECK, page("First", new VBox(search, new TextField("First"))));
             shell.addTab("Second", Icons.REFRESH, page("Second", button));
             var scene = FxTester.showScene(() -> {
                 var created = new Scene(new MobileRoot(shell), 393, 700);

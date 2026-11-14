@@ -15,8 +15,11 @@ import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.testing.Find;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -61,20 +64,16 @@ public class OverlaysPageTest {
             FxTester.waitForEvents();
             // the page's own sample of a dialog, which stays where it is
             var sample = FxTester.runAndWait(() -> (Region) content.lookup(".dialog-pane"));
-            double sampleY = FxTester.runAndWait(() -> sceneY(sample));
             double sampleHeight = FxTester.runAndWait(sample::getHeight);
 
-            // the page's two buttons, which show over the page and not in it
+            // the page's two buttons, scrolled up to from the end, which show over the page and not in it
             for (String button : new String[]{"Open an alert", "Open a dialog", "Open an alert"}) {
                 String at = platform + " " + button;
+                FxTester.runAndWait(() -> Scrolling.reveal(scroll, Find.byText(content, button)));
                 FxTester.waitForEvents();
-                FxTester.runAndWait(() -> {
-                    assertNull(root.lookup(".scene-dialog"), at + ", the dialog before it closed");
-                    assertEquals(1, scroll.getVvalue(), at + ", the page stays at its end");
-                    assertEquals(sampleY, sceneY(sample), at + ", the sample stays");
-                    assertEquals(sampleHeight, sample.getHeight(), at + ", the sample keeps its height");
-                    open(content, button).fire();
-                });
+                double scrolled = FxTester.runAndWait(scroll::getVvalue);
+                double sampleY = FxTester.runAndWait(() -> sceneY(sample));
+                FxTester.runAndWait(() -> Touch.tap(Find.byText(content, button)));
                 FxTester.waitForEvents();
                 FxTester.runAndWait(() -> {
                     assertNull(content.lookup(".scene-dialog"), at + " not in the page");
@@ -82,14 +81,16 @@ public class OverlaysPageTest {
                     assertEquals(root.getLayoutBounds(), dialog.localToScene(dialog.getLayoutBounds()), at + " with its scrim over the root");
                     var card = (Region) dialog.lookup(".dialog-pane");
                     assertTrue(sceneY(card) >= 0 && sceneY(card) + card.getHeight() <= scroll.getScene().getHeight(), at + " whole on the screen");
-                    dismissing(root).fire();
+                    Touch.tap(dismissing(root));
+                });
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
+                    assertNull(root.lookup(".scene-dialog"), at + ", the dialog closed");
+                    assertEquals(scrolled, scroll.getVvalue(), at + ", the page stays where it is scrolled");
+                    assertEquals(sampleY, sceneY(sample), at + ", the sample stays");
+                    assertEquals(sampleHeight, sample.getHeight(), at + ", the sample keeps its height");
                 });
             }
-            FxTester.waitForEvents();
-            FxTester.runAndWait(() -> {
-                assertNull(root.lookup(".scene-dialog"), platform + " the last one closed");
-                assertEquals(1, scroll.getVvalue(), platform + " after the last alert");
-            });
         }
     }
 
@@ -104,7 +105,12 @@ public class OverlaysPageTest {
             var root = CatalogTest.startSampler(393, 852);
             CatalogTest.open(CatalogTest.split(root), "Dialogs and snackbars");
             FxTester.waitForEvents();
-            FxTester.runAndWait(() -> open(((Shell) root.getContent()).getCurrentPage().getContent(), "Chips in a sheet").fire());
+            FxTester.runAndWait(() -> {
+                var chips = Find.byText(((Shell) root.getContent()).getCurrentPage().getContent(), "Chips in a sheet");
+                Scrolling.reveal(scrollPane(chips), chips);
+            });
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> Touch.tap(Find.byText(((Shell) root.getContent()).getCurrentPage().getContent(), "Chips in a sheet")));
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 var sheet = root.lookupAll(".bottom-sheet").stream()
@@ -136,7 +142,8 @@ public class OverlaysPageTest {
                 var shell = sample.openDemo(root.getContent());
                 if (page[2] != null) {
                     root.applyCss();
-                    open(shell, page[2]).fire();
+                    root.layout();
+                    Touch.tap(Find.byText(shell, page[2]));
                 }
                 // a sheet's content has its parent once the scroll pane has its skin
                 root.applyCss();
@@ -146,9 +153,13 @@ public class OverlaysPageTest {
         }
     }
 
-    private static Button open(Node content, String text) {
-        return content.lookupAll(".button").stream().map(Button.class::cast)
-                .filter(button -> text.equals(button.getText())).findFirst().orElseThrow();
+    private static ScrollPane scrollPane(Node node) {
+        for (var at = node.getParent(); at != null; at = at.getParent()) {
+            if (at instanceof ScrollPane scroll) {
+                return scroll;
+            }
+        }
+        throw new IllegalStateException(node + " scrolls in no ScrollPane");
     }
 
     // Cancel of the dialog that shows, whatever the JVM's language calls it

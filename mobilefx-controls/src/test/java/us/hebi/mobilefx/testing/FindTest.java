@@ -9,6 +9,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
@@ -48,7 +49,7 @@ public class FindTest {
             var scene = scene(new VBox(collapsed));
             var error = assertThrows(IllegalStateException.class, () -> Find.byText(scene, "Delete"));
             assertTrue(error.getMessage().startsWith("no showing node with text \"Delete\" in "), error.getMessage());
-            assertTrue(error.getMessage().contains("hidden: [" + collapsed + "]"), error.getMessage());
+            assertTrue(error.getMessage().contains("hidden: [" + collapsed + " (0 x 0)]"), error.getMessage());
             assertFalse(Find.isShowing(new Label("Delete")), "in no scene");
         });
     }
@@ -94,6 +95,63 @@ public class FindTest {
             assertSame(icon, Find.byAccessibleText(scene, "More"));
             assertEquals(List.<Node>of(), Find.allByAccessibleText(scene, "Less"));
         });
+    }
+
+    @FxTest
+    public void byTypeSkipsOthersWithTheSameText() {
+        FxTester.runAndWait(() -> {
+            var label = new Label("Reset");
+            var button = new Button("Reset");
+            label.getStyleClass().add("reset");
+            button.getStyleClass().add("reset");
+            var scene = scene(new VBox(label, button));
+            Button found = Find.byText(scene, "Reset", Button.class);
+            assertSame(button, found);
+            assertSame(button, Find.byStyle(scene, ".reset", Button.class));
+            var error = assertThrows(IllegalStateException.class, () -> Find.byText(scene, "Reset", Region.class));
+            assertEquals("2 showing Region nodes with text \"Reset\": " + List.of(label, button), error.getMessage());
+            error = assertThrows(IllegalStateException.class, () -> Find.byAccessibleText(scene, "Reset", Button.class));
+            assertTrue(error.getMessage().startsWith("no showing Button with accessible text \"Reset\" in "), error.getMessage());
+        });
+    }
+
+    // as a pulse would lay it out before a touch
+    @FxTest
+    public void findsANodeAddedSinceTheLastLayout() {
+        FxTester.runAndWait(() -> {
+            var content = new VBox();
+            var scene = scene(content);
+            var added = new Button("Added");
+            content.getChildren().add(added);
+            assertSame(added, Find.byText(scene, "Added"));
+            assertTrue(added.getWidth() > 0);
+        });
+    }
+
+    @FxTest
+    public void saysWhyAMatchIsHidden() {
+        FxTester.runAndWait(() -> {
+            var actions = new StackPane(new Label("Delete"));
+            actions.setVisible(false);
+            var unlaid = new Label("Delete");
+            unlaid.setManaged(false);
+            // asks for another layout whenever it had one
+            unlaid.needsLayoutProperty().addListener((needsLayout, needed, needs) -> {
+                if (!needs) {
+                    unlaid.requestLayout();
+                }
+            });
+            var scene = scene(new VBox(actions, unlaid));
+            var error = assertThrows(IllegalStateException.class, () -> Find.byText(scene, "Delete"));
+            assertTrue(error.getMessage().endsWith(", hidden: [" + actions.getChildren().getFirst() + " (invisible: " + actions + "), "
+                    + unlaid + " (0 x 0, not laid out)]"), error.getMessage());
+        });
+    }
+
+    @Test
+    public void onlyOnTheFxThread() {
+        var label = new Label("Delete");
+        assertThrows(IllegalStateException.class, () -> Find.byText(label, "Delete"));
     }
 
     private static Scene scene(VBox content) {

@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.testing;
 
+import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -14,6 +15,7 @@ import java.util.function.Predicate;
 /**
  * Looks up the nodes a user sees: in a scene, visible with all their parents, and of some size. Each byX returns the
  * one such node and throws with the matches on none or several, each allByX lists them in the scene graph's order.
+ * Each lays out the scene first, as a pulse does before a touch. FX thread only.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -24,15 +26,26 @@ public final class Find {
      * The Labeled or Text whose own text it is, not the Text a Labeled's skin shows it in
      */
     public static Node byText(Node root, String text) {
-        return one(root, "text \"" + text + "\"", hasText(text));
+        return byText(root, text, Node.class);
     }
 
     public static Node byText(Scene scene, String text) {
         return byText(scene.getRoot(), text);
     }
 
+    /**
+     * Of the type only, e.g. the Button and not a Label with the same text
+     */
+    public static <T extends Node> T byText(Node root, String text, Class<T> type) {
+        return one(root, type, "text \"" + text + "\"", matches(layOut(root), hasText(text)));
+    }
+
+    public static <T extends Node> T byText(Scene scene, String text, Class<T> type) {
+        return byText(scene.getRoot(), text, type);
+    }
+
     public static List<Node> allByText(Node root, String text) {
-        return showing(matches(root, hasText(text)));
+        return showing(matches(layOut(root), hasText(text)));
     }
 
     public static List<Node> allByText(Scene scene, String text) {
@@ -43,15 +56,23 @@ public final class Find {
      * By a CSS selector of {@link Node#lookupAll}, e.g. ".action-sheet .destructive"
      */
     public static Node byStyle(Node root, String selector) {
-        return one(root, "style " + selector, new ArrayList<>(root.lookupAll(selector)));
+        return byStyle(root, selector, Node.class);
     }
 
     public static Node byStyle(Scene scene, String selector) {
         return byStyle(scene.getRoot(), selector);
     }
 
+    public static <T extends Node> T byStyle(Node root, String selector, Class<T> type) {
+        return one(root, type, "style " + selector, new ArrayList<>(layOut(root).lookupAll(selector)));
+    }
+
+    public static <T extends Node> T byStyle(Scene scene, String selector, Class<T> type) {
+        return byStyle(scene.getRoot(), selector, type);
+    }
+
     public static List<Node> allByStyle(Node root, String selector) {
-        return showing(new ArrayList<>(root.lookupAll(selector)));
+        return showing(new ArrayList<>(layOut(root).lookupAll(selector)));
     }
 
     public static List<Node> allByStyle(Scene scene, String selector) {
@@ -62,15 +83,23 @@ public final class Find {
      * By {@link Node#getAccessibleText()}, e.g. of an icon button that a screen reader names
      */
     public static Node byAccessibleText(Node root, String text) {
-        return one(root, "accessible text \"" + text + "\"", hasAccessibleText(text));
+        return byAccessibleText(root, text, Node.class);
     }
 
     public static Node byAccessibleText(Scene scene, String text) {
         return byAccessibleText(scene.getRoot(), text);
     }
 
+    public static <T extends Node> T byAccessibleText(Node root, String text, Class<T> type) {
+        return one(root, type, "accessible text \"" + text + "\"", matches(layOut(root), hasAccessibleText(text)));
+    }
+
+    public static <T extends Node> T byAccessibleText(Scene scene, String text, Class<T> type) {
+        return byAccessibleText(scene.getRoot(), text, type);
+    }
+
     public static List<Node> allByAccessibleText(Node root, String text) {
-        return showing(matches(root, hasAccessibleText(text)));
+        return showing(matches(layOut(root), hasAccessibleText(text)));
     }
 
     public static List<Node> allByAccessibleText(Scene scene, String text) {
@@ -106,20 +135,44 @@ public final class Find {
         return node -> Objects.equals(text, node.getAccessibleText());
     }
 
-    private static Node one(Node root, String what, Predicate<Node> matches) {
-        return one(root, what, matches(root, matches));
-    }
-
-    private static Node one(Node root, String what, List<Node> matches) {
-        var showing = showing(matches);
+    private static <T extends Node> T one(Node root, Class<T> type, String what, List<Node> matches) {
+        var typed = matches.stream().filter(type::isInstance).toList();
+        var showing = showing(typed);
+        String kind = type == Node.class ? "node" : type.getSimpleName();
         if (showing.size() == 1) {
-            return showing.getFirst();
+            return type.cast(showing.getFirst());
         }
         if (showing.isEmpty()) {
-            var hidden = matches.isEmpty() ? "" : ", hidden: " + matches;
-            throw new IllegalStateException("no showing node with " + what + " in " + root + hidden);
+            var hidden = typed.isEmpty() ? "" : ", hidden: " + typed.stream().map(node -> node + " (" + whyHidden(node) + ")").toList();
+            throw new IllegalStateException("no showing " + kind + " with " + what + " in " + root + hidden);
         }
-        throw new IllegalStateException(showing.size() + " showing nodes with " + what + ": " + showing);
+        String kinds = type == Node.class ? "nodes" : type.getSimpleName() + " nodes";
+        throw new IllegalStateException(showing.size() + " showing " + kinds + " with " + what + ": " + showing);
+    }
+
+    private static String whyHidden(Node node) {
+        if (node.getScene() == null) {
+            return "in no scene";
+        }
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (!at.isVisible()) {
+                return "invisible: " + at;
+            }
+        }
+        var bounds = node.getLayoutBounds();
+        var laidOut = node instanceof Parent parent ? parent : node.getParent();
+        return "%.0f x %.0f".formatted(bounds.getWidth(), bounds.getHeight())
+                + (laidOut != null && laidOut.isNeedsLayout() ? ", not laid out" : "");
+    }
+
+    // the scene's CSS and layout as a pulse runs them before a touch, so a node added since the last one has its bounds
+    private static Node layOut(Node root) {
+        checkFxThread();
+        if (root.getScene() != null) {
+            root.getScene().getRoot().applyCss();
+            root.getScene().getRoot().layout();
+        }
+        return root;
     }
 
     private static List<Node> matches(Node root, Predicate<Node> matches) {
@@ -141,6 +194,12 @@ public final class Find {
 
     private static List<Node> showing(List<Node> nodes) {
         return nodes.stream().filter(Find::isShowing).toList();
+    }
+
+    private static void checkFxThread() {
+        if (!Platform.isFxApplicationThread()) {
+            throw new IllegalStateException("not on the FX thread: " + Thread.currentThread().getName());
+        }
     }
 
     private Find() {

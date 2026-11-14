@@ -21,6 +21,7 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -232,8 +233,9 @@ public class ActionSheetTest {
             created.getPreferences().setReducedMotion(true);
             return created;
         }, 393, 700);
+        var source = FxTester.runAndWait(() -> source(shell, 300, 120));
         FxTester.runAndWait(() -> {
-            var shown = ActionSheet.confirm(shell, "Delete?", "The arm", "Delete", runs::incrementAndGet,
+            var shown = ActionSheet.confirm(source, "Delete?", "The arm", "Delete", runs::incrementAndGet,
                     ActionStyle.DESTRUCTIVE);
             shown.setId("delete");
             var sheet = (ActionSheet) popover(shell).getContent();
@@ -247,12 +249,10 @@ public class ActionSheetTest {
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
-            ActionSheet.confirm(shell, null, null, "Update", runs::incrementAndGet);
+            ActionSheet.confirm(source, null, null, "Update", runs::incrementAndGet);
             var sheet = (ActionSheet) popover(shell).getContent();
             layOut(shell);
-            var action = sheet.lookup(".action");
-            action.fireEvent(mouse(action, MouseEvent.MOUSE_PRESSED));
-            action.fireEvent(mouse(action, MouseEvent.MOUSE_RELEASED));
+            Touch.tap(sheet.lookup(".action"));
             assertEquals(1, runs.get());
             assertFalse(sheet.isShowing());
         });
