@@ -337,7 +337,7 @@ public class FxTester {
         }
     }
 
-    private static void frame() {
+    static void frame() {
         ControlClock.advance(FRAME_NANOS);
         runQueued();
         try {

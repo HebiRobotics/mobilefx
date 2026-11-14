@@ -8,6 +8,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.util.Duration;
 import us.hebi.mobilefx.controls.Scrolling;
 
 import java.lang.reflect.InvocationTargetException;
@@ -15,9 +16,9 @@ import java.lang.reflect.Method;
 
 /**
  * A finger on the scene: the mouse events JavaFX makes of a touch go in where glass hands them over, so the scene
- * picks the node at the point and keeps the press's target for the drags and the release, as for a real one. A tap on
- * a node checks first that the node would get it, or for a mouse transparent node the parent that takes it. FX thread
- * only.
+ * picks the node at the point and keeps the press's target for the drags and the release, as for a real one. A touch
+ * on a node lays out its scene first, as the pulse before it would, and checks that the node would get it, or for a
+ * mouse transparent node the parent that takes it. FX thread only.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -30,8 +31,8 @@ public final class Touch {
      * @throws IllegalStateException if another node on top would get the tap
      */
     public static void tap(Node node) {
-        var bounds = node.getLayoutBounds();
-        tap(node, bounds.getCenterX(), bounds.getCenterY());
+        var at = hitCenter(node);
+        tap(node.getScene(), at.getX(), at.getY());
     }
 
     /**
@@ -40,6 +41,7 @@ public final class Touch {
      * @throws IllegalStateException if another node on top would get the tap
      */
     public static void tap(Node node, double x, double y) {
+        layOut(node);
         var at = hit(node, x, y);
         tap(node.getScene(), at.getX(), at.getY());
     }
@@ -48,7 +50,7 @@ public final class Touch {
      * Scrolls the nearest scroll pane around the node so that it shows whole first, as a user would, then taps it
      */
     public static void revealAndTap(Node node) {
-        checkFxThread();
+        layOut(node);
         for (Node at = node.getParent(); at != null; at = at.getParent()) {
             if (at instanceof ScrollPane scroll) {
                 // the scroll pane takes the new position in the next layout pass, its content moves in the one after
@@ -80,8 +82,7 @@ public final class Touch {
      * @throws IllegalStateException if another node on top would get the press
      */
     public static void press(Node node) {
-        var bounds = node.getLayoutBounds();
-        var at = hit(node, bounds.getCenterX(), bounds.getCenterY());
+        var at = hitCenter(node);
         press(node.getScene(), at.getX(), at.getY());
     }
 
@@ -103,19 +104,59 @@ public final class Touch {
         send(scene, MouseEvent.MOUSE_RELEASED, x, y);
     }
 
+    /**
+     * Presses at the point, drags in steps of a frame toward the other and lifts there, in a {@link FxTest}. The
+     * duration sets the speed, so a short one flings.
+     */
+    public static void swipe(Scene scene, Point2D from, Point2D to, Duration duration) {
+        checkFxTest();
+        press(scene, from.getX(), from.getY());
+        long frames = Math.max(1, Math.round(duration.toSeconds() * 60));
+        for (long i = 1; i <= frames; i++) {
+            FxTester.frame();
+            var at = from.interpolate(to, (double) i / frames);
+            drag(scene, at.getX(), at.getY());
+            FxTester.layoutPulse(scene);
+        }
+        release(scene, to.getX(), to.getY());
+    }
+
+    /**
+     * Swipes from the node's center by the distance, in a {@link FxTest}
+     *
+     * @throws IllegalStateException if another node on top would get the press
+     */
+    public static void swipe(Node node, double dx, double dy, Duration duration) {
+        checkFxTest();
+        var at = hitCenter(node);
+        swipe(node.getScene(), at, at.add(dx, dy), duration);
+    }
+
     // the node that a touch at the scene's point goes to, as the scene picks it for a press, without sending one
     private static Node pick(Scene scene, double x, double y) {
         return (Node) invoke(PICK, scene, x, y);
     }
 
+    // as the pulse before a touch would, e.g. for a node added since the last one or an overlay that a post-layout
+    // listener places
+    private static void layOut(Node node) {
+        checkFxThread();
+        if (node.getScene() == null) {
+            throw new IllegalStateException(node + " is in no scene");
+        }
+        FxTester.layoutPulse(node.getScene());
+    }
+
+    private static Point2D hitCenter(Node node) {
+        layOut(node);
+        var bounds = node.getLayoutBounds();
+        return hit(node, bounds.getCenterX(), bounds.getCenterY());
+    }
+
     // the node's local point in the scene, where the node or one inside it takes a touch, and for a mouse transparent
     // node the parent that takes it, e.g. a menu row's label
     private static Point2D hit(Node node, double x, double y) {
-        checkFxThread();
         var scene = node.getScene();
-        if (scene == null) {
-            throw new IllegalStateException(node + " is in no scene");
-        }
         Node target = node.isMouseTransparent() ? node.getParent() : node;
         var at = node.localToScene(x, y);
         var picked = pick(scene, at.getX(), at.getY());
@@ -134,6 +175,12 @@ public final class Touch {
         double screenY = window == null ? y : window.getY() + scene.getY() + y;
         invoke(PROCESS_MOUSE_EVENT, scene, new MouseEvent(type, x, y, screenX, screenY, MouseButton.PRIMARY, 1,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static void checkFxTest() {
+        if (!Platform.isFxApplicationThread()) {
+            throw new IllegalStateException("steps the time of a @FxTest only");
+        }
     }
 
     private static void checkFxThread() {

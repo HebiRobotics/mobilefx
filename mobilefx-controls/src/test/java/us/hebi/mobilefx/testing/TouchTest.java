@@ -9,11 +9,17 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.Gestures;
+import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Scrolling;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -176,11 +182,98 @@ public class TouchTest {
         });
     }
 
+    // e.g. a row's button that came with the data
+    @FxTest
+    public void tapLaysOutANodeAddedSinceThePulse() {
+        FxTester.runAndWait(() -> {
+            var fired = new AtomicInteger();
+            var rows = new VBox(new Label("Title"));
+            scene(rows);
+            var button = new Button("Save");
+            button.setOnAction(event -> fired.incrementAndGet());
+            rows.getChildren().add(button);
+            Touch.tap(button);
+            assertEquals(1, fired.get());
+        });
+    }
+
+    // e.g. a menu's popup, out from under the bar that covers it before
+    @FxTest
+    public void tapHitsANodePlacedByAPostLayoutListener() {
+        FxTester.runAndWait(() -> {
+            var fired = new AtomicInteger();
+            var button = new Button("Open");
+            button.setOnAction(event -> fired.incrementAndGet());
+            var bar = new Region();
+            bar.setPrefSize(300, 100);
+            var scene = scene(new Pane(button, bar));
+            scene.addPostLayoutPulseListener(() -> button.relocate(100, 200));
+            Touch.tap(button);
+            assertEquals(1, fired.get());
+        });
+    }
+
+    @FxTest
+    public void swipeUpScrolls() {
+        FxTester.runAndWait(() -> {
+            var scroll = scrollPane();
+            Touch.swipe(scroll, 0, -200, Duration.seconds(1));
+            double offset = Scrolling.getOffset(scroll);
+            assertTrue(offset > 200 - 2 * Gestures.TOUCH_SLOP && offset <= 200, "under the finger from where it left the slop: " + offset);
+        });
+    }
+
+    @FxTest
+    public void fastSwipeFlings() {
+        FxTester.runAndWait(() -> {
+            var scroll = scrollPane();
+            Touch.swipe(scroll.getScene(), new Point2D(150, 300), new Point2D(150, 100), Duration.millis(100));
+            double released = Scrolling.getOffset(scroll);
+            FxTester.advance(Duration.millis(100));
+            assertTrue(Scrolling.getOffset(scroll) > released + 100, "flung on from " + released + " to " + Scrolling.getOffset(scroll));
+        });
+    }
+
+    @FxTest
+    public void slowSwipeStays() {
+        FxTester.runAndWait(() -> {
+            var scroll = scrollPane();
+            Touch.swipe(scroll.getScene(), new Point2D(150, 300), new Point2D(150, 200), Duration.seconds(4));
+            double released = Scrolling.getOffset(scroll);
+            assertTrue(released > 0, "scrolled under the finger");
+            FxTester.advance(Duration.millis(500));
+            assertEquals(released, Scrolling.getOffset(scroll), 0);
+        });
+    }
+
+    @Test
+    public void swipeOnlyInAFxTest() {
+        var scroll = FxTester.runAndWait(TouchTest::scrollPane);
+        var error = assertThrows(IllegalStateException.class, () -> Touch.swipe(scroll, 0, -200, Duration.seconds(1)));
+        assertEquals("steps the time of a @FxTest only", error.getMessage());
+    }
+
     @Test
     public void onlyOnTheFxThread() {
         var button = new Button("Save");
         FxTester.runAndWait(() -> scene(new StackPane(button)));
         assertThrows(IllegalStateException.class, () -> Touch.tap(button));
+    }
+
+    // a page of rows in Android's scroller
+    private static ScrollPane scrollPane() {
+        var rows = new Region();
+        rows.setMinHeight(20000);
+        var scroll = new ScrollPane(rows);
+        scroll.setFitToWidth(true);
+        var scene = new Scene(scroll, 300, 400);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+        scene.getPreferences().setReducedMotion(false);
+        Scrolling.install(scroll);
+        // the first pass creates the skins
+        FxTester.layoutPulse(scene);
+        FxTester.layoutPulse(scene);
+        return scroll;
     }
 
     private static Scene scene(Region root) {
