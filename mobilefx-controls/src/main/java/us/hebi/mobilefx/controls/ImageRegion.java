@@ -25,6 +25,8 @@ import java.util.WeakHashMap;
  * to fit inside it in the middle with the background around it ({@link ContentScale}), with the corners of the
  * region's background radius. It has no size of its own and takes the one its parent or its pref size gives it, e.g.
  * as an item of a Carousel or Pager. Until the image is loaded the background shows (-color-image-region-bg).
+ * A larger picture is averaged down to the device pixels it is drawn at, one copy per size, so a region whose size
+ * changes, e.g. in an animation, computes a new copy for each size.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -104,15 +106,26 @@ public class ImageRegion extends Region {
                 : Math.max(width / picture.getWidth(), height / picture.getHeight());
         double scaledWidth = picture.getWidth() * scale;
         double scaledHeight = picture.getHeight() * scale;
+        if (fit) {
+            // whole device pixels, so the side with the background around it is not resampled
+            scaledWidth = snapSizeX(scaledWidth);
+            scaledHeight = snapSizeY(scaledHeight);
+        }
         // the image's own rectangle where it fits, as the pattern would repeat around it
         double fillWidth = fit ? scaledWidth : width;
         double fillHeight = fit ? scaledHeight : height;
         // around the middle, an alignment of type Pos would go here
-        fill.relocate(snappedLeftInset() + (width - fillWidth) / 2, snappedTopInset() + (height - fillHeight) / 2);
+        fill.relocate(snapPositionX(snappedLeftInset() + (width - fillWidth) / 2),
+                snapPositionY(snappedTopInset() + (height - fillHeight) / 2));
         fill.setWidth(fillWidth);
         fill.setHeight(fillHeight);
         if (pattern == null || patternWidth != width || patternHeight != height) {
-            pattern = new ImagePattern(scaled(picture, scaledWidth, scaledHeight, renderScale), (fillWidth - scaledWidth) / 2, (fillHeight - scaledHeight) / 2, scaledWidth, scaledHeight, false);
+            int pixelWidth = (int) Math.round(fillWidth * renderScale);
+            int pixelHeight = (int) Math.round(fillHeight * renderScale);
+            var copy = scaled(picture, fit ? picture.getWidth() : width / scale, fit ? picture.getHeight() : height / scale, pixelWidth, pixelHeight);
+            pattern = copy == picture
+                    ? new ImagePattern(picture, (fillWidth - scaledWidth) / 2, (fillHeight - scaledHeight) / 2, scaledWidth, scaledHeight, false)
+                    : new ImagePattern(copy, 0, 0, fillWidth, fillHeight, false);
             patternWidth = width;
             patternHeight = height;
             fill.setFill(pattern);
@@ -127,46 +140,59 @@ public class ImageRegion extends Region {
         fill.setArcHeight(arc);
     }
 
-    // the picture at the pixels it is drawn with, which the pattern's texture would only sample, not average
-    private static Image scaled(Image picture, double width, double height, double scale) {
-        int pixelWidth = (int) Math.round(width * scale);
-        int pixelHeight = (int) Math.round(height * scale);
+    // the visible part of the picture at the fill's pixels, which the pattern's texture would only sample, not average
+    private static Image scaled(Image picture, double cropWidth, double cropHeight, int pixelWidth, int pixelHeight) {
         var reader = picture.getPixelReader();
-        if (pixelWidth < 1 || pixelHeight < 1 || reader == null
-                || pixelWidth >= picture.getWidth() || pixelHeight >= picture.getHeight()) {
+        // a writable one may still change, which a copy would miss
+        if (pixelWidth < 1 || pixelHeight < 1 || reader == null || picture instanceof WritableImage
+                || pixelWidth >= cropWidth || pixelHeight >= cropHeight) {
             return picture;
         }
-        var sizes = SCALED.computeIfAbsent(picture, key -> new LinkedHashMap<>(4, 0.75f, true) {
+        var copies = SCALED.computeIfAbsent(picture, key -> new LinkedHashMap<>(4, 0.75f, true) {
             @Override
-            protected boolean removeEldestEntry(Map.Entry<Long, Image> eldest) {
+            protected boolean removeEldestEntry(Map.Entry<Crop, Image> eldest) {
                 return size() > 4;
             }
         });
-        return sizes.computeIfAbsent((long) pixelWidth << 32 | pixelHeight, key -> {
+        return copies.computeIfAbsent(new Crop(cropWidth, cropHeight, pixelWidth, pixelHeight), key -> {
             int sourceWidth = (int) picture.getWidth();
             int sourceHeight = (int) picture.getHeight();
+            double cropX = (sourceWidth - cropWidth) / 2;
+            double cropY = (sourceHeight - cropHeight) / 2;
+            double rx = cropWidth / pixelWidth;
+            double ry = cropHeight / pixelHeight;
+            int left = Math.max(0, (int) Math.floor(cropX));
+            int top = Math.max(0, (int) Math.floor(cropY));
+            int right = Math.min(sourceWidth, (int) Math.ceil(cropX + cropWidth));
+            int bottom = Math.min(sourceHeight, (int) Math.ceil(cropY + cropHeight));
             var format = PixelFormat.getIntArgbPreInstance();
-            int[] source = new int[sourceWidth * sourceHeight];
-            reader.getPixels(0, 0, sourceWidth, sourceHeight, format, source, 0, sourceWidth);
+            // the source rows of one target row at a time
+            int[] band = new int[((int) Math.ceil(ry) + 2) * (right - left)];
             int[] target = new int[pixelWidth * pixelHeight];
             for (int y = 0; y < pixelHeight; y++) {
-                int y0 = y * sourceHeight / pixelHeight;
-                int y1 = Math.max(y0 + 1, (y + 1) * sourceHeight / pixelHeight);
+                double y0 = cropY + y * ry;
+                double y1 = cropY + (y + 1) * ry;
+                int bandTop = Math.max(top, (int) Math.floor(y0));
+                int bandBottom = Math.min(bottom, (int) Math.ceil(y1));
+                reader.getPixels(left, bandTop, right - left, bandBottom - bandTop, format, band, 0, right - left);
                 for (int x = 0; x < pixelWidth; x++) {
-                    int x0 = x * sourceWidth / pixelWidth;
-                    int x1 = Math.max(x0 + 1, (x + 1) * sourceWidth / pixelWidth);
-                    long a = 0, r = 0, g = 0, b = 0;
-                    for (int sy = y0; sy < y1; sy++) {
-                        for (int sx = x0; sx < x1; sx++) {
-                            int argb = source[sy * sourceWidth + sx];
-                            a += argb >>> 24;
-                            r += (argb >> 16) & 0xFF;
-                            g += (argb >> 8) & 0xFF;
-                            b += argb & 0xFF;
+                    double x0 = cropX + x * rx;
+                    double x1 = cropX + (x + 1) * rx;
+                    // the source pixels the target pixel covers, the ones at its edges by the part it covers
+                    double a = 0, r = 0, g = 0, b = 0, n = 0;
+                    for (int sy = bandTop; sy < bandBottom; sy++) {
+                        double wy = Math.min(sy + 1, y1) - Math.max(sy, y0);
+                        for (int sx = Math.max(left, (int) Math.floor(x0)); sx < Math.min(right, Math.ceil(x1)); sx++) {
+                            double w = wy * (Math.min(sx + 1, x1) - Math.max(sx, x0));
+                            int argb = band[(sy - bandTop) * (right - left) + sx - left];
+                            a += w * (argb >>> 24);
+                            r += w * ((argb >> 16) & 0xFF);
+                            g += w * ((argb >> 8) & 0xFF);
+                            b += w * (argb & 0xFF);
+                            n += w;
                         }
                     }
-                    int n = (x1 - x0) * (y1 - y0);
-                    target[y * pixelWidth + x] = (int) (a / n) << 24 | (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n);
+                    target[y * pixelWidth + x] = channel(a / n) << 24 | channel(r / n) << 16 | channel(g / n) << 8 | channel(b / n);
                 }
             }
             var image = new WritableImage(pixelWidth, pixelHeight);
@@ -175,8 +201,16 @@ public class ImageRegion extends Region {
         });
     }
 
-    // scaled pictures by their source and pixel size, shared by the regions that show one, kept while the source is
-    private static final Map<Image, Map<Long, Image>> SCALED = new WeakHashMap<>();
+    private static int channel(double value) {
+        return Math.clamp(Math.round(value), 0, 255);
+    }
+
+    // a centered crop of a source at a pixel size
+    private record Crop(double width, double height, int pixelWidth, int pixelHeight) {
+    }
+
+    // the copies by their source, crop and pixel size, shared by the regions that show one, kept while the source is
+    private static final Map<Image, Map<Crop, Image>> SCALED = new WeakHashMap<>();
 
     private final Rectangle fill = new Rectangle();
     private ImagePattern pattern;

@@ -121,6 +121,15 @@ public final class SnapshotWriter implements AutoCloseable {
         timestamp = value;
     }
 
+    /** Adds a fact to the manifest's "info" object in the order put, e.g. the app version, ignored for a directory */
+    public SnapshotWriter putInfo(String key, String value) {
+        if (key == null || key.isEmpty()) {
+            throw new IllegalArgumentException("key " + key);
+        }
+        info.put(key, Objects.requireNonNull(value, key));
+        return this;
+    }
+
     /**
      * Writes the node as it shows now, so lay it out and draw it first. A scene's root is the window as shown, cut to
      * the scene, a scroll pane's content the whole page. FX thread only.
@@ -286,6 +295,15 @@ public final class SnapshotWriter implements AutoCloseable {
         var json = new StringBuilder("{\n");
         json.append("  \"timestamp\": ").append(quote(LocalDateTime.ofInstant(timestamp, ZoneOffset.UTC).toString())).append(",\n");
         json.append("  \"platform\": ").append(quote(MobileOs.current().name().toLowerCase(Locale.ROOT))).append(",\n");
+        if (!info.isEmpty()) {
+            json.append("  \"info\": {");
+            String separator = "\n";
+            for (var fact : info.entrySet()) {
+                json.append(separator).append("    ").append(quote(fact.getKey())).append(": ").append(quote(fact.getValue()));
+                separator = ",\n";
+            }
+            json.append("\n  },\n");
+        }
         json.append("  \"entries\": [");
         String separator = "\n";
         for (var entry : entries.entrySet()) {
@@ -320,6 +338,7 @@ public final class SnapshotWriter implements AutoCloseable {
     private final Path root;
     private final ZipOutputStream zip;
     private final Map<String, Double> entries = new LinkedHashMap<>();
+    private final Map<String, String> info = new LinkedHashMap<>();
     private Instant timestamp = Instant.now().truncatedTo(ChronoUnit.SECONDS);
     private boolean closed;
     private double scale = DEVICE_SCALE;

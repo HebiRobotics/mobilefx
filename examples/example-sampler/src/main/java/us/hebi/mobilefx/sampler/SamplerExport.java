@@ -33,6 +33,7 @@ import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FakeStatusBar;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -115,10 +116,37 @@ final class SamplerExport {
             height = window.getHeight();
             writer = SnapshotWriter.toZip(file);
             writer.setScale(scale);
+            putInfo();
             MobileTheme.setAnimations(Animations.OFF);
             shell.select(components);
             startNanos = System.nanoTime();
             next();
+        }
+
+        // what a diff of two exports needs to tell whether they are comparable, never what identifies the device
+        private void putInfo() {
+            MobilePlatform.getDeviceModel().ifPresent(model -> writer.putInfo("model", model));
+            String osVersion = MobilePlatform.getOsVersion();
+            if (osVersion != null && !osVersion.isEmpty()) {
+                writer.putInfo("osVersion", osVersion);
+            }
+            writer.putInfo("window", number(width) + "x" + number(height));
+            writer.putInfo("outputScale", number(scale));
+            var safeArea = Shell.safeArea(shell.getScene().getRoot());
+            if (safeArea != null) {
+                writer.putInfo("safeArea", number(safeArea.getTop()) + "," + number(safeArea.getRight()) + ","
+                        + number(safeArea.getBottom()) + "," + number(safeArea.getLeft()));
+            }
+            if (MobilePlatform.isReducedMotion()) {
+                writer.putInfo("reduceMotion", "true");
+            }
+            MobilePlatform.getAppVersion().ifPresent(version -> writer.putInfo("appVersion", version));
+            MobilePlatform.getAppBuild().ifPresent(build -> writer.putInfo("appBuild", build));
+            writer.putInfo("locale", Locale.getDefault().toLanguageTag());
+        }
+
+        private static String number(double value) {
+            return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
         }
 
         private void next() {

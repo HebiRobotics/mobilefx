@@ -28,6 +28,7 @@ import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,6 +38,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -128,6 +130,12 @@ public class SamplerExportTest {
             for (String name : names.subList(0, names.size() - 1)) {
                 assertTrue(manifest.contains("\"" + name + "\""), name);
             }
+            double scale = FxTester.runAndWait(() -> root.getScene().getWindow().getOutputScaleX());
+            String info = "  \"info\": {\n"
+                    + "    \"window\": \"393x852\",\n"
+                    + "    \"outputScale\": \"" + BigDecimal.valueOf(scale).stripTrailingZeros().toPlainString() + "\",\n";
+            assertTrue(manifest.contains(info), manifest);
+            assertTrue(manifest.contains("    \"locale\": \"" + Locale.getDefault().toLanguageTag() + "\"\n  },\n"), manifest);
             // without the window's scale, e.g. @1.5x on a scaled desktop
             var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
             for (String style : List.of("ios-light", "android-dark")) {

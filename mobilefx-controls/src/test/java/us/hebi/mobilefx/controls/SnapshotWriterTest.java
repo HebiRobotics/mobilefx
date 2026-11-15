@@ -324,6 +324,7 @@ public class SnapshotWriterTest {
             var manifest = new String(zip.getInputStream(zip.getEntry("snapshots.json")).readAllBytes(), StandardCharsets.UTF_8);
             assertTrue(manifest.contains("\"timestamp\": \"1980-01-01T00:00\""), manifest);
             assertTrue(manifest.contains("\"platform\": \"" + MobileOs.current().name().toLowerCase(Locale.ROOT) + "\""), manifest);
+            assertFalse(manifest.contains("\"info\""), manifest);
             int last = -1;
             for (var entry : List.of("{\"path\": \"ios-light/home.png\", \"scale\": 1}", "{\"path\": \"ios-light/home@3x.png\", \"scale\": 3}",
                     "{\"path\": \"android-dark/home.png\", \"scale\": 1}", "{\"path\": \"android-dark/home@3x.png\", \"scale\": 3}")) {
@@ -332,6 +333,35 @@ public class SnapshotWriterTest {
                 last = index;
             }
         }
+    }
+
+    @FxTest
+    public void zipWritesInfoBeforeEntries() throws Exception {
+        var out = new ByteArrayOutputStream();
+        try (var snapshots = SnapshotWriter.toZip(out)) {
+            snapshots.putInfo("model", "iPhone15,2").putInfo("note", "a \"b\" \\ c\n").putInfo("window", "393x852");
+            snapshots.putInfo("model", "iPhone15,3");
+            assertThrows(IllegalArgumentException.class, () -> snapshots.putInfo(null, "x"));
+            assertThrows(IllegalArgumentException.class, () -> snapshots.putInfo("", "x"));
+            assertThrows(NullPointerException.class, () -> snapshots.putInfo("key", null));
+            writePages(snapshots);
+        }
+        String manifest = null;
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(out.toByteArray()))) {
+            for (ZipEntry entry; (entry = zip.getNextEntry()) != null; ) {
+                if (entry.getName().equals("snapshots.json")) {
+                    manifest = new String(zip.readAllBytes(), StandardCharsets.UTF_8);
+                }
+            }
+        }
+        assertNotNull(manifest);
+        var info = "  \"info\": {\n"
+                + "    \"model\": \"iPhone15,3\",\n"
+                + "    \"note\": \"a \\\"b\\\" \\\\ c\\u000a\",\n"
+                + "    \"window\": \"393x852\"\n"
+                + "  },\n"
+                + "  \"entries\": [\n";
+        assertTrue(manifest.contains(info), manifest);
     }
 
     @FxTest
