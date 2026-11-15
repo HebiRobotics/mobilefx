@@ -430,6 +430,22 @@ public class ListItem extends HBox {
         selected.set(value);
     }
 
+    /**
+     * A row checked in a selection mode, e.g. by a leading check box. Android tints it as a selected row, iOS draws
+     * no tint.
+     */
+    public final BooleanProperty checkedProperty() {
+        return checked;
+    }
+
+    public final boolean isChecked() {
+        return checked.get();
+    }
+
+    public final void setChecked(boolean value) {
+        checked.set(value);
+    }
+
     public final ObjectProperty<Accessory> accessoryProperty() {
         return accessoryType;
     }
@@ -826,6 +842,12 @@ public class ListItem extends HBox {
             pseudoClassStateChanged(SELECTED, get());
         }
     };
+    private final BooleanProperty checked = new SimpleBooleanProperty(this, "checked") {
+        @Override
+        protected void invalidated() {
+            pseudoClassStateChanged(CHECKED, get());
+        }
+    };
     private final ObjectProperty<Accessory> accessoryType = new SimpleObjectProperty<>(this, "accessory", Accessory.NONE) {
         @Override
         protected void invalidated() {
@@ -862,6 +884,7 @@ public class ListItem extends HBox {
     private boolean pressedButton;
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
+    private static final PseudoClass CHECKED = PseudoClass.getPseudoClass("checked");
     private static final Set<AccessibleAttribute> TOGGLE_ATTRIBUTES = EnumSet.of(AccessibleAttribute.ROLE,
             AccessibleAttribute.ROLE_DESCRIPTION, AccessibleAttribute.SELECTED, AccessibleAttribute.INDETERMINATE,
             AccessibleAttribute.DISABLED);

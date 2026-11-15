@@ -21,8 +21,6 @@ import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.ListSection;
-import us.hebi.mobilefx.controls.MobileOs;
-import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
@@ -94,8 +92,7 @@ final class TopAppBarsPage {
             row.setTitle(name);
             row.setSubtitle("Subtitle");
             row.setLeading(mark);
-            row.selectedProperty().bind(mark.selectedProperty()
-                    .and(MobileTheme.platformProperty().isEqualTo(MobileOs.ANDROID)));
+            row.checkedProperty().bind(mark.selectedProperty());
             row.setOnAction(event -> {
                 mark.setSelected(!mark.isSelected());
                 count.run();

@@ -3,6 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Scene;
+import javafx.scene.control.MenuButton;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -174,6 +175,27 @@ public class IconsTest {
                 }
                 assertEquals(24, icon.getWidth(), platform.name() + " landscape");
             });
+        }
+    }
+
+    // any button, e.g. the menu at the end of a row, looks like the top app bar's overflow
+    @FxTest
+    public void overflowFollowsThePlatform() {
+        var platform = FxTester.runAndWait(MobileTheme::getPlatform);
+        try {
+            FxTester.runAndWait(() -> {
+                MobileTheme.setPlatform(MobileOs.ANDROID);
+                var button = new MenuButton();
+                Icons.bindOverflow(button);
+                assertEquals(List.of("icon", "icon-more"), button.getGraphic().getStyleClass());
+                assertEquals("More options", button.getAccessibleText());
+
+                MobileTheme.setPlatform(MobileOs.IOS);
+                assertEquals(List.of("icon", "icon-more_horiz"), button.getGraphic().getStyleClass());
+                assertEquals("More", button.getAccessibleText());
+            });
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
         }
     }
 

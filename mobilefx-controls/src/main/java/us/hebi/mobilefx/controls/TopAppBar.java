@@ -3,7 +3,6 @@ package us.hebi.mobilefx.controls;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.beans.DefaultProperty;
-import javafx.beans.binding.Bindings;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleIntegerProperty;
@@ -236,17 +235,11 @@ public class TopAppBar extends HBox {
         return overflowItems;
     }
 
-    // Material's more_vert on Android and SF Symbols' ellipsis on iOS, each with its platform's words
     private MenuButton overflowButton() {
         if (overflow == null) {
             overflow = new MenuButton();
             overflow.getStyleClass().addAll("button-icon", "overflow");
-            overflow.graphicProperty().bind(Bindings.createObjectBinding(
-                    () -> (MobileTheme.getPlatform() == MobileOs.IOS ? Icons.MORE_HORIZ : Icons.MORE).create(),
-                    MobileTheme.platformProperty()));
-            overflow.accessibleTextProperty().bind(Bindings.createStringBinding(
-                    () -> Strings.get("overflow", MobileTheme.getPlatform() == MobileOs.IOS),
-                    MobileTheme.platformProperty()));
+            Icons.bindOverflow(overflow);
         }
         return overflow;
     }

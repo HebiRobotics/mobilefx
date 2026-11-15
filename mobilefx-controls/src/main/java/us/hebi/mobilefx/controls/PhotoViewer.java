@@ -25,6 +25,7 @@ import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -35,6 +36,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
 import javafx.scene.input.ZoomEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Callback;
@@ -88,6 +90,7 @@ public class PhotoViewer extends Region implements Overlay {
         }
         getChildren().addAll(caption, bar);
         topBar.addListener((obs, old, node) -> bar.getChildren().setAll(node == null ? List.of() : List.of(node)));
+        topBar.set(closeBar());
         images.addListener((ListChangeListener<Image>) change -> rebase(clampIndex(getSelectedIndex())));
         parentProperty().addListener(obs -> updateShowing());
         sceneProperty().addListener(obs -> updateSystemBars());
@@ -137,8 +140,8 @@ public class PhotoViewer extends Region implements Overlay {
     }
 
     /**
-     * The app's bar over the top edge, e.g. a close button and the photo's date, null for none. A tap on a photo
-     * shows or hides it, and it stays out of the safe area.
+     * The bar over the top edge, a close button by default, null for none; an app's own can add e.g. the photo's
+     * date. A tap on a photo shows or hides it, and it stays out of the safe area.
      */
     public final ObjectProperty<Node> topBarProperty() {
         return topBar;
@@ -252,6 +255,13 @@ public class PhotoViewer extends Region implements Overlay {
     private void updateShowing() {
         overlayState.update();
         updateSystemBars();
+    }
+
+    // the default top bar, a close button at the leading edge as Quick Look's and Google Photos' bars have it
+    private Node closeBar() {
+        var bar = new HBox(new IconButton(Icons.CLOSE, this::hide));
+        bar.setAlignment(Pos.CENTER_LEFT);
+        return bar;
     }
 
     // Light system bars over the black backdrop on Android. iOS keeps the app's status bar with the top bar and hides it

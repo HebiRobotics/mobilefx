@@ -5120,6 +5120,12 @@ Text {
 .list-item:selected .title {
   -fx-text-fill: -color-on-secondary-container;
 }
+.list-item:checked {
+  -fx-background-color: -color-list-item-bg-selected;
+}
+.list-item:checked .title {
+  -fx-text-fill: -color-on-secondary-container;
+}
 
 .dividers .list-item > .divider, .list-item.dividers > .divider {
   visibility: visible;
@@ -5194,7 +5200,13 @@ Text {
 .list-group > .rows > .list-item:selected {
   -fx-background-color: -color-list-item-bg-selected;
 }
+.list-group > .rows > .list-item:checked {
+  -fx-background-color: -color-list-item-bg-selected;
+}
 .list-group > .rows > .list-item:active, .list-group > .rows > .list-item:selected {
+  -fx-background-radius: 16px;
+}
+.list-group > .rows > .list-item:checked {
   -fx-background-radius: 16px;
 }
 

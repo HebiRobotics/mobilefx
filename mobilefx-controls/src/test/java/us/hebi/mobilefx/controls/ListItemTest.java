@@ -883,6 +883,33 @@ public class ListItemTest {
         }
     }
 
+    // a row checked in a selection mode: tinted as a selected row on Android, untinted on iOS
+    @FxTest
+    public void checkedRowIsTintedOnAndroid() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var row = row("Row", null);
+                var selected = row("Selected", null);
+                selected.setSelected(true);
+                var checked = row("Checked", null);
+                checked.setChecked(true);
+                assertTrue(checked.getPseudoClassStates().contains(PseudoClass.getPseudoClass("checked")), platform.name());
+                layOut(platform, row, selected, checked);
+                if (platform == MobileOs.ANDROID) {
+                    assertNotEquals(fill(row.getBackground()), fill(selected.getBackground()), platform.name());
+                    assertEquals(fill(selected.getBackground()), fill(checked.getBackground()), platform.name());
+                    assertEquals(selected.getTitleLabel().getTextFill(), checked.getTitleLabel().getTextFill(), platform.name());
+                } else {
+                    assertEquals(fill(row.getBackground()), fill(checked.getBackground()), platform.name());
+                    assertEquals(row.getTitleLabel().getTextFill(), checked.getTitleLabel().getTextFill(), platform.name());
+                }
+
+                checked.setChecked(false);
+                assertFalse(checked.getPseudoClassStates().contains(PseudoClass.getPseudoClass("checked")), platform.name());
+            });
+        }
+    }
+
     @FxTest
     public void iosHighlight() throws Exception {
         FxTester.runAndWait(() -> {

@@ -92,9 +92,7 @@ import us.hebi.mobilefx.controls.ListReorder;
 import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.MenuChip;
 import us.hebi.mobilefx.controls.Menus;
-import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
-import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.NavigationDrawer;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.OneTimeCodeField;
@@ -1016,12 +1014,8 @@ public class SamplerPages {
         delete.getStyleClass().add(Styles.DESTRUCTIVE);
         var menu = new MenuButton(null, null, new MenuItem("Copy"), new MenuItem("Duplicate"), sort,
                 disabled, new SeparatorMenuItem(), delete);
-        // the ellipsis on iOS and more_vert on Android, as the top app bar's overflow
         menu.getStyleClass().add(Styles.BUTTON_ICON);
-        menu.graphicProperty().bind(Bindings.createObjectBinding(
-                () -> (MobileTheme.getPlatform() == MobileOs.IOS ? Icons.MORE_HORIZ : Icons.MORE).create(),
-                MobileTheme.platformProperty()));
-        menu.setAccessibleText("More");
+        Icons.bindOverflow(menu);
         var row = listItem("Row with a menu", "Trailing menu button", ListItem.Accessory.NONE);
         row.setTrailing(menu);
         var content = new VBox(row);

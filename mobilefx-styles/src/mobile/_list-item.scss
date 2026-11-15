@@ -198,6 +198,20 @@ $index-padding-y: 1px !default;
     }
   }
 
+  // a row checked in a selection mode: Android tints it as a selected row, iOS draws no tint, as UITableView's edit
+  // mode is not measured
+  @if not $ios {
+    &:checked {
+      -fx-background-color: -color-list-item-bg-selected;
+    }
+
+    @if $color-fg-selected {
+      &:checked .title {
+        -fx-text-fill: $color-fg-selected;
+      }
+    }
+  }
+
   @if $value-stacks {
     &:value {
       -mobile-value-stacks: true;
@@ -327,9 +341,21 @@ $index-padding-y: 1px !default;
         -fx-background-color: -color-list-item-bg-selected;
       }
 
+      @if not $ios {
+        &:checked {
+          -fx-background-color: -color-list-item-bg-selected;
+        }
+      }
+
       @if $group-pressed-radius {
         &:active, &:selected {
           -fx-background-radius: $group-pressed-radius;
+        }
+
+        @if not $ios {
+          &:checked {
+            -fx-background-radius: $group-pressed-radius;
+          }
         }
       }
     }

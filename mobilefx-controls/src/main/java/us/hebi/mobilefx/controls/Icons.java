@@ -1,6 +1,8 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.binding.Bindings;
 import javafx.scene.Node;
+import javafx.scene.control.Labeled;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -122,6 +124,16 @@ public enum Icons implements Icon {
     @Override
     public Node create() {
         return PathIcon.create(name().toLowerCase(), path);
+    }
+
+    /** Gives the button the platform's overflow look, the ellipsis on iOS and more_vert on Android, and its words */
+    public static void bindOverflow(Labeled button) {
+        button.graphicProperty().bind(Bindings.createObjectBinding(
+                () -> (MobileTheme.getPlatform() == MobileOs.IOS ? MORE_HORIZ : MORE).create(),
+                MobileTheme.platformProperty()));
+        button.accessibleTextProperty().bind(Bindings.createStringBinding(
+                () -> Strings.get("overflow", MobileTheme.getPlatform() == MobileOs.IOS),
+                MobileTheme.platformProperty()));
     }
 
     private final String textKey;

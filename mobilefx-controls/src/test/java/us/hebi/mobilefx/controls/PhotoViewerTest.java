@@ -15,6 +15,7 @@ import javafx.scene.input.PickResult;
 import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
 import javafx.scene.input.ZoomEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
@@ -194,6 +195,28 @@ public class PhotoViewerTest {
             assertEquals(1, viewer.caption().getOpacity());
             assertTrue(viewer.caption().isVisible());
         });
+    }
+
+    @Test
+    public void closeButtonIsTheDefaultTopBar() throws Exception {
+        var viewer = shown(MobileOs.ANDROID);
+        var button = FxTester.runAndWait(() -> (IconButton) viewer.lookup(".top-bar .icon-button"));
+        FxTester.runAndWait(() -> {
+            assertSame(button, ((HBox) viewer.getTopBar()).getChildren().get(0));
+            assertTrue(viewer.isShowing());
+            button.fire();
+            assertFalse(viewer.isShowing());
+        });
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> viewer.getParent() == null));
+    }
+
+    @FxTest
+    public void nullTopBarLeavesNone() {
+        var viewer = new PhotoViewer(photos());
+        assertNotNull(viewer.getTopBar());
+        viewer.setTopBar(null);
+        assertNull(viewer.getTopBar());
+        assertTrue(viewer.lookupAll(".icon-button").isEmpty());
     }
 
     @FxTest
