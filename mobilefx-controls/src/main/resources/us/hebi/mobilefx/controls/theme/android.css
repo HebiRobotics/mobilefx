@@ -74,7 +74,7 @@ Text {
   -fx-font-size: 16px;
 }
 
-.type-secondary {
+.type-subheadline {
   -fx-font-size: 14px;
 }
 
@@ -82,8 +82,10 @@ Text {
   -fx-font-size: 14px;
 }
 
-.type-label {
+.type-label-large {
   -fx-font-size: 14px;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
 }
 
 .type-chip {
@@ -102,15 +104,17 @@ Text {
   -fx-font-size: 16px;
 }
 
-.type-section {
+.type-title-small {
   -fx-font-size: 14px;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
 }
 
-.type-small {
+.type-footnote {
   -fx-font-size: 12px;
 }
 
-.type-caption {
+.type-caption-1 {
   -fx-font-size: 12px;
 }
 
@@ -126,7 +130,7 @@ Text {
   -fx-font-size: 12px;
 }
 
-.type-title {
+.type-title-large {
   -fx-font-size: 22px;
 }
 
@@ -138,7 +142,7 @@ Text {
   -fx-font-size: 14px;
 }
 
-.type-display {
+.type-title-2 {
   -fx-font-size: 24px;
 }
 
@@ -154,9 +158,11 @@ Text {
 
 .type-caption-2 {
   -fx-font-size: 11px;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
 }
 
-.type-emphasis {
+.type-headline {
   -fx-font-size: 16px;
   -fx-font-family: "Roboto Medium";
   -fx-font-weight: normal;
@@ -182,7 +188,7 @@ Text {
   -fx-font-size: 14px;
 }
 
-.type-headline {
+.type-title-1 {
   -fx-font-size: 32px;
 }
 
@@ -3801,7 +3807,7 @@ Text {
 .slider > .value-indicator > .label {
   -fx-text-fill: -color-inverse-on-surface;
 }
-.slider > .value-indicator > .label, .type-label {
+.slider > .value-indicator > .label, .type-label-large {
   -fx-font-size: 14px;
 }
 
@@ -4261,7 +4267,7 @@ Text {
   -fx-font-family: "Roboto Medium";
   -fx-font-weight: normal;
 }
-.top-app-bar > .subtitle, .type-caption {
+.top-app-bar > .subtitle, .type-caption-1 {
   -fx-font-size: 12px;
 }
 
@@ -4541,7 +4547,7 @@ Text {
   -fx-font-family: "Roboto Medium";
   -fx-font-weight: normal;
 }
-.swipe-action .label, .type-label {
+.swipe-action .label, .type-label-large {
   -fx-font-size: 14px;
 }
 
@@ -4569,7 +4575,7 @@ Text {
   -fx-font-weight: bold;
   -fx-text-fill: -color-on-surface-variant;
 }
-.form-field .name, .type-small {
+.form-field .name, .type-footnote {
   -fx-font-size: 12px;
 }
 
@@ -4587,7 +4593,7 @@ Text {
 .form-field .problem {
   -fx-text-fill: -color-error;
 }
-.form-field .problem, .type-small {
+.form-field .problem, .type-footnote {
   -fx-font-size: 12px;
 }
 
@@ -4598,7 +4604,7 @@ Text {
 .form-field .supporting, .form-field .counter {
   -fx-text-fill: -color-on-surface-variant;
 }
-.form-field .supporting, .form-field .counter, .type-small {
+.form-field .supporting, .form-field .counter, .type-footnote {
   -fx-font-size: 12px;
 }
 
@@ -4774,7 +4780,7 @@ Text {
   -fx-font-weight: normal;
   -fx-padding: 8px 20px 4px 20px;
 }
-.bottom-sheet > .title, .bottom-sheet > .header > .title, .type-title {
+.bottom-sheet > .title, .bottom-sheet > .header > .title, .type-title-large {
   -fx-font-size: 22px;
 }
 
@@ -4791,7 +4797,7 @@ Text {
   -fx-text-fill: -color-on-surface-variant;
   -fx-padding: 12px 20px 2px 20px;
 }
-.bottom-sheet .section, .type-section {
+.bottom-sheet .section, .type-title-small {
   -fx-font-size: 14px;
 }
 
@@ -4816,7 +4822,7 @@ Text {
 .bottom-sheet .action .hint {
   -fx-text-fill: -color-on-surface-variant;
 }
-.bottom-sheet .action .hint, .type-secondary {
+.bottom-sheet .action .hint, .type-subheadline {
   -fx-font-size: 14px;
 }
 
@@ -4871,7 +4877,7 @@ Text {
   -fx-padding: 16px 0 0 0;
   -fx-text-alignment: center;
 }
-.empty-state .title, .type-display {
+.empty-state .title, .type-title-2 {
   -fx-font-size: 24px;
 }
 
@@ -5066,7 +5072,7 @@ Text {
 .list-item .subtitle {
   -fx-text-fill: -color-on-surface-variant;
 }
-.list-item .subtitle, .type-secondary {
+.list-item .subtitle, .type-subheadline {
   -fx-font-size: 14px;
 }
 
@@ -5139,7 +5145,7 @@ Text {
   -fx-font-weight: normal;
   -fx-text-fill: -color-on-surface-variant;
 }
-.list-header, .type-section {
+.list-header, .type-title-small {
   -fx-font-size: 14px;
 }
 
@@ -5294,7 +5300,7 @@ Text {
   -fx-pref-height: 32px;
   -fx-opacity: 1;
 }
-.context-menu .menu-item.title, .type-label {
+.context-menu .menu-item.title, .type-label-large {
   -fx-font-size: 14px;
 }
 
@@ -5312,7 +5318,7 @@ Text {
   -fx-text-fill: -color-on-surface;
   -fx-font-family: "Roboto Medium";
 }
-.context-menu .label.title, .type-label {
+.context-menu .label.title, .type-label-large {
   -fx-font-size: 14px;
 }
 
@@ -5325,7 +5331,7 @@ Text {
 .context-menu .menu-item.submenu-header {
   -fx-pref-height: 48px;
 }
-.context-menu .menu-item.submenu-header, .type-label {
+.context-menu .menu-item.submenu-header, .type-label-large {
   -fx-font-size: 14px;
 }
 
@@ -5723,7 +5729,7 @@ Text {
 .tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label {
   -fx-padding: 0;
 }
-.tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label, .type-label {
+.tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label, .type-label-large {
   -fx-font-size: 14px;
 }
 
@@ -5758,7 +5764,7 @@ Text {
   -fx-opacity: 1;
   -fx-effect: none;
 }
-.tooltip, .type-small {
+.tooltip, .type-footnote {
   -fx-font-size: 12px;
 }
 
@@ -5883,14 +5889,14 @@ Text {
   -fx-font-weight: normal;
   -fx-text-fill: -color-on-surface-variant;
 }
-.action-sheet .title, .type-section {
+.action-sheet .title, .type-title-small {
   -fx-font-size: 14px;
 }
 
 .action-sheet .message {
   -fx-text-fill: -color-on-surface-variant;
 }
-.action-sheet .message, .type-small {
+.action-sheet .message, .type-footnote {
   -fx-font-size: 12px;
 }
 
@@ -5948,7 +5954,7 @@ Text {
 .snackbar > .bar > .message {
   -fx-text-fill: -color-snackbar-fg;
 }
-.snackbar > .bar > .message, .type-secondary {
+.snackbar > .bar > .message, .type-subheadline {
   -fx-font-size: 14px;
 }
 
@@ -5959,7 +5965,7 @@ Text {
   -fx-padding: 10px 8px;
   -fx-background-radius: 999px;
 }
-.snackbar > .bar > .action, .type-label {
+.snackbar > .bar > .action, .type-label-large {
   -fx-font-size: 14px;
 }
 
@@ -6168,7 +6174,7 @@ Text {
 .range-slider > .value-indicator > .label {
   -fx-text-fill: -color-inverse-on-surface;
 }
-.range-slider > .value-indicator > .label, .type-label {
+.range-slider > .value-indicator > .label, .type-label-large {
   -fx-font-size: 14px;
 }
 
@@ -6311,7 +6317,7 @@ Text {
   -fx-text-fill: -color-on-surface;
   -fx-font-weight: normal;
 }
-.calendar-view > .title, .type-label {
+.calendar-view > .title, .type-label-large {
   -fx-font-size: 14px;
 }
 
@@ -6432,7 +6438,7 @@ Text {
   -fx-font-family: "Roboto Medium";
   -fx-font-weight: normal;
 }
-.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .title, .type-label {
+.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .title, .type-label-large {
   -fx-font-size: 14px;
 }
 
@@ -6442,7 +6448,7 @@ Text {
 .scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .headline-row > .headline {
   -fx-text-fill: -color-on-surface-variant;
 }
-.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .headline-row > .headline, .type-headline {
+.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .headline-row > .headline, .type-title-1 {
   -fx-font-size: 32px;
 }
 
@@ -6514,7 +6520,7 @@ Text {
   -fx-font-family: "Roboto Medium";
   -fx-font-weight: normal;
 }
-.scene-dialog.time-picker-dialog > .dialog-pane > .time-header > .title, .scene-dialog.time-picker-dialog > .dialog-pane .side > .title, .type-caption {
+.scene-dialog.time-picker-dialog > .dialog-pane > .time-header > .title, .scene-dialog.time-picker-dialog > .dialog-pane .side > .title, .type-caption-1 {
   -fx-font-size: 12px;
 }
 
@@ -6580,7 +6586,7 @@ Text {
   -fx-font-family: "Roboto Medium";
   -fx-font-weight: normal;
 }
-.scene-dialog.time-picker-dialog > .dialog-pane .period > .half, .type-label {
+.scene-dialog.time-picker-dialog > .dialog-pane .period > .half, .type-label-large {
   -fx-font-size: 14px;
 }
 
@@ -6670,7 +6676,7 @@ Text {
   -fx-wrap-text: true;
   -fx-text-fill: -color-on-surface-variant;
 }
-.scene-dialog.time-picker-dialog > .dialog-pane .field-column > .supporting, .type-caption {
+.scene-dialog.time-picker-dialog > .dialog-pane .field-column > .supporting, .type-caption-1 {
   -fx-font-size: 12px;
 }
 
@@ -6883,7 +6889,7 @@ Text {
   -fx-max-height: 48px;
   -fx-padding: 0 16px 10px 16px;
 }
-.large-title.medium > .label, .type-display {
+.large-title.medium > .label, .type-title-2 {
   -fx-font-size: 24px;
 }
 
@@ -6900,7 +6906,7 @@ Text {
 .large-title.medium > .subtitle, .large-title.medium:subtitled > .subtitle {
   -fx-padding: 33.2px 0 18.8px 0;
 }
-.large-title.medium > .subtitle, .large-title.medium:subtitled > .subtitle, .type-label {
+.large-title.medium > .subtitle, .large-title.medium:subtitled > .subtitle, .type-label-large {
   -fx-font-size: 14px;
 }
 
@@ -6979,7 +6985,7 @@ Text {
   -fx-alignment: center-left;
   -fx-padding: 12px 0;
 }
-.side-sheet > .panel > .body > .header > .title, .type-title {
+.side-sheet > .panel > .body > .header > .title, .type-title-large {
   -fx-font-size: 22px;
 }
 
@@ -7000,7 +7006,7 @@ Text {
   -fx-min-height: 56px;
   -fx-padding: 0 16px;
 }
-.navigation-drawer > .panel > .body > .headline, .type-section {
+.navigation-drawer > .panel > .body > .headline, .type-title-small {
   -fx-font-size: 14px;
 }
 
@@ -7015,7 +7021,7 @@ Text {
 .navigation-drawer > .panel > .body > .item .label {
   -fx-text-fill: -color-on-surface-variant;
 }
-.navigation-drawer > .panel > .body > .item .label, .type-label {
+.navigation-drawer > .panel > .body > .item .label, .type-label-large {
   -fx-font-size: 14px;
 }
 
@@ -7371,7 +7377,7 @@ Text {
   -fx-pref-height: 24px;
   -fx-max-height: 24px;
 }
-.avatar.small > .initials, .type-caption {
+.avatar.small > .initials, .type-caption-1 {
   -fx-font-size: 12px;
 }
 
@@ -7401,7 +7407,7 @@ Text {
   -fx-pref-height: 56px;
   -fx-max-height: 56px;
 }
-.avatar.large > .initials, .type-display {
+.avatar.large > .initials, .type-title-2 {
   -fx-font-size: 24px;
 }
 

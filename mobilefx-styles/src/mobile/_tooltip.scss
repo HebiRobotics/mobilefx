@@ -16,5 +16,5 @@ $padding: 4px 8px !default;
   -fx-padding: $padding;
   -fx-opacity: 1;
   -fx-effect: none;
-  @include type(small);
+  @include type(footnote);
 }

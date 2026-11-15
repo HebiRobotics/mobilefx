@@ -37,7 +37,7 @@
   // less half of SF's ascent less descent (0.953 and 0.241 em, not measured).
   $bar-subtitled-height: 54px,
   $bar-subtitled-title-padding: 0 8px 24.3px 8px,
-  $bar-subtitled-title-role: secondary,
+  $bar-subtitled-title-role: subheadline,
   $bar-subtitle-padding: 8px 8px 0 8px,
   // UIButton's capsule
   $button-height: 34px,
@@ -46,7 +46,7 @@
   // UIButton.Configuration's small (28 pt, 15 pt label, 10 pt inset) and large (50.33 pt, 17 pt, 20 pt) sizes
   $button-height-small: 28px,
   $button-padding-x-small: 10px,
-  $button-type-small: label,
+  $button-type-small: label-large,
   $button-height-large: 50px,
   $button-padding-x-large: 20px,
   $button-type-large: button,
@@ -217,7 +217,7 @@
   $radius: shape.$radius-medium,
   $padding-x: 14px,
   $hairline: 0.5px,
-  $role: secondary,
+  $role: subheadline,
   $shadow-radius: 16px,
   $shadow-offset-y: 4px
 );
@@ -281,8 +281,8 @@
   $padding: 16px 0,
   $header-spacing: 7.67px,
   $header-padding: 0 14px 12.33px 14px,
-  $title-role: title,
-  $message-role: secondary,
+  $title-role: title-large,
+  $message-role: subheadline,
   $action-role: button,
   $card-width: 320px,
   $card-padding: 22px 16px 16px 16px,
@@ -537,9 +537,9 @@
   $small-size: 24px,
   $medium-size: 40px,
   $large-size: 64px,
-  $small-role: caption,
+  $small-role: caption-1,
   $medium-role: body,
-  $large-role: display,
+  $large-role: title-2,
   $color-bg: -color-on-surface-variant,
   $color-fg: #ffffff
 );

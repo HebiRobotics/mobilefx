@@ -43,8 +43,8 @@ final class ChatCell extends ListCell<Row> {
         // as wide as the list, a long message would widen the cells and scroll the list sideways
         setPrefWidth(0);
 
-        day.getStyleClass().addAll("day", TextRole.CAPTION.getStyleClass());
-        dayTime.getStyleClass().addAll("time", TextRole.CAPTION.getStyleClass());
+        day.getStyleClass().addAll("day", TextRole.CAPTION_1.getStyleClass());
+        dayTime.getStyleClass().addAll("time", TextRole.CAPTION_1.getStyleClass());
         dayLine.getStyleClass().add("chat-day");
         dayLine.setAlignment(Pos.CENTER);
 
@@ -74,13 +74,13 @@ final class ChatCell extends ListCell<Row> {
         dotsMotion.setCycleCount(Animation.INDEFINITE);
         dots.getStyleClass().add("typing-dots");
 
-        time.getStyleClass().addAll("time", TextRole.CAPTION.getStyleClass());
+        time.getStyleClass().addAll("time", TextRole.CAPTION_1.getStyleClass());
         meta.getStyleClass().add("chat-meta");
         meta.setAlignment(Pos.CENTER_RIGHT);
         meta.setMaxWidth(Double.MAX_VALUE);
         bubble.getStyleClass().add("chat-bubble");
         tail.getStyleClass().add("tail");
-        status.getStyleClass().addAll("status", TextRole.CAPTION.getStyleClass());
+        status.getStyleClass().addAll("status", TextRole.CAPTION_1.getStyleClass());
         // the stylesheet shows the time and the receipt by platform
         meta.managedProperty().bind(meta.visibleProperty());
         row.getStyleClass().add("chat-message");

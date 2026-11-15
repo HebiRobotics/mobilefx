@@ -24,17 +24,17 @@ final class FontScaleTables {
     private static double ios(TextRole role, int base, double scale) {
         return switch (role) {
             case BODY, VALUE, BUTTON -> follow(IosStyle.BODY, base, scale);
-            case SECONDARY, LABEL -> follow(IosStyle.SUBHEADLINE, base, scale);
-            case CHIP, SECTION, SMALL -> follow(IosStyle.FOOTNOTE, base, scale);
-            case CAPTION, BADGE -> follow(IosStyle.CAPTION_1, base, scale);
+            case SUBHEADLINE, LABEL_LARGE -> follow(IosStyle.SUBHEADLINE, base, scale);
+            case CHIP, TITLE_SMALL, FOOTNOTE -> follow(IosStyle.FOOTNOTE, base, scale);
+            case CAPTION_1, BADGE -> follow(IosStyle.CAPTION_1, base, scale);
             case CAPTION_2 -> follow(IosStyle.CAPTION_2, base, scale);
             case CALLOUT -> follow(IosStyle.CALLOUT, base, scale);
-            case EMPHASIS -> follow(IosStyle.HEADLINE, base, scale);
+            case HEADLINE -> follow(IosStyle.HEADLINE, base, scale);
             case TITLE_3, ACTION -> follow(IosStyle.TITLE_3, base, scale);
-            case DISPLAY -> follow(IosStyle.TITLE_2, base, scale);
-            case HEADLINE -> follow(IosStyle.TITLE_1, base, scale);
+            case TITLE_2 -> follow(IosStyle.TITLE_2, base, scale);
+            case TITLE_1 -> follow(IosStyle.TITLE_1, base, scale);
             case LARGE_TITLE -> follow(IosStyle.LARGE_TITLE, base, scale);
-            case TITLE -> follow(IosStyle.HEADLINE, base, scale);
+            case TITLE_LARGE -> follow(IosStyle.HEADLINE, base, scale);
             case BAR_TITLE -> Math.min(follow(IosStyle.HEADLINE, base, scale), 21);
             case BAR_BUTTON -> Math.min(follow(IosStyle.BODY, base, scale), 21);
             case MONTH -> Math.min(follow(IosStyle.BODY, base, scale), 28);

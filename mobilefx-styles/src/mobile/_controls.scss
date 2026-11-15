@@ -31,7 +31,7 @@ $button-inset: math.div($min-target - $button-height, 2);
 // (50 pt) / Compose Medium (56 dp) (Button.kt, ButtonXSmallTokens, ButtonMediumTokens), no mini, medium or extra large
 $button-height-small: 28px !default;
 $button-padding-x-small: 10px !default;
-$button-type-small: label !default;
+$button-type-small: label-large !default;
 $button-height-large: 50px !default;
 $button-padding-x-large: 20px !default;
 $button-type-large: button !default;
@@ -376,7 +376,7 @@ $badge-offset-y: 9px !default;
 // a DialogPane outside a Dialog, e.g. in a page, is neither :header nor :no-header: its title over the content's
 // text, which AtlantaFX pads by 1em of the content's font
 .dialog-pane > .header-panel {
-  -fx-padding: 0 if($ios, size(secondary), size(body));
+  -fx-padding: 0 if($ios, size(subheadline), size(body));
 }
 
 // a tap on the calendar or list button opens it without the keyboard, a tap on the text still types
@@ -519,11 +519,11 @@ $badge-offset-y: 9px !default;
   .dialog-pane {
     > .header-panel > .label {
       -fx-font-weight: bold;
-      @include type(title);
+      @include type(title-large);
     }
 
     > .content.label {
-      @include type(secondary);
+      @include type(subheadline);
     }
 
     > .button-bar {
@@ -926,7 +926,7 @@ $badge-offset-y: 9px !default;
 
       > .label {
         -fx-text-fill: -color-inverse-on-surface;
-        @include type(label);
+        @include type(label-large);
       }
     }
 
@@ -1661,7 +1661,7 @@ $ios-safe-area-bottom: 34px !default;
     @if not $ios {
       @include medium;
     }
-    @include type(caption);
+    @include type(caption-1);
   }
 
   // the bar's text and menu buttons, which UINavigationBar caps as its title
@@ -2074,7 +2074,7 @@ $ios-safe-area-bottom: 34px !default;
 
   .label {
     @include medium;
-    @include type(label);
+    @include type(label-large);
   }
 
   &:active {
@@ -2106,7 +2106,7 @@ $ios-safe-area-bottom: 34px !default;
   .name {
     -fx-font-weight: bold;
     -fx-text-fill: -color-on-surface-variant;
-    @include type(small);
+    @include type(footnote);
   }
 
   // Material's floating label already names the field
@@ -2131,7 +2131,7 @@ $ios-safe-area-bottom: 34px !default;
 
   .problem {
     -fx-text-fill: -color-error;
-    @include type(small);
+    @include type(footnote);
   }
 
   > .footer {
@@ -2141,7 +2141,7 @@ $ios-safe-area-bottom: 34px !default;
 
   .supporting, .counter {
     -fx-text-fill: -color-on-surface-variant;
-    @include type(small);
+    @include type(footnote);
   }
 
   // With a slot the box draws the field's outline around the slots and the text, UITextField's leftView and rightView
@@ -2354,7 +2354,7 @@ $ios-safe-area-bottom: 34px !default;
   > .title, > .header > .title {
     -fx-font-weight: if($ios, bold, normal);
     -fx-padding: 8px 20px 4px 20px;
-    @include type(title);
+    @include type(title-large);
   }
 
   // the title with closeAction's button at its trailing end, on iOS UIKit's X on tertiarySystemFill, not measured
@@ -2383,7 +2383,7 @@ $ios-safe-area-bottom: 34px !default;
     @include medium;
     -fx-text-fill: -color-on-surface-variant;
     -fx-padding: 12px 20px 2px 20px;
-    @include type(section);
+    @include type(title-small);
   }
 
   .message {
@@ -2409,7 +2409,7 @@ $ios-safe-area-bottom: 34px !default;
 
     .hint {
       -fx-text-fill: -color-on-surface-variant;
-      @include type(secondary);
+      @include type(subheadline);
     }
 
     &:active {
@@ -2479,7 +2479,7 @@ $ios-safe-area-bottom: 34px !default;
     -fx-font-weight: bold;
     -fx-padding: 16px 0 0 0;
     -fx-text-alignment: center;
-    @include type(display);
+    @include type(title-2);
   }
 
   .text {

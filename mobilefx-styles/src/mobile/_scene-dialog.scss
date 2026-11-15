@@ -83,7 +83,7 @@ $color-bg: -color-surface-container !default;
       -fx-background-insets: 0, $field-border-width;
       -fx-background-radius: $field-radius, $field-radius - $field-border-width;
       -fx-padding: 0 $field-padding-x;
-      @include type(small);
+      @include type(footnote);
     }
 
     > .content.alert-fields > .text-field, > .content .alert-fields > .text-field {

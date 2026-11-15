@@ -52,7 +52,7 @@ $color-item-fg-selected: -color-primary !default;
       -fx-padding: $header-padding;
 
       > .title {
-        @include type(title);
+        @include type(title-large);
       }
     }
   }
@@ -75,7 +75,7 @@ $color-item-fg-selected: -color-primary !default;
       -fx-text-fill: -color-on-surface-variant;
       -fx-min-height: $headline-height;
       -fx-padding: $headline-padding;
-      @include type(section);
+      @include type(title-small);
     }
 
     > .item {
@@ -88,7 +88,7 @@ $color-item-fg-selected: -color-primary !default;
 
       .label {
         -fx-text-fill: -color-on-surface-variant;
-        @include type(label);
+        @include type(label-large);
       }
 
       .icon {

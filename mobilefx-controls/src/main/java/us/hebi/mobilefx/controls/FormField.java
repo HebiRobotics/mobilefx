@@ -42,7 +42,7 @@ public class FormField extends VBox {
     private FormField(TextField field) {
         this.field = field;
         getStyleClass().add("form-field");
-        name.getStyleClass().addAll("name", TextRole.SMALL.getStyleClass());
+        name.getStyleClass().addAll("name", TextRole.FOOTNOTE.getStyleClass());
         name.textProperty().addListener((obs, old, text) -> {
             updatePrompt();
             pseudoClassStateChanged(NAMED, text != null && !text.isEmpty());
@@ -53,17 +53,17 @@ public class FormField extends VBox {
         field.getStyleClass().add(TextRole.BODY.getStyleClass());
         // focus only on a tap, a focused field at start would open the keyboard
         field.setFocusTraversable(false);
-        problem.getStyleClass().addAll("problem", TextRole.SMALL.getStyleClass());
+        problem.getStyleClass().addAll("problem", TextRole.FOOTNOTE.getStyleClass());
         problem.setWrapText(true);
         Nodes.bindShown(problem, problem.textProperty().isNotEmpty());
         problem.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(problem, Priority.ALWAYS);
-        supporting.getStyleClass().addAll("supporting", TextRole.SMALL.getStyleClass());
+        supporting.getStyleClass().addAll("supporting", TextRole.FOOTNOTE.getStyleClass());
         supporting.setWrapText(true);
         Nodes.bindShown(supporting, supporting.textProperty().isNotEmpty().and(problem.visibleProperty().not()));
         supporting.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(supporting, Priority.ALWAYS);
-        counter.getStyleClass().addAll("counter", TextRole.SMALL.getStyleClass());
+        counter.getStyleClass().addAll("counter", TextRole.FOOTNOTE.getStyleClass());
         Nodes.bindShown(counter, counter.textProperty().isNotEmpty());
         field.textProperty().addListener(obs -> updateCounter());
         footer.getStyleClass().add("footer");

@@ -33,7 +33,7 @@ public class ListGroup extends VBox {
         getStyleClass().add("list-group");
         this.rows.getStyleClass().add("rows");
         Nodes.bindShown(this.header, this.header.textProperty().isNotEmpty());
-        footer.getStyleClass().addAll(TextRole.SMALL.getStyleClass(), "list-footer");
+        footer.getStyleClass().addAll(TextRole.FOOTNOTE.getStyleClass(), "list-footer");
         footer.setWrapText(true);
         Nodes.bindShown(footer, footer.textProperty().isNotEmpty());
         getChildren().addAll(this.header, this.rows, footer);

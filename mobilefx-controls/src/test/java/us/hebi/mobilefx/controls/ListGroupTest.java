@@ -100,7 +100,7 @@ public class ListGroupTest {
             assertTrue(footer.isVisible());
             assertTrue(footer.isManaged());
             assertTrue(footer.isWrapText());
-            assertTrue(footer.getStyleClass().contains(TextRole.SMALL.getStyleClass()));
+            assertTrue(footer.getStyleClass().contains(TextRole.FOOTNOTE.getStyleClass()));
             assertEquals(bottom(group.getRows().getLast()), top(footer), 0.5, platform.name());
             assertEquals(6, footer.getPadding().getTop(), 0.5, platform.name());
             assertEquals(16, footer.getPadding().getLeft(), 0.5, platform.name());

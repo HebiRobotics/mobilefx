@@ -93,7 +93,7 @@ $color-thumb-border: -color-outline-variant !default;
 
     > .label {
       -fx-text-fill: -color-inverse-on-surface;
-      @include type(label);
+      @include type(label-large);
     }
   }
 

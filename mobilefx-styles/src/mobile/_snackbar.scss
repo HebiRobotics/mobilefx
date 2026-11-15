@@ -44,7 +44,7 @@ $color-dismiss-fg: -color-outline !default;
 
     > .message {
       -fx-text-fill: -color-snackbar-fg;
-      @include type(secondary);
+      @include type(subheadline);
     }
 
     > .action {
@@ -52,7 +52,7 @@ $color-dismiss-fg: -color-outline !default;
       -fx-text-fill: -color-snackbar-action;
       -fx-padding: $action-padding;
       -fx-background-radius: $action-radius;
-      @include type(label);
+      @include type(label-large);
 
       &:active {
         -fx-background-color: -color-pressed;

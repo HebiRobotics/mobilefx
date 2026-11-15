@@ -56,7 +56,7 @@ public class NavigationDrawer extends SideSheet {
         super(true);
         getStyleClass().add("navigation-drawer");
         var headline = new Label();
-        headline.getStyleClass().addAll("headline", TextRole.SECTION.getStyleClass());
+        headline.getStyleClass().addAll("headline", TextRole.TITLE_SMALL.getStyleClass());
         headline.textProperty().bind(titleProperty());
         Nodes.bindShown(headline, titleProperty().isNotEmpty());
         getBody().getChildren().add(headline);
@@ -81,7 +81,7 @@ public class NavigationDrawer extends SideSheet {
      */
     public Item addItem(String name, Icon icon, Runnable action) {
         var label = new Label(name);
-        label.getStyleClass().add(TextRole.LABEL.getStyleClass());
+        label.getStyleClass().add(TextRole.LABEL_LARGE.getStyleClass());
         var item = new HBox(icon.create(), label) {
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {

@@ -79,7 +79,7 @@ $color-indicator: segment.$color-bg-selected !default;
 
       > .tab-container > .tab-label {
         -fx-padding: 0;
-        @include type(if($ios, chip, label));
+        @include type(if($ios, chip, label-large));
       }
     }
   }

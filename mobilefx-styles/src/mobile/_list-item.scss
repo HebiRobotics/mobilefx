@@ -110,7 +110,7 @@ $index-padding-y: 1px !default;
 
   .subtitle {
     -fx-text-fill: -color-on-surface-variant;
-    @include type(secondary);
+    @include type(subheadline);
   }
 
   .value {

@@ -112,7 +112,7 @@ final class RowsAndFieldsPage {
         update.setTitle("Update");
         update.setSubtitle("A progress bar as the content");
         update.setContent(new ProgressBar(0.4));
-        var modules = TextRole.CAPTION.label("7 of 10 modules");
+        var modules = TextRole.CAPTION_1.label("7 of 10 modules");
         modules.getStyleClass().add(Styles.TEXT_MUTED);
         var two = new ListItem();
         two.setTitle("Firmware");

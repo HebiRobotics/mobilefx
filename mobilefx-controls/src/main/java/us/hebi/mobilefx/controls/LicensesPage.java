@@ -36,10 +36,10 @@ public class LicensesPage extends ListDetailPage {
      */
     public LicensesPage(String appName, String version, String legalese) {
         super(new Page(Strings.get("licenses.title")), new Page(null));
-        var header = new VBox(centered(TextRole.TITLE.label(appName)));
+        var header = new VBox(centered(TextRole.TITLE_LARGE.label(appName)));
         for (String line : new String[]{version, legalese, Strings.format("licenses.powered-by", "MobileFX")}) {
             if (line != null) {
-                header.getChildren().add(centered(TextRole.SECONDARY.label(line)));
+                header.getChildren().add(centered(TextRole.SUBHEADLINE.label(line)));
             }
         }
         header.setAlignment(Pos.TOP_CENTER);
@@ -101,7 +101,7 @@ public class LicensesPage extends ListDetailPage {
             column.getChildren().add(wrapped(TextRole.BODY.label(license.getNotice())));
         }
         if (license.getText() != null) {
-            column.getChildren().add(wrapped(TextRole.SECONDARY.label(reflow(license.getText()))));
+            column.getChildren().add(wrapped(TextRole.SUBHEADLINE.label(reflow(license.getText()))));
         }
         column.setPadding(new Insets(16));
         var scroller = Page.scrollPane(column);

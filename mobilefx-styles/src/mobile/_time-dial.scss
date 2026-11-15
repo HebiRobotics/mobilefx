@@ -105,7 +105,7 @@ $dial-min-size: 200px !default;
   > .time-header > .title, .side > .title {
     -fx-text-fill: -color-on-surface-variant;
     @include medium;
-    @include type(caption);
+    @include type(caption-1);
   }
 
   > .content {
@@ -167,7 +167,7 @@ $dial-min-size: 200px !default;
       -fx-border-width: 0;
       -fx-text-fill: -color-on-surface-variant;
       @include medium;
-      @include type(label);
+      @include type(label-large);
 
       &:selected {
         -fx-background-color: -color-time-selected-bg;
@@ -265,7 +265,7 @@ $dial-min-size: 200px !default;
     -fx-alignment: top-left;
     -fx-wrap-text: true;
     -fx-text-fill: -color-on-surface-variant;
-    @include type(caption);
+    @include type(caption-1);
   }
 
   .field-column:error {

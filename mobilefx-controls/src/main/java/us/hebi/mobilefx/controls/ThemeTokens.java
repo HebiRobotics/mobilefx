@@ -153,6 +153,7 @@ public final class ThemeTokens {
     static final Set<String> INTERNAL_PROPERTIES = Set.of(
             "-mobile-chevron-rotate",
             "-mobile-chevron-rotate-expanded",
+            "-mobile-content-gap",
             "-mobile-image-radius",
             "-mobile-item-opacity",
             "-mobile-item-spacing",

@@ -29,7 +29,7 @@ android | [disabled] | opacity | .button .close-slot IconButton.icon-button.tapp
 android | [disabled] | opacity | .button-bar .container Button.button
 android | [disabled] | opacity | .button-bar .container Button.button.cancel
 android | [disabled] | opacity | .button-bar .container Button.button.destructive
-android | [disabled] | opacity | .chat-bubble .chat-meta Label.label.time.type-caption
+android | [disabled] | opacity | .chat-bubble .chat-meta Label.label.time.type-caption-1
 android | [disabled] | opacity | .chat-message .chat-bubble Label.label.body.type-body
 android | [disabled] | opacity | .dialog-pane .alert-fields PasswordField.text-input.text-field.password-field
 android | [disabled] | opacity | .dialog-pane .alert-fields TextField.text-input.text-field
@@ -40,7 +40,7 @@ android | [disabled] | opacity | .large-title-content .text-input Label.label.fl
 android | [disabled] | opacity | .leading .check-box StackPane.box
 android | [disabled] | opacity | .list-item .leading CheckBox.check-box
 android | [disabled] | opacity | .list-item .text Label.label.overline.type-caption-2
-android | [disabled] | opacity | .list-item .text Label.label.subtitle.type-secondary
+android | [disabled] | opacity | .list-item .text Label.label.subtitle.type-subheadline
 android | [disabled] | opacity | .list-item .text Label.label.title.type-body
 android | [disabled] | opacity | .list-item .text ProgressBar.progress-bar
 android | [disabled] | opacity | .list-item .text RangeSlider.range-slider
@@ -53,7 +53,7 @@ android | [disabled] | opacity | .list-item .trailing Button.button.flat
 android | [disabled] | opacity | .list-item .trailing Button.button.success
 android | [disabled] | opacity | .list-item .trailing Button.button.tonal
 android | [disabled] | opacity | .list-item .trailing ChoiceBox.choice-box
-android | [disabled] | opacity | .list-item .trailing Label.label.type-caption.text-muted
+android | [disabled] | opacity | .list-item .trailing Label.label.type-caption-1.text-muted
 android | [disabled] | opacity | .list-item .trailing Label.label.value.type-value
 android | [disabled] | opacity | .list-item .trailing MenuButton.menu-button.button-icon
 android | [disabled] | opacity | .list-item .trailing Slider.slider
@@ -115,8 +115,8 @@ android | [disabled] | opacity | .viewport .dark-scheme MenuButton.menu-button
 android | [disabled] | opacity | .viewport .empty-state Button.button.flat
 android | [disabled] | opacity | .viewport .large-title-content TextField.text-input.text-field
 android | [disabled] | opacity | .viewport .one-time-code-field TextField.text-input.text-field
-android | [disabled] | opacity | .viewport .pager Label.label.type-emphasis
-android | [disabled] | opacity | .viewport .pager Label.label.type-secondary
+android | [disabled] | opacity | .viewport .pager Label.label.type-headline
+android | [disabled] | opacity | .viewport .pager Label.label.type-subheadline
 android | [disabled] | opacity | .viewport .radio-button StackPane.radio
 android | [disabled] | opacity | .viewport .spinner FakeFocusTextField.text-input.text-field
 android | [disabled] | opacity | .viewport .text-input Label.label.floating-label
@@ -174,7 +174,7 @@ ios | [disabled] | opacity | .button .close-slot IconButton.icon-button.tappable
 ios | [disabled] | opacity | .button-bar .container Button.button
 ios | [disabled] | opacity | .button-bar .container Button.button.cancel
 ios | [disabled] | opacity | .button-bar .container Button.button.destructive
-ios | [disabled] | opacity | .cell .chat-message Label.label.status.type-caption
+ios | [disabled] | opacity | .cell .chat-message Label.label.status.type-caption-1
 ios | [disabled] | opacity | .chat-message .chat-bubble Label.label.body.type-body
 ios | [disabled] | opacity | .dialog-pane .alert-fields PasswordField.text-input.text-field.password-field
 ios | [disabled] | opacity | .dialog-pane .alert-fields TextField.text-input.text-field
@@ -184,7 +184,7 @@ ios | [disabled] | opacity | .headers-region .tab .tab-container
 ios | [disabled] | opacity | .leading .check-box StackPane.box
 ios | [disabled] | opacity | .list-item .leading CheckBox.check-box
 ios | [disabled] | opacity | .list-item .text Label.label.overline.type-caption-2
-ios | [disabled] | opacity | .list-item .text Label.label.subtitle.type-secondary
+ios | [disabled] | opacity | .list-item .text Label.label.subtitle.type-subheadline
 ios | [disabled] | opacity | .list-item .text Label.label.title.type-body
 ios | [disabled] | opacity | .list-item .text ProgressBar.progress-bar
 ios | [disabled] | opacity | .list-item .text RangeSlider.range-slider
@@ -197,7 +197,7 @@ ios | [disabled] | opacity | .list-item .trailing Button.button.flat
 ios | [disabled] | opacity | .list-item .trailing Button.button.success
 ios | [disabled] | opacity | .list-item .trailing Button.button.tonal
 ios | [disabled] | opacity | .list-item .trailing ChoiceBox.choice-box
-ios | [disabled] | opacity | .list-item .trailing Label.label.type-caption.text-muted
+ios | [disabled] | opacity | .list-item .trailing Label.label.type-caption-1.text-muted
 ios | [disabled] | opacity | .list-item .trailing Label.label.value.type-value
 ios | [disabled] | opacity | .list-item .trailing MenuButton.menu-button.button-icon
 ios | [disabled] | opacity | .list-item .trailing Slider.slider
@@ -260,8 +260,8 @@ ios | [disabled] | opacity | .viewport .dark-scheme MenuButton.menu-button
 ios | [disabled] | opacity | .viewport .empty-state Button.button.flat
 ios | [disabled] | opacity | .viewport .large-title-content TextField.text-input.text-field
 ios | [disabled] | opacity | .viewport .one-time-code-field TextField.text-input.text-field
-ios | [disabled] | opacity | .viewport .pager Label.label.type-emphasis
-ios | [disabled] | opacity | .viewport .pager Label.label.type-secondary
+ios | [disabled] | opacity | .viewport .pager Label.label.type-headline
+ios | [disabled] | opacity | .viewport .pager Label.label.type-subheadline
 ios | [disabled] | opacity | .viewport .radio-button StackPane.radio
 ios | [disabled] | opacity | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [disabled] | opacity | .viewport .spinner FakeFocusTextField.text-input.text-field

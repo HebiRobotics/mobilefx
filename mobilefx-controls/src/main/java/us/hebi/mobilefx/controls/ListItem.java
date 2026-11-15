@@ -102,7 +102,7 @@ public class ListItem extends HBox {
         title.getStyleClass().add("title");
         TextRole.BODY.apply(title);
         subtitle.getStyleClass().add("subtitle");
-        TextRole.SECONDARY.apply(subtitle);
+        TextRole.SUBHEADLINE.apply(subtitle);
         // both wrap as on both platforms, a row that must stay one line sets it on its label
         title.setWrapText(true);
         subtitle.setWrapText(true);

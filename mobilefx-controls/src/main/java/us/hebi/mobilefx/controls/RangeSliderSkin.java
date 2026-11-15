@@ -284,7 +284,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
             track.getStyleClass().addAll("inactive-track", side);
             stop.getStyleClass().addAll("stop", side);
             bubble.getStyleClass().addAll("value-indicator", side);
-            bubbleLabel.getStyleClass().add(TextRole.LABEL.getStyleClass());
+            bubbleLabel.getStyleClass().add(TextRole.LABEL_LARGE.getStyleClass());
             bubble.getChildren().add(bubbleLabel);
             setMouseTransparent(true);
             // the thumb stays managed, so one that narrows while pressed lays the parts out again

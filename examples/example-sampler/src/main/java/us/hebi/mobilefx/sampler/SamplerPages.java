@@ -848,7 +848,7 @@ public class SamplerPages {
         var turn = new Label();
         turn.textProperty().bind(Bindings.format("Steer %.2f", steer.xProperty()));
         for (Label value : new Label[]{speed, turn}) {
-            value.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), Styles.TEXT_MUTED);
+            value.getStyleClass().addAll(TextRole.CAPTION_1.getStyleClass(), Styles.TEXT_MUTED);
         }
         var readout = new HBox(24, speed, turn);
         readout.setAlignment(Pos.CENTER);
@@ -864,7 +864,7 @@ public class SamplerPages {
     private static Label values(Joystick stick) {
         var values = new Label();
         values.textProperty().bind(Bindings.format("x %.2f, y %.2f", stick.xProperty(), stick.yProperty()));
-        values.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), Styles.TEXT_MUTED);
+        values.getStyleClass().addAll(TextRole.CAPTION_1.getStyleClass(), Styles.TEXT_MUTED);
         return values;
     }
 
@@ -1116,7 +1116,7 @@ public class SamplerPages {
         }
         var scroll = new ScrollPane(lines);
         scroll.setPrefHeight(112);
-        var fullPage = TextRole.CAPTION.label("Sticky headers on a full page: the Tabs and pages demo's Second tab");
+        var fullPage = TextRole.CAPTION_1.label("Sticky headers on a full page: the Tabs and pages demo's Second tab");
         fullPage.getStyleClass().add(Styles.TEXT_MUTED);
         fullPage.setWrapText(true);
         // wider than a phone, for the bar of a sideways scroll
@@ -1560,7 +1560,7 @@ public class SamplerPages {
             private final ListItem row = new ListItem();
 
             {
-                time.getStyleClass().addAll(TextRole.CAPTION.getStyleClass(), Styles.TEXT_MUTED);
+                time.getStyleClass().addAll(TextRole.CAPTION_1.getStyleClass(), Styles.TEXT_MUTED);
                 row.setLeading(avatar);
                 row.setTrailing(time);
                 row.setAccessory(ListItem.Accessory.DISCLOSURE);
@@ -1853,7 +1853,7 @@ public class SamplerPages {
     // a close button and the photo's place, as QLPreviewController's and Google Photos' bars have them
     private static Node photoBar(PhotoViewer viewer) {
         var place = new Label();
-        place.getStyleClass().add(TextRole.SECONDARY.getStyleClass());
+        place.getStyleClass().add(TextRole.SUBHEADLINE.getStyleClass());
         place.textProperty().bind(Bindings.createStringBinding(
                 () -> (viewer.getSelectedIndex() + 1) + " of " + viewer.getImages().size(), viewer.selectedIndexProperty()));
         var bar = new HBox(8, new IconButton(Icons.CLOSE, viewer::hide), place);
@@ -2044,7 +2044,7 @@ public class SamplerPages {
 
     private static Node textSizes(String text) {
         var sizes = new VBox(4);
-        for (TextRole role : new TextRole[]{TextRole.CAPTION, TextRole.BODY, TextRole.LARGE_TITLE}) {
+        for (TextRole role : new TextRole[]{TextRole.CAPTION_1, TextRole.BODY, TextRole.LARGE_TITLE}) {
             var label = new Label(text);
             label.getStyleClass().add(role.getStyleClass());
             label.setWrapText(true);
@@ -2318,7 +2318,7 @@ public class SamplerPages {
     }
 
     private static Label section(String text) {
-        var label = TextRole.SECTION.label(text);
+        var label = TextRole.TITLE_SMALL.label(text);
         label.getStyleClass().add(Styles.TEXT_MUTED);
         label.setPadding(new Insets(8, 0, 0, 0));
         return label;
@@ -2382,7 +2382,7 @@ public class SamplerPages {
         for (int i = 0; i < 6; i++) {
             var picture = picture(i, height);
             picture.getStyleClass().add("robot-picture");
-            pages.add(new VBox(4, picture, TextRole.EMPHASIS.label(SamplePhotos.captions().get(i)), TextRole.SECONDARY.label("Page " + (i + 1))));
+            pages.add(new VBox(4, picture, TextRole.HEADLINE.label(SamplePhotos.captions().get(i)), TextRole.SUBHEADLINE.label("Page " + (i + 1))));
         }
         return pages;
     }

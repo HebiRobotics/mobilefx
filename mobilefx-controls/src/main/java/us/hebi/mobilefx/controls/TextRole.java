@@ -10,65 +10,74 @@ import java.util.Locale;
  * (iOS Dynamic Type at Large, Material 3's sp as px). The controls give their text the role's style class
  * "type-&lt;role&gt;", which {@link FontScaleSheet} sizes for the system's text size. The class sets the size,
  * and the weight of a role that is not regular; the color and other weights come from the control's own rules.
+ * The first fourteen are the platforms' text styles, the others the text of one kind of control, which iOS fixes
+ * or caps for some as UIKit's control does.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
  */
 public enum TextRole {
 
-    BODY(17, 16),
-    /** Subheadline on iOS, Body Medium on Android, e.g. the subtitle of a list item */
-    SECONDARY(15, 14),
-    /** A list item's value, Body on iOS as UIKit's value cell, Body Medium on Android */
-    VALUE(17, 14),
-    /** Flat buttons and swipe actions */
-    LABEL(15, 14),
-    CHIP(13, 14),
-    /** The segments of a segmented control */
-    SEGMENT(13, 14),
-    BUTTON(17, 14),
-    /** The actions of an action sheet or alert */
-    ACTION(20, 16),
-    /** The header of a list's section */
-    SECTION(13, 14),
-    /** Field names and problems */
-    SMALL(13, 12),
-    CAPTION(12, 12),
-    BADGE(12, 11),
-    /** The number on a tab's or an icon's badge */
-    COUNT(13, 11),
-    /** The tab bar's labels */
-    TAB(10, 12),
-    /** The title of a dialog, sheet or side sheet */
-    TITLE(17, 22),
-    /** The top bar's title, capped on iOS as UINavigationBar's */
-    BAR_TITLE(17, 22),
-    /** The top bar's text buttons, capped on iOS as UINavigationBar's */
-    BAR_BUTTON(17, 14),
+    /** Large Title on iOS, Headline Medium on Android, e.g. the large top bar's title */
+    LARGE_TITLE(34, 28),
+    /** Title 1 on iOS, Headline Large on Android, e.g. the date of the date picker dialog */
+    TITLE_1(28, 32),
     /** Title 2 on iOS, Headline Small on Android, e.g. the title of an empty state */
-    DISPLAY(22, 24),
-    /** Title 3 on iOS, Title Medium on Android in medium, as EMPHASIS there */
+    TITLE_2(22, 24),
+    /** Title 3 on iOS, Title Medium on Android in medium, as HEADLINE there */
     TITLE_3(20, 16, Weight.REGULAR, Weight.MEDIUM),
+    /** Headline on iOS in semibold, Title Medium on Android in medium */
+    HEADLINE(17, 16, Weight.SEMIBOLD, Weight.MEDIUM),
+    /** Subheadline on iOS, Body Medium on Android, e.g. the subtitle of a list item */
+    SUBHEADLINE(15, 14),
+    /** Body on iOS, Body Large on Android, e.g. running text */
+    BODY(17, 16),
     /** Callout on iOS, Body Medium on Android */
     CALLOUT(16, 14),
-    /** Caption 2 on iOS, Label Small on Android */
-    CAPTION_2(11, 11),
-    /** Headline on iOS in semibold, Title Medium on Android in medium */
-    EMPHASIS(17, 16, Weight.SEMIBOLD, Weight.MEDIUM),
-    LARGE_TITLE(34, 28),
-    /** The rows of a wheel picker */
-    WHEEL(21, 24),
-    /** A day of the calendar, fixed in its cell on iOS */
-    DAY(17, 16),
-    /** The weekday names above the calendar's days, fixed on iOS */
-    WEEKDAY(13, 16),
-    /** The month and year above the calendar, capped on iOS at AX1 */
+    /** Footnote on iOS, Body Small on Android, e.g. field names and problems */
+    FOOTNOTE(13, 12),
+    /** Caption 1 on iOS, Body Small on Android */
+    CAPTION_1(12, 12),
+    /** Caption 2 on iOS, Label Small on Android in medium */
+    CAPTION_2(11, 11, Weight.REGULAR, Weight.MEDIUM),
+    /** Headline on iOS, Title Large on Android, e.g. the title of a dialog, sheet or side sheet */
+    TITLE_LARGE(17, 22),
+    /** Footnote on iOS, Title Small on Android in medium, e.g. the header of a list's section */
+    TITLE_SMALL(13, 14, Weight.REGULAR, Weight.MEDIUM),
+    /** Subheadline on iOS, Label Large on Android in medium, e.g. flat buttons and swipe actions */
+    LABEL_LARGE(15, 14, Weight.REGULAR, Weight.MEDIUM),
+    // the text of one kind of control, sized as that control's on each platform
+    /** Body on iOS as UIKit's value cell, Body Medium on Android, e.g. a list item's value */
+    VALUE(17, 14),
+    /** Body on iOS as UIButton's, Label Large on Android, e.g. a button */
+    BUTTON(17, 14),
+    /** Footnote on iOS, Label Large on Android, e.g. a chip */
+    CHIP(13, 14),
+    /** Caption 1 on iOS, Label Small on Android, e.g. a badge */
+    BADGE(12, 11),
+    /** Title 3 on iOS, Body Large on Android, e.g. the actions of an action sheet or alert */
+    ACTION(20, 16),
+    /** Headline on iOS capped at 21 px as UINavigationBar's, Title Large on Android, e.g. the top bar's title */
+    BAR_TITLE(17, 22),
+    /** Body on iOS capped at 21 px as UINavigationBar's, Label Large on Android, e.g. the top bar's text buttons */
+    BAR_BUTTON(17, 14),
+    /** Body on iOS capped at AX1's 28 px, Label Large on Android, e.g. the calendar's month and year */
     MONTH(17, 14),
-    /** Title 1 on iOS, Headline Large on Android, e.g. the date of the date picker dialog */
-    HEADLINE(28, 32),
-    /** The hour and minute of the time picker dialog */
+    /** 13 px on iOS, fixed as UISegmentedControl's, Label Large on Android, e.g. a segmented control */
+    SEGMENT(13, 14),
+    /** 10 px on iOS, fixed as UITabBar's, Label Medium on Android, e.g. the tab bar's labels */
+    TAB(10, 12),
+    /** 13 px on iOS, fixed, Label Small on Android, e.g. the number on a tab's or an icon's badge */
+    COUNT(13, 11),
+    /** 21 px on iOS, fixed as UIPickerView's, Headline Small on Android, e.g. the rows of a wheel picker */
+    WHEEL(21, 24),
+    /** Body on iOS, fixed in its cell, Body Large on Android, e.g. a day of the calendar */
+    DAY(17, 16),
+    /** Footnote on iOS, fixed, Body Large on Android, e.g. the weekday names above the calendar's days */
+    WEEKDAY(13, 16),
+    /** 57 px on iOS, fixed, Display Large on Android, e.g. the time picker dialog's hour and minute */
     TIME(57, 57),
-    /** The hour and minute fields of the time picker dialog */
+    /** 45 px on iOS, fixed, Display Medium on Android, e.g. the time picker dialog's text fields */
     TIME_INPUT(45, 45);
 
     TextRole(int iosPx, int androidPx) {
@@ -84,7 +93,7 @@ public enum TextRole {
     }
 
     /**
-     * Gives the node this role's style class in place of the one of another role, e.g. TextRole.CAPTION.apply(sender)
+     * Gives the node this role's style class in place of the one of another role, e.g. TextRole.CAPTION_1.apply(sender)
      */
     public void apply(Node node) {
         var classes = node.getStyleClass();
@@ -99,7 +108,7 @@ public enum TextRole {
     }
 
     /**
-     * A label of the text in this role, e.g. TextRole.CAPTION.label("12 modules")
+     * A label of the text in this role, e.g. TextRole.CAPTION_1.label("12 modules")
      */
     public Label label(String text) {
         var label = new Label(text);

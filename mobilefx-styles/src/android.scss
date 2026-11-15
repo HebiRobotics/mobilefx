@@ -190,7 +190,7 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $value-color: -color-on-surface-variant,
   $divider-width: 1px,
   $header-height: 48px,
-  $header-role: section,
+  $header-role: title-small,
   // ListTokens.ItemSelectedContainerColor secondaryContainer, its label in onSecondaryContainer
   $color-bg-selected: -color-secondary-container,
   $color-fg-selected: -color-on-secondary-container,
@@ -231,13 +231,13 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $color-selected: -color-secondary-container,
   // Compose's DropdownMenuGroupLabel (androidx-main eeb1531, 2026-10-15): Label Large in the group's content
   // color (onSurface), 32 dp tall, the text centered and at the rows' start
-  $title-role: label,
+  $title-role: label-large,
   $title-color: -color-on-surface,
   // Views' PopupMenu's submenu (not measured): AppCompat's arrow_drop_right at a row's end, and in place a header
   // row of 48 dp, arrow_back at the rows' 16 dp and the title in Label Large 12 dp after it
   $submenu-arrow: "arrow-right",
   $submenu-arrow-size: 24px,
-  $header-role: label,
+  $header-role: label-large,
   $header-font-family: "Roboto Medium",
   $header-glyph-color: -color-on-surface,
   $header-glyph-gap: 12px
@@ -430,7 +430,7 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $day-size: 40px,
   $header-height: 48px,
   $title-padding: 0 12px,
-  $title-role: label,
+  $title-role: label-large,
   $title-font-weight: normal,
   $weekday-height: 48px,
   $weekday-style: narrow-standalone,
@@ -487,11 +487,11 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
 @use "mobile/large-title" with (
   $font-weight: normal,
   $medium-height: 48px,
-  $medium-role: display,
+  $medium-role: title-2,
   $medium-padding: 0 16px 10px 16px,
   $medium-subtitled-height: 72px,
   $medium-subtitled-title-padding: 1.2px 0 38.8px 0,
-  $medium-subtitle-role: label,
+  $medium-subtitle-role: label-large,
   $medium-subtitle-padding: 33.2px 0 18.8px 0,
   $large-height: 88px,
   $large-role: large-title,
@@ -603,9 +603,9 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $small-size: 24px,
   $medium-size: 40px,
   $large-size: 56px,
-  $small-role: caption,
+  $small-role: caption-1,
   $medium-role: body,
-  $large-role: display,
+  $large-role: title-2,
   $color-bg: -color-primary-container,
   $color-fg: -color-on-primary-container
 );

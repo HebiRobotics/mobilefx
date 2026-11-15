@@ -14,8 +14,8 @@ $padding: 8px 0 16px 0 !default;
 $header-spacing: 4px !default;
 $header-padding: 14px 16px !default;
 // the type roles of the title, the message and an action
-$title-role: section !default;
-$message-role: small !default;
+$title-role: title-small !default;
+$message-role: footnote !default;
 $action-role: action !default;
 // the card on iOS: its width, its padding around the header and the actions, between two actions and their corners
 $card-width: 320px !default;

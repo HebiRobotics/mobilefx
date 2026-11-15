@@ -18,10 +18,10 @@ public class FontScaleTablesTest {
         assertEquals(53, ios(TextRole.BODY, 53 / 17.0), 1e-9);
         assertEquals(17, ios(TextRole.BODY, 1.0), 1e-9);
         assertEquals(60, ios(TextRole.LARGE_TITLE, 53 / 17.0), 1e-9);
-        assertEquals(19, ios(TextRole.SECTION, 23 / 17.0), 1e-9);
+        assertEquals(19, ios(TextRole.TITLE_SMALL, 23 / 17.0), 1e-9);
         assertEquals(13, ios(TextRole.SEGMENT, 53 / 17.0), 1e-9);
-        assertEquals(53, ios(TextRole.TITLE, 53 / 17.0), 1e-9);
-        assertEquals(23, ios(TextRole.TITLE, 23 / 17.0), 1e-9);
+        assertEquals(53, ios(TextRole.TITLE_LARGE, 53 / 17.0), 1e-9);
+        assertEquals(23, ios(TextRole.TITLE_LARGE, 23 / 17.0), 1e-9);
     }
 
     @Test
@@ -41,7 +41,7 @@ public class FontScaleTablesTest {
     public void androidFollowsComposeTables() {
         assertEquals(28.0, android(TextRole.BODY, 2.0), 1e-9);
         assertEquals(37.33, android(TextRole.LARGE_TITLE, 2.0), 0.01);
-        assertEquals(18.8, android(TextRole.SECONDARY, 1.3), 1e-9);
+        assertEquals(18.8, android(TextRole.SUBHEADLINE, 1.3), 1e-9);
         assertEquals(16, android(TextRole.BODY, 1.0), 1e-9);
         assertEquals(24, android(TextRole.TAB, 2.0), 1e-9);
         assertEquals(26, android(TextRole.SEGMENT, 2.0), 1e-9);

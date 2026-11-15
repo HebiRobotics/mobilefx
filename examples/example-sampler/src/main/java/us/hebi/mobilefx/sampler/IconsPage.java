@@ -25,7 +25,7 @@ final class IconsPage {
         grid.setTileAlignment(Pos.TOP_CENTER);
         grid.setPadding(new Insets(16));
         for (Icons icon : Icons.values()) {
-            var name = TextRole.CAPTION.label(icon.name().toLowerCase(Locale.ROOT));
+            var name = TextRole.CAPTION_1.label(icon.name().toLowerCase(Locale.ROOT));
             name.getStyleClass().add(Styles.TEXT_MUTED);
             var tile = new VBox(8, icon.create(), name);
             tile.setAlignment(Pos.TOP_CENTER);

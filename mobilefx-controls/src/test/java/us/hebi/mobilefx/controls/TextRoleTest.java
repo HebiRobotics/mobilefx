@@ -51,9 +51,9 @@ public class TextRoleTest {
 
     @FxTest
     public void labelInARole() {
-        var label = TextRole.CAPTION.label("12 modules");
+        var label = TextRole.CAPTION_1.label("12 modules");
         assertEquals("12 modules", label.getText());
-        assertEquals(List.of("label", "type-caption"), label.getStyleClass());
+        assertEquals(List.of("label", "type-caption-1"), label.getStyleClass());
     }
 
     // A node has one role, which apply sets once and replaces, the node's other classes stay
@@ -61,9 +61,9 @@ public class TextRoleTest {
     public void applySetsOneRole() {
         var text = new Region();
         text.getStyleClass().add("subtitle");
-        TextRole.SECONDARY.apply(text);
-        TextRole.SECONDARY.apply(text);
-        assertEquals(List.of("subtitle", "type-secondary"), text.getStyleClass());
+        TextRole.SUBHEADLINE.apply(text);
+        TextRole.SUBHEADLINE.apply(text);
+        assertEquals(List.of("subtitle", "type-subheadline"), text.getStyleClass());
         TextRole.LARGE_TITLE.apply(text);
         assertEquals(List.of("subtitle", "type-large-title"), text.getStyleClass());
     }

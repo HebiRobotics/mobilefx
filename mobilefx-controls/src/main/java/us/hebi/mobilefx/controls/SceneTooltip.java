@@ -35,7 +35,7 @@ final class SceneTooltip extends Region implements Overlay {
         Event.fireEvent(tooltip, new WindowEvent(tooltip, WindowEvent.WINDOW_SHOWING));
         // as the label of its window (TooltipSkin), less the font, which CSS sets on the label itself here
         label.getStyleClass().setAll(tooltip.getStyleClass());
-        label.getStyleClass().add(TextRole.SMALL.getStyleClass());
+        label.getStyleClass().add(TextRole.FOOTNOTE.getStyleClass());
         label.setStyle(tooltip.getStyle());
         label.setId(tooltip.getId());
         label.textProperty().bind(tooltip.textProperty());

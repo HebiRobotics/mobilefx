@@ -74,7 +74,7 @@ Text {
   -fx-font-size: 17px;
 }
 
-.type-secondary {
+.type-subheadline {
   -fx-font-size: 15px;
 }
 
@@ -82,7 +82,7 @@ Text {
   -fx-font-size: 17px;
 }
 
-.type-label {
+.type-label-large {
   -fx-font-size: 15px;
 }
 
@@ -102,15 +102,15 @@ Text {
   -fx-font-size: 20px;
 }
 
-.type-section {
+.type-title-small {
   -fx-font-size: 13px;
 }
 
-.type-small {
+.type-footnote {
   -fx-font-size: 13px;
 }
 
-.type-caption {
+.type-caption-1 {
   -fx-font-size: 12px;
 }
 
@@ -126,7 +126,7 @@ Text {
   -fx-font-size: 10px;
 }
 
-.type-title {
+.type-title-large {
   -fx-font-size: 17px;
 }
 
@@ -138,7 +138,7 @@ Text {
   -fx-font-size: 17px;
 }
 
-.type-display {
+.type-title-2 {
   -fx-font-size: 22px;
 }
 
@@ -154,7 +154,7 @@ Text {
   -fx-font-size: 11px;
 }
 
-.type-emphasis {
+.type-headline {
   -fx-font-size: 17px;
   -fx-font-weight: bold;
 }
@@ -179,7 +179,7 @@ Text {
   -fx-font-size: 17px;
 }
 
-.type-headline {
+.type-title-1 {
   -fx-font-size: 28px;
 }
 
@@ -3653,7 +3653,7 @@ Text {
   -fx-background-radius: 999px;
   -fx-padding: 8px 10px;
 }
-.button.small, .toggle-button.small, .toggle-button.small:selected, .toggle-button.small:selected:focused, .type-label {
+.button.small, .toggle-button.small, .toggle-button.small:selected, .toggle-button.small:selected:focused, .type-label-large {
   -fx-font-size: 15px;
 }
 
@@ -3708,11 +3708,11 @@ Text {
 .dialog-pane > .header-panel > .label {
   -fx-font-weight: bold;
 }
-.dialog-pane > .header-panel > .label, .type-title {
+.dialog-pane > .header-panel > .label, .type-title-large {
   -fx-font-size: 17px;
 }
 
-.dialog-pane > .content.label, .type-secondary {
+.dialog-pane > .content.label, .type-subheadline {
   -fx-font-size: 15px;
 }
 
@@ -4263,7 +4263,7 @@ Text {
   -fx-alignment: center;
   -fx-text-fill: -color-on-surface-variant;
 }
-.top-app-bar > .subtitle, .type-caption {
+.top-app-bar > .subtitle, .type-caption-1 {
   -fx-font-size: 12px;
 }
 
@@ -4276,7 +4276,7 @@ Text {
   -fx-pref-height: 54px;
   -fx-padding: 0 8px 24.3px 8px;
 }
-.top-app-bar:subtitled > .title, .type-secondary {
+.top-app-bar:subtitled > .title, .type-subheadline {
   -fx-font-size: 15px;
 }
 
@@ -4560,7 +4560,7 @@ Text {
 .swipe-action .label {
   -fx-font-weight: bold;
 }
-.swipe-action .label, .type-label {
+.swipe-action .label, .type-label-large {
   -fx-font-size: 15px;
 }
 
@@ -4588,7 +4588,7 @@ Text {
   -fx-font-weight: bold;
   -fx-text-fill: -color-on-surface-variant;
 }
-.form-field .name, .type-small {
+.form-field .name, .type-footnote {
   -fx-font-size: 13px;
 }
 
@@ -4604,7 +4604,7 @@ Text {
 .form-field .problem {
   -fx-text-fill: -color-error;
 }
-.form-field .problem, .type-small {
+.form-field .problem, .type-footnote {
   -fx-font-size: 13px;
 }
 
@@ -4615,7 +4615,7 @@ Text {
 .form-field .supporting, .form-field .counter {
   -fx-text-fill: -color-on-surface-variant;
 }
-.form-field .supporting, .form-field .counter, .type-small {
+.form-field .supporting, .form-field .counter, .type-footnote {
   -fx-font-size: 13px;
 }
 
@@ -4754,7 +4754,7 @@ Text {
   -fx-font-weight: bold;
   -fx-padding: 8px 20px 4px 20px;
 }
-.bottom-sheet > .title, .bottom-sheet > .header > .title, .type-title {
+.bottom-sheet > .title, .bottom-sheet > .header > .title, .type-title-large {
   -fx-font-size: 17px;
 }
 
@@ -4778,7 +4778,7 @@ Text {
   -fx-text-fill: -color-on-surface-variant;
   -fx-padding: 12px 20px 2px 20px;
 }
-.bottom-sheet .section, .type-section {
+.bottom-sheet .section, .type-title-small {
   -fx-font-size: 13px;
 }
 
@@ -4803,7 +4803,7 @@ Text {
 .bottom-sheet .action .hint {
   -fx-text-fill: -color-on-surface-variant;
 }
-.bottom-sheet .action .hint, .type-secondary {
+.bottom-sheet .action .hint, .type-subheadline {
   -fx-font-size: 15px;
 }
 
@@ -4858,7 +4858,7 @@ Text {
   -fx-padding: 16px 0 0 0;
   -fx-text-alignment: center;
 }
-.empty-state .title, .type-display {
+.empty-state .title, .type-title-2 {
   -fx-font-size: 22px;
 }
 
@@ -4957,7 +4957,7 @@ Text {
 .list-item .subtitle {
   -fx-text-fill: -color-on-surface-variant;
 }
-.list-item .subtitle, .type-secondary {
+.list-item .subtitle, .type-subheadline {
   -fx-font-size: 15px;
 }
 
@@ -5179,7 +5179,7 @@ Text {
   -fx-pref-height: 28px;
   -fx-opacity: 1;
 }
-.context-menu .menu-item.title, .type-section {
+.context-menu .menu-item.title, .type-title-small {
   -fx-font-size: 13px;
 }
 
@@ -5206,7 +5206,7 @@ Text {
   -fx-text-fill: -color-on-surface-variant;
   -fx-font-weight: bold;
 }
-.context-menu .label.title, .type-section {
+.context-menu .label.title, .type-title-small {
   -fx-font-size: 13px;
 }
 
@@ -5399,7 +5399,7 @@ Text {
   -fx-min-height: 45px;
   -fx-alignment: center;
 }
-.text-menu > .item, .type-secondary {
+.text-menu > .item, .type-subheadline {
   -fx-font-size: 15px;
 }
 
@@ -5432,7 +5432,7 @@ Text {
   -fx-opacity: 1;
   -fx-effect: none;
 }
-.tooltip, .type-small {
+.tooltip, .type-footnote {
   -fx-font-size: 13px;
 }
 
@@ -5714,14 +5714,14 @@ Text {
   -fx-font-weight: bold;
   -fx-text-fill: -color-on-surface-variant;
 }
-.action-sheet .title, .type-title {
+.action-sheet .title, .type-title-large {
   -fx-font-size: 17px;
 }
 
 .action-sheet .message {
   -fx-text-fill: -color-on-surface-variant;
 }
-.action-sheet .message, .type-secondary {
+.action-sheet .message, .type-subheadline {
   -fx-font-size: 15px;
 }
 
@@ -5796,7 +5796,7 @@ Text {
 .snackbar > .bar > .message {
   -fx-text-fill: -color-snackbar-fg;
 }
-.snackbar > .bar > .message, .type-secondary {
+.snackbar > .bar > .message, .type-subheadline {
   -fx-font-size: 15px;
 }
 
@@ -5806,7 +5806,7 @@ Text {
   -fx-padding: 10px 8px;
   -fx-background-radius: 8px;
 }
-.snackbar > .bar > .action, .type-label {
+.snackbar > .bar > .action, .type-label-large {
   -fx-font-size: 15px;
 }
 
@@ -5993,7 +5993,7 @@ Text {
 .range-slider > .value-indicator > .label {
   -fx-text-fill: -color-inverse-on-surface;
 }
-.range-slider > .value-indicator > .label, .type-label {
+.range-slider > .value-indicator > .label, .type-label-large {
   -fx-font-size: 15px;
 }
 
@@ -6039,7 +6039,7 @@ Text {
   -fx-background-radius: 6px, 5.6666666667px;
   -fx-padding: 0 6px;
 }
-.dialog-pane > .content .text-field, .type-small {
+.dialog-pane > .content .text-field, .type-footnote {
   -fx-font-size: 13px;
 }
 
@@ -6122,7 +6122,7 @@ Text {
   -fx-background-radius: 6px, 5.6666666667px;
   -fx-padding: 0 6px;
 }
-.scene-dialog > .dialog-pane > .content .text-field, .type-small {
+.scene-dialog > .dialog-pane > .content .text-field, .type-footnote {
   -fx-font-size: 13px;
 }
 
@@ -6346,7 +6346,7 @@ Text {
   -fx-text-fill: -color-on-surface-variant;
   -fx-font-weight: bold;
 }
-.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .title, .type-label {
+.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .title, .type-label-large {
   -fx-font-size: 15px;
 }
 
@@ -6356,7 +6356,7 @@ Text {
 .scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .headline-row > .headline {
   -fx-text-fill: -color-on-surface-variant;
 }
-.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .headline-row > .headline, .type-headline {
+.scene-dialog.date-picker-dialog > .dialog-pane > .date-header > .header > .headline-row > .headline, .type-title-1 {
   -fx-font-size: 28px;
 }
 
@@ -6427,7 +6427,7 @@ Text {
   -fx-text-fill: -color-on-surface-variant;
   -fx-font-weight: bold;
 }
-.scene-dialog.time-picker-dialog > .dialog-pane > .time-header > .title, .scene-dialog.time-picker-dialog > .dialog-pane .side > .title, .type-caption {
+.scene-dialog.time-picker-dialog > .dialog-pane > .time-header > .title, .scene-dialog.time-picker-dialog > .dialog-pane .side > .title, .type-caption-1 {
   -fx-font-size: 12px;
 }
 
@@ -6492,7 +6492,7 @@ Text {
   -fx-text-fill: -color-on-surface-variant;
   -fx-font-weight: bold;
 }
-.scene-dialog.time-picker-dialog > .dialog-pane .period > .half, .type-label {
+.scene-dialog.time-picker-dialog > .dialog-pane .period > .half, .type-label-large {
   -fx-font-size: 15px;
 }
 
@@ -6582,7 +6582,7 @@ Text {
   -fx-wrap-text: true;
   -fx-text-fill: -color-on-surface-variant;
 }
-.scene-dialog.time-picker-dialog > .dialog-pane .field-column > .supporting, .type-caption {
+.scene-dialog.time-picker-dialog > .dialog-pane .field-column > .supporting, .type-caption-1 {
   -fx-font-size: 12px;
 }
 
@@ -6908,7 +6908,7 @@ Text {
   -fx-alignment: center-left;
   -fx-padding: 12px 0;
 }
-.side-sheet > .panel > .body > .header > .title, .type-title {
+.side-sheet > .panel > .body > .header > .title, .type-title-large {
   -fx-font-size: 17px;
 }
 
@@ -6929,7 +6929,7 @@ Text {
   -fx-min-height: 56px;
   -fx-padding: 0 16px;
 }
-.navigation-drawer > .panel > .body > .headline, .type-section {
+.navigation-drawer > .panel > .body > .headline, .type-title-small {
   -fx-font-size: 13px;
 }
 
@@ -6944,7 +6944,7 @@ Text {
 .navigation-drawer > .panel > .body > .item .label {
   -fx-text-fill: -color-on-surface-variant;
 }
-.navigation-drawer > .panel > .body > .item .label, .type-label {
+.navigation-drawer > .panel > .body > .item .label, .type-label-large {
   -fx-font-size: 15px;
 }
 
@@ -7321,7 +7321,7 @@ Text {
   -fx-pref-height: 24px;
   -fx-max-height: 24px;
 }
-.avatar.small > .initials, .type-caption {
+.avatar.small > .initials, .type-caption-1 {
   -fx-font-size: 12px;
 }
 
@@ -7351,7 +7351,7 @@ Text {
   -fx-pref-height: 64px;
   -fx-max-height: 64px;
 }
-.avatar.large > .initials, .type-display {
+.avatar.large > .initials, .type-title-2 {
   -fx-font-size: 22px;
 }
 

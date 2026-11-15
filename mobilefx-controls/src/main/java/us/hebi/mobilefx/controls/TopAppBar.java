@@ -101,7 +101,7 @@ public class TopAppBar extends HBox {
         HBox.setHgrow(this.title, Priority.ALWAYS);
         this.title.alignmentProperty().addListener(obs -> requestLayout());
         this.title.graphicProperty().addListener(obs -> collapse());
-        subtitle.getStyleClass().addAll("subtitle", TextRole.CAPTION.getStyleClass());
+        subtitle.getStyleClass().addAll("subtitle", TextRole.CAPTION_1.getStyleClass());
         largeSubtitleText.getStyleClass().add("subtitle");
         largeSubtitleText.textProperty().bind(subtitle.textProperty());
         subtitle.setManaged(false);

@@ -206,7 +206,7 @@ public class SwipeRow extends StackPane {
     private Region actionButton(Action action, boolean edge) {
         var text = action.getText();
         var label = new Label(text);
-        label.getStyleClass().add(TextRole.LABEL.getStyleClass());
+        label.getStyleClass().add(TextRole.LABEL_LARGE.getStyleClass());
         var button = new VBox(label) {
             @Override
             public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
