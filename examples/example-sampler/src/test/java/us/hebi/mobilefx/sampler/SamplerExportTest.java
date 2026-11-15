@@ -2,23 +2,30 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
+import javafx.application.Platform;
+import javafx.geometry.Insets;
+import javafx.event.ActionEvent;
+import javafx.scene.AccessibleAction;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.MenuButton;
-import javafx.scene.control.MenuItem;
 import javafx.scene.image.Image;
+import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import us.hebi.mobilefx.controls.BottomSheet;
+import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.ScreenOrientation;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.charset.StandardCharsets;
@@ -28,17 +35,21 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Export pages... of the look menu: its sheet with the current style and the full page checked, no export without a
- * style or a kind, a zip with every page in each style picked, the screen at the window's size and the demos opened
- * over the root, then the theme as it was and no demo left showing
+ * Export pages... of the Settings tab: its sheet with the current style and the full page checked, no export without a
+ * style or a kind, a zip with every page in each style picked, the full pages opaque, the screen at the window's size
+ * also once a demo turned the phone, with a drawn status bar over the safe area's top or without it when unchecked, and
+ * the demos opened over the root, then the theme as it was and no demo left showing
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -54,6 +65,9 @@ public class SamplerExportTest {
     public static void reset() {
         SamplerExport.directory = null;
         FxTester.runAndWait(() -> {
+            if (host != null) {
+                host.close();
+            }
             MobileTheme.setPlatform(MobileOs.IOS);
             MobileTheme.setAppearance(Appearance.SYSTEM);
             MobileTheme.setAnimations(Animations.SYSTEM);
@@ -69,6 +83,7 @@ public class SamplerExportTest {
             MobileTheme.setAppearance(Appearance.LIGHT);
         });
         var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
+        var components = FxTester.runAndWait(() -> ((Shell) root.getContent()).getSelectedTab());
         var sheet = showSheet(root);
         var checks = FxTester.runAndWait(() -> sheet.lookupAll(".check-box").stream().map(CheckBox.class::cast).toList());
         var styles = checks.subList(0, SamplerExport.STYLES.size());
@@ -77,7 +92,11 @@ public class SamplerExportTest {
         FxTester.runAndWait(() -> {
             assertEquals(SamplerExport.STYLES, styles.stream().map(CheckBox::getUserData).toList());
             assertEquals(List.of(true, false, false, false), styles.stream().map(CheckBox::isSelected).toList());
-            assertEquals(List.of(true, false), kinds.stream().map(CheckBox::isSelected).toList());
+            assertEquals(List.of(true, false, true), kinds.stream().map(CheckBox::isSelected).toList());
+            assertTrue(kinds.get(2).isDisabled());
+            kinds.get(1).setSelected(true);
+            assertFalse(kinds.get(2).isDisabled());
+            kinds.get(1).setSelected(false);
             assertFalse(button.isDisabled());
             styles.get(0).setSelected(false);
             assertTrue(button.isDisabled());
@@ -88,11 +107,18 @@ public class SamplerExportTest {
             styles.get(3).setSelected(true);
         });
 
+        // the pages on the Components tab, as the catalog shows them, then back on Settings
+        var shell = FxTester.runAndWait(() -> (Shell) root.getContent());
+        var settings = FxTester.runAndWait(shell::getSelectedTab);
+        var tabs = new ArrayList<Shell.Tab>();
+        FxTester.runAndWait(() -> shell.selectedTabProperty().addListener((obs, old, tab) -> tabs.add(tab)));
         var start = Instant.now();
         var zip = export(root, button);
         var end = Instant.now();
 
         FxTester.runAndWait(() -> {
+            assertEquals(List.of(components, settings), tabs);
+            assertInstanceOf(SettingsPage.class, shell.getCurrentPage());
             assertEquals("ios-light", MobileTheme.getName());
             assertEquals(Animations.SYSTEM, MobileTheme.getAnimations());
         });
@@ -124,20 +150,26 @@ public class SamplerExportTest {
     @Test
     public void exportsTheScreenAndTheDemos() throws Exception {
         SamplerExport.directory = directory;
-        FxTester.runAndWait(() -> {
-            MobileTheme.setPlatform(MobileOs.ANDROID);
-            MobileTheme.setAppearance(Appearance.DARK);
-        });
-        var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
+        var root = startAndroidDark();
         var sheet = showSheet(root);
         var checks = FxTester.runAndWait(() -> sheet.lookupAll(".check-box").stream().map(CheckBox.class::cast).toList());
-        FxTester.runAndWait(() -> checks.get(checks.size() - 1).setSelected(true));
-        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+        FxTester.runAndWait(() -> checks.get(checks.size() - 2).setSelected(true));
+        var window = FxTester.runAndWait(() -> root.getScene().getWindow());
+        var last = new AtomicReference<ScreenOrientation>();
+        var turns = new AtomicInteger();
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemOrientationLock(lock -> turn(window, lock, last, turns)));
+        Path zip;
+        try {
+            zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemOrientationLock(host.getOrientationLocks()::add));
+        }
 
         FxTester.runAndWait(() -> {
             assertFalse(root.isFullScreenShowing());
             assertTrue(root.lookupAll(".full-screen-cover").isEmpty());
         });
+        assertEquals(2, turns.get());
         double scale = FxTester.runAndWait(() -> root.getScene().getWindow().getOutputScaleX());
         int width = (int) Math.round(FxTester.runAndWait(() -> root.getScene().getWidth()) * scale);
         int height = (int) Math.round(FxTester.runAndWait(() -> root.getScene().getHeight()) * scale);
@@ -151,6 +183,10 @@ public class SamplerExportTest {
                 assertTrue(pages.contains("screen/android-dark/" + name), name);
                 var image = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("screen/android-dark/" + name)))));
                 assertEquals(width + "x" + height, (int) image.getWidth() + "x" + (int) image.getHeight(), name);
+                var full = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/" + name)))));
+                assertEquals(0xFF, full.getPixelReader().getArgb(0, 0) >>> 24, name + " opaque");
+                assertEquals(0xFF, full.getPixelReader().getArgb((int) full.getWidth() - 1, (int) full.getHeight() - 1) >>> 24,
+                        name + " opaque");
             }
             for (var page : DEMOS) {
                 String name = SamplerExport.fileName(page.getName() + " - demo") + ".png";
@@ -158,17 +194,82 @@ public class SamplerExportTest {
                 assertTrue(pages.contains("screen/android-dark/" + name), name);
                 var image = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/" + name)))));
                 assertEquals(width + "x" + height, (int) image.getWidth() + "x" + (int) image.getHeight(), name);
+                // the demo's whole page is the screen, but for the drawn status bar
+                var screen = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("screen/android-dark/" + name)))));
+                int band = (int) Math.round(26 * scale);
+                int changed = 0;
+                for (int y = 0; y < height; y++) {
+                    for (int x = 0; x < width; x++) {
+                        int before = image.getPixelReader().getArgb(x, y);
+                        int after = screen.getPixelReader().getArgb(x, y);
+                        if (y >= band) {
+                            assertEquals(before, after, name + " at " + x + "," + y);
+                        } else if (before != after) {
+                            changed++;
+                        }
+                    }
+                }
+                assertTrue(changed > 100, name + " changed " + changed);
             }
             assertEquals(2 * (SamplerPages.all().size() + DEMOS.size()) + 1, names.size());
         }
     }
 
+    @Test
+    public void exportsTheScreenWithoutTheStatusBar() throws Exception {
+        SamplerExport.directory = directory;
+        var root = startAndroidDark();
+        var sheet = showSheet(root);
+        var checks = FxTester.runAndWait(() -> sheet.lookupAll(".check-box").stream().map(CheckBox.class::cast).toList());
+        FxTester.runAndWait(() -> {
+            checks.get(checks.size() - 2).setSelected(true);
+            checks.get(checks.size() - 1).setSelected(false);
+        });
+        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+
+        assertFalse(DEMOS.isEmpty());
+        try (var file = new ZipFile(zip.toFile())) {
+            var names = file.stream().map(ZipEntry::getName).toList();
+            var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
+            for (var page : DEMOS) {
+                // the demo's whole page is the screen, the safe area's band left empty
+                String name = SamplerExport.fileName(page.getName() + " - demo") + ".png";
+                var image = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/" + name)))));
+                var screen = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("screen/android-dark/" + name)))));
+                assertEquals((int) image.getWidth() + "x" + (int) image.getHeight(), (int) screen.getWidth() + "x" + (int) screen.getHeight(), name);
+                for (int y = 0; y < image.getHeight(); y++) {
+                    for (int x = 0; x < image.getWidth(); x++) {
+                        assertEquals(image.getPixelReader().getArgb(x, y), screen.getPixelReader().getArgb(x, y), name + " at " + x + "," + y);
+                    }
+                }
+            }
+        }
+    }
+
+    private static MobileRoot startAndroidDark() throws Exception {
+        FxTester.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            MobileTheme.setAppearance(Appearance.DARK);
+            if (host != null) {
+                host.close();
+            }
+            host = FakeHost.install();
+            host.setSafeArea(new Insets(26, 0, 0, 0));
+        });
+        return CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
+    }
+
     private static BottomSheet showSheet(MobileRoot root) throws Exception {
         FxTester.runAndWait(() -> {
-            var look = (MenuButton) root.lookup("." + LookMenu.STYLE_CLASS);
-            MenuItem export = look.getItems().get(look.getItems().size() - 1);
-            assertEquals("Export pages...", export.getText());
-            export.fire();
+            root.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE);
+            FxTester.finishTransitions();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var page = (SettingsPage) ((Shell) root.getContent()).getCurrentPage();
+            page.getContent().lookupAll(".list-item").stream().map(ListItem.class::cast)
+                    .filter(row -> "Export pages...".equals(row.getTitle())).findFirst().orElseThrow()
+                    .fireEvent(new ActionEvent());
             FxTester.finishTransitions();
         });
         FxTester.waitForEvents();
@@ -176,13 +277,51 @@ public class SamplerExportTest {
                 .filter(node -> ((BottomSheet) node).isShowing()).findFirst().orElseThrow());
     }
 
+    // the phone turns to a demo's landscape lock only once the demo let go of it, in the pulse that lays out the next
+    // page before it is written, and back a few pulses later, as an S20 did. It stays where it is under ANY, as a phone
+    // held sideways or lying flat
+    private static void turn(Window window, ScreenOrientation lock, AtomicReference<ScreenOrientation> last,
+            AtomicInteger turns) {
+        if (last.getAndSet(lock) != ScreenOrientation.LANDSCAPE || lock != ScreenOrientation.PORTRAIT) {
+            return;
+        }
+        var scene = window.getScene();
+        scene.addPreLayoutPulseListener(new Runnable() {
+            @Override
+            public void run() {
+                if (pulses++ == 0) {
+                    swap(window);
+                    turns.incrementAndGet();
+                }
+                if (pulses < 4) {
+                    Platform.requestNextPulse();
+                    return;
+                }
+                scene.removePreLayoutPulseListener(this);
+                swap(window);
+                turns.incrementAndGet();
+            }
+
+            int pulses;
+        });
+    }
+
+    // right away as a phone's turn, centering applies the size before the pulse would
+    private static void swap(Window window) {
+        double width = window.getWidth();
+        window.setWidth(window.getHeight());
+        window.setHeight(width);
+        window.centerOnScreen();
+    }
+
     private Path export(MobileRoot root, Button button) throws Exception {
         FxTester.runAndWait(button::fire);
-        FxTester.waitFor(120, TimeUnit.SECONDS, () -> root.lookupAll(".snackbar").stream()
-                .anyMatch(node -> ((Snackbar) node).getMessage().startsWith("Saved ")));
+        FxTester.waitFor(120, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> root.lookupAll(".snackbar").stream()
+                .anyMatch(node -> ((Snackbar) node).getMessage().startsWith("Saved "))));
         return directory.resolve("sampler-pages.zip");
     }
 
+    private static FakeHost host;
     private static final List<SamplerPage> DEMOS = SamplerPages.all().stream().filter(SamplerPage::isDemo).toList();
 
     @TempDir

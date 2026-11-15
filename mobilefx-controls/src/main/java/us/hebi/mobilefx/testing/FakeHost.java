@@ -6,6 +6,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.MobileTheme.Haptic;
 import us.hebi.mobilefx.controls.MobileTheme.Host;
 import us.hebi.mobilefx.controls.ScreenOrientation;
@@ -36,6 +37,8 @@ public final class FakeHost implements AutoCloseable {
         Host.setSystemHideKeyboard(hiddenKeyboards::add);
         Host.setSystemOrientationLock(orientationLocks::add);
         Host.setSystemKeepScreenOn(keepScreenOnStates::add);
+        Host.setSystemAppearance(systemAppearances::add);
+        Host.setSystemStatusBarHidden(statusBarHiddenStates::add);
     }
 
     /**
@@ -125,6 +128,20 @@ public final class FakeHost implements AutoCloseable {
         return keepScreenOnStates;
     }
 
+    /**
+     * The appearances for the system bars, starting with the one at install
+     */
+    public List<Appearance> getSystemAppearances() {
+        return systemAppearances;
+    }
+
+    /**
+     * True to hide iOS's status bar and false to show it again, starting with the state at install
+     */
+    public List<Boolean> getStatusBarHiddenStates() {
+        return statusBarHiddenStates;
+    }
+
     @Override
     public void close() {
         Host.setSystemHaptics(null);
@@ -132,6 +149,8 @@ public final class FakeHost implements AutoCloseable {
         Host.setSystemHideKeyboard(null);
         Host.setSystemOrientationLock(null);
         Host.setSystemKeepScreenOn(null);
+        Host.setSystemAppearance(null);
+        Host.setSystemStatusBarHidden(null);
         if (touchSet) {
             Host.setSystemTouch(null);
         }
@@ -158,6 +177,8 @@ public final class FakeHost implements AutoCloseable {
     private final List<Node> hiddenKeyboards = new ArrayList<>();
     private final List<ScreenOrientation> orientationLocks = new ArrayList<>();
     private final List<Boolean> keepScreenOnStates = new ArrayList<>();
+    private final List<Appearance> systemAppearances = new ArrayList<>();
+    private final List<Boolean> statusBarHiddenStates = new ArrayList<>();
     private TouchSamples touch;
     private boolean touchSet;
     private ObjectProperty<Insets> safeArea;

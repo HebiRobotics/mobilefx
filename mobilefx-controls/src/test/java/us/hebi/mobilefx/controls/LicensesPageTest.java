@@ -39,10 +39,10 @@ public class LicensesPageTest {
             if (LicensesPage.graalVm(System.getProperty("java.vendor.version", "")) != null) {
                 assertTrue(rows.remove(3).getTitle().contains("GraalVM"), "the GraalVM that runs the tests after OpenJDK");
             }
-            assertEquals(List.of("MobileFX", "OpenJFX", "OpenJDK", "material-color-utilities", "AtlantaFX", "Roboto", "Android robot"),
+            assertEquals(List.of("MobileFX", "OpenJFX", "OpenJDK", "AtlantaFX", "Roboto", "Material Color Utilities", "Android robot"),
                     rows.stream().map(ListItem::getTitle).toList());
             assertEquals(List.of("Apache License 2.0", "GPLv2 with Classpath Exception", "GPLv2 with Classpath Exception",
-                            "Apache License 2.0", "MIT License", "SIL Open Font License 1.1", "Creative Commons Attribution 3.0"),
+                            "MIT License", "SIL Open Font License 1.1", "Apache License 2.0", "Creative Commons Attribution 3.0"),
                     rows.stream().map(ListItem::getSubtitle).toList());
             assertEquals("Open source licenses", page.getTopAppBar().getTitle());
 

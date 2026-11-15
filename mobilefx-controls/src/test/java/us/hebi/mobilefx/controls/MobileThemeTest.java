@@ -36,12 +36,12 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.function.Supplier;
@@ -200,18 +200,17 @@ public class MobileThemeTest {
     // the icons of Android's system bars on a light app under a dark system were white on white
     @FxTest
     public void appearanceTellsTheSystem() {
-        var told = new ArrayList<MobileTheme.Appearance>();
-        FxTester.runAndWait(() -> {
+        var told = FxTester.runAndWait(() -> {
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
-            try {
-                MobileTheme.Host.setSystemAppearance(told::add);
+            List<MobileTheme.Appearance> appearances;
+            try (var host = FakeHost.install()) {
+                appearances = host.getSystemAppearances();
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.LIGHT);
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK);
                 MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
-            } finally {
-                MobileTheme.Host.setSystemAppearance(null);
             }
             MobileTheme.appearanceProperty().set(MobileTheme.Appearance.DARK);
+            return appearances;
         });
         assertEquals(List.of(MobileTheme.Appearance.SYSTEM, MobileTheme.Appearance.LIGHT,
                 MobileTheme.Appearance.DARK, MobileTheme.Appearance.SYSTEM), told);

@@ -14,6 +14,7 @@ import us.hebi.mobilefx.controls.MobileTheme.AndroidMotion;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
@@ -24,14 +25,14 @@ import java.util.List;
 /**
  * The sampler's settings as a phone's settings screen: the look and the motion as values that open their
  * platform's choice, the host's frame counter, the test pages that the tests and the device scripts open, and the app's version
- * and what it is, with its open source licenses
+ * and what it is, with its open source licenses and the export of every page ({@link SamplerExport})
  *
  * @author Florian Enner
  * @since 23 Oct 2026
  */
 final class SettingsPage extends Page {
 
-    SettingsPage(List<SamplerPage> checks) {
+    SettingsPage(List<SamplerPage> checks, Shell.Tab components) {
         super("Settings");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         var developer = new ListGroup("Developer", frameCounter(), checks(checks));
@@ -48,7 +49,7 @@ final class SettingsPage extends Page {
                         choices("Android motion", MobileTheme.androidMotionProperty(),
                                 List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Classic (Views)")),
                 developer,
-                new ListGroup("About", version(), about(), licenses()));
+                new ListGroup("About", version(), about(), licenses(), export(components)));
         setContent(Page.groupedScrollPane(rows));
     }
 
@@ -95,6 +96,10 @@ final class SettingsPage extends Page {
             licenses.getLicenses().add(new LicensesPage.License("Android robot", "Creative Commons Attribution 3.0", Sampler.ATTRIBUTIONS, null));
             getShell().push(licenses);
         });
+    }
+
+    private ListItem export(Shell.Tab components) {
+        return ListItem.disclosure("Export pages...", () -> SamplerExport.showSheet(getContent(), components));
     }
 
     // HEBI's brand color

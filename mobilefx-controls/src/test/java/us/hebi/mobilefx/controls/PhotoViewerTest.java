@@ -16,10 +16,12 @@ import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
 import javafx.scene.input.ZoomEvent;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
@@ -519,13 +521,12 @@ public class PhotoViewerTest {
     // appearance back as the viewer goes.
     @Test
     public void systemBarsTurnLightOverTheBlack() throws Exception {
-        var told = new ArrayList<MobileTheme.Appearance>();
-        var hidden = new ArrayList<Boolean>();
         var app = FxTester.runAndWait(MobileTheme::getAppearance);
+        var host = FxTester.runAndWait(FakeHost::install);
+        var told = host.getSystemAppearances();
+        var hidden = host.getStatusBarHiddenStates();
         try {
             FxTester.runAndWait(() -> {
-                MobileTheme.Host.setSystemAppearance(told::add);
-                MobileTheme.Host.setSystemStatusBarHidden(hidden::add);
                 assertEquals(List.of(false), hidden, "the state when set");
                 hidden.clear();
                 var viewer = still(MobileOs.ANDROID);
@@ -560,10 +561,49 @@ public class PhotoViewerTest {
                 assertEquals(List.of(), told, "leaving");
             });
         } finally {
+            FxTester.runAndWait(host::close);
+        }
+    }
+
+    // A viewer whose root left the scene gives Android's bars back
+    @Test
+    public void systemBarsFollowTheAppOnceThePageLeaves() throws Exception {
+        var app = FxTester.runAndWait(MobileTheme::getAppearance);
+        var host = FxTester.runAndWait(FakeHost::install);
+        var told = host.getSystemAppearances();
+        try {
             FxTester.runAndWait(() -> {
-                MobileTheme.Host.setSystemAppearance(null);
-                MobileTheme.Host.setSystemStatusBarHidden(null);
+                var viewer = still(MobileOs.ANDROID);
+                assertEquals(List.of(app, MobileTheme.Appearance.DARK), told, "shown");
+                viewer.getScene().setRoot(new Region());
+                assertTrue(viewer.isShowing(), "still in its root");
+                assertEquals(List.of(app, MobileTheme.Appearance.DARK, app), told, "the page gone");
             });
+        } finally {
+            FxTester.runAndWait(host::close);
+        }
+    }
+
+    // A viewer embedded in a page, as on the sampler's, has the app's bar above it and turned Android's icons light
+    @Test
+    public void embeddedViewerLeavesTheSystemBars() throws Exception {
+        var app = FxTester.runAndWait(MobileTheme::getAppearance);
+        var host = FxTester.runAndWait(FakeHost::install);
+        try {
+            FxTester.runAndWait(() -> {
+                var page = new MobileRoot(new Region());
+                var window = new MobileRoot(new StackPane(page));
+                scene(MobileOs.ANDROID, window);
+                window.applyCss();
+                window.layout();
+                var viewer = new PhotoViewer(photos());
+                viewer.show(page);
+                opened.add(viewer);
+                assertTrue(viewer.isShowing());
+                assertEquals(List.of(app), host.getSystemAppearances());
+            });
+        } finally {
+            FxTester.runAndWait(host::close);
         }
     }
 

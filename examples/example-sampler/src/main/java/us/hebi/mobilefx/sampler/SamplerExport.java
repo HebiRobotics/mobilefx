@@ -1,11 +1,20 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.application.ColorScheme;
 import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
+import javafx.geometry.Insets;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
+import javafx.scene.transform.Transform;
 import us.hebi.mobile.files.MobileFiles;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobilefx.controls.BottomSheet;
@@ -16,10 +25,12 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.ScreenOrientation;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobilefx.testing.FakeStatusBar;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -29,18 +40,19 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Export pages... of the {@link LookMenu}: a sheet to pick the styles and kinds, then every page of
- * {@link SamplerPages#all()} shown in turn in each style with animations off and written into one zip of the documents
+ * Export pages... of the {@link SettingsPage}: a sheet to pick the styles and kinds, then every page of
+ * {@link SamplerPages#all()} shown in turn on the Components tab in each style with animations off, back on the tab it
+ * started from after, and written into one zip of the documents
  * directory, whole as &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them and as the
- * screen with its bars as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png. A demo is also opened and written as
- * &lt;page&gt;-demo from the root, and a snackbar then shares the zip.
+ * screen with its bars and a drawn status bar, if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png. A demo
+ * is also opened and written as &lt;page&gt;-demo from the root, and a snackbar then shares the zip.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
  */
 final class SamplerExport {
 
-    static void showSheet(Node from) {
+    static void showSheet(Node from, Shell.Tab components) {
         var shell = Shell.of(from);
         var group = new ListGroup();
         var checks = new ArrayList<CheckBox>();
@@ -54,7 +66,11 @@ final class SamplerExport {
         var full = new CheckBox();
         full.setSelected(true);
         var screen = new CheckBox();
-        var kinds = new ListGroup(null, ListItem.control("Full page", full), ListItem.control("Screen", screen));
+        var statusBar = new CheckBox();
+        statusBar.setSelected(true);
+        statusBar.disableProperty().bind(screen.selectedProperty().not());
+        var kinds = new ListGroup(null, ListItem.control("Full page", full), ListItem.control("Screen", screen),
+                ListItem.control("Status bar", statusBar));
         var export = new Button("Export");
         export.setDefaultButton(true);
         export.disableProperty().bind(checks.stream()
@@ -65,7 +81,8 @@ final class SamplerExport {
         var sheet = new BottomSheet("Export pages").content(group).content(kinds).buttons(export);
         export.setOnAction(event -> {
             var styles = checks.stream().filter(CheckBox::isSelected).map(check -> (String) check.getUserData()).toList();
-            sheet.hide(() -> new Run(shell, styles, full.isSelected(), screen.isSelected(), file()).start());
+            sheet.hide(() -> new Run(shell, components, styles, full.isSelected(), screen.isSelected(),
+                    statusBar.isSelected(), file()).start());
         });
         sheet.show(from);
     }
@@ -79,21 +96,27 @@ final class SamplerExport {
     // page replaces it
     private static final class Run {
 
-        Run(Shell shell, List<String> styles, boolean full, boolean screen, Path file) {
+        Run(Shell shell, Shell.Tab components, List<String> styles, boolean full, boolean screen, boolean statusBar,
+                Path file) {
             this.shell = shell;
+            this.components = components;
+            this.tab = shell.getSelectedTab();
             this.styles = styles;
             this.full = full;
             this.screen = screen;
+            this.statusBar = statusBar;
             this.file = file;
         }
 
         void start() {
-            scale = shell.getScene().getWindow().getOutputScaleX();
+            var window = shell.getScene().getWindow();
+            scale = window.getOutputScaleX();
+            width = window.getWidth();
+            height = window.getHeight();
             writer = SnapshotWriter.toZip(file);
             writer.setScale(scale);
-            // transparent as SamplerSnapshotTest, so the pages diff against the JVM's
-            writer.setFill(Color.TRANSPARENT);
             MobileTheme.setAnimations(Animations.OFF);
+            shell.select(components);
             startNanos = System.nanoTime();
             next();
         }
@@ -112,6 +135,7 @@ final class SamplerExport {
                 long pageNanos = System.nanoTime();
                 Region content = page.create();
                 var detail = Sampler.detail(page, content);
+                detail.setOrientationLock(width > height ? ScreenOrientation.LANDSCAPE : ScreenOrientation.PORTRAIT);
                 if (!pushed) {
                     shell.push(detail);
                     pushed = true;
@@ -119,11 +143,16 @@ final class SamplerExport {
                     shell.replace(detail, true);
                 }
                 afterPulse(() -> {
+                    // the phone turned under it, shown again once it is back
+                    if (!isAtRunSize()) {
+                        atRunSize(this::next);
+                        return;
+                    }
                     write(style, fileName(page.getName()), content);
                     log(style, fileName(page.getName()), pageNanos);
                     if (!page.isDemo()) {
                         index++;
-                        next();
+                        atRunSize(this::next);
                         return;
                     }
                     long demoNanos = System.nanoTime();
@@ -137,7 +166,7 @@ final class SamplerExport {
                         }
                         log(style, fileName(page.getName() + " - demo"), demoNanos);
                         index++;
-                        next();
+                        atRunSize(this::next);
                     });
                 });
             } catch (RuntimeException e) {
@@ -148,17 +177,77 @@ final class SamplerExport {
         private void write(String style, String name, Node page) {
             if (full) {
                 writer.setDirectory(style);
+                writer.setFill(background(page));
                 writer.write(name, page);
             }
             if (screen) {
                 writer.setDirectory("screen/" + style);
-                writer.write(name, shell.getScene().getRoot());
+                writer.setFill(Color.TRANSPARENT);
+                writeScreen(style, name);
             }
+        }
+
+        // the page's own background behind its rows and cards, the first fill from the page up that covers all of it
+        private static Paint background(Node page) {
+            for (Node node = page; node != null; node = node.getParent()) {
+                if (node instanceof Region region && region.getBackground() != null) {
+                    for (BackgroundFill fill : region.getBackground().getFills()) {
+                        if (fill.getFill().isOpaque() && fill.getInsets().equals(Insets.EMPTY)) {
+                            return fill.getFill();
+                        }
+                    }
+                }
+            }
+            return Color.TRANSPARENT;
+        }
+
+        // with a drawn status bar over the safe area's top, as an app cannot snapshot the system's
+        private void writeScreen(String style, String name) {
+            var root = shell.getScene().getRoot();
+            var safeArea = Shell.safeArea(root);
+            if (!statusBar || safeArea == null || safeArea.getTop() == 0) {
+                writer.write(name, root);
+                return;
+            }
+            var params = new SnapshotParameters();
+            params.setTransform(Transform.scale(scale, scale));
+            params.setFill(writer.getFill());
+            // cut to the scene as SnapshotWriter cuts a root
+            params.setViewport(new Rectangle2D(0, 0, root.getScene().getWidth() * scale, root.getScene().getHeight() * scale));
+            var scheme = style.endsWith("-dark") ? ColorScheme.DARK : ColorScheme.LIGHT;
+            writer.write(name, FakeStatusBar.drawOver(root.snapshot(params, null), MobileTheme.getPlatform(), scheme,
+                    safeArea.getTop(), scale));
         }
 
         private static void log(String style, String name, long startNanos) {
             System.out.println("sampler: export " + style + "/" + name
                     + " in " + (System.nanoTime() - startNanos) / 1_000_000 + " ms");
+        }
+
+        // once the window is at the run's size again, a phone turns back a while after a demo's lock lets go
+        private void atRunSize(Runnable action) {
+            if (isAtRunSize()) {
+                action.run();
+                return;
+            }
+            var window = shell.getScene().getWindow();
+            InvalidationListener turned = new InvalidationListener() {
+                @Override
+                public void invalidated(Observable observable) {
+                    if (isAtRunSize()) {
+                        window.widthProperty().removeListener(this);
+                        window.heightProperty().removeListener(this);
+                        Platform.runLater(action);
+                    }
+                }
+            };
+            window.widthProperty().addListener(turned);
+            window.heightProperty().addListener(turned);
+        }
+
+        private boolean isAtRunSize() {
+            var window = shell.getScene().getWindow();
+            return window.getWidth() == width && window.getHeight() == height;
         }
 
         // after the next layout pulse, so the snapshot sees what it laid out
@@ -193,6 +282,7 @@ final class SamplerExport {
             if (pushed) {
                 shell.back();
             }
+            shell.select(tab);
             MobileTheme.setPlatform(platform);
             MobileTheme.setAppearance(appearance);
             MobileTheme.setAnimations(animations);
@@ -221,15 +311,20 @@ final class SamplerExport {
         }
 
         private final Shell shell;
+        private final Shell.Tab components;
+        private final Shell.Tab tab;
         private final List<String> styles;
         private final boolean full;
         private final boolean screen;
+        private final boolean statusBar;
         private final Path file;
         private final MobileOs platform = MobileTheme.getPlatform();
         private final Appearance appearance = MobileTheme.getAppearance();
         private final Animations animations = MobileTheme.getAnimations();
         private SnapshotWriter writer;
         private double scale;
+        private double width;
+        private double height;
         private long startNanos;
         private int index;
         private boolean pushed;

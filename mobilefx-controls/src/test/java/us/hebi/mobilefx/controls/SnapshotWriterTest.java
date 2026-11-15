@@ -2,10 +2,16 @@ package us.hebi.mobilefx.controls;
 
 import javafx.application.Application;
 import javafx.scene.Group;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
@@ -28,12 +34,13 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.function.Supplier;
 import java.util.zip.ZipInputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Snapshots land in the directory set at the time, named with the scale as JavaFX names scaled images, as opaque RGB, in a tree or a reproducible zip
+ * Snapshots land in the directory set at the time, named with the scale as JavaFX names scaled images, as opaque RGB, a scene's root cut to the scene, a large node in tiles, in a tree or a reproducible zip
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -80,6 +87,100 @@ public class SnapshotWriterTest {
         assertSnapshot(ROOT.resolve("scale/fraction@2.625x.png"), 79, 53);
         assertSnapshot(ROOT.resolve("scale/given.png"), 79, 53);
         assertSnapshot(ROOT.resolve("scale/one.png"), 30, 20);
+    }
+
+    @FxTest
+    public void cutsARootToItsScene() throws Exception {
+        try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("root"))) {
+            FxTester.runAndWait(() -> {
+                var root = new Pane(box(-8, 10, Color.LIME), box(10, 5, Color.RED), box(25, 20, Color.BLUE));
+                root.setBackground(Background.fill(Color.WHITE));
+                new Scene(root, 30, 20);
+                snapshots.setScale(2);
+                snapshots.write("root", root);
+            });
+        }
+        var file = ROOT.resolve("root/root@2x.png");
+        assertSnapshot(file, 60, 40);
+        var pixels = new Image(file.toUri().toString()).getPixelReader();
+        assertEquals(Color.LIME, pixels.getColor(1, 1));
+        assertEquals(Color.RED, pixels.getColor(22, 2));
+        assertEquals(Color.BLUE, pixels.getColor(59, 2));
+        assertEquals(Color.WHITE, pixels.getColor(12, 2));
+    }
+
+    @FxTest
+    public void writesLargeNodeInTiles() throws Exception {
+        var colors = new ArrayList<Color>();
+        for (int i = 0; i < 10; i++) {
+            colors.add(Color.rgb(25 * i, 255 - 25 * i, i % 2 * 255));
+        }
+        int tileSize = SnapshotWriter.tileSize;
+        SnapshotWriter.tileSize = 150;
+        try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("tiles"))) {
+            FxTester.runAndWait(() -> {
+                var bands = new VBox();
+                for (var color : colors) {
+                    var band = new Region();
+                    band.setBackground(Background.fill(color));
+                    band.setPrefSize(100, 500);
+                    bands.getChildren().add(band);
+                }
+                var root = new Group(bands);
+                new Scene(root);
+                root.applyCss();
+                root.layout();
+                snapshots.setScale(2);
+                snapshots.write("bands", bands);
+            });
+        } finally {
+            SnapshotWriter.tileSize = tileSize;
+        }
+        var png = Files.readAllBytes(ROOT.resolve("tiles/bands@2x.png"));
+        assertEquals(2, png[25], "IHDR color type");
+        var decoded = new Image(new ByteArrayInputStream(png));
+        assertEquals(200, decoded.getWidth());
+        assertEquals(10000, decoded.getHeight());
+        var pixels = decoded.getPixelReader();
+        for (int y : new int[]{0, 149, 150, 999, 1000, 2999, 3000, 5549, 5550, 9999}) {
+            for (int x : new int[]{0, 149, 150, 199}) {
+                assertEquals(colors.get(y / 1000), pixels.getColor(x, y), "pixel " + x + ", " + y);
+            }
+        }
+    }
+
+    @FxTest
+    public void tilesStaleNodeAsWhole() throws Exception {
+        assertTilesAsWhole("stale", 2, () -> {
+            var top = box(0, 20, Color.RED);
+            var bottom = box(0, 20, Color.BLUE);
+            var column = new VBox(top, bottom);
+            var root = new Group(column);
+            new Scene(root);
+            root.applyCss();
+            root.layout();
+            top.setPrefHeight(60);
+            return column;
+        });
+    }
+
+    @FxTest
+    public void tilesOffsetNodeAsWhole() throws Exception {
+        assertTilesAsWhole("offset", 3, () -> {
+            var shapes = new Group(new Rectangle(10, 30, Color.RED), new Rectangle(4, 6, 10, 30));
+            shapes.relocate(11.0 / 3, 7.25);
+            new Scene(new Group(shapes));
+            return shapes;
+        });
+    }
+
+    @FxTest
+    public void tilesFractionalNodeAsWhole() throws Exception {
+        assertTilesAsWhole("fraction", 3, () -> {
+            var rectangle = new Rectangle(22.0 / 3, 101.0 / 3, Color.RED);
+            new Scene(new Group(rectangle));
+            return rectangle;
+        });
     }
 
     @FxTest
@@ -273,6 +374,29 @@ public class SnapshotWriterTest {
         });
     }
 
+    private static void assertTilesAsWhole(String name, double scale, Supplier<Node> node) throws Exception {
+        int tileSize = SnapshotWriter.tileSize;
+        try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("as-whole"))) {
+            FxTester.runAndWait(() -> {
+                snapshots.setScale(scale);
+                snapshots.write(name + "-whole.png", node.get());
+                SnapshotWriter.tileSize = 16;
+                snapshots.write(name + "-tiles.png", node.get());
+            });
+        } finally {
+            SnapshotWriter.tileSize = tileSize;
+        }
+        var whole = new Image(ROOT.resolve("as-whole/" + name + "-whole.png").toUri().toString());
+        var tiles = new Image(ROOT.resolve("as-whole/" + name + "-tiles.png").toUri().toString());
+        assertTrue(whole.getWidth() > 16 || whole.getHeight() > 16, "tiled");
+        assertEquals(whole.getWidth() + " x " + whole.getHeight(), tiles.getWidth() + " x " + tiles.getHeight(), "size");
+        for (int y = 0; y < whole.getHeight(); y++) {
+            for (int x = 0; x < whole.getWidth(); x++) {
+                assertEquals(whole.getPixelReader().getArgb(x, y), tiles.getPixelReader().getArgb(x, y), "pixel " + x + ", " + y);
+            }
+        }
+    }
+
     private static void assertZipSnapshot(ZipFile zip, String name, int width, int height) throws Exception {
         var png = zip.getInputStream(zip.getEntry(name)).readAllBytes();
         assertEquals(2, png[25], "IHDR color type");
@@ -287,6 +411,14 @@ public class SnapshotWriterTest {
         region.setPrefSize(30, 20);
         new Scene(new Group(region));
         return region;
+    }
+
+    private static Region box(double x, double width, Color color) {
+        var box = new Region();
+        box.setBackground(Background.fill(color));
+        box.setPrefSize(width, 10);
+        box.relocate(x, 0);
+        return box;
     }
 
     private static void assertSnapshot(Path file, int width, int height) throws Exception {

@@ -90,6 +90,7 @@ public class PhotoViewer extends Region implements Overlay {
         topBar.addListener((obs, old, node) -> bar.getChildren().setAll(node == null ? List.of() : List.of(node)));
         images.addListener((ListChangeListener<Image>) change -> rebase(clampIndex(getSelectedIndex())));
         parentProperty().addListener(obs -> updateShowing());
+        sceneProperty().addListener(obs -> updateSystemBars());
         selectedIndex.addListener((obs, old, value) -> {
             if (!selecting) {
                 if (!closing && !opening) {
@@ -254,15 +255,18 @@ public class PhotoViewer extends Region implements Overlay {
     }
 
     // Light system bars over the black backdrop on Android. iOS keeps the app's status bar with the top bar and hides it
-    // once it is black (:immersive), as Photos does. The app's again as it leaves.
+    // once it is black (:immersive), as Photos does. Only on the window's own root: an embedded viewer has the app's bar
+    // above it, which follows the app. The app's again as it leaves, or as its root leaves the window.
     private void updateSystemBars() {
         boolean ios = motion.get() == Motion.Scheme.IOS;
-        boolean dark = isShowing() && !ios;
+        var root = MobileRoot.of(this);
+        boolean showing = isShowing() && getScene() != null && (root == null || root.getParent() == null);
+        boolean dark = showing && !ios;
         if (dark != darkSystemBars) {
             darkSystemBars = dark;
             MobileTheme.overrideSystemAppearance(dark ? MobileTheme.Appearance.DARK : null);
         }
-        boolean hidden = isShowing() && ios && !chromeShowing;
+        boolean hidden = showing && ios && !chromeShowing;
         if (hidden != hiddenStatusBar) {
             hiddenStatusBar = hidden;
             MobileTheme.hideSystemStatusBar(hidden);

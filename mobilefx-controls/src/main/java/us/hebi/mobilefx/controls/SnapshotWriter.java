@@ -1,9 +1,11 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.application.Platform;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.image.Image;
+import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.transform.Transform;
@@ -116,8 +118,8 @@ public final class SnapshotWriter implements AutoCloseable {
     }
 
     /**
-     * Writes the node as it shows now, so lay it out and draw it first. A scene's root is the window as shown, a scroll
-     * pane's content the whole page. FX thread only.
+     * Writes the node as it shows now, so lay it out and draw it first. A scene's root is the window as shown, cut to
+     * the scene, a scroll pane's content the whole page. FX thread only.
      */
     public void write(String name, Node node) {
         if (!Platform.isFxApplicationThread()) {
@@ -131,7 +133,45 @@ public final class SnapshotWriter implements AutoCloseable {
         var params = new SnapshotParameters();
         params.setTransform(Transform.scale(scale, scale));
         params.setFill(fill);
-        write(name, node.snapshot(params, null), scale);
+        var scene = node.getScene();
+        var bounds = scene != null && scene.getRoot() == node
+                ? new Rectangle2D(0, 0, scene.getWidth() * scale, scene.getHeight() * scale)
+                : snapshotBounds(node, params);
+        int x = (int) Math.floor(bounds.getMinX());
+        int y = (int) Math.floor(bounds.getMinY());
+        int width = Math.max((int) Math.ceil(bounds.getMaxX()) - x, 1);
+        int height = Math.max((int) Math.ceil(bounds.getMaxY()) - y, 1);
+        if (width <= tileSize && height <= tileSize) {
+            if (scene != null && scene.getRoot() == node) {
+                params.setViewport(bounds);
+            }
+            write(name, node.snapshot(params, null), scale);
+            return;
+        }
+        // the iPhone 14 Pro (iOS 27) drew a 1179 x 12878 px page blank, whole and in tiles of 4096 px, but complete in
+        // tiles of 2048 px
+        var image = new WritableImage(width, height);
+        for (int tileY = 0; tileY < height; tileY += tileSize) {
+            for (int tileX = 0; tileX < width; tileX += tileSize) {
+                int tileWidth = Math.min(tileSize, width - tileX);
+                int tileHeight = Math.min(tileSize, height - tileY);
+                params.setViewport(new Rectangle2D(x + tileX, y + tileY, tileWidth, tileHeight));
+                var tile = node.snapshot(params, null);
+                image.getPixelWriter().setPixels(tileX, tileY, tileWidth, tileHeight, tile.getPixelReader(), 0, 0);
+            }
+        }
+        write(name, image, scale);
+    }
+
+    // as Node.doSnapshot sizes its image: in floats after the CSS and layout pass, which a 1 px snapshot runs
+    private static Rectangle2D snapshotBounds(Node node, SnapshotParameters params) {
+        params.setViewport(new Rectangle2D(0, 0, 1, 1));
+        node.snapshot(params, null);
+        params.setViewport(null);
+        var bounds = params.getTransform().transform(node.getBoundsInParent());
+        float minX = (float) bounds.getMinX();
+        float minY = (float) bounds.getMinY();
+        return new Rectangle2D(minX, minY, (float) bounds.getMaxX() - minX, (float) bounds.getMaxY() - minY);
     }
 
     /** Writes the image as it is, e.g. a snapshot with its own parameters, named with the scale set here. Any thread. */
@@ -251,6 +291,7 @@ public final class SnapshotWriter implements AutoCloseable {
         return json.append('"').toString();
     }
 
+    static int tileSize = 2048;
     private static final LocalDateTime DOS_EPOCH = LocalDateTime.of(1980, 1, 1, 0, 0);
     private final Path root;
     private final ZipOutputStream zip;

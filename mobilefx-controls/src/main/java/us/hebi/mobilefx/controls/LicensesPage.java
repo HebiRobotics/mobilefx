@@ -50,9 +50,9 @@ public class LicensesPage extends ListDetailPage {
                 License.fromResource("MobileFX", "Apache License 2.0", "Copyright 2026 HEBI Robotics", LicensesPage.class, "licenses/apache-2.0.txt"),
                 License.fromResource("OpenJFX", "GPLv2 with Classpath Exception", ORACLE, LicensesPage.class, "licenses/gpl-2.0-classpath-exception.txt"),
                 License.fromResource("OpenJDK", "GPLv2 with Classpath Exception", ORACLE, LicensesPage.class, "licenses/gpl-2.0-classpath-exception.txt"),
-                License.fromResource("material-color-utilities", "Apache License 2.0", "Copyright 2021 Google LLC", LicensesPage.class, "licenses/apache-2.0.txt"),
                 License.fromResource("AtlantaFX", "MIT License", "Copyright (c) 2022 mkpaz", LicensesPage.class, "licenses/mit-atlantafx.txt"),
-                License.fromResource("Roboto", "SIL Open Font License 1.1", null, LicensesPage.class, "theme/fonts/OFL.txt"));
+                License.fromResource("Roboto", "SIL Open Font License 1.1", null, LicensesPage.class, "theme/fonts/OFL.txt"),
+                License.fromResource("Material Color Utilities", "Apache License 2.0", "Copyright 2021 Google LLC", LicensesPage.class, "licenses/apache-2.0.txt"));
         License graalVm = graalVm(System.getProperty("java.vendor.version", ""));
         if (graalVm != null) {
             licenses.add(3, graalVm);

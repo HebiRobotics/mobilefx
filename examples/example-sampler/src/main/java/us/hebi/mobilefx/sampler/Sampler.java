@@ -64,9 +64,9 @@ public class Sampler implements MobileApplication {
         }
 
         var shell = new Shell();
-        shell.addTab("Components", COMPONENTS, tab -> components());
+        var components = shell.addTab("Components", COMPONENTS, tab -> components());
         shell.addTab("Settings", Icons.SETTINGS, tab -> new SettingsPage(SamplerPages.all().stream()
-                .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList()));
+                .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList(), components));
         root.setContent(shell);
 
         var scene = root.getScene();

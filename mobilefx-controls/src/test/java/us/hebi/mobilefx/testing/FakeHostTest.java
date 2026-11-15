@@ -40,6 +40,8 @@ public class FakeHostTest {
                 scene = new Scene(new MobileRoot(new VBox(field, other)), 400, 800);
                 assertEquals(List.of(MobileTheme.getAppliedOrientationLock()), host.getOrientationLocks(), "the lock at install");
                 assertEquals(List.of(MobileTheme.isAppliedKeepScreenOn()), host.getKeepScreenOnStates());
+                assertEquals(List.of(MobileTheme.getAppearance()), host.getSystemAppearances());
+                assertEquals(List.of(false), host.getStatusBarHiddenStates());
 
                 InputTraits.showKeyboard(field);
                 assertEquals(List.of(field), host.getShownKeyboards());

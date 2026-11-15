@@ -309,7 +309,8 @@ public final class MobileTheme {
         });
     }
 
-    // DARK for light system bars over a black overlay such as the PhotoViewer, null for the appearance again
+    // DARK for light system bars over a black overlay such as the PhotoViewer, null for the appearance again,
+    // one overlay at a time
     static void overrideSystemAppearance(Appearance value) {
         systemOverride = value;
         tellAppearance();
