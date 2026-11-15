@@ -6,13 +6,12 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.ImagePattern;
 import javafx.scene.paint.Paint;
-import javafx.scene.shape.Circle;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextBoundsType;
 import org.junit.jupiter.api.BeforeAll;
@@ -154,14 +153,16 @@ public class AvatarTest {
         var avatar = FxTester.runAndWait(() -> new Avatar("Ada Lovelace", new WritableImage(80, 40)));
         show(MobileOs.IOS, new StackPane(avatar));
         FxTester.runAndWait(() -> {
-            var view = (ImageView) avatar.lookup(".image");
+            var view = (ImageRegion) avatar.lookup(".image");
             assertTrue(view.isVisible());
             assertFalse(initials(avatar).isVisible());
-            assertEquals(40, view.getFitWidth());
-            assertEquals(40, view.getViewport().getWidth(), "a square of the shorter side");
-            assertEquals(20, view.getViewport().getMinX(), "from the middle");
-            var clip = (Circle) view.getClip();
-            assertEquals(20, clip.getRadius());
+            var fill = view.fill();
+            assertEquals(40, fill.getWidth());
+            assertEquals(40, fill.getArcWidth(), "a circle");
+            var pattern = (ImagePattern) fill.getFill();
+            assertEquals(40, pattern.getHeight(), "the shorter side across");
+            assertEquals(-20, pattern.getX(), "from the middle");
+            assertNull(view.getClip());
 
             avatar.setImage(null);
             assertFalse(view.isVisible());

@@ -72,12 +72,18 @@ public final class CacheFilterCulling {
                 g.setClipRect(dirtyBounds);
                 g.transform(TEMP_CACHEFILTER_TRANSFORM);
                 Target_NGNode target = (Target_NGNode) (Object) node;
-                if (node.getClipNode() != null) {
-                    target.renderClip(g);
-                } else if (node.getEffectFilter() != null) {
-                    target.renderEffect(g);
-                } else {
-                    target.renderContent(g);
+                boolean outer = ClipCulling.cacheBuild;
+                ClipCulling.cacheBuild = true;
+                try {
+                    if (node.getClipNode() != null) {
+                        target.renderClip(g);
+                    } else if (node.getEffectFilter() != null) {
+                        target.renderEffect(g);
+                    } else {
+                        target.renderContent(g);
+                    }
+                } finally {
+                    ClipCulling.cacheBuild = outer;
                 }
             }
         }

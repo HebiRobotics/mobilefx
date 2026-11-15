@@ -73,13 +73,13 @@ public class MotionLevelsTest {
                     default -> {
                         assertEquals(0, view.getTranslateX());
                         assertEquals(1, view.getOpacity());
-                        assertNull(first.getParent(), "at once");
+                        assertFalse(first.isVisible(), "at once");
                     }
                 }
                 FxTester.finishTransitions();
                 assertEquals(0, view.getTranslateX(), level.name());
                 assertEquals(1, view.getOpacity(), level.name());
-                assertNull(first.getParent(), level.name());
+                assertFalse(first.isVisible(), level + " hidden under it");
 
                 shell.back();
                 var back = view(shell.getCurrentPage());
@@ -109,8 +109,8 @@ public class MotionLevelsTest {
                 var view = view(second);
                 assertEquals(1, view.getOpacity(), level.name());
                 assertEquals(1, view.getScaleX(), level.name());
-                assertNull(first.getParent(), level + " at once");
-                assertEquals(List.of(view), view.getParent().getChildrenUnmodifiable(), level.name());
+                assertFalse(first.isVisible(), level + " at once");
+                assertEquals(List.of(view), view.getParent().getChildrenUnmodifiable().stream().filter(Node::isVisible).toList(), level.name());
             });
         }
     }

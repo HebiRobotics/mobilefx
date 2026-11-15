@@ -91,6 +91,7 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         tabsMenu = (Region) part(headerArea.getChildren(), "control-buttons-tab");
         track.getStyleClass().add("track");
         indicator.getStyleClass().add("indicator");
+        Skins.cacheWhileEffect(indicator);
         for (Region part : List.of(track, indicator)) {
             part.setManaged(false);
             part.setMouseTransparent(true);

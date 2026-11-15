@@ -65,7 +65,9 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
@@ -865,7 +867,7 @@ public class Shell extends StackPane {
             }
         }
 
-        var view = createView(page);
+        var view = view(page);
         var outgoing = shownView;
         shownView = view;
         double width = pages.getWidth();
@@ -875,18 +877,19 @@ public class Shell extends StackPane {
             chrome.fadeOutTabBar();
         }
         if (atOnce) {
-            pages.getChildren().setAll(view);
+            putOnTop(view);
+            keepOnly(view);
         } else if (Motion.isCrossFade(this)) {
             // UIKit's cross-fade in place of a push or pop, also for Material's moves
             outgoing.setMouseTransparent(true);
-            pages.getChildren().add(view);
+            putOnTop(view);
             view.setOpacity(0);
             playPageMotion(view, new Timeline(new KeyFrame(Motion.PAGE_CROSS_FADE,
                     new KeyValue(view.opacityProperty(), 1, Interpolator.EASE_BOTH), new KeyValue(outgoing.opacityProperty(), 0, Interpolator.EASE_BOTH))));
         } else if (move == Move.FADE && isMaterial()) {
             // fade through, the old tab only shows for a moment and takes no taps
             outgoing.setMouseTransparent(true);
-            pages.getChildren().add(view);
+            putOnTop(view);
             view.setOpacity(0);
             view.setScaleX(FADE_THROUGH_SCALE);
             view.setScaleY(FADE_THROUGH_SCALE);
@@ -903,7 +906,7 @@ public class Shell extends StackPane {
             // shared axis X, both pages move a little and the new one fades in over the old one
             double side = move == Move.FORWARD || move == Move.NEXT ? AXIS_SLIDE : -AXIS_SLIDE;
             outgoing.setMouseTransparent(true);
-            pages.getChildren().add(view);
+            putOnTop(view);
             view.setTranslateX(side);
             view.setOpacity(0);
             playPageMotion(view, new Timeline(
@@ -917,11 +920,13 @@ public class Shell extends StackPane {
             slide(move, view, outgoing, 0);
             // the page that moves on top covers the other one, which darkens under it
             if (move == Move.BACK) {
-                pages.getChildren().addAll(0, List.of(view, pageDim));
+                putUnder(view);
+                pages.getChildren().add(1, pageDim);
             } else if (move == Move.FORWARD) {
-                pages.getChildren().addAll(pageDim, view);
+                pages.getChildren().add(pageDim);
+                putOnTop(view);
             } else {
-                pages.getChildren().add(view);
+                putOnTop(view);
             }
             springPages(move, view, outgoing, Motion.PAGE, 0, 0, true);
         }
@@ -1118,8 +1123,11 @@ public class Shell extends StackPane {
         }
         if (reshow) {
             var page = current.stack.peek();
-            shownView = createView(page);
-            pages.getChildren().setAll(shownView);
+            // the panes moved between the views, each built anew
+            views.clear();
+            shownView = view(page);
+            putOnTop(shownView);
+            keepOnly(shownView);
             shownView.applyCss();
             arrive(page);
         }
@@ -1162,6 +1170,43 @@ public class Shell extends StackPane {
             shownView.applyCss();
         }
         applyChrome();
+    }
+
+    // the view of a page on a stack stays among the pages while others show over it, so that coming back to it
+    // matches no styles, which a view that left the scene and came back would match anew
+    private VBox view(Page page) {
+        var view = views.get(page);
+        if (view == null) {
+            view = createView(page);
+            views.put(page, view);
+        } else {
+            fill(view, page);
+        }
+        return view;
+    }
+
+    // over the other pages, or under them, by a move among them that keeps the view in the scene
+    private void putOnTop(VBox view) {
+        reveal(view);
+        if (view.getParent() != pages) {
+            pages.getChildren().add(view);
+        } else {
+            view.toFront();
+        }
+    }
+
+    private void putUnder(VBox view) {
+        reveal(view);
+        if (view.getParent() != pages) {
+            pages.getChildren().addFirst(view);
+        } else {
+            view.toBack();
+        }
+    }
+
+    private static void reveal(VBox view) {
+        view.setVisible(true);
+        view.setManaged(true);
     }
 
     private static VBox createView(Page page) {
@@ -1416,10 +1461,11 @@ public class Shell extends StackPane {
     private void startEdgeSwipe(double x) {
         finishPageMotion();
         var under = current.stack.stream().skip(1).findFirst().orElseThrow();
-        edgeUnder = createView(under);
+        edgeUnder = view(under);
         edgeOrigin = x;
         edgeFinger.add(nanoTime.getAsLong(), x);
-        pages.getChildren().addAll(0, List.of(edgeUnder, pageDim));
+        putUnder(edgeUnder);
+        pages.getChildren().add(1, pageDim);
         slide(Move.BACK, edgeUnder, shownView, 0);
         // UIKit shows the tab bar of the page under at once, whatever the finger's progress
         if (!isMaterial() && !getCurrentPage().isTabBarVisible() && under.isTabBarVisible()
@@ -1794,16 +1840,21 @@ public class Shell extends StackPane {
         }
     }
 
+    // the views of the pages under it hidden, without taking the view out, which would end a press on it
     private void keepOnly(Node view) {
-        // without taking the view out, which would end a press on it
-        pages.getChildren().removeIf(child -> child != view);
-        view.setTranslateX(0);
-        view.setOpacity(1);
-        view.setScaleX(1);
-        view.setScaleY(1);
-        view.setCache(false);
-        view.setCacheHint(CacheHint.DEFAULT);
-        view.setMouseTransparent(false);
+        views.keySet().removeIf(page -> tabs.stream().noneMatch(tab -> tab.stack.contains(page)));
+        pages.getChildren().removeIf(child -> child != view && !views.containsValue(child));
+        for (Node child : pages.getChildren()) {
+            child.setVisible(child == view);
+            child.setManaged(child == view);
+            child.setTranslateX(0);
+            child.setOpacity(1);
+            child.setScaleX(1);
+            child.setScaleY(1);
+            child.setCache(false);
+            child.setCacheHint(CacheHint.DEFAULT);
+            child.setMouseTransparent(false);
+        }
     }
 
     private void finishPageMotion() {
@@ -2011,6 +2062,7 @@ public class Shell extends StackPane {
     private MobileRoot keyboardRoot;
     private Tab current;
     private VBox shownView;
+    private final Map<Page, VBox> views = new IdentityHashMap<>();
     // the sheets of showSheet until they close, from the lowest
     private final List<ModalSheet> sheets = new ArrayList<>();
     private final ReadOnlyBooleanWrapper sheetShowing = new ReadOnlyBooleanWrapper();

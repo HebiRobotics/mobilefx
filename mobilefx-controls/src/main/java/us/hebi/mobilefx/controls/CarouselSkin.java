@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.animation.Animation;
+import javafx.animation.AnimationTimer;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
 import javafx.collections.FXCollections;
@@ -31,6 +32,7 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.LongSupplier;
@@ -84,6 +86,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
     public void dispose() {
         spring.stop();
         glide.stop();
+        spread.stop();
         getSkinnable().removeEventFilter(MouseEvent.ANY, onMouse);
         getSkinnable().removeEventFilter(Gestures.CANCELED, onCanceled);
         getSkinnable().removeEventHandler(KeyEvent.KEY_PRESSED, onKey);
@@ -275,9 +278,13 @@ class CarouselSkin extends MotionSkin<Carousel> {
 
     private void rebuild() {
         var control = getSkinnable();
+        spread.stop();
+        pending.clear();
         items.clear();
         for (Node content : control.getItems()) {
-            items.add(new Item(items.size(), content));
+            var item = new Item(items.size(), content);
+            item.setCache(resting);
+            items.add(item);
         }
         getChildren().setAll(items);
         control.requestLayout();
@@ -457,12 +464,54 @@ class CarouselSkin extends MotionSkin<Carousel> {
     private void show(double position) {
         this.position = position;
         place();
+        rest(!tracking && !isMoving());
     }
 
     private void select(double position) {
+        rest(true);
         settling = true;
         getSkinnable().setSelectedIndex((int) Math.round(position));
         settling = false;
+    }
+
+    // cached while still, as the rounded masks render offscreen every frame the page around them scrolls; the item in
+    // view and the hidden ones, which no frame draws, at once, the others on screen one per frame, nearest first, so
+    // that no frame builds every cache
+    private void rest(boolean resting) {
+        if (this.resting == resting) {
+            return;
+        }
+        this.resting = resting;
+        spread.stop();
+        pending.clear();
+        if (!resting) {
+            for (Item item : items) {
+                item.setCache(false);
+            }
+            return;
+        }
+        int inView = (int) Math.round(clamp(position));
+        for (Item item : items) {
+            if (item.isVisible()) {
+                pending.add(item);
+            } else {
+                item.setCache(true);
+            }
+        }
+        pending.sort(Comparator.comparingInt(item -> Math.abs(item.index - inView)));
+        cacheNext();
+        if (!pending.isEmpty()) {
+            spread.start();
+        }
+    }
+
+    private void cacheNext() {
+        if (!pending.isEmpty()) {
+            pending.remove(0).setCache(true);
+        }
+        if (pending.isEmpty()) {
+            spread.stop();
+        }
     }
 
     private double clamp(double position) {
@@ -577,6 +626,26 @@ class CarouselSkin extends MotionSkin<Carousel> {
     }
 
     private final List<Item> items = new ArrayList<>();
+    // the items still to cache after coming to rest, nearest the one in view first
+    private final List<Item> pending = new ArrayList<>();
+    private final AnimationTimer spread = new AnimationTimer() {
+        @Override
+        public void start() {
+            drawn = false;
+            super.start();
+        }
+
+        @Override
+        public void handle(long now) {
+            // the first call falls in the frame that draws the item in view, after a spring's end in the same pulse
+            if (drawn) {
+                cacheNext();
+            }
+            drawn = true;
+        }
+
+        private boolean drawn;
+    };
     private final SpringTransition spring = new SpringTransition(PRECISION, this::show);
     // package-private for the tests, which play it by hand
     final Glide glide = new Glide();
@@ -612,6 +681,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
     private double stride = 1;
     private boolean settling;
     private boolean tracking;
+    private boolean resting = true;
     private double pressX = Double.NaN;
     private double pressY;
     private double pressPosition;

@@ -330,15 +330,14 @@ $index-padding-y: 1px !default;
     }
   }
 
-  // rows that touch draw one card, and only a press or a selection fills a row; null, since NGRegion fills a
-  // transparent background too
+  // rows that touch draw one card, and only a press or a selection fills a row
   @if $group-inner-radius == 0 and $group-gap == 0 {
     > .rows {
       -fx-background-color: $group-row-bg;
       -fx-background-radius: $group-radius;
 
       > .list-item {
-        -fx-background-color: #{"null"};
+        -fx-background-color: transparent;
       }
     }
   }

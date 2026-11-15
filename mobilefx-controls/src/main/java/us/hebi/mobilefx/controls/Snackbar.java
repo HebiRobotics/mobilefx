@@ -77,6 +77,7 @@ public class Snackbar extends StackPane {
         message.setAccessibleRoleDescription("live");
         HBox.setHgrow(message, Priority.ALWAYS);
         bar.getStyleClass().add("bar");
+        Skins.cacheWhileEffect(bar);
         bar.setMaxHeight(Region.USE_PREF_SIZE);
         bar.getChildren().add(message);
         getChildren().add(bar);

@@ -280,6 +280,7 @@ class RangeSliderSkin extends MotionSkin<RangeSlider> {
             this.high = high;
             String side = high ? "high" : "low";
             getStyleClass().addAll("thumb", side);
+            Skins.cacheWhileEffect(this);
             track.getStyleClass().addAll("inactive-track", side);
             stop.getStyleClass().addAll("stop", side);
             bubble.getStyleClass().addAll("value-indicator", side);

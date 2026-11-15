@@ -13,14 +13,11 @@ import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableProperty;
-import javafx.geometry.Rectangle2D;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.Region;
-import javafx.scene.shape.Circle;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -52,8 +49,8 @@ public class Avatar extends Region {
         getStyleClass().addAll("avatar", "medium");
         setAccessibleRole(AccessibleRole.TEXT);
         text.getStyleClass().add("initials");
+        // a pattern fill in the theme's circle, not a clip, which takes two offscreen passes on every frame
         view.getStyleClass().add("image");
-        view.setClip(clip);
         getChildren().addAll(text, view);
         update();
     }
@@ -200,17 +197,7 @@ public class Avatar extends Region {
         double x = snappedLeftInset() + (width - diameter) / 2;
         double y = snappedTopInset() + (height - diameter) / 2;
         text.resizeRelocate(x, y, diameter, diameter);
-        var picture = getImage();
-        if (picture != null && picture.getWidth() > 0 && picture.getHeight() > 0) {
-            double side = Math.min(picture.getWidth(), picture.getHeight());
-            view.setViewport(new Rectangle2D((picture.getWidth() - side) / 2, (picture.getHeight() - side) / 2, side, side));
-        }
-        view.setFitWidth(diameter);
-        view.setFitHeight(diameter);
-        view.relocate(x, y);
-        clip.setCenterX(diameter / 2);
-        clip.setCenterY(diameter / 2);
-        clip.setRadius(diameter / 2);
+        view.resizeRelocate(x, y, diameter, diameter);
     }
 
     private void update() {
@@ -230,8 +217,7 @@ public class Avatar extends Region {
     }
 
     private final Label text = new Label();
-    private final ImageView view = new ImageView();
-    private final Circle clip = new Circle();
+    private final ImageRegion view = new ImageRegion();
     private final InvalidationListener onLoaded = obs -> update();
     private final StringProperty name = new SimpleStringProperty(this, "name") {
         @Override

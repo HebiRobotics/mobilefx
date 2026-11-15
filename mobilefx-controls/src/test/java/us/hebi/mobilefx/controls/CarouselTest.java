@@ -252,6 +252,82 @@ public class CarouselTest {
         });
     }
 
+    // cached at rest, not while a finger, a spring or a glide moves them, as each frame would rebuild the caches
+    @FxTest
+    public void cachedAtRest() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
+                layOut(platform, carousel, true);
+                assertEquals(List.of(true), cached(carousel), platform + " at rest");
+                fire(carousel, MouseEvent.MOUSE_PRESSED, 300, 50);
+                fire(carousel, MouseEvent.MOUSE_DRAGGED, 290, 50);
+                fire(carousel, MouseEvent.MOUSE_DRAGGED, 160, 50);
+                assertEquals(List.of(false), cached(carousel), platform + " under the finger");
+                FxTester.advance(Duration.millis(150));
+                fire(carousel, MouseEvent.MOUSE_RELEASED, 160, 50);
+                FxTester.advance(Duration.millis(32));
+                assertEquals(0, carousel.getSelectedIndex(), platform + " still moving");
+                assertEquals(List.of(false), cached(carousel), platform + " on its way");
+                FxTester.advance(Duration.seconds(2));
+                assertEquals(1, carousel.getSelectedIndex(), platform.name());
+                assertEquals(List.of(true), cached(carousel), platform + " come to rest");
+
+                // reduced motion jumps to rest on the release
+                var jumping = carousel(Carousel.Layout.MULTI_BROWSE);
+                layOut(platform, jumping);
+                fire(jumping, MouseEvent.MOUSE_PRESSED, 300, 50);
+                fire(jumping, MouseEvent.MOUSE_DRAGGED, 290, 50);
+                fire(jumping, MouseEvent.MOUSE_DRAGGED, 160, 50);
+                assertEquals(List.of(false), cached(jumping), platform + " under the finger");
+                fire(jumping, MouseEvent.MOUSE_RELEASED, 160, 50);
+                FxTester.advance(Duration.millis(100));
+                assertEquals(List.of(true), cached(jumping), platform + " jumped");
+
+                // a glide that the end stops
+                var atTheEnd = carousel(Carousel.Layout.UNCONTAINED);
+                layOut(platform, atTheEnd, true);
+                atTheEnd.applyCss();
+                var glide = ((CarouselSkin) atTheEnd.getSkin()).glide;
+                flick(atTheEnd, 3000, 40, 1, 0);
+                assertEquals(Animation.Status.RUNNING, glide.getStatus(), platform.name());
+                assertEquals(List.of(false), cached(atTheEnd), platform + " gliding");
+                glide.interpolate(0.5);
+                assertEquals(Animation.Status.STOPPED, glide.getStatus(), platform + " is over at the end");
+                FxTester.advance(Duration.millis(100));
+                assertEquals(List.of(true), cached(atTheEnd), platform + " at the end");
+            }
+        });
+    }
+
+    // at rest the item in view caches at once and the others on screen one per frame, so that no frame builds them all
+    @FxTest
+    public void cachesOneItemPerFrameAtRest() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                var carousel = carousel(Carousel.Layout.MULTI_BROWSE);
+                layOut(platform, carousel);
+                fire(carousel, MouseEvent.MOUSE_PRESSED, 300, 50);
+                fire(carousel, MouseEvent.MOUSE_DRAGGED, 290, 50);
+                fire(carousel, MouseEvent.MOUSE_DRAGGED, 160, 50);
+                fire(carousel, MouseEvent.MOUSE_RELEASED, 160, 50);
+                assertEquals(1, carousel.getSelectedIndex(), platform.name());
+                var onScreen = items(carousel).stream().filter(Node::isVisible).toList();
+                assertTrue(onScreen.size() > 2, platform + " shows " + onScreen.size());
+                assertTrue(items(carousel).get(1).isCache(), platform + " in view");
+                int waiting = onScreen.size() - 1;
+                assertEquals(waiting, uncached(onScreen), platform + " at rest");
+                FxTester.advance(FRAME);
+                assertEquals(waiting, uncached(onScreen), platform + " in the frame that draws the item in view");
+                while (waiting > 0) {
+                    FxTester.advance(FRAME);
+                    assertEquals(--waiting, uncached(onScreen), platform + " a frame later");
+                }
+                assertEquals(List.of(true), cached(carousel), platform.name());
+            }
+        });
+    }
+
     @FxTest
     public void keysAndASidewaysWheelStepAnItem() throws Exception {
         FxTester.runAndWait(() -> {
@@ -576,6 +652,15 @@ public class CarouselTest {
         return carousel.lookupAll(".item").stream().map(Region.class::cast).toList();
     }
 
+    private static long uncached(List<Region> items) {
+        return items.stream().filter(item -> !item.isCache()).count();
+    }
+
+    // whether the items are cached, once for each state among them
+    private static List<Boolean> cached(Carousel carousel) {
+        return items(carousel).stream().map(Node::isCache).distinct().toList();
+    }
+
     // of the visible part of each visible item, in order
     private static List<Double> widths(Carousel carousel) {
         var widths = new ArrayList<Double>();
@@ -625,6 +710,8 @@ public class CarouselTest {
     }
 
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
+    // one pulse of a @FxTest
+    private static final Duration FRAME = Duration.millis(16);
     // between two drags of a 120 Hz screen
     private static final long TOUCH_NANOS = 8_000_000;
     // [scene px] where a flick starts

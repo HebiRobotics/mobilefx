@@ -7,6 +7,7 @@ import javafx.geometry.Side;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
+import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
@@ -19,6 +20,7 @@ import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -306,6 +308,36 @@ public class PopoverTest {
                 assertEquals(height, sheet.getHeight(), 0.5, platform + " at its height");
             }
         });
+    }
+
+    // the frame and its shadow a texture while it grows and shrinks, as SceneMenu's, and nodes at rest
+    @FxTest
+    public void frameCachedWhileItGrows() throws Exception {
+        var popover = FxTester.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS, TABLET_WIDTH);
+            MotionScenes.setAnimations(shell.getScene(), MobileTheme.Animations.FULL);
+            var anchors = new StackPane();
+            anchors.setPickOnBounds(false);
+            shell.getChildren().add(anchors);
+            var shown = new Popover(content(240, 200));
+            shown.grows = true;
+            shown.show(anchor(anchors, 400, 80));
+            layOut(shell);
+            var frame = shown.getBubble().getParent();
+            assertTrue(frame.isCache(), "a texture while it grows");
+            assertEquals(CacheHint.SCALE, frame.getCacheHint());
+            return shown;
+        });
+        var frame = popover.getBubble().getParent();
+        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !frame.isCache()));
+        FxTester.runAndWait(() -> {
+            assertTrue(popover.isShowing(), "at rest");
+            assertEquals(CacheHint.DEFAULT, frame.getCacheHint());
+            popover.hide();
+            assertTrue(frame.isCache(), "a texture while it shrinks");
+        });
+        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> popover.getParent() == null));
+        FxTester.runAndWait(() -> assertFalse(frame.isCache(), "after the hide"));
     }
 
     private static Shell shell(MobileOs platform, double width) {

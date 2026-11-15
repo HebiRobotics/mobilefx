@@ -16,6 +16,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Side;
 import javafx.scene.AccessibleAttribute;
+import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
@@ -435,14 +436,28 @@ public class Popover extends StackPane implements Overlay {
             }
         });
         grow.set(from);
-        if (end != null) {
-            grow.setOnFinished(event -> end.run());
+        if (scales) {
+            // a scaled shadow renders offscreen every frame, a cached frame scales a texture (as SceneMenu's)
+            frame.setCacheHint(CacheHint.SCALE);
+            frame.setCache(true);
         }
+        Runnable done = () -> {
+            uncacheFrame();
+            if (end != null) {
+                end.run();
+            }
+        };
+        grow.setOnFinished(event -> done.run());
         grow.animateTo(spring, to);
-        if (end != null && grow.getStatus() == Animation.Status.STOPPED) {
-            end.run();
+        if (grow.getStatus() == Animation.Status.STOPPED) {
+            done.run();
         }
         return grow;
+    }
+
+    private void uncacheFrame() {
+        frame.setCache(false);
+        frame.setCacheHint(CacheHint.DEFAULT);
     }
 
     private void playMotion(Animation animation) {
@@ -458,6 +473,7 @@ public class Popover extends StackPane implements Overlay {
         setOpacity(1);
         grown.setX(1);
         grown.setY(1);
+        uncacheFrame();
     }
 
     private final ObjectProperty<Region> content = new SimpleObjectProperty<>(this, "content");

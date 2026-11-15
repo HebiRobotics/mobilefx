@@ -17,6 +17,7 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -1284,7 +1285,7 @@ public class ShellNavigationTest {
             assertEquals(CacheHint.SCALE, incoming.getCacheHint());
             return incoming;
         });
-        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> view.getParent().getChildrenUnmodifiable().size() == 1));
+        FxTester.waitFor(5, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> shown(view.getParent()).size() == 1));
         FxTester.runAndWait(() -> {
             assertEquals(1, view.getScaleX(), "there");
             assertFalse(view.isCache(), "not cached at rest");
@@ -1297,6 +1298,31 @@ public class ShellNavigationTest {
             assertEquals(1, incoming.getScaleX(), "there");
             assertFalse(incoming.isCache(), "not cached once there");
             assertEquals(CacheHint.DEFAULT, incoming.getCacheHint());
+        });
+    }
+
+    // the page under a pushed one stays in the scene, hidden, so that a back matches none of its styles anew
+    @FxTest
+    public void pageUnderStaysInTheScene() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                var root = page("Root");
+                var shell = show(new Shell(root), platform, 393, true);
+                var view = root.getTopAppBar().getParent();
+                var scenes = new AtomicInteger();
+                root.getTopAppBar().sceneProperty().addListener(obs -> scenes.incrementAndGet());
+                shell.push(page("Pushed"));
+                FxTester.finishTransitions();
+                assertFalse(view.isVisible(), platform + " hidden under the pushed page");
+                assertFalse(view.isManaged(), platform + " laid out by nobody");
+
+                assertTrue(shell.back());
+                FxTester.finishTransitions();
+                assertSame(view, root.getTopAppBar().getParent(), platform + " the same view");
+                assertTrue(view.isVisible(), platform.name());
+                assertEquals(0, scenes.get(), platform + " never out of the scene");
+                assertEquals(List.of(view), shown(view.getParent()), platform + " alone");
+            }
         });
     }
 
@@ -1324,7 +1350,7 @@ public class ShellNavigationTest {
             assertTrue(isIn(fab, incoming), "the FAB in the incoming view");
             FxTester.finishTransitions();
             assertEquals(1, incoming.getScaleX(), "there");
-            assertEquals(List.of(incoming), incoming.getParent().getChildrenUnmodifiable());
+            assertEquals(List.of(incoming), shown(incoming.getParent()), "the old tab hidden under it");
             assertTrue(isIn(fab, incoming));
 
             shown.setFab(null);
@@ -1746,6 +1772,11 @@ public class ShellNavigationTest {
 
     private static Bounds inScene(Node node) {
         return node.localToScene(node.getLayoutBounds());
+    }
+
+    // the views that show, the pages under them stay hidden
+    private static List<Node> shown(Parent pages) {
+        return pages.getChildrenUnmodifiable().stream().filter(Node::isVisible).toList();
     }
 
     private static boolean isIn(Node node, Node parent) {

@@ -11,11 +11,13 @@ import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.List;
 
@@ -23,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * ListGroup's rows know their place, first and last, also after rows come and go, the outer corners and the gaps
- * of the platform follow it, on Android also the morph of a pressed or selected row's corners, its header shows
+ * of the platform follow it, a press anywhere on a row reaches it, on Android also the morph of a pressed or selected row's corners, its header shows
  * only with a text, and the first group in a list has the air above its header that a group before gives the next
  *
  * @author Florian Enner
@@ -144,7 +146,8 @@ public class ListGroupTest {
             if (ios) {
                 assertCorners((Region) group.lookup(".rows"), 26, 26, platform);
                 for (var row : List.of(first, middle, last)) {
-                    assertNull(row.getBackground(), "only a press or a selection fills a row on " + platform);
+                    assertTrue(row.getBackground().getFills().stream().allMatch(fill -> Color.TRANSPARENT.equals(fill.getFill())),
+                            "only a press or a selection fills a row on " + platform);
                 }
             } else {
                 assertCorners(first, 16, 4, platform);
@@ -157,6 +160,25 @@ public class ListGroupTest {
             assertEquals(ios, first.lookup(".divider").isVisible(), platform.name() + " between rows on iOS only");
             assertFalse(last.lookup(".divider").isVisible(), platform.name() + " none under the last row");
         }
+    }
+
+    // a press on the empty part of a row on iOS's card goes to the row, not to the card behind it
+    @FxTest
+    public void iosRowTakesAPressOnItsEmptyPart() throws Exception {
+        var row = row("Title");
+        int[] actions = {0};
+        row.setOnAction(event -> actions[0]++);
+        var group = new ListGroup("Group", row);
+        var scene = FxTester.showScene(() -> {
+            var created = new Scene(new MobileRoot(group), 393, 400);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            return created;
+        }, 393, 400);
+        FxTester.finishTransitions();
+        var at = row.localToScene(row.getWidth() - 24, row.getHeight() / 2);
+        var picked = Touch.tap(scene, at.getX(), at.getY());
+        assertTrue(isInside(picked, row), "picked " + picked);
+        assertEquals(1, actions[0]);
     }
 
     // Compose's segmented list item turns CornerLarge all round while pressed or selected and back, on FastSpatial, the
@@ -248,6 +270,15 @@ public class ListGroupTest {
         boolean first = row.getPseudoClassStates().contains(FIRST);
         boolean last = row.getPseudoClassStates().contains(LAST);
         assertEquals(place, first && last ? "both" : first ? "first" : last ? "last" : "none", row.toString());
+    }
+
+    private static boolean isInside(Node node, Node ancestor) {
+        for (Node inside = node; inside != null; inside = inside.getParent()) {
+            if (inside == ancestor) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean ios(MobileOs platform) {

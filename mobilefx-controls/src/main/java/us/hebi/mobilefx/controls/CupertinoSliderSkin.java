@@ -33,8 +33,10 @@ public class CupertinoSliderSkin extends SliderSkin {
         active.setMouseTransparent(true);
         track = Skins.part(this, "track");
         thumb = Skins.part(this, "thumb");
+        Skins.cacheWhileEffect(thumb);
         Skins.snapDragsToTicks(control, thumb);
         addActiveTrack();
+        Skins.cacheTickAxis(getChildren());
         getChildren().addListener(onChildren);
         track.addEventFilter(MouseEvent.ANY, onTrackMouse);
         control.addEventFilter(MouseEvent.ANY, onMouse);
@@ -113,10 +115,11 @@ public class CupertinoSliderSkin extends SliderSkin {
         }
     }
 
-    // the clear leaves no track to go above, so the part returns with the track
+    // the clear leaves no track to go above, so the part returns with the track and the tick marks
     private void childrenChanged() {
         if (getChildren().contains(track)) {
             addActiveTrack();
+            Skins.cacheTickAxis(getChildren());
         }
     }
 

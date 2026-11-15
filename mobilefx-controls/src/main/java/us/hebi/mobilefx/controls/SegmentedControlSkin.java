@@ -36,7 +36,9 @@ import java.util.Map;
  * under it is :armed and the indicator moves at the lift. The indicator and the end segments
  * have :first and :last at the ends, a separator :beside-selected next to the selection, so a theme can
  * round the ends or hide the separators by CSS alone. A disabled segment of an enabled control has :dimmed, and so
- * has the check on it, for Android's own disabled colors of the outline, the label and the check. With
+ * has the check on it, for Android's own disabled colors of the label and the check, and the control has
+ * :has-dimmed meanwhile. Android draws one outline for the control and only then one per segment, for Compose's 12 %
+ * outline of the dimmed one, as per-segment rounded ends cost a path per frame (docs/performance.md). With
  * {@link SelectionMode#MULTIPLE} (the control's style class "multiple") there is no indicator and no drag, each
  * selected segment has its own fill and on Android its own check, which comes and goes at once. A segment's icon gives
  * the check its place on Android, as Compose's SegmentedButtonDefaults.Icon crossfades the two.
@@ -50,6 +52,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     public SegmentedControlSkin(SegmentedControl control) {
         super(control);
         indicator.getStyleClass().add("indicator");
+        Skins.cacheWhileEffect(indicator);
         check.getStyleClass().add("check");
         check.setMouseTransparent(true);
         check.getTransforms().add(checkScale);
@@ -512,13 +515,16 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     private void updateDimmed() {
         var segments = getSkinnable().getSegments();
         boolean enabled = !getSkinnable().isDisabled();
+        boolean anyDimmed = false;
         for (int i = 0; i < segments.size(); i++) {
             boolean dimmed = enabled && segments.get(i).isDisabled();
+            anyDimmed |= dimmed;
             segments.get(i).pseudoClassStateChanged(DIMMED, dimmed);
             if (i < checks.size()) {
                 checks.get(i).pseudoClassStateChanged(DIMMED, dimmed);
             }
         }
+        getSkinnable().pseudoClassStateChanged(HAS_DIMMED, anyDimmed);
         check.pseudoClassStateChanged(DIMMED, enabled && checked >= 0 && checked < segments.size() && segments.get(checked).isDisabled());
     }
 
@@ -592,5 +598,6 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     private static final PseudoClass LAST = PseudoClass.getPseudoClass("last");
     private static final PseudoClass BESIDE_SELECTED = PseudoClass.getPseudoClass("beside-selected");
     private static final PseudoClass DIMMED = PseudoClass.getPseudoClass("dimmed");
+    private static final PseudoClass HAS_DIMMED = PseudoClass.getPseudoClass("has-dimmed");
 
 }

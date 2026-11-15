@@ -43,6 +43,12 @@ $color-ring: -color-surface !default;
     -fx-font-weight: $font-weight;
   }
 
+  // the picture's circle, over the avatar's own background
+  > .image {
+    -fx-background-color: transparent;
+    -fx-background-radius: shape.$radius-full;
+  }
+
   &.small {
     @include size($small-size);
 

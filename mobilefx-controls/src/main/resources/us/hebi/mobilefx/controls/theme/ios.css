@@ -5071,7 +5071,7 @@ Text {
   -fx-background-radius: 26px;
 }
 .list-group > .rows > .list-item {
-  -fx-background-color: null;
+  -fx-background-color: transparent;
 }
 
 .grouped {
@@ -7269,6 +7269,10 @@ Text {
   -fx-alignment: center;
   -fx-text-fill: -color-avatar-fg;
   -fx-font-weight: bold;
+}
+.avatar > .image {
+  -fx-background-color: transparent;
+  -fx-background-radius: 999px;
 }
 .avatar.small {
   -fx-min-width: 24px;

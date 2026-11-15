@@ -9,10 +9,13 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
+import javafx.scene.chart.Axis;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SkinBase;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.Region;
+
+import java.util.List;
 
 /**
  * Sizes and parts that several skins look up the same way
@@ -72,6 +75,26 @@ final class Skins {
     static void verticalOnly(ScrollPane scroll) {
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+    }
+
+    /**
+     * Caches the part while the theme gives it an effect, such as iOS's shadows, which Prism would otherwise render
+     * offscreen on every frame. Moving the part is a translation, which keeps the cache.
+     */
+    static void cacheWhileEffect(Node part) {
+        part.effectProperty().subscribe(effect -> part.setCache(effect != null));
+    }
+
+    /**
+     * Caches SliderSkin's tick mark axis, whose tick Paths outgrow Prism's mask cache on a phone's screen and would be
+     * rasterized on every frame. Any change to the axis rebuilds the cache.
+     */
+    static void cacheTickAxis(List<Node> children) {
+        for (Node child : children) {
+            if (child instanceof Axis<?>) {
+                child.setCache(true);
+            }
+        }
     }
 
     /**

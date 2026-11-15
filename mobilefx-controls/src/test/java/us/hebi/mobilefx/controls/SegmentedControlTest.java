@@ -11,6 +11,7 @@ import javafx.scene.control.SelectionMode;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.BorderWidths;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -269,6 +270,8 @@ public class SegmentedControlTest {
             assertTrue(hasState(segments.get(1), "dimmed"));
             assertTrue(hasState(check, "dimmed"));
             assertFalse(hasState(segments.get(2), "dimmed"));
+            assertTrue(hasState(control, "has-dimmed"));
+            assertEquals(0, ((Color) control.getBorder().getStrokes().getFirst().getTopStroke()).getOpacity(), "the control's outline");
             assertEquals(0.12, outline(segments.get(1)).getOpacity(), 0.01, "dimmed outline");
             assertEquals(1, outline(segments.get(2)).getOpacity(), "enabled outline");
             assertEquals(0.38, ((Color) segments.get(1).getTextFill()).getOpacity(), 0.01, "dimmed label");
@@ -282,6 +285,25 @@ public class SegmentedControlTest {
             control.setDisable(false);
             segments.get(1).setDisable(false);
             assertFalse(hasState(segments.get(1), "dimmed"), "enabled again");
+        });
+    }
+
+    // the control's one uniform outline unless a segment is dimmed, as rounded ends per segment are a path per frame
+    @FxTest
+    public void androidOutlineIsTheControlsWithoutADimmedSegment() throws Exception {
+        FxTester.runAndWait(() -> {
+            var control = new SegmentedControl("One", "Two", "Three");
+            control.getSegments().get(1).setDisable(true);
+            layOut(MobileOs.ANDROID, true, control);
+            control.getSegments().get(1).setDisable(false);
+            control.applyCss();
+            assertFalse(hasState(control, "has-dimmed"), "enabled again");
+            var outline = control.getBorder().getStrokes().getFirst();
+            assertTrue(outline.isStrokeUniform() && ((Color) outline.getTopStroke()).getOpacity() == 1, "the control's outline");
+            for (var segment : control.getSegments()) {
+                assertTrue(segment.getBorder() == null || segment.getBorder().getStrokes().stream()
+                        .allMatch(stroke -> stroke.getWidths().equals(BorderWidths.EMPTY)), segment.getText());
+            }
         });
     }
 

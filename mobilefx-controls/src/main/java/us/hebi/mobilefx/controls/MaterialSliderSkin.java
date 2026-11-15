@@ -51,6 +51,7 @@ public class MaterialSliderSkin extends SliderSkin {
         thumb = Skins.part(this, "thumb");
         Skins.snapDragsToTicks(control, thumb);
         addParts();
+        Skins.cacheTickAxis(getChildren());
         getChildren().addListener(onChildren);
         track.addEventFilter(MouseEvent.MOUSE_PRESSED, onTrackPress);
         control.addEventFilter(MouseEvent.ANY, onMouse);
@@ -196,10 +197,11 @@ public class MaterialSliderSkin extends SliderSkin {
         }
     }
 
-    // the clear leaves no track to go above, so the parts return with the track
+    // the clear leaves no track to go above, so the parts return with the track and the tick marks
     private void childrenChanged() {
         if (getChildren().contains(track)) {
             addParts();
+            Skins.cacheTickAxis(getChildren());
         }
     }
 
