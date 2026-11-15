@@ -7,10 +7,12 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.CornerRadii;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.ImagePattern;
 import javafx.scene.shape.Rectangle;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -185,6 +187,56 @@ public class ImageRegionTest {
             region.layout();
             assertNotSame(pattern, region.fill().getFill(), "a new size");
         });
+    }
+
+    @FxTest
+    public void drawsAPictureScaledToItsPixels() throws Exception {
+        var picture = new WritableImage(300, 200);
+        var first = new ImageRegion(picture);
+        var second = new ImageRegion(picture);
+        var small = new ImageRegion(new WritableImage(40, 40));
+        for (var region : List.of(first, second, small)) {
+            region.setPrefSize(50, 50);
+        }
+        var root = new Pane(first, second, small);
+        var scene = FxTester.showScene(() -> new Scene(root), 200, 200);
+        try {
+            FxTester.runAndWait(() -> {
+                var stage = (Stage) scene.getWindow();
+                stage.setRenderScaleX(1);
+                stage.setRenderScaleY(1);
+                root.layout();
+                // as wide as 75 x 50 is drawn, at the window's pixels
+                assertEquals(75, pattern(first).getImage().getWidth(), 1e-9, "at 1x");
+                assertEquals(50, pattern(first).getImage().getHeight(), 1e-9, "at 1x");
+                stage.setRenderScaleX(2);
+                stage.setRenderScaleY(2);
+                root.layout();
+                assertEquals(150, pattern(first).getImage().getWidth(), 1e-9, "at 2x");
+                assertEquals(100, pattern(first).getImage().getHeight(), 1e-9, "at 2x");
+                assertEquals(75, pattern(first).getWidth(), 1e-9, "the same rectangle");
+                assertSame(pattern(first).getImage(), pattern(second).getImage(), "one picture of the same image and size");
+                assertSame(small.getImage(), pattern(small).getImage(), "a source that is not larger");
+                stage.setRenderScaleX(4);
+                stage.setRenderScaleY(4);
+                root.layout();
+                assertSame(picture, pattern(first).getImage(), "a source that is not larger at 4x");
+                stage.setRenderScaleX(1.5);
+                stage.setRenderScaleY(1.5);
+                root.layout();
+                assertEquals(113, pattern(first).getImage().getWidth(), 1e-9, "at 1.5x");
+                assertEquals(75, pattern(first).getImage().getHeight(), 1e-9, "at 1.5x");
+                root.getChildren().remove(first);
+                first.layout();
+                assertSame(picture, pattern(first).getImage(), "without a window");
+            });
+        } finally {
+            FxTester.runAndWait(() -> {
+                var stage = (Stage) scene.getWindow();
+                stage.setRenderScaleX(1);
+                stage.setRenderScaleY(1);
+            });
+        }
     }
 
     private static ImageRegion sized(ImageRegion region, double width, double height) {

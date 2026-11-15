@@ -12,6 +12,8 @@ import com.sun.javafx.sg.prism.NGNode;
 import com.sun.javafx.sg.prism.NGPerspectiveCamera;
 import com.sun.prism.Graphics;
 import com.sun.prism.impl.BaseGraphics;
+import us.hebi.mobilefx.host.diagnostics.RenderCounters;
+import us.hebi.mobilefx.host.internal.diagnostics.RenderCounts;
 
 import static com.sun.javafx.logging.PulseLogger.PULSE_LOGGING_ENABLED;
 
@@ -28,7 +30,8 @@ import static com.sun.javafx.logging.PulseLogger.PULSE_LOGGING_ENABLED;
  * drawing where the test could be wrong: no clip, empty or 3D bounds, a transform that is not 2D, a perspective
  * camera (whose projection the transform leaves out, see ViewPainter.adjustPerspective()) and graphics other than
  * the shader pipelines. Cache builds skip the test, CacheFilterCulling already culls their children against the
- * cache image. This only fixes native images, JVM runs keep the bug.
+ * cache image. This only fixes native images, JVM runs keep the bug. RenderCounts keeps its node stack here, since
+ * native-image allows one substitution of render(), so it needs its own once this bugfix is deleted.
  * TODO: delete once fixed upstream
  *
  * @author Florian Enner
@@ -68,7 +71,16 @@ public final class ClipCulling {
             // We know that we are going to render this node, so we call the
             // doRender method, which subclasses implement to do the actual
             // rendering work.
-            doRender(g);
+            if (RenderCounters.isEnabled()) {
+                RenderCounts.enter((NGNode) (Object) this);
+                try {
+                    doRender(g);
+                } finally {
+                    RenderCounts.exit();
+                }
+            } else {
+                doRender(g);
+            }
         }
 
     }

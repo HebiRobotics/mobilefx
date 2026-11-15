@@ -3,13 +3,22 @@ package us.hebi.mobilefx.controls;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.scene.AccessibleRole;
+import javafx.scene.Scene;
 import javafx.scene.image.Image;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.image.WritableImage;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.ImagePattern;
 import javafx.scene.shape.Rectangle;
+import javafx.stage.Window;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * ImageRegion as a UIImageView and Compose's Image: an image scaled to fill the region and cut around its middle, or
@@ -35,6 +44,7 @@ public class ImageRegion extends Region {
         fill.setManaged(false);
         fill.setVisible(false);
         getChildren().add(fill);
+        renderScale.addListener(onSized);
     }
 
     public ImageRegion(Image image) {
@@ -81,6 +91,7 @@ public class ImageRegion extends Region {
     protected void layoutChildren() {
         double width = getWidth() - snappedLeftInset() - snappedRightInset();
         double height = getHeight() - snappedTopInset() - snappedBottomInset();
+        double renderScale = this.renderScale.getValue().doubleValue();
         var picture = getImage();
         boolean shown = picture != null && picture.getWidth() > 0 && picture.getHeight() > 0 && width > 0 && height > 0;
         fill.setVisible(shown);
@@ -100,8 +111,8 @@ public class ImageRegion extends Region {
         fill.relocate(snappedLeftInset() + (width - fillWidth) / 2, snappedTopInset() + (height - fillHeight) / 2);
         fill.setWidth(fillWidth);
         fill.setHeight(fillHeight);
-        if (pattern == null || pattern.getImage() != picture || patternWidth != width || patternHeight != height) {
-            pattern = new ImagePattern(picture, (fillWidth - scaledWidth) / 2, (fillHeight - scaledHeight) / 2, scaledWidth, scaledHeight, false);
+        if (pattern == null || patternWidth != width || patternHeight != height) {
+            pattern = new ImagePattern(scaled(picture, scaledWidth, scaledHeight, renderScale), (fillWidth - scaledWidth) / 2, (fillHeight - scaledHeight) / 2, scaledWidth, scaledHeight, false);
             patternWidth = width;
             patternHeight = height;
             fill.setFill(pattern);
@@ -116,10 +127,63 @@ public class ImageRegion extends Region {
         fill.setArcHeight(arc);
     }
 
+    // the picture at the pixels it is drawn with, which the pattern's texture would only sample, not average
+    private static Image scaled(Image picture, double width, double height, double scale) {
+        int pixelWidth = (int) Math.round(width * scale);
+        int pixelHeight = (int) Math.round(height * scale);
+        var reader = picture.getPixelReader();
+        if (pixelWidth < 1 || pixelHeight < 1 || reader == null
+                || pixelWidth >= picture.getWidth() || pixelHeight >= picture.getHeight()) {
+            return picture;
+        }
+        var sizes = SCALED.computeIfAbsent(picture, key -> new LinkedHashMap<>(4, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<Long, Image> eldest) {
+                return size() > 4;
+            }
+        });
+        return sizes.computeIfAbsent((long) pixelWidth << 32 | pixelHeight, key -> {
+            int sourceWidth = (int) picture.getWidth();
+            int sourceHeight = (int) picture.getHeight();
+            var format = PixelFormat.getIntArgbPreInstance();
+            int[] source = new int[sourceWidth * sourceHeight];
+            reader.getPixels(0, 0, sourceWidth, sourceHeight, format, source, 0, sourceWidth);
+            int[] target = new int[pixelWidth * pixelHeight];
+            for (int y = 0; y < pixelHeight; y++) {
+                int y0 = y * sourceHeight / pixelHeight;
+                int y1 = Math.max(y0 + 1, (y + 1) * sourceHeight / pixelHeight);
+                for (int x = 0; x < pixelWidth; x++) {
+                    int x0 = x * sourceWidth / pixelWidth;
+                    int x1 = Math.max(x0 + 1, (x + 1) * sourceWidth / pixelWidth);
+                    long a = 0, r = 0, g = 0, b = 0;
+                    for (int sy = y0; sy < y1; sy++) {
+                        for (int sx = x0; sx < x1; sx++) {
+                            int argb = source[sy * sourceWidth + sx];
+                            a += argb >>> 24;
+                            r += (argb >> 16) & 0xFF;
+                            g += (argb >> 8) & 0xFF;
+                            b += argb & 0xFF;
+                        }
+                    }
+                    int n = (x1 - x0) * (y1 - y0);
+                    target[y * pixelWidth + x] = (int) (a / n) << 24 | (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n);
+                }
+            }
+            var image = new WritableImage(pixelWidth, pixelHeight);
+            image.getPixelWriter().setPixels(0, 0, pixelWidth, pixelHeight, format, target, 0, pixelWidth);
+            return image;
+        });
+    }
+
+    // scaled pictures by their source and pixel size, shared by the regions that show one, kept while the source is
+    private static final Map<Image, Map<Long, Image>> SCALED = new WeakHashMap<>();
+
     private final Rectangle fill = new Rectangle();
     private ImagePattern pattern;
     private double patternWidth;
     private double patternHeight;
+    private final ObservableValue<Number> renderScale = sceneProperty().flatMap(Scene::windowProperty)
+            .flatMap(Window::renderScaleXProperty).orElse(0);
     private final InvalidationListener onSized = obs -> {
         pattern = null;
         requestLayout();
@@ -144,6 +208,7 @@ public class ImageRegion extends Region {
                 // an image that loads in the background has no size yet
                 old.widthProperty().addListener(onSized);
             }
+            pattern = null;
             requestLayout();
         }
     };
