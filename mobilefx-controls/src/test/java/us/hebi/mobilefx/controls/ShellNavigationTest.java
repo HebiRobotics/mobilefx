@@ -1326,6 +1326,44 @@ public class ShellNavigationTest {
         });
     }
 
+    // what a page changes while it is hidden under a pushed one shows, laid out, when it comes back
+    @FxTest
+    public void pageChangedWhileHiddenShowsOnBack() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                var text = new Label("Short");
+                var root = page("Root", new VBox(text));
+                var shell = show(new Shell(root), platform, 393, true);
+                shell.push(page("Pushed"));
+                FxTester.finishTransitions();
+
+                text.setText("A much longer text than before");
+                var content = new VBox(new Label("New content"));
+                root.setContent(content);
+                assertTrue(shell.back());
+                FxTester.finishTransitions();
+                layOut(shell, 393);
+                assertSame(root.getTopAppBar().getParent(), content.getParent().getParent(), platform + " the new content in the kept view");
+                assertNull(text.getScene(), platform + " the old content out");
+                assertEquals(((Region) root.getTopAppBar().getParent()).getWidth(), content.getWidth(), 0.5, platform + " laid out to the view's width");
+                assertTrue(content.getWidth() > 0, platform.name());
+                assertTrue(content.getHeight() > 0, platform.name());
+
+                root.setContent(new VBox(text));
+                text.setText("Short");
+                layOut(shell, 393);
+                double shortWidth = text.getWidth();
+                shell.push(page("Pushed again"));
+                FxTester.finishTransitions();
+                text.setText("A much longer text than before");
+                assertTrue(shell.back());
+                FxTester.finishTransitions();
+                layOut(shell, 393);
+                assertTrue(text.getWidth() > shortWidth, platform + " the label sized to the text set while hidden");
+            }
+        });
+    }
+
     // a FAB that a tab's page sets in its onShow joins the view that fades in, without cutting the fade
     @FxTest
     public void fabSetOnShowKeepsTheFade() {

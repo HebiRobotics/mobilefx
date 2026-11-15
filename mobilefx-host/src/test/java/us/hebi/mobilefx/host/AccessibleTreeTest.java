@@ -30,6 +30,12 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.host.AccessibleTree.Element;
 import us.hebi.mobilefx.host.AccessibleTree.Kind;
 
@@ -141,6 +147,31 @@ public class AccessibleTreeTest {
         double listBottom = rows.getFirst().bounds().getMinY() + 120;
         assertTrue(rows.getLast().bounds().getMaxY() <= listBottom, "the last row is cut at the list's edge");
         assertTrue(elements.stream().noneMatch(element -> element.kind() == Kind.TEXT), "an empty label says nothing");
+    }
+
+    // the pages under a pushed one stay in the scene, hidden, and a reader swipes through the shown page only
+    @Test
+    public void nothingOfThePagesUnderThePushedOne() {
+        for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            List<String> labels = onFx(() -> {
+                var shell = new Shell(new Page("Root", new VBox(new Button("Under"))));
+                var root = new MobileRoot(shell);
+                show(root);
+                root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                root.getScene().getPreferences().setReducedMotion(true);
+                root.applyCss();
+                root.layout();
+                assertTrue(new AccessibleTree().build().stream().anyMatch(element -> element.label().equals("Under")), platform + " read before the push");
+                shell.push(new Page("Pushed", new VBox(new Button("Over"))));
+                FxTester.finishTransitions();
+                root.applyCss();
+                root.layout();
+                return new AccessibleTree().build().stream().map(Element::label).toList();
+            });
+            assertTrue(labels.contains("Over"), platform + " " + labels);
+            assertFalse(labels.contains("Under"), platform + " " + labels);
+            assertFalse(labels.contains("Root"), platform + " no title of the page under it: " + labels);
+        }
     }
 
     @Test
