@@ -13,9 +13,12 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Styles;
 
+import java.util.ArrayList;
+
 /**
  * The palette button in the bars of the catalog, the pages and the demos: its menu shows the app in either platform's
- * look and in light, dark or the system's mode, the current ones checked, also once Settings changed them
+ * look, in light, dark or the system's mode and at one of four text sizes of the platform's settings or the system's,
+ * the current ones checked, also once Settings changed them
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -30,26 +33,41 @@ final class LookMenu {
         var system = new RadioMenuItem("System", AUTO.create());
         new ToggleGroup().getToggles().addAll(ios, android);
         new ToggleGroup().getToggles().addAll(light, dark, system);
+        var sizes = new ArrayList<RadioMenuItem>();
+        var sizeGroup = new ToggleGroup();
+        for (var size : TextSize.values()) {
+            var item = new RadioMenuItem();
+            item.setToggleGroup(sizeGroup);
+            item.setOnAction(event -> TextSize.selectedProperty().set(size));
+            sizes.add(item);
+        }
         InvalidationListener shown = obs -> {
             ios.setSelected(MobileTheme.getPlatform() == MobileOs.IOS);
             android.setSelected(MobileTheme.getPlatform() == MobileOs.ANDROID);
             light.setSelected(MobileTheme.getAppearance() == Appearance.LIGHT);
             dark.setSelected(MobileTheme.getAppearance() == Appearance.DARK);
             system.setSelected(MobileTheme.getAppearance() == Appearance.SYSTEM);
+            for (var size : TextSize.values()) {
+                var item = sizes.get(size.ordinal());
+                item.setText(size.label(MobileTheme.getPlatform()));
+                item.setSelected(TextSize.selectedProperty().get() == size);
+            }
         };
         shown.invalidated(null);
         // the theme keeps no page's menu alive, the menu keeps its listener
         MobileTheme.platformProperty().addListener(new WeakInvalidationListener(shown));
         MobileTheme.appearanceProperty().addListener(new WeakInvalidationListener(shown));
+        TextSize.selectedProperty().addListener(new WeakInvalidationListener(shown));
         ios.setOnAction(event -> MobileTheme.setPlatform(MobileOs.IOS));
         android.setOnAction(event -> MobileTheme.setPlatform(MobileOs.ANDROID));
         light.setOnAction(event -> MobileTheme.setAppearance(Appearance.LIGHT));
         dark.setOnAction(event -> MobileTheme.setAppearance(Appearance.DARK));
         system.setOnAction(event -> MobileTheme.setAppearance(Appearance.SYSTEM));
-        var menu = new MenuButton(null, Icons.PALETTE.create(),
-                Menus.title("Platform"), ios, android, Menus.title("Appearance"), light, dark, system);
+        var menu = new MenuButton(null, Icons.PALETTE.create(), Menus.title("Platform"), ios, android,
+                Menus.title("Appearance"), light, dark, system, Menus.title("Text size"));
+        menu.getItems().addAll(sizes);
         menu.getStyleClass().addAll(Styles.BUTTON_ICON, STYLE_CLASS);
-        menu.setAccessibleText("Platform and appearance");
+        menu.setAccessibleText("Platform, appearance and text size");
         menu.getProperties().put(LookMenu.class, shown);
         return menu;
     }

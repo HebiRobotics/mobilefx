@@ -18,6 +18,8 @@ $spacing: 12px !default;
 // between the title and the subtitle, and between the trailing items
 $text-spacing: 1px !default;
 $trailing-spacing: 6px !default;
+// between the text and a content node that is not text, as a segmented control under its title
+$content-gap: 8px !default;
 $title-font-weight: bold !default;
 // a row with a value label (pseudo-class value): both wrap and the value moves under the title where they do not
 // fit side by side, else the value gets what the title leaves it
@@ -78,6 +80,7 @@ $index-padding-y: 1px !default;
   -fx-padding: $padding-y $padding-x;
   -fx-background-color: -color-surface;
   -mobile-row-toggles: $row-toggles;
+  -mobile-content-gap: $content-gap;
 
   &:two-line {
     -fx-min-height: $height-two;
@@ -213,11 +216,12 @@ $index-padding-y: 1px !default;
 }
 
 // the header of a section in a plain UITableView, Headline in the secondary label color at the rows' margin, and
-// Material's list subheader in Title Small
+// Material's list subheader in Title Small, both growing past one line with a larger text size
 @if $header-height {
   .list-header {
     -fx-min-height: $header-height;
     -fx-padding: 0 $padding-x;
+    -fx-wrap-text: true;
     @include medium;
     -fx-text-fill: -color-on-surface-variant;
     @include type($header-role);
@@ -242,10 +246,11 @@ $index-padding-y: 1px !default;
     }
   }
 
-  // a ListSection that is an item of a ListView, the band in place of a row, without the row's padding and line
+  // a ListSection that is an item of a ListView, the band in place of a row at the header's height, without the row's
+  // padding and line
   .list-view .list-cell:header,
   .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:header {
-    -fx-cell-size: $header-height;
+    -fx-cell-size: 0;
     -fx-padding: 0;
     -fx-border-width: 0;
     -fx-border-insets: 0;

@@ -40,6 +40,8 @@ public class CupertinoButtonBarSkin extends SkinBase<ButtonBar> {
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         if (width >= 0) {
             fitSideBySide(width - leftInset - rightInset);
+            // for the width, at which a title that wraps takes more lines
+            return topInset + container.prefHeight(width - leftInset - rightInset) + bottomInset;
         }
         return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }

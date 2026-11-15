@@ -1,26 +1,31 @@
 // TimePicker, WheelDatePicker and CalendarView's month and year, the same on both platforms: wheel pickers
 // side by side under one band as tall as a wheel's own, like UIDatePicker's wheels, the band of each wheel hidden
+@use "sass:math";
 @use "wheel-picker";
 
 // between the sides of a picker and its band
 $band-inset: 0 !default;
 
-.time-picker, .wheel-date-picker {
-  > .selection {
-    -fx-background-insets: 0 $band-inset;
-  }
-}
+// past the wheels' row on each side
+$band-y: math.div(wheel-picker.$item-height - wheel-picker.$band-height, 2);
 
 .time-picker, .wheel-date-picker, .calendar-view {
   -color-wheel-picker-selection: -color-secondary-container;
 
   > .selection {
-    -fx-pref-height: wheel-picker.$band-height;
     -fx-background-color: -color-wheel-picker-selection;
+    // the skin sizes it as the wheels' row
+    -fx-background-insets: $band-y 0;
     -fx-background-radius: wheel-picker.$selection-radius;
   }
 
   > .wheel-picker > .selection {
     visibility: hidden;
+  }
+}
+
+.time-picker, .wheel-date-picker {
+  > .selection {
+    -fx-background-insets: $band-y $band-inset;
   }
 }

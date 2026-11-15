@@ -51,7 +51,7 @@ $color-fg-disabled: -color-segment-fg !default;
   > .segment {
     -fx-min-height: $height - 2 * $inset;
     -fx-padding: 0 $padding-x;
-    @include type(chip);
+    @include type(segment);
 
     &, &:hover, &:focused, &:armed, &:selected, &:selected:focused {
       -fx-background-color: transparent;

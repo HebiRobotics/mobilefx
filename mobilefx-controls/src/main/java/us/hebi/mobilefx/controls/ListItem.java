@@ -17,9 +17,11 @@ import javafx.collections.SetChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableBooleanProperty;
+import javafx.css.SimpleStyleableDoubleProperty;
 import javafx.css.StyleConverter;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
+import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableProperty;
 import javafx.event.ActionEvent;
 import javafx.event.Event;
@@ -48,6 +50,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -122,6 +125,7 @@ public class ListItem extends HBox {
         subtitle.managedProperty().bind(subtitle.textProperty().isNotEmpty());
         subtitle.textProperty().addListener(obs -> updateLines());
         text.getChildren().addListener((InvalidationListener) obs -> updateLines());
+        text.spacingProperty().addListener(obs -> updateContentGap());
         accessory.getStyleClass().add("accessory");
         // the theme hides the disclosure on Android
         accessory.managedProperty().bind(accessory.visibleProperty().and(Bindings.isNotEmpty(accessory.getChildren())));
@@ -163,7 +167,8 @@ public class ListItem extends HBox {
     }
 
     /**
-     * A row with a node such as a tag, a picker or a segmented control at its trailing end
+     * A row with a narrow node such as a tag or a picker at its trailing end; a wide one such as a segmented control
+     * goes under the title as the content, since the title wraps in the room beside it
      */
     public static ListItem control(String title, Node node) {
         return control(title, null, node);
@@ -690,10 +695,12 @@ public class ListItem extends HBox {
         return room;
     }
 
-    // The trailing node's width beside the text in room: its own while the text keeps its width or half of the room,
-    // past that it gives way down to its minimum. A tag or a switch keeps its width beside a long title, a segmented
-    // control wider than the row no longer cuts the title down to "..."
+    // The trailing node keeps its own width within the room and the text wraps in the rest, as Compose's ListItem
+    // measures its trailing content and UIKit's cell its accessory view. A value beside the text splits the room with it
     private double trailingWidth(double room) {
+        if (!getPseudoClassStates().contains(VALUE)) {
+            return snapSizeX(Math.min(trailing.prefWidth(-1), room));
+        }
         double kept = Math.min(text.prefWidth(-1), room / 2);
         return snapSizeX(Math.max(trailing.minWidth(-1), Math.min(trailing.prefWidth(-1), room - kept)));
     }
@@ -734,6 +741,14 @@ public class ListItem extends HBox {
             }
         }
         updateLines();
+    }
+
+    // a content node that is not text keeps -mobile-content-gap from the text above it, as a segmented control
+    private void updateContentGap() {
+        var node = getContent();
+        if (node != null && !(node instanceof Label || node instanceof Text)) {
+            VBox.setMargin(node, new Insets(Math.max(0, contentGap.get() - text.getSpacing()), 0, 0, 0));
+        }
     }
 
     private void updateLines() {
@@ -791,11 +806,15 @@ public class ListItem extends HBox {
     private final ObjectProperty<Node> contentNode = new SimpleObjectProperty<>(this, "content") {
         @Override
         protected void invalidated() {
-            text.getChildren().remove(shown);
+            if (shown != null) {
+                text.getChildren().remove(shown);
+                VBox.setMargin(shown, null);
+            }
             shown = get();
             if (shown != null) {
                 text.getChildren().add(shown);
             }
+            updateContentGap();
             updateTrailing();
         }
 
@@ -830,6 +849,12 @@ public class ListItem extends HBox {
         @Override
         protected void invalidated() {
             updateAction();
+        }
+    };
+    private final StyleableDoubleProperty contentGap = new SimpleStyleableDoubleProperty(CONTENT_GAP, this, "contentGap") {
+        @Override
+        protected void invalidated() {
+            updateContentGap();
         }
     };
     private double pressX;
@@ -868,12 +893,25 @@ public class ListItem extends HBox {
             return row.rowToggles;
         }
     };
+    private static final CssMetaData<ListItem, Number> CONTENT_GAP = new CssMetaData<>("-mobile-content-gap",
+            StyleConverter.getSizeConverter(), 0) {
+        @Override
+        public boolean isSettable(ListItem row) {
+            return !row.contentGap.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Number> getStyleableProperty(ListItem row) {
+            return row.contentGap;
+        }
+    };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(HBox.getClassCssMetaData());
         list.add(VALUE_STACKS);
         list.add(ROW_TOGGLES);
+        list.add(CONTENT_GAP);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

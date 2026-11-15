@@ -59,6 +59,7 @@ public class Sampler implements MobileApplication {
             System.out.println("sampler: haptic " + kind);
             MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name()));
         });
+        TextSize.install();
         if (FxmlPage.ON) {
             MobileFxml.enableReflection();
         }

@@ -27,7 +27,8 @@ $selection-radius: shape.$radius-small !default;
   }
 
   > .item, > .selected-items > .selected-item {
-    -fx-pref-height: $item-height;
+    // at least a row, taller where a larger system text size needs it
+    -fx-min-height: $item-height;
     -fx-alignment: center;
     -fx-padding: 0 $padding-x;
     -fx-text-fill: -color-on-surface;

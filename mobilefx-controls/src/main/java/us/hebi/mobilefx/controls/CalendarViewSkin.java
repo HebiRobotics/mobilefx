@@ -94,7 +94,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
         for (int i = 0; i < 7; i++) {
             DayOfWeek day = firstDayOfWeek.plus(i);
             var weekday = new Label();
-            weekday.getStyleClass().add("weekday");
+            weekday.getStyleClass().addAll("weekday", TextRole.WEEKDAY.getStyleClass());
             weekday.setAccessibleText(day.getDisplayName(TextStyle.FULL_STANDALONE, locale));
             weekdays.add(weekday);
         }
@@ -216,7 +216,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
         pages.resizeRelocate(x, top, width, gridHeight);
 
         // the wheels in the middle of the days' place
-        double bandHeight = snapSizeY(band.prefHeight(-1));
+        double bandHeight = snapSizeY(WheelPickerSkin.rowHeight(List.of(months, years)));
         band.resizeRelocate(x, snapPositionY(top + (gridHeight - bandHeight) / 2), width, bandHeight);
         double wheelsHeight = snapSizeY(Math.min(gridHeight, Math.max(months.prefHeight(-1), years.prefHeight(-1))));
         double wheelsTop = snapPositionY(top + (gridHeight - wheelsHeight) / 2);
@@ -542,7 +542,7 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
                 }
             }
         };
-        day.getStyleClass().addAll("day", TextRole.BODY.getStyleClass());
+        day.getStyleClass().addAll("day", TextRole.DAY.getStyleClass());
         day.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
         Gestures.target(day).onTap(() -> pick(grid.dates[index]));
         return day;

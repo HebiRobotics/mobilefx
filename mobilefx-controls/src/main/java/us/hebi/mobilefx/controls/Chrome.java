@@ -50,7 +50,13 @@ class Chrome {
         edgeFade.setMouseTransparent(true);
         edgeFade.setMaxHeight(Region.USE_PREF_SIZE);
         StackPane.setAlignment(edgeFade, Pos.BOTTOM_CENTER);
-        body.getChildren().addAll(pages, edgeFade, floating);
+        listEdgeFade.getStyleClass().add("edge-fade");
+        listEdgeFade.setMouseTransparent(true);
+        listEdgeFade.setMaxHeight(Region.USE_PREF_SIZE);
+        listEdgeFade.setMaxWidth(ListDetailPage.LIST_WIDTH);
+        StackPane.setAlignment(listEdgeFade, Pos.BOTTOM_LEFT);
+        Nodes.setShown(listEdgeFade, false);
+        body.getChildren().addAll(pages, edgeFade, listEdgeFade, floating);
         frame.setCenter(body);
         tabBar.getStyleClass().add("tab-bar");
         // only what the theme draws of it, the page takes the touches beside and below UITabBar's capsule
@@ -93,6 +99,7 @@ class Chrome {
     // EDGE_FADE_REACH above the bar, none while the keyboard takes the inset. In the shell's layout.
     void sizeEdgeFade(double inset) {
         edgeFade.setPrefHeight(inset > 0 ? getFloatingHeight() + EDGE_FADE_REACH : 0);
+        listEdgeFade.setPrefHeight(edgeFade.getPrefHeight());
     }
 
     Region getTabBar() {
@@ -196,9 +203,18 @@ class Chrome {
         }
         railFab.getChildren().setAll(fabInRail ? List.of(first.getFab().railButton()) : List.of());
         Nodes.setShown(railFab, fabInRail);
-        topEdgeFade = Shell.bottomPane(page).getTopAppBar().getEdgeFade();
-        followEdge(Shell.scroller(Shell.bottomPane(page).getScroller()));
-        edgeFade.pseudoClassStateChanged(Shell.GROUPED, Shell.bottomPane(page).isGrouped());
+        // a tiled list's fade apart from its detail's, as UIKit's edge effect is each scroll view's
+        boolean tiled = panes.size() > 1;
+        var last = panes.getLast();
+        listEdge.follow(tiled ? Shell.scroller(first.getScroller()) : null, tiled ? first.getTopAppBar().getEdgeFade() : null);
+        listEdgeFade.pseudoClassStateChanged(Shell.GROUPED, tiled && first.isGrouped());
+        Nodes.setShown(listEdgeFade, tiled);
+        var margin = tiled ? BESIDE_LIST : null;
+        if (StackPane.getMargin(edgeFade) != margin) {
+            StackPane.setMargin(edgeFade, margin);
+        }
+        edge.follow(Shell.scroller(last.getScroller()), last.getTopAppBar().getEdgeFade());
+        edgeFade.pseudoClassStateChanged(Shell.GROUPED, last.isGrouped());
 
         var insets = shell.getAppliedSafeArea();
         boolean none = insets == null || insets.equals(Insets.EMPTY);
@@ -252,62 +268,82 @@ class Chrome {
         }
     }
 
-    // the page's ScrollPane or ListView, whose content the fade tells about
-    private void followEdge(Parent scroller) {
-        if (scroller == edgeScroller) {
-            return;
-        }
-        if (edgeScroller != null) {
-            edgeScroller.needsLayoutProperty().removeListener(edgeChanged);
-            if (edgeScroller instanceof ScrollPane scroll) {
-                scroll.vvalueProperty().removeListener(edgeChanged);
-            } else if (edgeScroller instanceof ListView<?> list) {
-                list.skinProperty().removeListener(edgeChanged);
-            }
-        }
-        edgeScroller = scroller;
-        if (scroller != null) {
-            // after its layout, which sizes the content
-            scroller.needsLayoutProperty().addListener(edgeChanged);
-            if (scroller instanceof ScrollPane scroll) {
-                scroll.vvalueProperty().addListener(edgeChanged);
-            } else if (scroller instanceof ListView<?> list) {
-                list.skinProperty().addListener(edgeChanged);
-            }
-        }
-        showEdgeFade();
-    }
+    // A pane's fade at the bottom and its top bar's, which tell about the content of its ScrollPane or ListView
+    private static final class ScrollEdge {
 
-    // :content-under while the content runs on below the viewport, i.e. under the bar, or for the top bar's fade above it
-    private void showEdgeFade() {
-        var flow = edgeScroller instanceof ListView<?> list ? flow(list) : null;
-        if (flow != edgeFlow) {
-            if (edgeFlow != null) {
-                edgeFlow.positionProperty().removeListener(edgeChanged);
+        ScrollEdge(Region fade) {
+            this.fade = fade;
+        }
+
+        void follow(Parent scroller, Region topFade) {
+            this.topFade = topFade;
+            if (scroller == this.scroller) {
+                return;
             }
+            if (this.scroller != null) {
+                this.scroller.needsLayoutProperty().removeListener(changed);
+                if (this.scroller instanceof ScrollPane scroll) {
+                    scroll.vvalueProperty().removeListener(changed);
+                } else if (this.scroller instanceof ListView<?> list) {
+                    list.skinProperty().removeListener(changed);
+                }
+            }
+            this.scroller = scroller;
+            if (scroller != null) {
+                // after its layout, which sizes the content
+                scroller.needsLayoutProperty().addListener(changed);
+                if (scroller instanceof ScrollPane scroll) {
+                    scroll.vvalueProperty().addListener(changed);
+                } else if (scroller instanceof ListView<?> list) {
+                    list.skinProperty().addListener(changed);
+                }
+            }
+            show();
+        }
+
+        // :content-under while the content runs on below the viewport, i.e. under the bar, or for the top bar's fade
+        // above it. Kept as it was until the scroller's layout has sized the content.
+        private void show() {
+            if (scroller != null && scroller.isNeedsLayout()) {
+                return;
+            }
+            var flow = scroller instanceof ListView<?> list ? flow(list) : null;
+            if (flow != this.flow) {
+                if (this.flow != null) {
+                    this.flow.positionProperty().removeListener(changed);
+                }
+                if (flow != null) {
+                    flow.positionProperty().addListener(changed);
+                }
+                this.flow = flow;
+            }
+            boolean under;
+            boolean over;
             if (flow != null) {
-                flow.positionProperty().addListener(edgeChanged);
+                boolean overflows = flow.isVertical() && flow.overflows();
+                under = overflows && flow.getPosition() < 1;
+                over = overflows && flow.getPosition() > 0;
+            } else if (scroller instanceof ScrollPane scroll && scroll.getContent() != null && scroll.getViewportBounds() != null) {
+                boolean overflows = scroll.getContent().getLayoutBounds().getHeight() > scroll.getViewportBounds().getHeight();
+                under = overflows && scroll.getVvalue() < scroll.getVmax();
+                over = overflows && scroll.getVvalue() > scroll.getVmin();
+            } else {
+                under = false;
+                over = false;
             }
-            edgeFlow = flow;
+            fade.pseudoClassStateChanged(CONTENT_UNDER, under);
+            if (topFade != null) {
+                topFade.pseudoClassStateChanged(CONTENT_UNDER, over);
+            }
         }
-        boolean under;
-        boolean over;
-        if (flow != null) {
-            boolean overflows = flow.isVertical() && flow.overflows();
-            under = overflows && flow.getPosition() < 1;
-            over = overflows && flow.getPosition() > 0;
-        } else if (edgeScroller instanceof ScrollPane scroll && scroll.getContent() != null && scroll.getViewportBounds() != null) {
-            boolean overflows = scroll.getContent().getLayoutBounds().getHeight() > scroll.getViewportBounds().getHeight();
-            under = overflows && scroll.getVvalue() < scroll.getVmax();
-            over = overflows && scroll.getVvalue() > scroll.getVmin();
-        } else {
-            under = false;
-            over = false;
-        }
-        edgeFade.pseudoClassStateChanged(CONTENT_UNDER, under);
-        if (topEdgeFade != null) {
-            topEdgeFade.pseudoClassStateChanged(CONTENT_UNDER, over);
-        }
+
+        private final Region fade;
+        // the pane's top bar's, which the shell puts under it
+        private Region topFade;
+        private Parent scroller;
+        private ScrollingVirtualFlow<?> flow;
+        private final ChangeListener<Object> changed = (obs, old, value) -> show();
+
     }
 
     private static ScrollingVirtualFlow<?> flow(ListView<?> list) {
@@ -501,11 +537,10 @@ class Chrome {
     private final BorderPane floating = new BorderPane();
     // between the pages and the floating bar, the stylesheet draws it on iOS
     private final Region edgeFade = new Region();
-    private final ChangeListener<Object> edgeChanged = (obs, old, value) -> showEdgeFade();
-    private Parent edgeScroller;
-    private ScrollingVirtualFlow<?> edgeFlow;
-    // the current page's top bar's, which the shell puts under it
-    private Region topEdgeFade;
+    private final ScrollEdge edge = new ScrollEdge(edgeFade);
+    // the same over a tiled list, the other beside it over the detail
+    private final Region listEdgeFade = new Region();
+    private final ScrollEdge listEdge = new ScrollEdge(listEdgeFade);
     private final TabBar tabBar = new TabBar();
     private final Timeline tabBarFade = new Timeline(
             new KeyFrame(Motion.TAB_BAR_FADE_DELAY, new KeyValue(tabBar.opacityProperty(), 1)),
@@ -528,6 +563,7 @@ class Chrome {
     // [px] UIKit's ScrollEdgeEffectView at the top reaches 40 pt below the navigation bar's 113 (153 pt, iPhone 14 Pro,
     // MotionRef), for the top bar's fade and taken for the bottom one
     static final double EDGE_FADE_REACH = 40;
+    private static final Insets BESIDE_LIST = new Insets(0, 0, 0, ListDetailPage.LIST_WIDTH);
     private static final PseudoClass SAFE_AREA = PseudoClass.getPseudoClass("safe-area");
     private static final PseudoClass CONTENT_UNDER = PseudoClass.getPseudoClass("content-under");
 

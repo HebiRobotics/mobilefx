@@ -26,6 +26,7 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Translate;
 import org.junit.jupiter.api.BeforeAll;
@@ -873,6 +874,51 @@ public class ScrollingSkinsTest {
         });
     }
 
+    // A header grows with a larger text size as UITableView's does, here by lines, in a pane and as an item of a list,
+    // and pins at its full height. At 1.3 it cut the sampler's header to "...".
+    @FxTest
+    public void headerWrapsAtALargerTextSize() throws Exception {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : PLATFORMS) {
+                String text = "TopAppBar title graphic and subtitle";
+                var header = header(text, true);
+                var content = rows(20);
+                content.getChildren().add(0, header);
+                var scroll = new ScrollPane(content);
+                scroll.setFitToWidth(true);
+                scroll.setPrefSize(300, 400);
+                var items = FXCollections.<Node>observableArrayList(header(text, true));
+                for (int i = 1; i <= 30; i++) {
+                    items.add(new Label("Row " + i));
+                }
+                var list = new ListView<>(items);
+                list.setPrefSize(300, 400);
+                var root = layOut(platform, scroll, list);
+                root.getScene().setUserAgentStylesheet(FontScaleSheet.of(platform, 1.3));
+                root.applyCss();
+                root.layout();
+                var inList = (Label) items.get(0);
+                for (var label : List.of(header, inList)) {
+                    String where = platform + (label == header ? " in a pane" : " in a list");
+                    assertEquals(text, shown(label), where);
+                    assertTrue(label.getHeight() >= label.prefHeight(label.getWidth()) - 0.5, where + " all its lines");
+                }
+                assertEquals(inList.getHeight(), cell(list, 0).getHeight(), 0.5, platform + " the header's row");
+
+                scrollTo(scroll, 100);
+                ((VirtualFlow<?>) list.lookup(".virtual-flow")).scrollPixels(100);
+                root.applyCss();
+                root.layout();
+                var inPane = pinned(scroll);
+                assertEquals(header.getHeight() - header.snappedTopInset(), inPane.getHeight(), 0.5, platform + " pinned in a pane");
+                assertEquals(text, shown(inPane), platform + " pinned in a pane");
+                var overList = pinned(list);
+                assertEquals(inList.getHeight(), overList.getHeight(), 0.5, platform + " pinned over a list");
+                assertEquals(text, shown(overList), platform + " pinned over a list");
+            }
+        });
+    }
+
     // Its headers take no selection, also through the pinned copy over a row, and are no list items to a screen reader.
     // A control in a header takes its own taps.
     @FxTest
@@ -946,6 +992,10 @@ public class ScrollingSkinsTest {
         var header = new ListSection(text);
         header.setSticky(sticky);
         return header;
+    }
+
+    private static String shown(Label label) {
+        return ((Text) label.lookup(".text")).getText();
     }
 
     private static boolean isFollowing(Node header) {

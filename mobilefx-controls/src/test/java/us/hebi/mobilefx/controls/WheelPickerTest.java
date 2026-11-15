@@ -16,6 +16,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
 import us.hebi.mobilefx.testing.FxTest;
@@ -66,6 +67,35 @@ public class WheelPickerTest {
                 assertEquals(band.getLayoutY(), rows[2].getLayoutY() + rows[2].getTranslateY(), 0.5, platform.name());
                 assertEquals(band.getLayoutY() + 32 * Math.sin(Math.PI / 9) / (Math.PI / 9),
                         rows[3].getLayoutY() + rows[3].getTranslateY(), 0.5, platform + ", a row down the wheel");
+            });
+        }
+    }
+
+    // NumberPicker's rows hold their text at a larger system text size, UIPickerView's text stays as large and its rows 32 pt
+    @FxTest
+    public void androidRowsGrowWithTheTextSize() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var picker = new WheelPicker<>(List.of("a", "b", "c"));
+                var date = new WheelDatePicker(LocalDate.of(2026, 10, 12));
+                var root = new StackPane(new VBox(picker, date));
+                var scene = new Scene(root, 393, 800);
+                scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 2));
+                root.applyCss();
+                root.layout();
+                var row = (Label) picker.lookup(".item");
+                double text = row.getChildrenUnmodifiable().get(0).getLayoutBounds().getHeight();
+                if (platform == MobileOs.IOS) {
+                    assertEquals(32, row.getHeight(), platform.name());
+                } else {
+                    assertTrue(row.getHeight() > 32 && row.getHeight() >= text, platform + " row " + row.getHeight() + " text " + text);
+                }
+                assertEquals(7 * row.getHeight(), picker.getHeight(), 0.5, platform.name());
+                // the band across a date picker's wheels stays 2 pt taller than their rows
+                var band = (Region) date.getChildrenUnmodifiable().get(0);
+                double dateRow = date.lookup(".wheel-picker").lookup(".item").getLayoutBounds().getHeight();
+                var drawn = band.getBackground().getFills().get(0).getInsets();
+                assertEquals(dateRow + 2, band.getHeight() - drawn.getTop() - drawn.getBottom(), 0.5, platform.name());
             });
         }
     }

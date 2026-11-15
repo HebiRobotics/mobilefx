@@ -24,6 +24,8 @@ public enum TextRole {
     /** Flat buttons and swipe actions */
     LABEL(15, 14),
     CHIP(13, 14),
+    /** The segments of a segmented control */
+    SEGMENT(13, 14),
     BUTTON(17, 14),
     /** The actions of an action sheet or alert */
     ACTION(20, 16),
@@ -37,8 +39,12 @@ public enum TextRole {
     COUNT(13, 11),
     /** The tab bar's labels */
     TAB(10, 12),
-    /** The top bar's title */
+    /** The title of a dialog, sheet or side sheet */
     TITLE(17, 22),
+    /** The top bar's title, capped on iOS as UINavigationBar's */
+    BAR_TITLE(17, 22),
+    /** The top bar's text buttons, capped on iOS as UINavigationBar's */
+    BAR_BUTTON(17, 14),
     /** Title 2 on iOS, Headline Small on Android, e.g. the title of an empty state */
     DISPLAY(22, 24),
     /** Title 3 on iOS, Title Medium on Android in medium, as EMPHASIS there */
@@ -52,6 +58,12 @@ public enum TextRole {
     LARGE_TITLE(34, 28),
     /** The rows of a wheel picker */
     WHEEL(21, 24),
+    /** A day of the calendar, fixed in its cell on iOS */
+    DAY(17, 16),
+    /** The weekday names above the calendar's days, fixed on iOS */
+    WEEKDAY(13, 16),
+    /** The month and year above the calendar, capped on iOS at AX1 */
+    MONTH(17, 14),
     /** Title 1 on iOS, Headline Large on Android, e.g. the date of the date picker dialog */
     HEADLINE(28, 32),
     /** The hour and minute of the time picker dialog */

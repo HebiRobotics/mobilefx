@@ -24,6 +24,7 @@ public class EmptyState extends VBox {
     public EmptyState() {
         getStyleClass().add("empty-state");
         titleLabel.getStyleClass().addAll("title", TextRole.DISPLAY.getStyleClass());
+        titleLabel.setWrapText(true);
         textLabel.getStyleClass().add("text");
         textLabel.setWrapText(true);
         getChildren().addAll(titleLabel, textLabel);

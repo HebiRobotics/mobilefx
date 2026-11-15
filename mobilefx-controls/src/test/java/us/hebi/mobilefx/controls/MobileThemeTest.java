@@ -5,6 +5,7 @@ import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
@@ -36,6 +37,7 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -44,6 +46,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -57,6 +61,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @since 11 Oct 2026
  */
 public class MobileThemeTest {
+
+    private static SimpleDoubleProperty fontScale;
 
     @BeforeAll
     public static void install() throws Exception {
@@ -75,6 +81,7 @@ public class MobileThemeTest {
             MobileTheme.Host.setSystemDark(null);
             MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.Host.setSystemReducedMotion(null);
+            MobileTheme.Host.setSystemFontScale(null);
             MobileTheme.androidMotionProperty().set(MobileTheme.AndroidMotion.STANDARD);
             MobileTheme.setPlatform(MobileOs.IOS);
             Application.setUserAgentStylesheet(null);
@@ -448,7 +455,7 @@ public class MobileThemeTest {
         }
     }
 
-    // a text of the body role follows the system's text size through the scene's FontScaleSheet, swapped in place
+    // a text of the body role follows the system's text size through the application's stylesheet, the shipped one at 1.0
     @FxTest
     public void fontScaleSizesTheRoles() throws Exception {
         var row = new ListItem();
@@ -461,21 +468,111 @@ public class MobileThemeTest {
                 int base = TextRole.BODY.basePx(platform);
                 assertEquals(base, titleSize(row), platform + " at 1.0");
 
-                FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(1.3));
+                FxTester.runAndWait(() -> scale(1.3));
                 FxTester.waitForEvents();
-                assertEquals(Math.round(base * 1.3), titleSize(row), platform + " at 1.3");
+                assertEquals(Math.round(FontScaleTables.px(platform, TextRole.BODY, 1.3)), titleSize(row), platform + " at 1.3");
 
-                FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(1));
+                FxTester.runAndWait(() -> scale(1));
                 FxTester.waitForEvents();
                 assertEquals(base, titleSize(row), platform + " back at 1.0");
+                assertEquals(MobileTheme.getStylesheet(platform), Application.getUserAgentStylesheet(), platform + " at 1.0");
             }
-            assertEquals(1, FxTester.runAndWait(() -> scene.getStylesheets().size()), "one sheet, swapped");
-            assertThrows(IllegalArgumentException.class, () -> MobileTheme.Host.setSystemFontScale(0));
+            assertEquals(List.of(), FxTester.runAndWait(() -> List.copyOf(scene.getStylesheets())), "no sheet of its own");
+            try (var host = FakeHost.install()) {
+                assertThrows(IllegalArgumentException.class, () -> host.setFontScale(0));
+            }
         } finally {
             FxTester.runAndWait(() -> {
-                MobileTheme.Host.setSystemFontScale(1);
+                scale(1);
                 MobileTheme.setPlatform(MobileOs.IOS);
             });
+        }
+    }
+
+    // a plain label, sized by the root's rule, and a button, by its own, follow the system's text size too
+    @FxTest
+    public void fontScaleSizesTheControls() throws Exception {
+        var label = new Label("label");
+        var button = new Button("button");
+        FxTester.showScene(() -> new Scene(new VBox(label, button)), 300, 200);
+        try {
+            for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                FxTester.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    scale(1.3);
+                });
+                FxTester.waitForEvents();
+                assertEquals(Math.round(FontScaleTables.px(platform, TextRole.BODY, 1.3)), fontSize(label), platform + " label");
+                assertEquals(Math.round(FontScaleTables.px(platform, TextRole.BUTTON, 1.3)), fontSize(button), platform + " button");
+                FxTester.runAndWait(() -> scale(1));
+            }
+        } finally {
+            FxTester.runAndWait(() -> {
+                scale(1);
+                MobileTheme.setPlatform(MobileOs.IOS);
+            });
+        }
+    }
+
+    // an app's rule of one class wins over the theme's longer selector of the role at any text size
+    @FxTest
+    public void appRuleBeatsThemeAtScale() throws Exception {
+        var row = new ListItem();
+        row.setTitle("title");
+        FxTester.runAndWait(() -> row.getTitleLabel().getStyleClass().add("my-title"));
+        FxTester.showScene(() -> {
+            var scene = new Scene(new StackPane(row));
+            scene.getStylesheets().add("data:text/css;base64," + Base64.getEncoder().encodeToString(
+                    ".my-title { -fx-font-size: 24px; }".getBytes(StandardCharsets.UTF_8)));
+            return scene;
+        }, 300, 200);
+        try {
+            for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                FxTester.runAndWait(() -> {
+                    MobileTheme.setPlatform(platform);
+                    scale(1.3);
+                });
+                FxTester.waitForEvents();
+                assertEquals(24, titleSize(row), platform + " at 1.3");
+            }
+        } finally {
+            FxTester.runAndWait(() -> {
+                scale(1);
+                MobileTheme.setPlatform(MobileOs.IOS);
+            });
+        }
+    }
+
+    // a font from code wins over the theme's size of the control, as over any user-agent rule
+    @FxTest
+    public void setFontSurvivesScale() throws Exception {
+        var button = FxTester.runAndWait(() -> {
+            var plain = new Button("button");
+            plain.setFont(Font.font(30));
+            return plain;
+        });
+        FxTester.showScene(() -> new Scene(new VBox(button)), 300, 200);
+        try {
+            FxTester.runAndWait(() -> scale(1.3));
+            FxTester.waitForEvents();
+            assertEquals(30, fontSize(button), "at 1.3");
+        } finally {
+            FxTester.runAndWait(() -> scale(1));
+        }
+    }
+
+    // the scaled theme is a data: URI without a base, so nothing in it may resolve against the theme's location
+    @Test
+    public void themesResolveNothing() throws Exception {
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            String name = "theme/" + platform.name().toLowerCase(Locale.ROOT) + ".css";
+            String css;
+            try (var in = Objects.requireNonNull(MobileTheme.class.getResourceAsStream(name), name)) {
+                css = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
+            for (var reference : List.of("url(", "@import", "@font-face")) {
+                assertFalse(css.contains(reference), name + " " + reference);
+            }
         }
     }
 
@@ -513,7 +610,7 @@ public class MobileThemeTest {
                 assertEquals(stockAccent, fill(accentProbe), platform + " stock accent");
                 assertEquals(stockNeutral, fill(neutralProbe), platform + " stock neutral");
             }
-            assertEquals(1, FxTester.runAndWait(() -> scene.getStylesheets().size()), "the accent's sheet is gone");
+            assertEquals(0, FxTester.runAndWait(() -> scene.getStylesheets().size()), "the accent's sheet is gone");
         } finally {
             FxTester.runAndWait(() -> {
                 MobileTheme.setAccent(null);
@@ -591,8 +688,20 @@ public class MobileThemeTest {
         }
     }
 
+    private static void scale(double value) {
+        if (fontScale == null) {
+            fontScale = new SimpleDoubleProperty(value);
+            MobileTheme.Host.setSystemFontScale(fontScale);
+        }
+        fontScale.set(value);
+    }
+
     private static double titleSize(ListItem row) {
         return FxTester.runAndWait(() -> row.getTitleLabel().getFont().getSize());
+    }
+
+    private static double fontSize(Labeled labeled) {
+        return FxTester.runAndWait(() -> labeled.getFont().getSize());
     }
 
     private static double brightness(Labeled labeled) {

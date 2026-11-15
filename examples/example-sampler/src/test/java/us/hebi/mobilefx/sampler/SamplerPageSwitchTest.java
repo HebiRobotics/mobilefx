@@ -11,6 +11,7 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
@@ -32,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The sampler's catalog: what a page opened goes away with it, the overlays with the page's
  * own root and a dialog on the sampler's root when the next page takes its place, and the page bar's look menu, which
- * checks the platform and the appearance that show and shows the ones chosen
+ * checks the platform, the appearance and the text size that show and shows the ones chosen
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -107,22 +108,54 @@ public class SamplerPageSwitchTest {
             var actions = Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions();
             assertEquals(1, actions.size(), actions.toString());
             var look = (MenuButton) actions.getFirst();
-            assertEquals(List.of("Platform", "iOS", "Android", "Appearance", "Light", "Dark", "System"),
+            assertEquals(List.of("Platform", "iOS", "Android", "Appearance", "Light", "Dark", "System",
+                            "Text size", "System", "Large", "xxxLarge", "AX1", "AX5"),
                     look.getItems().stream().filter(item -> !(item instanceof SeparatorMenuItem)).map(MenuItem::getText).toList());
             try {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 MobileTheme.setAppearance(Appearance.SYSTEM);
-                assertEquals(List.of("iOS", "System"), checked(look));
+                assertEquals(List.of("iOS", "System", "System"), checked(look));
                 item(look, "Android").fire();
                 item(look, "Dark").fire();
                 assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
                 assertEquals(Appearance.DARK, MobileTheme.getAppearance());
-                assertEquals(List.of("Android", "Dark"), checked(look));
+                assertEquals(List.of("Android", "Dark", "System"), checked(look));
             } finally {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 MobileTheme.setAppearance(Appearance.SYSTEM);
             }
         });
+    }
+
+    // a step keeps its place on the other platform and takes that platform's size, System the system's
+    @Test
+    public void theLookMenuSetsTheTextSizeOnEitherPlatform() {
+        FxTester.runAndWait(() -> {
+            var look = (MenuButton) Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions().getFirst();
+            try {
+                MobileTheme.setPlatform(MobileOs.IOS);
+                item(look, "AX5").fire();
+                assertEquals(53, buttonFontSize());
+                item(look, "Android").fire();
+                assertEquals(List.of("Android", "System", "200 %"), checked(look));
+                assertEquals(26, buttonFontSize());
+                look.getItems().stream().filter(item -> "System".equals(item.getText()))
+                        .reduce((first, last) -> last).orElseThrow().fire();
+                assertEquals(MobileTheme.getStylesheet(MobileOs.ANDROID), Application.getUserAgentStylesheet());
+            } finally {
+                TextSize.selectedProperty().set(TextSize.SYSTEM);
+                MobileTheme.Host.setSystemFontScale(null);
+                MobileTheme.setPlatform(MobileOs.IOS);
+            }
+        });
+    }
+
+    // a stock button's text in the theme as it is
+    private static double buttonFontSize() {
+        var button = new Button("Button");
+        new Scene(new StackPane(button));
+        button.applyCss();
+        return button.getFont().getSize();
     }
 
     private static List<String> checked(MenuButton menu) {

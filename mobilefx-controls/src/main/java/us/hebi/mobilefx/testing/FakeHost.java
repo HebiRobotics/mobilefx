@@ -1,8 +1,10 @@
 package us.hebi.mobilefx.testing;
 
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -95,8 +97,14 @@ public final class FakeHost implements AutoCloseable {
      * Of the platform's default text size, 1.0 again on close
      */
     public void setFontScale(double scale) {
-        Host.setSystemFontScale(scale);
-        fontScaleSet = true;
+        if (!(scale > 0) || Double.isInfinite(scale)) {
+            throw new IllegalArgumentException("font scale " + scale);
+        }
+        if (fontScale == null) {
+            fontScale = new SimpleDoubleProperty(scale);
+            Host.setSystemFontScale(fontScale);
+        }
+        fontScale.set(scale);
     }
 
     public List<Haptic> getHaptics() {
@@ -166,8 +174,8 @@ public final class FakeHost implements AutoCloseable {
         if (reducedMotion != null) {
             Host.setSystemReducedMotion(null);
         }
-        if (fontScaleSet) {
-            Host.setSystemFontScale(1);
+        if (fontScale != null) {
+            Host.setSystemFontScale(null);
         }
     }
 
@@ -185,6 +193,6 @@ public final class FakeHost implements AutoCloseable {
     private ObjectProperty<Node> keyboardOwner;
     private BooleanProperty dark;
     private BooleanProperty reducedMotion;
-    private boolean fontScaleSet;
+    private DoubleProperty fontScale;
 
 }

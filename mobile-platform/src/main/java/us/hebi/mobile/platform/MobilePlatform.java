@@ -322,6 +322,14 @@ public final class MobilePlatform {
     }
 
     /**
+     * @return the system's text size setting, unclamped: Android's Configuration.fontScale, on iOS Body's point
+     * size over 17. 1.0 on the desktop and before the first report
+     */
+    public static double getFontScale() {
+        return fontScale;
+    }
+
+    /**
      * Whether the app's interface is turned sideways, which a phone lying flat does not tell
      */
     public static boolean isLandscape() {
@@ -351,7 +359,7 @@ public final class MobilePlatform {
     }
 
     /**
-     * @param listener called after the screen size, the density, the orientation, the dark
+     * @param listener called after the screen size, the density, the text size, the orientation, the dark
      *                 appearance, reduced motion or cross-fade changed, with the getters already updated
      * @param executor runs the listener
      */
@@ -750,14 +758,15 @@ public final class MobilePlatform {
 
     @Platforms({Platform.ANDROID.class, Platform.IOS.class})
     @CEntryPoint(name = "mobile_platform_display")
-    static void display(IsolateThread thread, int widthPixels, int heightPixels, double density, int isLandscape, int isDark,
-                        int isReducedMotion, int isCrossFade) {
+    static void display(IsolateThread thread, int widthPixels, int heightPixels, double density, double fontScale,
+                        int isLandscape, int isDark, int isReducedMotion, int isCrossFade) {
         boolean changed = widthPixels != screenWidth || heightPixels != screenHeight || density != screenDensity
-                || (isLandscape != 0) != landscape || (isDark != 0) != dark || (isReducedMotion != 0) != reducedMotion
-                || (isCrossFade != 0) != crossFade;
+                || fontScale != MobilePlatform.fontScale || (isLandscape != 0) != landscape || (isDark != 0) != dark
+                || (isReducedMotion != 0) != reducedMotion || (isCrossFade != 0) != crossFade;
         screenWidth = widthPixels;
         screenHeight = heightPixels;
         screenDensity = density;
+        MobilePlatform.fontScale = fontScale;
         landscape = isLandscape != 0;
         dark = isDark != 0;
         reducedMotion = isReducedMotion != 0;
@@ -863,6 +872,7 @@ public final class MobilePlatform {
     private static volatile int screenWidth;
     private static volatile int screenHeight;
     private static volatile double screenDensity;
+    private static volatile double fontScale = 1.0;
     private static volatile boolean landscape;
     private static volatile boolean dark;
     private static volatile boolean reducedMotion;

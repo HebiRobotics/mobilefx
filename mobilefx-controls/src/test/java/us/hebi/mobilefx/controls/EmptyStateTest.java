@@ -2,7 +2,10 @@ package us.hebi.mobilefx.controls;
 
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextAlignment;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -84,6 +87,27 @@ public class EmptyStateTest {
             loading.setAction(new Button("Cancel"));
             assertEquals(4, loading.getChildren().size(), "under the spinner's words");
         });
+    }
+
+    // At a larger text size a title wider than the screen takes more lines, centered as the text under it
+    @FxTest
+    public void titleWrapsAtALargerTextSize() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var state = new EmptyState(Icons.REFRESH, "EmptyState with an action", "Nothing to show yet.");
+                // as wide as the iPhone's and the S20's screens
+                var scene = new Scene(state, platform == MobileOs.IOS ? 393 : 360, 600);
+                scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 1.3));
+                state.applyCss();
+                state.layout();
+                var title = (Label) state.lookup(".title");
+                var text = (Text) title.lookup(".text");
+                assertEquals(title.getText(), text.getText(), platform + " whole");
+                assertTrue(title.getHeight() > title.prefHeight(-1), platform + " on more lines: " + title.getHeight());
+                assertEquals(TextAlignment.CENTER, text.getTextAlignment(), platform + " centered");
+                assertEquals(state.getWidth() / 2, title.getBoundsInParent().getCenterX(), 0.5, platform + " centered");
+            });
+        }
     }
 
 }

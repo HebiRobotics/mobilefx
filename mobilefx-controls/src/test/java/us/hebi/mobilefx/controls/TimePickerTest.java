@@ -48,22 +48,22 @@ public class TimePickerTest {
             var band = (Region) picker.getChildrenUnmodifiable().get(0);
             assertTrue(band.getStyleClass().contains("selection"), platform.name());
             assertTrue(band.isVisible(), platform.name());
-            assertEquals(34, band.getHeight(), platform.name());
+            var drawn = band.getBackground().getFills().get(0).getInsets();
+            assertEquals(34, band.getHeight() - drawn.getTop() - drawn.getBottom(), 0, platform.name());
+            assertEquals(drawn.getTop(), drawn.getBottom(), 0, platform.name());
             // UIDatePicker's band ends 9 pt inside the picker's sides
             assertEquals(picker.getWidth(), band.getWidth(), 0, platform.name());
-            var drawn = band.getBackground().getFills().get(0).getInsets();
             assertEquals(9, drawn.getLeft(), 0, platform.name());
             assertEquals(9, drawn.getRight(), 0, platform.name());
-            assertEquals(0, drawn.getTop() + drawn.getBottom(), 0, platform.name());
             // and is a capsule like UIPickerView's
             double radius = band.getBackground().getFills().get(0).getRadii().getTopLeftVerticalRadius();
-            assertTrue(radius >= band.getHeight() / 2, platform + " band radius " + radius);
+            assertTrue(radius >= 17, platform + " band radius " + radius);
             for (var wheel : wheels(picker)) {
                 var own = wheel.lookup(".selection");
                 assertFalse(own.isVisible(), platform.name());
                 // UIDatePicker's rows are 32 pt under its band of 34 pt
                 assertEquals(32, own.getLayoutBounds().getHeight(), 0, platform.name());
-                assertEquals(band.getLayoutY() + 1, wheel.getLayoutY() + own.getLayoutY(), 0.5, platform.name());
+                assertEquals(band.getLayoutY() + drawn.getTop() + 1, wheel.getLayoutY() + own.getLayoutY(), 0.5, platform.name());
             }
         });
     }

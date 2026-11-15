@@ -2,6 +2,10 @@ package us.hebi.mobilefx.controls;
 
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.layout.StackPane;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -153,6 +157,50 @@ public class WheelDatePickerTest {
             days.setSelectedIndex(1);
             assertEquals(LocalDate.of(2026, 3, 16), picker.getValue());
         });
+    }
+
+    // NumberPicker's rows at Android's largest text size: a narrow picker gives up the wheels' side padding,
+    // then shortens the month alone, the day and year keep their digits
+    @FxTest
+    public void narrowPickerShortensOnlyTheMonth() {
+        var format = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.US);
+            for (double width : new double[]{360, 300, 200}) {
+                FxTester.runAndWait(() -> {
+                    var picker = new WheelDatePicker(LocalDate.of(2026, 9, 30));
+                    var root = new StackPane(picker);
+                    var scene = new Scene(root, width, 800);
+                    scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 2));
+                    root.applyCss();
+                    root.layout();
+                    var wheels = wheels(picker);
+                    double pref = 0;
+                    double least = 0;
+                    double total = 0;
+                    for (var wheel : wheels) {
+                        pref += wheel.prefWidth(-1);
+                        least += wheel.minWidth(-1);
+                        total += wheel.getWidth();
+                    }
+                    assertTrue(pref > 360, "wider than the phone at 2.0: " + pref);
+                    assertEquals(Math.min(width, pref), total, 1, "at " + width);
+                    for (int i = 0; i < wheels.size(); i++) {
+                        for (var node : wheels.get(i).lookupAll(".item")) {
+                            var row = (Label) node;
+                            var shown = ((Text) row.lookup(".text")).getText();
+                            if (i == 0 && least > width) {
+                                assertTrue(!row.getText().equals("September") || !shown.equals(row.getText()), "at " + width);
+                            } else if (row.isVisible()) {
+                                assertEquals(row.getText(), shown, "at " + width);
+                            }
+                        }
+                    }
+                });
+            }
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, format);
+        }
     }
 
 }

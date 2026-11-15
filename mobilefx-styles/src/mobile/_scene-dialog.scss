@@ -117,6 +117,12 @@ $color-bg: -color-surface-container !default;
     -fx-padding: $bar-padding;
   }
 
+  // a label wider than the bar takes more lines, as in Compose's AlertDialog, where it would cut
+  > .button-bar > .container > .button {
+    -fx-wrap-text: true;
+    -fx-text-alignment: center;
+  }
+
   @if $buttons-padding {
     > .button-bar > .container {
       -fx-padding: $buttons-padding;

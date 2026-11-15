@@ -110,8 +110,8 @@ public class FxmlTest {
             controller.iconButton.executeAccessibleAction(AccessibleAction.FIRE);
             controller.floatingActionButton.fire();
             controller.assistChip.fire();
-            // the close, a child of the chip only once it has a skin
-            controller.inputChip.getGraphic().executeAccessibleAction(AccessibleAction.FIRE);
+            // the close, in the graphic, a child of the chip only once it has a skin
+            controller.inputChip.getGraphic().lookup(".close").executeAccessibleAction(AccessibleAction.FIRE);
             assertEquals(List.of("refresh", "record", "assist", "close"), controller.actions);
             assertEquals(List.of("icon"), events, "an ActionEvent for a listener besides onAction");
         });

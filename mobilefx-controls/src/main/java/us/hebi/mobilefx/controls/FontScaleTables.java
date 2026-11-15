@@ -1,0 +1,141 @@
+package us.hebi.mobilefx.controls;
+
+/**
+ * The size of a {@link TextRole} at the system's text size: iOS Dynamic Type per text style and content size
+ * category, Android's nonlinear font scaling as Compose applies it
+ *
+ * @author Florian Enner
+ * @since 15 Nov 2026
+ */
+final class FontScaleTables {
+
+    /**
+     * @param scale Configuration.fontScale on Android, Body's size over 17 on iOS
+     *              ([UIFont preferredFontForTextStyle:UIFontTextStyleBody].pointSize / 17)
+     */
+    static double px(MobileOs platform, TextRole role, double scale) {
+        return switch (platform) {
+            case IOS -> ios(role, role.basePx(platform), scale);
+            case ANDROID -> android(role, role.basePx(platform), scale);
+            case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
+        };
+    }
+
+    private static double ios(TextRole role, int base, double scale) {
+        return switch (role) {
+            case BODY, VALUE, BUTTON -> follow(IosStyle.BODY, base, scale);
+            case SECONDARY, LABEL -> follow(IosStyle.SUBHEADLINE, base, scale);
+            case CHIP, SECTION, SMALL -> follow(IosStyle.FOOTNOTE, base, scale);
+            case CAPTION, BADGE -> follow(IosStyle.CAPTION_1, base, scale);
+            case CAPTION_2 -> follow(IosStyle.CAPTION_2, base, scale);
+            case CALLOUT -> follow(IosStyle.CALLOUT, base, scale);
+            case EMPHASIS -> follow(IosStyle.HEADLINE, base, scale);
+            case TITLE_3, ACTION -> follow(IosStyle.TITLE_3, base, scale);
+            case DISPLAY -> follow(IosStyle.TITLE_2, base, scale);
+            case HEADLINE -> follow(IosStyle.TITLE_1, base, scale);
+            case LARGE_TITLE -> follow(IosStyle.LARGE_TITLE, base, scale);
+            case TITLE -> follow(IosStyle.HEADLINE, base, scale);
+            case BAR_TITLE -> Math.min(follow(IosStyle.HEADLINE, base, scale), 21);
+            case BAR_BUTTON -> Math.min(follow(IosStyle.BODY, base, scale), 21);
+            case MONTH -> Math.min(follow(IosStyle.BODY, base, scale), 28);
+            case TAB, COUNT, WHEEL, DAY, WEEKDAY, TIME, TIME_INPUT, SEGMENT -> base;
+        };
+    }
+
+    private static double follow(IosStyle style, int base, double scale) {
+        return base * style.pt(scale) / style.pt[LARGE];
+    }
+
+    // every role, as Compose's M3 sizes all of them in sp (compose-fontscale-fixed-roles-2026-11-15.md in the notes)
+    private static double android(TextRole role, int base, double scale) {
+        return convert(base, scale);
+    }
+
+    private static double convert(double sp, double scale) {
+        if (scale < MIN_NONLINEAR_SCALE || scale > SCALES[SCALES.length - 1]) {
+            return sp * scale;
+        }
+        int i = 0;
+        while (scale > SCALES[i]) {
+            i++;
+        }
+        double lowScale = i == 0 ? 1 : SCALES[i - 1];
+        double low = i == 0 ? sp : lookup(DP[i - 1], sp);
+        return lerp(low, lookup(DP[i], sp), (scale - lowScale) / (SCALES[i] - lowScale));
+    }
+
+    private static double lookup(double[] dp, double sp) {
+        int last = SP.length - 1;
+        if (sp >= SP[last]) {
+            return sp * dp[last] / SP[last];
+        } else if (sp <= SP[0]) {
+            return sp * dp[0] / SP[0];
+        }
+        int i = 1;
+        while (sp > SP[i]) {
+            i++;
+        }
+        return lerp(dp[i - 1], dp[i], (sp - SP[i - 1]) / (SP[i] - SP[i - 1]));
+    }
+
+    private static double lerp(double a, double b, double t) {
+        return a + (b - a) * t;
+    }
+
+    private static final int LARGE = 3;
+
+    /** pt per content size category xSmall, Small, Medium, Large, xLarge, xxLarge, xxxLarge, AX1-AX5 */
+    private enum IosStyle {
+
+        // Apple HIG Typography JSON, iOS/iPadOS Dynamic Type sizes
+        LARGE_TITLE(31, 32, 33, 34, 36, 38, 40, 44, 48, 52, 56, 60),
+        TITLE_1(25, 26, 27, 28, 30, 32, 34, 38, 43, 48, 53, 58),
+        TITLE_2(19, 20, 21, 22, 24, 26, 28, 34, 39, 44, 50, 56),
+        TITLE_3(17, 18, 19, 20, 22, 24, 26, 31, 37, 43, 49, 55),
+        HEADLINE(14, 15, 16, 17, 19, 21, 23, 28, 33, 40, 47, 53),
+        BODY(14, 15, 16, 17, 19, 21, 23, 28, 33, 40, 47, 53),
+        CALLOUT(13, 14, 15, 16, 18, 20, 22, 26, 32, 38, 44, 51),
+        SUBHEADLINE(12, 13, 14, 15, 17, 19, 21, 25, 30, 36, 42, 49),
+        FOOTNOTE(12, 12, 12, 13, 15, 17, 19, 23, 27, 33, 38, 44),
+        CAPTION_1(11, 11, 11, 12, 14, 16, 18, 22, 26, 32, 37, 43),
+        CAPTION_2(11, 11, 11, 11, 13, 15, 17, 20, 24, 29, 34, 40);
+
+        IosStyle(int... pt) {
+            this.pt = pt;
+        }
+
+        /** The size between the two categories whose Body sizes enclose scale x 17, clamped to xSmall..AX5 */
+        double pt(double scale) {
+            int[] body = BODY.pt;
+            double size = scale * body[LARGE];
+            if (size <= body[0]) {
+                return pt[0];
+            }
+            for (int i = 1; i < body.length; i++) {
+                if (size <= body[i]) {
+                    return lerp(pt[i - 1], pt[i], (size - body[i - 1]) / (body[i] - body[i - 1]));
+                }
+            }
+            return pt[pt.length - 1];
+        }
+
+        private final int[] pt;
+
+    }
+
+    // Compose FontScaleConverterFactory.android.kt, the same five tables as Android 14
+    private static final double MIN_NONLINEAR_SCALE = 1.03;
+    private static final double[] SP = {8, 10, 12, 14, 18, 20, 24, 30, 100};
+    private static final double[] SCALES = {1.15, 1.3, 1.5, 1.8, 2.0};
+    private static final double[][] DP = {
+            {9.2, 11.5, 13.8, 16.4, 19.8, 21.8, 25.2, 30, 100},
+            {10.4, 13, 15.6, 18.8, 21.6, 23.6, 26.4, 30, 100},
+            {12, 15, 18, 22, 24, 26, 28, 30, 100},
+            {14.4, 18, 21.6, 24.4, 27.6, 30.8, 32.8, 34.8, 100},
+            {16, 20, 24, 26, 30, 34, 36, 38, 100}
+    };
+
+    private FontScaleTables() {
+    }
+
+}

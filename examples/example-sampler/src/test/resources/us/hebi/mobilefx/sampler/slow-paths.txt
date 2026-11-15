@@ -16,7 +16,7 @@ android | Open menu button + popup | opacity | .context-menu .menu-rows Row.menu
 android | Open menu button + popup | opened
 android | Picker variants | opacity | .spinner .increment-arrow-button Region.increment-arrow
 android | Selection | fill-radii | .tab-pane .tab-header-area Region.indicator
-android | Selection | per-side-border | .viewport .segmented-control ToggleButton.toggle-button.segment.type-chip x 2
+android | Selection | per-side-border | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment x 2
 android | Shell navigation - demo + action sheet | opened
 android | Shell navigation - demo + bar actions | opened
 android | Stacked overlays - demo + dialog with field | opened
@@ -25,6 +25,7 @@ android | Stacked overlays - demo + side sheet | opened
 android | Text fields | opacity | .scroll-pane .viewport TextField.text-input.text-field
 android | [disabled] | opacity | .alert-fields .text-input Label.label.floating-label
 android | [disabled] | opacity | .box .text-input Label.label.floating-label
+android | [disabled] | opacity | .button .close-slot IconButton.icon-button.tappable.close
 android | [disabled] | opacity | .button-bar .container Button.button
 android | [disabled] | opacity | .button-bar .container Button.button.cancel
 android | [disabled] | opacity | .button-bar .container Button.button.destructive
@@ -104,7 +105,6 @@ android | [disabled] | opacity | .top-app-bar .navigation Button.button.flat
 android | [disabled] | opacity | .trailing .combo-box-base FakeFocusTextField.text-input.text-field
 android | [disabled] | opacity | .trailing .spinner FakeFocusTextField.text-input.text-field
 android | [disabled] | opacity | .viewport #open FakeFocusTextField.text-input.text-field.date-picker-display-node
-android | [disabled] | opacity | .viewport .button IconButton.icon-button.tappable.close
 android | [disabled] | opacity | .viewport .card Button.button
 android | [disabled] | opacity | .viewport .card Joystick.joystick
 android | [disabled] | opacity | .viewport .check-box StackPane.box
@@ -124,10 +124,10 @@ android | [disabled] | opacity | .viewport .text-page Button.button
 android | [disabled] | opacity | .viewport .text-page TextField.text-input.text-field
 android | [disabled] | opacity | .viewport .wheel-picker Label.label.item.type-wheel
 android | [disabled] | opacity | .wheel-date-picker .wheel-picker Label.label.item.type-wheel
-android | [disabled] | per-side-border | .trailing .segmented-control ToggleButton.toggle-button.segment.type-chip
-android | [disabled] | per-side-border | .viewport .segmented-control ToggleButton.toggle-button.segment.type-chip
-android | [pressed] | fill-radii | .trailing .segmented-control ToggleButton.toggle-button.segment.type-chip
-android | [pressed] | fill-radii | .viewport .segmented-control ToggleButton.toggle-button.segment.type-chip
+android | [disabled] | per-side-border | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
+android | [disabled] | per-side-border | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
+android | [pressed] | fill-radii | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
+android | [pressed] | fill-radii | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | Buttons | opacity | .list-item .trailing Button.button
 ios | Catalog | opacity | .shell .frame Region.edge-fade
 ios | Date and time pickers + popup | opened
@@ -155,7 +155,7 @@ ios | Open menu button + popup | opened
 ios | Open search view - demo | opacity | .shell .frame Region.edge-fade
 ios | Picker variants | opacity | .spinner .increment-arrow-button Region.increment-arrow
 ios | Popover compact - Logs | opacity | .shell .frame Region.edge-fade
-ios | Selection | opacity | .viewport .segmented-control ToggleButton.toggle-button.segment.type-chip
+ios | Selection | opacity | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | Sheets and popovers - Logs | opacity | .shell .frame Region.edge-fade
 ios | Shell navigation - Large title | opacity | .shell .frame Region.edge-fade
 ios | Shell navigation - Second | opacity | .shell .frame Region.edge-fade
@@ -170,6 +170,7 @@ ios | Tabs and pages - Logs | opacity | .shell .frame Region.edge-fade
 ios | Tabs and pages - Modules | opacity | .shell .frame Region.edge-fade
 ios | Text fields | opacity | .scroll-pane .viewport TextField.text-input.text-field
 ios | [disabled] | opacity | .actions .icon-button Label.label.title.type-body
+ios | [disabled] | opacity | .button .close-slot IconButton.icon-button.tappable.close
 ios | [disabled] | opacity | .button-bar .container Button.button
 ios | [disabled] | opacity | .button-bar .container Button.button.cancel
 ios | [disabled] | opacity | .button-bar .container Button.button.destructive
@@ -235,6 +236,7 @@ ios | [disabled] | opacity | .search-row .field TextField.text-input.text-field.
 ios | [disabled] | opacity | .sheet .cell Label.label
 ios | [disabled] | opacity | .sheet .cell ListSection.label.list-header.sticky
 ios | [disabled] | opacity | .tab-pane .tab-content-area Label.label
+ios | [disabled] | opacity | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [disabled] | opacity | .time-picker .wheel-picker Label.label.item.type-wheel
 ios | [disabled] | opacity | .titled-pane .content Label.label
 ios | [disabled] | opacity | .titled-pane .content VBox
@@ -246,10 +248,8 @@ ios | [disabled] | opacity | .top-app-bar .actions MenuButton.menu-button.button
 ios | [disabled] | opacity | .top-app-bar .actions MenuButton.menu-button.button-icon.overflow
 ios | [disabled] | opacity | .top-app-bar .navigation Button.button.flat
 ios | [disabled] | opacity | .trailing .combo-box-base FakeFocusTextField.text-input.text-field
-ios | [disabled] | opacity | .trailing .segmented-control ToggleButton.toggle-button.segment.type-chip
 ios | [disabled] | opacity | .trailing .spinner FakeFocusTextField.text-input.text-field
 ios | [disabled] | opacity | .viewport #open FakeFocusTextField.text-input.text-field.date-picker-display-node
-ios | [disabled] | opacity | .viewport .button IconButton.icon-button.tappable.close
 ios | [disabled] | opacity | .viewport .card Button.button
 ios | [disabled] | opacity | .viewport .card Joystick.joystick
 ios | [disabled] | opacity | .viewport .check-box StackPane.box
@@ -263,7 +263,7 @@ ios | [disabled] | opacity | .viewport .one-time-code-field TextField.text-input
 ios | [disabled] | opacity | .viewport .pager Label.label.type-emphasis
 ios | [disabled] | opacity | .viewport .pager Label.label.type-secondary
 ios | [disabled] | opacity | .viewport .radio-button StackPane.radio
-ios | [disabled] | opacity | .viewport .segmented-control ToggleButton.toggle-button.segment.type-chip
+ios | [disabled] | opacity | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [disabled] | opacity | .viewport .spinner FakeFocusTextField.text-input.text-field
 ios | [disabled] | opacity | .viewport .text-page Button.button
 ios | [disabled] | opacity | .viewport .text-page TextField.text-input.text-field
@@ -294,12 +294,12 @@ ios | [pressed] | opacity | .scroll-pane .viewport MenuButton.menu-button
 ios | [pressed] | opacity | .scroll-pane .viewport MenuButton.menu-button#open
 ios | [pressed] | opacity | .scroll-pane .viewport SplitMenuButton.split-menu-button
 ios | [pressed] | opacity | .scroll-pane .viewport ToggleButton.toggle-button
+ios | [pressed] | opacity | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [pressed] | opacity | .top-app-bar .actions Button.button.flat
 ios | [pressed] | opacity | .top-app-bar .navigation Button.button.flat
-ios | [pressed] | opacity | .trailing .segmented-control ToggleButton.toggle-button.segment.type-chip
 ios | [pressed] | opacity | .viewport .card Button.button
 ios | [pressed] | opacity | .viewport .dark-scheme Button.button
 ios | [pressed] | opacity | .viewport .dark-scheme MenuButton.menu-button
 ios | [pressed] | opacity | .viewport .empty-state Button.button.flat
-ios | [pressed] | opacity | .viewport .segmented-control ToggleButton.toggle-button.segment.type-chip
+ios | [pressed] | opacity | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [pressed] | opacity | .viewport .text-page Button.button

@@ -120,13 +120,13 @@ public class SegmentedControl extends Control {
     private void onSegmentsChanged(ListChangeListener.Change<? extends ToggleButton> change) {
         while (change.next()) {
             for (ToggleButton segment : change.getRemoved()) {
-                segment.getStyleClass().removeAll("segment", TextRole.CHIP.getStyleClass());
+                segment.getStyleClass().removeAll("segment", TextRole.SEGMENT.getStyleClass());
                 segment.selectedProperty().removeListener(onSegmentSelected);
                 segment.setToggleGroup(null);
                 segment.setAccessibleRole(AccessibleRole.TOGGLE_BUTTON);
             }
             for (ToggleButton segment : change.getAddedSubList()) {
-                segment.getStyleClass().addAll("segment", TextRole.CHIP.getStyleClass());
+                segment.getStyleClass().addAll("segment", TextRole.SEGMENT.getStyleClass());
                 segment.selectedProperty().addListener(onSegmentSelected);
                 enter(segment);
             }

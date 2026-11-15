@@ -10,8 +10,8 @@ import java.util.List;
 
 /**
  * {@link WheelPicker}s side by side in the middle of the control under one band ("selection") across
- * them all, like UIDatePicker's wheels. The stylesheet hides the band of each wheel and makes this
- * one as tall as a row.
+ * them all, like UIDatePicker's wheels. The stylesheet hides the band of each wheel, this one is
+ * sized as their row and drawn past it by its insets, like a wheel's own.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -54,16 +54,44 @@ abstract class WheelsSkin<C extends Control> extends SkinBase<C> {
 
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        double rowHeight = snapSizeY(band.prefHeight(-1));
-        band.resizeRelocate(x, snapPositionY(y + (height - rowHeight) / 2), width, rowHeight);
-        double total = wheelsWidth();
-        double scale = total > width ? width / total : 1;
-        double left = x + Math.max(0, width - total) / 2;
-        for (var wheel : wheels) {
-            double wheelWidth = wheel.prefWidth(-1) * scale;
-            wheel.resizeRelocate(snapPositionX(left), y, snapSizeX(wheelWidth), height);
-            left += wheelWidth;
+        double bandHeight = snapSizeY(WheelPickerSkin.rowHeight(wheels));
+        band.resizeRelocate(x, snapPositionY(y + (height - bandHeight) / 2), width, bandHeight);
+        double[] widths = wheelWidths(width);
+        double left = x + Math.max(0, width - wheelsWidth()) / 2;
+        for (int i = 0; i < wheels.size(); i++) {
+            wheels.get(i).resizeRelocate(snapPositionX(left), y, snapSizeX(widths[i]), height);
+            left += widths[i];
         }
+    }
+
+    // a narrow picker takes the wheels' side padding first, from all alike, then what is still missing from the
+    // widest wheel only, so a long month name shortens while the day and year keep their digits
+    private double[] wheelWidths(double width) {
+        int count = wheels.size();
+        double[] widths = new double[count];
+        double total = wheelsWidth();
+        double least = 0;
+        int widest = 0;
+        for (int i = 0; i < count; i++) {
+            widths[i] = wheels.get(i).minWidth(-1);
+            least += widths[i];
+            if (widths[i] > widths[widest]) {
+                widest = i;
+            }
+        }
+        if (total <= width) {
+            for (int i = 0; i < count; i++) {
+                widths[i] = wheels.get(i).prefWidth(-1);
+            }
+        } else if (least <= width) {
+            double share = (width - least) / (total - least);
+            for (int i = 0; i < count; i++) {
+                widths[i] += (wheels.get(i).prefWidth(-1) - widths[i]) * share;
+            }
+        } else if (count > 0) {
+            widths[widest] = Math.max(0, widths[widest] - (least - width));
+        }
+        return widths;
     }
 
     private double wheelsWidth() {

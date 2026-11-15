@@ -46,7 +46,7 @@ The app runs while it is on the screen. There is no background service or backgr
 
 There is no web view, since JavaFX's web module is not built for the phones. `MobilePlatform.openUrl` opens a page in the browser instead.
 
-The text does not follow the system's text size yet. The themes give every size in px, and following Dynamic Type or Android's font scale means scaling all of them.
+The text follows the system's text size, Dynamic Type on iOS and the font scale on Android, as far as it takes a `TextRole`. The layouts are checked up to Android's largest setting and iOS's xxxLarge; at iOS's larger accessibility sizes the text grows, but not every layout follows yet.
 
 On Android, emoji and the characters that the app's font lacks, such as Chinese or Japanese, come from Android's own fonts. An emoji made of several, such as a family, a skin tone, a flag or a keycap, is one emoji from Android 12 on and shows its parts side by side on Android 9 to 11. Scripts that join or reorder their letters, such as Arabic, Hebrew, Thai or Devanagari, are laid out by Android's own shaper from Android 12 on. On Android 9 to 11 they are drawn a character at a time, in the right order but with their letters unjoined and marks that may sit off.
 

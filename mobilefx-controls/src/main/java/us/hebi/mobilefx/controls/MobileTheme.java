@@ -10,7 +10,9 @@ import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableBooleanValue;
+import javafx.beans.value.ObservableDoubleValue;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
@@ -126,9 +128,9 @@ public final class MobileTheme {
         }
         installed = true;
         updateDark();
-        Application.setUserAgentStylesheet(getStylesheet(platform.get()));
+        Application.setUserAgentStylesheet(themeSheet());
         platform.addListener((obs, old, value) -> {
-            Application.setUserAgentStylesheet(getStylesheet(value));
+            Application.setUserAgentStylesheet(themeSheet());
             Window.getWindows().forEach(MobileTheme::follow);
         });
         appearance.addListener(obs -> followScheme());
@@ -218,6 +220,18 @@ public final class MobileTheme {
             loadFonts();
         }
         return Objects.requireNonNull(MobileTheme.class.getResource("theme/" + name), name).toExternalForm();
+    }
+
+    private static double fontScale() {
+        double scale = systemFontScale == null ? 1 : systemFontScale.get();
+        return scale > 0 && scale < Double.POSITIVE_INFINITY ? scale : 1;
+    }
+
+    // the platform's stylesheet at the system's text size
+    private static String themeSheet() {
+        String sheet = getStylesheet(platform.get());
+        double scale = fontScale();
+        return scale == 1 ? sheet : FontScaleSheet.of(platform.get(), scale);
     }
 
     /**
@@ -633,17 +647,22 @@ public final class MobileTheme {
 
         /**
          * The system's text size, which the controls' text follows by its {@link TextRole}, also on an app's own
-         * nodes. 1.0 is the platform's default size; takes effect at once on every window.
+         * nodes. 1.0 is the platform's default size; takes effect at once on every window after
+         * {@link MobileTheme#install()}.
          *
-         * @param scale of the platform's default size, e.g. Android's fontScale
+         * @param scale of the platform's default size, e.g. Android's fontScale; null for 1.0, as on the desktop
          */
-        public static void setSystemFontScale(double scale) {
-            if (!(scale > 0) || Double.isInfinite(scale)) {
-                throw new IllegalArgumentException("font scale " + scale);
+        public static void setSystemFontScale(ObservableDoubleValue scale) {
+            double old = fontScale();
+            if (systemFontScale != null) {
+                systemFontScale.removeListener(fontScaleListener);
             }
             systemFontScale = scale;
-            if (installed) {
-                Window.getWindows().forEach(MobileTheme::follow);
+            if (scale != null) {
+                scale.addListener(fontScaleListener);
+            }
+            if (installed && fontScale() != old) {
+                Application.setUserAgentStylesheet(themeSheet());
             }
         }
 
@@ -781,8 +800,7 @@ public final class MobileTheme {
         }
         scene.getPreferences().setColorScheme(colorScheme());
         scene.getPreferences().setReducedMotion(reducedMotion());
-        // first, so the app's own stylesheets win over them. A popup's scene has its owner's (PopupWindow) already.
-        putSheet(scene, FontScaleSheet.class, FontScaleSheet.of(platform.get(), systemFontScale));
+        // first, so the app's own stylesheets win over it. A popup's scene has its owner's (PopupWindow) already.
         var darkSeed = accentDark.get() != null ? accentDark.get() : accent.get();
         putSheet(scene, AccentSheet.class, AccentSheet.of(platform.get(), dark.get(), accent.get(), darkSeed));
         var root = scene.getRoot();
@@ -931,7 +949,7 @@ public final class MobileTheme {
     private static ObservableBooleanValue systemReducedMotion;
     private static ObservableBooleanValue systemCrossFade;
     private static final ReadOnlyObjectWrapper<Insets> systemSafeArea = new ReadOnlyObjectWrapper<>();
-    private static double systemFontScale = 1;
+    private static ObservableDoubleValue systemFontScale;
     private static Supplier<TouchSamples> systemTouch;
     private static LongSupplier systemFrameNanos;
     private static Consumer<Node> systemShowKeyboard;
@@ -944,6 +962,11 @@ public final class MobileTheme {
     private static Consumer<Boolean> systemKeepScreenOn;
     private static boolean keepScreenOn;
     private static final InvalidationListener systemListener = obs -> followScheme();
+    private static final ChangeListener<Number> fontScaleListener = (obs, old, value) -> {
+        if (installed) {
+            Application.setUserAgentStylesheet(themeSheet());
+        }
+    };
     private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper();
 
     private static final PseudoClass IOS = PseudoClass.getPseudoClass("ios");

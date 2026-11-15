@@ -16,10 +16,8 @@ $title-padding: 0 8px !default;
 $title-role: body !default;
 $title-font-weight: bold !default;
 $weekday-height: 20px !default;
-$weekday-role: section !default;
 // how the weekdays are named, short-standalone as "MON" or narrow-standalone as "M"
 $weekday-style: short-standalone !default;
-$day-role: body !default;
 $selected-font-weight: bold !default;
 // the ring of today, 0 marks it by the color of its number alone
 $today-border-width: 0 !default;
@@ -73,7 +71,7 @@ $year-role: body !default;
     -fx-pref-height: $weekday-height;
     -fx-alignment: center;
     -fx-text-fill: -color-outline;
-    @include type($weekday-role);
+    @include type(weekday);
   }
 
   > .pages > .month > .day {
@@ -85,7 +83,7 @@ $year-role: body !default;
     -fx-background-radius: shape.$radius-full;
     -fx-border-insets: ($target - $day-size) * 0.5;
     -fx-border-radius: shape.$radius-full;
-    @include type($day-role);
+    @include type(day);
 
     &:active {
       -fx-background-color: -color-pressed;

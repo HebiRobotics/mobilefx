@@ -209,6 +209,29 @@ public class ListItemTest {
         }
     }
 
+    // a control under the title keeps clear of its descenders, a supporting label stays at the text's spacing
+    @FxTest
+    public void controlContentKeepsAGap() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var range = new ListItem();
+                range.setTitle("Range");
+                var segments = new SegmentedControl("Day", "Week", "Month");
+                range.setContent(segments);
+                var supported = new ListItem();
+                supported.setTitle("Network");
+                var label = new Label("HEBI-Lab");
+                supported.setContent(label);
+                layOut(platform, range, supported);
+                double gap = segments.getBoundsInParent().getMinY() - range.getTitleLabel().getBoundsInParent().getMaxY();
+                assertTrue(gap >= 8 - 0.5, platform + " gap " + gap);
+                double spacing = ((VBox) text(supported)).getSpacing();
+                assertEquals(spacing, label.getBoundsInParent().getMinY() - supported.getTitleLabel().getBoundsInParent().getMaxY(),
+                        0.5, platform + " a label keeps the text's spacing");
+            });
+        }
+    }
+
     // iOS Settings' brightness row and Android's SeekBarPreference: the slider under the title as wide as the text,
     // the value at the end of the title line following the slider, and no tap on the row
     @FxTest
@@ -453,9 +476,9 @@ public class ListItemTest {
         }
     }
 
-    // a trailing control too wide for the row gives way to the title, which a wide one cut down to "..." in the row
+    // a trailing control keeps its own width within the row and the title wraps beside it, as in Compose and UIKit
     @FxTest
-    public void wideTrailingKeepsTheTitle() throws Exception {
+    public void wideTrailingKeepsItsWidth() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxTester.runAndWait(() -> {
                 var theme = new ListItem();
@@ -471,29 +494,50 @@ public class ListItemTest {
                 badge.setTrailing(new Tag(Tag.Kind.OK, "Beta"));
                 layOut(platform, theme, wider, wrapped, badge);
                 for (var row : new ListItem[]{theme, wider, wrapped}) {
-                    var trailing = row.getTrailing();
+                    var segments = (SegmentedControl) row.getTrailing();
                     assertEquals(393, row.getWidth(), 0.5, platform + " " + row.getTitle() + " within the screen");
                     assertEquals(row.getWidth() - row.getPadding().getRight(),
-                            row.sceneToLocal(trailing.localToScene(trailing.getLayoutBounds())).getMaxX(), 0.5, platform.name());
-                    assertTrue(row.getTitleLabel().getBoundsInParent().getMaxX() <= trailing.getParent().getBoundsInParent().getMinX(),
-                            platform + " " + row.getTitle() + " beside the trailing");
+                            row.sceneToLocal(segments.localToScene(segments.getLayoutBounds())).getMaxX(), 0.5, platform.name());
+                    var title = row.getTitleLabel();
+                    var titleBounds = row.sceneToLocal(title.localToScene(title.getLayoutBounds()));
+                    double room = segments.getParent().getBoundsInParent().getMaxX() - titleBounds.getMinX() - row.getSpacing();
+                    boolean fits = segments.prefWidth(-1) <= room;
+                    String name = platform + " " + row.getTitle();
+                    assertEquals(Math.min(segments.prefWidth(-1), room), segments.getLayoutBounds().getWidth(), 1, name);
+                    assertTrue(titleBounds.getMaxX() <= segments.getParent().getBoundsInParent().getMinX(), name + " beside the trailing");
+                    if (fits) {
+                        for (var segment : segments.getSegments()) {
+                            assertEquals(segment.getText(), ((Text) segment.lookup(".text")).getText(), name);
+                        }
+                        assertEquals(title.getText(), shown(title), name);
+                        assertTrue(title.getHeight() >= title.prefHeight(title.getWidth()) - 0.5, name + " all its lines");
+                    }
                 }
-                assertEquals("Theme", shown(theme.getTitleLabel()), platform.name());
-                // Material's segments are wider, and the trailing gives way no further than its own minimum
-                if (platform == MobileOs.IOS) {
-                    assertEquals("Color scheme", shown(wider.getTitleLabel()), platform.name());
-                } else {
-                    assertEquals(wider.getTrailing().minWidth(-1), wider.getTrailing().getLayoutBounds().getWidth(), 1, platform.name());
-                }
-                var title = wrapped.getTitleLabel();
-                assertEquals("Appearance of the whole app", title.getText());
-                assertFalse(shown(title).contains("..."), platform + " " + shown(title));
-                assertTrue(title.getHeight() >= title.prefHeight(title.getWidth()) - 0.5, platform + " all its lines");
-                assertTrue(wrapped.getHeight() > theme.getHeight(), platform + " a taller row");
                 assertTrue(badge.getTrailing().getLayoutBounds().getWidth() >= badge.getTrailing().prefWidth(-1),
                         platform + " a tag keeps its width beside a long title");
             });
         }
+    }
+
+    // a trailing control keeps the width of its text and the title wraps beside it, which at 1.3 on Android cut the
+    // sampler's segments down to "W..."
+    @FxTest
+    public void trailingControlKeepsItsTextAtALargerTextSize() throws Exception {
+        FxTester.runAndWait(() -> {
+            var segments = new SegmentedControl("Day", "Week", "Month");
+            var row = ListItem.control("A long title beside a segmented control at the end", segments);
+            var root = new VBox(row);
+            var scene = new Scene(root, 393, 600);
+            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 1.3));
+            root.applyCss();
+            root.layout();
+            for (var segment : segments.getSegments()) {
+                assertEquals(segment.getText(), ((Text) segment.lookup(".text")).getText());
+            }
+            var title = row.getTitleLabel();
+            assertEquals(title.getText(), shown(title));
+            assertTrue(title.getHeight() >= title.prefHeight(title.getWidth()) - 0.5, "all its lines");
+        });
     }
 
     // the trailing node moved after HBox laid it out, which laid the sampler's chat list out again in every pulse

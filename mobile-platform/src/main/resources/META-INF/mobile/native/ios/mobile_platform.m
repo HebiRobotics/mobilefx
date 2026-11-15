@@ -14,8 +14,8 @@ void mobile_platform_opened(void *thread, char *path);
 void mobile_platform_opened_url(void *thread, char *url);
 void mobile_platform_power(void *thread, double batteryPercent, double batteryCelsius, int batteryState, int thermalState);
 void mobile_platform_device(void *thread, char *kind, char *model, char *os, char *version, char *appVersion, char *appBuild);
-void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, int landscape, int dark,
-        int reducedMotion, int crossFade);
+void mobile_platform_display(void *thread, int widthPixels, int heightPixels, double density, double fontScale,
+        int landscape, int dark, int reducedMotion, int crossFade);
 
 // A system property for the image, unless a start parameter of the app sets it
 static void addProperty(NSString *name, NSString *value) {
@@ -89,9 +89,11 @@ static void sendDisplay(void) {
     UITraitCollection *traits = windowScene != nil ? windowScene.traitCollection : screen.traitCollection;
     // nativeBounds stays upright
     CGSize upright = screen.nativeBounds.size;
+    // Body is 17 at the default text size
+    double fontScale = [UIFont preferredFontForTextStyle:UIFontTextStyleBody].pointSize / 17;
     mobile_platform_display(mobile_platform_thread(),
             (int) (landscape ? upright.height : upright.width), (int) (landscape ? upright.width : upright.height),
-            screen.nativeScale, landscape, traits.userInterfaceStyle == UIUserInterfaceStyleDark,
+            screen.nativeScale, fontScale, landscape, traits.userInterfaceStyle == UIUserInterfaceStyleDark,
             UIAccessibilityIsReduceMotionEnabled(), UIAccessibilityPrefersCrossFadeTransitions());
 }
 
@@ -545,6 +547,10 @@ void mobile_platform_observe(void) {
             sendDisplay();
         }];
         [NSNotificationCenter.defaultCenter addObserverForName:UIAccessibilityPrefersCrossFadeTransitionsStatusDidChangeNotification object:nil
+                                                         queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+            sendDisplay();
+        }];
+        [NSNotificationCenter.defaultCenter addObserverForName:UIContentSizeCategoryDidChangeNotification object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
             sendDisplay();
         }];

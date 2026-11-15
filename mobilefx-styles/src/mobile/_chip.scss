@@ -1,6 +1,6 @@
 // FilterChip, a ToggleButton with the class chip: Material 3's filter chip on Android, outlined and tonal
 // with a check while selected; a capsule on iOS, gray and in the tint while selected. 32 px tall in the
-// middle of the touch target. The colors are -color-chip-bg, -color-chip-fg and -color-chip-border,
+// middle of the touch target, growing with its text. The colors are -color-chip-bg, -color-chip-fg and -color-chip-border,
 // each with a -selected variant, and -color-chip-icon. AssistChip and InputChip are Buttons with the
 // class, Material 3's assist and input chips: an icon before the text, a close button after it. The style class
 // elevated is Compose's elevated chips on Android, a fill without the outline over a shadow, iOS and InputChip ignore it. MenuChip
@@ -57,7 +57,6 @@ $inset: ($target - $height) * 0.5;
   -color-chip-fg-selected: $color-fg-selected;
   -color-chip-border-selected: transparent;
   -fx-min-height: $target;
-  -fx-max-height: $target;
   -fx-padding: 0 $padding-x;
   -fx-graphic-text-gap: $graphic-gap;
   -fx-content-display: text-only;
@@ -156,11 +155,14 @@ $inset: ($target - $height) * 0.5;
   -fx-padding: 0 0 0 $padding-x;
   -fx-graphic-text-gap: 0;
 
-  > .close {
+  // the close lies over the chip's height in a slot of no height, InputChip stretches it
+  > .close-slot {
     -fx-min-width: $close-width;
+    -fx-pref-width: $close-width;
     -fx-max-width: $close-width;
-    -fx-min-height: $target;
-    -fx-max-height: $target;
+  }
+
+  > .close-slot > .close {
     -fx-background-insets: ($target - $close-icon-size) * 0.5 ($close-width - $close-icon-size) * 0.5;
 
     > .icon {

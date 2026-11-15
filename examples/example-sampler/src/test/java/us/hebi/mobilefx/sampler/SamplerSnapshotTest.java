@@ -237,7 +237,7 @@ public class SamplerSnapshotTest {
         return missing;
     }
 
-    private static void open(Node node) {
+    static void open(Node node) {
         if (node instanceof ComboBoxBase<?> box) {
             box.show();
         } else if (node instanceof ChoiceBox<?> box) {
@@ -258,7 +258,7 @@ public class SamplerSnapshotTest {
     }
 
     // The page with the popup windows that show over it drawn in, which a snapshot of the scene leaves out, then hidden
-    private static Image withPopups(Region root, Region content) {
+    static Image withPopups(Region root, Region content) {
         var popups = Window.getWindows().stream()
                 .filter(window -> window instanceof PopupWindow && window.isShowing())
                 .map(window -> (PopupWindow) window)
@@ -306,7 +306,7 @@ public class SamplerSnapshotTest {
         return params;
     }
 
-    private static Image contactSheet(String theme, Map<String, Image> pages) {
+    static Image contactSheet(String theme, Map<String, Image> pages) {
         int cellWidth = (int) SamplerPages.PHONE_WIDTH;
         int sliceHeight = (int) STAGE_HEIGHT;
         int cellHeight = pages.values().stream().mapToInt(page -> Math.min(cellHeight(page, cellWidth), sliceHeight)).max().orElse(0);
@@ -363,7 +363,7 @@ public class SamplerSnapshotTest {
         return width <= cellWidth ? height : height * cellWidth / width;
     }
 
-    private static String fileName(String page) {
+    static String fileName(String page) {
         return page.toLowerCase().replace(" - ", "-").replace(' ', '-');
     }
 
@@ -392,7 +392,7 @@ public class SamplerSnapshotTest {
     private static SnapshotWriter snapshots;
     private static final Warnings warnings = new Warnings();
     private static final Path DIRECTORY = Path.of("target", "snapshots");
-    private static final double STAGE_HEIGHT = 1200;
+    static final double STAGE_HEIGHT = 1200;
     private static final int COLUMNS = 6;
     private static final int GAP = 16;
     private static final int LABEL = 22;

@@ -765,6 +765,39 @@ public class SceneDialogTest {
         });
     }
 
+    // At a larger text size an action wider than the bar wraps onto more lines in a taller bar, as Compose's
+    // AlertDialog does, where it would cut
+    @FxTest
+    public void longActionWrapsAtALargerTextSize() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var host = new MobileRoot();
+                var scene = new Scene(host, 393, 700);
+                scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 1.3));
+                scene.getPreferences().setReducedMotion(true);
+                host.applyCss();
+                host.layout();
+                var dialog = SceneDialog.confirm(host, "Long actions", "Two that do not fit side by side.",
+                        "Delete all downloaded files and the logs of each module", null, () -> {
+                        }, ActionStyle.DESTRUCTIVE);
+                for (int i = 0; i < 3; i++) {
+                    host.applyCss();
+                    host.layout();
+                }
+                var pane = dialog.getDialogPane();
+                var delete = (Button) pane.lookup(".button.destructive");
+                var cancel = (Button) pane.lookupButton(ButtonType.CANCEL);
+                assertEquals(delete.getText(), ((Text) delete.lookup(".text")).getText(), platform + " whole");
+                assertTrue(delete.getHeight() > cancel.getHeight(), platform + " on more lines: " + delete.getHeight());
+                var bar = pane.lookup(".button-bar");
+                for (var button : List.of(delete, cancel)) {
+                    var bounds = button.localToScene(button.getLayoutBounds());
+                    assertTrue(bar.localToScene(bar.getLayoutBounds()).contains(bounds), platform + " in the bar: " + button.getText());
+                }
+            });
+        }
+    }
+
     @FxTest
     public void dialogsAndAlertsWithoutHeaderBandAndIcon() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

@@ -370,7 +370,7 @@ public class MobilePackageFeature implements Feature {
                              singleTask keeps it the only one when another app opens a file with yours -->
                         <activity
                             android:name="%s"
-                            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+                            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale"
                             android:launchMode="singleTask"
                             android:exported="true">
                             <meta-data android:name="us.hebi.mobilefx.application" android:value="%s" />

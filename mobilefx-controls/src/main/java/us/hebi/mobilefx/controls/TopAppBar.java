@@ -73,7 +73,7 @@ public class TopAppBar extends HBox {
 
     public TopAppBar() {
         getStyleClass().add("top-app-bar");
-        this.title.getStyleClass().addAll("title", TextRole.TITLE.getStyleClass());
+        this.title.getStyleClass().addAll("title", TextRole.BAR_TITLE.getStyleClass());
         largeTitleText.textProperty().bind(this.title.textProperty());
         // read as a heading, as UINavigationBar's title is, also on Android where Compose marks none (README)
         this.title.setAccessibleRoleDescription(HEADING);

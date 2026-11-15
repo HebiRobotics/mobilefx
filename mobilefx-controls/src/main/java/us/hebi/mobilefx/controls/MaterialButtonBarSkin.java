@@ -49,11 +49,13 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         double rowWidth = (width >= 0 ? width : getSkinnable().getWidth()) - leftInset - rightInset;
         var rows = rows(rowWidth);
         if (rows.size() < 2) {
-            return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+            // the row's for the width, at which a label that wraps takes more lines
+            return rows.isEmpty() ? super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset)
+                    : topInset + row.prefHeight(rowWidth) + bottomInset;
         }
         double height = row.snappedTopInset() + (rows.size() - 1) * ROW_SPACING + row.snappedBottomInset();
         for (List<Node> buttons : rows) {
-            height += rowHeight(buttons);
+            height += rowHeight(buttons, room(rowWidth));
         }
         return topInset + height + bottomInset;
     }
@@ -75,13 +77,14 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
             return;
         }
         double top = row.snappedTopInset();
+        double room = room(row.getWidth());
         for (List<Node> buttons : rows) {
             double right = row.getWidth() - row.snappedRightInset();
-            double rowHeight = rowHeight(buttons);
+            double rowHeight = rowHeight(buttons, room);
             for (Node button : buttons) {
-                double buttonWidth = width(button);
+                double buttonWidth = Math.min(width(button), room);
                 right -= buttonWidth;
-                button.resizeRelocate(snapPositionX(right), snapPositionY(top), buttonWidth, height(button));
+                button.resizeRelocate(snapPositionX(right), snapPositionY(top), buttonWidth, height(button, buttonWidth));
                 right -= BUTTON_SPACING;
             }
             top += rowHeight + ROW_SPACING;
@@ -127,16 +130,22 @@ public class MaterialButtonBarSkin extends ButtonBarSkin {
         return snapSizeX(Math.max(button.minWidth(-1), button.prefWidth(-1)));
     }
 
-    private double height(Node button) {
-        return snapSizeY(Math.max(button.minHeight(-1), button.prefHeight(-1)));
+    // at its width, at most the row's own, where a label that wraps takes more lines
+    private double height(Node button, double width) {
+        return snapSizeY(Math.max(button.minHeight(width), button.prefHeight(width)));
     }
 
-    private double rowHeight(List<Node> buttons) {
+    private double rowHeight(List<Node> buttons, double room) {
         double height = 0;
         for (Node button : buttons) {
-            height = Math.max(height, height(button));
+            height = Math.max(height, height(button, Math.min(width(button), room)));
         }
         return height;
+    }
+
+    // what a button on a row of its own may take, the row's width without its padding
+    private double room(double rowWidth) {
+        return snapSizeX(rowWidth - row.snappedLeftInset() - row.snappedRightInset());
     }
 
     @Override

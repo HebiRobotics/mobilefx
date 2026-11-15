@@ -3,6 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.css.PseudoClass;
 import javafx.event.EventType;
+import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -14,6 +15,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -69,7 +71,8 @@ public class FilterChipTest {
                 var close = (Region) chip.lookup(".close");
                 assertEquals(34, close.getWidth(), platform.name());
                 assertEquals(target, close.getHeight(), platform.name());
-                assertEquals(chip.getWidth(), close.getBoundsInParent().getMaxX(), 1, "at the chip's end");
+                assertEquals(0, inChip(close, chip).getMinY(), platform.name());
+                assertEquals(chip.getWidth(), inChip(close, chip).getMaxX(), 1, "at the chip's end");
 
                 tap(close, close.getWidth() / 2);
                 assertEquals(1, closes.get(), platform.name());
@@ -84,6 +87,37 @@ public class FilterChipTest {
                 close.executeAccessibleAction(AccessibleAction.FIRE);
                 assertEquals(2, closes.get());
                 assertEquals(1, actions.get(), "not the chip's action");
+            });
+        }
+    }
+
+    // the close has no height of its own, so an input chip grows with its text like the others
+    @FxTest
+    public void inputChipGrowsLikeTheOthers() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var input = new InputChip("Arm", () -> {
+                });
+                var filter = new FilterChip("Arm");
+                var root = new StackPane(new VBox(input, filter));
+                var scene = new Scene(root, 393, 400);
+                scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 2));
+                root.applyCss();
+                root.layout();
+                double target = platform == MobileOs.IOS ? 44 : 48;
+                assertTrue(filter.getHeight() > target, platform + " filter " + filter.getHeight());
+                assertEquals(filter.getHeight(), input.getHeight(), platform.name());
+                var close = (Region) input.lookup(".close");
+                assertEquals(0, inChip(close, input).getMinY(), platform.name());
+                assertEquals(input.getHeight(), close.getHeight(), platform.name());
+                double x = input.getWidth() - close.getWidth() / 2;
+                for (double y : new double[]{1, input.getHeight() - 1}) {
+                    var point = input.localToScene(x, y);
+                    assertTrue(close.contains(close.sceneToLocal(point)), platform + " a tap at y " + y + " is on the close");
+                }
+
+                FxTester.layoutPulse(scene);
+                assertFalse(input.isNeedsLayout(), platform + " after a pulse");
             });
         }
     }
@@ -182,6 +216,10 @@ public class FilterChipTest {
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         root.applyCss();
         root.layout();
+    }
+
+    private static Bounds inChip(Node close, Node chip) {
+        return chip.sceneToLocal(close.localToScene(close.getLayoutBounds()));
     }
 
     private static void tap(Node node, double x) {

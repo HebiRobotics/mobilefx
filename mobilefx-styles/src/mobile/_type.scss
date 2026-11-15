@@ -14,6 +14,7 @@ $type-ios: (
   value: 17px, // Body, a list item's value as UIKit's value cell, measured on the iPhone 14 Pro, iOS 27
   label: 15px, // Subheadline, flat buttons and swipe actions
   chip: 13px, // Footnote like a segmented control, three chips fit 360 px
+  segment: 13px, // Footnote, UISegmentedControl, measured fixed on iOS 27
   button: 17px, // Body, UIButton's medium size
   action: 20px, // the actions of an action sheet or alert
   section: 13px, // Footnote, the headers of lists
@@ -22,7 +23,9 @@ $type-ios: (
   badge: 12px, // Caption 1
   count: 13px, // the number on a tab's or an icon's badge, UITabBarItem's badge from memory
   tab: 10px, // the tab bar
-  title: 17px, // the navigation bar, semibold
+  title: 17px, // Headline, the title of an alert, a sheet or a side sheet, semibold
+  bar-title: 17px, // the navigation bar's title, semibold
+  bar-button: 17px, // Body, the navigation bar's text buttons
   display: 22px, // Title 2
   title-3: 20px, // Title 3
   callout: 16px, // Callout
@@ -30,6 +33,9 @@ $type-ios: (
   emphasis: 17px, // Headline, semibold
   large-title: 34px, // Large Title, the navigation bar's large title
   wheel: 21px, // UIPickerView's rows, measured on iOS 27
+  day: 17px, // Body, a day of the calendar, fixed in its cell
+  weekday: 13px, // Footnote, the calendar's weekdays, fixed
+  month: 17px, // Body, the calendar's month and year, capped at AX1's 28 pt
   headline: 28px, // Title 1
   time: 57px, // Compose's Display Large, the time picker dialog's hour and minute
   time-input: 45px, // Display Medium, its text fields
@@ -41,6 +47,7 @@ $type-android: (
   value: 14px, // Body Medium, a list item's trailing text
   label: 14px, // Label Large
   chip: 14px, // Label Large
+  segment: 14px, // Label Large
   button: 14px, // Label Large
   action: 16px, // Body Large, a list item in a bottom sheet
   section: 14px, // Title Small
@@ -49,7 +56,9 @@ $type-android: (
   badge: 11px, // Label Small
   count: 11px, // Label Small of Compose's Badge
   tab: 12px, // Label Medium of the navigation bar
-  title: 22px, // Title Large of the top app bar, regular
+  title: 22px, // Title Large, the title of a dialog, a sheet or a side sheet, regular
+  bar-title: 22px, // Title Large of the top app bar, regular
+  bar-button: 14px, // Label Large, the top app bar's text buttons
   display: 24px, // Headline Small
   title-3: 16px, // Title Medium, medium
   callout: 14px, // Body Medium
@@ -57,6 +66,9 @@ $type-android: (
   emphasis: 16px, // Title Medium, medium
   large-title: 28px, // Headline Medium, the large top app bar's title
   wheel: 24px, // Headline Small as display
+  day: 16px, // Body Large, a day of the calendar
+  weekday: 16px, // Body Large, the calendar's weekdays
+  month: 14px, // Label Large, the calendar's month and year
   headline: 32px, // Headline Large, the date picker dialog's date
   time: 57px, // Display Large, the time picker dialog's hour and minute
   time-input: 45px, // Display Medium, its text fields

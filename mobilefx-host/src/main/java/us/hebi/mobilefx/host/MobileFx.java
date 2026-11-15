@@ -6,6 +6,8 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.ReadOnlyDoubleProperty;
+import javafx.beans.property.ReadOnlyDoubleWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -63,6 +65,15 @@ public final class MobileFx {
      */
     public static ReadOnlyBooleanProperty crossFadeProperty() {
         return crossFade.getReadOnlyProperty();
+    }
+
+    /**
+     * The system's text size over its default, which the theme follows: Android's font scale, on iOS Body's size over
+     * 17, 1.0 on the desktop. On iOS no factor for other sizes, the theme sizes each text role by the platform's own
+     * tables
+     */
+    public static ReadOnlyDoubleProperty fontScaleProperty() {
+        return fontScale.getReadOnlyProperty();
     }
 
     /**
@@ -157,6 +168,7 @@ public final class MobileFx {
         dark.set(MobilePlatform.isDark());
         reducedMotion.set(MobilePlatform.isReducedMotion());
         crossFade.set(MobilePlatform.isCrossFade());
+        fontScale.set(MobilePlatform.getFontScale());
         landscape.set(MobilePlatform.isLandscape());
     }
 
@@ -211,6 +223,7 @@ public final class MobileFx {
     private static final ReadOnlyBooleanWrapper dark = new ReadOnlyBooleanWrapper(MobilePlatform.isDark());
     private static final ReadOnlyBooleanWrapper reducedMotion = new ReadOnlyBooleanWrapper(MobilePlatform.isReducedMotion());
     private static final ReadOnlyBooleanWrapper crossFade = new ReadOnlyBooleanWrapper(MobilePlatform.isCrossFade());
+    private static final ReadOnlyDoubleWrapper fontScale = new ReadOnlyDoubleWrapper(MobilePlatform.getFontScale());
     private static final ReadOnlyBooleanWrapper landscape = new ReadOnlyBooleanWrapper(MobilePlatform.isLandscape());
     // HostBridge's reports
     static final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(Insets.EMPTY);
@@ -232,6 +245,8 @@ public final class MobileFx {
     static {
         MobilePlatform.addAppStateListener(appState::set, Platform::runLater);
         MobilePlatform.addDisplayListener(MobileFx::readDisplay, Platform::runLater);
+        // a report between the fields' first read and the listener
+        readDisplay();
         if (!MobilePlatform.isAndroid() && !MobilePlatform.isIos()) {
             Window.getWindows().addListener((ListChangeListener<Window>) change -> followWindow(change.getList()));
             followWindow(Window.getWindows());

@@ -90,6 +90,10 @@ Text {
   -fx-font-size: 14px;
 }
 
+.type-segment {
+  -fx-font-size: 14px;
+}
+
 .type-button {
   -fx-font-size: 14px;
 }
@@ -126,6 +130,14 @@ Text {
   -fx-font-size: 22px;
 }
 
+.type-bar-title {
+  -fx-font-size: 22px;
+}
+
+.type-bar-button {
+  -fx-font-size: 14px;
+}
+
 .type-display {
   -fx-font-size: 24px;
 }
@@ -156,6 +168,18 @@ Text {
 
 .type-wheel {
   -fx-font-size: 24px;
+}
+
+.type-day {
+  -fx-font-size: 16px;
+}
+
+.type-weekday {
+  -fx-font-size: 16px;
+}
+
+.type-month {
+  -fx-font-size: 14px;
 }
 
 .type-headline {
@@ -4226,7 +4250,7 @@ Text {
   -fx-font-weight: normal;
   -fx-alignment: center-left;
 }
-.top-app-bar > .title, .type-title {
+.top-app-bar > .title, .type-bar-title {
   -fx-font-size: 22px;
 }
 
@@ -4239,6 +4263,10 @@ Text {
 }
 .top-app-bar > .subtitle, .type-caption {
   -fx-font-size: 12px;
+}
+
+.top-app-bar > .navigation > .button, .top-app-bar > .navigation > .toggle-button, .top-app-bar > .actions > .button, .top-app-bar > .actions > .toggle-button, .top-app-bar > .navigation > .menu-button, .top-app-bar > .actions > .menu-button, .type-bar-button {
+  -fx-font-size: 14px;
 }
 
 .top-app-bar:subtitled > .title {
@@ -4841,6 +4869,7 @@ Text {
 .empty-state .title {
   -fx-font-weight: bold;
   -fx-padding: 16px 0 0 0;
+  -fx-text-alignment: center;
 }
 .empty-state .title, .type-display {
   -fx-font-size: 24px;
@@ -5006,6 +5035,7 @@ Text {
   -fx-padding: 8px 16px;
   -fx-background-color: -color-surface;
   -mobile-row-toggles: true;
+  -mobile-content-gap: 8px;
 }
 .list-item:two-line {
   -fx-min-height: 72px;
@@ -5098,6 +5128,7 @@ Text {
 .list-header {
   -fx-min-height: 48px;
   -fx-padding: 0 16px;
+  -fx-wrap-text: true;
   -fx-font-family: "Roboto Medium";
   -fx-font-weight: normal;
   -fx-text-fill: -color-on-surface-variant;
@@ -5112,7 +5143,7 @@ Text {
 
 .list-view .list-cell:header,
 .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:filled:header {
-  -fx-cell-size: 48px;
+  -fx-cell-size: 0;
   -fx-padding: 0;
   -fx-border-width: 0;
   -fx-border-insets: 0;
@@ -5542,7 +5573,7 @@ Text {
   -fx-min-height: 38px;
   -fx-padding: 0 12px;
 }
-.segmented-control > .segment, .type-chip {
+.segmented-control > .segment, .type-segment {
   -fx-font-size: 14px;
 }
 
@@ -5952,7 +5983,6 @@ Text {
   -color-chip-fg-selected: -color-on-secondary-container;
   -color-chip-border-selected: transparent;
   -fx-min-height: 48px;
-  -fx-max-height: 48px;
   -fx-padding: 0 16px;
   -fx-graphic-text-gap: 8px;
   -fx-content-display: text-only;
@@ -6038,14 +6068,15 @@ Text {
   -fx-padding: 0 0 0 16px;
   -fx-graphic-text-gap: 0;
 }
-.button.chip.input > .close {
+.button.chip.input > .close-slot {
   -fx-min-width: 34px;
+  -fx-pref-width: 34px;
   -fx-max-width: 34px;
-  -fx-min-height: 48px;
-  -fx-max-height: 48px;
+}
+.button.chip.input > .close-slot > .close {
   -fx-background-insets: 12px 5px;
 }
-.button.chip.input > .close > .icon {
+.button.chip.input > .close-slot > .close > .icon {
   -fx-scale-x: 0.75;
   -fx-scale-y: 0.75;
   -fx-border-color: -color-chip-fg;
@@ -6160,6 +6191,10 @@ Text {
 .dialog-pane > .button-bar {
   -fx-padding: 0 8px;
 }
+.dialog-pane > .button-bar > .container > .button {
+  -fx-wrap-text: true;
+  -fx-text-alignment: center;
+}
 
 .scene-dialog {
   -color-scene-dialog-bg: -color-surface-container-high;
@@ -6194,6 +6229,10 @@ Text {
 .scene-dialog > .dialog-pane > .button-bar {
   -fx-padding: 0 8px;
 }
+.scene-dialog > .dialog-pane > .button-bar > .container > .button {
+  -fx-wrap-text: true;
+  -fx-text-alignment: center;
+}
 
 .wheel-picker {
   -color-wheel-picker-selection: -color-secondary-container;
@@ -6206,7 +6245,7 @@ Text {
   -fx-background-radius: 8px;
 }
 .wheel-picker > .item, .wheel-picker > .selected-items > .selected-item {
-  -fx-pref-height: 32px;
+  -fx-min-height: 32px;
   -fx-alignment: center;
   -fx-padding: 0 16px;
   -fx-text-fill: -color-on-surface;
@@ -6231,20 +6270,20 @@ Text {
   -fx-border-insets: 2px, 0;
 }
 
-.time-picker > .selection, .wheel-date-picker > .selection {
-  -fx-background-insets: 0 0;
-}
-
 .time-picker, .wheel-date-picker, .calendar-view {
   -color-wheel-picker-selection: -color-secondary-container;
 }
 .time-picker > .selection, .wheel-date-picker > .selection, .calendar-view > .selection {
-  -fx-pref-height: 34px;
   -fx-background-color: -color-wheel-picker-selection;
+  -fx-background-insets: -1px 0;
   -fx-background-radius: 8px;
 }
 .time-picker > .wheel-picker > .selection, .wheel-date-picker > .wheel-picker > .selection, .calendar-view > .wheel-picker > .selection {
   visibility: hidden;
+}
+
+.time-picker > .selection, .wheel-date-picker > .selection {
+  -fx-background-insets: -1px 0;
 }
 
 .calendar-view {
@@ -6281,7 +6320,7 @@ Text {
   -fx-alignment: center;
   -fx-text-fill: -color-outline;
 }
-.calendar-view > .weekday, .type-body {
+.calendar-view > .weekday, .type-weekday {
   -fx-font-size: 16px;
 }
 
@@ -6295,7 +6334,7 @@ Text {
   -fx-border-insets: 4px;
   -fx-border-radius: 999px;
 }
-.calendar-view > .pages > .month > .day, .type-body {
+.calendar-view > .pages > .month > .day, .type-day {
   -fx-font-size: 16px;
 }
 

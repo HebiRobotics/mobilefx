@@ -443,6 +443,50 @@ public class ListDetailPageTest {
         });
     }
 
+    // UIKit's edge effect is each scroll view's: the fade over a grouped list whose rows run on under the tab bar
+    // keeps its state beside a detail that ends above it
+    @FxTest
+    public void iosListFadeBesideAShortDetail() {
+        FxTester.runAndWait(() -> {
+            var list = new ScrollPage("Devices", TopAppBar.TitleSize.SMALL);
+            list.scroll.getStyleClass().add(Styles.GROUPED);
+            var split = new ListDetailPage(list, new CountingPage(""));
+            var shell = shell(MobileOs.IOS, split, 1000);
+            var detail = new Page("Menus", new ScrollPane(new VBox(new Region())));
+            split.showDetail(detail);
+            layOut(shell, 1000);
+            layOut(shell, 1000);
+
+            var fade = fadeOver(shell, inScene(paneOf(list)).getCenterX());
+            assertTrue(fade.getPseudoClassStates().contains(CONTENT_UNDER), "the list's rows under the bar");
+            assertTrue(fade.getPseudoClassStates().contains(Shell.GROUPED), "the list's background");
+            var detailFade = fadeOver(shell, inScene(paneOf(detail)).getCenterX());
+            assertFalse(detailFade.getPseudoClassStates().contains(CONTENT_UNDER), "the detail ends above it");
+            assertFalse(detailFade.getPseudoClassStates().contains(Shell.GROUPED));
+        });
+    }
+
+    // no frame shows the list's rows unfaded under the bar as a detail comes in beside it
+    @FxTest
+    public void iosListFadeHoldsThroughShowDetail() {
+        FxTester.runAndWait(() -> {
+            var list = new ScrollPage("Devices", TopAppBar.TitleSize.SMALL);
+            var split = new ListDetailPage(list, new CountingPage(""));
+            var shell = shell(MobileOs.IOS, split, 1000);
+            layOut(shell, 1000);
+            double x = inScene(paneOf(list)).getCenterX();
+            assertTrue(fadeOver(shell, x).getOpacity() > 0, "the list's rows under the bar");
+
+            split.showDetail(new ScrollPage("Module", TopAppBar.TitleSize.SMALL));
+            for (int pulse = 0; pulse < 3; pulse++) {
+                // each pulse's CSS pass and layout, then its frame
+                MobileRoot.of(shell).applyCss();
+                MobileRoot.of(shell).layout();
+                assertTrue(fadeOver(shell, x).getOpacity() > 0, "pulse " + pulse);
+            }
+        });
+    }
+
     // two tabs, whose bar or rail shows
     private static Shell shell(MobileOs platform, Page page, double width) {
         var shell = new Shell();
@@ -474,6 +518,13 @@ public class ListDetailPageTest {
         return (Region) page.getTopAppBar().getParent();
     }
 
+    // the shell's fade under the tab bar over x
+    private static Region fadeOver(Shell shell, double x) {
+        return (Region) shell.lookupAll(".edge-fade").stream()
+                .filter(fade -> fade.isVisible() && inScene(fade).getMinX() <= x && x < inScene(fade).getMaxX())
+                .findFirst().orElseThrow();
+    }
+
     private static Bounds inScene(Node node) {
         return node.localToScene(node.getLayoutBounds());
     }
@@ -486,6 +537,8 @@ public class ListDetailPageTest {
         }
         return false;
     }
+
+    private static final PseudoClass CONTENT_UNDER = PseudoClass.getPseudoClass("content-under");
 
     private static class CountingPage extends Page {
 

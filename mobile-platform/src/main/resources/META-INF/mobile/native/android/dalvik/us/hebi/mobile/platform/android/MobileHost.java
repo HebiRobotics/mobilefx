@@ -769,7 +769,7 @@ public final class MobileHost {
     private static void sendDisplay(Configuration configuration) {
         DisplayMetrics metrics = new DisplayMetrics();
         ((DisplayManager) app.getSystemService(Context.DISPLAY_SERVICE)).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(metrics);
-        nativeDisplay(metrics.widthPixels, metrics.heightPixels, metrics.density,
+        nativeDisplay(metrics.widthPixels, metrics.heightPixels, metrics.density, Math.round(configuration.fontScale * 100) / 100.0,
                 configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
                 (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES,
                 Settings.Global.getFloat(app.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0);
@@ -832,8 +832,8 @@ public final class MobileHost {
 
     private static native void nativeDevice(String kind, String model, String os, String version, String appVersion, String appBuild);
 
-    private static native void nativeDisplay(int widthPixels, int heightPixels, double density, boolean landscape, boolean dark,
-                                             boolean reducedMotion);
+    private static native void nativeDisplay(int widthPixels, int heightPixels, double density, double fontScale,
+                                             boolean landscape, boolean dark, boolean reducedMotion);
 
     private static native void nativePower(double batteryPercent, double batteryCelsius, int batteryState, int thermalState);
 

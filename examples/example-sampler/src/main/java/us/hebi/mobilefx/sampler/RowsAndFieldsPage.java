@@ -117,8 +117,9 @@ final class RowsAndFieldsPage {
         var two = new ListItem();
         two.setTitle("Firmware");
         two.setContent(new VBox(4, new ProgressBar(0.7), modules));
-        var range = ListItem.control("A long title beside a segmented control at the end",
-                new SegmentedControl("Day", "Week", "Month"));
+        var range = new ListItem();
+        range.setTitle("Range");
+        range.setContent(new SegmentedControl("Day", "Week", "Month"));
         var network = new Label("HEBI-Lab-5GHz-Guest-Network-Second-Floor");
         network.getStyleClass().add(Styles.TEXT_MUTED);
         var wifi = ListItem.control("Network", network);

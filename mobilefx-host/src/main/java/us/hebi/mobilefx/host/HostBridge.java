@@ -121,6 +121,7 @@ final class HostBridge {
         MobileTheme.Host.setSystemAppearance(appearance -> MobilePlatform.setAppearance(MobilePlatform.Appearance.valueOf(appearance.name())));
         MobileTheme.Host.setSystemReducedMotion(MobileFx.reducedMotionProperty());
         MobileTheme.Host.setSystemCrossFade(MobileFx.crossFadeProperty());
+        MobileTheme.Host.setSystemFontScale(MobileFx.fontScaleProperty());
         MobileTheme.Host.setSystemSafeArea(MobileFx.safeAreaProperty());
         MobileTheme.Host.setSystemTouch(() -> {
             var touch = getTouch();

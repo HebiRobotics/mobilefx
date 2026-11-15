@@ -124,6 +124,16 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         return leftInset + width + rightInset;
     }
 
+    // the text without the rows' side padding, which a narrow wheel gives up first
+    @Override
+    protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
+        double width = 0;
+        for (Label row : rows) {
+            width = Math.max(width, row.prefWidth(-1) - row.snappedLeftInset() - row.snappedRightInset());
+        }
+        return leftInset + width + rightInset;
+    }
+
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         return topInset + VISIBLE_ROWS * rowHeight() + bottomInset;
@@ -149,12 +159,13 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         selected.resizeRelocate(x, rowY, width, snapSizeY(rowHeight));
         selectedClip.setWidth(width);
         selectedClip.setHeight(snapSizeY(rowHeight));
-        // every row in the band, from where a turn only translates it
+        // every row in the band, from where a turn only translates it, its side padding past the edges where
+        // the clip cuts it on a wheel narrower than its pref
         for (Label row : rows) {
-            row.resizeRelocate(x, rowY, width, rowHeight);
+            row.resizeRelocate(x - row.snappedLeftInset(), rowY, width + row.snappedLeftInset() + row.snappedRightInset(), rowHeight);
         }
         for (Label row : selectedRows) {
-            row.resizeRelocate(0, 0, width, rowHeight);
+            row.resizeRelocate(-row.snappedLeftInset(), 0, width + row.snappedLeftInset() + row.snappedRightInset(), rowHeight);
         }
         placeRows(offset.getValue());
     }
@@ -254,8 +265,18 @@ class WheelPickerSkin<T> extends MotionSkin<WheelPicker<T>> {
         }
     }
 
+    // at least the stylesheet's min height, which a Region's pref height leaves out
     private double rowHeight() {
-        return rows.isEmpty() ? 32 : Math.max(1, rows.get(0).prefHeight(-1));
+        return rows.isEmpty() ? 32 : Math.max(1, Math.max(rows.get(0).minHeight(-1), rows.get(0).prefHeight(-1)));
+    }
+
+    // of the wheels' tallest rows, for a band across wheels
+    static double rowHeight(List<? extends WheelPicker<?>> wheels) {
+        double height = 0;
+        for (var wheel : wheels) {
+            height = Math.max(height, wheel.getSkin() instanceof WheelPickerSkin<?> skin ? skin.rowHeight() : 0);
+        }
+        return height;
     }
 
     // the label at a place on the wheel, on an endless one the same again a turn later

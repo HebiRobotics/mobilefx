@@ -1649,7 +1649,7 @@ $ios-safe-area-bottom: 34px !default;
       -fx-font-weight: normal;
       -fx-alignment: center-left;
     }
-    @include type(title);
+    @include type(bar-title);
   }
 
   // UINavigationItem's subtitle and the subtitle of Compose's top app bar in the secondary color, over the title's
@@ -1662,6 +1662,12 @@ $ios-safe-area-bottom: 34px !default;
       @include medium;
     }
     @include type(caption);
+  }
+
+  // the bar's text and menu buttons, which UINavigationBar caps as its title
+  > .navigation > .button, > .navigation > .toggle-button, > .actions > .button, > .actions > .toggle-button,
+  > .navigation > .menu-button, > .actions > .menu-button {
+    @include type(bar-button);
   }
 
   &:subtitled > .title {
@@ -2472,6 +2478,7 @@ $ios-safe-area-bottom: 34px !default;
   .title {
     -fx-font-weight: bold;
     -fx-padding: 16px 0 0 0;
+    -fx-text-alignment: center;
     @include type(display);
   }
 
