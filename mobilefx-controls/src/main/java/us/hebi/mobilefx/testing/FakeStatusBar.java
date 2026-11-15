@@ -25,9 +25,9 @@ import us.hebi.mobilefx.controls.MobileOs;
 /**
  * A status bar drawn into screenshots, which cannot capture the system's own: full signal and full Wi-Fi, on iOS 9:41
  * and a full battery around the Dynamic Island as on the iPhone 14 Pro, on Android 9:30 and a battery at 83 % as on a
- * Pixel with icons drawn after the Pixel's and Google Sans Flex. iOS's layout is the island iPhone's at any width, moved up to the band's
- * middle when the band is lower than the island's. The glyphs are paths, not the OS's font and icons, so they look
- * the same on every platform. FX thread.
+ * Pixel with icons drawn after the Pixel's and Google Sans Flex. iOS's layout is the island iPhone's at any width,
+ * moved up to the band's middle when the band is lower than the island's. The glyphs are paths, not the OS's font and
+ * icons, so they look the same on every platform. FX thread.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -173,8 +173,8 @@ public final class FakeStatusBar {
         return battery;
     }
 
-    // "9:41" in SF Pro's shape at the iPhone's size, the ink centered on x and standing on the baseline, strokes and
-    // gaps measured on the simulator: thinner horizontals than stems as in SF
+    // "9:41" in our own digits at SF Pro's size and stroke as measured on the simulator, the ink centered on x and
+    // standing on the baseline: thinner horizontals than stems as in SF
     private static Group clock(double x, double baseline, Color color) {
         var bowl = new SVGPath();
         bowl.setContent("M-16.48,-8.67 A4.67,4.33 0 1,1 -7.14,-8.67 A4.67,4.33 0 1,1 -16.48,-8.67 Z"

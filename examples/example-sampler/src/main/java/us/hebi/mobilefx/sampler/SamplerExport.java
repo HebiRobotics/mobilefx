@@ -182,7 +182,7 @@ final class SamplerExport {
             }
             if (screen) {
                 writer.setDirectory("screen/" + style);
-                writer.setFill(Color.TRANSPARENT);
+                writer.setFill(background(page));
                 writeScreen(style, name);
             }
         }
@@ -198,7 +198,7 @@ final class SamplerExport {
                     }
                 }
             }
-            return Color.TRANSPARENT;
+            return Color.WHITE;
         }
 
         // with a drawn status bar over the safe area's top, as an app cannot snapshot the system's

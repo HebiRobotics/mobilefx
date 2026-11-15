@@ -4,13 +4,9 @@ import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
 
 import java.io.ByteArrayOutputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.util.zip.CRC32;
-import java.util.zip.DeflaterOutputStream;
 
 /**
  * A JavaFX image as an 8 bit RGBA or RGB PNG, without AWT, so also on the phones
@@ -33,7 +29,14 @@ public final class PngWriter {
 
     /** Writes the image as a PNG file, RGB when the image is opaque, and leaves the stream open */
     public static void write(Image image, OutputStream out) throws IOException {
-        write(image, out, !isOpaque(image));
+        encoder(image).writeTo(out);
+    }
+
+    /** The image in an encoder of the color type it needs */
+    static PngEncoder encoder(Image image) {
+        var png = new PngEncoder((int) image.getWidth(), !isOpaque(image));
+        png.write(image, 0, (int) image.getHeight());
+        return png;
     }
 
     private static boolean isOpaque(Image image) {
@@ -50,56 +53,6 @@ public final class PngWriter {
             }
         }
         return true;
-    }
-
-    private static void write(Image image, OutputStream out, boolean alpha) throws IOException {
-        int width = (int) image.getWidth();
-        int height = (int) image.getHeight();
-        var reader = image.getPixelReader();
-        int bytesPerPixel = alpha ? 4 : 3;
-        var argb = new int[width];
-        var row = new byte[1 + bytesPerPixel * width]; // filter type 0 (none) up front
-
-        var pixels = new ByteArrayOutputStream();
-        try (var deflater = new DeflaterOutputStream(pixels)) {
-            for (int y = 0; y < height; y++) {
-                reader.getPixels(0, y, width, 1, PixelFormat.getIntArgbInstance(), argb, 0, width);
-                for (int x = 0; x < width; x++) {
-                    int pixel = argb[x];
-                    int offset = 1 + bytesPerPixel * x;
-                    row[offset] = (byte) (pixel >> 16);
-                    row[offset + 1] = (byte) (pixel >> 8);
-                    row[offset + 2] = (byte) pixel;
-                    if (alpha) {
-                        row[offset + 3] = (byte) (pixel >>> 24);
-                    }
-                }
-                deflater.write(row);
-            }
-        }
-
-        var png = new DataOutputStream(out);
-        png.write(new byte[]{(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'});
-        var header = new ByteArrayOutputStream();
-        var headerData = new DataOutputStream(header);
-        headerData.writeInt(width);
-        headerData.writeInt(height);
-        headerData.write(new byte[]{8, (byte) (alpha ? 6 : 2), 0, 0, 0}); // 8 bit, RGBA or RGB, deflate, filter method 0, no interlace
-        chunk(png, "IHDR", header.toByteArray());
-        chunk(png, "IDAT", pixels.toByteArray());
-        chunk(png, "IEND", new byte[0]);
-        png.flush();
-    }
-
-    private static void chunk(DataOutputStream out, String type, byte[] data) throws IOException {
-        var typeBytes = type.getBytes(StandardCharsets.US_ASCII);
-        var crc = new CRC32();
-        crc.update(typeBytes);
-        crc.update(data);
-        out.writeInt(data.length);
-        out.write(typeBytes);
-        out.write(data);
-        out.writeInt((int) crc.getValue());
     }
 
     private PngWriter() {

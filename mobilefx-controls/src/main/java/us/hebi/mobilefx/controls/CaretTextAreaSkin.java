@@ -70,8 +70,9 @@ public class CaretTextAreaSkin extends TextAreaSkin {
     }
 
     // the height of the text itself, the content's pref height holds the viewport's and would never shrink. Rows are
-    // empty lines in the text's bounds type, TextAreaSkin's own row height keeps the bounds type from before the CSS. A
-    // font's line gap goes between the lines only, so n rows are measured as n lines rather than n times one
+    // empty lines in the text's bounds type: TextAreaSkin's row height is from before the CSS and varies with earlier
+    // measures (PrismTextLayout keeps a stale cacheKey for "", not filed). A font's line gap goes between the lines
+    // only, so n rows are measured as n lines rather than n times one
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         double pref = super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
@@ -81,7 +82,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         if (text == null) {
             text = SelectionHandles.findText(getChildren());
         }
-        if (maxRows <= 0 || text == null || !(getChildren().get(0) instanceof ScrollPane scrollPane)
+        if (text == null || !(getChildren().get(0) instanceof ScrollPane scrollPane)
                 || !(scrollPane.getContent() instanceof Region content)) {
             return pref;
         }
@@ -92,7 +93,7 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         // wrapped text never scrolls sideways, but the stock pref keeps room for the horizontal scroll bar
         double chrome = area.isWrapText()
                 ? topInset + scrollPane.snappedTopInset() + scrollPane.snappedBottomInset() + bottomInset
-                : pref - scrollPane.getPrefViewportHeight();
+                : pref - scrollPane.snapSpaceY(scrollPane.getPrefViewportHeight());
         return chrome + content.snappedTopInset() + rows + content.snappedBottomInset();
     }
 

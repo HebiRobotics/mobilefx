@@ -72,7 +72,6 @@ public class SamplerSnapshotTest {
         Logger.getLogger("javafx.css").addHandler(warnings);
         snapshots = SnapshotWriter.toDirectory(DIRECTORY);
         snapshots.setScale(1);
-        snapshots.setFill(Color.TRANSPARENT);
     }
 
     @AfterAll

@@ -145,6 +145,29 @@ public class TextAreaRowsTest {
         assertEquals(four, area.getHeight(), 0.5, "capped at four lines");
     }
 
+    // TextAreaSkin's own row height varied with earlier measures, so the sampler's area was shorter in some exports
+    @FxTest
+    public void rowsAreAsTallWithoutMaxRows() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (boolean wrap : new boolean[]{false, true}) {
+                var fixed = new TextArea("1\n2");
+                fixed.setPrefRowCount(3);
+                fixed.setWrapText(wrap);
+                var capped = new TextArea("1\n2");
+                capped.setPrefRowCount(3);
+                capped.setWrapText(wrap);
+                InputTraits.setMaxRows(capped, 3);
+                FxTester.showScene(() -> {
+                    var scene = new Scene(new VBox(fixed, capped), 300, 400);
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                    return scene;
+                }, 300, 400);
+                FxTester.waitForEvents();
+                assertEquals(capped.getHeight(), fixed.getHeight(), 0.5, platform + " three rows, wrap " + wrap);
+            }
+        }
+    }
+
     // EditText clips its scrolled text flat at the padding (S20), so on Android the viewport ends where the text starts
     // at rest and the lines above stay out of the padding. iOS keeps the padding in the content that scrolls.
     @FxTest

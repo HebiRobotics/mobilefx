@@ -11,6 +11,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -40,7 +41,7 @@ import java.util.zip.ZipInputStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Snapshots land in the directory set at the time, named with the scale as JavaFX names scaled images, as opaque RGB, a scene's root cut to the scene, a large node in tiles, in a tree or a reproducible zip
+ * Snapshots land in the directory set at the time, named with the scale as JavaFX names scaled images, as opaque RGB, a scene's root cut to the scene, a large node in bands with the bytes of a whole one, in a tree or a reproducible zip
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -126,6 +127,7 @@ public class SnapshotWriterTest {
                     band.setPrefSize(100, 500);
                     bands.getChildren().add(band);
                 }
+                bands.relocate(7, 3);
                 var root = new Group(bands);
                 new Scene(root);
                 root.applyCss();
@@ -184,6 +186,58 @@ public class SnapshotWriterTest {
     }
 
     @FxTest
+    public void tilesNarrowNodeAsWhole() throws Exception {
+        assertTilesAsWhole("narrow", 1, () -> {
+            var shapes = new Group(new Rectangle(12, 70, Color.RED), new Rectangle(2.5, 3.25, 6, 60));
+            new Scene(new Group(shapes));
+            return shapes;
+        });
+    }
+
+    @FxTest
+    public void tilesWideNodeAsWhole() throws Exception {
+        assertTilesAsWhole("wide", 1, () -> {
+            var shapes = new Group(new Rectangle(70, 20, Color.RED), new Rectangle(5.5, 3.25, 60, 12));
+            new Scene(new Group(shapes));
+            return shapes;
+        });
+    }
+
+    @FxTest
+    public void opaqueFillHidesTranslucentContent() throws Exception {
+        for (double scale : new double[]{1, 3}) {
+            assertTilesAsWhole("translucent-" + (int) scale, scale, () -> {
+                var shapes = new Group(new Rectangle(20, 40, Color.rgb(255, 0, 0, 0.5)),
+                        new Circle(10.3, 20.7, 6, Color.rgb(0, 0, 255, 0.3)));
+                shapes.setOpacity(0.6);
+                new Scene(new Group(shapes));
+                return shapes;
+            });
+        }
+    }
+
+    @FxTest
+    public void zipTilesAsWhole() {
+        var whole = new ByteArrayOutputStream();
+        var tiles = new ByteArrayOutputStream();
+        int tileSize = SnapshotWriter.tileSize;
+        try (var wholeZip = SnapshotWriter.toZip(whole); var tilesZip = SnapshotWriter.toZip(tiles)) {
+            wholeZip.setTimestamp(DOS_EPOCH);
+            tilesZip.setTimestamp(DOS_EPOCH);
+            FxTester.runAndWait(() -> {
+                wholeZip.setScale(2);
+                wholeZip.write("home", region());
+                SnapshotWriter.tileSize = 16;
+                tilesZip.setScale(2);
+                tilesZip.write("home", region());
+            });
+        } finally {
+            SnapshotWriter.tileSize = tileSize;
+        }
+        assertArrayEquals(whole.toByteArray(), tiles.toByteArray());
+    }
+
+    @FxTest
     public void writesImageAsIs() throws Exception {
         var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("image"));
         var image = new WritableImage(6, 4);
@@ -215,6 +269,7 @@ public class SnapshotWriterTest {
         }
         snapshots.setScale(SnapshotWriter.DEVICE_SCALE);
         assertTrue(Double.isNaN(snapshots.getScale()));
+        assertThrows(IllegalArgumentException.class, () -> snapshots.setFill(Color.TRANSPARENT));
     }
 
     @FxTest
@@ -339,6 +394,21 @@ public class SnapshotWriterTest {
     }
 
     @FxTest
+    public void closedRejectsBeforeSnapshot() {
+        var laidOut = new boolean[1];
+        var node = new Region() {
+            @Override
+            protected void layoutChildren() {
+                laidOut[0] = true;
+            }
+        };
+        var snapshots = SnapshotWriter.toZip(new ByteArrayOutputStream());
+        snapshots.close();
+        assertThrows(IllegalStateException.class, () -> snapshots.write("home", node));
+        assertFalse(laidOut[0], "snapshotted");
+    }
+
+    @FxTest
     public void zipRejectsDuplicatesAndTimestamps() {
         var snapshots = SnapshotWriter.toZip(new ByteArrayOutputStream());
         snapshots.setScale(1);
@@ -386,15 +456,12 @@ public class SnapshotWriterTest {
         } finally {
             SnapshotWriter.tileSize = tileSize;
         }
-        var whole = new Image(ROOT.resolve("as-whole/" + name + "-whole.png").toUri().toString());
-        var tiles = new Image(ROOT.resolve("as-whole/" + name + "-tiles.png").toUri().toString());
-        assertTrue(whole.getWidth() > 16 || whole.getHeight() > 16, "tiled");
-        assertEquals(whole.getWidth() + " x " + whole.getHeight(), tiles.getWidth() + " x " + tiles.getHeight(), "size");
-        for (int y = 0; y < whole.getHeight(); y++) {
-            for (int x = 0; x < whole.getWidth(); x++) {
-                assertEquals(whole.getPixelReader().getArgb(x, y), tiles.getPixelReader().getArgb(x, y), "pixel " + x + ", " + y);
-            }
-        }
+        var whole = Files.readAllBytes(ROOT.resolve("as-whole/" + name + "-whole.png"));
+        var tiles = Files.readAllBytes(ROOT.resolve("as-whole/" + name + "-tiles.png"));
+        var decoded = new Image(new ByteArrayInputStream(whole));
+        assertTrue(decoded.getWidth() > 16 || decoded.getHeight() > 16, "tiled");
+        assertEquals(2, whole[25], "IHDR color type");
+        assertArrayEquals(whole, tiles);
     }
 
     private static void assertZipSnapshot(ZipFile zip, String name, int width, int height) throws Exception {

@@ -83,13 +83,17 @@ public final class SnapshotWriter implements AutoCloseable {
         scale = value;
     }
 
-    /** White by default, so the snapshots are opaque and written as RGB */
+    /** Opaque, white by default, so the snapshots are written as RGB, as the app stores want */
     public Paint getFill() {
         return fill;
     }
 
+    /** Opaque, a snapshot of a node is always RGB */
     public void setFill(Paint value) {
-        fill = Objects.requireNonNull(value);
+        if (!value.isOpaque()) {
+            throw new IllegalArgumentException("fill not opaque: " + value);
+        }
+        fill = value;
     }
 
     /** Where the next writes go, relative to the root with forward slashes, e.g. "de/ios-dark", the root by default */
@@ -130,6 +134,7 @@ public final class SnapshotWriter implements AutoCloseable {
             var window = node.getScene() == null ? null : node.getScene().getWindow();
             scale = window == null ? 1 : window.getOutputScaleX();
         }
+        var path = path(name, scale);
         var params = new SnapshotParameters();
         params.setTransform(Transform.scale(scale, scale));
         params.setFill(fill);
@@ -145,22 +150,35 @@ public final class SnapshotWriter implements AutoCloseable {
             if (scene != null && scene.getRoot() == node) {
                 params.setViewport(bounds);
             }
-            write(name, node.snapshot(params, null), scale);
+            write(path, PngWriter.encoder(node.snapshot(params, null)), scale);
             return;
         }
         // the iPhone 14 Pro (iOS 27) drew a 1179 x 12878 px page blank, whole and in tiles of 4096 px, but complete in
-        // tiles of 2048 px
-        var image = new WritableImage(width, height);
-        for (int tileY = 0; tileY < height; tileY += tileSize) {
-            for (int tileX = 0; tileX < width; tileX += tileSize) {
-                int tileWidth = Math.min(tileSize, width - tileX);
-                int tileHeight = Math.min(tileSize, height - tileY);
-                params.setViewport(new Rectangle2D(x + tileX, y + tileY, tileWidth, tileHeight));
-                var tile = node.snapshot(params, null);
-                image.getPixelWriter().setPixels(tileX, tileY, tileWidth, tileHeight, tile.getPixelReader(), 0, 0);
+        // tiles of 2048 px. The cause is unknown, so the 2048 is measured, not derived. The bands are encoded as they
+        // come, so only one is held, and a snapshot into an image renders the image's size, so the last band and tile
+        // use part of the buffer. A render that does not happen leaves the transparent mark, which the RGB encoder
+        // rejects, instead of the band before.
+        var png = new PngEncoder(width, false);
+        var band = new WritableImage(width, Math.min(tileSize, height));
+        var tile = width > tileSize ? new WritableImage(tileSize, (int) band.getHeight()) : null;
+        for (int bandY = 0; bandY < height; bandY += tileSize) {
+            int bandHeight = Math.min(tileSize, height - bandY);
+            if (tile == null) {
+                params.setViewport(new Rectangle2D(x, y + bandY, width, bandHeight));
+                band.getPixelWriter().setArgb(0, 0, 0);
+                node.snapshot(params, band);
+            } else {
+                for (int tileX = 0; tileX < width; tileX += tileSize) {
+                    int tileWidth = Math.min(tileSize, width - tileX);
+                    params.setViewport(new Rectangle2D(x + tileX, y + bandY, tileWidth, bandHeight));
+                    tile.getPixelWriter().setArgb(0, 0, 0);
+                    node.snapshot(params, tile);
+                    band.getPixelWriter().setPixels(tileX, 0, tileWidth, bandHeight, tile.getPixelReader(), 0, 0);
+                }
             }
+            png.write(band, 0, bandHeight);
         }
-        write(name, image, scale);
+        write(path, png, scale);
     }
 
     // as Node.doSnapshot sizes its image: in floats after the CSS and layout pass, which a 1 px snapshot runs
@@ -179,27 +197,33 @@ public final class SnapshotWriter implements AutoCloseable {
         if (Double.isNaN(scale)) {
             throw new IllegalStateException("an image needs the scale it was taken at");
         }
-        write(name, image, scale);
+        var path = path(name, scale);
+        write(path, PngWriter.encoder(image), scale);
     }
 
-    private void write(String name, Image image, double scale) {
+    // relative to the root, checked before the snapshot and the encode
+    private String path(String name, double scale) {
         if (closed) {
             throw new IllegalStateException("closed");
         }
+        var path = (directory.isEmpty() || directory.endsWith("/") ? directory : directory + "/") + fileName(name, scale);
+        if (zip != null && entries.containsKey(path)) {
+            throw new IllegalArgumentException("duplicate entry " + path);
+        }
+        return path;
+    }
+
+    private void write(String path, PngEncoder png, double scale) {
         if (zip != null) {
-            var path = (directory.isEmpty() || directory.endsWith("/") ? directory : directory + "/") + fileName(name, scale);
-            if (entries.containsKey(path)) {
-                throw new IllegalArgumentException("duplicate entry " + path);
-            }
             entries.put(path, scale);
-            writeEntry(path, PngWriter.encode(image));
+            writeEntry(path, png.toByteArray());
             return;
         }
-        var file = root.resolve(directory).resolve(fileName(name, scale));
+        var file = root.resolve(path);
         try {
             Files.createDirectories(file.toAbsolutePath().getParent());
             try (var out = new BufferedOutputStream(Files.newOutputStream(file))) {
-                PngWriter.write(image, out);
+                png.writeTo(out);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
