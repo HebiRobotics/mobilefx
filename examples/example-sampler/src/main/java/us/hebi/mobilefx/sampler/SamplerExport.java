@@ -41,12 +41,12 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Export pages... of the {@link SettingsPage}: a sheet to pick the styles and kinds, then every page of
- * {@link SamplerPages#all()} shown in turn on the Components tab in each style with animations off, back on the tab it
- * started from after, and written into one zip of the documents directory, whole as
+ * Export pages... of the {@link SettingsPage}: a sheet to pick the styles and kinds, then in each style with animations
+ * off the Settings tab and the catalog's pages, and the test pages after them if picked, shown in turn on the
+ * Components tab, back on the tab it started from after, and written into one zip of the documents directory, whole as
  * &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them and as the screen with its bars and a
- * drawn status bar, if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png. A demo is also opened and
- * written as &lt;page&gt;-demo from the root, and a snackbar then shares the zip.
+ * drawn status bar, if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png, the Settings tab as settings. A
+ * demo is also opened and written as &lt;page&gt;-demo from the root, and a snackbar then shares the zip.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -72,6 +72,7 @@ final class SamplerExport {
         statusBar.disableProperty().bind(screen.selectedProperty().not());
         var kinds = new ListGroup(null, ListItem.control("Full page", full), ListItem.control("Screen", screen),
                 ListItem.control("Status bar", statusBar));
+        var tests = new CheckBox();
         var export = new Button("Export");
         export.setDefaultButton(true);
         export.disableProperty().bind(checks.stream()
@@ -79,10 +80,14 @@ final class SamplerExport {
                 .reduce((a, b) -> a.and(b))
                 .orElseThrow()
                 .or(full.selectedProperty().not().and(screen.selectedProperty().not())));
-        var sheet = new BottomSheet("Export pages").content(group).content(kinds).buttons(export);
+        var sheet = new BottomSheet("Export pages").content(group).content(kinds)
+                .content(new ListGroup(null, ListItem.control("Test pages", tests))).buttons(export);
         export.setOnAction(event -> {
             var styles = checks.stream().filter(CheckBox::isSelected).map(check -> (String) check.getUserData()).toList();
-            sheet.hide(() -> new Run(shell, components, styles, full.isSelected(), screen.isSelected(),
+            var pages = SamplerPages.all().stream()
+                    .filter(page -> tests.isSelected() || !page.getGroup().equals(SamplerPages.CHECKS))
+                    .toList();
+            sheet.hide(() -> new Run(shell, components, styles, pages, full.isSelected(), screen.isSelected(),
                     statusBar.isSelected(), file()).start());
         });
         sheet.show(from);
@@ -97,12 +102,13 @@ final class SamplerExport {
     // page replaces it
     private static final class Run {
 
-        Run(Shell shell, Shell.Tab components, List<String> styles, boolean full, boolean screen, boolean statusBar,
-                Path file) {
+        Run(Shell shell, Shell.Tab components, List<String> styles, List<SamplerPage> pages, boolean full,
+                boolean screen, boolean statusBar, Path file) {
             this.shell = shell;
             this.components = components;
             this.tab = shell.getSelectedTab();
             this.styles = styles;
+            this.pages = pages;
             this.full = full;
             this.screen = screen;
             this.statusBar = statusBar;
@@ -118,7 +124,6 @@ final class SamplerExport {
             writer.setScale(scale);
             putInfo();
             MobileTheme.setAnimations(Animations.OFF);
-            shell.select(components);
             startNanos = System.nanoTime();
             next();
         }
@@ -150,16 +155,17 @@ final class SamplerExport {
         }
 
         private void next() {
-            if (index == styles.size() * PAGES.size()) {
+            if (index == styles.size() * pages.size()) {
                 finish(null);
                 return;
             }
             try {
-                String style = styles.get(index / PAGES.size());
-                SamplerPage page = PAGES.get(index % PAGES.size());
-                if (index % PAGES.size() == 0) {
-                    apply(style);
+                String style = styles.get(index / pages.size());
+                if (index / pages.size() == settings) {
+                    writeSettings(style);
+                    return;
                 }
+                SamplerPage page = pages.get(index % pages.size());
                 long pageNanos = System.nanoTime();
                 Region content = page.create();
                 var detail = Sampler.detail(page, content);
@@ -202,6 +208,28 @@ final class SamplerExport {
             } catch (RuntimeException e) {
                 finish(e);
             }
+        }
+
+        // the style's Settings tab, the one the run started on, before its pages on the Components tab
+        private void writeSettings(String style) {
+            apply(style);
+            shell.select(tab);
+            // its Animations row as the app had it, not the run's off
+            MobileTheme.setAnimations(animations);
+            long settingsNanos = System.nanoTime();
+            afterPulse(() -> {
+                MobileTheme.setAnimations(Animations.OFF);
+                if (!isAtRunSize()) {
+                    atRunSize(this::next);
+                    return;
+                }
+                write(style, "settings", ((SettingsPage) shell.getCurrentPage()).getRows());
+                log(style, "settings", settingsNanos);
+                written++;
+                settings++;
+                shell.select(components);
+                next();
+            });
         }
 
         private void write(String style, String name, Node page) {
@@ -343,6 +371,7 @@ final class SamplerExport {
         private final Shell.Tab components;
         private final Shell.Tab tab;
         private final List<String> styles;
+        private final List<SamplerPage> pages;
         private final boolean full;
         private final boolean screen;
         private final boolean statusBar;
@@ -356,6 +385,7 @@ final class SamplerExport {
         private double height;
         private long startNanos;
         private int index;
+        private int settings;
         private int written;
         private boolean pushed;
         private boolean finished;
@@ -374,7 +404,6 @@ final class SamplerExport {
     }
 
     static final List<String> STYLES = List.of("ios-light", "ios-dark", "android-light", "android-dark");
-    private static final List<SamplerPage> PAGES = SamplerPages.all();
 
     // the documents directory when null, a test's own otherwise
     static Path directory;

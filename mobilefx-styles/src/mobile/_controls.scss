@@ -1584,11 +1584,10 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// the tab bar's items stacked at the left, the FAB above them. Shell pads the rail for the status bar.
+// the tab bar's items stacked at the left, the FAB above them. Shell pads the rail for the status bar. As wide as
+// its widest label where that is wider, as Compose's at a large font scale.
 .rail {
   -fx-min-width: $rail-width;
-  -fx-pref-width: $rail-width;
-  -fx-max-width: $rail-width;
   -fx-background-color: -color-list-cell;
 
   > .fab-slot {
@@ -1604,7 +1603,6 @@ $ios-safe-area-bottom: 34px !default;
   .tab {
     -fx-min-height: $rail-item-height;
     -fx-min-width: $rail-width;
-    -fx-max-width: $rail-width;
     -fx-padding: 0;
     -fx-spacing: $rail-item-gap;
 
@@ -1645,9 +1643,11 @@ $ios-safe-area-bottom: 34px !default;
       -fx-font-weight: bold;
       -fx-alignment: center;
     } @else {
-      // Material's top app bar, the title at the start
+      // Material's top app bar, the title at the start, on as many lines as it takes as Compose's at a large font
+      // scale, two at most here (TopAppBar)
       -fx-font-weight: normal;
       -fx-alignment: center-left;
+      -fx-wrap-text: true;
     }
     @include type(bar-title);
   }
@@ -1676,6 +1676,10 @@ $ios-safe-area-bottom: 34px !default;
     -fx-padding: $bar-subtitled-title-padding;
     @if $bar-subtitled-title-role {
       @include type($bar-subtitled-title-role);
+    }
+    @if not $ios {
+      // one line above the subtitle, the row keeps its height
+      -fx-wrap-text: false;
     }
   }
 

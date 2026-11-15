@@ -27,7 +27,7 @@ import java.util.List;
  * The sampler's settings as a phone's settings screen: the look and the motion as values that open their
  * platform's choice, the host's frame counter, the slow paths' outlines ({@link SlowPathsOverlay}), the test pages that
  * the tests and the device scripts open, and the app's version and what it is, with its open source licenses and the
- * export of every page ({@link SamplerExport})
+ * export of the pages and of this one ({@link SamplerExport})
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -39,7 +39,7 @@ final class SettingsPage extends Page {
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         var developer = new ListGroup("Developer", frameCounter(), ListItem.toggle("Outline slow paths", slowPaths), checks(checks));
         developer.setFooter("Single-behavior pages that the automated tests open. Some look bare on purpose.");
-        var rows = new VBox(
+        rows = new VBox(
                 new ListGroup("Appearance",
                         choices("Platform", MobileTheme.platformProperty(), List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Android"),
                         choices("Light or dark", MobileTheme.appearanceProperty(),
@@ -53,6 +53,11 @@ final class SettingsPage extends Page {
                 developer,
                 new ListGroup("About", version(), about(), licenses(), export(components)));
         setContent(Page.groupedScrollPane(rows));
+    }
+
+    // the whole page for the export, which the scroll would cut to what shows
+    VBox getRows() {
+        return rows;
     }
 
     // the values' texts in their order
@@ -103,6 +108,8 @@ final class SettingsPage extends Page {
     private ListItem export(Shell.Tab components) {
         return ListItem.disclosure("Export pages...", () -> SamplerExport.showSheet(getContent(), components));
     }
+
+    private final VBox rows;
 
     // HEBI's brand color
     static final Color FIELD_ORANGE = Color.web("#E96E38");

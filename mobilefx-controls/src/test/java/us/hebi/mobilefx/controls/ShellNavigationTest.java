@@ -34,6 +34,7 @@ import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
@@ -494,6 +495,32 @@ public class ShellNavigationTest {
             assertEquals(4, label.getMinY() - pill.getMaxY());
             assertEquals(16, bar.getMinY() + 80 - label.getMaxY());
         });
+    }
+
+    // Compose's NavigationRail at the font scale 2.0 on the S20: as wide as its widest label (100.3 dp for "Modules"),
+    // which shows whole, and its 80 dp at 1.0
+    @FxTest
+    public void railWidensForItsLabels() {
+        for (double scale : new double[]{1, 2}) {
+            FxTester.runAndWait(() -> {
+                var shell = new Shell();
+                for (String name : new String[]{"Modules", "Scope", "Settings"}) {
+                    shell.addTab(name, Icons.CHECK, page(name));
+                }
+                new Scene(new MobileRoot(shell), 840, 700).setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, scale));
+                layOut(shell, 840);
+                var rail = inScene(shell.lookup(".rail"));
+                for (String name : new String[]{"Modules", "Scope", "Settings"}) {
+                    var label = shell.lookup("#tab-" + name.toLowerCase() + " .label");
+                    assertEquals(name, ((Text) label.lookup(".text")).getText(), scale + " whole");
+                    assertTrue(rail.contains(inScene(label)), scale + " in the rail: " + name);
+                }
+                if (scale == 1) {
+                    assertEquals(80, rail.getWidth());
+                }
+                assertTrue(inScene(shell.getCurrentPage().getTopAppBar()).getMinX() >= rail.getMaxX(), scale + " the page beside it");
+            });
+        }
     }
 
     // NavigationBarItem(alwaysShowLabel = false): the selected tab's label alone, the others' icons in the middle of the

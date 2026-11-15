@@ -28,6 +28,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextBoundsType;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
@@ -899,7 +901,28 @@ public class TopAppBar extends HBox {
     // not a child, the shell's page view holds it below the bar
     private final Region edgeFade = new Region();
     private final StackPane navigation = new StackPane();
-    private final Label title = new Label();
+    private final Text twoLines = new Text("1\n2");
+    // where the theme wraps it (Material), cut after the second line so a long title leaves the page its room
+    private final Label title = new Label() {
+        @Override
+        protected double computePrefHeight(double width) {
+            double height = super.computePrefHeight(width);
+            if (!isWrapText()) {
+                return height;
+            }
+            twoLines.setFont(getFont());
+            twoLines.setLineSpacing(getLineSpacing());
+            // the lines of Labeled's own text
+            twoLines.setBoundsType(TextBoundsType.LOGICAL_VERTICAL_CENTER);
+            return Math.min(height, snappedTopInset() + twoLines.getLayoutBounds().getHeight() + snappedBottomInset());
+        }
+
+        // styled as the Label it was
+        @Override
+        public String getTypeSelector() {
+            return "Label";
+        }
+    };
     private final Label subtitle = new Label();
     private final HBox actions = new HBox();
     private final ObjectProperty<Node> navigationButton = new SimpleObjectProperty<>(this, "navigation");

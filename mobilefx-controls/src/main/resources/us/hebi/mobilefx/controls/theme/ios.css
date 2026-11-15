@@ -4208,8 +4208,6 @@ Text {
 
 .rail {
   -fx-min-width: 80px;
-  -fx-pref-width: 80px;
-  -fx-max-width: 80px;
   -fx-background-color: -color-list-cell;
 }
 .rail > .fab-slot {
@@ -4223,7 +4221,6 @@ Text {
 .rail .tab {
   -fx-min-height: 56px;
   -fx-min-width: 80px;
-  -fx-max-width: 80px;
   -fx-padding: 0;
   -fx-spacing: 4px;
 }

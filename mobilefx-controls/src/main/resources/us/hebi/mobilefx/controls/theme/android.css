@@ -4210,8 +4210,6 @@ Text {
 
 .rail {
   -fx-min-width: 80px;
-  -fx-pref-width: 80px;
-  -fx-max-width: 80px;
   -fx-background-color: -color-list-cell;
 }
 .rail > .fab-slot {
@@ -4225,7 +4223,6 @@ Text {
 .rail .tab {
   -fx-min-height: 56px;
   -fx-min-width: 80px;
-  -fx-max-width: 80px;
   -fx-padding: 0;
   -fx-spacing: 4px;
 }
@@ -4255,6 +4252,7 @@ Text {
   -fx-padding: 0 0 0 12px;
   -fx-font-weight: normal;
   -fx-alignment: center-left;
+  -fx-wrap-text: true;
 }
 .top-app-bar > .title, .type-bar-title {
   -fx-font-size: 22px;
@@ -4279,6 +4277,7 @@ Text {
   -fx-min-height: 64px;
   -fx-pref-height: 64px;
   -fx-padding: 0 0 16px 12px;
+  -fx-wrap-text: false;
 }
 .top-app-bar.center-aligned > .title {
   -fx-alignment: center;
