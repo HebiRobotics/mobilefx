@@ -42,10 +42,10 @@ import java.util.Locale;
 /**
  * Export pages... of the {@link SettingsPage}: a sheet to pick the styles and kinds, then every page of
  * {@link SamplerPages#all()} shown in turn on the Components tab in each style with animations off, back on the tab it
- * started from after, and written into one zip of the documents
- * directory, whole as &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them and as the
- * screen with its bars and a drawn status bar, if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png. A demo
- * is also opened and written as &lt;page&gt;-demo from the root, and a snackbar then shares the zip.
+ * started from after, and written into one zip of the documents directory, whole as
+ * &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them and as the screen with its bars and a
+ * drawn status bar, if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png. A demo is also opened and
+ * written as &lt;page&gt;-demo from the root, and a snackbar then shares the zip.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -150,6 +150,7 @@ final class SamplerExport {
                     }
                     write(style, fileName(page.getName()), content);
                     log(style, fileName(page.getName()), pageNanos);
+                    written++;
                     if (!page.isDemo()) {
                         index++;
                         atRunSize(this::next);
@@ -165,6 +166,7 @@ final class SamplerExport {
                             MobileRoot.of(content).hideFullScreen(demo);
                         }
                         log(style, fileName(page.getName() + " - demo"), demoNanos);
+                        written++;
                         index++;
                         atRunSize(this::next);
                     });
@@ -175,14 +177,13 @@ final class SamplerExport {
         }
 
         private void write(String style, String name, Node page) {
+            writer.setFill(background(page));
             if (full) {
                 writer.setDirectory(style);
-                writer.setFill(background(page));
                 writer.write(name, page);
             }
             if (screen) {
                 writer.setDirectory("screen/" + style);
-                writer.setFill(background(page));
                 writeScreen(style, name);
             }
         }
@@ -291,14 +292,14 @@ final class SamplerExport {
                 Snackbar.show(shell, "Export failed: " + failure.getMessage());
                 return;
             }
-            System.out.println("sampler: exported " + index + " pages at output scale " + scale + " in " + millis + " ms, "
-                    + millis / Math.max(1, index) + " ms per page, " + size() + " bytes to " + file);
+            System.out.println("sampler: exported " + written + " pages at output scale " + scale + " in " + millis
+                    + " ms, " + millis / Math.max(1, written) + " ms per page, " + size() + " bytes to " + file);
             if (MobileFiles.isAvailable()) {
-                new Snackbar("Saved " + index + " pages")
+                new Snackbar("Saved " + written + " pages")
                         .action("Share", () -> MobileFiles.shareFiles(List.of(file), "Sampler pages"))
                         .show(shell);
             } else {
-                Snackbar.show(shell, "Saved " + index + " pages to " + file);
+                Snackbar.show(shell, "Saved " + written + " pages to " + file);
             }
         }
 
@@ -327,6 +328,7 @@ final class SamplerExport {
         private double height;
         private long startNanos;
         private int index;
+        private int written;
         private boolean pushed;
         private boolean finished;
 

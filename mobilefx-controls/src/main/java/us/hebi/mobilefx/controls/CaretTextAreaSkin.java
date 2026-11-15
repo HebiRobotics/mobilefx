@@ -97,13 +97,10 @@ public class CaretTextAreaSkin extends TextAreaSkin {
         return chrome + content.snappedTopInset() + rows + content.snappedBottomInset();
     }
 
-    // the scroll pane's min can be taller than the capped pref and changes with earlier layouts
+    // the scroll pane's min can be taller than the measured pref and changes with earlier layouts
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         double min = super.computeMinHeight(width, topInset, rightInset, bottomInset, leftInset);
-        if (InputTraits.getMaxRows(getSkinnable()) <= 0) {
-            return min;
-        }
         return Math.min(min, computePrefHeight(width, topInset, rightInset, bottomInset, leftInset));
     }
 

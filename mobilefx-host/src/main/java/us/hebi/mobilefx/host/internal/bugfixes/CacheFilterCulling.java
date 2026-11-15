@@ -14,6 +14,8 @@ import com.sun.javafx.sg.prism.NGNode;
 import com.sun.prism.Graphics;
 import com.sun.scenario.effect.ImageData;
 import com.sun.scenario.effect.impl.prism.PrDrawable;
+import us.hebi.mobilefx.host.diagnostics.RenderCounters;
+import us.hebi.mobilefx.host.internal.diagnostics.RenderCounts;
 
 /**
  * A full (re)build of a node cache draws every descendant, also those outside the cache image. The build in
@@ -27,6 +29,7 @@ import com.sun.scenario.effect.impl.prism.PrDrawable;
  * renderContent() without doRender(), so the children read stale bits from the scene's last pre-cull, or none
  * at all on a new page. Marking the node also used its own transform twice (NGGroup.java:375), which culled
  * upstream's scroll-cache dirty strips in the wrong place. This only fixes native images, JVM runs keep the bug.
+ * RenderCounts counts the cache rebuilds here, so it needs its own substitution once this bugfix is deleted.
  * TODO: delete once fixed upstream (jfx 28+ candidate)
  *
  * @author Florian Enner
@@ -54,6 +57,10 @@ public final class CacheFilterCulling {
             final PrDrawable image = (PrDrawable) cacheData.getUntransformedImage();
 
             if (image != null) {
+                if (RenderCounters.isEnabled()) {
+                    Rectangle drawn = dirtyBounds == null ? cacheBounds : dirtyBounds;
+                    RenderCounts.cacheRebuild(node, dirtyBounds == null, drawn.width, drawn.height);
+                }
                 Graphics g = image.createGraphics();
                 TEMP_CACHEFILTER_TRANSFORM.setToIdentity();
                 TEMP_CACHEFILTER_TRANSFORM.translate(-cacheBounds.x, -cacheBounds.y);

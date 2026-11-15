@@ -78,20 +78,23 @@ public class TextAreaRowsTest {
     @FxTest
     public void oneRowIsLaidOutAtItsPrefHeight() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-            var area = area();
-            InputTraits.setMaxRows(area, 1);
-            area.setText("1\n2\n3\n4");
-            FxTester.showScene(() -> {
-                var scene = new Scene(new VBox(area), 300, 400);
-                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
-                return scene;
-            }, 300, 400);
-            FxTester.waitForEvents();
-            area.setText("");
-            FxTester.waitForEvents();
-            double pref = area.prefHeight(area.getWidth());
-            assertTrue(area.minHeight(area.getWidth()) <= pref, platform + " min within the pref");
-            assertEquals(area.snapSizeY(pref), area.getHeight(), 0.01, platform + " laid out at the pref");
+            for (int maxRows : new int[]{1, 0}) {
+                var area = area();
+                InputTraits.setMaxRows(area, maxRows);
+                area.setText("1\n2\n3\n4");
+                FxTester.showScene(() -> {
+                    var scene = new Scene(new VBox(area), 300, 400);
+                    scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                    return scene;
+                }, 300, 400);
+                FxTester.waitForEvents();
+                area.setText("");
+                FxTester.waitForEvents();
+                double pref = area.prefHeight(area.getWidth());
+                String setup = platform + " max rows " + maxRows;
+                assertTrue(area.minHeight(area.getWidth()) <= pref, setup + " min within the pref");
+                assertEquals(area.snapSizeY(pref), area.getHeight(), 0.01, setup + " laid out at the pref");
+            }
         }
     }
 

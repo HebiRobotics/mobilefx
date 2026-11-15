@@ -152,8 +152,7 @@ public class SamplerExportTest {
         SamplerExport.directory = directory;
         var root = startAndroidDark();
         var sheet = showSheet(root);
-        var checks = FxTester.runAndWait(() -> sheet.lookupAll(".check-box").stream().map(CheckBox.class::cast).toList());
-        FxTester.runAndWait(() -> checks.get(checks.size() - 2).setSelected(true));
+        FxTester.runAndWait(() -> check(sheet, "Screen").setSelected(true));
         var window = FxTester.runAndWait(() -> root.getScene().getWindow());
         var last = new AtomicReference<ScreenOrientation>();
         var turns = new AtomicInteger();
@@ -203,7 +202,9 @@ public class SamplerExportTest {
                         int before = image.getPixelReader().getArgb(x, y);
                         int after = screen.getPixelReader().getArgb(x, y);
                         if (y >= band) {
-                            assertEquals(before, after, name + " at " + x + "," + y);
+                            if (before != after) {
+                                assertEquals(before, after, name + " at " + x + "," + y);
+                            }
                         } else if (before != after) {
                             changed++;
                         }
@@ -220,10 +221,9 @@ public class SamplerExportTest {
         SamplerExport.directory = directory;
         var root = startAndroidDark();
         var sheet = showSheet(root);
-        var checks = FxTester.runAndWait(() -> sheet.lookupAll(".check-box").stream().map(CheckBox.class::cast).toList());
         FxTester.runAndWait(() -> {
-            checks.get(checks.size() - 2).setSelected(true);
-            checks.get(checks.size() - 1).setSelected(false);
+            check(sheet, "Screen").setSelected(true);
+            check(sheet, "Status bar").setSelected(false);
         });
         var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
 
@@ -239,7 +239,11 @@ public class SamplerExportTest {
                 assertEquals((int) image.getWidth() + "x" + (int) image.getHeight(), (int) screen.getWidth() + "x" + (int) screen.getHeight(), name);
                 for (int y = 0; y < image.getHeight(); y++) {
                     for (int x = 0; x < image.getWidth(); x++) {
-                        assertEquals(image.getPixelReader().getArgb(x, y), screen.getPixelReader().getArgb(x, y), name + " at " + x + "," + y);
+                        int before = image.getPixelReader().getArgb(x, y);
+                        int after = screen.getPixelReader().getArgb(x, y);
+                        if (before != after) {
+                            assertEquals(before, after, name + " at " + x + "," + y);
+                        }
                     }
                 }
             }
@@ -275,6 +279,11 @@ public class SamplerExportTest {
         FxTester.waitForEvents();
         return FxTester.runAndWait(() -> (BottomSheet) root.lookupAll(".bottom-sheet").stream()
                 .filter(node -> ((BottomSheet) node).isShowing()).findFirst().orElseThrow());
+    }
+
+    private static CheckBox check(BottomSheet sheet, String title) {
+        return (CheckBox) sheet.lookupAll(".list-item").stream().map(ListItem.class::cast)
+                .filter(row -> title.equals(row.getTitle())).findFirst().orElseThrow().getTrailing();
     }
 
     // the phone turns to a demo's landscape lock only once the demo let go of it, in the pulse that lays out the next
