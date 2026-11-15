@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -24,18 +25,19 @@ import java.util.List;
 
 /**
  * The sampler's settings as a phone's settings screen: the look and the motion as values that open their
- * platform's choice, the host's frame counter, the test pages that the tests and the device scripts open, and the app's version
- * and what it is, with its open source licenses and the export of every page ({@link SamplerExport})
+ * platform's choice, the host's frame counter, the slow paths' outlines ({@link SlowPathsOverlay}), the test pages that
+ * the tests and the device scripts open, and the app's version and what it is, with its open source licenses and the
+ * export of every page ({@link SamplerExport})
  *
  * @author Florian Enner
  * @since 23 Oct 2026
  */
 final class SettingsPage extends Page {
 
-    SettingsPage(List<SamplerPage> checks, Shell.Tab components) {
+    SettingsPage(List<SamplerPage> checks, Shell.Tab components, BooleanProperty slowPaths) {
         super("Settings");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
-        var developer = new ListGroup("Developer", frameCounter(), checks(checks));
+        var developer = new ListGroup("Developer", frameCounter(), ListItem.toggle("Outline slow paths", slowPaths), checks(checks));
         developer.setFooter("Single-behavior pages that the automated tests open. Some look bare on purpose.");
         var rows = new VBox(
                 new ListGroup("Appearance",

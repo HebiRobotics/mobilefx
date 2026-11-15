@@ -71,7 +71,7 @@ public class SettingsPageTest {
             var rows = rows(root);
             FxTester.runAndWait(() -> {
                 assertEquals(List.of("# Appearance", "Platform", "Light or dark", "Accent", "# Motion", "Animations", "Android motion",
-                        "# Developer", "Frame counter", "Test pages", "# About", "Version", "What this app is", "Open source licenses", "Export pages..."), lines(rows), start.name());
+                        "# Developer", "Frame counter", "Outline slow paths", "Test pages", "# About", "Version", "What this app is", "Open source licenses", "Export pages..."), lines(rows), start.name());
                 assertEquals(List.of(text(start), "System", "Default", "System", "Standard"), values(rows), start.name());
             });
             choose(root, rows, "Platform", List.of("iOS", "Android"), text(start), text(other));

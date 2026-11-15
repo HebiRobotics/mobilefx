@@ -93,6 +93,12 @@ public class SlowPathsTest {
         assertTrue(error.getMessage().contains("\nclip | #fixture Region#clip  (clips that are not plain rectangles)"), error.getMessage());
     }
 
+    @Test
+    public void nodeOutsideASceneThrows() {
+        var error = assertThrows(IllegalStateException.class, () -> SlowPaths.assertNone(new Label("Label")));
+        assertTrue(error.getMessage().startsWith("the node is not in a scene"), error.getMessage());
+    }
+
     private static Region fixture() {
         var fixture = new FlowPane(8, 8);
         fixture.setId("fixture");

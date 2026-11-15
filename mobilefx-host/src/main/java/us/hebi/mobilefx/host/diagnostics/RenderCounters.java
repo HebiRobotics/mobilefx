@@ -23,6 +23,8 @@ import java.util.StringJoiner;
  * Reports Prism slow paths per scene node, counted on the render thread and reported on the FX thread. A root
  * pass is one render of a tree from outside any node, i.e., once per dirty region, overlay or snapshot, so it is
  * not a frame.
+ * <p>
+ * Experimental, may change or go away in any release.
  *
  * @author Florian Enner
  * @since 14 Nov 2026

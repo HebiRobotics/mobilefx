@@ -37,8 +37,8 @@ import java.util.Locale;
  * The sampler: a shell whose Components tab lists the pages in the {@link Catalog} beside or above the page that
  * shows, a demo with a shell of its own full screen over it, and whose Settings tab is the {@link SettingsPage}, in a
  * phone-sized window on the desktop. On a phone with the system's dark mode, reduced motion and touches from the
- * platform library, and the host's frame counter in the settings. At the start it logs the locale and time zone it
- * started with, then every change of the scene's color scheme and reduced motion. JavaFX's and the controls' stock
+ * platform library, and the host's frame counter and the slow paths' outlines in the settings. At the start it logs
+ * the locale and time zone it started with, then every change of the scene's color scheme and reduced motion. JavaFX's and the controls' stock
  * texts are in the phone's language where the library has it, dates and numbers in the phone's format. A stylesheet pushed into the theme directory of its files
  * replaces the theme's ({@link CssReload}).
  *
@@ -65,8 +65,9 @@ public class Sampler implements MobileApplication {
 
         var shell = new Shell();
         var components = shell.addTab("Components", COMPONENTS, tab -> components());
+        var slowPaths = new SlowPathsOverlay(root);
         shell.addTab("Settings", Icons.SETTINGS, tab -> new SettingsPage(SamplerPages.all().stream()
-                .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList(), components));
+                .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList(), components, slowPaths.showingProperty()));
         root.setContent(shell);
 
         var scene = root.getScene();

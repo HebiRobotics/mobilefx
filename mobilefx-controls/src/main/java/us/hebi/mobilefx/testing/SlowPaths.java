@@ -55,6 +55,9 @@ public final class SlowPaths {
      * What the window shows from the node and all of a scroll pane's content, a hit per node and rule in walk order
      */
     public static List<SlowPath> find(Node from) {
+        if (from.getScene() == null) {
+            throw new IllegalStateException("the node is not in a scene, show it and let CSS and layout run first: " + from);
+        }
         var hits = new ArrayList<SlowPath>();
         walk(from, from.getScene(), false, false, false, hits);
         return hits;
