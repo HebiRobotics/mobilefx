@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
 
 /**
  * The platform's theme at the system's text size, as a data: URI for the application's user-agent stylesheet.
- * Each rule with a {@link TextRole}'s style class (_type.scss's type mixin) gets the role's size, the rest stays as is.
+ * Each rule with a {@link TextRole}'s style class (_type.scss's type mixin) gets the role's size, each px of a rule
+ * with -font-scale-symbol (its symbol mixin) grows as that symbol, the rest stays as is.
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -30,7 +31,7 @@ final class FontScaleSheet {
         return lastSheet;
     }
 
-    // the platform's stylesheet with the size of each role's rule rewritten in place
+    // the platform's stylesheet with the size of each role's rule and the lengths of each symbol's rewritten in place
     private static String theme(MobileOs platform, double scale) {
         String name = MobileTheme.themeResource(platform);
         String css;
@@ -45,13 +46,34 @@ final class FontScaleSheet {
         while (rule.find()) {
             var type = TYPE_CLASS.matcher(COMMENT.matcher(rule.group(1)).replaceAll(""));
             var size = FONT_SIZE.matcher(rule.group(2));
+            var symbol = SYMBOL.matcher(rule.group(2));
             if (type.find() && size.find()) {
                 long px = Math.round(FontScaleTables.px(platform, role(platform, type.group(1)), scale));
                 out.append(css, copied, rule.start(2) + size.start(1)).append(' ').append(px).append("px");
                 copied = rule.start(2) + size.end(1);
+            } else if (symbol.find()) {
+                double factor = symbolScale(platform, symbol.group(1), scale);
+                var length = PX.matcher(rule.group(2));
+                while (length.find()) {
+                    double px = Math.round(Double.parseDouble(length.group(1)) * factor * 100) / 100.0;
+                    out.append(css, copied, rule.start(2) + length.start(1)).append(px);
+                    copied = rule.start(2) + length.end(1);
+                }
             }
         }
         return out.append(css, copied, css.length()).toString();
+    }
+
+    // a symbol UIKit sizes on its own, else one that grows as the text of a role
+    private static double symbolScale(MobileOs platform, String name, double scale) {
+        String constant = name.replace('-', '_').toUpperCase(Locale.ROOT);
+        for (var symbol : FontScaleTables.IosSymbol.values()) {
+            if (symbol.name().equals(constant)) {
+                return symbol.scale(scale);
+            }
+        }
+        TextRole role = role(platform, name);
+        return FontScaleTables.px(platform, role, scale) / role.basePx(platform);
     }
 
     private static TextRole role(MobileOs platform, String name) {
@@ -71,6 +93,8 @@ final class FontScaleSheet {
     private static final Pattern RULE = Pattern.compile("([^{}]*)\\{([^{}]*)}");
     private static final Pattern FONT_SIZE = Pattern.compile("-fx-font-size:([^;}]*)");
     private static final Pattern TYPE_CLASS = Pattern.compile("\\.type-([\\w-]+)(?![\\w-])");
+    private static final Pattern SYMBOL = Pattern.compile("-font-scale-symbol:\\s*([\\w-]+)");
+    private static final Pattern PX = Pattern.compile("(?<![\\w.])(\\d*\\.?\\d+)px");
 
     private FontScaleSheet() {
     }

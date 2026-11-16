@@ -134,6 +134,43 @@ final class FontScaleTables {
 
     }
 
+    /** pt of a symbol that UIKit sizes on its own, at the Body sizes of the categories it was measured at (iOS 27 simulator) */
+    enum IosSymbol {
+
+        // UIListContentConfiguration's image at xSmall, Large, xxxLarge, AX1, AX3 and AX5
+        LIST_IMAGE(new int[]{14, 17, 23, 28, 40, 53}, 23.3, 28, 37.7, 36.3, 41, 54.3),
+        // UISearchTextField's magnifier and clear button at Large, AX1 and AX5
+        SEARCH(new int[]{17, 28, 53}, 20.7, 33, 50),
+        SEARCH_CLEAR(new int[]{17, 28, 53}, 20, 33, 49.7);
+
+        IosSymbol(int[] body, double... pt) {
+            this.body = body;
+            this.pt = pt;
+        }
+
+        /** The size over its size at Large, between the measured categories whose Body sizes enclose scale x 17, clamped to them */
+        double scale(double scale) {
+            int large = IosStyle.BODY.pt[LARGE];
+            return pt(scale * large) / pt(large);
+        }
+
+        private double pt(double size) {
+            if (size <= body[0]) {
+                return pt[0];
+            }
+            for (int i = 1; i < body.length; i++) {
+                if (size <= body[i]) {
+                    return lerp(pt[i - 1], pt[i], (size - body[i - 1]) / (body[i] - body[i - 1]));
+                }
+            }
+            return pt[pt.length - 1];
+        }
+
+        private final int[] body;
+        private final double[] pt;
+
+    }
+
     // Compose FontScaleConverterFactory.android.kt, the same five tables as Android 14
     private static final double MIN_NONLINEAR_SCALE = 1.03;
     private static final double[] SP = {8, 10, 12, 14, 18, 20, 24, 30, 100};

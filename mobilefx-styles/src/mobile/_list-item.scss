@@ -34,7 +34,7 @@ $overline-medium: false !default;
 $divider-width: 0.5px !default;
 // of the divider's fill, e.g. 0 16px 0 0 to end it before the trailing edge
 $divider-insets: null !default;
-$accessory-stroke-width: 2.2 !default;
+$accessory-stroke-width: 2.2px !default;
 // the chevron's tip at the margin
 $disclosure-shift: 3px !default;
 // UITableView's deselect, motion-reference.md
@@ -144,7 +144,12 @@ $index-padding-y: 1px !default;
       -fx-max-height: -1;
     }
 
+    // the chevron, which grows with the row's text as UITableViewCell's disclosure indicator, measured on iOS 27
     &.disclosure .icon {
+      @if $ios {
+        @include symbol(body);
+        @include controls.icon-size(24px);
+      }
       -fx-translate-x: $disclosure-shift;
       -fx-border-color: -color-outline;
       -fx-border-width: $accessory-stroke-width;
@@ -154,6 +159,15 @@ $index-padding-y: 1px !default;
       &.disclosure {
         visibility: hidden;
       }
+    }
+  }
+
+  // UIListContentConfiguration's image, which grows less than the text, measured on iOS 27
+  @if $ios {
+    > .leading > .icon {
+      @include symbol(list-image);
+      @include controls.icon-size(24px);
+      -fx-border-width: 1.8px;
     }
   }
 

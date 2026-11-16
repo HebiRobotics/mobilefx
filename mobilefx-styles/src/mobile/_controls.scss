@@ -1698,6 +1698,15 @@ $ios-safe-area-bottom: 34px !default;
     @include type(bar-button);
   }
 
+  // the back chevron and the bar buttons' symbols, which UINavigationBar caps as its title, measured on iOS 27
+  @if $ios {
+    > .navigation .icon, > .actions .icon {
+      @include symbol(bar-button);
+      @include icon-size(24px);
+      -fx-border-width: 1.8px;
+    }
+  }
+
   &:subtitled > .title {
     -fx-min-height: $bar-subtitled-height;
     -fx-pref-height: $bar-subtitled-height;

@@ -4,6 +4,7 @@
 // row moves into the view while the search is active, so its rules hold in both. -color-search-bar-bg is the
 // field's fill, -color-search-view-bg the view's container.
 @use "type" as *;
+@use "controls";
 @use "shape";
 
 @use "platform";
@@ -173,14 +174,34 @@ $scopes-spacing: 8px !default;
 }
 
 @if $ios {
+  // the magnifier grows with the text, less than it from AX1, measured on the iOS 27 simulator
+  .search-row > .field > .leading {
+    @include symbol(search);
+    @include controls.icon-size($icon-size);
+
+    > .search-icon {
+      @include symbol(search);
+      @include controls.icon-size(24px);
+      -fx-border-width: 1.8px;
+    }
+  }
+
   // UISearchTextField's clear button: an x cut out of a filled 17 pt circle in its 20 pt button, measured on the
-  // iPhone 14 Pro, iOS 27
+  // iPhone 14 Pro, iOS 27; it grows as the magnifier, measured on the iOS 27 simulator
   .search-row > .field > .clear {
+    @include symbol(search-clear);
+    -fx-min-width: $clear-size;
+    -fx-min-height: $clear-size;
+    -fx-max-width: $clear-size;
+    -fx-max-height: $clear-size;
     -fx-background-color: -color-on-surface;
     -fx-background-radius: shape.$radius-full;
     -fx-background-insets: ($clear-size - $clear-circle) * 0.5;
 
     > .icon {
+      @include symbol(search-clear);
+      @include controls.icon-size(24px);
+      -fx-border-width: 1.8px;
       -fx-border-color: -color-search-bar-bg;
       -fx-scale-x: 0.67;
       -fx-scale-y: 0.67;

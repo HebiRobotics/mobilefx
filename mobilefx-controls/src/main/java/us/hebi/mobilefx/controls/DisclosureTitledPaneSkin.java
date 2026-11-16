@@ -106,7 +106,10 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         double inner = width < 0 ? -1 : width - leftInset - rightInset;
-        return topInset + titleHeight() + snapSizeY(content.prefHeight(inner)) * expansion.get() + bottomInset;
+        // the title wraps at its last width for a parent that asks without one, as for a content without a bias
+        double titleWidth = width < 0 && getSkinnable().getWidth() > 0 ? getSkinnable().getWidth() - leftInset - rightInset : inner;
+        askedTitleHeight = titleHeight(titleWidth);
+        return topInset + askedTitleHeight + snapSizeY(content.prefHeight(inner)) * expansion.get() + bottomInset;
     }
 
     @Override
@@ -117,7 +120,12 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
     // The content at its full height under the title, cut off at the section's bottom
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        double titleHeight = titleHeight();
+        double titleHeight = titleHeight(width);
+        if (titleHeight != askedTitleHeight) {
+            // a title that wraps differently at the width it got than at the one it was asked at
+            askedTitleHeight = titleHeight;
+            getSkinnable().requestLayout();
+        }
         title.resizeRelocate(x, y, width, titleHeight);
         content.resizeRelocate(x, y + titleHeight, width, snapSizeY(content.prefHeight(width)));
         double shown = Math.max(0, height - titleHeight);
@@ -126,8 +134,8 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
         content.setVisible(shown > 0);
     }
 
-    private double titleHeight() {
-        return snapSizeY(Skins.height(title));
+    private double titleHeight(double width) {
+        return snapSizeY(Skins.height(title, width));
     }
 
     private void toggle() {
@@ -165,6 +173,7 @@ public class DisclosureTitledPaneSkin extends MotionSkin<TitledPane> {
     private final StackPane content = new StackPane();
     private final Rectangle clip = new Rectangle();
     private final EventHandler<KeyEvent> onKey = this::handle;
+    private double askedTitleHeight;
     private final StyleableDoubleProperty rotate = new SimpleStyleableDoubleProperty(CHEVRON_ROTATE, this, "chevronRotate", DEFAULT_ROTATE) {
         @Override
         protected void invalidated() {

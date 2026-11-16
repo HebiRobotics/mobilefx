@@ -3,11 +3,13 @@ package us.hebi.mobilefx.controls;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Accordion;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.TitledPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -145,6 +147,28 @@ public class TitledPaneTest {
                 accordion.setExpandedPane(panes.get(2));
                 assertTrue(panes.get(2).isExpanded(), platform + " by the expanded pane");
                 assertFalse(panes.get(1).isExpanded(), platform.name());
+            });
+        }
+    }
+
+    @FxTest
+    public void longTitleWraps() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            var title = "Section with a longer title";
+            var panes = FxTester.runAndWait(() -> List.of(new TitledPane("Arm", block(100)), new TitledPane(title, block(100))));
+            panes.forEach(pane -> {
+                pane.setExpanded(false);
+                pane.setMaxWidth(160);
+            });
+            show(platform, MobileTheme.Animations.OFF, new VBox(panes.toArray(Node[]::new)));
+            FxTester.runAndWait(() -> {
+                var shortTitle = (Region) panes.get(0).lookup(".title");
+                var longTitle = (Region) panes.get(1).lookup(".title");
+                assertTrue(longTitle.getHeight() > shortTitle.getHeight(), platform + " grows " + longTitle.getHeight());
+                assertEquals(longTitle.getHeight(), panes.get(1).getHeight(), 0.5, platform + " the pane with it");
+                var label = (Labeled) panes.get(1).lookup(".title > .text");
+                var shown = label.getChildrenUnmodifiable().stream().filter(Text.class::isInstance).map(Text.class::cast).findFirst().orElseThrow();
+                assertEquals(title, shown.getText(), platform + " not truncated");
             });
         }
     }

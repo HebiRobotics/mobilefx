@@ -4301,6 +4301,16 @@ Text {
   -fx-font-size: 17px;
 }
 
+.top-app-bar > .navigation .icon, .top-app-bar > .actions .icon {
+  -font-scale-symbol: bar-button;
+  -fx-min-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-width: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-width: 24px;
+  -fx-max-height: 24px;
+  -fx-border-width: 1.8px;
+}
 .top-app-bar:subtitled > .title {
   -fx-min-height: 54px;
   -fx-pref-height: 54px;
@@ -5007,16 +5017,33 @@ Text {
 }
 .list-item > .accessory.checkmark .icon, .list-item > .accessory.detail .icon {
   -fx-border-color: -color-primary;
-  -fx-border-width: 2.2;
+  -fx-border-width: 2.2px;
 }
 .list-item > .accessory > .icon-button {
   -fx-min-height: 0;
   -fx-max-height: -1;
 }
 .list-item > .accessory.disclosure .icon {
+  -font-scale-symbol: body;
+  -fx-min-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-width: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-width: 24px;
+  -fx-max-height: 24px;
   -fx-translate-x: 3px;
   -fx-border-color: -color-outline;
-  -fx-border-width: 2.2;
+  -fx-border-width: 2.2px;
+}
+.list-item > .leading > .icon {
+  -font-scale-symbol: list-image;
+  -fx-min-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-width: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-width: 24px;
+  -fx-max-height: 24px;
+  -fx-border-width: 1.8px;
 }
 .list-item > .divider {
   -fx-pref-height: 1px;
@@ -5713,12 +5740,45 @@ Text {
   -fx-background-color: -color-surface;
 }
 
+.search-row > .field > .leading {
+  -font-scale-symbol: search;
+  -fx-min-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-width: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-width: 24px;
+  -fx-max-height: 24px;
+}
+.search-row > .field > .leading > .search-icon {
+  -font-scale-symbol: search;
+  -fx-min-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-width: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-width: 24px;
+  -fx-max-height: 24px;
+  -fx-border-width: 1.8px;
+}
+
 .search-row > .field > .clear {
+  -font-scale-symbol: search-clear;
+  -fx-min-width: 28px;
+  -fx-min-height: 28px;
+  -fx-max-width: 28px;
+  -fx-max-height: 28px;
   -fx-background-color: -color-on-surface;
   -fx-background-radius: 999px;
   -fx-background-insets: 5.5px;
 }
 .search-row > .field > .clear > .icon {
+  -font-scale-symbol: search-clear;
+  -fx-min-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-width: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-width: 24px;
+  -fx-max-height: 24px;
+  -fx-border-width: 1.8px;
   -fx-border-color: -color-search-bar-bg;
   -fx-scale-x: 0.67;
   -fx-scale-y: 0.67;
@@ -6695,6 +6755,7 @@ Text {
 }
 .titled-pane > .title > .text, .titled-pane:expanded > .title > .text, .titled-pane:collapsed > .title > .text {
   -fx-text-fill: -color-on-surface;
+  -fx-wrap-text: true;
 }
 .titled-pane > .title > .text, .titled-pane:expanded > .title > .text, .titled-pane:collapsed > .title > .text, .type-body {
   -fx-font-size: 17px;
@@ -6705,6 +6766,14 @@ Text {
   -fx-padding: 0;
 }
 .titled-pane > .title > .arrow-button > .icon, .titled-pane:expanded > .title > .arrow-button > .icon, .titled-pane:collapsed > .title > .arrow-button > .icon {
+  -font-scale-symbol: body;
+  -fx-min-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-width: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-width: 24px;
+  -fx-max-height: 24px;
+  -fx-border-width: 1.8px;
   -fx-border-color: -color-primary;
 }
 .titled-pane > .content {

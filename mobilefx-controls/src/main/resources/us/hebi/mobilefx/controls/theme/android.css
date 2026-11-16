@@ -5102,7 +5102,7 @@ Text {
 }
 .list-item > .accessory.checkmark .icon, .list-item > .accessory.detail .icon {
   -fx-border-color: -color-primary;
-  -fx-border-width: 2.2;
+  -fx-border-width: 2.2px;
 }
 .list-item > .accessory > .icon-button {
   -fx-min-height: 0;
@@ -5111,7 +5111,7 @@ Text {
 .list-item > .accessory.disclosure .icon {
   -fx-translate-x: 3px;
   -fx-border-color: -color-outline;
-  -fx-border-width: 2.2;
+  -fx-border-width: 2.2px;
 }
 .list-item > .accessory.disclosure {
   visibility: hidden;
@@ -6769,6 +6769,7 @@ Text {
 }
 .titled-pane > .title > .text, .titled-pane:expanded > .title > .text, .titled-pane:collapsed > .title > .text {
   -fx-text-fill: -color-on-surface;
+  -fx-wrap-text: true;
 }
 .titled-pane > .title > .text, .titled-pane:expanded > .title > .text, .titled-pane:collapsed > .title > .text, .type-body {
   -fx-font-size: 16px;

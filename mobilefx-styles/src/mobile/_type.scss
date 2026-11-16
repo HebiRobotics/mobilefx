@@ -105,6 +105,12 @@ $weight-android: (
   }
 }
 
+// An icon beside text that grows with the system's text size as UIKit's symbols: FontScaleSheet scales every px of
+// the rule as the text of the role $kind, or by the curve of a symbol UIKit sizes on its own (FontScaleTables.IosSymbol)
+@mixin symbol($kind) {
+  -font-scale-symbol: $kind;
+}
+
 @mixin medium {
   -fx-font-family: $medium-font-family;
   -fx-font-weight: $medium-font-weight;

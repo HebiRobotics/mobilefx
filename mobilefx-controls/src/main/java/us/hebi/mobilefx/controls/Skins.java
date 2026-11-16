@@ -31,7 +31,11 @@ final class Skins {
     }
 
     static double height(Region part) {
-        return Math.max(part.minHeight(-1), Math.min(part.prefHeight(-1), part.maxHeight(-1)));
+        return height(part, -1);
+    }
+
+    static double height(Region part, double width) {
+        return Math.max(part.minHeight(width), Math.min(part.prefHeight(width), part.maxHeight(width)));
     }
 
     /**

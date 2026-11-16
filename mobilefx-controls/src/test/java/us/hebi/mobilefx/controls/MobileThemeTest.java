@@ -23,6 +23,7 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.skin.ButtonSkin;
 import javafx.scene.control.skin.RadioButtonSkin;
@@ -43,7 +44,9 @@ import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -500,6 +503,55 @@ public class MobileThemeTest {
                 FxTester.waitForEvents();
                 assertEquals(Math.round(FontScaleTables.px(platform, TextRole.BODY, 1.3)), fontSize(label), platform + " label");
                 assertEquals(Math.round(FontScaleTables.px(platform, TextRole.BUTTON, 1.3)), fontSize(button), platform + " button");
+                FxTester.runAndWait(() -> host.setFontScale(1));
+            }
+        } finally {
+            FxTester.runAndWait(() -> {
+                host.close();
+                MobileTheme.setPlatform(MobileOs.IOS);
+            });
+        }
+    }
+
+    // on iOS the symbols beside text grow with it as UIKit's, the bar's stop at its cap; Android's icons keep their size
+    @FxTest
+    public void fontScaleGrowsTheSymbolsOnIos() throws Exception {
+        var row = new ListItem();
+        row.setTitle("title");
+        row.setLeading(Icons.WIFI.create());
+        row.setAccessory(ListItem.Accessory.DISCLOSURE);
+        var pane = new TitledPane("title", new Label("content"));
+        var search = new SearchBar();
+        var bar = new TopAppBar("title");
+        bar.getActions().add(new IconButton(Icons.ADD, () -> {
+        }));
+        FxTester.showScene(() -> new Scene(new VBox(bar, search, row, pane)), 400, 600);
+        var host = FxTester.runAndWait(() -> FakeHost.install());
+        var symbols = List.of(".list-item > .accessory .icon", ".list-item > .leading > .icon", ".titled-pane .arrow-button > .icon",
+                ".search-icon", ".top-app-bar .icon-button > .icon");
+        try {
+            for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                var sizes = new LinkedHashMap<String, List<Double>>();
+                for (double scale : new double[]{1, 2, 3}) {
+                    FxTester.runAndWait(() -> {
+                        MobileTheme.setPlatform(platform);
+                        host.setFontScale(scale);
+                    });
+                    FxTester.waitForEvents();
+                    for (var symbol : symbols) {
+                        var icon = (Region) FxTester.runAndWait(() -> pane.getScene().getRoot().lookup(symbol));
+                        sizes.computeIfAbsent(symbol, key -> new ArrayList<>()).add(FxTester.runAndWait(icon::getPrefWidth));
+                    }
+                }
+                sizes.forEach((symbol, size) -> {
+                    if (platform == MobileOs.ANDROID) {
+                        assertEquals(List.of(24.0, 24.0, 24.0), size, platform + " " + symbol);
+                    } else if (symbol.startsWith(".top-app-bar")) {
+                        assertTrue(size.get(1) > size.get(0) && size.get(2).equals(size.get(1)), platform + " " + symbol + " " + size);
+                    } else {
+                        assertTrue(size.get(1) > size.get(0) && size.get(2) > size.get(1), platform + " " + symbol + " " + size);
+                    }
+                });
                 FxTester.runAndWait(() -> host.setFontScale(1));
             }
         } finally {
