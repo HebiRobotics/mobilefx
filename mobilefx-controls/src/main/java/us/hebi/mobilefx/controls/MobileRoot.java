@@ -58,9 +58,9 @@ import java.util.Objects;
  * that is shown from a node without one throws. Escape closes the overlay that was shown last as {@link #back}
  * does, and a sheet or a dialog gives the focus back when it closes. The handles of the focused text control
  * have a layer between the snackbars and the menus ({@link SelectionHandles}), the lens over its text one above
- * all others ({@link Magnifier}), each with one set of nodes for the root. With -mobile-tooltips false a long
- * press shows no tooltip below it. {@link #overlayShowingProperty} tells an app when to hide a native view drawn
- * above the scene.
+ * the others ({@link Magnifier}), each with one set of nodes for the root, and what draws as the system's has the
+ * topmost ({@link #showSystemOverlay}). With -mobile-tooltips false a long press shows no tooltip below it.
+ * {@link #overlayShowingProperty} tells an app when to hide a native view drawn above the scene.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -70,7 +70,7 @@ import java.util.Objects;
 public class MobileRoot extends Region {
 
     // bottom to top
-    enum Layer {FULL_SCREEN, SHEET, DIALOG, POPOVER, SNACKBAR, TEXT_HANDLE, MENU, TOOLTIP, MAGNIFIER}
+    enum Layer {FULL_SCREEN, SHEET, DIALOG, POPOVER, SNACKBAR, TEXT_HANDLE, MENU, TOOLTIP, MAGNIFIER, SYSTEM_OVERLAY}
 
     public MobileRoot() {
         getStyleClass().add("mobile-root");
@@ -79,9 +79,10 @@ public class MobileRoot extends Region {
             layers.put(layer, region);
             getChildren().add(region);
         }
-        // a tooltip never takes a tap, nor the lens over a finger
+        // a tooltip never takes a tap, nor the lens over a finger, nor what draws as the system's
         layers.get(Layer.TOOLTIP).setMouseTransparent(true);
         layers.get(Layer.MAGNIFIER).setMouseTransparent(true);
+        layers.get(Layer.SYSTEM_OVERLAY).setMouseTransparent(true);
         InvalidationListener covering = obs -> overlayShowing.set(Arrays.stream(COVERING)
                 .anyMatch(layer -> !layers.get(layer).children().isEmpty()));
         for (Layer layer : COVERING) {
@@ -190,6 +191,18 @@ public class MobileRoot extends Region {
 
     public void hideOverlay(Region overlay) {
         hide(Layer.POPOVER, overlay);
+    }
+
+    /**
+     * Shows what draws as the system does above the app, e.g. the bars in a screenshot, over all other layers at the
+     * root's size. It never takes a touch, leaves overlayShowing false, and back and the keyboard leave it alone.
+     */
+    public void showSystemOverlay(Region overlay) {
+        layers.get(Layer.SYSTEM_OVERLAY).show(overlay);
+    }
+
+    public void hideSystemOverlay(Region overlay) {
+        hide(Layer.SYSTEM_OVERLAY, overlay);
     }
 
     /**
@@ -775,7 +788,8 @@ public class MobileRoot extends Region {
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.CHILDREN) {
-            var children = getChildrenUnmodifiable();
+            var system = layers.get(Layer.SYSTEM_OVERLAY);
+            var children = getChildrenUnmodifiable().filtered(child -> child != system);
             for (int i = children.size() - 1; i >= 0; i--) {
                 if (children.get(i) instanceof LayerRegion layer) {
                     var overlays = layer.children();
@@ -788,6 +802,7 @@ public class MobileRoot extends Region {
                     }
                 }
             }
+            return children;
         }
         return super.queryAccessibleAttribute(attribute, parameters);
     }

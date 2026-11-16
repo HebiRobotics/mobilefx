@@ -1,0 +1,130 @@
+package us.hebi.mobilefx.testing;
+
+import javafx.scene.Group;
+import javafx.scene.shape.Path;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.shape.Shape;
+import javafx.scene.transform.Transform;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+/**
+ * FakeSystemBars as a Pixel's status bar and gesture navigation handle: 9:30, full signal, full Wi-Fi and a battery at
+ * 83 % with icons drawn after the Pixel's and Google Sans Flex, the handle centered in the bottom band. The landscape
+ * status bar beside a cutout is not modeled. The glyphs are paths, not the OS's font and icons, so they look the same
+ * on every platform. Public for the stylesheet, not API.
+ *
+ * @author Florian Enner
+ * @since 16 Nov 2026
+ */
+@Reachable(condition = FakeSystemBars.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
+public class MaterialFakeSystemBarsSkin extends FakeSystemBarsSkin {
+
+    public MaterialFakeSystemBarsSkin(FakeSystemBars control) {
+        super(control);
+        addIcons();
+        fill(clock).setContent(ANDROID_CLOCK);
+        clock.getTransforms().add(Transform.translate(34, -10.8 / 2));
+        statusBar.getChildren().addAll(clock, icons);
+        handle.getStyleClass().add("handle");
+        handle.setArcWidth(2 * 2);
+        handle.setArcHeight(2 * 2);
+        navigationBar.getChildren().add(handle);
+        // in place of the other theme's skin's parts, which Control leaves when the skin changes
+        getChildren().setAll(statusBar, navigationBar);
+    }
+
+    // [dp] the handle as AOSP's SystemUI at android-16.0.0_r4: NavigationHandle's pill navigation_home_handle_width
+    // wide, twice navigation_handle_radius high and navigation_handle_bottom above the band's bottom, horizontally
+    // centered. Launcher3's phone taskbar draws the same 108 x 4 in the middle of its 24 dp taskbar_stashed_size. The
+    // Pixel samples what is behind the handle, we key it on the scheme
+    @Override
+    void layoutBars(double width, double top, double bottom) {
+        double center = top / 2;
+        clock.setLayoutY(center);
+        icons.setLayoutX(width - 35 - 20.6);
+        icons.setLayoutY(center);
+        handle.setLayoutX((width - 108) / 2);
+        handle.setLayoutY(bottom - 10 - 2 * 2);
+    }
+
+    // [dp] the sizes and gaps of AOSP's SystemUI at android-16.0.0_r4 with the Pixel's new icons, everything centered
+    // in the band, the gaps as status_bar.xml and system_icons.xml, sp as dp. The clock's ink height and the insets
+    // from the edges are measured on Google's Pixel images. From the battery's left and the band's middle
+    private void addIcons() {
+        double battery = 0;
+        double wifi = battery - 3 - 3 - 16.21;
+        double mobile = wifi - 3 - 3 - 17;
+        // 17 x 12, four bars 2.66 wide at a 4.78 pitch
+        double[] heights = {5, 7.5, 10, 12};
+        for (int i = 0; i < heights.length; i++) {
+            var signal = new Rectangle(mobile + i * 4.5 * 17 / 16, 6 - heights[i], 2.5 * 17 / 16, heights[i]);
+            signal.setArcWidth(2.5 * 17 / 16);
+            signal.setArcHeight(2.5);
+            icons.getChildren().add(fill(signal));
+        }
+        // 16.21 x 12, a dot and two arcs around an apex 0.5 below the icon
+        double apex = 5.5;
+        icons.getChildren().addAll(
+                fan(wifi + 16.21 / 2, apex, 0, 2.5),
+                fan(wifi + 16.21 / 2, apex, 4.5, 7),
+                fan(wifi + 16.21 / 2, apex, 9, 11.5),
+                androidBattery(battery, -6));
+    }
+
+    // 24 x 14 scaled to 20.6 x 12 without the percent, the cap on the right as on the Pixel, the pill solid to the
+    // level as AOSP's BatteryFillDrawable clips it, the rest of the pill and the cap dimmed
+    private static Group androidBattery(double x, double y) {
+        var pill = new Rectangle(22, 14);
+        pill.setArcWidth(7);
+        pill.setArcHeight(7);
+        var cap = new SVGPath();
+        cap.setContent("M22.5,3 H23 A1,1 0 0,1 24,4 V10 A1,1 0 0,1 23,11 H22.5 Z");
+        var level = new Rectangle(1.5 + 19 * ANDROID_BATTERY_LEVEL, 14);
+        var empty = fill(styleable(Shape.union(Shape.subtract(pill, level), cap)));
+        empty.setOpacity(0.45);
+        var battery = new Group(fill(styleable(Shape.intersect(pill, level))), empty);
+        battery.getTransforms().addAll(Transform.translate(x, y), Transform.scale(20.6 / 24, 12 / 14.0));
+        return battery;
+    }
+
+    // Shape's operations fill their result in code, which the user agent stylesheet does not override
+    private static Path styleable(Shape operation) {
+        var result = (Path) operation;
+        var path = new Path(result.getElements());
+        path.setFillRule(result.getFillRule());
+        path.setStroke(null);
+        return path;
+    }
+
+    // measured on Google's Pixel 9 Pro images
+    private static final double ANDROID_BATTERY_LEVEL = 0.83;
+
+    // "9:30" as the Pixel draws it, 29.35 x 10.8, traced from Google Sans Flex at wght 600, wdth 100 and opsz 14
+    private static final String ANDROID_CLOCK = "M3.79,0.01Q5.48,0.01 6.53,1.02Q7.57,2.02 7.57,3.61Q7.57,4.51 7.15,5.4"
+            + "Q6.74,6.29 5.79,7.44L3.11,10.8L1.63,9.68L3.97,6.83L3.95,6.8Q3.76,6.87 3.52,6.91Q3.28,6.96 3.02,6.96"
+            + "Q1.72,6.96 0.86,6.04Q0,5.13 0,3.66Q0,2.09 1.06,1.05Q2.13,0.01 3.79,0.01ZM3.78,1.74Q2.97,1.74 2.46,2.25"
+            + "Q1.95,2.77 1.95,3.6Q1.95,4.42 2.46,4.93Q2.97,5.44 3.78,5.44Q4.6,5.44 5.11,4.94Q5.63,4.43 5.63,3.6"
+            + "Q5.63,2.77 5.11,2.26Q4.58,1.74 3.78,1.74Z"
+            + " M10.11,4Q9.59,4 9.22,3.64Q8.86,3.28 8.86,2.75Q8.86,2.23 9.22,1.87Q9.59,1.51 10.11,1.51"
+            + "Q10.64,1.51 11.01,1.87Q11.37,2.23 11.37,2.75Q11.37,3.28 11.01,3.64Q10.64,4 10.11,4ZM10.11,9.13"
+            + "Q9.59,9.13 9.22,8.77Q8.86,8.41 8.86,7.88Q8.86,7.36 9.22,7Q9.59,6.64 10.11,6.64Q10.64,6.64 11.01,7.01"
+            + "Q11.37,7.37 11.37,7.88Q11.37,8.41 11.01,8.77Q10.64,9.13 10.11,9.13Z"
+            + " M16.1,10.65Q15.14,10.65 14.48,10.37Q13.81,10.09 13.34,9.58Q12.87,9.07 12.46,7.98L14.13,7.38"
+            + "Q14.4,8.04 14.65,8.33Q14.9,8.63 15.23,8.79Q15.57,8.95 16.07,8.95Q16.85,8.95 17.34,8.51"
+            + "Q17.82,8.07 17.82,7.41Q17.82,6.7 17.35,6.3Q16.87,5.9 16.04,5.9H15.11V4.39H15.94Q16.65,4.39 17.07,4.03"
+            + "Q17.5,3.67 17.5,3Q17.5,2.41 17.09,2.05Q16.69,1.69 16.01,1.69Q15.6,1.69 15.31,1.82Q15.02,1.95 14.8,2.18"
+            + "Q14.58,2.41 14.29,2.97L12.74,2.23Q13.23,1.29 13.69,0.87Q14.15,0.45 14.74,0.23Q15.33,0 16.15,0"
+            + "Q17.69,0 18.55,0.77Q19.41,1.54 19.41,2.73Q19.41,3.58 18.99,4.14Q18.58,4.71 17.82,4.97V5.02"
+            + "Q18.75,5.26 19.27,5.91Q19.79,6.56 19.79,7.55Q19.79,8.88 18.79,9.77Q17.8,10.65 16.1,10.65Z"
+            + " M25.17,10.65Q23.28,10.65 22.15,9.19Q21.01,7.72 21.01,5.32Q21.01,2.92 22.15,1.46Q23.28,0 25.17,0"
+            + "Q27.07,0 28.21,1.46Q29.35,2.92 29.35,5.32Q29.35,7.72 28.21,9.19Q27.07,10.65 25.17,10.65ZM25.18,8.82"
+            + "Q26.26,8.82 26.82,7.88Q27.38,6.94 27.38,5.32Q27.38,3.7 26.82,2.77Q26.26,1.83 25.18,1.83"
+            + "Q24.1,1.83 23.54,2.77Q22.98,3.7 22.98,5.32Q22.98,6.94 23.54,7.88Q24.1,8.82 25.18,8.82Z";
+
+    private final SVGPath clock = new SVGPath();
+    private final Group icons = new Group();
+    private final Rectangle handle = new Rectangle(108, 2 * 2);
+
+}

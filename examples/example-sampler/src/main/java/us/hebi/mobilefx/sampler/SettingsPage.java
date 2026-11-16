@@ -19,6 +19,7 @@ import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobilefx.testing.FakeSystemBars;
 
 import java.util.Arrays;
 import java.util.List;
@@ -34,7 +35,7 @@ import java.util.List;
  */
 final class SettingsPage extends Page {
 
-    SettingsPage(List<SamplerPage> checks, Shell.Tab components, BooleanProperty slowPaths) {
+    SettingsPage(List<SamplerPage> checks, Shell.Tab components, BooleanProperty slowPaths, FakeSystemBars bars) {
         super("Settings");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         var developer = new ListGroup("Developer", frameCounter(), ListItem.toggle("Outline slow paths", slowPaths), checks(checks));
@@ -51,7 +52,7 @@ final class SettingsPage extends Page {
                         choices("Android motion", MobileTheme.androidMotionProperty(),
                                 List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Classic (Views)")),
                 developer,
-                new ListGroup("About", version(), about(), licenses(), export(components, slowPaths)));
+                new ListGroup("About", version(), about(), licenses(), export(components, slowPaths, bars)));
         setContent(Page.groupedScrollPane(rows));
     }
 
@@ -105,9 +106,9 @@ final class SettingsPage extends Page {
         });
     }
 
-    private ListItem export(Shell.Tab components, BooleanProperty slowPaths) {
+    private ListItem export(Shell.Tab components, BooleanProperty slowPaths, FakeSystemBars bars) {
         return ListItem.disclosure("Export pages...",
-                () -> SamplerExport.showSheet(getContent(), components, slowPaths));
+                () -> SamplerExport.showSheet(getContent(), components, slowPaths, bars));
     }
 
     private final VBox rows;

@@ -73,12 +73,12 @@ public class MobileRootTest {
                 assertNull(region.getBackground(), layer + " draws nothing");
                 assertNull(region.getBorder(), layer.toString());
                 assertTrue(region.getChildrenUnmodifiable().isEmpty(), layer.toString());
-                assertEquals(layer == Layer.TOOLTIP || layer == Layer.MAGNIFIER, region.isMouseTransparent(), layer.toString());
+                assertEquals(layer == Layer.TOOLTIP || layer == Layer.MAGNIFIER || layer == Layer.SYSTEM_OVERLAY, region.isMouseTransparent(), layer.toString());
             }
             assertArrayEquals(new Layer[]{Layer.FULL_SCREEN, Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.TEXT_HANDLE,
-                            Layer.MENU, Layer.TOOLTIP, Layer.MAGNIFIER},
+                            Layer.MENU, Layer.TOOLTIP, Layer.MAGNIFIER, Layer.SYSTEM_OVERLAY},
                     Layer.values());
-            // the text handles and the lens over a text are no overlays
+            // the text handles, the lens over a text and the system's are no overlays
             assertArrayEquals(new Layer[]{Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.MENU, Layer.TOOLTIP},
                     MobileRoot.OVERLAYS);
 

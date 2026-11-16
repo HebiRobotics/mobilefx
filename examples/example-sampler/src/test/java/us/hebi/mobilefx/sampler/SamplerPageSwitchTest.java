@@ -23,6 +23,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.testing.FakeSystemBars;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.List;
@@ -76,9 +77,7 @@ public class SamplerPageSwitchTest {
             FxTester.runAndWait(() -> {
                 assertSame(frame, stage.getScene().lookup(".mobile-root"), page + " in the sampler's frame");
                 // the frame's layers above its content
-                for (var layer : frame.getChildrenUnmodifiable().subList(1, frame.getChildrenUnmodifiable().size())) {
-                    assertEquals(List.of(), ((Parent) layer).getChildrenUnmodifiable(), page + " and the page before it");
-                }
+                assertEquals(List.of(), overlays(frame), page + " and the page before it");
             });
         }
     }
@@ -185,7 +184,8 @@ public class SamplerPageSwitchTest {
     // what shows on the layers above the frame's content
     private static List<Node> overlays(MobileRoot frame) {
         return frame.getChildrenUnmodifiable().stream().skip(1)
-                .flatMap(layer -> ((Parent) layer).getChildrenUnmodifiable().stream()).toList();
+                .flatMap(layer -> ((Parent) layer).getChildrenUnmodifiable().stream())
+                .filter(node -> !(node instanceof FakeSystemBars)).toList();
     }
 
     // the windows that the sampler's own owns

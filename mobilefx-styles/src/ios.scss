@@ -563,3 +563,5 @@
   $color-bg: -color-secondary-container,
   $color-border: -color-secondary-container
 );
+// FakeSystemBars for screenshots, in the system's colors
+@use "mobile/fake-system-bars";

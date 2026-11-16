@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
@@ -35,8 +34,7 @@ import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
-import us.hebi.mobilefx.testing.FakeNavigationBar;
-import us.hebi.mobilefx.testing.FakeStatusBar;
+import us.hebi.mobilefx.testing.FakeSystemBars;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -53,18 +51,18 @@ import java.util.Properties;
  * then in each style with animations off the Settings tab and the catalog's pages, and the test pages after them if
  * picked, shown in turn on the Components tab, back on the tab it started from after, and written into one zip of the
  * documents directory, whole as &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them and as
- * the screen with its bars and a drawn status bar, if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png,
+ * the screen with the system's bars drawn ({@link FakeSystemBars}), if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png,
  * the Settings tab as settings and the catalog as components. A demo is also opened and written as &lt;page&gt;-demo
- * from the root, and a snackbar then shares the zip. At the start, if the app or its image names a zip that is not in
- * the documents directory yet, the same without the sheet into that zip at each text size, as
- * &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
+ * from the root, its whole page without the bars, and a snackbar then shares the zip. At the start, if the app or its
+ * image names a zip that is not in the documents directory yet, the same without the sheet into that zip at each text
+ * size, as &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
  */
 final class SamplerExport {
 
-    static void showSheet(Node from, Shell.Tab components, BooleanProperty slowPaths) {
+    static void showSheet(Node from, Shell.Tab components, BooleanProperty slowPaths, FakeSystemBars bars) {
         var shell = Shell.of(from);
         var group = new ListGroup();
         var picks = loadPicks();
@@ -88,7 +86,7 @@ final class SamplerExport {
         statusBar.setSelected(isPicked(picks, "statusBar", true));
         statusBar.disableProperty().bind(screen.selectedProperty().not());
         var kinds = new ListGroup(null, ListItem.control("Full page", full), ListItem.control("Screen", screen),
-                ListItem.control("Status bar", statusBar));
+                ListItem.control("System bars", statusBar));
         var tests = new CheckBox();
         tests.setSelected(isPicked(picks, "tests", false));
         var export = new Button("Export");
@@ -106,7 +104,7 @@ final class SamplerExport {
             var pages = SamplerPages.all().stream()
                     .filter(page -> tests.isSelected() || !page.getGroup().equals(SamplerPages.CHECKS))
                     .toList();
-            sheet.hide(() -> new Run(shell, components, shell.getSelectedTab(), styles, pages,
+            sheet.hide(() -> new Run(shell, components, shell.getSelectedTab(), bars, styles, pages,
                     List.of(TextSize.selectedProperty().get()), full.isSelected(), screen.isSelected(),
                     statusBar.isSelected(), slowPaths.get(), file(), null).start());
         });
@@ -117,7 +115,7 @@ final class SamplerExport {
      * Exports the catalog's pages in every style at every text size into the zip that mobilefx.sampler.autoExport
      * names, the app's or a desktop's -D over the image's, after the first layout, unless the zip is there already
      */
-    static void autoExport(Shell shell, Shell.Tab components, Shell.Tab settings) {
+    static void autoExport(Shell shell, Shell.Tab components, Shell.Tab settings, FakeSystemBars bars) {
         String runtime = System.getProperty("mobilefx.sampler.autoExport", "");
         String name = runtime.isEmpty() ? AutoExport.BUILT : runtime;
         if (name.isEmpty()) {
@@ -140,7 +138,7 @@ final class SamplerExport {
             public void run() {
                 scene.removePostLayoutPulseListener(this);
                 // under the name only once it is whole, so an export cut short runs again at the next start
-                Platform.runLater(() -> new Run(shell, components, settings, STYLES, pages, sizes, true, false, false,
+                Platform.runLater(() -> new Run(shell, components, settings, bars, STYLES, pages, sizes, true, false, false,
                         false, file.resolveSibling(name + ".part"), name).start());
             }
         });
@@ -192,31 +190,35 @@ final class SamplerExport {
         return directory != null ? directory : MobilePlatform.getDocumentsDirectory();
     }
 
-    // the root at the scale cut to its scene as SnapshotWriter cuts one, with the drawn bars, the handle only where the
-    // root shows none of its own (NavigationHandleOverlay)
-    static WritableImage screen(Parent root, Insets safeArea, ColorScheme scheme, double scale, Paint fill) {
+    // the root at the scale cut to its scene as SnapshotWriter cuts one, with the bars drawn
+    static WritableImage screen(Parent root, FakeSystemBars bars, double scale, Paint fill) {
         var params = new SnapshotParameters();
         params.setTransform(Transform.scale(scale, scale));
         params.setFill(fill);
         params.setViewport(new Rectangle2D(0, 0, root.getScene().getWidth() * scale, root.getScene().getHeight() * scale));
-        var os = MobileTheme.getPlatform();
-        var shot = FakeStatusBar.drawOver(root.snapshot(params, null), os, scheme, safeArea.getTop(), scale);
-        if (NavigationHandleOverlay.isShowing(root)) {
-            return shot;
+        boolean statusBar = bars.isStatusBarVisible();
+        boolean navigationBar = bars.isNavigationBarVisible();
+        bars.setStatusBarVisible(true);
+        bars.setNavigationBarVisible(true);
+        try {
+            return (WritableImage) root.snapshot(params, null);
+        } finally {
+            bars.setStatusBarVisible(statusBar);
+            bars.setNavigationBarVisible(navigationBar);
         }
-        return FakeNavigationBar.drawOver(shot, os, scheme, safeArea.getBottom(), scale);
     }
 
     // Each page shown, laid out in the next pulse and written after it, a demo then opened the same way, then the next
     // page replaces it
     private static final class Run {
 
-        Run(Shell shell, Shell.Tab components, Shell.Tab settingsTab, List<String> styles, List<SamplerPage> pages,
-                List<TextSize> sizes, boolean full, boolean screen, boolean statusBar, boolean slowPaths, Path file,
-                String auto) {
+        Run(Shell shell, Shell.Tab components, Shell.Tab settingsTab, FakeSystemBars bars, List<String> styles,
+                List<SamplerPage> pages, List<TextSize> sizes, boolean full, boolean screen, boolean statusBar,
+                boolean slowPaths, Path file, String auto) {
             this.shell = shell;
             this.components = components;
             this.settingsTab = settingsTab;
+            this.bars = bars;
             this.tab = shell.getSelectedTab();
             this.styles = styles;
             this.pages = pages;
@@ -416,11 +418,11 @@ final class SamplerExport {
             writer.setFill(background(page));
             if (full) {
                 writer.setDirectory(directory(style));
-                writer.write(name, page);
+                writeWithoutBars(name, page);
             }
             if (screen) {
                 writer.setDirectory("screen/" + directory(style));
-                writeScreen(style, name);
+                writeScreen(name);
             }
         }
 
@@ -443,17 +445,30 @@ final class SamplerExport {
             return Color.WHITE;
         }
 
-        // with a drawn status bar over the safe area's top and Android's navigation handle in its bottom, as an app
-        // cannot snapshot the system's
-        private void writeScreen(String style, String name) {
+        // with the status bar in the safe area's top and Android's navigation handle in its bottom, as an app cannot
+        // snapshot the system's
+        private void writeScreen(String name) {
             var root = shell.getScene().getRoot();
             var safeArea = Shell.safeArea(root);
             if (!statusBar || safeArea == null || safeArea.getTop() == 0 && safeArea.getBottom() == 0) {
-                writer.write(name, root);
+                writeWithoutBars(name, root);
                 return;
             }
-            var scheme = style.endsWith("-dark") ? ColorScheme.DARK : ColorScheme.LIGHT;
-            writer.write(name, screen(root, safeArea, scheme, scale, writer.getFill()));
+            writer.write(name, screen(root, bars, scale, writer.getFill()));
+        }
+
+        // the bars the sampler shows live, e.g. the desktop's or Android's handle on an iPhone, off for the write
+        private void writeWithoutBars(String name, Node node) {
+            boolean status = bars.isStatusBarVisible();
+            boolean navigation = bars.isNavigationBarVisible();
+            bars.setStatusBarVisible(false);
+            bars.setNavigationBarVisible(false);
+            try {
+                writer.write(name, node);
+            } finally {
+                bars.setStatusBarVisible(status);
+                bars.setNavigationBarVisible(navigation);
+            }
         }
 
         private static void log(String style, String name, long startNanos) {
@@ -561,6 +576,7 @@ final class SamplerExport {
         private final Shell shell;
         private final Shell.Tab components;
         private final Shell.Tab settingsTab;
+        private final FakeSystemBars bars;
         private final Shell.Tab tab;
         private final List<String> styles;
         private final List<SamplerPage> pages;

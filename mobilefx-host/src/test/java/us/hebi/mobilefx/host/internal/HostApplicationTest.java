@@ -2,6 +2,7 @@ package us.hebi.mobilefx.host.internal;
 
 import javafx.application.Platform;
 import javafx.event.Event;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.TextField;
@@ -26,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Escape is the desktop's system back: the app's back goes instead of the root's and the shell's own Escape, and
- * not for a press that a focused control took
+ * not for a press that a focused control took. The desktop's mobilefx.safeArea takes a preset or four edges
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -98,6 +99,19 @@ public class HostApplicationTest {
             return reached;
         });
         assertEquals(List.of("A"), seen, "other keys go on");
+    }
+
+    @Test
+    public void parsesTheSafeArea() {
+        assertEquals(new Insets(59, 0, 34, 0), HostApplication.safeArea("iphone"));
+        assertEquals(new Insets(59, 0, 34, 0), HostApplication.safeArea("android-tall"), "the iPhone's until measured");
+        assertEquals(new Insets(24, 0, 48.5, 0), HostApplication.safeArea("24, 0,48.5,0"));
+        assertNull(HostApplication.safeArea(null));
+        assertNull(HostApplication.safeArea(""));
+        var unknown = assertThrows(IllegalArgumentException.class, () -> HostApplication.safeArea("pixel"));
+        assertTrue(unknown.getMessage().contains("iphone, android-tall or top,right,bottom,left"), unknown.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> HostApplication.safeArea("59,0,34"));
+        assertThrows(IllegalArgumentException.class, () -> HostApplication.safeArea("59,0,34,a"));
     }
 
     private static void press(Node target, KeyCode key) {

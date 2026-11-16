@@ -26,6 +26,7 @@ import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FakeHost;
+import us.hebi.mobilefx.testing.FakeSystemBars;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.io.IOException;
@@ -52,7 +53,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Export pages... of the Settings tab: its sheet with the current style and the full page checked, no export without a
  * style or a kind, a zip with the Settings tab, the catalog and its pages in each style picked and the test pages only when
  * checked, the full pages opaque, the screen at the window's size also once a demo turned the phone, with a drawn
- * status bar over the safe area's top or without it when unchecked, and the demos opened over the root, then the theme
+ * status bar over the safe area's top or without it when unchecked, and the demos opened over the root, their whole
+ * pages without the bars the sampler shows live on an iPhone under the Android theme and on the desktop, then the theme
  * as it was and no demo left showing, the look's settings in its info, and the next sheet with the last export's picks.
  * At the start the catalog's pages in every style at every text size into the zip the property names, once, and
  * nothing for a name with a path
@@ -262,7 +264,7 @@ public class SamplerExportTest {
         var sheet = showSheet(root);
         FxTester.runAndWait(() -> {
             check(sheet, "Screen").setSelected(true);
-            check(sheet, "Status bar").setSelected(false);
+            check(sheet, "System bars").setSelected(false);
         });
         var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
 
@@ -290,6 +292,42 @@ public class SamplerExportTest {
     }
 
     @Test
+    public void leavesTheLiveBarsOutOfTheWholeDemos() throws Exception {
+        for (var system : new MobileOs[]{MobileOs.IOS, MobileOs.DESKTOP}) {
+            SamplerExport.directory = Files.createDirectories(directory.resolve(system.name()));
+            var root = startAndroidDark(system, new Insets(59, 0, 34, 0));
+            var sheet = showSheet(root);
+            FxTester.runAndWait(() -> check(sheet, "Screen").setSelected(true));
+            var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+            FxTester.runAndWait(() -> {
+                var bars = (FakeSystemBars) root.lookup(".fake-system-bars");
+                assertTrue(bars.isNavigationBarVisible(), system + " live again");
+                assertEquals(system == MobileOs.DESKTOP, bars.isStatusBarVisible(), system + " live again");
+            });
+            try (var file = new ZipFile(zip.toFile())) {
+                var names = file.stream().map(ZipEntry::getName).toList();
+                var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
+                for (var page : CATALOG_DEMOS) {
+                    // the pill only in the screen's bottom band
+                    String name = SamplerExport.fileName(page.getName() + " - demo") + ".png";
+                    var image = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/" + name)))));
+                    var screen = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("screen/android-dark/" + name)))));
+                    int band = (int) Math.round(34 * image.getHeight() / 852);
+                    int changed = 0;
+                    for (int y = (int) image.getHeight() - band; y < image.getHeight(); y++) {
+                        for (int x = 0; x < image.getWidth(); x++) {
+                            if (image.getPixelReader().getArgb(x, y) != screen.getPixelReader().getArgb(x, y)) {
+                                changed++;
+                            }
+                        }
+                    }
+                    assertTrue(changed > 100, system + " " + name + " changed " + changed);
+                }
+            }
+        }
+    }
+
+    @Test
     public void opensWithTheLastPicks() throws Exception {
         SamplerExport.directory = directory;
         var root = startAndroidDark();
@@ -299,7 +337,7 @@ public class SamplerExportTest {
             check(sheet, "android-dark").setSelected(false);
             check(sheet, "Full page").setSelected(false);
             check(sheet, "Screen").setSelected(true);
-            check(sheet, "Status bar").setSelected(false);
+            check(sheet, "System bars").setSelected(false);
             check(sheet, "Test pages").setSelected(true);
         });
         export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
@@ -388,6 +426,10 @@ public class SamplerExportTest {
     }
 
     private static MobileRoot startAndroidDark() throws Exception {
+        return startAndroidDark(MobileOs.current(), new Insets(26, 0, 0, 0));
+    }
+
+    private static MobileRoot startAndroidDark(MobileOs system, Insets safeArea) throws Exception {
         FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
             MobileTheme.setAppearance(Appearance.DARK);
@@ -395,9 +437,9 @@ public class SamplerExportTest {
                 host.close();
             }
             host = FakeHost.install();
-            host.setSafeArea(new Insets(26, 0, 0, 0));
+            host.setSafeArea(safeArea);
         });
-        return CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
+        return CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852, system);
     }
 
     private static BottomSheet showSheet(MobileRoot root) throws Exception {
@@ -464,7 +506,7 @@ public class SamplerExportTest {
         FxTester.runAndWait(button::fire);
         FxTester.waitFor(120, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> root.lookupAll(".snackbar").stream()
                 .anyMatch(node -> ((Snackbar) node).getMessage().startsWith("Saved "))));
-        return directory.resolve("sampler-pages.zip");
+        return SamplerExport.directory.resolve("sampler-pages.zip");
     }
 
     private static FakeHost host;

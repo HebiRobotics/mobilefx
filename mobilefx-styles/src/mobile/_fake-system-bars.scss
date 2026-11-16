@@ -1,0 +1,33 @@
+// FakeSystemBars (testing): the status bar and Android's gesture handle drawn for screenshots. The colors are the
+// systems' own and follow no token: iOS black and white, Android's icons black and white as DarkIconDispatcherImpl
+// tints them, the handle navigation_bar_home_handle_dark_color and _light_color of SystemUI's colors.xml
+@use "platform";
+
+$ios: platform.$ios;
+
+.fake-system-bars {
+  -fx-skin: if($ios, "us.hebi.mobilefx.testing.CupertinoFakeSystemBarsSkin", "us.hebi.mobilefx.testing.MaterialFakeSystemBarsSkin");
+  -color-fake-system-bars-icon: black;
+  // #99000000 in colors.xml, which is AARRGGBB
+  -color-fake-system-bars-handle: #00000099;
+
+  .fill {
+    -fx-fill: -color-fake-system-bars-icon;
+  }
+
+  .stroke {
+    -fx-stroke: -color-fake-system-bars-icon;
+  }
+
+  .handle {
+    -fx-fill: -color-fake-system-bars-handle;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .fake-system-bars {
+    -color-fake-system-bars-icon: white;
+    // #EBFFFFFF
+    -color-fake-system-bars-handle: #ffffffeb;
+  }
+}

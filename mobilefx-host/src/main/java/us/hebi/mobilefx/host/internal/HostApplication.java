@@ -1,6 +1,8 @@
 package us.hebi.mobilefx.host.internal;
 
 import javafx.application.Application;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -36,6 +38,10 @@ public final class HostApplication extends Application {
         if (!phone) {
             stage.setTitle(app.desktopTitle());
             escapeGoesBack(stage, root);
+            var safeArea = safeArea(System.getProperty("mobilefx.safeArea"));
+            if (safeArea != null) {
+                MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(safeArea));
+            }
         }
         app.start(root);
         stage.show();
@@ -67,6 +73,35 @@ public final class HostApplication extends Application {
                 event.consume();
             }
         });
+    }
+
+    // [scene px] -Dmobilefx.safeArea's preview of a phone's, null for none
+    static Insets safeArea(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return switch (value.trim()) {
+            // the iPhone 14 Pro's, measured in the device exports
+            case "iphone" -> new Insets(59, 0, 34, 0);
+            // placeholder, the iPhone's until measured on the Android 16 phone
+            case "android-tall" -> new Insets(59, 0, 34, 0);
+            default -> {
+                var edges = value.split(",");
+                if (edges.length != 4) {
+                    throw unknownSafeArea(value);
+                }
+                try {
+                    yield new Insets(Double.parseDouble(edges[0].trim()), Double.parseDouble(edges[1].trim()),
+                            Double.parseDouble(edges[2].trim()), Double.parseDouble(edges[3].trim()));
+                } catch (NumberFormatException e) {
+                    throw unknownSafeArea(value);
+                }
+            }
+        };
+    }
+
+    private static IllegalArgumentException unknownSafeArea(String value) {
+        return new IllegalArgumentException("mobilefx.safeArea takes iphone, android-tall or top,right,bottom,left in scene px, not '" + value + "'");
     }
 
     private static void changed(AppState old, AppState state) {

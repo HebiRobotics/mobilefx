@@ -15,6 +15,7 @@ import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.MobileFxml;
+import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Motion;
@@ -25,6 +26,7 @@ import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.host.MobileApplication;
 import us.hebi.mobilefx.host.MobileFxLauncher;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobilefx.testing.FakeSystemBars;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -52,6 +54,15 @@ public class Sampler implements MobileApplication {
         MobileFxLauncher.launch(new Sampler(), args);
     }
 
+    public Sampler() {
+        this(MobileOs.current());
+    }
+
+    // on the system given, e.g. a test's iPhone
+    Sampler(MobileOs system) {
+        this.system = system;
+    }
+
     @Override
     public void start(MobileRoot root) {
         // replaces the launcher's, logged for the device scripts, which cannot feel it
@@ -67,15 +78,24 @@ public class Sampler implements MobileApplication {
         var shell = new Shell();
         var components = shell.addTab("Components", COMPONENTS, tab -> components());
         var slowPaths = new SlowPathsOverlay(root);
+        var bars = new FakeSystemBars();
+        root.showSystemOverlay(bars);
         var settings = shell.addTab("Settings", Icons.SETTINGS, tab -> new SettingsPage(SamplerPages.all().stream()
-                .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList(), components, slowPaths.showingProperty()));
+                .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList(), components, slowPaths.showingProperty(),
+                bars));
         root.setContent(shell);
-        new NavigationHandleOverlay(root);
+        // Android's handle in the iPhone's empty home indicator band under the Android theme, and both bars in the
+        // desktop's preview of a phone's safe area (-Dmobilefx.safeArea)
+        bars.setStatusBarVisible(system == MobileOs.DESKTOP);
+        Runnable handle = () -> bars.setNavigationBarVisible(system == MobileOs.DESKTOP
+                || system == MobileOs.IOS && MobileTheme.getPlatform() == MobileOs.ANDROID);
+        MobileTheme.platformProperty().addListener(obs -> handle.run());
+        handle.run();
 
         var scene = root.getScene();
         CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
         SamplerFonts.install(scene);
-        SamplerExport.autoExport(shell, components, settings);
+        SamplerExport.autoExport(shell, components, settings, bars);
 
         scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));
         scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));
@@ -168,5 +188,7 @@ public class Sampler implements MobileApplication {
                     + "M15 4h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z"
                     + "M5.5 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z"
                     + "M15 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z");
+
+    private final MobileOs system;
 
 }
