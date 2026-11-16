@@ -84,13 +84,13 @@ $dark: (
   error: #ff4245,
   success: #30d158, // systemGreen, resolved on the iPhone, iOS 27
   warning: #ff9230,
-  // darkened under the hue's tone 80
-  tag-error: derive(-color-error, -70%),
-  tag-error-fg: #ffb3ad,
-  tag-ok: derive(-color-success, -70%),
-  tag-ok-fg: #53e16f,
-  tag-warning: derive(-color-warning, -70%),
-  tag-warning-fg: #ffb783,
+  // UIButton.Configuration.tinted's fill and label, measured for systemBlue, iOS 27
+  tag-error: rgba(255, 66, 69, 0.25),
+  tag-error-fg: -color-error,
+  tag-ok: rgba(48, 209, 88, 0.25),
+  tag-ok-fg: -color-success,
+  tag-warning: rgba(255, 146, 48, 0.25),
+  tag-warning-fg: -color-warning,
   scrim: rgba(0, 0, 0, 0.55),
   shadow: #000000,
 

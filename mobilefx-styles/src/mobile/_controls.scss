@@ -521,6 +521,41 @@ $badge-offset-y: 9px !default;
     -fx-skin: "javafx.scene.control.skin.ToggleButtonSkin";
   }
 
+  // UIButton.Configuration.filled disabled, gray in place of a faded tint: tertiarySystemFill under tertiaryLabel, the
+  // label alone on a flat button, measured on the iPhone, iOS 27
+  .button, .toggle-button, .menu-button, .split-menu-button {
+    &:disabled {
+      -color-button-bg: -color-secondary-container;
+      -color-button-bg-hover: -color-button-bg;
+      -color-button-bg-focused: -color-button-bg;
+      -color-button-bg-pressed: -color-button-bg;
+      -color-button-bg-selected: -color-button-bg;
+      -color-button-fg: -color-outline;
+      -color-button-fg-hover: -color-button-fg;
+      -color-button-fg-focused: -color-button-fg;
+      -color-button-fg-pressed: -color-button-fg;
+      -color-button-fg-selected: -color-button-fg;
+      -color-button-border: transparent;
+      -color-button-border-hover: -color-button-border;
+      -color-button-border-focused: -color-button-border;
+      -color-button-border-pressed: -color-button-border;
+      -fx-opacity: 1;
+
+      .icon {
+        -fx-border-color: -color-button-fg;
+      }
+    }
+
+    &.flat:disabled {
+      -color-button-bg: transparent;
+      -color-button-fg: -color-outline;
+    }
+  }
+
+  .toggle-button:selected:disabled {
+    -fx-background-color: -color-button-bg;
+  }
+
   // UIAlertController of iOS 27: the title in Headline over the message in Subheadline, the actions as capsules
   // over their whole height, two side by side with Cancel first or more stacked (CupertinoButtonBarSkin)
   .dialog-pane {
@@ -567,6 +602,18 @@ $badge-offset-y: 9px !default;
           -color-button-bg-pressed: button.$color-bg-pressed;
           -color-button-border-pressed: button.$color-border-pressed;
           -fx-text-fill: -color-error;
+        }
+
+        // a disabled action stays faded, UIAlertAction's disabled look is not measured
+        > .button:disabled {
+          -color-button-bg: button.$color-bg;
+          -color-button-fg: button.$color-fg;
+          -fx-opacity: 0.4;
+        }
+
+        > .button:default:disabled {
+          -color-button-bg: button.$color-accent-bg;
+          -color-button-fg: button.$color-accent-fg;
         }
       }
     }

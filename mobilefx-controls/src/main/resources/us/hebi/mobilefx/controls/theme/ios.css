@@ -325,12 +325,12 @@ Text {
     -color-error: #ff4245;
     -color-success: #30d158;
     -color-warning: #ff9230;
-    -color-tag-error: derive(-color-error, -70%);
-    -color-tag-error-fg: #ffb3ad;
-    -color-tag-ok: derive(-color-success, -70%);
-    -color-tag-ok-fg: #53e16f;
-    -color-tag-warning: derive(-color-warning, -70%);
-    -color-tag-warning-fg: #ffb783;
+    -color-tag-error: rgba(255, 66, 69, 0.25);
+    -color-tag-error-fg: -color-error;
+    -color-tag-ok: rgba(48, 209, 88, 0.25);
+    -color-tag-ok-fg: -color-success;
+    -color-tag-warning: rgba(255, 146, 48, 0.25);
+    -color-tag-warning-fg: -color-warning;
     -color-scrim: rgba(0, 0, 0, 0.55);
     -color-shadow: #000000;
     -color-text-field-border: #333333;
@@ -387,12 +387,12 @@ Text {
   -color-error: #ff4245;
   -color-success: #30d158;
   -color-warning: #ff9230;
-  -color-tag-error: derive(-color-error, -70%);
-  -color-tag-error-fg: #ffb3ad;
-  -color-tag-ok: derive(-color-success, -70%);
-  -color-tag-ok-fg: #53e16f;
-  -color-tag-warning: derive(-color-warning, -70%);
-  -color-tag-warning-fg: #ffb783;
+  -color-tag-error: rgba(255, 66, 69, 0.25);
+  -color-tag-error-fg: -color-error;
+  -color-tag-ok: rgba(48, 209, 88, 0.25);
+  -color-tag-ok-fg: -color-success;
+  -color-tag-warning: rgba(255, 146, 48, 0.25);
+  -color-tag-warning-fg: -color-warning;
   -color-scrim: rgba(0, 0, 0, 0.55);
   -color-shadow: #000000;
   -color-text-field-border: #333333;
@@ -3717,6 +3717,35 @@ Text {
   -fx-skin: "javafx.scene.control.skin.ToggleButtonSkin";
 }
 
+.button:disabled, .toggle-button:disabled, .menu-button:disabled, .split-menu-button:disabled {
+  -color-button-bg: -color-secondary-container;
+  -color-button-bg-hover: -color-button-bg;
+  -color-button-bg-focused: -color-button-bg;
+  -color-button-bg-pressed: -color-button-bg;
+  -color-button-bg-selected: -color-button-bg;
+  -color-button-fg: -color-outline;
+  -color-button-fg-hover: -color-button-fg;
+  -color-button-fg-focused: -color-button-fg;
+  -color-button-fg-pressed: -color-button-fg;
+  -color-button-fg-selected: -color-button-fg;
+  -color-button-border: transparent;
+  -color-button-border-hover: -color-button-border;
+  -color-button-border-focused: -color-button-border;
+  -color-button-border-pressed: -color-button-border;
+  -fx-opacity: 1;
+}
+.button:disabled .icon, .toggle-button:disabled .icon, .menu-button:disabled .icon, .split-menu-button:disabled .icon {
+  -fx-border-color: -color-button-fg;
+}
+.button.flat:disabled, .toggle-button.flat:disabled, .menu-button.flat:disabled, .split-menu-button.flat:disabled {
+  -color-button-bg: transparent;
+  -color-button-fg: -color-outline;
+}
+
+.toggle-button:selected:disabled {
+  -fx-background-color: -color-button-bg;
+}
+
 .dialog-pane > .header-panel > .label {
   -fx-font-weight: bold;
 }
@@ -3755,6 +3784,15 @@ Text {
   -color-button-bg-pressed: -color-button-bg;
   -color-button-border-pressed: transparent;
   -fx-text-fill: -color-error;
+}
+.dialog-pane > .button-bar > .container > .button:disabled {
+  -color-button-bg: -color-secondary-container;
+  -color-button-fg: -color-primary;
+  -fx-opacity: 0.4;
+}
+.dialog-pane > .button-bar > .container > .button:default:disabled {
+  -color-button-bg: -color-primary;
+  -color-button-fg: -color-on-primary;
 }
 
 .menu-button > .arrow-button {
@@ -6863,6 +6901,9 @@ Text {
 }
 .button.fab .icon {
   -fx-border-color: -color-fab-fg;
+}
+.button.fab:disabled {
+  -fx-opacity: 0.4;
 }
 .button.fab.small {
   -fx-min-width: 44px;

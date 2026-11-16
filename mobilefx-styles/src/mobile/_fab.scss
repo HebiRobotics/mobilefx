@@ -47,6 +47,13 @@ $elevation: none !default;
     -fx-border-color: -color-fab-fg;
   }
 
+  // faded when disabled, where the iOS theme grays its buttons
+  @if platform.$ios {
+    &:disabled {
+      -fx-opacity: 0.4;
+    }
+  }
+
   &.small {
     -fx-min-width: $target;
     -fx-min-height: $target;
