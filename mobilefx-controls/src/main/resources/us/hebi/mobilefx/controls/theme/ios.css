@@ -4660,8 +4660,33 @@ Text {
 }
 
 .form-field > .box > .leading {
+  -font-scale-symbol: search;
   -fx-min-width: 44px;
   -fx-pref-width: 44px;
+}
+.form-field > .box > .leading > .icon {
+  -font-scale-symbol: search;
+  -fx-min-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-width: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-width: 24px;
+  -fx-max-height: 24px;
+  -fx-border-width: 1.8px;
+}
+.form-field > .box > .trailing > .icon-button {
+  -fx-max-width: -1;
+  -fx-max-height: -1;
+}
+.form-field > .box > .trailing > .icon-button > .icon {
+  -font-scale-symbol: search-clear;
+  -fx-min-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-width: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-width: 24px;
+  -fx-max-height: 24px;
+  -fx-border-width: 1.8px;
 }
 .form-field > .box > .prefix, .form-field > .box > .suffix {
   -fx-text-fill: -color-on-surface-variant;
@@ -5018,6 +5043,29 @@ Text {
 .list-item > .accessory.checkmark .icon, .list-item > .accessory.detail .icon {
   -fx-border-color: -color-primary;
   -fx-border-width: 2.2px;
+}
+.list-item > .accessory.checkmark .icon {
+  -font-scale-symbol: checkmark;
+  -fx-min-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-width: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-width: 24px;
+  -fx-max-height: 24px;
+  -fx-border-width: 2.2px;
+}
+.list-item > .accessory.detail .icon {
+  -font-scale-symbol: detail;
+  -fx-min-width: 24px;
+  -fx-min-height: 24px;
+  -fx-pref-width: 24px;
+  -fx-pref-height: 24px;
+  -fx-max-width: 24px;
+  -fx-max-height: 24px;
+  -fx-border-width: 2.2px;
+}
+.list-item > .accessory.detail > .icon-button {
+  -fx-max-width: -1;
 }
 .list-item > .accessory > .icon-button {
   -fx-min-height: 0;

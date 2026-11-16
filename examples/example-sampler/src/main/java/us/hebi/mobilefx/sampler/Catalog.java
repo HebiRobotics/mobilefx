@@ -92,6 +92,11 @@ final class Catalog extends Page {
         match();
     }
 
+    // the whole list for the export, which the scroll would cut to what shows
+    VBox getTop() {
+        return top;
+    }
+
     /**
      * What a tap on the row of a page that is no demo does, set after the list-detail page that takes the catalog
      */

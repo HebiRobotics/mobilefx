@@ -82,6 +82,7 @@ public class FormField extends VBox {
         // whole, the text shrinks instead, as Compose's OutlinedTextField measures them first
         prefix.setMinWidth(Region.USE_PREF_SIZE);
         suffix.setMinWidth(Region.USE_PREF_SIZE);
+        trailing.setMinWidth(Region.USE_PREF_SIZE);
         prefix.textProperty().addListener(obs -> updateSlots());
         suffix.textProperty().addListener(obs -> updateSlots());
         box.getChildren().addAll(leading, prefix, field, suffix, trailing);

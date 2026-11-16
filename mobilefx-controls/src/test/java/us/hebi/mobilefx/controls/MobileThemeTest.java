@@ -520,15 +520,26 @@ public class MobileThemeTest {
         row.setTitle("title");
         row.setLeading(Icons.WIFI.create());
         row.setAccessory(ListItem.Accessory.DISCLOSURE);
+        var checked = new ListItem();
+        checked.setTitle("checked");
+        checked.setAccessory(ListItem.Accessory.CHECKMARK);
+        var detail = new ListItem();
+        detail.setTitle("detail");
+        detail.setAccessory(ListItem.Accessory.DETAIL);
+        var field = new FormField("field", "text");
+        field.setLeadingIcon(Icons.SEARCH);
+        field.setTrailing(new IconButton(Icons.CLOSE, () -> {
+        }));
         var pane = new TitledPane("title", new Label("content"));
         var search = new SearchBar();
         var bar = new TopAppBar("title");
         bar.getActions().add(new IconButton(Icons.ADD, () -> {
         }));
-        FxTester.showScene(() -> new Scene(new VBox(bar, search, row, pane)), 400, 600);
+        FxTester.showScene(() -> new Scene(new VBox(bar, search, row, checked, detail, field, pane)), 400, 600);
         var host = FxTester.runAndWait(() -> FakeHost.install());
         var symbols = List.of(".list-item > .accessory .icon", ".list-item > .leading > .icon", ".titled-pane .arrow-button > .icon",
-                ".search-icon", ".top-app-bar .icon-button > .icon");
+                ".search-icon", ".top-app-bar .icon-button > .icon", ".list-item > .accessory.checkmark .icon",
+                ".list-item > .accessory.detail .icon", ".form-field .leading > .icon", ".form-field .trailing .icon");
         try {
             for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
                 var sizes = new LinkedHashMap<String, List<Double>>();
@@ -541,6 +552,11 @@ public class MobileThemeTest {
                     for (var symbol : symbols) {
                         var icon = (Region) FxTester.runAndWait(() -> pane.getScene().getRoot().lookup(symbol));
                         sizes.computeIfAbsent(symbol, key -> new ArrayList<>()).add(FxTester.runAndWait(icon::getPrefWidth));
+                    }
+                    for (var target : List.of(".accessory.detail > .icon-button", ".form-field .trailing > .icon-button")) {
+                        var button = (Region) FxTester.runAndWait(() -> pane.getScene().getRoot().lookup(target));
+                        var icon = (Region) FxTester.runAndWait(() -> button.lookup(".icon"));
+                        assertTrue(FxTester.runAndWait(() -> button.getWidth() >= icon.getWidth()), platform + " " + target + " holds its icon at " + scale);
                     }
                 }
                 sizes.forEach((symbol, size) -> {

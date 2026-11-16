@@ -2188,9 +2188,33 @@ $ios-safe-area-bottom: 34px !default;
   // With a slot the box draws the field's outline around the slots and the text, UITextField's leftView and rightView
   // inside its border too. The paddings are physical, so start and end are the left and the right.
   > .box {
+    // the slot icons grow with the text as UISearchTextField's magnifier and clear button
     > .leading {
+      @if $ios {
+        @include symbol(search);
+      }
       -fx-min-width: $min-target;
       -fx-pref-width: $min-target;
+    }
+
+    @if $ios {
+      > .leading > .icon {
+        @include symbol(search);
+        @include icon-size(24px);
+        -fx-border-width: 1.8px;
+      }
+
+      // the target as large as the symbol once that outgrows it
+      > .trailing > .icon-button {
+        -fx-max-width: -1;
+        -fx-max-height: -1;
+
+        > .icon {
+          @include symbol(search-clear);
+          @include icon-size(24px);
+          -fx-border-width: 1.8px;
+        }
+      }
     }
 
     > .prefix, > .suffix {

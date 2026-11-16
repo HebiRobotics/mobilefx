@@ -28,6 +28,7 @@ import javafx.scene.paint.Paint;
 import javafx.scene.shape.Circle;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
@@ -869,6 +870,42 @@ public class ListItemTest {
                 }
             });
         }
+    }
+
+    // UIKit's valueCell "Bluetooth" / "On" in one line at Large and the value under the title at AX3 (Body 40 pt)
+    @FxTest
+    public void iosValueUnderTheTitleFromAx3() throws Exception {
+        FxTester.runAndWait(() -> {
+            var row = new ListItem();
+            row.setTitle("Bluetooth");
+            row.setValue("On");
+            row.setAccessory(ListItem.Accessory.DISCLOSURE);
+            layOut(MobileOs.IOS, 1, 1200, row);
+            var title = row.getTitleLabel();
+            var value = row.lookup(".value");
+            assertEquals(scene(title).getMinY(), scene(value).getMinY(), 0.5, "side by side at Large");
+            double large = row.getHeight();
+
+            title.setStyle("-fx-font-size: 44px");
+            row.getParent().applyCss();
+            row.getParent().layout();
+            assertTrue(scene(value).getMinX() > scene(title).getMaxX(), "side by side at Large with a 44 px title");
+            title.setStyle(null);
+
+            var host = FakeHost.install();
+            try {
+                host.setFontScale(40 / 17.);
+                row.getScene().setUserAgentStylesheet(FontScaleSheet.of(MobileOs.IOS, 40 / 17.));
+                row.getParent().applyCss();
+                row.getParent().layout();
+                assertEquals(40, title.getFont().getSize(), 0.01);
+                assertTrue(scene(value).getMinY() >= scene(title).getMaxY() - 0.5, "under the title at AX3");
+                assertEquals(scene(title).getMinX(), scene(value).getMinX(), 0.5, "under the title at AX3");
+                assertTrue(row.getHeight() > large, row.getHeight() + " " + large);
+            } finally {
+                host.close();
+            }
+        });
     }
 
     @FxTest

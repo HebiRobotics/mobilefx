@@ -19,6 +19,7 @@ import javafx.scene.transform.Transform;
 import us.hebi.mobile.files.MobileFiles;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobilefx.controls.BottomSheet;
+import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
@@ -50,9 +51,10 @@ import java.util.Properties;
  * picked, shown in turn on the Components tab, back on the tab it started from after, and written into one zip of the
  * documents directory, whole as &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them and as
  * the screen with its bars and a drawn status bar, if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png,
- * the Settings tab as settings. A demo is also opened and written as &lt;page&gt;-demo from the root, and a snackbar
- * then shares the zip. At the start, if the app or its image names a zip that is not in the documents directory yet,
- * the same without the sheet into that zip at each text size, as &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
+ * the Settings tab as settings and the catalog as components. A demo is also opened and written as &lt;page&gt;-demo
+ * from the root, and a snackbar then shares the zip. At the start, if the app or its image names a zip that is not in
+ * the documents directory yet, the same without the sheet into that zip at each text size, as
+ * &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -369,7 +371,25 @@ final class SamplerExport {
                 log(directory(style), "settings", settingsNanos);
                 written++;
                 settings++;
-                shell.select(components);
+                writeCatalog(style);
+            });
+        }
+
+        // the style's catalog, the Components tab's root, with the last style's page popped and the next one pushed
+        private void writeCatalog(String style) {
+            shell.select(components);
+            shell.popToRoot();
+            pushed = false;
+            long catalogNanos = System.nanoTime();
+            afterPulse(() -> {
+                if (!isAtRunSize()) {
+                    atRunSize(() -> writeCatalog(style));
+                    return;
+                }
+                var split = (ListDetailPage) shell.getCurrentPage();
+                write(style, "components", ((Catalog) split.getList()).getTop());
+                log(directory(style), "components", catalogNanos);
+                written++;
                 next();
             });
         }

@@ -393,7 +393,8 @@ public class ListItem extends HBox {
     /**
      * The value at the end of the row in the secondary text role, as UITableViewCell's value1 detail and Compose's
      * trailingContent text, which an empty one leaves out and a trailing node takes the place of. A row with content
-     * shows it at the end of the title line in the title's size, else at the trailing end.
+     * shows it at the end of the title line in the title's size, else at the trailing end. On iOS it goes
+     * under the title from the AX3 text size on.
      */
     public final StringProperty valueProperty() {
         return value.textProperty();
@@ -695,13 +696,14 @@ public class ListItem extends HBox {
         }
     }
 
-    // UIKit's valueCell: the value under the title where the two do not fit side by side in one line each
+    // UIKit's valueCell: the value under the title from AX3 on or where the two do not fit side by side in one line each
     private boolean stacks(double width) {
         if (width < 0 || !trailing.isManaged()) {
             return false;
         }
         if (getPseudoClassStates().contains(VALUE)) {
-            return valueStacks.get() && text.prefWidth(-1) + trailing.prefWidth(-1) > room(width);
+            return valueStacks.get() && (FontScaleTables.isAx3OrLarger(MobileTheme.fontScale())
+                    || text.prefWidth(-1) + trailing.prefWidth(-1) > room(width));
         }
         // the library's own fallback: neither Compose nor UIKit moves a trailing control, both squeeze the title into broken words
         double room = room(width);

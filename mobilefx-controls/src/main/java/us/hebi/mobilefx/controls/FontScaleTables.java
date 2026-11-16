@@ -28,6 +28,11 @@ final class FontScaleTables {
         return scale * IosStyle.BODY.pt[LARGE] > IosStyle.BODY.pt[XXX_LARGE];
     }
 
+    /** Whether the iOS text size is AX3 or larger, where UIKit's valueCell puts the value under the title */
+    static boolean isAx3OrLarger(double scale) {
+        return scale * IosStyle.BODY.pt[LARGE] >= IosStyle.BODY.pt[AX3];
+    }
+
     private static double ios(TextRole role, int base, double scale) {
         return switch (role) {
             case BODY, VALUE, BUTTON -> follow(IosStyle.BODY, base, scale);
@@ -94,6 +99,7 @@ final class FontScaleTables {
     private static final int LARGE = 3;
     // xxxLarge, the last size before AX1: iOS has no Body between its 23 pt and AX1's 28
     private static final int XXX_LARGE = 6;
+    private static final int AX3 = 9;
 
     /** pt per content size category xSmall, Small, Medium, Large, xLarge, xxLarge, xxxLarge, AX1-AX5 */
     enum IosStyle {
@@ -141,7 +147,10 @@ final class FontScaleTables {
         LIST_IMAGE(new int[]{14, 17, 23, 28, 40, 53}, 23.3, 28, 37.7, 36.3, 41, 54.3),
         // UISearchTextField's magnifier and clear button at Large, AX1 and AX5
         SEARCH(new int[]{17, 28, 53}, 20.7, 33, 50),
-        SEARCH_CLEAR(new int[]{17, 28, 53}, 20, 33, 49.7);
+        SEARCH_CLEAR(new int[]{17, 28, 53}, 20, 33, 49.7),
+        // UITableViewCell's checkmark and detail button accessories at Large, AX3 and AX5
+        CHECKMARK(new int[]{17, 40, 53}, 19, 36, 48),
+        DETAIL(new int[]{17, 40, 53}, 25.7, 37, 49.3);
 
         IosSymbol(int[] body, double... pt) {
             this.body = body;

@@ -50,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Export pages... of the Settings tab: its sheet with the current style and the full page checked, no export without a
- * style or a kind, a zip with the Settings tab and the catalog's pages in each style picked and the test pages only when
+ * style or a kind, a zip with the Settings tab, the catalog and its pages in each style picked and the test pages only when
  * checked, the full pages opaque, the screen at the window's size also once a demo turned the phone, with a drawn
  * status bar over the safe area's top or without it when unchecked, and the demos opened over the root, then the theme
  * as it was and no demo left showing, the look's settings in its info, and the next sheet with the last export's picks.
@@ -158,12 +158,13 @@ public class SamplerExportTest {
             var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
             for (String style : List.of("ios-light", "android-dark")) {
                 assertTrue(pages.contains(style + "/settings.png"), style);
+                assertTrue(pages.contains(style + "/components.png"), style);
                 for (var page : SamplerPages.all()) {
                     String name = style + "/" + SamplerExport.fileName(page.getName()) + ".png";
                     assertEquals(!page.getGroup().equals(SamplerPages.CHECKS), pages.contains(name), name);
                 }
             }
-            assertEquals(2 * (1 + CATALOG.size() + CATALOG_DEMOS.size()) + 1, names.size());
+            assertEquals(2 * (2 + CATALOG.size() + CATALOG_DEMOS.size()) + 1, names.size());
             // UTC wall time in the DOS field, in steps of 2 s
             var utcStart = LocalDateTime.ofInstant(start.minus(Duration.ofSeconds(2)), ZoneOffset.UTC);
             var utcEnd = LocalDateTime.ofInstant(end, ZoneOffset.UTC);
@@ -208,6 +209,7 @@ public class SamplerExportTest {
             var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
             var all = new ArrayList<>(SamplerPages.all().stream().map(page -> SamplerExport.fileName(page.getName())).toList());
             all.add("settings");
+            all.add("components");
             for (String page : all) {
                 String name = page + ".png";
                 assertTrue(pages.contains("android-dark/" + name), name);
@@ -222,6 +224,8 @@ public class SamplerExportTest {
             // the whole rows, not what the scroll shows of them
             var settings = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/settings.png")))));
             assertTrue(settings.getHeight() > height, "settings " + settings.getHeight() + " over " + height);
+            var catalog = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/components.png")))));
+            assertTrue(catalog.getHeight() > height, "components " + catalog.getHeight() + " over " + height);
             for (var page : DEMOS) {
                 String name = SamplerExport.fileName(page.getName() + " - demo") + ".png";
                 assertTrue(pages.contains("android-dark/" + name), name);
@@ -247,7 +251,7 @@ public class SamplerExportTest {
                 }
                 assertTrue(changed > 100, name + " changed " + changed);
             }
-            assertEquals(2 * (1 + SamplerPages.all().size() + DEMOS.size()) + 1, names.size());
+            assertEquals(2 * (2 + SamplerPages.all().size() + DEMOS.size()) + 1, names.size());
         }
     }
 
@@ -336,13 +340,14 @@ public class SamplerExportTest {
                 for (String size : List.of("smallest", "default", "large", "larger", "largest")) {
                     for (String style : SamplerExport.STYLES) {
                         assertTrue(pages.contains(size + "/" + style + "/settings.png"), size + "/" + style);
+                        assertTrue(pages.contains(size + "/" + style + "/components.png"), size + "/" + style);
                         for (var page : CATALOG) {
                             String name = size + "/" + style + "/" + SamplerExport.fileName(page.getName()) + ".png";
                             assertTrue(pages.contains(name), name);
                         }
                     }
                 }
-                assertEquals(20 * (1 + CATALOG.size() + CATALOG_DEMOS.size()) + 1, names.size());
+                assertEquals(20 * (2 + CATALOG.size() + CATALOG_DEMOS.size()) + 1, names.size());
             }
 
             // the next start finds it there

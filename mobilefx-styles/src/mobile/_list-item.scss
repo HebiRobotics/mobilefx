@@ -22,7 +22,7 @@ $trailing-spacing: 6px !default;
 $content-gap: 8px !default;
 $title-font-weight: bold !default;
 // a row with a value label (pseudo-class value): both wrap and the value moves under the title where they do not
-// fit side by side, else the value gets what the title leaves it
+// fit side by side or the title is AX3's Body or larger, else the value gets what the title leaves it
 $value-stacks: false !default;
 // a tap anywhere on a toggle row (ListItem.toggle) flips its switch, else only a tap on the switch
 $row-toggles: true !default;
@@ -136,6 +136,26 @@ $index-padding-y: 1px !default;
     &.checkmark .icon, &.detail .icon {
       -fx-border-color: -color-primary;
       -fx-border-width: $accessory-stroke-width;
+    }
+
+    // UITableViewCell's checkmark and detail button grow less than the text, measured on iOS 27
+    @if $ios {
+      &.checkmark .icon {
+        @include symbol(checkmark);
+        @include controls.icon-size(24px);
+        -fx-border-width: $accessory-stroke-width;
+      }
+
+      &.detail .icon {
+        @include symbol(detail);
+        @include controls.icon-size(24px);
+        -fx-border-width: $accessory-stroke-width;
+      }
+
+      // the target as wide as the symbol once that outgrows it
+      &.detail > .icon-button {
+        -fx-max-width: -1;
+      }
     }
 
     // the target as tall as the row's content (-1 is USE_COMPUTED_SIZE), so it keeps the row's height
