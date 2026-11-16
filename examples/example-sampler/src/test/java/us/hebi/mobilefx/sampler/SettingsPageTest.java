@@ -24,6 +24,8 @@ import us.hebi.mobilefx.controls.SceneDialog;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.host.MobileFx;
+import us.hebi.mobilefx.testing.FakeSystemBars;
+import us.hebi.mobilefx.testing.FakeSystemBars.NavigationMode;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
@@ -70,9 +72,9 @@ public class SettingsPageTest {
             FxTester.waitForEvents();
             var rows = rows(root);
             FxTester.runAndWait(() -> {
-                assertEquals(List.of("# Appearance", "Platform", "Light or dark", "Accent", "# Motion", "Animations", "Android motion",
+                assertEquals(List.of("# Appearance", "Platform", "Light or dark", "Accent", "Android navigation", "# Motion", "Animations", "Android motion",
                         "# Developer", "Frame counter", "Outline slow paths", "Test pages", "# About", "Version", "What this app is", "Open source licenses", "Export pages..."), lines(rows), start.name());
-                assertEquals(List.of(text(start), "System", "Default", "System", "Standard"), values(rows), start.name());
+                assertEquals(List.of(text(start), "System", "Default", "Gestures", "System", "Standard"), values(rows), start.name());
             });
             choose(root, rows, "Platform", List.of("iOS", "Android"), text(start), text(other));
             FxTester.runAndWait(() -> {
@@ -83,12 +85,15 @@ public class SettingsPageTest {
             assertEquals(Appearance.DARK, FxTester.runAndWait(() -> MobileTheme.appearanceProperty().get()), start.name());
             choose(root, rows, "Accent", List.of("Default", "Orange"), "Default", "Orange");
             assertEquals(SettingsPage.FIELD_ORANGE, FxTester.runAndWait(() -> MobileTheme.getAccent()), start.name());
+            var bars = FxTester.runAndWait(() -> (FakeSystemBars) root.lookup(".fake-system-bars"));
+            choose(root, rows, "Android navigation", List.of("3-button", "Gestures"), "Gestures", "3-button");
+            assertEquals(NavigationMode.THREE_BUTTON, FxTester.runAndWait(() -> bars.getNavigationMode()), start.name());
             choose(root, rows, "Animations", List.of("System", "Full", "Reduced", "Cross-fade", "Off"), "System", "Off");
             assertEquals(Animations.OFF, FxTester.runAndWait(() -> MobileTheme.animationsProperty().get()), start.name());
             choose(root, rows, "Android motion", List.of("Standard", "Expressive", "Classic (Views)"), "Standard", "Expressive");
             assertEquals(AndroidMotion.EXPRESSIVE, FxTester.runAndWait(() -> MobileTheme.androidMotionProperty().get()), start.name());
             FxTester.runAndWait(() -> {
-                assertEquals(List.of(text(other), "Dark", "Orange", "Off", "Expressive"), values(rows), start + " the values moved");
+                assertEquals(List.of(text(other), "Dark", "Orange", "3-button", "Off", "Expressive"), values(rows), start + " the values moved");
                 var frameCounter = (Switch) row(rows, "Frame counter").getTrailing();
                 frameCounter.fire();
                 assertTrue(MobileFx.frameCounterProperty().get(), start.name());
@@ -100,7 +105,7 @@ public class SettingsPageTest {
                 MobileTheme.setAccent(null);
                 MobileTheme.setPlatform(start);
                 assertFalse(frameCounter.isSelected(), start.name());
-                assertEquals(List.of(text(start), "Light", "Default", "Full", "Standard"), values(rows), start + " follows the properties");
+                assertEquals(List.of(text(start), "Light", "Default", "3-button", "Full", "Standard"), values(rows), start + " follows the properties");
                 root.getScene().getWindow().hide();
             });
         }
@@ -149,7 +154,7 @@ public class SettingsPageTest {
                 FxTester.runAndWait(() -> {
                     assertEquals(other, MobileTheme.getPlatform(), start.name());
                     assertEquals(MobileTheme.getStylesheet(other), Application.getUserAgentStylesheet(), start.name());
-                    assertEquals(List.of(text(other), "System", "Default", "Full", "Standard"), values(rows), start + " in " + other);
+                    assertEquals(List.of(text(other), "System", "Default", "Gestures", "Full", "Standard"), values(rows), start + " in " + other);
                     root.getScene().getWindow().hide();
                 });
             }

@@ -29,6 +29,7 @@ import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FakeSystemBars;
+import us.hebi.mobilefx.testing.FakeSystemBars.NavigationMode;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.io.IOException;
@@ -444,6 +445,43 @@ public class SamplerExportTest {
         } finally {
             System.clearProperty(AUTO_EXPORT);
             FxTester.runAndWait(() -> TextSize.selectedProperty().set(TextSize.SYSTEM));
+        }
+    }
+
+    @Test
+    public void exportsThePillUnder3ButtonNavigation() throws Exception {
+        SamplerExport.directory = directory;
+        var root = startAndroidDark(MobileOs.IOS, new Insets(59, 0, 34, 0));
+        var bars = FxTester.runAndWait(() -> (FakeSystemBars) root.lookup(".fake-system-bars"));
+        assertEquals(NavigationMode.THREE_BUTTON, FxTester.runAndWait(() -> bars.getNavigationMode()), "live");
+        var sheet = showSheet(root);
+        FxTester.runAndWait(() -> {
+            var checks = sheet.lookupAll(".check-box").stream().map(CheckBox.class::cast).toList();
+            for (int i = 0; i < SamplerExport.STYLES.size(); i++) {
+                checks.get(i).setSelected(SamplerExport.STYLES.get(i).equals("android-dark"));
+            }
+            check(sheet, "Full page").setSelected(false);
+            check(sheet, "Screen").setSelected(true);
+            check(sheet, "System bars").setSelected(true);
+        });
+        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+        assertEquals(NavigationMode.THREE_BUTTON, FxTester.runAndWait(() -> bars.getNavigationMode()), "live again");
+
+        try (var file = new ZipFile(zip.toFile())) {
+            var manifest = new String(file.getInputStream(file.getEntry("snapshots.json")).readAllBytes(), StandardCharsets.UTF_8);
+            assertTrue(manifest.contains("    \"safeArea\": \"59,0,34,0\",\n"), manifest);
+            var entry = file.stream().filter(e -> e.getName().startsWith("screen/android-dark/components")).findFirst().orElseThrow();
+            var image = new Image(file.getInputStream(entry));
+            double scale = image.getWidth() / SamplerPages.PHONE_WIDTH;
+            var pixels = image.getPixelReader();
+            // the handle 10 above the bottom of the iPhone's 34 band, no back key at a quarter of the width where 48 would
+            // center it
+            int handle = pixels.getArgb((int) (SamplerPages.PHONE_WIDTH / 2 * scale), (int) ((852 - 12) * scale));
+            int handleBeside = pixels.getArgb((int) (5 * scale), (int) ((852 - 12) * scale));
+            int back = pixels.getArgb((int) (SamplerPages.PHONE_WIDTH / 4 * scale), (int) ((852 - 24) * scale));
+            int backBeside = pixels.getArgb((int) (5 * scale), (int) ((852 - 24) * scale));
+            assertNotEquals(Integer.toHexString(handleBeside), Integer.toHexString(handle), "the pill");
+            assertEquals(Integer.toHexString(backBeside), Integer.toHexString(back), "no back key");
         }
     }
 

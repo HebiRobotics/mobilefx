@@ -1,6 +1,8 @@
 package us.hebi.mobilefx.testing;
 
+import javafx.event.ActionEvent;
 import javafx.scene.Group;
+import javafx.scene.layout.Pane;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
@@ -10,9 +12,10 @@ import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * FakeSystemBars as a Pixel's status bar and gesture navigation handle: 9:30, full signal, full Wi-Fi and a battery at
- * 83 % with icons drawn after the Pixel's and Google Sans Flex, the handle centered in the bottom band. The landscape
- * status bar beside a cutout is not modeled. The glyphs are paths, not the OS's font and icons, so they look the same
+ * FakeSystemBars as a Pixel's status bar and gesture navigation handle or 3-button navigation: 9:30, full signal, full
+ * Wi-Fi and a battery at 83 % with icons drawn after the Pixel's and Google Sans Flex, the handle centered in the bottom
+ * band, or back, home and recents across it, of which back fires onBack. The landscape status bar beside a cutout and
+ * the keys' ripple and shadow are not modeled. The glyphs are paths, not the OS's font and icons, so they look the same
  * on every platform. Public for the stylesheet, not API.
  *
  * @author Florian Enner
@@ -30,7 +33,16 @@ public class MaterialFakeSystemBarsSkin extends FakeSystemBarsSkin {
         handle.getStyleClass().add("handle");
         handle.setArcWidth(2 * 2);
         handle.setArcHeight(2 * 2);
-        navigationBar.getChildren().add(handle);
+        handle.setMouseTransparent(true);
+        keys.getChildren().addAll(back, home, recents);
+        back.setOnMouseClicked(event -> {
+            if (control.getOnBack() != null) {
+                control.getOnBack().handle(new ActionEvent(control, null));
+            }
+        });
+        navigationBar.getChildren().addAll(handle, keys);
+        registerChangeListener(control.navigationModeProperty(), obs -> showMode());
+        showMode();
         // in place of the other theme's skin's parts, which Control leaves when the skin changes
         getChildren().setAll(statusBar, navigationBar);
     }
@@ -47,6 +59,37 @@ public class MaterialFakeSystemBarsSkin extends FakeSystemBarsSkin {
         icons.setLayoutY(center);
         handle.setLayoutX((width - 108) / 2);
         handle.setLayoutY(bottom - 10 - 2 * 2);
+        place(back, width / 4, bottom);
+        place(home, width / 2, bottom);
+        place(recents, width * 3 / 4, bottom);
+    }
+
+    private void showMode() {
+        boolean buttons = getSkinnable().getNavigationMode() == FakeSystemBars.NavigationMode.THREE_BUTTON;
+        handle.setVisible(!buttons);
+        keys.setVisible(buttons);
+    }
+
+    // [dp] a key as AOSP's SystemUI at android-16.0.0_r4 lays it out: back.xml, home.xml and recent_apps.xml
+    // navigation_key_width wide and the bar's height high, the 20 x 20 vector centered in it (scaleType center). The keys
+    // sit at a quarter, half and three quarters of the width: config_navBarLayout
+    // "left[.5W],back[1WC];home;recent[1WC],right[.5W]" weighs back's and recents' centered frames 1 each against the ends'
+    // 0.5 and the gravity spacer's 1 in navigation_layout.xml's ends_group, home sits in its centered center_group
+    private static void place(Pane key, double center, double height) {
+        key.resizeRelocate(center - 70 / 2.0, 0, 70, height);
+        key.getChildren().getFirst().setLayoutY((height - 20) / 2);
+    }
+
+    private static Pane key(String name, String icon) {
+        var glyph = new SVGPath();
+        glyph.getStyleClass().add("key-icon");
+        glyph.setContent(icon);
+        glyph.setLayoutX((70 - 20) / 2.0);
+        glyph.setMouseTransparent(true);
+        var key = new Pane(glyph);
+        key.getStyleClass().addAll("key", name);
+        key.setManaged(false);
+        return key;
     }
 
     // [dp] the sizes and gaps of AOSP's SystemUI at android-16.0.0_r4 with the Pixel's new icons, everything centered
@@ -123,8 +166,24 @@ public class MaterialFakeSystemBarsSkin extends FakeSystemBarsSkin {
             + "Q26.26,8.82 26.82,7.88Q27.38,6.94 27.38,5.32Q27.38,3.7 26.82,2.77Q26.26,1.83 25.18,1.83"
             + "Q24.1,1.83 23.54,2.77Q22.98,3.7 22.98,5.32Q22.98,6.94 23.54,7.88Q24.1,8.82 25.18,8.82Z";
 
+    // the pathData of ic_sysbar_back.xml, ic_sysbar_home.xml and ic_sysbar_recent.xml, each on a 20 x 20 viewport
+    private static final String ANDROID_BACK = "M15.5417 1.66669C15.1833 1.66669 14.8417 1.76669 14.5333 1.94169L3.21667 8.74169"
+            + "C2.775 9.00002 2.5 9.48335 2.5 10C2.5 10.5167 2.775 11 3.21667 11.2584L14.5333 18.05"
+            + "C14.8417 18.2334 15.1833 18.325 15.5417 18.325C16.625 18.325 17.5 17.45 17.5 16.3667V3.62502"
+            + "C17.5 2.54169 16.625 1.66669 15.5417 1.66669Z";
+    private static final String ANDROID_HOME = "M10.0001 18.3334C5.40008 18.3334 1.66675 14.6 1.66675 10"
+            + "C1.66675 5.40002 5.40008 1.66669 10.0001 1.66669C14.6001 1.66669 18.3334 5.40002 18.3334 10"
+            + "C18.3334 14.6 14.6001 18.3334 10.0001 18.3334Z";
+    private static final String ANDROID_RECENTS = "M4.47634 2.5H15.5241C16.6164 2.5 17.5002 3.38382 17.5002 4.4761V15.5239"
+            + "C17.5002 16.6162 16.6164 17.5 15.5241 17.5H4.47634C3.38407 17.5 2.50024 16.6162 2.50024 15.5239V4.4761"
+            + "C2.50024 3.38382 3.38407 2.5 4.47634 2.5Z";
+
     private final SVGPath clock = new SVGPath();
     private final Group icons = new Group();
     private final Rectangle handle = new Rectangle(108, 2 * 2);
+    private final Pane back = key("back", ANDROID_BACK);
+    private final Pane home = key("home", ANDROID_HOME);
+    private final Pane recents = key("recents", ANDROID_RECENTS);
+    private final Group keys = new Group();
 
 }

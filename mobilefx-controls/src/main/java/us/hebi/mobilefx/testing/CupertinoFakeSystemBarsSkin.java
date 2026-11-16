@@ -31,6 +31,7 @@ public class CupertinoFakeSystemBarsSkin extends FakeSystemBarsSkin {
         homeIndicator.setArcWidth(5);
         homeIndicator.setArcHeight(5);
         navigationBar.getChildren().add(fill(homeIndicator));
+        navigationBar.setMouseTransparent(true);
         // in place of the other theme's skin's parts, which Control leaves when the skin changes
         getChildren().setAll(statusBar, navigationBar);
     }

@@ -18,8 +18,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The root's system overlay: at the root's size above a sheet, a popover and a menu, never taking a touch, never
- * counting for overlayShowing and left alone by back
+ * The root's system overlay: at the root's size above a sheet, a popover and a menu, taking only the touches its
+ * overlay picks, never counting for overlayShowing and left alone by back
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -53,7 +53,7 @@ public class SystemOverlayTest {
             assertFalse(((List<?>) root.queryAccessibleAttribute(AccessibleAttribute.CHILDREN)).contains(layer),
                     "not read above a modal sheet either");
             assertEquals(List.of(bars), layer.getChildrenUnmodifiable());
-            assertTrue(layer.isMouseTransparent(), "never takes a touch");
+            assertFalse(layer.isPickOnBounds(), "takes only what its overlay picks");
             assertEquals(WIDTH, bars.getWidth());
             assertEquals(HEIGHT, bars.getHeight());
 

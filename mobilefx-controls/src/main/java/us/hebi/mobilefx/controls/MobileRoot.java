@@ -79,10 +79,9 @@ public class MobileRoot extends Region {
             layers.put(layer, region);
             getChildren().add(region);
         }
-        // a tooltip never takes a tap, nor the lens over a finger, nor what draws as the system's
+        // a tooltip never takes a tap, nor the lens over a finger
         layers.get(Layer.TOOLTIP).setMouseTransparent(true);
         layers.get(Layer.MAGNIFIER).setMouseTransparent(true);
-        layers.get(Layer.SYSTEM_OVERLAY).setMouseTransparent(true);
         InvalidationListener covering = obs -> overlayShowing.set(Arrays.stream(COVERING)
                 .anyMatch(layer -> !layers.get(layer).children().isEmpty()));
         for (Layer layer : COVERING) {
@@ -195,7 +194,9 @@ public class MobileRoot extends Region {
 
     /**
      * Shows what draws as the system does above the app, e.g. the bars in a screenshot, over all other layers at the
-     * root's size. It never takes a touch, leaves overlayShowing false, and back and the keyboard leave it alone.
+     * root's size. It takes a touch where it picks one, so it has pickOnBounds false and mouse transparent nodes where
+     * it takes none, e.g. the fake system bars but for 3-button navigation's keys. It leaves overlayShowing false, and
+     * back and the keyboard leave it alone.
      */
     public void showSystemOverlay(Region overlay) {
         layers.get(Layer.SYSTEM_OVERLAY).show(overlay);

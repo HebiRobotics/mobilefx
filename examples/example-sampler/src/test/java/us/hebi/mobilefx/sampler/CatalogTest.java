@@ -4,6 +4,7 @@ import javafx.animation.Interpolator;
 import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.scene.AccessibleAction;
@@ -354,10 +355,22 @@ public class CatalogTest {
      * The same on the system given, e.g. an iPhone
      */
     static MobileRoot startSampler(double width, double height, MobileOs system) throws Exception {
+        var safeArea = FxTester.runAndWait(() -> new SimpleObjectProperty<>(MobileTheme.getSystemSafeArea()));
+        return startSampler(width, height, system, safeArea);
+    }
+
+    /**
+     * The same on the system given with the safe area it reports, e.g. an iPhone's, the system's at the start above
+     */
+    static MobileRoot startSampler(double width, double height, MobileOs system, ObservableValue<Insets> safeArea) throws Exception {
+        return startSampler(width, height, new Sampler(system, safeArea));
+    }
+
+    private static MobileRoot startSampler(double width, double height, Sampler sampler) throws Exception {
         var root = FxTester.runAndWait(() -> new MobileRoot());
         FxTester.showScene(() -> {
             var scene = new Scene(root);
-            new Sampler(system).start(root);
+            sampler.start(root);
             return scene;
         }, width, height);
         FxTester.waitForEvents();

@@ -25,6 +25,7 @@ abstract class FakeSystemBarsSkin extends SkinBase<FakeSystemBars> {
     FakeSystemBarsSkin(FakeSystemBars control) {
         super(control);
         statusBar.setManaged(false);
+        statusBar.setMouseTransparent(true);
         navigationBar.setManaged(false);
         registerChangeListener(control.statusBarVisibleProperty(), obs -> update());
         registerChangeListener(control.navigationBarVisibleProperty(), obs -> update());

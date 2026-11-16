@@ -250,6 +250,9 @@ final class SamplerExport {
         }
 
         void start() {
+            // Android's gesture handle and the iPhone's own inset whatever the settings pick
+            navigationMode = bars.getNavigationMode();
+            bars.setNavigationMode(FakeSystemBars.NavigationMode.GESTURE);
             var window = shell.getScene().getWindow();
             scale = window.getOutputScaleX();
             width = window.getWidth();
@@ -566,6 +569,7 @@ final class SamplerExport {
             MobileTheme.setPlatform(platform);
             MobileTheme.setAppearance(appearance);
             MobileTheme.setAnimations(animations);
+            bars.setNavigationMode(navigationMode);
             TextSize.selectedProperty().set(selection);
             if (failure != null) {
                 failure.printStackTrace();
@@ -618,6 +622,7 @@ final class SamplerExport {
         private final MobileOs platform = MobileTheme.getPlatform();
         private final Appearance appearance = MobileTheme.getAppearance();
         private final Animations animations = MobileTheme.getAnimations();
+        private FakeSystemBars.NavigationMode navigationMode;
         private final TextSize selection = TextSize.selectedProperty().get();
         private SnapshotWriter writer;
         private double scale;

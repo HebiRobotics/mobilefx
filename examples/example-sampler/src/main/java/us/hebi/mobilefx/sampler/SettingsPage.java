@@ -20,6 +20,7 @@ import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FakeSystemBars;
+import us.hebi.mobilefx.testing.FakeSystemBars.NavigationMode;
 
 import java.util.Arrays;
 import java.util.List;
@@ -35,7 +36,8 @@ import java.util.List;
  */
 final class SettingsPage extends Page {
 
-    SettingsPage(List<SamplerPage> checks, Shell.Tab components, BooleanProperty slowPaths, FakeSystemBars bars) {
+    SettingsPage(List<SamplerPage> checks, Shell.Tab components, BooleanProperty slowPaths,
+            ObjectProperty<NavigationMode> navigation, FakeSystemBars bars) {
         super("Settings");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         var developer = new ListGroup("Developer", frameCounter(), ListItem.toggle("Outline slow paths", slowPaths), checks(checks));
@@ -45,7 +47,9 @@ final class SettingsPage extends Page {
                         choices("Platform", MobileTheme.platformProperty(), List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Android"),
                         choices("Light or dark", MobileTheme.appearanceProperty(),
                                 List.of(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK), "System", "Light", "Dark"),
-                        choices("Accent", MobileTheme.accentProperty(), Arrays.asList(null, FIELD_ORANGE), "Default", "Orange")),
+                        choices("Accent", MobileTheme.accentProperty(), Arrays.asList(null, FIELD_ORANGE), "Default", "Orange"),
+                        choices("Android navigation", navigation,
+                                List.of(NavigationMode.THREE_BUTTON, NavigationMode.GESTURE), "3-button", "Gestures")),
                 new ListGroup("Motion",
                         choices("Animations", MobileTheme.animationsProperty(), List.of(Animations.SYSTEM,
                                 Animations.FULL, Animations.REDUCED, Animations.CROSS_FADE, Animations.OFF), "System", "Full", "Reduced", "Cross-fade", "Off"),

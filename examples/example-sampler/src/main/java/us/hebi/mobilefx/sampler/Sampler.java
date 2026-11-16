@@ -1,6 +1,10 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -24,9 +28,11 @@ import us.hebi.mobilefx.controls.PullToRefresh;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.host.MobileApplication;
+import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.host.MobileFxLauncher;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FakeSystemBars;
+import us.hebi.mobilefx.testing.FakeSystemBars.NavigationMode;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -55,12 +61,13 @@ public class Sampler implements MobileApplication {
     }
 
     public Sampler() {
-        this(MobileOs.current());
+        this(MobileOs.current(), MobileFx.safeAreaProperty());
     }
 
-    // on the system given, e.g. a test's iPhone
-    Sampler(MobileOs system) {
+    // on the system given with the safe area it reports, e.g. a test's iPhone with its own
+    Sampler(MobileOs system, ObservableValue<Insets> safeArea) {
         this.system = system;
+        this.safeArea = safeArea;
     }
 
     @Override
@@ -79,18 +86,32 @@ public class Sampler implements MobileApplication {
         var components = shell.addTab("Components", COMPONENTS, tab -> components());
         var slowPaths = new SlowPathsOverlay(root);
         var bars = new FakeSystemBars();
+        bars.setOnBack(event -> back(root));
         root.showSystemOverlay(bars);
+        // the settings' pick, which an export leaves for the handle while it runs
+        var navigation = new SimpleObjectProperty<>(system == MobileOs.IOS ? NavigationMode.THREE_BUTTON : NavigationMode.GESTURE);
         var settings = shell.addTab("Settings", Icons.SETTINGS, tab -> new SettingsPage(SamplerPages.all().stream()
                 .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList(), components, slowPaths.showingProperty(),
-                bars));
+                navigation, bars));
         root.setContent(shell);
-        // Android's handle in the iPhone's empty home indicator band under the Android theme, and both bars in the
-        // desktop's preview of a phone's safe area (-Dmobilefx.safeArea)
+        // Android's navigation bar on an iPhone under the Android theme, 3-button navigation until the settings pick
+        // gestures, its back as Android's system back, and both bars with the handle in the desktop's preview of a
+        // phone's safe area (-Dmobilefx.safeArea)
         bars.setStatusBarVisible(system == MobileOs.DESKTOP);
+        bars.setNavigationMode(navigation.get());
+        navigation.addListener((obs, old, mode) -> bars.setNavigationMode(mode));
         Runnable handle = () -> bars.setNavigationBarVisible(system == MobileOs.DESKTOP
                 || system == MobileOs.IOS && MobileTheme.getPlatform() == MobileOs.ANDROID);
         MobileTheme.platformProperty().addListener(obs -> handle.run());
         handle.run();
+        if (system == MobileOs.IOS) {
+            // [pt] the keys above the iPhone's home indicator in a band of Android's navigation_bar_height, 48 dp
+            MobileTheme.Host.setSystemSafeArea(Bindings.createObjectBinding(() -> {
+                var insets = safeArea.getValue();
+                boolean keys = MobileTheme.getPlatform() == MobileOs.ANDROID && bars.getNavigationMode() == NavigationMode.THREE_BUTTON;
+                return insets == null || !keys ? insets : new Insets(insets.getTop(), insets.getRight(), 48, insets.getLeft());
+            }, safeArea, MobileTheme.platformProperty(), bars.navigationModeProperty()));
+        }
 
         var scene = root.getScene();
         CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
@@ -190,5 +211,6 @@ public class Sampler implements MobileApplication {
                     + "M15 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z");
 
     private final MobileOs system;
+    private final ObservableValue<Insets> safeArea;
 
 }

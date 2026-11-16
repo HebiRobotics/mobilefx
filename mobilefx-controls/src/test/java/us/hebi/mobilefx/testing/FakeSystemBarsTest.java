@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.testing.FakeSystemBars.NavigationMode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +32,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * status glyphs beside the island on iOS and from the edges on Android, iOS's row inside a band lower than the
  * island's, Android's battery dimmed past its level, the handle 108 x 4 centered 10 above the bottom, iOS's home
  * indicator 5 high, 0.3574 of the short side wide and centered 8 above the bottom, black on light and white on dark, the system's safe area until its own is set, nothing in a
- * band under a pixel, and no focus and no touch
+ * band under a pixel, 3-button navigation's keys as AOSP lays them out in Android's skin only, and no focus and no
+ * touch but on the keys, of which back fires onBack
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -174,6 +176,64 @@ public class FakeSystemBarsTest {
     }
 
     @FxTest
+    public void drawsThreeButtonNavigationAsAosp() {
+        var bars = bars(MobileOs.ANDROID, ColorScheme.LIGHT, 411, 914, new Insets(24, 0, 48, 0));
+        bars.setNavigationBarVisible(true);
+        layout(bars);
+        assertEquals(NavigationMode.GESTURE, bars.getNavigationMode(), "by default");
+        assertEquals(List.of(bars.lookup(".handle")), visibleShapes(bars));
+        bars.setNavigationMode(NavigationMode.THREE_BUTTON);
+        layout(bars);
+        assertEquals(3, visibleShapes(bars).size(), "back, home and recents without the handle");
+        double[] centers = {411 / 4.0, 411 / 2.0, 411 * 3 / 4.0};
+        String[] names = {".back", ".home", ".recents"};
+        // the paths' extents in their 20 x 20 viewport
+        double[][] icons = {{2.5, 1.6667, 17.5, 18.325}, {1.6667, 1.6667, 18.3334, 18.3334}, {2.5002, 2.5, 17.5002, 17.5}};
+        for (int i = 0; i < 3; i++) {
+            var key = scene(bars.lookup(names[i]));
+            assertEquals(70, key.getWidth(), 0.01, names[i]);
+            assertEquals(48, key.getHeight(), 0.01, names[i]);
+            assertEquals(914, key.getMaxY(), 0.01, names[i]);
+            assertEquals(centers[i], key.getCenterX(), 0.01, names[i]);
+            var icon = scene(bars.lookup(names[i] + " .key-icon"));
+            double x = centers[i] - 10;
+            double y = 914 - 48 + 14;
+            assertEquals(x + icons[i][0], icon.getMinX(), 0.01, names[i]);
+            assertEquals(y + icons[i][1], icon.getMinY(), 0.01, names[i]);
+            assertEquals(x + icons[i][2], icon.getMaxX(), 0.01, names[i]);
+            assertEquals(y + icons[i][3], icon.getMaxY(), 0.01, names[i]);
+        }
+        bars.setNavigationMode(NavigationMode.GESTURE);
+        layout(bars);
+        assertEquals(List.of(bars.lookup(".handle")), visibleShapes(bars), "the handle again");
+
+        var ios = bars(MobileOs.IOS, ColorScheme.LIGHT, 393, 852, new Insets(59, 0, 48, 0));
+        ios.setNavigationBarVisible(true);
+        ios.setNavigationMode(NavigationMode.THREE_BUTTON);
+        layout(ios);
+        assertEquals(List.of(ios.lookup(".home-indicator")), visibleShapes(ios), "iOS ignores the mode");
+        assertNull(ios.lookup(".key"));
+    }
+
+    @FxTest
+    public void colorsTheKeysForTheScheme() {
+        for (var scheme : ColorScheme.values()) {
+            var bars = bars(MobileOs.ANDROID, scheme, 393, 852, new Insets(26, 0, 48, 0));
+            var keys = bars.lookupAll(".key-icon");
+            assertEquals(3, keys.size());
+            for (var key : keys) {
+                var fill = (Color) ((Shape) key).getFill();
+                if (scheme == ColorScheme.DARK) {
+                    assertEquals(Color.WHITE, fill, "light on dark");
+                } else {
+                    assertEquals(0, fill.getBrightness(), 0.01, "dark on light");
+                    assertEquals(0x99 / 255.0, fill.getOpacity(), 0.01);
+                }
+            }
+        }
+    }
+
+    @FxTest
     public void colorsTheBarsForTheScheme() {
         for (var platform : PLATFORMS) {
             for (var scheme : ColorScheme.values()) {
@@ -261,13 +321,52 @@ public class FakeSystemBarsTest {
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             assertFalse(bars.isFocusTraversable());
-            assertTrue(bars.isMouseTransparent());
             int[] pressed = {0};
             button.setOnMousePressed(event -> pressed[0]++);
             var handle = scene(bars.lookup(".handle"));
             Touch.tap(scene, handle.getCenterX(), handle.getCenterY());
             Touch.tap(scene, 34 + 5, 12);
             assertEquals(2, pressed[0], "on the handle and the clock");
+        });
+    }
+
+    @Test
+    public void takesTouchesOnTheKeysOnly() throws Exception {
+        var button = FxTester.runAndWait(() -> new Button("Below"));
+        var bars = FxTester.runAndWait(() -> new FakeSystemBars());
+        var scene = FxTester.showScene(() -> {
+            var content = new StackPane(button);
+            button.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+            var root = new MobileRoot(content);
+            root.showSystemOverlay(bars);
+            var created = new Scene(root, 411, 914);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            return created;
+        }, 411, 914);
+        FxTester.runAndWait(() -> {
+            bars.setSafeArea(new Insets(24, 0, 48, 0));
+            bars.setNavigationBarVisible(true);
+            bars.setStatusBarVisible(true);
+            bars.setNavigationMode(NavigationMode.THREE_BUTTON);
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertFalse(bars.getParent().isPickOnBounds(), "the layer");
+            int[] pressed = {0};
+            int[] backs = {0};
+            button.setOnMousePressed(event -> pressed[0]++);
+            bars.setOnBack(event -> backs[0]++);
+            for (var name : new String[]{".back", ".home", ".recents"}) {
+                var key = scene(bars.lookup(name));
+                assertSame(bars.lookup(name), Touch.tap(scene, key.getCenterX(), key.getCenterY()), name);
+                Touch.tap(scene, key.getMinX() + 1, key.getMinY() + 1);
+            }
+            assertEquals(2, backs[0], "on back's icon and its corner");
+            assertEquals(0, pressed[0], "no key lets a touch through");
+            Touch.tap(scene, 5, 914 - 24);
+            Touch.tap(scene, 34 + 5, 12);
+            assertEquals(2, pressed[0], "beside the keys and on the clock");
+            assertEquals(2, backs[0]);
         });
     }
 

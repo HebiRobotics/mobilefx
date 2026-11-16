@@ -7656,6 +7656,7 @@ Text {
   -fx-skin: "us.hebi.mobilefx.testing.CupertinoFakeSystemBarsSkin";
   -color-fake-system-bars-icon: black;
   -color-fake-system-bars-handle: rgba(0, 0, 0, 0.6);
+  -color-fake-system-bars-key: rgba(0, 0, 0, 0.6);
 }
 .fake-system-bars .fill {
   -fx-fill: -color-fake-system-bars-icon;
@@ -7666,10 +7667,14 @@ Text {
 .fake-system-bars .handle {
   -fx-fill: -color-fake-system-bars-handle;
 }
+.fake-system-bars .key-icon {
+  -fx-fill: -color-fake-system-bars-key;
+}
 
 @media (prefers-color-scheme: dark) {
   .fake-system-bars {
     -color-fake-system-bars-icon: white;
     -color-fake-system-bars-handle: rgba(255, 255, 255, 0.9215686275);
+    -color-fake-system-bars-key: white;
   }
 }
