@@ -67,13 +67,14 @@ public class Sampler implements MobileApplication {
         var shell = new Shell();
         var components = shell.addTab("Components", COMPONENTS, tab -> components());
         var slowPaths = new SlowPathsOverlay(root);
-        shell.addTab("Settings", Icons.SETTINGS, tab -> new SettingsPage(SamplerPages.all().stream()
+        var settings = shell.addTab("Settings", Icons.SETTINGS, tab -> new SettingsPage(SamplerPages.all().stream()
                 .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList(), components, slowPaths.showingProperty()));
         root.setContent(shell);
 
         var scene = root.getScene();
         CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
         SamplerFonts.install(scene);
+        SamplerExport.autoExport(shell, components, settings);
 
         scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));
         scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));

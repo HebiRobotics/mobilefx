@@ -28,6 +28,9 @@
         <!-- Whether a phone image has the FXML page and the controls' FXML metadata (MobileFxml.enableReflection),
              -Dsampler.fxml=true builds the one with them. Decided at build time, see FxmlPage -->
         <sampler.fxml>false</sampler.fxml>
+        <!-- The zip in the documents directory that a phone image exports its pages into at the start unless it is there,
+             e.g. -Dsampler.autoExport=fd738e28.zip, none when empty. Decided at build time, see AutoExport -->
+        <sampler.autoExport></sampler.autoExport>
     </properties>
 
     <dependencies>
@@ -84,6 +87,8 @@
                         <buildArg>-H:IncludeLocales=${sampler.locales}</buildArg>
                         <buildArg>-Dmobilefx.sampler.fxml=${sampler.fxml}</buildArg>
                         <buildArg>--initialize-at-build-time=us.hebi.mobilefx.sampler.FxmlPage</buildArg>
+                        <buildArg>-Dmobilefx.sampler.autoExport=${sampler.autoExport}</buildArg>
+                        <buildArg>--initialize-at-build-time=us.hebi.mobilefx.sampler.AutoExport</buildArg>
                     </buildArgs>
                 </configuration>
             </plugin>

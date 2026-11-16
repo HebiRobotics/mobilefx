@@ -92,7 +92,8 @@ public class WheelPickerTest {
                 }
                 assertEquals(7 * row.getHeight(), picker.getHeight(), 0.5, platform.name());
                 // the band across a date picker's wheels stays 2 pt taller than their rows
-                var band = (Region) date.getChildrenUnmodifiable().get(0);
+                var band = (Region) date.getChildrenUnmodifiable().stream()
+                        .filter(child -> child.getStyleClass().contains("selection")).findFirst().orElseThrow();
                 double dateRow = date.lookup(".wheel-picker").lookup(".item").getLayoutBounds().getHeight();
                 var drawn = band.getBackground().getFills().get(0).getInsets();
                 assertEquals(dateRow + 2, band.getHeight() - drawn.getTop() - drawn.getBottom(), 0.5, platform.name());

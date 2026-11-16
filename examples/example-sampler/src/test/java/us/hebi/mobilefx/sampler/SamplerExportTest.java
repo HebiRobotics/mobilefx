@@ -28,6 +28,7 @@ import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -52,7 +53,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * style or a kind, a zip with the Settings tab and the catalog's pages in each style picked and the test pages only when
  * checked, the full pages opaque, the screen at the window's size also once a demo turned the phone, with a drawn
  * status bar over the safe area's top or without it when unchecked, and the demos opened over the root, then the theme
- * as it was and no demo left showing
+ * as it was and no demo left showing, the look's settings in its info, and the next sheet with the last export's picks.
+ * At the start the catalog's pages in every style at every text size into the zip the property names, once, and
+ * nothing for a name with a path
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -62,6 +65,8 @@ public class SamplerExportTest {
     @BeforeAll
     public static void install() throws Exception {
         FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        // read before the tests set the property, as the image's it would stay
+        assertEquals("", AutoExport.BUILT);
     }
 
     @AfterAll
@@ -74,6 +79,7 @@ public class SamplerExportTest {
             MobileTheme.setPlatform(MobileOs.IOS);
             MobileTheme.setAppearance(Appearance.SYSTEM);
             MobileTheme.setAnimations(Animations.SYSTEM);
+            MobileTheme.setAccent(null);
             Application.setUserAgentStylesheet(null);
         });
     }
@@ -81,9 +87,13 @@ public class SamplerExportTest {
     @Test
     public void exportsTheCheckedStyles() throws Exception {
         SamplerExport.directory = directory;
+        Files.createDirectories(directory.resolve("theme"));
+        Files.writeString(directory.resolve("theme").resolve("android.css"), ".root { }\n");
+        Files.writeString(directory.resolve("theme").resolve("ios.css"), "");
         FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.IOS);
             MobileTheme.setAppearance(Appearance.LIGHT);
+            MobileTheme.setAccent(SettingsPage.FIELD_ORANGE);
         });
         var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852);
         var components = FxTester.runAndWait(() -> ((Shell) root.getContent()).getSelectedTab());
@@ -137,6 +147,13 @@ public class SamplerExportTest {
                     + "    \"outputScale\": \"" + BigDecimal.valueOf(scale).stripTrailingZeros().toPlainString() + "\",\n";
             assertTrue(manifest.contains(info), manifest);
             assertTrue(manifest.contains("    \"locale\": \"" + Locale.getDefault().toLanguageTag() + "\"\n  },\n"), manifest);
+            // the look's settings, the empty ios.css as none, and no path that could name the user
+            String facts = manifest.substring(manifest.indexOf(info), manifest.indexOf("\n  },\n"));
+            assertTrue(facts.contains("    \"textSize\": \"SYSTEM\",\n"), facts);
+            assertTrue(facts.contains("    \"textScaleIos\": \""), facts);
+            assertTrue(facts.contains("    \"accent\": \"#e96e38ff\",\n"), facts);
+            assertTrue(facts.contains("    \"cssOverride\": \"android.css 10 bytes\",\n"), facts);
+            assertFalse(facts.contains("/") || facts.contains("\\"), facts);
             // without the window's scale, e.g. @1.5x on a scaled desktop
             var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
             for (String style : List.of("ios-light", "android-dark")) {
@@ -268,6 +285,103 @@ public class SamplerExportTest {
         }
     }
 
+    @Test
+    public void opensWithTheLastPicks() throws Exception {
+        SamplerExport.directory = directory;
+        var root = startAndroidDark();
+        var sheet = showSheet(root);
+        FxTester.runAndWait(() -> {
+            check(sheet, "ios-light").setSelected(true);
+            check(sheet, "android-dark").setSelected(false);
+            check(sheet, "Full page").setSelected(false);
+            check(sheet, "Screen").setSelected(true);
+            check(sheet, "Status bar").setSelected(false);
+            check(sheet, "Test pages").setSelected(true);
+        });
+        export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+
+        var again = showSheet(root);
+        FxTester.runAndWait(() -> {
+            var checks = again.lookupAll(".check-box").stream().map(CheckBox.class::cast).map(CheckBox::isSelected).toList();
+            assertEquals(List.of(true, false, false, false, false, true, false, true), checks);
+        });
+    }
+
+    @Test
+    public void exportsEveryStyleAndTextSizeAtTheStart() throws Exception {
+        SamplerExport.directory = directory;
+        var zip = directory.resolve("fd738e28.zip");
+        FxTester.runAndWait(() -> TextSize.selectedProperty().set(TextSize.LARGE));
+        System.setProperty(AUTO_EXPORT, "fd738e28.zip");
+        try {
+            var root = startAndroidDark();
+            FxTester.waitFor(120, TimeUnit.SECONDS, () -> isWritten(zip));
+            assertFalse(Files.exists(directory.resolve("fd738e28.zip.part")), "renamed when whole");
+            FxTester.runAndWait(() -> {
+                var shell = (Shell) root.getContent();
+                assertEquals("Components", shell.getSelectedTab().getName());
+                assertFalse(shell.getCurrentPage() instanceof SettingsPage);
+                assertEquals(TextSize.LARGE, TextSize.selectedProperty().get());
+                assertEquals("android-dark", MobileTheme.getName());
+                assertTrue(root.lookupAll(".snackbar").isEmpty());
+            });
+            try (var file = new ZipFile(zip.toFile())) {
+                var names = file.stream().map(ZipEntry::getName).toList();
+                var manifest = new String(file.getInputStream(file.getEntry("snapshots.json")).readAllBytes(), StandardCharsets.UTF_8);
+                assertTrue(manifest.contains("    \"textSizes\": \"DEFAULT,LARGE,LARGER,LARGEST\",\n"), manifest);
+                assertTrue(manifest.contains("    \"textScalesAndroid\": \"1,1.3,1.5,2\",\n"), manifest);
+                assertTrue(manifest.contains("    \"autoExport\": \"fd738e28.zip\",\n"), manifest);
+                assertFalse(manifest.contains("\"textSize\""), manifest);
+                var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
+                for (String size : List.of("default", "large", "larger", "largest")) {
+                    for (String style : SamplerExport.STYLES) {
+                        assertTrue(pages.contains(size + "/" + style + "/settings.png"), size + "/" + style);
+                        for (var page : CATALOG) {
+                            String name = size + "/" + style + "/" + SamplerExport.fileName(page.getName()) + ".png";
+                            assertTrue(pages.contains(name), name);
+                        }
+                    }
+                }
+                assertEquals(16 * (1 + CATALOG.size() + CATALOG_DEMOS.size()) + 1, names.size());
+            }
+
+            // the next start finds it there
+            var written = Files.getLastModifiedTime(zip);
+            var again = startAndroidDark();
+            FxTester.waitOut(javafx.util.Duration.seconds(1));
+            assertEquals(written, Files.getLastModifiedTime(zip));
+            FxTester.runAndWait(() -> assertEquals("Components", ((Shell) again.getContent()).getSelectedTab().getName()));
+        } finally {
+            System.clearProperty(AUTO_EXPORT);
+            FxTester.runAndWait(() -> TextSize.selectedProperty().set(TextSize.SYSTEM));
+        }
+    }
+
+    @Test
+    public void exportsNothingForAPath() throws Exception {
+        SamplerExport.directory = directory;
+        Files.createDirectories(directory.resolve("pages"));
+        System.setProperty(AUTO_EXPORT, "pages/fd738e28.zip");
+        try {
+            startAndroidDark();
+            FxTester.waitOut(javafx.util.Duration.seconds(1));
+            try (var files = Files.list(directory.resolve("pages"))) {
+                assertEquals(List.of(), files.toList());
+            }
+        } finally {
+            System.clearProperty(AUTO_EXPORT);
+        }
+    }
+
+    // once its end is written
+    private static boolean isWritten(Path zip) {
+        try (var file = new ZipFile(zip.toFile())) {
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     private static MobileRoot startAndroidDark() throws Exception {
         FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
@@ -349,6 +463,7 @@ public class SamplerExportTest {
     }
 
     private static FakeHost host;
+    private static final String AUTO_EXPORT = "mobilefx.sampler.autoExport";
     private static final List<SamplerPage> DEMOS = SamplerPages.all().stream().filter(SamplerPage::isDemo).toList();
     private static final List<SamplerPage> CATALOG = SamplerPages.all().stream()
             .filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();

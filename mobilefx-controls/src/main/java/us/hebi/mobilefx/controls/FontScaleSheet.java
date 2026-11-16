@@ -32,11 +32,7 @@ final class FontScaleSheet {
 
     // the platform's stylesheet with the size of each role's rule rewritten in place
     private static String theme(MobileOs platform, double scale) {
-        String name = switch (platform) {
-            case IOS -> "theme/ios.css";
-            case ANDROID -> "theme/android.css";
-            case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
-        };
+        String name = MobileTheme.themeResource(platform);
         String css;
         try (var in = Objects.requireNonNull(MobileTheme.class.getResourceAsStream(name), name)) {
             css = new String(in.readAllBytes(), StandardCharsets.UTF_8);

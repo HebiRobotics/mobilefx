@@ -66,6 +66,53 @@ public class FontScaleTablesTest {
         assertEquals(16 * 1.02, android(TextRole.BODY, 1.02), 1e-9);
     }
 
+    @Test
+    public void androidIsLinearAboveCurves() {
+        assertEquals(40, android(TextRole.BODY, 2.5), 1e-9);
+    }
+
+    @Test
+    public void androidBlendsBetweenTables() {
+        assertEquals(17.4, android(TextRole.BODY, 1.1), 1e-9);
+        assertEquals(21.6, android(TextRole.BODY, 1.4), 1e-9);
+    }
+
+    @Test
+    public void iosBlendsBetweenCategories() {
+        assertEquals(35, ios(TextRole.LARGE_TITLE, 18 / 17.0), 1e-9);
+        assertEquals(12.5, ios(TextRole.TITLE_SMALL, 16.5 / 17.0), 1e-9);
+    }
+
+    @Test
+    public void iosClampsBelowXSmall() {
+        assertEquals(14, ios(TextRole.BODY, 0.5), 1e-9);
+        assertEquals(31, ios(TextRole.LARGE_TITLE, 0.5), 1e-9);
+        assertEquals(12, ios(TextRole.FOOTNOTE, 0.5), 1e-9);
+    }
+
+    @Test
+    public void iosBaseIsTheStylesLargeSize() {
+        for (var role : TextRole.values()) {
+            var style = switch (role) {
+                case BODY, VALUE, BUTTON, BAR_BUTTON, MONTH -> FontScaleTables.IosStyle.BODY;
+                case SUBHEADLINE, LABEL_LARGE -> FontScaleTables.IosStyle.SUBHEADLINE;
+                case CHIP, TITLE_SMALL, FOOTNOTE -> FontScaleTables.IosStyle.FOOTNOTE;
+                case CAPTION_1, BADGE -> FontScaleTables.IosStyle.CAPTION_1;
+                case CAPTION_2 -> FontScaleTables.IosStyle.CAPTION_2;
+                case CALLOUT -> FontScaleTables.IosStyle.CALLOUT;
+                case HEADLINE, TITLE_LARGE, BAR_TITLE -> FontScaleTables.IosStyle.HEADLINE;
+                case TITLE_3, ACTION -> FontScaleTables.IosStyle.TITLE_3;
+                case TITLE_2 -> FontScaleTables.IosStyle.TITLE_2;
+                case TITLE_1 -> FontScaleTables.IosStyle.TITLE_1;
+                case LARGE_TITLE -> FontScaleTables.IosStyle.LARGE_TITLE;
+                case TAB, COUNT, WHEEL, DAY, WEEKDAY, TIME, TIME_INPUT, SEGMENT -> null;
+            };
+            if (style != null) {
+                assertEquals(style.pt(1.0), role.basePx(MobileOs.IOS), 1e-9, role.name());
+            }
+        }
+    }
+
     private static double ios(TextRole role, double scale) {
         return FontScaleTables.px(MobileOs.IOS, role, scale);
     }

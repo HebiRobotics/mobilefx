@@ -109,12 +109,12 @@ class CssReload {
                 + " " + version(attributes(directory.resolve(fileName(MobileOs.ANDROID))));
     }
 
-    private static String fileName(MobileOs platform) {
+    static String fileName(MobileOs platform) {
         return platform == MobileOs.IOS ? "ios.css" : "android.css";
     }
 
     // null without the file, an empty one counts as none for a host that can copy files but not remove them
-    private static BasicFileAttributes attributes(Path file) {
+    static BasicFileAttributes attributes(Path file) {
         try {
             var attributes = Files.readAttributes(file, BasicFileAttributes.class);
             return attributes.size() == 0 ? null : attributes;

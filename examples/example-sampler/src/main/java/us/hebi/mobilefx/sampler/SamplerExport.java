@@ -4,6 +4,7 @@ import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
+import javafx.beans.property.BooleanProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
@@ -29,6 +30,7 @@ import us.hebi.mobilefx.controls.ScreenOrientation;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FakeStatusBar;
 
@@ -36,43 +38,54 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Properties;
 
 /**
- * Export pages... of the {@link SettingsPage}: a sheet to pick the styles and kinds, then in each style with animations
- * off the Settings tab and the catalog's pages, and the test pages after them if picked, shown in turn on the
- * Components tab, back on the tab it started from after, and written into one zip of the documents directory, whole as
- * &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them and as the screen with its bars and a
- * drawn status bar, if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png, the Settings tab as settings. A
- * demo is also opened and written as &lt;page&gt;-demo from the root, and a snackbar then shares the zip.
+ * Export pages... of the {@link SettingsPage}: a sheet to pick the styles and kinds, as the last export picked them,
+ * then in each style with animations off the Settings tab and the catalog's pages, and the test pages after them if
+ * picked, shown in turn on the Components tab, back on the tab it started from after, and written into one zip of the
+ * documents directory, whole as &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them and as
+ * the screen with its bars and a drawn status bar, if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png,
+ * the Settings tab as settings. A demo is also opened and written as &lt;page&gt;-demo from the root, and a snackbar
+ * then shares the zip. At the start, if the app or its image names a zip that is not in the documents directory yet,
+ * the same without the sheet into that zip at each text size, as &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
  */
 final class SamplerExport {
 
-    static void showSheet(Node from, Shell.Tab components) {
+    static void showSheet(Node from, Shell.Tab components, BooleanProperty slowPaths) {
         var shell = Shell.of(from);
         var group = new ListGroup();
+        var picks = loadPicks();
+        var picked = List.of(picks.getProperty("styles", "").split(","));
+        if (picked.stream().noneMatch(STYLES::contains)) {
+            picked = List.of(MobileTheme.getName());
+        }
         var checks = new ArrayList<CheckBox>();
         for (String style : STYLES) {
             var check = new CheckBox();
-            check.setSelected(style.equals(MobileTheme.getName()));
+            check.setSelected(picked.contains(style));
             check.setUserData(style);
             checks.add(check);
             group.getRows().add(ListItem.control(style, check));
         }
         var full = new CheckBox();
-        full.setSelected(true);
+        full.setSelected(isPicked(picks, "full", true));
         var screen = new CheckBox();
+        screen.setSelected(isPicked(picks, "screen", false));
         var statusBar = new CheckBox();
-        statusBar.setSelected(true);
+        statusBar.setSelected(isPicked(picks, "statusBar", true));
         statusBar.disableProperty().bind(screen.selectedProperty().not());
         var kinds = new ListGroup(null, ListItem.control("Full page", full), ListItem.control("Screen", screen),
                 ListItem.control("Status bar", statusBar));
         var tests = new CheckBox();
+        tests.setSelected(isPicked(picks, "tests", false));
         var export = new Button("Export");
         export.setDefaultButton(true);
         export.disableProperty().bind(checks.stream()
@@ -84,35 +97,116 @@ final class SamplerExport {
                 .content(new ListGroup(null, ListItem.control("Test pages", tests))).buttons(export);
         export.setOnAction(event -> {
             var styles = checks.stream().filter(CheckBox::isSelected).map(check -> (String) check.getUserData()).toList();
+            savePicks(styles, full.isSelected(), screen.isSelected(), statusBar.isSelected(), tests.isSelected());
             var pages = SamplerPages.all().stream()
                     .filter(page -> tests.isSelected() || !page.getGroup().equals(SamplerPages.CHECKS))
                     .toList();
-            sheet.hide(() -> new Run(shell, components, styles, pages, full.isSelected(), screen.isSelected(),
-                    statusBar.isSelected(), file()).start());
+            sheet.hide(() -> new Run(shell, components, shell.getSelectedTab(), styles, pages,
+                    List.of(TextSize.selectedProperty().get()), full.isSelected(), screen.isSelected(),
+                    statusBar.isSelected(), slowPaths.get(), file(), null).start());
         });
         sheet.show(from);
     }
 
+    /**
+     * Exports the catalog's pages in every style at every text size into the zip that mobilefx.sampler.autoExport
+     * names, the app's or a desktop's -D over the image's, after the first layout, unless the zip is there already
+     */
+    static void autoExport(Shell shell, Shell.Tab components, Shell.Tab settings) {
+        String runtime = System.getProperty("mobilefx.sampler.autoExport", "");
+        String name = runtime.isEmpty() ? AutoExport.BUILT : runtime;
+        if (name.isEmpty()) {
+            return;
+        }
+        if (name.contains("/") || name.contains("\\") || name.contains("..")) {
+            System.out.println("sampler: auto export ignores " + name + ", a file name in the documents directory only");
+            return;
+        }
+        var file = documents().resolve(name);
+        if (Files.exists(file)) {
+            System.out.println("sampler: auto export " + name + " is there already");
+            return;
+        }
+        var pages = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();
+        var sizes = List.of(TextSize.DEFAULT, TextSize.LARGE, TextSize.LARGER, TextSize.LARGEST);
+        var scene = shell.getScene();
+        scene.addPostLayoutPulseListener(new Runnable() {
+            @Override
+            public void run() {
+                scene.removePostLayoutPulseListener(this);
+                // under the name only once it is whole, so an export cut short runs again at the next start
+                Platform.runLater(() -> new Run(shell, components, settings, STYLES, pages, sizes, true, false, false,
+                        false, file.resolveSibling(name + ".part"), name).start());
+            }
+        });
+    }
+
+    // the last export's, empty without one or when it cannot be read
+    private static Properties loadPicks() {
+        var picks = new Properties();
+        try (var reader = Files.newBufferedReader(picksFile())) {
+            picks.load(reader);
+        } catch (IOException | IllegalArgumentException e) {
+            picks.clear();
+        }
+        return picks;
+    }
+
+    private static boolean isPicked(Properties picks, String key, boolean byDefault) {
+        return Boolean.parseBoolean(picks.getProperty(key, String.valueOf(byDefault)));
+    }
+
+    private static void savePicks(List<String> styles, boolean full, boolean screen, boolean statusBar, boolean tests) {
+        var picks = new Properties();
+        picks.setProperty("styles", String.join(",", styles));
+        picks.setProperty("full", String.valueOf(full));
+        picks.setProperty("screen", String.valueOf(screen));
+        picks.setProperty("statusBar", String.valueOf(statusBar));
+        picks.setProperty("tests", String.valueOf(tests));
+        try (var writer = Files.newBufferedWriter(picksFile())) {
+            picks.store(writer, "the last export's picks");
+        } catch (IOException e) {
+            System.out.println("sampler: export cannot save its picks: " + e);
+        }
+    }
+
+    private static Path picksFile() {
+        return support().resolve("sampler-export.properties");
+    }
+
+    private static Path support() {
+        return directory != null ? directory : MobilePlatform.getSupportDirectory();
+    }
+
     // a file per run would pile up, the share sends it before the next one
     private static Path file() {
-        return (directory != null ? directory : MobilePlatform.getDocumentsDirectory()).resolve("sampler-pages.zip");
+        return documents().resolve("sampler-pages.zip");
+    }
+
+    private static Path documents() {
+        return directory != null ? directory : MobilePlatform.getDocumentsDirectory();
     }
 
     // Each page shown, laid out in the next pulse and written after it, a demo then opened the same way, then the next
     // page replaces it
     private static final class Run {
 
-        Run(Shell shell, Shell.Tab components, List<String> styles, List<SamplerPage> pages, boolean full,
-                boolean screen, boolean statusBar, Path file) {
+        Run(Shell shell, Shell.Tab components, Shell.Tab settingsTab, List<String> styles, List<SamplerPage> pages,
+                List<TextSize> sizes, boolean full, boolean screen, boolean statusBar, boolean slowPaths, Path file,
+                String auto) {
             this.shell = shell;
             this.components = components;
+            this.settingsTab = settingsTab;
             this.tab = shell.getSelectedTab();
             this.styles = styles;
             this.pages = pages;
+            this.sizes = sizes;
             this.full = full;
             this.screen = screen;
             this.statusBar = statusBar;
+            this.slowPaths = slowPaths;
             this.file = file;
+            this.auto = auto;
         }
 
         void start() {
@@ -123,12 +217,14 @@ final class SamplerExport {
             writer = SnapshotWriter.toZip(file);
             writer.setScale(scale);
             putInfo();
+            TextSize.selectedProperty().set(sizes.get(0));
             MobileTheme.setAnimations(Animations.OFF);
             startNanos = System.nanoTime();
             next();
         }
 
-        // what a diff of two exports needs to tell whether they are comparable, never what identifies the device
+        // what a diff of two exports needs to tell whether they are comparable and to set up the same look again, never
+        // what identifies the device or its user
         private void putInfo() {
             MobilePlatform.getDeviceModel().ifPresent(model -> writer.putInfo("model", model));
             String osVersion = MobilePlatform.getOsVersion();
@@ -145,9 +241,50 @@ final class SamplerExport {
             if (MobilePlatform.isReducedMotion()) {
                 writer.putInfo("reduceMotion", "true");
             }
+            if (auto == null) {
+                var textSize = TextSize.selectedProperty().get();
+                writer.putInfo("textSize", textSize.name());
+                writer.putInfo("textScaleIos", number(textSize.scale(MobileOs.IOS)));
+                writer.putInfo("textScaleAndroid", number(textSize.scale(MobileOs.ANDROID)));
+            } else {
+                // each in the order of textSizes
+                writer.putInfo("textSizes", String.join(",", sizes.stream().map(TextSize::name).toList()));
+                writer.putInfo("textScalesIos", String.join(",", sizes.stream()
+                        .map(size -> number(size.scale(MobileOs.IOS))).toList()));
+                writer.putInfo("textScalesAndroid", String.join(",", sizes.stream()
+                        .map(size -> number(size.scale(MobileOs.ANDROID))).toList()));
+            }
+            writer.putInfo("systemFontScale", number(MobileFx.fontScaleProperty().get()));
+            var accent = MobileTheme.getAccent();
+            writer.putInfo("accent", accent == null ? "default" : "#" + accent.toString().substring(2));
+            writer.putInfo("androidMotion", MobileTheme.getAndroidMotion().name());
+            writer.putInfo("animations", animations.name());
+            if (slowPaths) {
+                writer.putInfo("outlineSlowPaths", "true");
+            }
+            String css = cssOverride();
+            if (!css.isEmpty()) {
+                writer.putInfo("cssOverride", css);
+            }
             MobilePlatform.getAppVersion().ifPresent(version -> writer.putInfo("appVersion", version));
             MobilePlatform.getAppBuild().ifPresent(build -> writer.putInfo("appBuild", build));
+            if (auto != null) {
+                writer.putInfo("autoExport", auto);
+            }
             writer.putInfo("locale", Locale.getDefault().toLanguageTag());
+        }
+
+        // the stylesheets that CssReload loads in place of the themes', by name and size
+        private static String cssOverride() {
+            var files = new ArrayList<String>();
+            for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                String name = CssReload.fileName(platform);
+                var attributes = CssReload.attributes(support().resolve("theme").resolve(name));
+                if (attributes != null) {
+                    files.add(name + " " + attributes.size() + " bytes");
+                }
+            }
+            return String.join(", ", files);
         }
 
         private static String number(double value) {
@@ -156,8 +293,13 @@ final class SamplerExport {
 
         private void next() {
             if (index == styles.size() * pages.size()) {
-                finish(null);
-                return;
+                if (++sizeIndex == sizes.size()) {
+                    finish(null);
+                    return;
+                }
+                index = 0;
+                settings = 0;
+                TextSize.selectedProperty().set(sizes.get(sizeIndex));
             }
             try {
                 String style = styles.get(index / pages.size());
@@ -183,7 +325,7 @@ final class SamplerExport {
                         return;
                     }
                     write(style, fileName(page.getName()), content);
-                    log(style, fileName(page.getName()), pageNanos);
+                    log(directory(style), fileName(page.getName()), pageNanos);
                     written++;
                     if (!page.isDemo()) {
                         index++;
@@ -199,7 +341,7 @@ final class SamplerExport {
                         } finally {
                             MobileRoot.of(content).hideFullScreen(demo);
                         }
-                        log(style, fileName(page.getName() + " - demo"), demoNanos);
+                        log(directory(style), fileName(page.getName() + " - demo"), demoNanos);
                         written++;
                         index++;
                         atRunSize(this::next);
@@ -210,10 +352,10 @@ final class SamplerExport {
             }
         }
 
-        // the style's Settings tab, the one the run started on, before its pages on the Components tab
+        // the style's Settings tab, before its pages on the Components tab
         private void writeSettings(String style) {
             apply(style);
-            shell.select(tab);
+            shell.select(settingsTab);
             // its Animations row as the app had it, not the run's off
             MobileTheme.setAnimations(animations);
             long settingsNanos = System.nanoTime();
@@ -224,7 +366,7 @@ final class SamplerExport {
                     return;
                 }
                 write(style, "settings", ((SettingsPage) shell.getCurrentPage()).getRows());
-                log(style, "settings", settingsNanos);
+                log(directory(style), "settings", settingsNanos);
                 written++;
                 settings++;
                 shell.select(components);
@@ -235,13 +377,18 @@ final class SamplerExport {
         private void write(String style, String name, Node page) {
             writer.setFill(background(page));
             if (full) {
-                writer.setDirectory(style);
+                writer.setDirectory(directory(style));
                 writer.write(name, page);
             }
             if (screen) {
-                writer.setDirectory("screen/" + style);
+                writer.setDirectory("screen/" + directory(style));
                 writeScreen(style, name);
             }
+        }
+
+        // the sheet's under the style alone, the auto export's under the text size first
+        private String directory(String style) {
+            return auto == null ? style : sizes.get(sizeIndex).name().toLowerCase(Locale.ROOT) + "/" + style;
         }
 
         // the page's own background behind its rows and cards, the first fill from the page up that covers all of it
@@ -343,6 +490,7 @@ final class SamplerExport {
             MobileTheme.setPlatform(platform);
             MobileTheme.setAppearance(appearance);
             MobileTheme.setAnimations(animations);
+            TextSize.selectedProperty().set(selection);
             if (failure != null) {
                 failure.printStackTrace();
                 Snackbar.show(shell, "Export failed: " + failure.getMessage());
@@ -350,7 +498,17 @@ final class SamplerExport {
             }
             System.out.println("sampler: exported " + written + " pages at output scale " + scale + " in " + millis
                     + " ms, " + millis / Math.max(1, written) + " ms per page, " + size() + " bytes to " + file);
-            if (MobileFiles.isAvailable()) {
+            if (auto != null) {
+                try {
+                    Files.move(file, file.resolveSibling(auto), StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException e) {
+                    e.printStackTrace();
+                    return;
+                }
+                // for the device scripts, nobody is there to share it
+                System.out.println("sampler: auto export " + auto + " " + written + " pages in "
+                        + String.format(Locale.ROOT, "%.1f", millis / 1000.0) + " s");
+            } else if (MobileFiles.isAvailable()) {
                 new Snackbar("Saved " + written + " pages")
                         .action("Share", () -> MobileFiles.shareFiles(List.of(file), "Sampler pages"))
                         .show(shell);
@@ -369,22 +527,28 @@ final class SamplerExport {
 
         private final Shell shell;
         private final Shell.Tab components;
+        private final Shell.Tab settingsTab;
         private final Shell.Tab tab;
         private final List<String> styles;
         private final List<SamplerPage> pages;
+        private final List<TextSize> sizes;
         private final boolean full;
         private final boolean screen;
         private final boolean statusBar;
+        private final boolean slowPaths;
         private final Path file;
+        private final String auto;
         private final MobileOs platform = MobileTheme.getPlatform();
         private final Appearance appearance = MobileTheme.getAppearance();
         private final Animations animations = MobileTheme.getAnimations();
+        private final TextSize selection = TextSize.selectedProperty().get();
         private SnapshotWriter writer;
         private double scale;
         private double width;
         private double height;
         private long startNanos;
         private int index;
+        private int sizeIndex;
         private int settings;
         private int written;
         private boolean pushed;
@@ -405,7 +569,7 @@ final class SamplerExport {
 
     static final List<String> STYLES = List.of("ios-light", "ios-dark", "android-light", "android-dark");
 
-    // the documents directory when null, a test's own otherwise
+    // the documents and support directories when null, a test's own otherwise
     static Path directory;
 
     private SamplerExport() {

@@ -211,15 +211,20 @@ public final class MobileTheme {
      * The first call for Android loads the theme's Roboto ({@link #loadFonts}).
      */
     public static String getStylesheet(MobileOs platform) {
-        String name = switch (platform) {
-            case IOS -> "ios.css";
-            case ANDROID -> "android.css";
-            case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
-        };
+        String name = themeResource(platform);
         if (platform == MobileOs.ANDROID) {
             loadFonts();
         }
-        return Objects.requireNonNull(MobileTheme.class.getResource("theme/" + name), name).toExternalForm();
+        return Objects.requireNonNull(MobileTheme.class.getResource(name), name).toExternalForm();
+    }
+
+    // the platform's stylesheet relative to this class
+    static String themeResource(MobileOs platform) {
+        return switch (platform) {
+            case IOS -> "theme/ios.css";
+            case ANDROID -> "theme/android.css";
+            case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
+        };
     }
 
     private static double fontScale() {

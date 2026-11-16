@@ -16,7 +16,7 @@ final class FontScaleTables {
     static double px(MobileOs platform, TextRole role, double scale) {
         return switch (platform) {
             case IOS -> ios(role, role.basePx(platform), scale);
-            case ANDROID -> android(role, role.basePx(platform), scale);
+            case ANDROID -> android(role.basePx(platform), scale);
             case DESKTOP -> throw new IllegalArgumentException("no theme for " + platform);
         };
     }
@@ -46,8 +46,8 @@ final class FontScaleTables {
         return base * style.pt(scale) / style.pt[LARGE];
     }
 
-    // every role, as Compose's M3 sizes all of them in sp (compose-fontscale-fixed-roles-2026-11-15.md in the notes)
-    private static double android(TextRole role, int base, double scale) {
+    // every role, as Compose M3's typography tokens are all in sp (androidx material3 tokens/TypeScaleTokens.kt)
+    private static double android(int base, double scale) {
         return convert(base, scale);
     }
 
@@ -85,7 +85,7 @@ final class FontScaleTables {
     private static final int LARGE = 3;
 
     /** pt per content size category xSmall, Small, Medium, Large, xLarge, xxLarge, xxxLarge, AX1-AX5 */
-    private enum IosStyle {
+    enum IosStyle {
 
         // Apple HIG Typography JSON, iOS/iPadOS Dynamic Type sizes
         LARGE_TITLE(31, 32, 33, 34, 36, 38, 40, 44, 48, 52, 56, 60),

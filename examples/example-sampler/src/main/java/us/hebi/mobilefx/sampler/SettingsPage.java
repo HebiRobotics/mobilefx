@@ -51,7 +51,7 @@ final class SettingsPage extends Page {
                         choices("Android motion", MobileTheme.androidMotionProperty(),
                                 List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Classic (Views)")),
                 developer,
-                new ListGroup("About", version(), about(), licenses(), export(components)));
+                new ListGroup("About", version(), about(), licenses(), export(components, slowPaths)));
         setContent(Page.groupedScrollPane(rows));
     }
 
@@ -105,8 +105,9 @@ final class SettingsPage extends Page {
         });
     }
 
-    private ListItem export(Shell.Tab components) {
-        return ListItem.disclosure("Export pages...", () -> SamplerExport.showSheet(getContent(), components));
+    private ListItem export(Shell.Tab components, BooleanProperty slowPaths) {
+        return ListItem.disclosure("Export pages...",
+                () -> SamplerExport.showSheet(getContent(), components, slowPaths));
     }
 
     private final VBox rows;
