@@ -43,7 +43,7 @@ public class TitledPaneTest {
             pane.setExpanded(false);
             var scene = show(platform, MobileTheme.Animations.FULL, pane);
             var skin = FxTester.runAndWait(() -> assertInstanceOf(DisclosureTitledPaneSkin.class, pane.getSkin(), platform.name()));
-            double titleHeight = platform == MobileOs.IOS ? 44 : 56;
+            double titleHeight = platform == MobileOs.IOS ? 52 : 56;
             double closed = platform == MobileOs.IOS ? 0 : 90;
             double open = platform == MobileOs.IOS ? 90 : 270;
             FxTester.runAndWait(() -> {

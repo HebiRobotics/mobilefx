@@ -649,7 +649,7 @@ public class TextSkinsTest {
         });
     }
 
-    // UIDatePicker's compact date: a rect of 36 pt in the target around the text, 11 pt beside it, without an arrow
+    // UIDatePicker's compact date: a capsule of 34.33 pt in the target around the text, 12 pt beside it, without an arrow
     @FxTest
     public void iosDatePickerIsACompactDate() throws Exception {
         FxTester.runAndWait(() -> {
@@ -661,15 +661,15 @@ public class TextSkinsTest {
                 assertFalse(picker.isEditable());
                 assertEquals(44, picker.getHeight(), "the target");
                 var fill = picker.getBackground().getFills().get(0);
-                assertEquals(4, fill.getInsets().getTop(), "a rect of 36");
-                assertEquals(4, fill.getInsets().getBottom(), "a rect of 36");
+                assertEquals(4.835, fill.getInsets().getTop(), 0.01, "a capsule of 34.33");
+                assertEquals(4.835, fill.getInsets().getBottom(), 0.01, "a capsule of 34.33");
                 var editor = picker.getEditor().getBackground();
                 assertTrue(editor == null || editor.getFills().stream().allMatch(f -> Color.TRANSPARENT.equals(f.getFill())),
                         "without a second field around its text");
                 var text = picker.getEditor().lookup(".text");
                 Bounds line = picker.sceneToLocal(text.localToScene(text.getLayoutBounds()));
-                assertEquals(11, line.getMinX(), 0.5, "text inset");
-                assertEquals(11, picker.getWidth() - line.getMaxX(), 1, "as wide as its text");
+                assertEquals(12, line.getMinX(), 0.5, "text inset");
+                assertEquals(12, picker.getWidth() - line.getMaxX(), 1, "as wide as its text");
                 assertEquals(picker.getHeight() / 2, line.getCenterY(), 0.5, "text in the middle");
                 assertEquals(0, ((Region) picker.lookup(".arrow-button")).getWidth(), "no arrow");
             }

@@ -97,7 +97,12 @@ public class TextMenuTest {
     public void allItemsWhereTheyFit() throws Exception {
         var wide = show(MobileOs.IOS, 400, new ArrayList<>());
         FxTester.runAndWait(() -> {
-            assertEquals(List.of("Cut", "Copy", "Paste", "Select All Text"), items(bar(wide.root)));
+            var bar = bar(wide.root);
+            assertEquals(List.of("Cut", "Copy", "Paste", "Select All Text"), items(bar));
+            // UIKit's 18 pt lines in the middle of the bar
+            var hairline = bar.lookupAll(".hairline").stream().filter(Node::isVisible).findFirst().orElseThrow();
+            assertEquals(18, bounds(hairline).getHeight(), 0);
+            assertEquals(bounds(bar).getCenterY(), bounds(hairline).getCenterY(), 0.5);
             wide.menu.hide();
         });
         var android = show(MobileOs.ANDROID, 500, new ArrayList<>());

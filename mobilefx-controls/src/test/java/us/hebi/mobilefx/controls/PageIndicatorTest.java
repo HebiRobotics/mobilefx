@@ -103,7 +103,7 @@ public class PageIndicatorTest {
 
     @FxTest
     public void manyPagesShowAWindowThatFollows() throws Exception {
-        for (MobileOs platform : PLATFORMS) {
+        for (MobileOs platform : List.of(MobileOs.ANDROID)) {
             var indicator = FxTester.runAndWait(() -> {
                 var created = new PageIndicator();
                 created.setPageCount(20);
@@ -125,6 +125,37 @@ public class PageIndicatorTest {
                 assertEquals(List.of(0.5, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0), scales(indicator), platform.name());
             });
         }
+    }
+
+    @FxTest
+    public void iosShowsUIPageControlsWindowOfEight() throws Exception {
+        var indicator = FxTester.runAndWait(() -> {
+            var created = new PageIndicator();
+            created.setPageCount(12);
+            return created;
+        });
+        show(MobileOs.IOS, indicator);
+        FxTester.runAndWait(() -> {
+            assertEquals(8, dots(indicator).size(), "at most 8 dots");
+            assertEquals(List.of(0), selected(indicator));
+            assertEquals(List.of(1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.75, 0.4125), scales(indicator), "6 and 3.3 pt to the right");
+
+            indicator.setSelectedIndex(5);
+            assertEquals(List.of(5), selected(indicator), "the window stays at the start");
+            assertEquals(List.of(1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.75, 0.4125), scales(indicator));
+
+            indicator.setSelectedIndex(6);
+            assertEquals(List.of(5), selected(indicator), "the window slides");
+            assertEquals(List.of(0.4125, 0.75, 1.0, 1.0, 1.0, 1.0, 0.75, 0.4125), scales(indicator), "pages on both sides");
+
+            indicator.setSelectedIndex(10);
+            assertEquals(List.of(6), selected(indicator), "the last page in view");
+            assertEquals(List.of(0.4125, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0), scales(indicator));
+
+            indicator.setSelectedIndex(11);
+            assertEquals(List.of(7), selected(indicator));
+            assertEquals(List.of(0.4125, 0.75, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0), scales(indicator));
+        });
     }
 
     @FxTest

@@ -2,9 +2,11 @@ package us.hebi.mobilefx.controls;
 
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableDoubleProperty;
 import javafx.css.SimpleStyleableIntegerProperty;
 import javafx.css.StyleConverter;
 import javafx.css.Styleable;
+import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableIntegerProperty;
 import javafx.css.StyleableProperty;
 import javafx.event.Event;
@@ -24,9 +26,10 @@ import java.util.List;
 /**
  * The dots ("dot", the current page's :selected) of a {@link PageIndicator} in a row, each in a cell as wide as the
  * pitch from dot to dot. With more pages than -mobile-max-dots it shows that many, as UIPageControl a window that
- * follows the current page, and the two dots at an edge with more pages beyond it shrink to 3/4 and 1/2. A tap on
- * either side of the current dot moves a page that way. A finger that moves along the row steps a page for each pitch
- * it travels, with a selection tick, while the indicator is :scrubbing, which shows UIPageControl's capsule.
+ * follows the current page, and the two dots at an edge with more pages beyond it shrink to 3/4 and
+ * -mobile-edge-dot-scale. A tap on either side of the current dot moves a page that way. A finger that moves along the
+ * row steps a page for each pitch it travels, with a selection tick, while the indicator is :scrubbing, which shows
+ * UIPageControl's capsule.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -128,8 +131,8 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
     }
 
     // the dot that far from an edge with more pages beyond it
-    private static double edgeScale(int fromEdge, boolean morePages) {
-        return !morePages || fromEdge > 1 ? 1 : fromEdge == 0 ? 0.5 : 0.75;
+    private double edgeScale(int fromEdge, boolean morePages) {
+        return !morePages || fromEdge > 1 ? 1 : fromEdge == 0 ? edgeDotScale.get() : 0.75;
     }
 
     private void handle(MouseEvent event) {
@@ -199,9 +202,17 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
             update();
         }
     };
+    private final StyleableDoubleProperty edgeDotScale = new SimpleStyleableDoubleProperty(EDGE_DOT_SCALE, this, "edgeDotScale", DEFAULT_EDGE_DOT_SCALE) {
+        @Override
+        protected void invalidated() {
+            update();
+        }
+    };
 
-    // UIPageControl's window of pages, from memory, not measured
+    // the library's own window of pages, UIPageControl's 8 measured on the iOS 27 simulator
     private static final int DEFAULT_MAX_DOTS = 7;
+    // the library's own edge dot, UIPageControl's 3.3 pt of 8 measured on the iOS 27 simulator
+    private static final double DEFAULT_EDGE_DOT_SCALE = 0.5;
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass SCRUBBING = PseudoClass.getPseudoClass("scrubbing");
 
@@ -217,11 +228,24 @@ class PageIndicatorSkin extends SkinBase<PageIndicator> {
             return control.getSkin() instanceof PageIndicatorSkin skin ? skin.maxDots : Skins.detached(this);
         }
     };
+    private static final CssMetaData<PageIndicator, Number> EDGE_DOT_SCALE = new CssMetaData<>("-mobile-edge-dot-scale",
+            StyleConverter.getSizeConverter(), DEFAULT_EDGE_DOT_SCALE) {
+        @Override
+        public boolean isSettable(PageIndicator control) {
+            return control.getSkin() instanceof PageIndicatorSkin skin && !skin.edgeDotScale.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Number> getStyleableProperty(PageIndicator control) {
+            return control.getSkin() instanceof PageIndicatorSkin skin ? skin.edgeDotScale : Skins.detached(this);
+        }
+    };
     private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
 
     static {
         var list = new ArrayList<>(SkinBase.getClassCssMetaData());
         list.add(MAX_DOTS);
+        list.add(EDGE_DOT_SCALE);
         CSS_META_DATA = Collections.unmodifiableList(list);
     }
 

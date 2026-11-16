@@ -20,12 +20,14 @@ $color-bg: -color-surface-container !default;
 $color-fg: -color-on-surface !default;
 $color-action: -color-primary !default;
 $elevation: dropshadow(gaussian, -color-shadow, 16, 0, 0, 4) !default;
-// the dismiss action at the end and its glyph: by default the xmark in a gray circle of UIKit's close button
-// (UIButton.ButtonType.close, about 30 pt, from memory), which keeps the banner's height
-$dismiss-size: 30px !default;
-$dismiss-icon-size: 14px !default;
-$color-dismiss-bg: -color-secondary-container !default;
-$color-dismiss-fg: -color-outline !default;
+// the dismiss action at the end and its glyph: by default UIKit's close button (UIButton.ButtonType.close),
+// measured on the iOS 27 simulator: a bare xmark of 17 pt in the label's color, no circle, in a target as wide as the
+// platform's minimum rather than its own 22.33 x 21 pt frame, as tall as fits the banner's one-line height
+$dismiss-width: platform.$min-target !default;
+$dismiss-height: 38px !default;
+$dismiss-icon-size: 17px !default;
+$color-dismiss-bg: transparent !default;
+$color-dismiss-fg: -color-on-surface !default;
 
 .snackbar {
   -color-snackbar-bg: $color-bg;
@@ -60,13 +62,18 @@ $color-dismiss-fg: -color-outline !default;
     }
 
     > .dismiss {
-      -fx-min-width: $dismiss-size;
-      -fx-max-width: $dismiss-size;
-      -fx-min-height: $dismiss-size;
-      -fx-max-height: $dismiss-size;
+      // on iOS the target grows once the xmark outgrows it (-1 is USE_COMPUTED_SIZE)
+      -fx-min-width: $dismiss-width;
+      -fx-max-width: if($ios, -1, $dismiss-width);
+      -fx-min-height: $dismiss-height;
+      -fx-max-height: if($ios, -1, $dismiss-height);
       -fx-background-color: $color-dismiss-bg;
 
       > .icon {
+        // UIKit's close button grows with the text, measured on the iOS 27 simulator
+        @if $ios {
+          @include symbol(close);
+        }
         -fx-min-width: $dismiss-icon-size;
         -fx-pref-width: $dismiss-icon-size;
         -fx-max-width: $dismiss-icon-size;

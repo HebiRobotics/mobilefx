@@ -2365,7 +2365,7 @@ public class TextTouchTest {
         }
     }
 
-    // UIKit's edit menu of iOS 27 (part 27): 45 pt tall, 14.67 pt above the line and 1 pt above the start's handle,
+    // UIKit's edit menu of iOS 27 (part 27): 44 pt tall, 14.67 pt above the line and 1 pt above the start's handle,
     // with no room above 15 pt below the line and on the end's handle. Android 16's toolbar on the Android 16 phone (part 32):
     // 8 dp above the line, with no room above 37 dp below the line and 9.8 dp below the knobs.
     @FxTest
@@ -2414,7 +2414,7 @@ public class TextTouchTest {
                             }
                         }
                         if (ios) {
-                            assertEquals(45, bar.getHeight(), 0.01, name);
+                            assertEquals(44, bar.getHeight(), 0.01, name);
                         }
                         if (above) {
                             assertEquals(ios ? Math.min(line.getMinY() - 14.67, top - 1) : line.getMinY() - 8, bar.getMaxY(), 0.51, name);

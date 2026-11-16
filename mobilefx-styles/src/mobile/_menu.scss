@@ -57,6 +57,8 @@ $header-role: body !default;
 $header-font-family: null !default;
 $header-glyph-color: -color-on-surface-variant !default;
 $header-glyph-gap: 4px !default;
+// the space between it and the first item, with a group separator in its middle, 0 for none
+$header-gap: 0 !default;
 $shadow-radius: 32px !default;
 $shadow-offset-y: 8px !default;
 // the closed box of a ComboBox and a ChoiceBox: selected for the selected value's width, widest for the
@@ -193,11 +195,29 @@ $list-max-width: null !default;
 
   // The row that leads back from a submenu's items (MenuRows), with the glyph of the theme's back button
   .menu-item.submenu-header {
-    -fx-pref-height: $header-height;
+    -fx-pref-height: $header-height + $header-gap;
+    // the row lays out its glyph and title in its whole height, which their padding lifts back into the header's
+    @if $header-gap > 0 {
+      $line-inset: math.div($header-gap - $group-separator, 2);
+      -fx-background-insets: 0 0 $header-gap 0, ($header-height + $line-inset) $group-inset $line-inset $group-inset;
+
+      &, &:focused, &:hover {
+        -fx-background-color: transparent, -color-menu-separator;
+      }
+
+      &:active {
+        -fx-background-color: -color-pressed, -color-menu-separator;
+      }
+
+      > .label {
+        -fx-padding: 0 0 $header-gap 0;
+      }
+    }
+
     @include type($header-role);
 
     > .graphic-container {
-      -fx-padding: 0 $header-glyph-gap 0 0;
+      -fx-padding: 0 $header-glyph-gap $header-gap 0;
 
       > .icon {
         -fx-border-color: $header-glyph-color;

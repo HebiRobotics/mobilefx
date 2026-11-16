@@ -9,6 +9,8 @@ $dot-size: 7px !default;
 $dot-pitch: 16px !default;
 $padding-x: 6px !default;
 $max-dots: 7 !default;
+// the dot at an edge of the window with more pages beyond it, the one next to it is at 3/4
+$edge-dot-scale: 0.5 !default;
 // the capsule's fade, not measured
 $capsule-fade: 200ms !default;
 
@@ -17,6 +19,7 @@ $capsule-fade: 200ms !default;
   -color-page-indicator-current: -color-on-surface;
   -color-page-indicator-capsule: -color-secondary-container;
   -mobile-max-dots: $max-dots;
+  -mobile-edge-dot-scale: $edge-dot-scale;
   -fx-min-height: $height;
   -fx-pref-height: $height;
   -fx-padding: 0 $padding-x;

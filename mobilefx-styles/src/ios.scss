@@ -117,18 +117,20 @@
   // SF Medium, the selected tab's label in SF Semibold
   $tab-label-font-weight: 500,
   $tab-selected-label-font-weight: 600,
-  // UIDatePicker's compact date, from memory, not measured
-  $date-picker-height: 36px,
-  $date-picker-radius: shape.$radius-medium,
-  $date-picker-padding-x: 11px,
-  // UITabBarItem's badge from memory, not measured: a capsule of 18 pt in the regular weight, its middle on the
-  // icon's corner for one digit. An empty badgeValue shows the dot.
-  $badge-dot-size: 10px,
-  $badge-height: 18px,
-  $badge-padding-x: 5px,
-  $badge-font-weight: normal,
-  $badge-dot-offset-x: -5px,
-  $badge-dot-offset-y: 5px,
+  // UIDatePicker's compact date, measured on the iOS 27 simulator: a capsule 34.33 pt tall with 12 pt beside the
+  // text (36 pt beside a time)
+  $date-picker-height: 34.33px,
+  $date-picker-radius: shape.$radius-full,
+  $date-picker-padding-x: 12px,
+  // UITabBarItem's badge, measured on the iOS 27 simulator: a capsule of 18.33 pt with 4 pt beside the text in SF
+  // Medium, an empty badgeValue the same circle as one digit. Its offsets are from memory, its middle on the icon's
+  // corner for one digit.
+  $badge-dot-size: 18.33px,
+  $badge-height: 18.33px,
+  $badge-padding-x: 4px,
+  $badge-font-weight: 500,
+  $badge-dot-offset-x: -9px,
+  $badge-dot-offset-y: 9px,
   $badge-offset-x: -9px,
   $badge-offset-y: 9px,
   // UIKit has no stock look for a selected icon button, ours is the tab bar's selected item
@@ -176,7 +178,7 @@
 @use "mobile/menu" with (
   $radius: 13px,
   $min-width: 250px,
-  $max-width: 300px,
+  $max-width: 250px,
   $padding-y: 10px,
   $row-height: 42px,
   $row-padding-x: 16px,
@@ -195,10 +197,11 @@
   $shadow-offset-y: 8px,
   $box-width: selected,
   $list-min-width: 250px,
-  $list-max-width: 300px,
-  // UIMenu's child menu (not measured): a 44 pt row with chevron.left at the marks' place and the title where
-  // the rows' text starts after a mark
-  $header-height: 44px
+  $list-max-width: 250px,
+  // UIMenu's child menu, measured on the iOS 27 simulator: a 42 pt row with chevron.left at the marks' place and
+  // the title where the rows' text starts after a mark, then a line and 20 pt to the first item
+  $header-height: 42px,
+  $header-gap: 20px
 );
 // UIKit's loupe of iOS 27: a capsule of 117 x 86 pt, its lower edge 20.8 pt above the top of the line, over a
 // held finger and over a dragged end of a selection alike
@@ -211,12 +214,14 @@
   $shadow-radius: 12px,
   $shadow-offset-y: 4px
 );
-// UIEditMenuInteraction's bar: 45 pt tall on iOS 27, the rest not measured
+// UIEditMenuInteraction's bar, measured on the iOS 27 simulator: a capsule 44 pt tall, 16 pt beside each item's
+// text in Subheadline, 1 x 18 pt lines between the items
 @use "mobile/text-menu" with (
-  $height: 45px,
-  $radius: shape.$radius-medium,
-  $padding-x: 14px,
-  $hairline: 0.5px,
+  $height: 44px,
+  $radius: shape.$radius-full,
+  $padding-x: 16px,
+  $hairline: 1px,
+  $hairline-height: 18px,
   $role: subheadline,
   $shadow-radius: 16px,
   $shadow-offset-y: 4px
@@ -395,10 +400,12 @@
   $selected-bg: -color-primary-container,
   $on-selected: -color-on-primary-container
 );
-// SwiftUI's DisclosureGroup in a list: a row of 44 pt with the tint's chevron at its end, right and then down,
-// separators of a hairline, from memory, not measured
+// UICollectionView's outline header in a list of iOS 27: 52 pt, about 15 pt above and below the title, which
+// wraps (78 pt at AX3, 155.3 at AX5, measured on the simulator), the tint's chevron at its end, right and then down,
+// separators of a hairline, not measured. 13 px around the chevron, the row's tallest part, make the 52
 @use "mobile/titled-pane" with (
-  $title-height: 44px,
+  $title-height: 52px,
+  $padding-y: 13px,
   $padding-x: 16px,
   $title-role: body,
   $chevron-color: -color-primary,
@@ -486,13 +493,15 @@
 );
 // UIImageView with scaleAspectFill
 @use "mobile/image-region";
-// UIPageControl: 7 pt dots 16 pt apart in a row of 26 pt, a window of 7 dots for more pages, from memory, not measured
+// UIPageControl, measured on the iOS 27 simulator: 8 pt dots 17.67 pt apart in a row of 25.67 pt, for more pages a
+// window of 8 dots whose ends taper to 6 and 3.3 pt
 @use "mobile/page-indicator" with (
-  $height: 26px,
-  $dot-size: 7px,
-  $dot-pitch: 16px,
+  $height: 25.67px,
+  $dot-size: 8px,
+  $dot-pitch: 17.67px,
   $padding-x: 6px,
-  $max-dots: 7
+  $max-dots: 8,
+  $edge-dot-scale: 0.4125
 );
 // iOS has no photo viewer, iOS Photos': its bars on the system background, the photos on black without them
 @use "mobile/photo-viewer" with (

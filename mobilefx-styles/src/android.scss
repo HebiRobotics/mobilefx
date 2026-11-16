@@ -350,7 +350,8 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $color-action: -color-inverse-primary,
   $elevation: none,
   // Compose's close icon of 24 dp in the message's color, its IconButton of 40 dp as high as the action here
-  $dismiss-size: 38px,
+  $dismiss-width: 38px,
+  $dismiss-height: 38px,
   $dismiss-icon-size: 24px,
   $color-dismiss-bg: #{"null"},
   $color-dismiss-fg: -color-inverse-on-surface

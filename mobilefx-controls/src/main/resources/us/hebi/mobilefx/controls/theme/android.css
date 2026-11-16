@@ -7109,6 +7109,7 @@ Text {
   -color-page-indicator-current: -color-on-surface;
   -color-page-indicator-capsule: -color-secondary-container;
   -mobile-max-dots: 7;
+  -mobile-edge-dot-scale: 0.5;
   -fx-min-height: 48px;
   -fx-pref-height: 48px;
   -fx-padding: 0 8px;

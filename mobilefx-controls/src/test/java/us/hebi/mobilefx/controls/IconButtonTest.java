@@ -60,10 +60,10 @@ public class IconButtonTest {
                 assertNull(button.lookup(".badge-dot"));
                 var icon = inScene(button.lookup(".icon"));
                 var bounds = inScene(count);
-                double height = ios ? 18 : 16;
-                // at least, the line of the desktop's System font is taller than SF's at 13 px
+                double height = ios ? 18.33 : 16;
+                // at least, the line of the desktop's System font is taller than SF's at 12 px
                 assertEquals(height, count.getMinHeight(), platform + " capsule");
-                assertEquals(height, bounds.getWidth(), platform + " a circle for one digit");
+                assertEquals(height, bounds.getWidth(), 0.01, platform + " a circle for one digit");
                 assertEquals(icon.getMaxX() - (ios ? 9 : 12), bounds.getMinX(), 0.01, platform.toString());
                 assertEquals(icon.getMinY() + (ios ? 9 : 14), bounds.getMaxY(), 0.01, platform.toString());
                 assertEquals(name + ", 3", button.queryAccessibleAttribute(AccessibleAttribute.TEXT));
@@ -78,11 +78,11 @@ public class IconButtonTest {
                 assertNull(button.lookup(".badge-count"));
                 var dot = inScene(button.lookup(".badge-dot"));
                 icon = inScene(button.lookup(".icon"));
-                double size = ios ? 10 : 6;
-                assertEquals(size, dot.getWidth(), platform + " dot");
-                assertEquals(size, dot.getHeight());
-                assertEquals(icon.getMaxX() - (ios ? 5 : 6), dot.getMinX(), 0.01, platform.toString());
-                assertEquals(icon.getMinY() + (ios ? 5 : 6), dot.getMaxY(), 0.01, platform.toString());
+                double size = ios ? 18.33 : 6;
+                assertEquals(size, dot.getWidth(), 0.01, platform + " dot");
+                assertEquals(size, dot.getHeight(), 0.01);
+                assertEquals(icon.getMaxX() - (ios ? 9 : 6), dot.getMinX(), 0.01, platform.toString());
+                assertEquals(icon.getMinY() + (ios ? 9 : 6), dot.getMaxY(), 0.01, platform.toString());
                 String dotWords = MobileTheme.getPlatform() == MobileOs.IOS ? "new items" : "New notification";
                 assertEquals(Icons.SEARCH.getText() + ", " + dotWords, button.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 

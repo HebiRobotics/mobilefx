@@ -2188,7 +2188,11 @@ public class SceneMenuTest {
                 assertFalse(header.lookup(ios ? ".icon-arrow_back" : ".icon-back").isVisible(), platform + ": the other platform's");
                 var label = header.lookup(".label");
                 assertTrue(bounds(glyph).getMaxX() <= bounds(label).getMinX(), platform + ": the glyph leads");
-                assertEquals(ios ? 44 : 48, header.getHeight(), platform.name());
+                // UIMenu's line and 20 pt under the header's row before the first item
+                assertEquals(ios ? 42 + 20 : 48, header.getHeight(), platform.name());
+                assertEquals(bounds(header).getMinY() + (ios ? 42 + 20 : 48), bounds(rows.get(1)).getMinY(), 0.5, platform.name());
+                assertEquals(bounds(header).getMinY() + (ios ? 21 : 24), bounds(glyph).getCenterY(), 0.5, platform + ": the glyph in the row");
+                assertEquals(bounds(header).getMinY() + (ios ? 21 : 24), bounds(label.lookup(".text")).getCenterY(), 1, platform + ": the title in the row");
                 // at once without motion, the card as tall as the submenu's rows
                 var card = menu(page.root).getCard();
                 double rowsHeight = rows.stream().mapToDouble(node -> ((Region) node).getHeight()).sum();

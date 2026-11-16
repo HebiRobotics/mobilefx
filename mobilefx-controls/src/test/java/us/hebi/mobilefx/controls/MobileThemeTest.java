@@ -513,7 +513,8 @@ public class MobileThemeTest {
         }
     }
 
-    // on iOS the symbols beside text grow with it as UIKit's, the bar's stop at its cap; Android's icons keep their size
+    // on iOS the symbols beside text grow with it as UIKit's, the bar's stop at its cap; Android's icons and a form field's
+    // leading icon, as UITextField's leftView, keep their size
     @FxTest
     public void fontScaleGrowsTheSymbolsOnIos() throws Exception {
         var row = new ListItem();
@@ -560,7 +561,7 @@ public class MobileThemeTest {
                     }
                 }
                 sizes.forEach((symbol, size) -> {
-                    if (platform == MobileOs.ANDROID) {
+                    if (platform == MobileOs.ANDROID || symbol.equals(".form-field .leading > .icon")) {
                         assertEquals(List.of(24.0, 24.0, 24.0), size, platform + " " + symbol);
                     } else if (symbol.startsWith(".top-app-bar")) {
                         assertTrue(size.get(1) > size.get(0) && size.get(2).equals(size.get(1)), platform + " " + symbol + " " + size);

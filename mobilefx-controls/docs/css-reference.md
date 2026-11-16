@@ -22,13 +22,14 @@ The library's own CSS properties that an app may set, 11 of them, with the value
 
 ### May change
 
-The properties the themes set for the controls' own use, 27 of them. They carry no compatibility promise and may change or go in any release.
+The properties the themes set for the controls' own use, 28 of them. They carry no compatibility promise and may change or go in any release.
 
 | Property | Values | Default | Inherits | Controls |
 |---|---|---|---|---|
 | `-mobile-chevron-rotate` | double | `0.0` (ios), `90.0` (android) | no | TitledPane |
 | `-mobile-chevron-rotate-expanded` | double | `90.0` (ios), `270.0` (android) | no | TitledPane |
 | `-mobile-content-gap` | integer | `8.0` | no | ListItem |
+| `-mobile-edge-dot-scale` | double | `0.4125` (ios), `0.5` (android) | no | PageIndicator |
 | `-mobile-image-radius` | double | `6.0` (ios), `8.0` (android) | no | Skeleton |
 | `-mobile-item-opacity` | double | `0.35` (ios), `1.0` (android) | no | WheelPicker |
 | `-mobile-item-spacing` | double | `8.0` | no | Carousel |
@@ -36,7 +37,7 @@ The properties the themes set for the controls' own use, 27 of them. They carry 
 | `-mobile-label-overhang` | double | `8.0` | no | TextField |
 | `-mobile-line-inset` | double | `3.0` | no | Skeleton |
 | `-mobile-line-radius` | double | `4.0` | no | Skeleton |
-| `-mobile-max-dots` | integer | `7.0` | no | PageIndicator |
+| `-mobile-max-dots` | integer | `8.0` (ios), `7.0` (android) | no | PageIndicator |
 | `-mobile-page-spacing` | double | `20.0` (ios), `16.0` (android) | no | PhotoViewer |
 | `-mobile-placeholder-fill` | color | `-color-skeleton-bg` | no | Skeleton |
 | `-mobile-row-toggles` | `true`, `false` | `false` (ios), `true` (android) | no | ListItem |

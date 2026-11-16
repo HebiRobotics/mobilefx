@@ -1558,7 +1558,7 @@ public class ShellNavigationTest {
                 assertEquals("3", count.getText());
                 var icon = inScene(second.lookup(".icon"));
                 var bounds = inScene(count);
-                assertEquals(ios ? 18 : 16, count.getMinHeight(), platform.toString());
+                assertEquals(ios ? 18.33 : 16, count.getMinHeight(), platform.toString());
                 assertEquals(icon.getMaxX() - (ios ? 9 : 12), bounds.getMinX(), 0.01, platform.toString());
                 assertEquals(icon.getMinY() + (ios ? 9 : 14), bounds.getMaxY(), 0.01, platform.toString());
                 assertEquals("Second, 3", second.queryAccessibleAttribute(AccessibleAttribute.TEXT));
@@ -1566,7 +1566,7 @@ public class ShellNavigationTest {
                 tab.setBadge("");
                 layOut(shell, 393);
                 assertNull(second.lookup(".badge-count"));
-                assertEquals(ios ? 10 : 6, inScene(second.lookup(".badge-dot")).getWidth(), platform.toString());
+                assertEquals(ios ? 18.33 : 6, inScene(second.lookup(".badge-dot")).getWidth(), 0.01, platform.toString());
                 assertEquals("Second, new items", second.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
                 tab.setBadge(null);

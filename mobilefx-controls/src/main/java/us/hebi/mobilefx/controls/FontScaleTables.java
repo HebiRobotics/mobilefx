@@ -150,7 +150,9 @@ final class FontScaleTables {
         SEARCH_CLEAR(new int[]{17, 28, 53}, 20, 33, 49.7),
         // UITableViewCell's checkmark and detail button accessories at Large, AX3 and AX5
         CHECKMARK(new int[]{17, 40, 53}, 19, 36, 48),
-        DETAIL(new int[]{17, 40, 53}, 25.7, 37, 49.3);
+        DETAIL(new int[]{17, 40, 53}, 25.7, 37, 49.3),
+        // UIButton(type: .close)'s xmark at Large, AX3 and AX5
+        CLOSE(new int[]{17, 40, 53}, 17, 39.67, 52.67);
 
         IosSymbol(int[] body, double... pt) {
             this.body = body;

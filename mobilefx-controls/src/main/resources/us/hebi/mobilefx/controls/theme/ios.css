@@ -119,7 +119,7 @@ Text {
 }
 
 .type-count {
-  -fx-font-size: 13px;
+  -fx-font-size: 12px;
 }
 
 .type-tab {
@@ -3835,11 +3835,11 @@ Text {
 }
 .combo-box-base.date-picker, .combo-box-base.date-picker:focused, .combo-box-base.date-picker:hover, .combo-box-base.date-picker:showing {
   -fx-background-color: -color-secondary-container;
-  -fx-background-insets: 4px 0;
-  -fx-background-radius: 10px;
+  -fx-background-insets: 4.835px 0;
+  -fx-background-radius: 999px;
 }
 .combo-box-base.date-picker > .text-field {
-  -fx-padding: 0 10px;
+  -fx-padding: 0 11px;
   -fx-text-fill: -color-on-surface;
 }
 .combo-box-base.date-picker:showing > .text-field {
@@ -4439,28 +4439,28 @@ Text {
 }
 
 .badge-dot {
-  -fx-min-width: 10px;
-  -fx-min-height: 10px;
-  -fx-pref-width: 10px;
-  -fx-pref-height: 10px;
-  -fx-max-width: 10px;
-  -fx-max-height: 10px;
-  -fx-translate-x: -5px;
-  -fx-translate-y: 5px;
+  -fx-min-width: 18.33px;
+  -fx-min-height: 18.33px;
+  -fx-pref-width: 18.33px;
+  -fx-pref-height: 18.33px;
+  -fx-max-width: 18.33px;
+  -fx-max-height: 18.33px;
+  -fx-translate-x: -9px;
+  -fx-translate-y: 9px;
 }
 
 .badge-count {
-  -fx-min-width: 18px;
-  -fx-min-height: 18px;
-  -fx-padding: 0 5px;
+  -fx-min-width: 18.33px;
+  -fx-min-height: 18.33px;
+  -fx-padding: 0 4px;
   -fx-alignment: center;
   -fx-text-fill: -color-on-error;
-  -fx-font-weight: normal;
+  -fx-font-weight: 500;
   -fx-translate-x: -9px;
   -fx-translate-y: 9px;
 }
 .badge-count, .type-count {
-  -fx-font-size: 13px;
+  -fx-font-size: 12px;
 }
 
 /* Lists */
@@ -4660,19 +4660,8 @@ Text {
 }
 
 .form-field > .box > .leading {
-  -font-scale-symbol: search;
   -fx-min-width: 44px;
   -fx-pref-width: 44px;
-}
-.form-field > .box > .leading > .icon {
-  -font-scale-symbol: search;
-  -fx-min-width: 24px;
-  -fx-min-height: 24px;
-  -fx-pref-width: 24px;
-  -fx-pref-height: 24px;
-  -fx-max-width: 24px;
-  -fx-max-height: 24px;
-  -fx-border-width: 1.8px;
 }
 .form-field > .box > .trailing > .icon-button {
   -fx-max-width: -1;
@@ -5253,7 +5242,7 @@ Text {
   -fx-padding: 10px 0;
   -fx-effect: dropshadow(gaussian, -color-shadow, 32px, 0, 0, 8px);
   -fx-min-width: 250px;
-  -fx-max-width: 300px;
+  -fx-max-width: 250px;
 }
 .context-menu, .type-body {
   -fx-font-size: 17px;
@@ -5320,14 +5309,24 @@ Text {
   -fx-scale-shape: false;
 }
 .context-menu .menu-item.submenu-header {
-  -fx-pref-height: 44px;
+  -fx-pref-height: 62px;
+  -fx-background-insets: 0 0 20px 0, 51.5px 24.5px 9.5px 24.5px;
+}
+.context-menu .menu-item.submenu-header, .context-menu .menu-item.submenu-header:focused, .context-menu .menu-item.submenu-header:hover {
+  -fx-background-color: transparent, -color-menu-separator;
+}
+.context-menu .menu-item.submenu-header:active {
+  -fx-background-color: -color-pressed, -color-menu-separator;
+}
+.context-menu .menu-item.submenu-header > .label {
+  -fx-padding: 0 0 20px 0;
 }
 .context-menu .menu-item.submenu-header, .type-body {
   -fx-font-size: 17px;
 }
 
 .context-menu .menu-item.submenu-header > .graphic-container {
-  -fx-padding: 0 4px 0 0;
+  -fx-padding: 0 4px 20px 0;
 }
 .context-menu .menu-item.submenu-header > .graphic-container > .icon {
   -fx-border-color: -color-on-surface-variant;
@@ -5405,7 +5404,7 @@ Text {
   -fx-padding: 10px 0;
   -fx-effect: dropshadow(gaussian, -color-shadow, 32px, 0, 0, 8px);
   -fx-min-width: 250px;
-  -fx-max-width: 300px;
+  -fx-max-width: 250px;
   -fx-fixed-cell-size: 42px;
 }
 .combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell {
@@ -5493,15 +5492,15 @@ Text {
 .text-menu {
   -color-text-menu-fg: #ffffff;
   -fx-background-color: -color-text-menu-bg;
-  -fx-background-radius: 10px;
+  -fx-background-radius: 999px;
   -fx-effect: dropshadow(gaussian, -color-shadow, 16px, 0, 0, 4px);
   -fx-alignment: center;
-  -fx-min-height: 45px;
+  -fx-min-height: 44px;
 }
 .text-menu > .item {
   -fx-text-fill: -color-text-menu-fg;
-  -fx-padding: 0 14px;
-  -fx-min-height: 45px;
+  -fx-padding: 0 16px;
+  -fx-min-height: 44px;
   -fx-alignment: center;
 }
 .text-menu > .item, .type-subheadline {
@@ -5510,7 +5509,7 @@ Text {
 
 .text-menu > .item:active {
   -fx-background-color: -color-text-menu-pressed;
-  -fx-background-radius: 10px;
+  -fx-background-radius: 999px;
 }
 .text-menu > .pager .icon {
   -fx-border-color: -color-text-menu-fg;
@@ -5520,10 +5519,11 @@ Text {
 }
 .text-menu > .hairline {
   -fx-background-color: -color-text-menu-hairline;
-  -fx-min-width: 0.5px;
-  -fx-pref-width: 0.5px;
-  -fx-max-width: 0.5px;
-  -fx-min-height: 45px;
+  -fx-min-width: 1px;
+  -fx-pref-width: 1px;
+  -fx-max-width: 1px;
+  -fx-min-height: 18px;
+  -fx-max-height: 18px;
 }
 
 .tooltip {
@@ -5952,20 +5952,21 @@ Text {
   -fx-background-color: -color-pressed;
 }
 .snackbar > .bar > .dismiss {
-  -fx-min-width: 30px;
-  -fx-max-width: 30px;
-  -fx-min-height: 30px;
-  -fx-max-height: 30px;
-  -fx-background-color: -color-secondary-container;
+  -fx-min-width: 44px;
+  -fx-max-width: -1;
+  -fx-min-height: 38px;
+  -fx-max-height: -1;
+  -fx-background-color: transparent;
 }
 .snackbar > .bar > .dismiss > .icon {
-  -fx-min-width: 14px;
-  -fx-pref-width: 14px;
-  -fx-max-width: 14px;
-  -fx-min-height: 14px;
-  -fx-pref-height: 14px;
-  -fx-max-height: 14px;
-  -fx-border-color: -color-outline;
+  -font-scale-symbol: close;
+  -fx-min-width: 17px;
+  -fx-pref-width: 17px;
+  -fx-max-width: 17px;
+  -fx-min-height: 17px;
+  -fx-pref-height: 17px;
+  -fx-max-height: 17px;
+  -fx-border-color: -color-on-surface;
 }
 .snackbar > .bar > .dismiss:active {
   -fx-background-color: -color-pressed;
@@ -6791,8 +6792,8 @@ Text {
   -mobile-chevron-rotate-expanded: 90;
 }
 .titled-pane > .title, .titled-pane:expanded > .title, .titled-pane:collapsed > .title {
-  -fx-min-height: 44px;
-  -fx-padding: 8px 16px;
+  -fx-min-height: 52px;
+  -fx-padding: 13px 16px;
   -fx-spacing: 16px;
   -fx-background-color: null;
   -fx-background-insets: 0;
@@ -7183,9 +7184,10 @@ Text {
   -color-page-indicator-dot: -color-outline;
   -color-page-indicator-current: -color-on-surface;
   -color-page-indicator-capsule: -color-secondary-container;
-  -mobile-max-dots: 7;
-  -fx-min-height: 26px;
-  -fx-pref-height: 26px;
+  -mobile-max-dots: 8;
+  -mobile-edge-dot-scale: 0.4125;
+  -fx-min-height: 25.67px;
+  -fx-pref-height: 25.67px;
   -fx-padding: 0 6px;
   -fx-background-color: transparent;
   -fx-background-radius: 999px;
@@ -7195,10 +7197,10 @@ Text {
   -fx-background-color: -color-page-indicator-capsule;
 }
 .page-indicator > .dot {
-  -fx-pref-width: 16px;
-  -fx-pref-height: 16px;
+  -fx-pref-width: 17.67px;
+  -fx-pref-height: 17.67px;
   -fx-background-color: -color-page-indicator-dot;
-  -fx-background-insets: 4.5px;
+  -fx-background-insets: 4.835px;
   -fx-background-radius: 999px;
 }
 .page-indicator > .dot:selected {

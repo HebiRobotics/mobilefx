@@ -154,6 +154,7 @@ public final class ThemeTokens {
             "-mobile-chevron-rotate",
             "-mobile-chevron-rotate-expanded",
             "-mobile-content-gap",
+            "-mobile-edge-dot-scale",
             "-mobile-image-radius",
             "-mobile-item-opacity",
             "-mobile-item-spacing",

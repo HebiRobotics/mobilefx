@@ -71,8 +71,8 @@ public enum TextRole {
     SEGMENT(13, 14),
     /** 10 px on iOS, fixed as UITabBar's, Label Medium on Android, e.g. the tab bar's labels */
     TAB(10, 12),
-    /** 13 px on iOS, fixed, Label Small on Android, e.g. the number on a tab's or an icon's badge */
-    COUNT(13, 11),
+    /** 12 px on iOS, fixed as UITabBarItem's badge, Label Small on Android, e.g. the number on a tab's or an icon's badge */
+    COUNT(12, 11),
     /** 21 px on iOS, fixed as UIPickerView's, Headline Small on Android, e.g. the rows of a wheel picker */
     WHEEL(21, 24),
     /** Body on iOS, fixed in its cell, Body Large on Android, e.g. a day of the calendar */

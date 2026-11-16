@@ -129,7 +129,8 @@ $field-box-inset: math.div($min-target - $field-box-height, 2);
 // TextFieldSkin keeps half its caret's width, 1 px, between the padding and the text
 $field-box-text-padding: $field-box-padding-x - 1px;
 // a FormField's slots inside the outline: the text's distance from an icon's minimum target and from a prefix or
-// suffix, and from the outline as without slots. UITextField's leftView and rightView not measured.
+// suffix, and from the outline as without slots. UITextField's text starts 8 after its leftView, its clear button
+// ends 5.3 from the right edge (iOS 27 simulator).
 $slot-icon-gap: 0 !default;
 $slot-affix-gap: 0 !default;
 $slot-outline-gap: if($ios, $field-box-text-padding, cfg.$padding-x);
@@ -658,7 +659,7 @@ $badge-offset-y: 9px !default;
   }
 
   // UIDatePicker's compact style: the date in a gray rounded rect as wide as its text, without an arrow and
-  // without text entry (CalendarDatePickerSkin), the text in the tint while the calendar shows. Not measured.
+  // without text entry (CalendarDatePickerSkin), the text in the tint while the calendar shows.
   .combo-box-base.date-picker {
     -mobile-width: selected;
 
@@ -2188,22 +2189,13 @@ $ios-safe-area-bottom: 34px !default;
   // With a slot the box draws the field's outline around the slots and the text, UITextField's leftView and rightView
   // inside its border too. The paddings are physical, so start and end are the left and the right.
   > .box {
-    // the slot icons grow with the text as UISearchTextField's magnifier and clear button
     > .leading {
-      @if $ios {
-        @include symbol(search);
-      }
       -fx-min-width: $min-target;
       -fx-pref-width: $min-target;
     }
 
+    // the clear button grows with the text as UITextField's, its leftView stays its size (iOS 27 simulator)
     @if $ios {
-      > .leading > .icon {
-        @include symbol(search);
-        @include icon-size(24px);
-        -fx-border-width: 1.8px;
-      }
-
       // the target as large as the symbol once that outgrows it
       > .trailing > .icon-button {
         -fx-max-width: -1;

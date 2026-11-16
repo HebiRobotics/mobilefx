@@ -416,6 +416,33 @@ public class SnackbarTest {
         }
     }
 
+    // UIKit's close button grows with the text, its target with it once the xmark outgrows the minimum
+    @FxTest
+    public void iosDismissGrowsWithTheText() throws Exception {
+        FxTester.runAndWait(() -> {
+            var host = new MobileRoot();
+            var scene = new Scene(host, 393, 600);
+            scene.getPreferences().setReducedMotion(true);
+            var closing = new Snackbar("Saved");
+            closing.setDismissAction(true);
+            closing.show(host);
+            double[] glyphs = new double[2];
+            double[] scales = {1, 53 / 17.};
+            for (int i = 0; i < scales.length; i++) {
+                scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.IOS, scales[i]));
+                host.applyCss();
+                host.layout();
+                var dismiss = (Region) closing.lookup(".dismiss");
+                var icon = (Region) dismiss.lookup(".icon");
+                glyphs[i] = icon.getWidth();
+                assertTrue(dismiss.getWidth() >= icon.getWidth() && dismiss.getWidth() >= 44, "holds its xmark at " + scales[i]);
+            }
+            assertEquals(17, glyphs[0], 0.01, "at Large");
+            assertEquals(52.67, glyphs[1], 0.5, "at AX5");
+            closing.hide();
+        });
+    }
+
     // the one showing sent away and the one waiting dropped, Views' SnackbarManager
     @FxTest
     public void replacedIsDismissed() throws Exception {

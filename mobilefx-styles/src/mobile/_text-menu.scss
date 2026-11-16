@@ -13,6 +13,8 @@ $radius: shape.$radius-medium !default;
 $padding-x: 14px !default;
 // between two items, 0 for none
 $hairline: 0.5px !default;
+// its height, centered in the bar
+$hairline-height: $height !default;
 $role: subheadline !default;
 $shadow-radius: 16px !default;
 $shadow-offset-y: 4px !default;
@@ -62,7 +64,10 @@ $color-fg: #ffffff !default;
     -fx-min-width: $hairline;
     -fx-pref-width: $hairline;
     -fx-max-width: $hairline;
-    -fx-min-height: $height;
+    -fx-min-height: $hairline-height;
+    @if $hairline-height != $height {
+      -fx-max-height: $hairline-height;
+    }
   }
 }
 
