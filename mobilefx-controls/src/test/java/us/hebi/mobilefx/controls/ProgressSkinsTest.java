@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -297,6 +298,25 @@ public class ProgressSkinsTest {
                 assertTrue(animating(bar), platform.name());
                 assertTrue(animating(indicator), platform.name());
                 other.getChildren().clear();
+            });
+        }
+    }
+
+    // a shell hides the pages it lets go
+    @FxTest
+    public void aHiddenPageIsCollectable() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var page = new VBox(new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS),
+                        new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
+                layOut(platform, page);
+                page.setVisible(false);
+                var collectable = new WeakReference<>(page);
+                page = null;
+                for (int i = 0; i < 20 && collectable.get() != null; i++) {
+                    System.gc();
+                }
+                assertNull(collectable.get(), platform + ": nothing keeps a hidden page");
             });
         }
     }

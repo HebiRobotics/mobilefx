@@ -16,17 +16,13 @@ import javafx.stage.Window;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.WeakHashMap;
-
 /**
  * ImageRegion as a UIImageView and Compose's Image: an image scaled to fill the region and cut around its middle, or
  * to fit inside it in the middle with the background around it ({@link ContentScale}), with the corners of the
  * region's background radius. It has no size of its own and takes the one its parent or its pref size gives it, e.g.
  * as an item of a Carousel or Pager. Until the image is loaded the background shows (-color-image-region-bg).
- * A larger picture is averaged down to the device pixels it is drawn at, one copy per size, so a region whose size
- * changes, e.g. in an animation, computes a new copy for each size.
+ * A larger picture is averaged down to the device pixels it is drawn at, and the region keeps its last copy, so one
+ * whose size changes, e.g. in an animation, computes a new copy for each size.
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -141,20 +137,15 @@ public class ImageRegion extends Region {
     }
 
     // the visible part of the picture at the fill's pixels, which the pattern's texture would only sample, not average
-    private static Image scaled(Image picture, double cropWidth, double cropHeight, int pixelWidth, int pixelHeight) {
+    private Image scaled(Image picture, double cropWidth, double cropHeight, int pixelWidth, int pixelHeight) {
         var reader = picture.getPixelReader();
         // a writable one may still change, which a copy would miss
         if (pixelWidth < 1 || pixelHeight < 1 || reader == null || picture instanceof WritableImage
                 || pixelWidth >= cropWidth || pixelHeight >= cropHeight) {
             return picture;
         }
-        var copies = SCALED.computeIfAbsent(picture, key -> new LinkedHashMap<>(4, 0.75f, true) {
-            @Override
-            protected boolean removeEldestEntry(Map.Entry<Crop, Image> eldest) {
-                return size() > 4;
-            }
-        });
-        return copies.computeIfAbsent(new Crop(cropWidth, cropHeight, pixelWidth, pixelHeight), key -> {
+        var crop = new Crop(cropWidth, cropHeight, pixelWidth, pixelHeight);
+        if (!crop.equals(copyCrop)) {
             int sourceWidth = (int) picture.getWidth();
             int sourceHeight = (int) picture.getHeight();
             double cropX = (sourceWidth - cropWidth) / 2;
@@ -195,30 +186,44 @@ public class ImageRegion extends Region {
                     target[y * pixelWidth + x] = channel(a / n) << 24 | channel(r / n) << 16 | channel(g / n) << 8 | channel(b / n);
                 }
             }
-            var image = new WritableImage(pixelWidth, pixelHeight);
-            image.getPixelWriter().setPixels(0, 0, pixelWidth, pixelHeight, format, target, 0, pixelWidth);
-            return image;
-        });
+            copy = new WritableImage(pixelWidth, pixelHeight);
+            copy.getPixelWriter().setPixels(0, 0, pixelWidth, pixelHeight, format, target, 0, pixelWidth);
+            copyCrop = crop;
+        }
+        return copy;
     }
 
     private static int channel(double value) {
         return Math.clamp(Math.round(value), 0, 255);
     }
 
+    // a loaded image keeps its size, so a shared one holds no region
+    private static boolean isLoaded(Image image) {
+        return image.getWidth() > 0 || image.isError();
+    }
+
+    private void unlisten(Image image) {
+        image.widthProperty().removeListener(onSized);
+        image.errorProperty().removeListener(onSized);
+    }
+
     // a centered crop of a source at a pixel size
     private record Crop(double width, double height, int pixelWidth, int pixelHeight) {
     }
 
-    // the copies by their source, crop and pixel size, shared by the regions that show one, kept while the source is
-    private static final Map<Image, Map<Crop, Image>> SCALED = new WeakHashMap<>();
-
     private final Rectangle fill = new Rectangle();
+    // the last copy of the image, kept while it is taken out and put back, e.g. on a page the Shell shows again
+    private WritableImage copy;
+    private Crop copyCrop;
     private ImagePattern pattern;
     private double patternWidth;
     private double patternHeight;
     private final ObservableValue<Number> renderScale = sceneProperty().flatMap(Scene::windowProperty)
             .flatMap(Window::renderScaleXProperty).orElse(0);
     private final InvalidationListener onSized = obs -> {
+        if (getImage() != null && isLoaded(getImage())) {
+            unlisten(getImage());
+        }
         pattern = null;
         requestLayout();
     };
@@ -235,13 +240,16 @@ public class ImageRegion extends Region {
         @Override
         protected void invalidated() {
             if (old != null) {
-                old.widthProperty().removeListener(onSized);
+                unlisten(old);
             }
             old = get();
-            if (old != null) {
+            if (old != null && !isLoaded(old)) {
                 // an image that loads in the background has no size yet
                 old.widthProperty().addListener(onSized);
+                old.errorProperty().addListener(onSized);
             }
+            copy = null;
+            copyCrop = null;
             pattern = null;
             requestLayout();
         }

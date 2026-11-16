@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -168,6 +169,20 @@ public class AvatarTest {
             assertFalse(view.isVisible());
             assertTrue(initials(avatar).isVisible(), "back without one");
         });
+    }
+
+    // a picture that outlives its pages, e.g. a static placeholder
+    @FxTest
+    public void aSharedPictureKeepsNoAvatar() throws Exception {
+        var shared = new WritableImage(80, 40);
+        FxTester.runAndWait(() -> {
+            var avatar = new WeakReference<>(new Avatar("Ada Lovelace", shared));
+            for (int i = 0; i < 20 && avatar.get() != null; i++) {
+                System.gc();
+            }
+            assertNull(avatar.get(), "the picture keeps no avatar");
+        });
+        assertEquals(80, shared.getWidth());
     }
 
     @FxTest

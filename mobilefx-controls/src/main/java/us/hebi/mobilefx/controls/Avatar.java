@@ -216,9 +216,24 @@ public class Avatar extends Region {
         requestLayout();
     }
 
+    // a loaded image stays as it is, so a shared one holds no avatar
+    private static boolean isLoaded(Image image) {
+        return image.getProgress() >= 1 || image.isError();
+    }
+
+    private void unlisten(Image image) {
+        image.progressProperty().removeListener(onLoaded);
+        image.errorProperty().removeListener(onLoaded);
+    }
+
     private final Label text = new Label();
     private final ImageRegion view = new ImageRegion();
-    private final InvalidationListener onLoaded = obs -> update();
+    private final InvalidationListener onLoaded = obs -> {
+        if (getImage() != null && isLoaded(getImage())) {
+            unlisten(getImage());
+        }
+        update();
+    };
     private final StringProperty name = new SimpleStringProperty(this, "name") {
         @Override
         protected void invalidated() {
@@ -237,11 +252,10 @@ public class Avatar extends Region {
         @Override
         protected void invalidated() {
             if (old != null) {
-                old.progressProperty().removeListener(onLoaded);
-                old.errorProperty().removeListener(onLoaded);
+                unlisten(old);
             }
             old = get();
-            if (old != null) {
+            if (old != null && !isLoaded(old)) {
                 old.progressProperty().addListener(onLoaded);
                 old.errorProperty().addListener(onLoaded);
             }

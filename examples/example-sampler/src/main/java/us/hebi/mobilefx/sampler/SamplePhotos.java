@@ -24,22 +24,39 @@ final class SamplePhotos {
         return photos;
     }
 
+    /**
+     * The photos of {@link #all()} at the size of the thumbnails, carousels and pagers that draw them
+     */
+    static List<Image> thumbnails() {
+        if (thumbnails == null) {
+            thumbnails = ROBOTS.stream().map(name -> load(small(file(name, "")))).toList();
+        }
+        return thumbnails;
+    }
+
     static List<String> captions() {
         return ROBOTS;
     }
 
     /**
-     * The square picture of a robot of {@link #captions()} or of an actuator of {@link #ACTUATORS}
+     * The square picture of a robot of {@link #captions()} or of an actuator of {@link #ACTUATORS}, as large as the largest avatar
      */
     static Image avatar(String name) {
-        return avatars.computeIfAbsent(name, key -> load(ACTUATORS.contains(key)
+        return avatars.computeIfAbsent(name, key -> load(small(ACTUATORS.contains(key)
                 ? key.toLowerCase() + ".png"
-                : file(key, "-avatar")));
+                : file(key, "-avatar"))));
     }
 
     // the CAD renders are PNGs on a transparent background, the photographed robots JPEGs
     private static String file(String robot, String suffix) {
         return robot.toLowerCase() + suffix + (PHOTOGRAPHED.contains(robot) ? ".jpg" : ".png");
+    }
+
+    // its -small copy where the picture is larger than drawn (photos/README.md)
+    private static String small(String file) {
+        int dot = file.lastIndexOf('.');
+        String small = file.substring(0, dot) + "-small" + file.substring(dot);
+        return SamplePhotos.class.getResource("photos/" + small) != null ? small : file;
     }
 
     /**
@@ -65,5 +82,6 @@ final class SamplePhotos {
     static final List<String> PHOTOGRAPHED = List.of("Treadward", "Inchworm");
     private static final Map<String, Image> avatars = new HashMap<>();
     private static List<Image> photos;
+    private static List<Image> thumbnails;
 
 }

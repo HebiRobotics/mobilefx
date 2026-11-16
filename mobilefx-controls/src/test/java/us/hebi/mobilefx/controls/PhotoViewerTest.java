@@ -26,6 +26,7 @@ import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -665,6 +666,32 @@ public class PhotoViewerTest {
             Pulses.waitForRest(root.getScene());
             FxTester.runAndWait(() -> MotionScenes.setAnimations(root.getScene(), MobileTheme.Animations.FULL));
         }
+    }
+
+    // photos that outlive the viewer, e.g. an app's static ones
+    @FxTest
+    public void sharedPhotosKeepNoViewer() throws Exception {
+        var shared = photos();
+        var viewer = FxTester.runAndWait(() -> {
+            var root = new MobileRoot(new Region());
+            var scene = scene(MobileOs.IOS, root);
+            scene.getPreferences().setReducedMotion(true);
+            root.applyCss();
+            root.layout();
+            var shown = new PhotoViewer(shared);
+            shown.show(root);
+            root.layout();
+            shown.hide();
+            return new WeakReference<>(shown);
+        });
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> viewer.get() == null || viewer.get().getParent() == null));
+        FxTester.runAndWait(() -> {
+            for (int i = 0; i < 20 && viewer.get() != null; i++) {
+                System.gc();
+            }
+            assertNull(viewer.get(), "the photos keep no viewer");
+        });
+        assertEquals(400, shared.getFirst().getWidth());
     }
 
     // shown without motion in a scene that is not, so everything jumps to where it settles

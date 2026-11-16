@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -223,6 +224,57 @@ public class ImageRegionTest {
         });
     }
 
+    // a picture that outlives its pages, e.g. a static placeholder, of which a shown region draws a copy
+    @FxTest
+    public void aSharedImageKeepsNoRegion() throws Exception {
+        var shared = resource("picture-300x200.png");
+        var root = new Pane();
+        var scene = FxTester.showScene(() -> new Scene(root), 200, 200);
+        var region = FxTester.runAndWait(() -> {
+            var stage = (Stage) scene.getWindow();
+            stage.setRenderScaleX(1);
+            stage.setRenderScaleY(1);
+            var shown = new ImageRegion(shared);
+            shown.setPrefSize(50, 50);
+            root.getChildren().add(shown);
+            root.layout();
+            assertNotSame(shared, pattern(shown).getImage(), "a copy");
+            root.getChildren().clear();
+            return new WeakReference<>(shown);
+        });
+        // the pulse that lets go of the removed node
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            for (int i = 0; i < 20 && region.get() != null; i++) {
+                System.gc();
+            }
+            assertNull(region.get(), "the image keeps no region");
+        });
+        assertEquals(300, shared.getWidth());
+    }
+
+    // a page the Shell takes out and shows again
+    @FxTest
+    public void drawsTheSameCopyWhenPutBack() throws Exception {
+        var region = new ImageRegion(resource("picture-300x200.png"));
+        region.setPrefSize(50, 50);
+        var root = new Pane(region);
+        var scene = FxTester.showScene(() -> new Scene(root), 200, 200);
+        FxTester.runAndWait(() -> {
+            var stage = (Stage) scene.getWindow();
+            stage.setRenderScaleX(1);
+            stage.setRenderScaleY(1);
+            root.layout();
+            var copy = pattern(region).getImage();
+            assertNotSame(region.getImage(), copy, "a copy");
+            root.getChildren().remove(region);
+            region.layout();
+            root.getChildren().add(region);
+            root.layout();
+            assertSame(copy, pattern(region).getImage(), "the copy it drew before");
+        });
+    }
+
     @FxTest
     public void drawsAPictureScaledToItsPixels() throws Exception {
         var picture = resource("picture-300x200.png");
@@ -251,7 +303,7 @@ public class ImageRegionTest {
                 assertEquals(100, pattern(first).getImage().getHeight(), 1e-9, "at 2x");
                 assertEquals(0, pattern(first).getX(), 1e-9, "the fill's rectangle");
                 assertEquals(50, pattern(first).getWidth(), 1e-9, "the fill's rectangle");
-                assertSame(pattern(first).getImage(), pattern(second).getImage(), "one picture of the same image and size");
+                assertEquals(100, pattern(second).getImage().getWidth(), 1e-9, "a copy of its own at 2x");
                 assertSame(small.getImage(), pattern(small).getImage(), "a source that is not larger");
                 assertSame(writable.getImage(), pattern(writable).getImage(), "a source that may still change");
                 stage.setRenderScaleX(4);

@@ -3,7 +3,6 @@ package us.hebi.mobilefx.controls;
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.Transition;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Bounds;
@@ -97,7 +96,7 @@ final class ProgressLoop {
     private static ObservableValue<Boolean> treeVisible(Node node) {
         return node.visibleProperty().flatMap(visible -> visible
                 ? node.parentProperty().flatMap(ProgressLoop::treeVisible).orElse(true)
-                : HIDDEN);
+                : null).orElse(false);
     }
 
     private void update() {
@@ -178,8 +177,6 @@ final class ProgressLoop {
         }
 
     }
-
-    private static final ObservableValue<Boolean> HIDDEN = new ReadOnlyBooleanWrapper(false).getReadOnlyProperty();
 
     // still frames for snapshots
     static final String STILL_PROPERTY = "mobilefx.controls.stillProgress";

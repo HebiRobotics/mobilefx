@@ -30,6 +30,7 @@ import us.hebi.mobilefx.controls.motion.SpringTransitions;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.lang.ref.WeakReference;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -178,6 +179,61 @@ public class TextSkinsTest {
                     keyboard.set(null);
                     assertEquals(0, caret(field).getOpacity(), platform + " once the keyboard went");
                 });
+            }
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardOwner(null));
+        }
+    }
+
+    // The keyboard owner is static on the phones, and the caret listened to it for good, which kept every page with a
+    // text field
+    @FxTest
+    public void anUnfocusedPageIsCollectable() throws Exception {
+        var keyboard = new SimpleObjectProperty<Node>();
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardOwner(keyboard));
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.runAndWait(() -> {
+                    var field = new TextField("Ada Lovelace");
+                    layOut(platform, field);
+                    var collectable = new WeakReference<>(field);
+                    field = null;
+                    for (int i = 0; i < 20 && collectable.get() != null; i++) {
+                        System.gc();
+                    }
+                    assertNull(collectable.get(), platform + ": nothing keeps an unfocused field");
+                });
+            }
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardOwner(null));
+        }
+    }
+
+    // A removed field keeps the focus until the scene's next pulse
+    @FxTest
+    public void aFocusedPageIsCollectableOnceRemoved() throws Exception {
+        var keyboard = new SimpleObjectProperty<Node>();
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardOwner(keyboard));
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var collectable = new WeakReference<>(FxTester.runAndWait(() -> new TextField("Ada Lovelace")));
+                show(platform, FxTester.runAndWait(() -> new VBox(collectable.get())));
+                FxTester.runAndWait(() -> {
+                    collectable.get().requestFocus();
+                    collectable.get().positionCaret(4);
+                });
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
+                    keyboard.set(collectable.get());
+                    assertEquals(1, caret(collectable.get()).getOpacity(), platform + " with the keyboard");
+                    collectable.get().getScene().setRoot(new VBox());
+                });
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> keyboard.set(null));
+                for (int i = 0; i < 20 && collectable.get() != null; i++) {
+                    System.gc();
+                }
+                assertNull(collectable.get(), platform + ": nothing keeps a removed field");
             }
         } finally {
             FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardOwner(null));

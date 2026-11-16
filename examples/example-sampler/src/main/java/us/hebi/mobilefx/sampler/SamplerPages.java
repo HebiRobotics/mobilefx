@@ -1829,7 +1829,7 @@ public class SamplerPages {
         var grid = new FlowPane(4, 4);
         for (int i = 0; i < photos.size(); i++) {
             int index = i;
-            var thumbnail = new ImageRegion(photos.get(i));
+            var thumbnail = new ImageRegion(SamplePhotos.thumbnails().get(i));
             thumbnail.setPrefSize(86, 86);
             thumbnail.setStyle("-color-image-region-bg: -color-surface-container-high;");
             thumbnail.setAccessibleText(SamplePhotos.captions().get(i));
@@ -2372,7 +2372,7 @@ public class SamplerPages {
     }
 
     private static Region picture(int index, double height) {
-        var picture = new ImageRegion(SamplePhotos.all().get(index));
+        var picture = new ImageRegion(SamplePhotos.thumbnails().get(index));
         picture.setPrefHeight(height);
         // the CAD renders whole with a margin, the photographs cut to the item
         if (!SamplePhotos.PHOTOGRAPHED.contains(SamplePhotos.captions().get(index))) {

@@ -372,13 +372,14 @@ public class PhotoViewer extends Region implements Overlay {
         for (int k = 0; k < views.length; k++) {
             var view = views[k];
             if (view.getImage() != null) {
-                view.getImage().widthProperty().removeListener(imageSized);
+                unlisten(view.getImage());
             }
             var image = imageAt(base + k - 1);
             view.setImage(image);
-            if (image != null) {
+            if (image != null && !isLoaded(image)) {
                 // a photo that loads in the background has no size yet
                 image.widthProperty().addListener(imageSized);
+                image.errorProperty().addListener(imageSized);
             }
         }
         settleOn(base);
@@ -387,6 +388,16 @@ public class PhotoViewer extends Region implements Overlay {
             fit();
             place();
         }
+    }
+
+    // a loaded photo keeps its size, so a shared one holds no viewer
+    private static boolean isLoaded(Image image) {
+        return image.getWidth() > 0 || image.isError();
+    }
+
+    private void unlisten(Image image) {
+        image.widthProperty().removeListener(imageSized);
+        image.errorProperty().removeListener(imageSized);
     }
 
     // Each photo as large as it fits, in the middle of the viewer, its zoom and pan as a scale and translation of that
@@ -912,6 +923,11 @@ public class PhotoViewer extends Region implements Overlay {
     }
 
     private void remove() {
+        for (var view : views) {
+            if (view.getImage() != null) {
+                unlisten(view.getImage());
+            }
+        }
         closing = false;
         setMouseTransparent(false);
         if (getParent() instanceof MobileRoot.LayerRegion host) {
@@ -1046,7 +1062,14 @@ public class PhotoViewer extends Region implements Overlay {
         }
     };
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
-    private final InvalidationListener imageSized = obs -> requestLayout();
+    private final InvalidationListener imageSized = obs -> {
+        for (var view : views) {
+            if (view.getImage() != null && isLoaded(view.getImage())) {
+                unlisten(view.getImage());
+            }
+        }
+        requestLayout();
+    };
     private int base;
     private boolean selecting;
 

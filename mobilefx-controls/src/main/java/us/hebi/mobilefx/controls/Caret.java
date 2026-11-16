@@ -70,20 +70,17 @@ final class Caret {
         path.opacityProperty().bind(Bindings.createDoubleBinding(() -> isEditing()
                 && control.getCaretPosition() == control.getAnchor() && !control.isDisabled() && control.isEditable()
                 && (displayed == null || displayed.get()) ? blink.get() : 0, dependencies.toArray(Observable[]::new)));
-        if (keyboard != null) {
-            keyboard.addListener(restart);
-        }
         motion.addListener(restart);
-        control.focusedProperty().addListener(restart);
+        control.focusedProperty().addListener(focusChanged);
         control.caretPositionProperty().addListener(restart);
         control.anchorProperty().addListener(restart);
         control.textProperty().addListener(restart);
-        restart();
+        focusChanged();
     }
 
     void dispose() {
         stopBlink();
-        control.focusedProperty().removeListener(restart);
+        control.focusedProperty().removeListener(focusChanged);
         control.caretPositionProperty().removeListener(restart);
         control.anchorProperty().removeListener(restart);
         control.textProperty().removeListener(restart);
@@ -98,6 +95,17 @@ final class Caret {
     // of a text control with a mobile skin, or of an editable box's editor, without a selector lookup per keyboard pulse
     static Node pathOf(Node focused) {
         return focused instanceof TextInputControl ? (Node) focused.getProperties().get(Caret.class) : focused.lookup(".caret");
+    }
+
+    // the keyboard owner is static on the phones, so it keeps no page while the control is not focused
+    private void focusChanged() {
+        if (keyboard != null) {
+            keyboard.removeListener(restart);
+            if (control.isFocused()) {
+                keyboard.addListener(restart);
+            }
+        }
+        restart();
     }
 
     private void restart() {
@@ -176,6 +184,7 @@ final class Caret {
     private long cycleStart;
     private final Delay blinkStep = new Delay(this::stepped);
     private final InvalidationListener restart = obs -> restart();
+    private final InvalidationListener focusChanged = obs -> focusChanged();
 
     // the time in ms from the start of a cycle and the opacity from then on, the last one ends the cycle
     private static final double[][] ANDROID_BLINK = {{500, 0}, {1000, 1}};
