@@ -3561,6 +3561,10 @@ Text {
   -fx-font-size: 17px;
 }
 
+.button {
+  -fx-wrap-text: true;
+}
+
 .split-menu-button:hover > .arrow-button, .split-menu-button:focused:hover > .arrow-button, .split-menu-button:default:hover > .arrow-button, .split-menu-button.accent:hover > .arrow-button, .split-menu-button.success:hover > .arrow-button, .split-menu-button.destructive:hover > .arrow-button {
   -fx-background-color: transparent;
   -fx-border-color: -color-button-fg;
@@ -3647,7 +3651,7 @@ Text {
 .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
 .split-menu-button {
   -fx-background-insets: 5px 0;
-  -fx-background-radius: 999px;
+  -fx-background-radius: 48px;
   -fx-padding: 5px 14px;
 }
 .button:armed, .button:showing, .toggle-button:armed, .toggle-button:showing, .toggle-button:selected:armed, .toggle-button:selected:showing, .toggle-button:selected:focused:armed, .toggle-button:selected:focused:showing, .menu-button:armed, .menu-button:showing,
@@ -3818,7 +3822,7 @@ Text {
 .combo-box, .combo-box:focused, .combo-box:hover, .combo-box:showing, .choice-box, .choice-box:focused, .choice-box:hover, .choice-box:showing {
   -fx-background-color: -color-secondary-container;
   -fx-background-insets: 5px 0;
-  -fx-background-radius: 999px;
+  -fx-background-radius: 48px;
 }
 .combo-box > .list-cell, .combo-box > .label, .choice-box > .list-cell, .choice-box > .label {
   -fx-text-fill: -color-primary;

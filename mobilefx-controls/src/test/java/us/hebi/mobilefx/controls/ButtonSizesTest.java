@@ -5,6 +5,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -55,6 +56,24 @@ public class ButtonSizesTest {
                 assertEquals(regular.getFont().getSize() + (ios ? 0 : 2), large.getFont().getSize(), name);
             });
         }
+    }
+
+    // UIButton.Configuration's title wraps at the word when the button gets less than its one-line width, AX5 here
+    @FxTest
+    public void titleWrapsInANarrowColumn() {
+        FxTester.runAndWait(() -> {
+            var button = new Button("Press and hold for a preview");
+            var root = new VBox(button);
+            var scene = new Scene(root, 200, 600);
+            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.IOS, 3.12));
+            root.applyCss();
+            root.applyCss();
+            root.layout();
+            var text = (Text) button.lookup(".text");
+            assertTrue(button.getWidth() <= 200, "width " + button.getWidth());
+            assertTrue(text.getLayoutBounds().getHeight() > 2 * button.getFont().getSize(), "height " + text.getLayoutBounds().getHeight());
+            assertEquals(button.getText(), text.getText());
+        });
     }
 
     // the drawn capsule, round at its ends, in the middle of the target

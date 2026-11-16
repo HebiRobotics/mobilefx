@@ -1092,7 +1092,7 @@ public class SamplerPages {
             var corner = shows.localToScene(0, shows.getHeight());
             Menus.show(menu, shows, corner.getX(), corner.getY());
         });
-        return column(section("ContextMenu of a control"), flow(held, previewed), section("ContextMenu, shown by the app"), shows);
+        return column(section("ContextMenu of a control"), held, previewed, section("ContextMenu, shown by the app"), shows);
     }
 
     private static Region listView() {

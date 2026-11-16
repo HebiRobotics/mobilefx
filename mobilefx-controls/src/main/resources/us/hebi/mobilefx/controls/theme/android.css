@@ -3606,6 +3606,10 @@ Text {
   -fx-font-size: 14px;
 }
 
+.button {
+  -fx-wrap-text: true;
+}
+
 .split-menu-button:hover > .arrow-button, .split-menu-button:focused:hover > .arrow-button, .split-menu-button:default:hover > .arrow-button, .split-menu-button.accent:hover > .arrow-button, .split-menu-button.success:hover > .arrow-button, .split-menu-button.destructive:hover > .arrow-button {
   -fx-background-color: transparent;
   -fx-border-color: -color-button-fg;

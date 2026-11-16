@@ -39,9 +39,9 @@
   $bar-subtitled-title-padding: 0 8px 24.3px 8px,
   $bar-subtitled-title-role: bar-subtitled-title,
   $bar-subtitle-padding: 8px 8px 0 8px,
-  // UIButton's capsule
+  // UIButton's capsule, its corners capped at 48 pt once a large text size wraps its title
   $button-height: 34px,
-  $button-radius: shape.$radius-full,
+  $button-radius: 48px,
   $button-padding-x: 14px,
   // UIButton.Configuration's small (28 pt, 15 pt label, 10 pt inset) and large (50.33 pt, 17 pt, 20 pt) sizes
   $button-height-small: 28px,

@@ -307,6 +307,12 @@ $badge-offset-y: 9px !default;
   @include type(button);
 }
 
+// a title wraps at the word when the button gets less than its one-line width, as UIButton.Configuration's and
+// Compose's, instead of ending in an ellipsis
+.button {
+  -fx-wrap-text: true;
+}
+
 // a touch leaves :hover on the split button, where AtlantaFX fills the arrow's half in a dark block
 .split-menu-button {
   &:hover, &:focused:hover, &:default:hover, &.accent:hover, &.success:hover, &.destructive:hover {
