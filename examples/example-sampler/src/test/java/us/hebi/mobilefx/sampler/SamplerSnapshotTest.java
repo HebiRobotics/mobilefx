@@ -125,12 +125,12 @@ public class SamplerSnapshotTest {
             var frame = new MobileRoot(new VBox(content));
             VBox.setVgrow(frame, Priority.ALWAYS);
             var root = new VBox(frame);
-            root.setPrefWidth(page.getWidth());
+            root.setPrefWidth(width(page));
             FxTester.showScene(() -> {
                 var scene = new Scene(root);
                 SamplerFonts.install(scene);
                 return scene;
-            }, page.getWidth(), STAGE_HEIGHT);
+            }, width(page), STAGE_HEIGHT);
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 assertEquals(scheme, root.getScene().getPreferences().getColorScheme(), theme);
@@ -391,8 +391,15 @@ public class SamplerSnapshotTest {
     private static FxTester.FrozenMotion frozen;
     private static SnapshotWriter snapshots;
     private static final Warnings warnings = new Warnings();
-    private static final Path DIRECTORY = Path.of("target", "snapshots");
+    private static final String WIDTH = System.getProperty("mobilefx.snapshotWidth");
+    static final String WIDTH_SUFFIX = WIDTH == null ? "" : "-" + WIDTH;
+    private static final Path DIRECTORY = Path.of("target", "snapshots" + WIDTH_SUFFIX);
     static final double STAGE_HEIGHT = 1200;
+
+    /** Page width, or the mobilefx.snapshotWidth for every page when set. */
+    static double width(SamplerPages.SamplerPage page) {
+        return WIDTH == null ? page.getWidth() : Double.parseDouble(WIDTH);
+    }
     private static final int COLUMNS = 6;
     private static final int GAP = 16;
     private static final int LABEL = 22;

@@ -103,7 +103,11 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
         headerArea.addEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
         registerListChangeListener(getChildren(), change -> keepTextFocusInContent());
         keepTextFocusInContent();
-        registerListChangeListener(headers.getChildrenUnmodifiable(), change -> labels.clear());
+        registerListChangeListener(headers.getChildrenUnmodifiable(), change -> {
+            labels.clear();
+            styleLabels();
+        });
+        styleLabels();
         control.addEventFilter(MouseEvent.ANY, onSwipe);
         control.addEventFilter(Gestures.CANCELED, onCanceled);
         target = selectedIndex();
@@ -379,6 +383,15 @@ public class IndicatorTabPaneSkin extends TabPaneSkin {
             return new BoundingBox(text.getMinX(), bounds.getMinY(), text.getWidth(), bounds.getHeight());
         }
         return bounds;
+    }
+
+    // the segmented control's role, fixed on iOS like UISegmentedControl's
+    private void styleLabels() {
+        for (Node tab : headers.getChildrenUnmodifiable()) {
+            if (labelIn(tab) instanceof Region label && !label.getStyleClass().contains(TextRole.SEGMENT.getStyleClass())) {
+                label.getStyleClass().add(TextRole.SEGMENT.getStyleClass());
+            }
+        }
     }
 
     private static Region labelIn(Node node) {

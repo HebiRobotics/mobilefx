@@ -48,7 +48,12 @@ $scopes-spacing: 8px !default;
 
 .search-row {
   > .field {
-    -fx-pref-height: $height;
+    // UISearchBar's capsule grows with the text from AX1 (79 pt at AX5, iOS 27 simulator), Compose's field stays
+    @if $ios {
+      -fx-min-height: $height;
+    } @else {
+      -fx-pref-height: $height;
+    }
     -fx-padding: 0 $padding-x;
     -fx-spacing: $spacing;
     -fx-alignment: center-left;

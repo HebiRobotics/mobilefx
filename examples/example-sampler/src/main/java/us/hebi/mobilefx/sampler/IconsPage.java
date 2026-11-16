@@ -21,7 +21,6 @@ final class IconsPage {
 
     static Region create() {
         var grid = new TilePane(0, 16);
-        grid.setPrefTileWidth(88);
         grid.setTileAlignment(Pos.TOP_CENTER);
         grid.setPadding(new Insets(16));
         for (Icons icon : Icons.values()) {
@@ -29,6 +28,7 @@ final class IconsPage {
             name.getStyleClass().add(Styles.TEXT_MUTED);
             var tile = new VBox(8, icon.create(), name);
             tile.setAlignment(Pos.TOP_CENTER);
+            tile.setMinWidth(88);
             tile.setAccessibleText(icon.getText());
             grid.getChildren().add(tile);
         }

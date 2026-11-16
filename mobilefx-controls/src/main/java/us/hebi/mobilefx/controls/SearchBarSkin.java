@@ -252,7 +252,7 @@ class SearchBarSkin extends SkinBase<SearchBar> {
 
         @Override
         protected double computePrefHeight(double width) {
-            return snappedTopInset() + Math.max(field.prefHeight(-1), cancelWidth() > 0 ? cancel.prefHeight(-1) : 0) + snappedBottomInset();
+            return snappedTopInset() + Math.max(fieldHeight(-1), cancelWidth() > 0 ? cancel.prefHeight(-1) : 0) + snappedBottomInset();
         }
 
         @Override
@@ -268,12 +268,17 @@ class SearchBarSkin extends SkinBase<SearchBar> {
             double height = getHeight() - y - snappedBottomInset();
             double cancelWidth = snapSizeX(cancelWidth());
             double fieldWidth = Math.max(0, width - cancelWidth);
-            double fieldHeight = snapSizeY(Math.min(height, field.prefHeight(fieldWidth)));
+            double fieldHeight = snapSizeY(Math.min(height, fieldHeight(fieldWidth)));
             field.resizeRelocate(x, snapPositionY(y + (height - fieldHeight) / 2), fieldWidth, fieldHeight);
             double cancelHeight = snapSizeY(Math.min(height, cancel.prefHeight(-1)));
             cancel.resizeRelocate(x + fieldWidth, snapPositionY(y + (height - cancelHeight) / 2), cancelWidth, cancelHeight);
             // closed, it is no button for a finger, the keyboard or a screen reader
             cancel.setVisible(cancelWidth > 0);
+        }
+
+        // the theme's height on Android, at least it on iOS, where the capsule grows with the text
+        private double fieldHeight(double width) {
+            return Math.max(field.minHeight(width), field.prefHeight(width));
         }
 
         // its pref width up to the max width that the theme sets and moves

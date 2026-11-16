@@ -5,6 +5,7 @@
 
 $title-height: 44px !default;
 $padding-x: 16px !default;
+$padding-y: 8px !default;
 $spacing: 16px !default;
 $title-role: body !default;
 $chevron-color: -color-primary !default;
@@ -21,8 +22,7 @@ $divider-width: 1px !default;
 
   > .title, &:expanded > .title, &:collapsed > .title {
     -fx-min-height: $title-height;
-    -fx-pref-height: $title-height;
-    -fx-padding: 0 $padding-x;
+    -fx-padding: $padding-y $padding-x;
     -fx-spacing: $spacing;
     -fx-background-color: #{"null"};
     -fx-background-insets: 0;

@@ -128,7 +128,7 @@ final class SamplerExport {
             return;
         }
         var pages = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();
-        var sizes = List.of(TextSize.DEFAULT, TextSize.LARGE, TextSize.LARGER, TextSize.LARGEST);
+        var sizes = List.of(TextSize.SMALLEST, TextSize.DEFAULT, TextSize.LARGE, TextSize.LARGER, TextSize.LARGEST);
         var scene = shell.getScene();
         scene.addPostLayoutPulseListener(new Runnable() {
             @Override

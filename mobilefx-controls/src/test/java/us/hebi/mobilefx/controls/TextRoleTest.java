@@ -197,6 +197,9 @@ public class TextRoleTest {
     // AtlantaFX's own at its default size, the arrows of the iOS pagination, whose size makes 8 px dots, and an
     // avatar's three letters, sized to fit its circle, which keeps its size at any text size
     private static final Set<String> NOT_TEXT = Set.of(
+            ".avatar.small > .initials",
+            ".avatar.medium > .initials",
+            ".avatar.large > .initials",
             ".avatar.small:long > .initials",
             ".avatar.medium:long > .initials",
             ".avatar.large:long > .initials",

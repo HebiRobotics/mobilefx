@@ -1,7 +1,8 @@
 // Avatar, the iOS Contacts monogram on iOS and Material 3's avatar on Android, one set of rules: a circle of the size's
-// diameter, the picture or the initials on -color-avatar-bg in -color-avatar-fg. AvatarGroup overlaps them by
-// $group-overlap, each with a ring of $group-ring in -color-avatar-ring, the background they sit on. A text of three
-// letters (:long), e.g. a device's model, takes the smaller $<size>-long-font-size that fits "MMM" into the circle.
+// diameter, the picture or the initials (at a fixed size, as the monogram) on -color-avatar-bg in -color-avatar-fg.
+// AvatarGroup overlaps them by $group-overlap, each with a ring of $group-ring in -color-avatar-ring, the background
+// they sit on. A text of three letters (:long), e.g. a device's model, takes the smaller $<size>-long-font-size that
+// fits "MMM" into the circle.
 @use "type" as *;
 @use "shape";
 
@@ -53,7 +54,7 @@ $color-ring: -color-surface !default;
     @include size($small-size);
 
     > .initials {
-      @include type($small-role);
+      -fx-font-size: size($small-role);
     }
 
     &:long > .initials {
@@ -65,7 +66,7 @@ $color-ring: -color-surface !default;
     @include size($medium-size);
 
     > .initials {
-      @include type($medium-role);
+      -fx-font-size: size($medium-role);
     }
 
     &:long > .initials {
@@ -77,7 +78,7 @@ $color-ring: -color-surface !default;
     @include size($large-size);
 
     > .initials {
-      @include type($large-role);
+      -fx-font-size: size($large-role);
     }
 
     &:long > .initials {

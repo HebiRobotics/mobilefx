@@ -65,6 +65,7 @@ public class FormField extends VBox {
         supporting.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(supporting, Priority.ALWAYS);
         counter.getStyleClass().addAll("counter", TextRole.FOOTNOTE.getStyleClass());
+        counter.setMinWidth(Region.USE_PREF_SIZE);
         Nodes.bindShown(counter, counter.textProperty().isNotEmpty());
         field.textProperty().addListener(obs -> updateCounter());
         footer.getStyleClass().add("footer");

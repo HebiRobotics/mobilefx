@@ -3972,6 +3972,7 @@ Text {
 
 .text-area {
   -fx-skin: "us.hebi.mobilefx.controls.CaretTextAreaSkin";
+  -fx-wrap-text: true;
 }
 
 .text-input .caret {
@@ -5597,7 +5598,7 @@ Text {
 .tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label {
   -fx-padding: 0;
 }
-.tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label, .type-chip {
+.tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label, .type-segment {
   -fx-font-size: 13px;
 }
 
@@ -5625,7 +5626,7 @@ Text {
 }
 
 .search-row > .field {
-  -fx-pref-height: 44px;
+  -fx-min-height: 44px;
   -fx-padding: 0 8px;
   -fx-spacing: 8px;
   -fx-alignment: center-left;
@@ -6683,8 +6684,7 @@ Text {
 }
 .titled-pane > .title, .titled-pane:expanded > .title, .titled-pane:collapsed > .title {
   -fx-min-height: 44px;
-  -fx-pref-height: 44px;
-  -fx-padding: 0 16px;
+  -fx-padding: 8px 16px;
   -fx-spacing: 16px;
   -fx-background-color: null;
   -fx-background-insets: 0;
@@ -7350,10 +7350,9 @@ Text {
   -fx-pref-height: 24px;
   -fx-max-height: 24px;
 }
-.avatar.small > .initials, .type-caption-1 {
+.avatar.small > .initials {
   -fx-font-size: 12px;
 }
-
 .avatar.small:long > .initials {
   -fx-font-size: 8px;
 }
@@ -7365,10 +7364,9 @@ Text {
   -fx-pref-height: 40px;
   -fx-max-height: 40px;
 }
-.avatar.medium > .initials, .type-body {
+.avatar.medium > .initials {
   -fx-font-size: 17px;
 }
-
 .avatar.medium:long > .initials {
   -fx-font-size: 13px;
 }
@@ -7380,10 +7378,9 @@ Text {
   -fx-pref-height: 64px;
   -fx-max-height: 64px;
 }
-.avatar.large > .initials, .type-title-2 {
+.avatar.large > .initials {
   -fx-font-size: 22px;
 }
-
 .avatar.large:long > .initials {
   -fx-font-size: 20px;
 }

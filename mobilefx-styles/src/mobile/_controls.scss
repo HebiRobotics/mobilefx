@@ -1180,6 +1180,7 @@ $badge-offset-y: 9px !default;
 
 .text-area {
   -fx-skin: "us.hebi.mobilefx.controls.CaretTextAreaSkin";
+  -fx-wrap-text: true;
 }
 
 // EditText clips its scrolled text flat at the padding (S20), so the top and bottom padding is the viewport's, not the

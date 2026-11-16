@@ -4026,6 +4026,7 @@ Text {
 
 .text-area {
   -fx-skin: "us.hebi.mobilefx.controls.CaretTextAreaSkin";
+  -fx-wrap-text: true;
 }
 
 .text-area > .scroll-pane {
@@ -5738,7 +5739,7 @@ Text {
 .tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label {
   -fx-padding: 0;
 }
-.tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label, .type-label-large {
+.tab-pane > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label, .type-segment {
   -fx-font-size: 14px;
 }
 
@@ -6757,8 +6758,7 @@ Text {
 }
 .titled-pane > .title, .titled-pane:expanded > .title, .titled-pane:collapsed > .title {
   -fx-min-height: 56px;
-  -fx-pref-height: 56px;
-  -fx-padding: 0 16px;
+  -fx-padding: 8px 16px;
   -fx-spacing: 16px;
   -fx-background-color: null;
   -fx-background-insets: 0;
@@ -7386,10 +7386,9 @@ Text {
   -fx-pref-height: 24px;
   -fx-max-height: 24px;
 }
-.avatar.small > .initials, .type-caption-1 {
+.avatar.small > .initials {
   -fx-font-size: 12px;
 }
-
 .avatar.small:long > .initials {
   -fx-font-size: 8px;
 }
@@ -7401,10 +7400,9 @@ Text {
   -fx-pref-height: 40px;
   -fx-max-height: 40px;
 }
-.avatar.medium > .initials, .type-body {
+.avatar.medium > .initials {
   -fx-font-size: 16px;
 }
-
 .avatar.medium:long > .initials {
   -fx-font-size: 13px;
 }
@@ -7416,10 +7414,9 @@ Text {
   -fx-pref-height: 56px;
   -fx-max-height: 56px;
 }
-.avatar.large > .initials, .type-title-2 {
+.avatar.large > .initials {
   -fx-font-size: 24px;
 }
-
 .avatar.large:long > .initials {
   -fx-font-size: 20px;
 }

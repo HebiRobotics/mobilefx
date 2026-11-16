@@ -109,7 +109,7 @@ public class SamplerPageSwitchTest {
             assertEquals(1, actions.size(), actions.toString());
             var look = (MenuButton) actions.getFirst();
             assertEquals(List.of("Platform", "iOS", "Android", "Appearance", "Light", "Dark", "System",
-                            "Text size", "System", "Large", "xxxLarge", "AX1", "AX5"),
+                            "Text size", "System", "xSmall", "Large", "xxxLarge", "AX1", "AX5"),
                     look.getItems().stream().filter(item -> !(item instanceof SeparatorMenuItem)).map(MenuItem::getText).toList());
             try {
                 MobileTheme.setPlatform(MobileOs.IOS);

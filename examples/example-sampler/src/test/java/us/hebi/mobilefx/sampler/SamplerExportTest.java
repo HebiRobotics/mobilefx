@@ -328,12 +328,12 @@ public class SamplerExportTest {
             try (var file = new ZipFile(zip.toFile())) {
                 var names = file.stream().map(ZipEntry::getName).toList();
                 var manifest = new String(file.getInputStream(file.getEntry("snapshots.json")).readAllBytes(), StandardCharsets.UTF_8);
-                assertTrue(manifest.contains("    \"textSizes\": \"DEFAULT,LARGE,LARGER,LARGEST\",\n"), manifest);
-                assertTrue(manifest.contains("    \"textScalesAndroid\": \"1,1.3,1.5,2\",\n"), manifest);
+                assertTrue(manifest.contains("    \"textSizes\": \"SMALLEST,DEFAULT,LARGE,LARGER,LARGEST\",\n"), manifest);
+                assertTrue(manifest.contains("    \"textScalesAndroid\": \"0.8,1,1.3,1.5,2\",\n"), manifest);
                 assertTrue(manifest.contains("    \"autoExport\": \"fd738e28.zip\",\n"), manifest);
                 assertFalse(manifest.contains("\"textSize\""), manifest);
                 var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
-                for (String size : List.of("default", "large", "larger", "largest")) {
+                for (String size : List.of("smallest", "default", "large", "larger", "largest")) {
                     for (String style : SamplerExport.STYLES) {
                         assertTrue(pages.contains(size + "/" + style + "/settings.png"), size + "/" + style);
                         for (var page : CATALOG) {
@@ -342,7 +342,7 @@ public class SamplerExportTest {
                         }
                     }
                 }
-                assertEquals(16 * (1 + CATALOG.size() + CATALOG_DEMOS.size()) + 1, names.size());
+                assertEquals(20 * (1 + CATALOG.size() + CATALOG_DEMOS.size()) + 1, names.size());
             }
 
             // the next start finds it there

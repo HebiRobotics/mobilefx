@@ -15,7 +15,10 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.extension.ExtendWith;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -28,19 +31,22 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.stream.DoubleStream;
 
 /**
  * Renders every sampler page and demo in the four themes at the system font scales 1.0, 1.3 and 2.0 to
  * target/snapshots-font/&lt;scale&gt;/&lt;theme&gt;/&lt;page&gt;.png with a contact sheet per theme, and lists the text
  * that is truncated, overflows or does not scale in target/snapshots-font/text-fit.md. For looking at, no asserts, so
- * it runs only on request, with -Dmobilefx.fontScaleSnapshots=true; -Dmobilefx.fontScales=1.0,2.35,3.12 picks other
- * scales after 1.0, e.g. iOS's AX3 and AX5 (Body 40 and 53 pt).
+ * it runs only on request, with -Dmobilefx.fontScaleSnapshots=true; -Dmobilefx.fontScales=0.8235,2.35,3.12 picks other
+ * scales beside 1.0, which always runs first, e.g. iOS's xSmall, AX3 and AX5 (Body 14, 40 and 53 pt).
  *
  * @author Florian Enner
  * @since 15 Nov 2026
@@ -69,65 +75,60 @@ public class SamplerFontScaleTest {
             Application.setUserAgentStylesheet(null);
         });
         writeReport();
+        System.out.println("Font scale snapshots: " + DIRECTORY.toAbsolutePath());
     }
 
-    @FxTest
-    public void snapshotEveryPageInIosLight() throws Exception {
-        snapshotEveryScale(MobileOs.IOS, ColorScheme.LIGHT);
+    // one test per theme and scale, each with FxTester's 10 s of its own, and 1.0 first as the base of the theme's others
+    @TestFactory
+    @ExtendWith(FxTest.OnFxThread.class)
+    public List<DynamicTest> snapshotEveryPage() {
+        double[] scales = DoubleStream.concat(DoubleStream.of(BASE_SCALE), Arrays.stream(SCALES).filter(scale -> scale != BASE_SCALE)).toArray();
+        var tests = new ArrayList<DynamicTest>();
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            for (var scheme : List.of(ColorScheme.LIGHT, ColorScheme.DARK)) {
+                for (double scale : scales) {
+                    String name = platform.name().toLowerCase(Locale.ROOT) + "-" + scheme.name().toLowerCase(Locale.ROOT) + " at " + scale;
+                    tests.add(DynamicTest.dynamicTest(name, () -> snapshotEveryPage(platform, scheme, scale)));
+                }
+            }
+        }
+        return tests;
     }
 
-    @FxTest
-    public void snapshotEveryPageInIosDark() throws Exception {
-        snapshotEveryScale(MobileOs.IOS, ColorScheme.DARK);
-    }
-
-    @FxTest
-    public void snapshotEveryPageInAndroidLight() throws Exception {
-        snapshotEveryScale(MobileOs.ANDROID, ColorScheme.LIGHT);
-    }
-
-    @FxTest
-    public void snapshotEveryPageInAndroidDark() throws Exception {
-        snapshotEveryScale(MobileOs.ANDROID, ColorScheme.DARK);
-    }
-
-    private static void snapshotEveryScale(MobileOs platform, ColorScheme scheme) throws Exception {
+    private static void snapshotEveryPage(MobileOs platform, ColorScheme scheme, double scale) throws Exception {
         FxTester.useTheme(platform, scheme);
         String theme = FxTester.runAndWait(MobileTheme::getName);
         // the font sizes at 1.0 by page and by each node's identity and occurrence, to find those that stay at 2.0
-        var baseSizes = new LinkedHashMap<String, Map<String, Double>>();
-        var baseHits = new LinkedHashMap<String, Set<String>>();
-        for (double scale : SCALES) {
-            String scaleName = String.valueOf(scale);
-            FxTester.runAndWait(() -> host.setFontScale(scale));
-            snapshots.setDirectory(scaleName + "/" + theme);
-            var images = new LinkedHashMap<String, Image>();
-            var hits = new LinkedHashMap<String, List<String>>();
-            for (var page : SamplerPages.all()) {
-                var content = FxTester.runAndWait(page::create);
-                var root = show(page, content);
-                check(page.getName(), root, scale, baseSizes, baseHits, hits);
-                var image = FxTester.runAndWait(() -> SamplerSnapshotTest.withPopups(root, content));
-                images.put(page.getName(), image);
-                snapshots.write(SamplerSnapshotTest.fileName(page.getName()), image);
-                if (page.isDemo()) {
-                    String name = page.getName() + " - demo";
-                    var demo = FxTester.runAndWait(() -> page.openDemo(content));
-                    FxTester.waitForEvents();
-                    check(name, demo, scale, baseSizes, baseHits, hits);
-                    var demoImage = FxTester.runAndWait(() -> SamplerSnapshotTest.withPopups(root, demo));
-                    images.put(name, demoImage);
-                    snapshots.write(SamplerSnapshotTest.fileName(name), demoImage);
-                }
-            }
-            var sheet = FxTester.runAndWait(() -> SamplerSnapshotTest.contactSheet(scaleName + " " + theme, images));
-            snapshots.setDirectory(scaleName);
-            snapshots.write(theme, sheet);
-            synchronized (REPORT) {
-                REPORT.computeIfAbsent(scaleName, key -> new TreeMap<>()).put(theme, hits);
+        var baseSizes = BASE_SIZES.computeIfAbsent(theme, key -> new LinkedHashMap<>());
+        var baseHits = BASE_HITS.computeIfAbsent(theme, key -> new LinkedHashMap<>());
+        String scaleName = String.valueOf(scale);
+        FxTester.runAndWait(() -> host.setFontScale(scale));
+        snapshots.setDirectory(scaleName + "/" + theme);
+        var images = new LinkedHashMap<String, Image>();
+        var hits = new LinkedHashMap<String, List<String>>();
+        for (var page : SamplerPages.all()) {
+            var content = FxTester.runAndWait(page::create);
+            var root = show(page, content);
+            check(page.getName(), root, scale, baseSizes, baseHits, hits);
+            var image = FxTester.runAndWait(() -> SamplerSnapshotTest.withPopups(root, content));
+            images.put(page.getName(), image);
+            snapshots.write(SamplerSnapshotTest.fileName(page.getName()), image);
+            if (page.isDemo()) {
+                String name = page.getName() + " - demo";
+                var demo = FxTester.runAndWait(() -> page.openDemo(content));
+                FxTester.waitForEvents();
+                check(name, demo, scale, baseSizes, baseHits, hits);
+                var demoImage = FxTester.runAndWait(() -> SamplerSnapshotTest.withPopups(root, demo));
+                images.put(name, demoImage);
+                snapshots.write(SamplerSnapshotTest.fileName(name), demoImage);
             }
         }
-        System.out.println("Font scale snapshots: " + DIRECTORY.toAbsolutePath());
+        var sheet = FxTester.runAndWait(() -> SamplerSnapshotTest.contactSheet(scaleName + " " + theme, images));
+        snapshots.setDirectory(scaleName);
+        snapshots.write(theme, sheet);
+        synchronized (REPORT) {
+            REPORT.computeIfAbsent(scaleName, key -> new TreeMap<>()).put(theme, hits);
+        }
     }
 
     // the page's content in a MobileRoot frame at the page's width, with its #open control opened
@@ -136,12 +137,12 @@ public class SamplerFontScaleTest {
         var frame = new MobileRoot(new VBox(content));
         VBox.setVgrow(frame, Priority.ALWAYS);
         var root = new VBox(frame);
-        root.setPrefWidth(page.getWidth());
+        root.setPrefWidth(SamplerSnapshotTest.width(page));
         FxTester.showScene(() -> {
             var scene = new Scene(root);
             SamplerFonts.install(scene);
             return scene;
-        }, page.getWidth(), SamplerSnapshotTest.STAGE_HEIGHT);
+        }, SamplerSnapshotTest.width(page), SamplerSnapshotTest.STAGE_HEIGHT);
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> SamplerSnapshotTest.open(content.lookup("#" + SamplerPages.OPEN)));
         FxTester.waitForEvents();
@@ -154,7 +155,7 @@ public class SamplerFontScaleTest {
         var found = new ArrayList<String>();
         var sizes = new LinkedHashMap<String, Double>();
         FxTester.runAndWait(() -> walk(from, found, sizes));
-        if (scale == SCALES[0]) {
+        if (scale == BASE_SCALE) {
             baseSizes.put(page, sizes);
             baseHits.put(page, found.stream().map(SamplerFontScaleTest::withoutNumbers).collect(Collectors.toSet()));
         } else {
@@ -248,7 +249,7 @@ public class SamplerFontScaleTest {
     private static void writeReport() throws Exception {
         var md = new StringBuilder("# Text fit at system font scales\n\n");
         md.append("Summed over the four themes: truncated / overflow per scale, above 1.0 only those that 1.0 does not have, and the text whose size stays at ")
-                .append(SCALES[SCALES.length - 1]).append(" as at ").append(SCALES[0]).append(".\n\n| Page |");
+                .append(SCALES[SCALES.length - 1]).append(" as at ").append(BASE_SCALE).append(".\n\n| Page |");
         REPORT.keySet().forEach(scale -> md.append(' ').append(scale).append(" |"));
         md.append(" not scaling |\n|---|");
         REPORT.keySet().forEach(scale -> md.append("---|"));
@@ -288,9 +289,12 @@ public class SamplerFontScaleTest {
     private static FakeHost host;
     private static SnapshotWriter snapshots;
     private static final Map<String, Map<String, Map<String, List<String>>>> REPORT = new TreeMap<>();
-    private static final Path DIRECTORY = Path.of("target", "snapshots-font");
+    private static final Map<String, Map<String, Map<String, Double>>> BASE_SIZES = new HashMap<>();
+    private static final Map<String, Map<String, Set<String>>> BASE_HITS = new HashMap<>();
+    private static final Path DIRECTORY = Path.of("target", "snapshots-font" + SamplerSnapshotTest.WIDTH_SUFFIX);
     private static final double[] SCALES = Arrays.stream(System.getProperty("mobilefx.fontScales", "1.0,1.3,2.0").split(","))
             .mapToDouble(Double::parseDouble).toArray();
+    private static final double BASE_SCALE = 1.0;
     private static final double SLACK = 0.5;
     private static final String TRUNCATED = "truncated | ";
     private static final String OVERFLOW = "overflow | ";

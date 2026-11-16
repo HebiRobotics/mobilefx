@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.testing;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.DynamicTestInvocationContext;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.InvocationInterceptor;
@@ -16,7 +17,8 @@ import java.lang.reflect.Method;
 /**
  * A test that runs on the FX thread in one go, as chart-fx's TestFx, on stepped time: FxTester's waitForEvents,
  * waitOut, waitFor and advance step the controls' timers ({@link ControlClock}), the animations and the pulses at once,
- * frame by frame. Not for a test that counts pulses against the wall clock or sleeps.
+ * frame by frame. Not for a test that counts pulses against the wall clock or sleeps. A {@code @TestFactory} with
+ * {@code @ExtendWith(FxTest.OnFxThread.class)} runs each of its dynamic tests the same way, each in one go of its own.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -32,6 +34,16 @@ public @interface FxTest {
         @Override
         public void interceptTestMethod(Invocation<Void> invocation, ReflectiveInvocationContext<Method> context,
                                         ExtensionContext extensionContext) throws Throwable {
+            onFxThread(invocation);
+        }
+
+        @Override
+        public void interceptDynamicTest(Invocation<Void> invocation, DynamicTestInvocationContext invocationContext,
+                                         ExtensionContext extensionContext) throws Throwable {
+            onFxThread(invocation);
+        }
+
+        private static void onFxThread(Invocation<Void> invocation) throws Throwable {
             FxTester.startOrAttach();
             if (!Boolean.getBoolean(FxTester.FIXED_PULSE_LENGTH)) {
                 throw new IllegalStateException("steps the animations only with -Dcom.sun.scenario.animation.fixed.pulse.length=true, set before the toolkit started");

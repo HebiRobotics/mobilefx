@@ -9,7 +9,7 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.host.MobileFx;
 
 /**
- * The text size that the look menu previews in place of the system's: four steps of each platform's settings, the
+ * The text size that the look menu previews in place of the system's: five steps of each platform's settings, the
  * same step on either platform, or the system's own
  *
  * @author Florian Enner
@@ -17,12 +17,13 @@ import us.hebi.mobilefx.host.MobileFx;
  */
 enum TextSize {
 
-    SYSTEM, DEFAULT, LARGE, LARGER, LARGEST;
+    SYSTEM, SMALLEST, DEFAULT, LARGE, LARGER, LARGEST;
 
     String label(MobileOs platform) {
         boolean ios = platform == MobileOs.IOS;
         return switch (this) {
             case SYSTEM -> "System";
+            case SMALLEST -> ios ? "xSmall" : "80 %";
             case DEFAULT -> ios ? "Large" : "100 %";
             case LARGE -> ios ? "xxxLarge" : "130 %";
             case LARGER -> ios ? "AX1" : "150 %";
@@ -35,6 +36,7 @@ enum TextSize {
         boolean ios = platform == MobileOs.IOS;
         return switch (this) {
             case SYSTEM -> MobileFx.fontScaleProperty().get();
+            case SMALLEST -> ios ? 14 / 17.0 : 0.8;
             case DEFAULT -> 1;
             case LARGE -> ios ? 23 / 17.0 : 1.3;
             case LARGER -> ios ? 28 / 17.0 : 1.5;
