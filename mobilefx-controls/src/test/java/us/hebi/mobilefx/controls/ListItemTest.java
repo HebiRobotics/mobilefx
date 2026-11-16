@@ -476,7 +476,8 @@ public class ListItemTest {
         }
     }
 
-    // a trailing control keeps its own width within the row and the title wraps beside it, as in Compose and UIKit
+    // a trailing control keeps its own width within the row and the title wraps beside it, as in Compose and UIKit,
+    // or goes under the title where a word of it would not fit beside
     @FxTest
     public void wideTrailingKeepsItsWidth() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -495,6 +496,17 @@ public class ListItemTest {
                 layOut(platform, theme, wider, wrapped, badge);
                 for (var row : new ListItem[]{theme, wider, wrapped}) {
                     var segments = (SegmentedControl) row.getTrailing();
+                    // Android's segments leave no room for "Theme" beside them
+                    if (row != theme || platform == MobileOs.ANDROID) {
+                        var titleBounds = row.sceneToLocal(scene(row.getTitleLabel()));
+                        var segmentsBounds = row.sceneToLocal(scene(segments));
+                        String name = platform + " " + row.getTitle();
+                        assertEquals(titleBounds.getMinX(), segmentsBounds.getMinX(), 0.5, name + " under a title a word of which does not fit beside");
+                        assertTrue(segmentsBounds.getMinY() >= titleBounds.getMaxY() - 0.5, name + " under the title");
+                        assertTrue(segmentsBounds.getMaxX() <= row.getWidth() - row.getPadding().getRight() + 0.5, name + " within the row");
+                        assertEquals(row.getTitle(), shown(row.getTitleLabel()), name);
+                        continue;
+                    }
                     assertEquals(393, row.getWidth(), 0.5, platform + " " + row.getTitle() + " within the screen");
                     assertEquals(row.getWidth() - row.getPadding().getRight(),
                             row.sceneToLocal(segments.localToScene(segments.getLayoutBounds())).getMaxX(), 0.5, platform.name());
@@ -540,6 +552,67 @@ public class ListItemTest {
         });
     }
 
+    // a control beside which one word of the title does not fit goes under the text, which at 2.0 broke "Destructiv/e"
+    @FxTest
+    public void controlGoesUnderATitleWhoseWordsDoNotFitBeside() throws Exception {
+        for (double scale : new double[]{1.0, 2.0}) {
+            FxTester.runAndWait(() -> {
+                var button = new Button("Destructive");
+                var row = ListItem.control("Destructive", button);
+                layOut(MobileOs.ANDROID, scale, 360, row);
+                var title = row.getTitleLabel();
+                var textBounds = text(row).getBoundsInParent();
+                var buttonBounds = row.sceneToLocal(scene(button));
+                String name = "at " + scale;
+                assertEquals(title.getText(), shown(title), name);
+                assertEquals(title.prefHeight(-1), title.getHeight(), 0.5, name + " one line");
+                if (scale == 1.0) {
+                    assertTrue(buttonBounds.getMinX() >= textBounds.getMaxX(), name + " beside");
+                } else {
+                    assertEquals(8, buttonBounds.getMinY() - textBounds.getMaxY(), 0.5, name + " under the text at the content gap");
+                    assertEquals(textBounds.getMinX(), buttonBounds.getMinX(), 0.5, name + " at the text's start");
+                    assertEquals(row.prefHeight(row.getWidth()), row.getHeight(), 0.5, name);
+                }
+            });
+        }
+    }
+
+    // a switch stays beside a long title, which wraps between its words
+    @FxTest
+    public void switchStaysBesideALongTitle() throws Exception {
+        FxTester.runAndWait(() -> {
+            var on = new Switch();
+            var row = ListItem.control("Keep the screen on while the phone is charging", on);
+            layOut(MobileOs.ANDROID, 2.0, 393, row);
+            var title = row.getTitleLabel();
+            var titleBounds = row.sceneToLocal(scene(title));
+            assertTrue(row.sceneToLocal(scene(on)).getMinX() >= titleBounds.getMaxX(), "beside");
+            assertTrue(title.getHeight() >= 3 * title.prefHeight(-1) - 0.5, "three lines " + title.getHeight());
+            var word = new Text();
+            word.setFont(title.getFont());
+            for (String text : title.getText().split(" ")) {
+                word.setText(text);
+                assertTrue(word.getLayoutBounds().getWidth() <= title.getWidth(), text + " in one line");
+            }
+        });
+    }
+
+    // the sampler's range row keeps its segments beside its title
+    @FxTest
+    public void segmentsStayBesideAShortTitle() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var segments = new SegmentedControl("Day", "Week", "Month");
+                var row = ListItem.control("Range", segments);
+                layOut(platform, 1.0, 393, row);
+                var titleBounds = row.sceneToLocal(scene(row.getTitleLabel()));
+                var segmentsBounds = row.sceneToLocal(scene(segments));
+                assertTrue(segmentsBounds.getMinX() >= titleBounds.getMaxX(), platform + " beside");
+                assertEquals(titleBounds.getCenterY(), segmentsBounds.getCenterY(), 1, platform + " on the title's line");
+            });
+        }
+    }
+
     // the trailing node moved after HBox laid it out, which laid the sampler's chat list out again in every pulse
     @FxTest
     public void rowBesideATrailingNodeRests() throws Exception {
@@ -550,10 +623,13 @@ public class ListItemTest {
                 var wider = new ListItem();
                 wider.setTitle("Color scheme");
                 wider.setTrailing(new SegmentedControl("System", "Light", "Dark", "High contrast"));
-                layOut(platform, time, wider);
+                var stacked = ListItem.control("Configuration", new SegmentedControl("System", "Light", "Dark", "High contrast"));
+                layOut(platform, time, wider, stacked);
                 // past the first pass, which moves every node from where it was created
                 time.getParent().layout();
-                for (var row : List.of(time, wider)) {
+                assertTrue(stacked.getTrailing().getLocalToSceneTransform().getTy() >= scene(text(stacked)).getMaxY() - 0.5,
+                        platform + " stacked");
+                for (var row : List.of(time, wider, stacked)) {
                     assertFalse(row.isNeedsLayout(), platform + " " + row.getTitle());
                 }
             });
@@ -1183,6 +1259,16 @@ public class ListItemTest {
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
         root.applyCss();
+        root.applyCss();
+        root.layout();
+    }
+
+    // at the system's text size in a screen this wide
+    private static void layOut(MobileOs platform, double scale, double width, Node... nodes) {
+        var root = new VBox(nodes);
+        var scene = new Scene(root, width, 600);
+        scene.setUserAgentStylesheet(FontScaleSheet.of(platform, scale));
+        scene.getPreferences().setReducedMotion(true);
         root.applyCss();
         root.layout();
     }

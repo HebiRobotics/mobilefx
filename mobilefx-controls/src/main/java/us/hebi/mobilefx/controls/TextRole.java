@@ -61,6 +61,10 @@ public enum TextRole {
     BAR_TITLE(17, 22),
     /** Body on iOS capped at 21 px as UINavigationBar's, Label Large on Android, e.g. the top bar's text buttons */
     BAR_BUTTON(17, 14),
+    /** Subheadline on iOS capped at 19 px as UINavigationBar's over a subtitle, Title Large on Android, e.g. the top bar's title over its subtitle */
+    BAR_SUBTITLED_TITLE(15, 22),
+    /** Caption 1 on iOS capped at 16 px as UINavigationBar's, Label Medium on Android in medium, e.g. the top bar's subtitle */
+    BAR_SUBTITLE(12, 12, Weight.REGULAR, Weight.MEDIUM),
     /** Body on iOS capped at AX1's 28 px, Label Large on Android, e.g. the calendar's month and year */
     MONTH(17, 14),
     /** 13 px on iOS, fixed as UISegmentedControl's, Label Large on Android, e.g. a segmented control */

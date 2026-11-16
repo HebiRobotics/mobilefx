@@ -126,6 +126,11 @@ public class ListItem extends HBox {
         subtitle.textProperty().addListener(obs -> updateLines());
         text.getChildren().addListener((InvalidationListener) obs -> updateLines());
         text.spacingProperty().addListener(obs -> updateContentGap());
+        InvalidationListener words = obs -> widestWord = -1;
+        for (var label : List.of(title, subtitle)) {
+            label.textProperty().addListener(words);
+            label.fontProperty().addListener(words);
+        }
         accessory.getStyleClass().add("accessory");
         // the theme hides the disclosure on Android
         accessory.managedProperty().bind(accessory.visibleProperty().and(Bindings.isNotEmpty(accessory.getChildren())));
@@ -522,7 +527,7 @@ public class ListItem extends HBox {
         }
         if (stacks(width)) {
             double column = room + snapSpaceX(getSpacing());
-            double block = text.prefHeight(column) + trailing.prefHeight(valueWidth(column));
+            double block = text.prefHeight(column) + stackGap() + trailing.prefHeight(valueWidth(column));
             // the row grows by the lines past the first, as UIKit's cell keeps the margins of a one-line row
             return Math.max(insets.getTop() + Math.max(height, block) + insets.getBottom(),
                     minHeight(width) + block - text.prefHeight(-1));
@@ -677,9 +682,10 @@ public class ListItem extends HBox {
                 double textHeight = snapSizeY(text.prefHeight(column));
                 double valueWidth = valueWidth(column);
                 double valueHeight = snapSizeY(trailing.prefHeight(valueWidth));
-                double y = snapPositionY(top + (height - textHeight - valueHeight) / 2);
+                double gap = stackGap();
+                double y = snapPositionY(top + (height - textHeight - gap - valueHeight) / 2);
                 text.resizeRelocate(x, y, column, textHeight);
-                trailing.resizeRelocate(x, y + textHeight, valueWidth, valueHeight);
+                trailing.resizeRelocate(x, y + textHeight + gap, valueWidth, valueHeight);
                 x += column + spacing;
             } else if (node != trailing) {
                 double width = snapSizeX(node.prefWidth(-1));
@@ -691,7 +697,42 @@ public class ListItem extends HBox {
 
     // UIKit's valueCell: the value under the title where the two do not fit side by side in one line each
     private boolean stacks(double width) {
-        return valueStacks.get() && width >= 0 && getPseudoClassStates().contains(VALUE) && text.prefWidth(-1) + trailing.prefWidth(-1) > room(width);
+        if (width < 0 || !trailing.isManaged()) {
+            return false;
+        }
+        if (getPseudoClassStates().contains(VALUE)) {
+            return valueStacks.get() && text.prefWidth(-1) + trailing.prefWidth(-1) > room(width);
+        }
+        // the library's own fallback: neither Compose nor UIKit moves a trailing control, both squeeze the title into broken words
+        double room = room(width);
+        return room - trailingWidth(room) < widestWord();
+    }
+
+    // a control under the text keeps the content gap from it, as in the content slot, a value sits right under the title
+    private double stackGap() {
+        return getPseudoClassStates().contains(VALUE) ? 0 : snapSpaceY(Math.max(contentGap.get(), text.getSpacing()));
+    }
+
+    // the widest word of the title and the subtitle, each in its own font
+    private double widestWord() {
+        if (widestWord < 0) {
+            widestWord = Math.max(widestWord(title), widestWord(subtitle));
+        }
+        return widestWord;
+    }
+
+    private static double widestWord(Label label) {
+        if (isEmpty(label.getText())) {
+            return 0;
+        }
+        var measured = new Text();
+        measured.setFont(label.getFont());
+        double widest = 0;
+        for (String word : label.getText().split("\\s+")) {
+            measured.setText(word);
+            widest = Math.max(widest, measured.getLayoutBounds().getWidth());
+        }
+        return widest;
     }
 
     // at its own width up to the text's, so it starts where the text starts
@@ -799,6 +840,7 @@ public class ListItem extends HBox {
     private final HBox trailing = new HBox();
     private final Label value = new Label();
     private HBox titleLine; // the title and the value of a row with content
+    private double widestWord = -1; // of the title and the subtitle, measured again as they change
     private final StackPane accessory = new StackPane();
     private final Region divider = new Region();
     private final Ripple ripple = new Ripple();

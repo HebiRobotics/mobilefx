@@ -1189,7 +1189,14 @@ public class SamplerPages {
         // SceneDialog.confirm's destructive one
         var tooltip = new Label("A tooltip");
         tooltip.getStyleClass().add("tooltip");
-        var pane = new DialogPane();
+        // JavaFX's DialogPane has no content bias, so a parent sizes it at prefHeight(-1), and outside a Dialog its
+        // layoutChildren then grows it past its slot
+        var pane = new DialogPane() {
+            @Override
+            public Orientation getContentBias() {
+                return Orientation.HORIZONTAL;
+            }
+        };
         pane.setHeaderText("Delete item?");
         pane.setContentText("This cannot be undone.");
         var deleteType = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);

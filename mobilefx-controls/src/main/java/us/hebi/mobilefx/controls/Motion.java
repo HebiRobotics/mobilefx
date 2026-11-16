@@ -215,6 +215,10 @@ public class Motion {
     static final Duration TAB_BAR_FADE_DELAY = Duration.millis(90);
     static final Duration TAB_BAR_FADE = Duration.millis(400);
     static final Interpolator TAB_BAR_FADE_CURVE = Interpolator.SPLINE(0.2, 0.3, 0, 1);
+    // UIKit's Large Content Viewer of a tab bar item, iOS 27 simulator: in over 80-100 ms, out over 95-105 ms from the
+    // lift, curves not measured
+    static final Duration LARGE_CONTENT_IN = Duration.millis(90);
+    static final Duration LARGE_CONTENT_OUT = SHORT;
     // UISearchController's presentation and dismissal: the field, the page under it, the large title and the bar
     // buttons on one spring, measured on the iPhone 14 Pro, iOS 27 at 30 fps as about 200 ms to the target with a
     // 1.5 % overshoot and settled after about 480 ms, here a response and damping from that, not a fit

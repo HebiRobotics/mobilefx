@@ -5,6 +5,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -403,6 +404,32 @@ public class FormFieldTest {
     private static boolean transparent(Region region) {
         return region.getBackground() == null || region.getBackground().getFills().stream()
                 .allMatch(fill -> Color.TRANSPARENT.equals(fill.getFill()));
+    }
+
+    // At the largest text size a prefix and a suffix keep their text and the text shrinks, as in Compose's
+    // OutlinedTextField, which measures them first, where the sampler's "kg" showed as "..." on Android
+    @FxTest
+    public void affixesKeepTheirTextAtTheLargestTextSize() {
+        for (MobileOs platform : PLATFORMS) {
+            FxTester.runAndWait(() -> {
+                var price = new FormField("Prefix", "12.50");
+                price.setPrefix("$");
+                var weight = new FormField("Suffix", "3.5");
+                weight.setSuffix("kg");
+                var root = new VBox(price, weight);
+                root.setPadding(new Insets(16));
+                var scene = new Scene(root, 393, 600);
+                scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 2));
+                for (int i = 0; i < 2; i++) {
+                    root.applyCss();
+                    root.layout();
+                }
+                for (var affix : new Label[]{(Label) price.lookup(".prefix"), (Label) weight.lookup(".suffix")}) {
+                    assertTrue(affix.getWidth() >= affix.prefWidth(-1) - 0.5, platform + " " + affix.getText() + ": " + affix.getWidth());
+                    assertEquals(affix.getText(), ((Text) affix.lookup(".text")).getText(), platform.name());
+                }
+            });
+        }
     }
 
     private static Node label(FormField form) {

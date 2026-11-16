@@ -138,6 +138,14 @@ Text {
   -fx-font-size: 17px;
 }
 
+.type-bar-subtitled-title {
+  -fx-font-size: 15px;
+}
+
+.type-bar-subtitle {
+  -fx-font-size: 12px;
+}
+
 .type-title-2 {
   -fx-font-size: 22px;
 }
@@ -4138,6 +4146,30 @@ Text {
   -fx-background-color: transparent;
 }
 
+.large-content-viewer .card {
+  -fx-alignment: center;
+  -fx-min-width: 220px;
+  -fx-min-height: 220px;
+  -fx-pref-width: 220px;
+  -fx-pref-height: 220px;
+  -fx-max-width: 220px;
+  -fx-max-height: 220px;
+  -fx-background-color: rgba(255, 255, 255, 0.7);
+  -fx-background-radius: 19px;
+}
+.large-content-viewer .card .icon {
+  -fx-min-width: 62.7px;
+  -fx-min-height: 62.7px;
+  -fx-pref-width: 62.7px;
+  -fx-pref-height: 62.7px;
+  -fx-max-width: 62.7px;
+  -fx-max-height: 62.7px;
+  -fx-border-color: -color-primary;
+}
+.large-content-viewer .card .label {
+  -fx-text-fill: -color-primary;
+}
+
 .shell .edge-fade {
   -fx-background-color: linear-gradient(to bottom, -color-edge-fade, -color-surface);
   -fx-opacity: 0;
@@ -4260,7 +4292,7 @@ Text {
   -fx-alignment: center;
   -fx-text-fill: -color-on-surface-variant;
 }
-.top-app-bar > .subtitle, .type-caption-1 {
+.top-app-bar > .subtitle, .type-bar-subtitle {
   -fx-font-size: 12px;
 }
 
@@ -4273,7 +4305,7 @@ Text {
   -fx-pref-height: 54px;
   -fx-padding: 0 8px 24.3px 8px;
 }
-.top-app-bar:subtitled > .title, .type-subheadline {
+.top-app-bar:subtitled > .title, .type-bar-subtitled-title {
   -fx-font-size: 15px;
 }
 
@@ -6815,16 +6847,16 @@ Text {
 
 .large-title.medium:subtitled {
   -fx-min-height: 71.33px;
-  -fx-max-height: 71.33px;
+  -fx-max-height: -1;
   -fx-padding: 0 16px 0 16px;
 }
 .large-title.medium:subtitled > .label {
-  -fx-min-height: 71.33px;
+  -fx-min-height: -1;
   -fx-alignment: center-left;
-  -fx-padding: 0 0 17.4px 0;
+  -fx-padding: 0;
 }
 .large-title.medium > .subtitle, .large-title.medium:subtitled > .subtitle {
-  -fx-padding: 32px 0 0 0;
+  -fx-padding: 0;
 }
 .large-title.medium > .subtitle, .large-title.medium:subtitled > .subtitle, .type-caption-2 {
   -fx-font-size: 11px;
@@ -6841,16 +6873,16 @@ Text {
 
 .large-title.large:subtitled {
   -fx-min-height: 71.33px;
-  -fx-max-height: 71.33px;
+  -fx-max-height: -1;
   -fx-padding: 0 16px 0 16px;
 }
 .large-title.large:subtitled > .label {
-  -fx-min-height: 71.33px;
+  -fx-min-height: -1;
   -fx-alignment: center-left;
-  -fx-padding: 0 0 17.4px 0;
+  -fx-padding: 0;
 }
 .large-title.large > .subtitle, .large-title.large:subtitled > .subtitle {
-  -fx-padding: 32px 0 0 0;
+  -fx-padding: 0;
 }
 .large-title.large > .subtitle, .large-title.large:subtitled > .subtitle, .type-caption-2 {
   -fx-font-size: 11px;

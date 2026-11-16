@@ -142,6 +142,16 @@ Text {
   -fx-font-size: 14px;
 }
 
+.type-bar-subtitled-title {
+  -fx-font-size: 22px;
+}
+
+.type-bar-subtitle {
+  -fx-font-size: 12px;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+}
+
 .type-title-2 {
   -fx-font-size: 24px;
 }
@@ -4265,7 +4275,7 @@ Text {
   -fx-font-family: "Roboto Medium";
   -fx-font-weight: normal;
 }
-.top-app-bar > .subtitle, .type-caption-1 {
+.top-app-bar > .subtitle, .type-bar-subtitle {
   -fx-font-size: 12px;
 }
 

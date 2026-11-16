@@ -227,7 +227,7 @@ public final class MobileTheme {
         };
     }
 
-    private static double fontScale() {
+    static double fontScale() {
         double scale = systemFontScale == null ? 1 : systemFontScale.get();
         return scale > 0 && scale < Double.POSITIVE_INFINITY ? scale : 1;
     }

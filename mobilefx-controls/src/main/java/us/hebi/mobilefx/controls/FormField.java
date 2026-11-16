@@ -15,6 +15,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
@@ -77,6 +78,9 @@ public class FormField extends VBox {
         trailing.getStyleClass().add("trailing");
         prefix.getStyleClass().addAll("prefix", TextRole.BODY.getStyleClass());
         suffix.getStyleClass().addAll("suffix", TextRole.BODY.getStyleClass());
+        // whole, the text shrinks instead, as Compose's OutlinedTextField measures them first
+        prefix.setMinWidth(Region.USE_PREF_SIZE);
+        suffix.setMinWidth(Region.USE_PREF_SIZE);
         prefix.textProperty().addListener(obs -> updateSlots());
         suffix.textProperty().addListener(obs -> updateSlots());
         box.getChildren().addAll(leading, prefix, field, suffix, trailing);

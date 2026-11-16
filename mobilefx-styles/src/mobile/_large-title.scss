@@ -2,12 +2,14 @@
 // large title on iOS, 34 pt bold at the start of a 52 pt band, one size for both; the expanded part of
 // Material 3's medium and large top app bars on Android, 48 and 88 dp under the 64 dp row (112 and 152 dp),
 // Headline Small and Medium. The text sits at the band's bottom start. With a subtitle (:subtitled) the band takes
-// its own height, and the title and the subtitle fill it, the paddings leaving each the line it is centered in.
+// its own height, and the title and the subtitle fill it, the paddings leaving each the line it is centered in. Where
+// the band grows with its text ($subtitled-grows, iOS) the height is its least, and TopAppBar places the two.
 @use "sass:list";
 @use "platform";
 @use "type" as *;
 
 $font-weight: bold !default;
+$subtitled-grows: false !default;
 $medium-height: 52px !default;
 $medium-role: large-title !default;
 $medium-padding: 0 16px 8px 16px !default;
@@ -50,11 +52,11 @@ $large-subtitle-padding: 0 !default;
 
     &:subtitled {
       -fx-min-height: $medium-subtitled-height;
-      -fx-max-height: $medium-subtitled-height;
+      -fx-max-height: if($subtitled-grows, -1, $medium-subtitled-height);
       -fx-padding: 0 list.nth($medium-padding, 2) 0 list.nth($medium-padding, 4);
 
       > .label {
-        -fx-min-height: $medium-subtitled-height;
+        -fx-min-height: if($subtitled-grows, -1, $medium-subtitled-height);
         -fx-alignment: center-left;
         -fx-padding: $medium-subtitled-title-padding;
       }
@@ -77,11 +79,11 @@ $large-subtitle-padding: 0 !default;
 
     &:subtitled {
       -fx-min-height: $large-subtitled-height;
-      -fx-max-height: $large-subtitled-height;
+      -fx-max-height: if($subtitled-grows, -1, $large-subtitled-height);
       -fx-padding: 0 list.nth($large-padding, 2) 0 list.nth($large-padding, 4);
 
       > .label {
-        -fx-min-height: $large-subtitled-height;
+        -fx-min-height: if($subtitled-grows, -1, $large-subtitled-height);
         -fx-alignment: center-left;
         -fx-padding: $large-subtitled-title-padding;
       }

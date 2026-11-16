@@ -37,6 +37,18 @@ public class FontScaleTablesTest {
         assertEquals(android(TextRole.BUTTON, 2.0), android(TextRole.BAR_BUTTON, 2.0), 1e-9);
     }
 
+    // the title over a subtitle and the subtitle stop at their XXL sizes as the bar's title (subtitle-bar.md)
+    @Test
+    public void iosBarSubtitleCapsAsTheBarTitle() {
+        assertEquals(15, ios(TextRole.BAR_SUBTITLED_TITLE, 1.0), 1e-9);
+        assertEquals(19, ios(TextRole.BAR_SUBTITLED_TITLE, 23 / 17.0), 1e-9);
+        assertEquals(19, ios(TextRole.BAR_SUBTITLED_TITLE, 53 / 17.0), 1e-9);
+        assertEquals(12, ios(TextRole.BAR_SUBTITLE, 1.0), 1e-9);
+        assertEquals(16, ios(TextRole.BAR_SUBTITLE, 53 / 17.0), 1e-9);
+        assertEquals(android(TextRole.BAR_TITLE, 2.0), android(TextRole.BAR_SUBTITLED_TITLE, 2.0), 1e-9);
+        assertEquals(android(TextRole.CAPTION_1, 2.0), android(TextRole.BAR_SUBTITLE, 2.0), 1e-9);
+    }
+
     @Test
     public void androidFollowsComposeTables() {
         assertEquals(28.0, android(TextRole.BODY, 2.0), 1e-9);
@@ -95,9 +107,9 @@ public class FontScaleTablesTest {
         for (var role : TextRole.values()) {
             var style = switch (role) {
                 case BODY, VALUE, BUTTON, BAR_BUTTON, MONTH -> FontScaleTables.IosStyle.BODY;
-                case SUBHEADLINE, LABEL_LARGE -> FontScaleTables.IosStyle.SUBHEADLINE;
+                case SUBHEADLINE, LABEL_LARGE, BAR_SUBTITLED_TITLE -> FontScaleTables.IosStyle.SUBHEADLINE;
                 case CHIP, TITLE_SMALL, FOOTNOTE -> FontScaleTables.IosStyle.FOOTNOTE;
-                case CAPTION_1, BADGE -> FontScaleTables.IosStyle.CAPTION_1;
+                case CAPTION_1, BADGE, BAR_SUBTITLE -> FontScaleTables.IosStyle.CAPTION_1;
                 case CAPTION_2 -> FontScaleTables.IosStyle.CAPTION_2;
                 case CALLOUT -> FontScaleTables.IosStyle.CALLOUT;
                 case HEADLINE, TITLE_LARGE, BAR_TITLE -> FontScaleTables.IosStyle.HEADLINE;

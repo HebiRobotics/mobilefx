@@ -16,6 +16,7 @@ import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.HPos;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
@@ -103,7 +104,7 @@ public class TopAppBar extends HBox {
         HBox.setHgrow(this.title, Priority.ALWAYS);
         this.title.alignmentProperty().addListener(obs -> requestLayout());
         this.title.graphicProperty().addListener(obs -> collapse());
-        subtitle.getStyleClass().addAll("subtitle", TextRole.CAPTION_1.getStyleClass());
+        subtitle.getStyleClass().addAll("subtitle", TextRole.BAR_SUBTITLE.getStyleClass());
         largeSubtitleText.getStyleClass().add("subtitle");
         largeSubtitleText.textProperty().bind(subtitle.textProperty());
         subtitle.setManaged(false);
@@ -632,11 +633,11 @@ public class TopAppBar extends HBox {
             if (child == scrolledContainer) {
                 continue;
             }
-            child.setTranslateY(heightOffset);
+            child.setTranslateY(heightOffset - (child == title ? titleLift : 0));
             if (heightOffset == 0 || top <= 0) {
                 child.setClip(null);
             } else {
-                clipAbove(child, top - child.getLayoutY() - heightOffset);
+                clipAbove(child, top - child.getLayoutY() - child.getTranslateY());
             }
         }
         if (heightOffset == 0) {
@@ -823,9 +824,32 @@ public class TopAppBar extends HBox {
         placeSubtitle();
     }
 
-    // over the title's place, whose padding leaves the subtitle its line
+    // Over the title's place, whose padding leaves the subtitle its line. Texts larger than their lines move apart by
+    // the same way until they touch, the row keeps its height as UINavigationBar's 54 pt and Compose's 64 dp.
     private void placeSubtitle() {
-        subtitle.resizeRelocate(title.getLayoutX() + title.getTranslateX(), title.getLayoutY(), title.getWidth(), title.getHeight());
+        double overlap = 0;
+        if (isSubtitled()) {
+            double height = title.getHeight();
+            double titleEnd = middle(title, height) + lineHeight(title) / 2;
+            double subtitleStart = middle(subtitle, height) - lineHeight(subtitle) / 2;
+            overlap = Math.max(0, titleEnd - subtitleStart);
+        }
+        titleLift = snapSizeY(overlap / 2);
+        title.setTranslateY(heightOffset - titleLift);
+        subtitle.resizeRelocate(title.getLayoutX() + title.getTranslateX(), title.getLayoutY() + snapSizeY(overlap - titleLift),
+                title.getWidth(), title.getHeight());
+    }
+
+    // [px] below the top of a label of this height of the middle of its padded area, where the themes center its text
+    private static double middle(Label label, double height) {
+        return label.snappedTopInset() + (height - label.snappedTopInset() - label.snappedBottomInset()) / 2;
+    }
+
+    // [px] of a line of the label's text, as Labeled measures its own
+    private double lineHeight(Label label) {
+        oneLine.setFont(label.getFont());
+        oneLine.setBoundsType(TextBoundsType.LOGICAL_VERTICAL_CENTER);
+        return oneLine.getLayoutBounds().getHeight();
     }
 
     /**
@@ -902,6 +926,7 @@ public class TopAppBar extends HBox {
     private final Region edgeFade = new Region();
     private final StackPane navigation = new StackPane();
     private final Text twoLines = new Text("1\n2");
+    private final Text oneLine = new Text("1");
     // where the theme wraps it (Material), cut after the second line so a long title leaves the page its room
     private final Label title = new Label() {
         @Override
@@ -937,7 +962,46 @@ public class TopAppBar extends HBox {
     private Node fabAction;
     private final Label largeTitleText = new Label();
     private final Label largeSubtitleText = new Label();
-    private final StackPane largeTitle = new StackPane(largeTitleText, largeSubtitleText);
+    // iOS 27's large title over its subtitle (subtitle-bar.md): the subtitle's baseline 16 pt above the bottom, the
+    // title's 6 pt above the subtitle's ascent, and the band as high as the title's ascent, the subtitle's line and
+    // these 22 pt, at least the theme's height. On SF's lines with the texts centered in them, as the themes do.
+    private final StackPane largeTitle = new StackPane(largeTitleText, largeSubtitleText) {
+        @Override
+        protected double computePrefHeight(double width) {
+            if (!grows()) {
+                return super.computePrefHeight(width);
+            }
+            double title = largeTitleText.getFont().getSize();
+            double subtitle = largeSubtitleText.getFont().getSize();
+            return snappedTopInset() + SF_ASCENT * title + (SF_ASCENT + SF_DESCENT) * subtitle + LARGE_SUBTITLE_GAP
+                    + LARGE_SUBTITLE_BASELINE + snappedBottomInset();
+        }
+
+        @Override
+        protected void layoutChildren() {
+            if (!grows()) {
+                super.layoutChildren();
+                return;
+            }
+            // the room of the theme's least height above the text, the snapped height's pixel below it
+            double height = Math.max(computePrefHeight(-1), minHeight(-1));
+            double subtitleBaseline = height - snappedBottomInset() - LARGE_SUBTITLE_BASELINE;
+            double titleBaseline = subtitleBaseline - SF_ASCENT * largeSubtitleText.getFont().getSize() - LARGE_SUBTITLE_GAP;
+            placeLine(largeSubtitleText, subtitleBaseline);
+            placeLine(largeTitleText, titleBaseline);
+        }
+
+        private void placeLine(Label label, double baseline) {
+            double size = label.getFont().getSize();
+            double width = getWidth() - snappedLeftInset() - snappedRightInset();
+            layoutInArea(label, snappedLeftInset(), baseline - SF_ASCENT * size, width, (SF_ASCENT + SF_DESCENT) * size,
+                    0, HPos.LEFT, VPos.CENTER);
+        }
+
+        private boolean grows() {
+            return !material && getPseudoClassStates().contains(SUBTITLED);
+        }
+    };
     private final VBox column = new VBox();
     private final ObjectProperty<SearchBar> search = new SimpleObjectProperty<>(this, "search");
     // the bar's place below the large title on iOS
@@ -951,6 +1015,8 @@ public class TopAppBar extends HBox {
     // [px] of enterScroll, as of the last change
     private double scrollOffset;
     private double heightOffset;
+    // [px] the title goes up where its text and the subtitle's outgrow their lines, see placeSubtitle
+    private double titleLift;
     private boolean material;
     private boolean contextual;
     private boolean transparent;
@@ -970,6 +1036,12 @@ public class TopAppBar extends HBox {
     private static final PseudoClass BEFORE_ACTIONS = PseudoClass.getPseudoClass("before-actions");
     // of the large title's height under the bar before the bar's title starts to show
     private static final double FADE_START = 0.5;
+    // [em] of SF's ascent and descent, UIFont's on iOS 27 (subtitle-bar.md)
+    private static final double SF_ASCENT = 0.952;
+    private static final double SF_DESCENT = 0.241;
+    // [px] of the large subtitle's baseline above the band's bottom, and of the title's above the subtitle's ascent
+    private static final double LARGE_SUBTITLE_BASELINE = 16;
+    private static final double LARGE_SUBTITLE_GAP = 6;
     // of the large title's height under the bar from which it collapses at rest, not measured: UIKit's goes back
     // after a held drag of 30 pt, which scrolls 20 of its 52 pt
     private static final double SNAP_FRACTION = 0.5;

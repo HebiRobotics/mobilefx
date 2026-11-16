@@ -26,6 +26,8 @@ $type-ios: (
   title-large: 17px, // Headline, the title of an alert, a sheet or a side sheet, semibold
   bar-title: 17px, // the navigation bar's title, semibold
   bar-button: 17px, // Body, the navigation bar's text buttons
+  bar-subtitled-title: 15px, // Subheadline, the navigation bar's title over a subtitle, semibold
+  bar-subtitle: 12px, // Caption 1, the navigation bar's subtitle
   title-2: 22px, // Title 2
   title-3: 20px, // Title 3
   callout: 16px, // Callout
@@ -59,6 +61,8 @@ $type-android: (
   title-large: 22px, // Title Large, the title of a dialog, a sheet or a side sheet, regular
   bar-title: 22px, // Title Large of the top app bar, regular
   bar-button: 14px, // Label Large, the top app bar's text buttons
+  bar-subtitled-title: 22px, // Title Large, the top app bar's title over a subtitle
+  bar-subtitle: 12px, // Label Medium, medium, the top app bar's subtitle
   title-2: 24px, // Headline Small
   title-3: 16px, // Title Medium, medium
   callout: 14px, // Body Medium
@@ -86,6 +90,7 @@ $weight-android: (
   headline: medium,
   title-small: medium,
   label-large: medium,
+  bar-subtitle: medium,
 );
 
 @function size($role) {

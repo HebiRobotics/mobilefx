@@ -1500,6 +1500,33 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 @if $ios {
+  // UIKit's Large Content Viewer of a tab bar item (iOS 27 simulator, LargeContentViewer): a 220 pt square with
+  // continuous corners of about 19 pt, flat white at about 0.7 without shadow or border, the item's icon at a fixed
+  // size above its name. Measured in light mode; the icon and text are a darkened tint there, here the selected tab's.
+  .large-content-viewer .card {
+    -fx-alignment: center;
+    -fx-min-width: 220px;
+    -fx-min-height: 220px;
+    -fx-pref-width: 220px;
+    -fx-pref-height: 220px;
+    -fx-max-width: 220px;
+    -fx-max-height: 220px;
+    -fx-background-color: rgba(255, 255, 255, 0.7);
+    -fx-background-radius: 19px;
+
+    // the measured house symbol's width as the box, which the 24 px box of Icons draws a little inside
+    .icon {
+      @include icon-size(62.7px);
+      -fx-border-color: $tab-icon-selected;
+    }
+
+    .label {
+      -fx-text-fill: $tab-label-selected;
+    }
+  }
+}
+
+@if $ios {
   // UIKit's scroll edge effect of iOS 26 behind a bar that floats over the end of the page, without its blur: the
   // page's background from clear to nearly opaque at the bottom, while the content runs on under the bar
   .shell .edge-fade {
@@ -1661,7 +1688,7 @@ $ios-safe-area-bottom: 34px !default;
     @if not $ios {
       @include medium;
     }
-    @include type(caption-1);
+    @include type(bar-subtitle);
   }
 
   // the bar's text and menu buttons, which UINavigationBar caps as its title

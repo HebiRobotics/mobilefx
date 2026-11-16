@@ -21,6 +21,13 @@ final class FontScaleTables {
         };
     }
 
+    /**
+     * Whether the iOS text size is one of the accessibility sizes, AX1 and up, as UIContentSizeCategory.isAccessibilityCategory
+     */
+    static boolean isAccessibilityCategory(double scale) {
+        return scale * IosStyle.BODY.pt[LARGE] > IosStyle.BODY.pt[XXX_LARGE];
+    }
+
     private static double ios(TextRole role, int base, double scale) {
         return switch (role) {
             case BODY, VALUE, BUTTON -> follow(IosStyle.BODY, base, scale);
@@ -37,6 +44,8 @@ final class FontScaleTables {
             case TITLE_LARGE -> follow(IosStyle.HEADLINE, base, scale);
             case BAR_TITLE -> Math.min(follow(IosStyle.HEADLINE, base, scale), 21);
             case BAR_BUTTON -> Math.min(follow(IosStyle.BODY, base, scale), 21);
+            case BAR_SUBTITLED_TITLE -> Math.min(follow(IosStyle.SUBHEADLINE, base, scale), 19);
+            case BAR_SUBTITLE -> Math.min(follow(IosStyle.CAPTION_1, base, scale), 16);
             case MONTH -> Math.min(follow(IosStyle.BODY, base, scale), 28);
             case TAB, COUNT, WHEEL, DAY, WEEKDAY, TIME, TIME_INPUT, SEGMENT -> base;
         };
@@ -83,6 +92,8 @@ final class FontScaleTables {
     }
 
     private static final int LARGE = 3;
+    // xxxLarge, the last size before AX1: iOS has no Body between its 23 pt and AX1's 28
+    private static final int XXX_LARGE = 6;
 
     /** pt per content size category xSmall, Small, Medium, Large, xLarge, xxLarge, xxxLarge, AX1-AX5 */
     enum IosStyle {

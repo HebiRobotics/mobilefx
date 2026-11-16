@@ -7,6 +7,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -18,6 +19,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.Find;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
@@ -92,6 +94,41 @@ public class OverlaysPageTest {
                     assertEquals(sampleHeight, sample.getHeight(), at + ", the sample keeps its height");
                 });
             }
+        }
+    }
+
+    // the page's sample of a dialog at the largest text size takes the height that the page gives it, which on iOS grew
+    // over the buttons below it
+    @Test
+    public void sampleDialogKeepsItsHeightAtTheLargestTextSize() throws Exception {
+        var host = FxTester.runAndWait(FakeHost::install);
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        try {
+            FxTester.runAndWait(() -> host.setFontScale(2));
+            var page = SamplerPages.all().stream()
+                    .filter(each -> each.getName().equals("Dialogs and snackbars")).findFirst().orElseThrow();
+            var content = FxTester.runAndWait(page::create);
+            var root = SamplerFontScaleTest.show(page, content);
+            FxTester.runAndWait(() -> {
+                var pane = (DialogPane) content.lookup(".dialog-pane");
+                assertEquals(393, root.getWidth(), "the phone's width");
+                assertEquals(pane.prefHeight(pane.getWidth()), pane.getHeight(), 0.5, "its height for its width");
+                for (Node child : pane.getChildrenUnmodifiable()) {
+                    if (child.isVisible() && child.isManaged()) {
+                        assertTrue(pane.getLayoutBounds().contains(child.getBoundsInParent()), child.getStyleClass() + " inside");
+                    }
+                }
+                var below = Find.byText(content, "Open a dialog", Button.class);
+                assertTrue(sceneY(below) >= sceneY(pane) + pane.getHeight(), "above the buttons below");
+                root.getScene().getWindow().hide();
+            });
+        } finally {
+            FxTester.runAndWait(() -> {
+                host.setFontScale(1);
+                host.close();
+                MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
+                Application.setUserAgentStylesheet(null);
+            });
         }
     }
 

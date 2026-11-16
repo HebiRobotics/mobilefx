@@ -102,6 +102,7 @@ public class Shell extends StackPane {
         pages.getStyleClass().add("pages");
         chrome = new Chrome(this, pages);
         tabBarMinimize = new TabBarMinimize(this, chrome);
+        LargeContentPress.follow(chrome.getTabBar(), tabs);
         getChildren().add(chrome.getFrame());
         // a page that cannot shrink above the keyboard keeps its top bar in place, the keyboard covers its end
         setAlignment(chrome.getFrame(), Pos.TOP_CENTER);
@@ -1882,6 +1883,7 @@ public class Shell extends StackPane {
 
         private Tab(String name, Icon icon, Function<Tab, Page> root) {
             this.name = name;
+            this.icon = icon;
             this.root = root;
             iconNode = icon == null ? new Region() : icon.create();
             pill = new StackPane(iconNode) {
@@ -1984,6 +1986,8 @@ public class Shell extends StackPane {
         }
 
         final String name;
+        // null for none
+        final Icon icon;
         final Function<Tab, Page> root;
         // empty until the first select creates the root
         final Deque<Page> stack = new ArrayDeque<>();

@@ -30,8 +30,7 @@ public class TopAppBarSubtitleTest {
         FxTester.startOrAttach();
     }
 
-    // UINavigationBar's 54 pt, the title's baseline 20.17 pt below its top and the subtitle's 15.1 below that, which
-    // the themes turn into lines for SF that the texts are centered in
+    // UINavigationBar's 54 pt, the title's line ending 24 pt below its top and the subtitle's starting at 23.67
     @FxTest
     public void belowTheTitleOnIos() {
         FxTester.runAndWait(() -> {
@@ -42,8 +41,8 @@ public class TopAppBarSubtitleTest {
             assertEquals(15, title(bar).getFont().getSize());
             assertEquals(12, subtitle(bar).getFont().getSize());
             assertTrue(subtitle(bar).isVisible());
-            assertEquals(20.17 - SF_CENTER * 15, text(title(bar)).getCenterY(), 0.5, "title");
-            assertEquals(35.27 - SF_CENTER * 12, text(subtitle(bar)).getCenterY(), 0.5, "subtitle");
+            assertEquals(24, text(title(bar)).getMaxY(), 0.5, "title");
+            assertEquals(23.67, text(subtitle(bar)).getMinY(), 0.5, "subtitle");
             assertEquals(bar.getWidth() / 2, centerX(subtitle(bar)), 0.5, "centered");
             assertEquals(bar.getWidth() / 2, centerX(title(bar)), 0.5, "centered");
         });
@@ -92,7 +91,7 @@ public class TopAppBarSubtitleTest {
                 assertEquals(1, subtitle(bar).getOpacity(), size.name());
                 assertTrue(title(bar).isVisible() && subtitle(bar).isVisible(), size + " scrolled");
                 assertEquals(15, title(bar).getFont().getSize(), size.name());
-                assertEquals(35.27 - SF_CENTER * 12, text(subtitle(bar)).getCenterY(), 0.5, size + " scrolled");
+                assertEquals(23.67, text(subtitle(bar)).getMinY(), 0.5, size + " scrolled");
             }
         });
     }
@@ -123,6 +122,73 @@ public class TopAppBarSubtitleTest {
                 assertTrue(title(bar).isVisible() && subtitle(bar).isVisible(), size + " collapsed");
                 assertEquals(12, subtitle(bar).getFont().getSize(), size.name());
                 assertEquals(10 + 28 + 16 / 2.0, text(subtitle(bar)).getCenterY(), 0.5, size + " collapsed");
+            }
+        });
+    }
+
+    // UINavigationBar's 54 pt at every text size, the title's line ending 24 pt below its top and the subtitle's
+    // starting at 23.67, both capped from XXXL on (subtitle-bar.md, iOS 27 at Large, XXXL and AX5)
+    @FxTest
+    public void apartAtLargerTextOnIos() {
+        FxTester.runAndWait(() -> {
+            for (double body : new double[]{17, 23, 53}) {
+                var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
+                shell(MobileOs.IOS, body / 17, page);
+                var bar = page.getTopAppBar();
+                String size = "Body " + body;
+                double top = bar.localToScene(0, bar.snappedTopInset()).getY();
+                assertEquals(54, bar.getHeight(), size);
+                assertEquals(body == 17 ? 15 : 19, title(bar).getFont().getSize(), size);
+                assertEquals(body == 17 ? 12 : 16, subtitle(bar).getFont().getSize(), size);
+                assertTrue(text(subtitle(bar)).getMinY() >= text(title(bar)).getMaxY() - 0.01, size + " apart");
+                assertEquals(top + 24, text(title(bar)).getMaxY(), 0.5, size + " title's line");
+                assertEquals(top + 23.67, text(subtitle(bar)).getMinY(), 0.5, size + " subtitle's line");
+            }
+        });
+    }
+
+    // Compose's Column of the two centered in the 64 dp row, which at 2.0 holds Title Large's 35 sp over Label Medium's
+    // 24 sp, larger than their lines
+    @FxTest
+    public void apartAtLargerTextOnAndroid() {
+        FxTester.runAndWait(() -> {
+            for (double scale : new double[]{1, 2}) {
+                var page = new ScrollPage(TopAppBar.TitleSize.SMALL);
+                shell(MobileOs.ANDROID, scale, page);
+                var bar = page.getTopAppBar();
+                double top = bar.localToScene(0, bar.snappedTopInset()).getY();
+                assertEquals(64, bar.getHeight(), scale + " the row keeps its height");
+                assertTrue(text(subtitle(bar)).getMinY() >= text(title(bar)).getMaxY() - 0.01, scale + " apart");
+                assertEquals(top + 32, (text(title(bar)).getMinY() + text(subtitle(bar)).getMaxY()) / 2, 0.5, scale + " centered");
+            }
+        });
+    }
+
+    // the band 71.33, 80.17, 96.17 and 127 pt at Large, XXXL, AX2 and AX5, the title's and the subtitle's baselines
+    // as measured below its top (subtitle-bar.md, whose AX3 is accessibility-large, AX2)
+    @FxTest
+    public void largeTitleGrowsOnIos() {
+        double[][] sizes = {
+                // Body, band, title, its baseline, subtitle, its baseline
+                {17, 71.33, 34, 39.09, 11, 55.58},
+                {23, 80.17, 40, 42.05, 17, 64.21},
+                {33, 96.17, 48, 51.23, 24, 80.03},
+                {53, 127.00, 60, 67.16, 40, 111.22}
+        };
+        FxTester.runAndWait(() -> {
+            for (double[] size : sizes) {
+                var page = new ScrollPage(TopAppBar.TitleSize.LARGE);
+                shell(MobileOs.IOS, size[0] / 17, page);
+                var large = page.getTopAppBar().getLargeTitle();
+                var largeTitle = (Label) large.getChildrenUnmodifiable().get(0);
+                var largeSubtitle = (Label) large.getChildrenUnmodifiable().get(1);
+                double top = large.localToScene(0, 0).getY();
+                String body = "Body " + size[0];
+                assertEquals(size[1], large.getHeight(), 1, body + " band");
+                assertEquals(size[2], largeTitle.getFont().getSize(), body);
+                assertEquals(size[4], largeSubtitle.getFont().getSize(), body);
+                assertEquals(top + size[3] - SF_CENTER * size[2], text(largeTitle).getCenterY(), 0.5, body + " title");
+                assertEquals(top + size[5] - SF_CENTER * size[4], text(largeSubtitle).getCenterY(), 0.5, body + " subtitle");
             }
         });
     }
@@ -194,11 +260,16 @@ public class TopAppBarSubtitleTest {
 
     // in a window at the iPhone's 3x, whose pixels the layout snaps to, not shown so an installed MobileTheme leaves it alone
     private Shell shell(MobileOs platform, Page page) {
+        return shell(platform, 1, page);
+    }
+
+    // at the system's text size, Body's size over 17 on iOS
+    private Shell shell(MobileOs platform, double scale, Page page) {
         var shell = new Shell();
         shell.addTab("First", Icons.CHECK, page);
         var root = new MobileRoot(shell);
         var scene = new Scene(root, 393, 700);
-        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.setUserAgentStylesheet(scale == 1 ? MobileTheme.getStylesheet(platform) : FontScaleSheet.of(platform, scale));
         scene.getPreferences().setReducedMotion(true);
         var window = new Stage();
         window.setScene(scene);
