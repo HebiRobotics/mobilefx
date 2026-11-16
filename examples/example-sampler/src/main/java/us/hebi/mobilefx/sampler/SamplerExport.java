@@ -8,9 +8,11 @@ import javafx.beans.property.BooleanProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
@@ -33,6 +35,7 @@ import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobilefx.testing.FakeNavigationBar;
 import us.hebi.mobilefx.testing.FakeStatusBar;
 
 import java.io.IOException;
@@ -187,6 +190,21 @@ final class SamplerExport {
 
     private static Path documents() {
         return directory != null ? directory : MobilePlatform.getDocumentsDirectory();
+    }
+
+    // the root at the scale cut to its scene as SnapshotWriter cuts one, with the drawn bars, the handle only where the
+    // root shows none of its own (NavigationHandleOverlay)
+    static WritableImage screen(Parent root, Insets safeArea, ColorScheme scheme, double scale, Paint fill) {
+        var params = new SnapshotParameters();
+        params.setTransform(Transform.scale(scale, scale));
+        params.setFill(fill);
+        params.setViewport(new Rectangle2D(0, 0, root.getScene().getWidth() * scale, root.getScene().getHeight() * scale));
+        var os = MobileTheme.getPlatform();
+        var shot = FakeStatusBar.drawOver(root.snapshot(params, null), os, scheme, safeArea.getTop(), scale);
+        if (NavigationHandleOverlay.isShowing(root)) {
+            return shot;
+        }
+        return FakeNavigationBar.drawOver(shot, os, scheme, safeArea.getBottom(), scale);
     }
 
     // Each page shown, laid out in the next pulse and written after it, a demo then opened the same way, then the next
@@ -425,22 +443,17 @@ final class SamplerExport {
             return Color.WHITE;
         }
 
-        // with a drawn status bar over the safe area's top, as an app cannot snapshot the system's
+        // with a drawn status bar over the safe area's top and Android's navigation handle in its bottom, as an app
+        // cannot snapshot the system's
         private void writeScreen(String style, String name) {
             var root = shell.getScene().getRoot();
             var safeArea = Shell.safeArea(root);
-            if (!statusBar || safeArea == null || safeArea.getTop() == 0) {
+            if (!statusBar || safeArea == null || safeArea.getTop() == 0 && safeArea.getBottom() == 0) {
                 writer.write(name, root);
                 return;
             }
-            var params = new SnapshotParameters();
-            params.setTransform(Transform.scale(scale, scale));
-            params.setFill(writer.getFill());
-            // cut to the scene as SnapshotWriter cuts a root
-            params.setViewport(new Rectangle2D(0, 0, root.getScene().getWidth() * scale, root.getScene().getHeight() * scale));
             var scheme = style.endsWith("-dark") ? ColorScheme.DARK : ColorScheme.LIGHT;
-            writer.write(name, FakeStatusBar.drawOver(root.snapshot(params, null), MobileTheme.getPlatform(), scheme,
-                    safeArea.getTop(), scale));
+            writer.write(name, screen(root, safeArea, scheme, scale, writer.getFill()));
         }
 
         private static void log(String style, String name, long startNanos) {

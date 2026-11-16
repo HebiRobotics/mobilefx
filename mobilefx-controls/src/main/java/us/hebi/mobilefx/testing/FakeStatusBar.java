@@ -47,11 +47,7 @@ public final class FakeStatusBar {
         } else {
             throw new IllegalArgumentException("no status bar for " + os);
         }
-        var params = new SnapshotParameters();
-        params.setFill(Color.TRANSPARENT);
-        params.setTransform(Transform.scale(scale, scale));
-        params.setViewport(new Rectangle2D(0, 0, Math.round(width * scale), Math.round(height * scale)));
-        return glyphs.snapshot(params, null);
+        return snapshot(glyphs, width, height, scale);
     }
 
     /**
@@ -64,21 +60,34 @@ public final class FakeStatusBar {
         if (Math.round(top * scale) < 1) {
             return result;
         }
-        var bar = render(os, scheme, width / scale, top, scale);
-        var glyphs = bar.getPixelReader();
-        var below = result.getPixelReader();
-        var writer = result.getPixelWriter();
-        int rows = Math.min(height, (int) bar.getHeight());
-        int columns = Math.min(width, (int) bar.getWidth());
+        drawOver(result, render(os, scheme, width / scale, top, scale), 0);
+        return result;
+    }
+
+    // [pt] the transparent snapshot of width x height points at the scale
+    static Image snapshot(Group glyphs, double width, double height, double scale) {
+        var params = new SnapshotParameters();
+        params.setFill(Color.TRANSPARENT);
+        params.setTransform(Transform.scale(scale, scale));
+        params.setViewport(new Rectangle2D(0, 0, Math.round(width * scale), Math.round(height * scale)));
+        return glyphs.snapshot(params, null);
+    }
+
+    // the glyphs over the image from its row top down
+    static void drawOver(WritableImage image, Image glyphs, int top) {
+        var pixels = glyphs.getPixelReader();
+        var below = image.getPixelReader();
+        var writer = image.getPixelWriter();
+        int rows = Math.min((int) image.getHeight() - top, (int) glyphs.getHeight());
+        int columns = Math.min((int) image.getWidth(), (int) glyphs.getWidth());
         for (int y = 0; y < rows; y++) {
             for (int x = 0; x < columns; x++) {
-                int argb = glyphs.getArgb(x, y);
+                int argb = pixels.getArgb(x, y);
                 if (argb >>> 24 != 0) {
-                    writer.setArgb(x, y, sourceOver(argb, below.getArgb(x, y)));
+                    writer.setArgb(x, top + y, sourceOver(argb, below.getArgb(x, top + y)));
                 }
             }
         }
-        return result;
     }
 
     // non-premultiplied ARGB

@@ -70,6 +70,7 @@ public class Sampler implements MobileApplication {
         var settings = shell.addTab("Settings", Icons.SETTINGS, tab -> new SettingsPage(SamplerPages.all().stream()
                 .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList(), components, slowPaths.showingProperty()));
         root.setContent(shell);
+        new NavigationHandleOverlay(root);
 
         var scene = root.getScene();
         CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
