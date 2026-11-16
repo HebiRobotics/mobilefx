@@ -400,16 +400,20 @@ final class SamplerExport {
         private void writeSettings(String style) {
             apply(style);
             shell.select(settingsTab);
-            // its Animations row as the app had it, not the run's off
-            MobileTheme.setAnimations(animations);
             long settingsNanos = System.nanoTime();
             afterPulse(() -> {
-                MobileTheme.setAnimations(Animations.OFF);
                 if (!isAtRunSize()) {
                     atRunSize(this::next);
                     return;
                 }
-                write(style, "settings", ((SettingsPage) shell.getCurrentPage()).getRows());
+                // its Animations row as the app had it, not the run's off, only once the style is in: in the style's
+                // pulse it would fade the scrolled bar from the last style's color, black from ios-dark on an iPhone
+                MobileTheme.setAnimations(animations);
+                try {
+                    write(style, "settings", ((SettingsPage) shell.getCurrentPage()).getRows());
+                } finally {
+                    MobileTheme.setAnimations(Animations.OFF);
+                }
                 log(directory(style), "settings", settingsNanos);
                 written++;
                 settings++;

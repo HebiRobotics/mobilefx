@@ -9,6 +9,7 @@ import javafx.event.ActionEvent;
 import javafx.scene.AccessibleAction;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.image.Image;
 import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
@@ -54,8 +55,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * Export pages... of the Settings tab: its sheet with the current style and the full page checked, no export without a
  * style or a kind, a zip with the Settings tab, the catalog and its pages in each style picked and the test pages only when
  * checked, the full pages opaque, the screen at the window's size also once a demo turned the phone, with a drawn
- * status bar over the safe area's top or without it when unchecked, and the demos opened over the root, their whole
- * pages without the bars the sampler shows live on an iPhone under the Android theme and on the desktop, then the theme
+ * status bar over the safe area's top or without it when unchecked, the scrolled Settings tab under the bar of its
+ * style, not the live one's, and the demos opened over the root, their whole pages without the bars the sampler shows
+ * live on an iPhone under the Android theme and on the desktop, then the theme
  * as it was and no demo left showing, the look's settings in its info, and the next sheet with the last export's picks.
  * At the start the catalog's pages in every style at every text size into the zip the property names, once, and
  * nothing for a name with a path
@@ -325,6 +327,50 @@ public class SamplerExportTest {
                     assertTrue(changed > 100, system + " " + name + " changed " + changed);
                 }
             }
+        }
+    }
+
+    @Test
+    public void exportsTheScrolledSettingsWithTheBarOfItsStyle() throws Exception {
+        SamplerExport.directory = directory;
+        FxTester.runAndWait(() -> {
+            MobileTheme.setPlatform(MobileOs.IOS);
+            MobileTheme.setAppearance(Appearance.DARK);
+            if (host != null) {
+                host.close();
+            }
+            host = FakeHost.install();
+            host.setSafeArea(new Insets(59, 0, 34, 0));
+        });
+        var root = CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852, MobileOs.IOS);
+        FxTester.runAndWait(() -> {
+            root.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE);
+            FxTester.finishTransitions();
+        });
+        FxTester.waitForEvents();
+        // at its end, where Export pages... is, with the bar collapsed over the rows
+        FxTester.runAndWait(() -> ((ScrollPane) ((SettingsPage) ((Shell) root.getContent()).getCurrentPage()).getContent()).setVvalue(1));
+        FxTester.waitForEvents();
+        var sheet = showSheet(root);
+        FxTester.runAndWait(() -> {
+            var checks = sheet.lookupAll(".check-box").stream().map(CheckBox.class::cast).toList();
+            for (int i = 0; i < SamplerExport.STYLES.size(); i++) {
+                checks.get(i).setSelected(SamplerExport.STYLES.get(i).equals("ios-light"));
+            }
+            check(sheet, "Full page").setSelected(false);
+            check(sheet, "Screen").setSelected(true);
+            check(sheet, "System bars").setSelected(true);
+        });
+        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+
+        try (var file = new ZipFile(zip.toFile())) {
+            var entry = file.stream().filter(e -> e.getName().startsWith("screen/ios-light/settings")).findFirst().orElseThrow();
+            var image = new Image(file.getInputStream(entry));
+            double scale = image.getWidth() / SamplerPages.PHONE_WIDTH;
+            // the status bar over the light bar as over the page's background beside its cards, not over ios-dark's
+            int bar = image.getPixelReader().getArgb((int) (5 * scale), (int) (5 * scale));
+            int page = image.getPixelReader().getArgb((int) (5 * scale), (int) (300 * scale));
+            assertEquals(Integer.toHexString(page), Integer.toHexString(bar));
         }
     }
 
