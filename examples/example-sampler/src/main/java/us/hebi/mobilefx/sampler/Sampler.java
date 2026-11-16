@@ -95,7 +95,7 @@ public class Sampler implements MobileApplication {
         var scene = root.getScene();
         CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
         SamplerFonts.install(scene);
-        SamplerExport.autoExport(shell, components, settings, bars);
+        SamplerExport.autoExport(shell, components, settings, bars, system != MobileOs.DESKTOP);
 
         scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));
         scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));

@@ -17,6 +17,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.transform.Transform;
+import javafx.stage.Screen;
 import us.hebi.mobile.files.MobileFiles;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobilefx.controls.BottomSheet;
@@ -45,6 +46,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.function.Supplier;
 
 /**
  * Export pages... of the {@link SettingsPage}: a sheet to pick the styles and kinds, as the last export picked them,
@@ -113,9 +115,10 @@ final class SamplerExport {
 
     /**
      * Exports the catalog's pages in every style at every text size into the zip that mobilefx.sampler.autoExport
-     * names, the app's or a desktop's -D over the image's, after the first layout, unless the zip is there already
+     * names, the app's or a desktop's -D over the image's, after the first layout, unless the zip is there already, and
+     * on a phone once the window fills the screen
      */
-    static void autoExport(Shell shell, Shell.Tab components, Shell.Tab settings, FakeSystemBars bars) {
+    static void autoExport(Shell shell, Shell.Tab components, Shell.Tab settings, FakeSystemBars bars, boolean phone) {
         String runtime = System.getProperty("mobilefx.sampler.autoExport", "");
         String name = runtime.isEmpty() ? AutoExport.BUILT : runtime;
         if (name.isEmpty()) {
@@ -136,12 +139,27 @@ final class SamplerExport {
         scene.addPostLayoutPulseListener(new Runnable() {
             @Override
             public void run() {
+                Rectangle2D bounds = screen.get();
+                if (phone && (scene.getWidth() != bounds.getWidth() || scene.getHeight() != bounds.getHeight())) {
+                    if (!waiting) {
+                        waiting = true;
+                        System.out.println("sampler: auto export waits for the window " + size(scene.getWidth(),
+                                scene.getHeight()) + " to fill the screen " + size(bounds.getWidth(), bounds.getHeight()));
+                    }
+                    return;
+                }
                 scene.removePostLayoutPulseListener(this);
                 // under the name only once it is whole, so an export cut short runs again at the next start
                 Platform.runLater(() -> new Run(shell, components, settings, bars, STYLES, pages, sizes, true, false, false,
                         false, file.resolveSibling(name + ".part"), name).start());
             }
+
+            private boolean waiting;
         });
+    }
+
+    private static String size(double width, double height) {
+        return Run.number(width) + "x" + Run.number(height);
     }
 
     // the last export's, empty without one or when it cannot be read
@@ -255,11 +273,7 @@ final class SamplerExport {
             }
             writer.putInfo("window", number(width) + "x" + number(height));
             writer.putInfo("outputScale", number(scale));
-            var safeArea = Shell.safeArea(shell.getScene().getRoot());
-            if (safeArea != null) {
-                writer.putInfo("safeArea", number(safeArea.getTop()) + "," + number(safeArea.getRight()) + ","
-                        + number(safeArea.getBottom()) + "," + number(safeArea.getLeft()));
-            }
+            putSafeArea();
             if (MobilePlatform.isReducedMotion()) {
                 writer.putInfo("reduceMotion", "true");
             }
@@ -294,6 +308,14 @@ final class SamplerExport {
                 writer.putInfo("autoExport", auto);
             }
             writer.putInfo("locale", Locale.getDefault().toLanguageTag());
+        }
+
+        private void putSafeArea() {
+            var safeArea = Shell.safeArea(shell.getScene().getRoot());
+            if (safeArea != null) {
+                writer.putInfo("safeArea", number(safeArea.getTop()) + "," + number(safeArea.getRight()) + ","
+                        + number(safeArea.getBottom()) + "," + number(safeArea.getLeft()));
+            }
         }
 
         // the stylesheets that CssReload loads in place of the themes', by name and size
@@ -527,6 +549,8 @@ final class SamplerExport {
             finished = true;
             long millis = (System.nanoTime() - startNanos) / 1_000_000;
             try {
+                // again at its place, an S20's navigation bar inset arrived after the start
+                putSafeArea();
                 writer.close();
             } catch (RuntimeException e) {
                 failure = failure != null ? failure : e;
@@ -620,6 +644,9 @@ final class SamplerExport {
 
     // the documents and support directories when null, a test's own otherwise
     static Path directory;
+
+    // the phone's screen, a test's own in its place
+    static Supplier<Rectangle2D> screen = () -> Screen.getPrimary().getBounds();
 
     private SamplerExport() {
     }

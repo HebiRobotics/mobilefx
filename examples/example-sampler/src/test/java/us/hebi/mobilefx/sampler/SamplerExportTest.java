@@ -4,6 +4,7 @@ import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
+import javafx.geometry.Rectangle2D;
 import javafx.event.ActionEvent;
 import javafx.scene.AccessibleAction;
 import javafx.scene.control.Button;
@@ -397,6 +398,38 @@ public class SamplerExportTest {
         } finally {
             System.clearProperty(AUTO_EXPORT);
             FxTester.runAndWait(() -> TextSize.selectedProperty().set(TextSize.SYSTEM));
+        }
+    }
+
+    @Test
+    public void waitsOnAPhoneUntilTheWindowFillsTheScreen() throws Exception {
+        SamplerExport.directory = directory;
+        var zip = directory.resolve("fd738e28.zip");
+        var screen = SamplerExport.screen;
+        SamplerExport.screen = () -> new Rectangle2D(0, 0, SamplerPages.PHONE_WIDTH, 900);
+        System.setProperty(AUTO_EXPORT, "fd738e28.zip");
+        try {
+            var root = startAndroidDark(MobileOs.ANDROID, new Insets(26, 0, 0, 0));
+            FxTester.waitOut(javafx.util.Duration.seconds(1));
+            assertFalse(Files.exists(directory.resolve("fd738e28.zip.part")), "not at a smaller window's size");
+
+            FxTester.runAndWait(() -> {
+                var scene = root.getScene();
+                SamplerExport.screen = () -> new Rectangle2D(0, 0, scene.getWidth(), scene.getHeight());
+                root.requestLayout();
+            });
+            // the navigation bar's inset after the start, as on an S20
+            FxTester.waitFor(10, TimeUnit.SECONDS, () -> Files.exists(directory.resolve("fd738e28.zip.part")));
+            FxTester.runAndWait(() -> host.setSafeArea(new Insets(26, 0, 48, 0)));
+            FxTester.waitFor(120, TimeUnit.SECONDS, () -> isWritten(zip));
+            try (var file = new ZipFile(zip.toFile())) {
+                var manifest = new String(file.getInputStream(file.getEntry("snapshots.json")).readAllBytes(), StandardCharsets.UTF_8);
+                assertTrue(manifest.contains("    \"window\": \"393x852\",\n"), manifest);
+                assertTrue(manifest.contains("\",\n    \"safeArea\": \"26,0,48,0\",\n"), manifest);
+            }
+        } finally {
+            SamplerExport.screen = screen;
+            System.clearProperty(AUTO_EXPORT);
         }
     }
 

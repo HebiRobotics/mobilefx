@@ -104,7 +104,7 @@ public class HostApplicationTest {
     @Test
     public void parsesTheSafeArea() {
         assertEquals(new Insets(59, 0, 34, 0), HostApplication.safeArea("iphone"));
-        assertEquals(new Insets(59, 0, 34, 0), HostApplication.safeArea("android-tall"), "the iPhone's until measured");
+        assertEquals(new Insets(124 / 3.25, 0, 137 / 3.25, 0), HostApplication.safeArea("android-tall"));
         assertEquals(new Insets(24, 0, 48.5, 0), HostApplication.safeArea("24, 0,48.5,0"));
         assertNull(HostApplication.safeArea(null));
         assertNull(HostApplication.safeArea(""));
