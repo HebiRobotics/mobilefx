@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Insets;
@@ -54,15 +53,13 @@ public class SamplerSystemBarsTest {
         FxTester.runAndWait(() -> {
             MobileTheme.Host.setSystemSafeArea(null);
             host.close();
-            MobileTheme.setAppearance(Appearance.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
         });
+        FxTester.resetTheme();
     }
 
     @Test
     public void showsThreeButtonsOnAnIphoneUnderTheAndroidTheme() throws Exception {
-        var root = CatalogTest.startSampler(393, 852, MobileOs.IOS, SAFE_AREA);
+        var root = CatalogTest.startSampler(393, 852, MobileOs.IOS);
         var bars = FxTester.runAndWait(() -> bars(root));
         FxTester.runAndWait(() -> {
             assertTrue(bars.isNavigationBarVisible());
@@ -103,7 +100,7 @@ public class SamplerSystemBarsTest {
     public void showsThreeButtonsDownTheRightOfALandscapeIphone() throws Exception {
         FxTester.runAndWait(() -> SAFE_AREA.set(new Insets(0, 59, 21, 59)));
         try {
-            var root = CatalogTest.startSampler(852, 393, MobileOs.IOS, SAFE_AREA);
+            var root = CatalogTest.startSampler(852, 393, MobileOs.IOS);
             FxTester.runAndWait(() -> {
                 assertEquals(new Insets(0, 59, 0, 59), Shell.safeArea(root), "the iPhone's side on the right");
                 var home = bars(root).lookup(".home");
@@ -119,7 +116,7 @@ public class SamplerSystemBarsTest {
 
     @Test
     public void theBackKeyPopsThePage() throws Exception {
-        var root = CatalogTest.startSampler(393, 852, MobileOs.IOS, SAFE_AREA);
+        var root = CatalogTest.startSampler(393, 852, MobileOs.IOS);
         var split = CatalogTest.split(root);
         var shell = FxTester.runAndWait(() -> (Shell) root.getContent());
         CatalogTest.open(split, "Buttons");
@@ -172,7 +169,7 @@ public class SamplerSystemBarsTest {
         Image iphone = null;
         for (var system : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             reportSafeArea();
-            var root = CatalogTest.startSampler(393, 852, system, SAFE_AREA);
+            var root = CatalogTest.startSampler(393, 852, system);
             // as an export runs
             FxTester.runAndWait(() -> bars(root).setNavigationMode(NavigationMode.GESTURE));
             FxTester.waitForEvents();

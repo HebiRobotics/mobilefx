@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.application.Application;
 import javafx.css.TransitionEvent;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -43,11 +42,7 @@ public class MotionLevelsTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.animationsProperty().set(Animations.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     @FxTest

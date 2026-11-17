@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.css.CssParser;
 import javafx.geometry.Rectangle2D;
@@ -79,11 +78,7 @@ public class SamplerSnapshotTest {
         snapshots.close();
         Logger.getLogger("javafx.css").removeHandler(warnings);
         frozen.close();
-        FxTester.runAndWait(() -> {
-            MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     @FxTest
@@ -131,6 +126,9 @@ public class SamplerSnapshotTest {
                 SamplerFonts.install(scene);
                 return scene;
             }, width(page), STAGE_HEIGHT);
+            FxTester.waitForEvents();
+            // as tall as a page that is taller, which draws past the stage, so the root's background reaches its end
+            FxTester.runAndWait(() -> root.getScene().getWindow().setHeight(Math.max(STAGE_HEIGHT, frame.getHeight())));
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 assertEquals(scheme, root.getScene().getPreferences().getColorScheme(), theme);

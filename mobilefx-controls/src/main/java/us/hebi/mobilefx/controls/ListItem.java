@@ -106,6 +106,11 @@ public class ListItem extends HBox {
         // both wrap as on both platforms, a row that must stay one line sets it on its label
         title.setWrapText(true);
         subtitle.setWrapText(true);
+        preview.getStyleClass().add("preview");
+        TextRole.SUBHEADLINE.apply(preview);
+        preview.setWrapText(true);
+        preview.managedProperty().bind(preview.textProperty().isNotEmpty());
+        preview.textProperty().addListener(obs -> updatePreview());
         leading.getStyleClass().add("leading");
         // a row without a status dot or icon starts with its text
         leading.managedProperty().bind(Bindings.isNotEmpty(leading.getChildren()));
@@ -361,6 +366,43 @@ public class ListItem extends HBox {
     }
 
     /**
+     * The muted preview under the subtitle, clamped to two lines with an ellipsis, as the message preview of an iOS
+     * Mail and a Gmail inbox row, which an empty one leaves out. A row with a preview keeps its title and subtitle
+     * to one line, as the sender and the subject, and shows its value at the end of the title line, as the time.
+     */
+    public final StringProperty previewProperty() {
+        return preview.textProperty();
+    }
+
+    public final String getPreview() {
+        return preview.getText();
+    }
+
+    public final void setPreview(String value) {
+        preview.setText(value);
+    }
+
+    public Label getPreviewLabel() {
+        return preview;
+    }
+
+    /**
+     * An unread message: iOS Mail's dot in the accent before the title on iOS, Gmail's bold title, subtitle and
+     * value on Android
+     */
+    public final BooleanProperty unreadProperty() {
+        return unread;
+    }
+
+    public final boolean isUnread() {
+        return unread.get();
+    }
+
+    public final void setUnread(boolean value) {
+        unread.set(value);
+    }
+
+    /**
      * The status dot, icon or checkbox at the start, null for none
      */
     public final ObjectProperty<Node> leadingProperty() {
@@ -393,8 +435,8 @@ public class ListItem extends HBox {
     /**
      * The value at the end of the row in the secondary text role, as UITableViewCell's value1 detail and Compose's
      * trailingContent text, which an empty one leaves out and a trailing node takes the place of. A row with content
-     * shows it at the end of the title line in the title's size, else at the trailing end. On iOS it goes
-     * under the title from the AX3 text size on.
+     * shows it at the end of the title line in the title's size, a row with a preview there in the subtitle's, else
+     * at the trailing end. On iOS it goes under the title from the AX3 text size on.
      */
     public final StringProperty valueProperty() {
         return value.textProperty();
@@ -424,6 +466,9 @@ public class ListItem extends HBox {
         contentNode.set(node);
     }
 
+    /**
+     * The current row, or a toggle row's on state, unlike checked, which ticks rows in a selection mode
+     */
     public final BooleanProperty selectedProperty() {
         return selected;
     }
@@ -437,8 +482,8 @@ public class ListItem extends HBox {
     }
 
     /**
-     * A row checked in a selection mode, e.g. by a leading check box. Android tints it as a selected row, iOS draws
-     * no tint.
+     * Ticked in a selection mode, e.g. by a leading check box, unlike selected, the current row. Android tints it as
+     * a selected row, iOS draws no tint.
      */
     public final BooleanProperty checkedProperty() {
         return checked;
@@ -555,6 +600,9 @@ public class ListItem extends HBox {
             super.layoutChildren();
         }
         ripple.cover(getWidth(), getHeight(), getBackground());
+        if (unreadDot != null) {
+            layoutUnreadDot();
+        }
         // under the text, not under the leading icon
         double x = text.getLayoutX();
         double height = divider.prefHeight(-1);
@@ -575,7 +623,8 @@ public class ListItem extends HBox {
         var toggle = onlyToggle();
         if (attribute == AccessibleAttribute.TEXT && (gestures != null || toggle != null) && getAccessibleText() == null) {
             String text = subtitle.getText();
-            return text == null || text.isEmpty() ? title.getText() : title.getText() + ", " + text;
+            String said = text == null || text.isEmpty() ? title.getText() : title.getText() + ", " + text;
+            return isEmpty(preview.getText()) ? said : said + ", " + preview.getText();
         }
         if (toggle != null && attribute == AccessibleAttribute.CHILDREN) {
             return FXCollections.emptyObservableList();
@@ -769,16 +818,26 @@ public class ListItem extends HBox {
         return getTrailing() != null ? getTrailing() : isEmpty(value.getText()) || valueOnTitleLine() ? null : value;
     }
 
-    // a row with content and no trailing node shows its value at the end of the title line, as a slider row's
+    // a row with content or a preview and no trailing node shows its value at the end of the title line, as a slider
+    // row's and a message's time
     private boolean valueOnTitleLine() {
-        return getContent() != null && getTrailing() == null && !isEmpty(value.getText());
+        return (getContent() != null || !isEmpty(preview.getText())) && getTrailing() == null && !isEmpty(value.getText());
+    }
+
+    // a message's sender and subject stay one line, its time on the title line
+    private void updatePreview() {
+        boolean message = !isEmpty(preview.getText());
+        pseudoClassStateChanged(PREVIEW, message);
+        title.setWrapText(!message);
+        subtitle.setWrapText(!message);
+        updateTrailing();
     }
 
     private void updateTrailing() {
         var shown = trailingShown();
         trailing.getChildren().setAll(shown == null ? List.of() : List.of(shown));
         if (valueOnTitleLine()) {
-            TextRole.BODY.apply(value);
+            (isEmpty(preview.getText()) ? TextRole.BODY : TextRole.SUBHEADLINE).apply(value);
             value.setMinWidth(Region.USE_PREF_SIZE);
             if (titleLine == null) {
                 titleLine = new HBox();
@@ -812,7 +871,7 @@ public class ListItem extends HBox {
 
     private void updateLines() {
         int lines = 1 + (isEmpty(overline.getText()) ? 0 : 1) + (isEmpty(subtitle.getText()) ? 0 : 1)
-                + (text.getChildren().size() > 3 ? 1 : 0);
+                + (isEmpty(preview.getText()) ? 0 : 1) + (getContent() != null ? 1 : 0);
         pseudoClassStateChanged(TWO_LINE, lines == 2);
         pseudoClassStateChanged(THREE_LINE, lines == 3);
         // a title and a value beside it, UIKit's valueCell
@@ -830,6 +889,26 @@ public class ListItem extends HBox {
         }
     }
 
+    // in the start padding, centered on the title's first line, at the size the theme gives it
+    private void layoutUnreadDot() {
+        double width = snapSizeX(unreadDot.prefWidth(-1));
+        double height = snapSizeY(unreadDot.prefHeight(-1));
+        // the title line is laid out after the row, its title is needed in place now
+        text.layout();
+        var top = sceneToLocal(title.localToScene(0, title.getInsets().getTop()));
+        double line = top == null ? 0 : top.getY() + lineHeight(title, title.prefHeight(-1)) / 2;
+        unreadDot.resizeRelocate(snapPositionX((getInsets().getLeft() - width) / 2), snapPositionY(line - height / 2),
+                width, height);
+    }
+
+    // One line of the label as its skin measures it, from its height without a width, one line per paragraph. A
+    // Text in the same font measures a little less, and a label that many Text lines tall shows one line fewer.
+    private static double lineHeight(Label label, double unwrapped) {
+        Insets insets = label.getInsets();
+        long paragraphs = 1 + (label.getText() == null ? 0 : label.getText().chars().filter(c -> c == '\n').count());
+        return (unwrapped - insets.getTop() - insets.getBottom()) / paragraphs;
+    }
+
     private static boolean isEmpty(String value) {
         return value == null || value.isEmpty();
     }
@@ -838,7 +917,16 @@ public class ListItem extends HBox {
     private final Label overline = new Label();
     private final Label title = new Label();
     private final Label subtitle = new Label();
-    private final VBox text = new VBox(overline, title, subtitle);
+    private final Label preview = new Label() {
+        // the skin ends the text that does not fit in an ellipsis
+        @Override
+        protected double computePrefHeight(double width) {
+            double lines = lineHeight(this, super.computePrefHeight(-1)) * PREVIEW_LINES;
+            return Math.min(super.computePrefHeight(width), snappedTopInset() + lines + snappedBottomInset());
+        }
+    };
+    private Region unreadDot; // added with the first unread
+    private final VBox text = new VBox(overline, title, subtitle, preview);
     private final HBox trailing = new HBox();
     private final Label value = new Label();
     private HBox titleLine; // the title and the value of a row with content
@@ -884,6 +972,19 @@ public class ListItem extends HBox {
         @Override
         protected void invalidated() {
             pseudoClassStateChanged(SELECTED, get());
+        }
+    };
+    private final BooleanProperty unread = new SimpleBooleanProperty(this, "unread") {
+        @Override
+        protected void invalidated() {
+            if (get() && unreadDot == null) {
+                unreadDot = new Region();
+                unreadDot.getStyleClass().add("unread-dot");
+                unreadDot.setManaged(false);
+                unreadDot.setMouseTransparent(true);
+                getChildren().add(unreadDot);
+            }
+            pseudoClassStateChanged(UNREAD, get());
         }
     };
     private final BooleanProperty checked = new SimpleBooleanProperty(this, "checked") {
@@ -936,6 +1037,9 @@ public class ListItem extends HBox {
     private static final PseudoClass THREE_LINE = PseudoClass.getPseudoClass("three-line");
     private static final PseudoClass IN_CELL = PseudoClass.getPseudoClass("list-item");
     private static final PseudoClass VALUE = PseudoClass.getPseudoClass("value");
+    private static final PseudoClass PREVIEW = PseudoClass.getPseudoClass("preview");
+    private static final PseudoClass UNREAD = PseudoClass.getPseudoClass("unread");
+    private static final int PREVIEW_LINES = 2;
     private static final CssMetaData<ListItem, Boolean> VALUE_STACKS = new CssMetaData<>("-mobile-value-stacks",
             StyleConverter.getBooleanConverter(), false) {
         @Override

@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Bounds;
@@ -30,7 +29,6 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
-import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Pulses;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Switch;

@@ -5,7 +5,6 @@ import com.sun.glass.events.TouchEvent;
 import com.sun.glass.ui.View;
 import com.sun.javafx.stage.WindowHelper;
 import com.sun.javafx.tk.quantum.WindowStage;
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -77,12 +76,7 @@ public class TouchHoldTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
-            MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     @FxTest

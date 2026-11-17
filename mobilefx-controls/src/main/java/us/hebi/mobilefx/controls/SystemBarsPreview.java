@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -18,7 +19,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * bottom. The Cupertino skin draws the iPhone 14 Pro's status bar and home indicator, which an iPhone's own
  * screenshots leave out, the Material skin a Pixel's status icons and gesture handle or 3-button navigation. Both are
  * off by default. It takes no focus and no touch but on 3-button navigation's keys. Shown once with
- * MobileRoot.showSystemOverlay.
+ * MobileRoot.showSystemBarsPreview, as the system's bars, or with MobileRoot.showSystemOverlay.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -71,7 +72,8 @@ public class SystemBarsPreview extends Control {
     public enum NavigationMode {GESTURE, THREE_BUTTON}
 
     /**
-     * How the Material skin draws the navigation bar, GESTURE by default. The Cupertino skin ignores it
+     * How the Material skin draws the navigation bar, GESTURE by default and THREE_BUTTON on an iPhone from
+     * MobileRoot.showSystemBarsPreview. The Cupertino skin ignores it
      */
     public final ObjectProperty<NavigationMode> navigationModeProperty() {
         return navigationMode;
@@ -114,6 +116,36 @@ public class SystemBarsPreview extends Control {
 
     public final void setSafeArea(Insets value) {
         safeArea.set(value);
+    }
+
+    // as MobileRoot.showSystemBarsPreview shows the system's bars
+    void follow(MobileOs system) {
+        setStatusBarVisible(system == MobileOs.DESKTOP);
+        if (system == MobileOs.IOS) {
+            setNavigationMode(NavigationMode.THREE_BUTTON);
+        }
+        Runnable navigationBar = () -> setNavigationBarVisible(system == MobileOs.DESKTOP
+                || system == MobileOs.IOS && MobileTheme.getPlatform() == MobileOs.ANDROID);
+        MobileTheme.platformProperty().addListener(obs -> navigationBar.run());
+        navigationBar.run();
+        var reported = MobileTheme.getReportedSafeArea();
+        if (system != MobileOs.IOS || reported == null) {
+            return;
+        }
+        // [pt] the keys above the iPhone's home indicator in a band of Android's navigation_bar_height, 48 dp. In
+        // landscape, where iOS reports both sides alike, down the right as Android's ROTATION_90, at least its
+        // navigation_bar_width and no less than the iPhone's own side, nothing at the bottom
+        MobileTheme.bindSystemSafeArea(Bindings.createObjectBinding(() -> {
+            var insets = reported.getValue();
+            boolean keys = MobileTheme.getPlatform() == MobileOs.ANDROID && getNavigationMode() == NavigationMode.THREE_BUTTON;
+            if (insets == null || !keys) {
+                return insets;
+            }
+            boolean landscape = insets.getLeft() > 0 || insets.getRight() > 0;
+            return landscape
+                    ? new Insets(insets.getTop(), Math.max(48, insets.getRight()), 0, insets.getLeft())
+                    : new Insets(insets.getTop(), insets.getRight(), 48, insets.getLeft());
+        }, reported, MobileTheme.platformProperty(), navigationMode));
     }
 
     // for a scene without the theme's stylesheet

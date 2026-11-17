@@ -20,7 +20,7 @@
     </properties>
 
     <dependencies>
-        <!-- all three, the jfx fork's jars in the local repository have no dependencies of their own -->
+        <!-- all three, the JavaFX jars carry no dependencies of their own here -->
         <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-base</artifactId>
@@ -39,8 +39,8 @@
             <artifactId>reachability-annotations</artifactId>
             <scope>provided</scope>
         </dependency>
-        <!-- the tests load the controls from fxml. The jfx fork ships no fxml jar, so this comes from Maven Central in
-             every profile, without its own JavaFX so the fork's jars stay the only ones -->
+        <!-- the tests load the controls from fxml. The fxml jar is not part of the mobile images, so it is a test dependency in
+             every profile, without its own JavaFX so the other jars stay the only ones -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>

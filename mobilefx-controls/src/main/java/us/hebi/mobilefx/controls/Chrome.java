@@ -224,21 +224,39 @@ class Chrome {
         frame.setPadding(none || under ? Insets.EMPTY : new Insets(
                 visible ? 0 : insets.getTop(), insets.getRight(),
                 bottomVisible ? 0 : insets.getBottom(), insets.getLeft()));
+        boolean sides = under && (insets.getLeft() > 0 || insets.getRight() > 0);
+        boolean railVisible = visible && showRail && page.isTabBarVisible();
+        double left = under && !railVisible ? insets.getLeft() : 0;
+        double right = under ? insets.getRight() : 0;
+        double bottomEdge = under && !bottomVisible ? insets.getBottom() : 0;
+        boolean barsShown = panes.stream().allMatch(pane -> visible && pane.isTopAppBarVisible());
+        page.setSafeArea(under ? new Insets(barsShown ? 0 : insets.getTop(), right, bottomEdge, left) : Insets.EMPTY);
         // UIKit's bars float over the home indicator where the stylesheet puts them, the tab bar except in landscape.
         // Android's navigation bar holds buttons there, so on an Android phone they float above it.
-        padForSafeArea(tabBar, none || floats && !material ? null : new Insets(0, 0, insets.getBottom(), 0));
+        var tabInset = none || floats && !material ? null : new Insets(0, 0, insets.getBottom(), 0);
+        padForSafeArea(tabBar, sides ? new Insets(0, insets.getRight(), tabInset == null ? 0 : insets.getBottom(), insets.getLeft()) : tabInset);
         BorderPane.setMargin(bottom, none || !floats || material || !Motion.ANDROID ? null : new Insets(0, 0, insets.getBottom(), 0));
         if (bottomBar != null) {
-            padForSafeArea(bottomBar, none || !material ? null : new Insets(0, 0, insets.getBottom(), 0));
+            var barInset = none || !material ? null : new Insets(0, 0, insets.getBottom(), 0);
+            padForSafeArea(bottomBar, sides ? new Insets(0, insets.getRight(), barInset == null ? 0 : insets.getBottom(), insets.getLeft()) : barInset);
         }
         for (Page pane : panes) {
-            padForSafeArea(pane.getTopAppBar(), none ? null : new Insets(insets.getTop(), 0, 0, 0));
+            // a list beside its detail keeps out of the start edge, the detail out of the end
+            double start = pane == first ? left : 0;
+            double end = pane == last ? right : 0;
+            padForSafeArea(pane.getTopAppBar(), none ? null : new Insets(insets.getTop(), end, 0, start));
             // the content's area below the status bar in place of a hidden top bar, see Shell.fill
             if (pane.getContent() != null && pane.getContent().getParent() instanceof Region area) {
                 padForSafeArea(area, none || under || !visible || pane.isTopAppBarVisible() ? null : new Insets(insets.getTop(), 0, 0, 0));
             }
         }
-        padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, 0, 0));
+        padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, 0, under ? insets.getLeft() : 0));
+    }
+
+    // Material's margin of a FAB over the content, and the safe area of a page under the system bars
+    static Insets fabMargin(Page page) {
+        var safe = page.getSafeArea();
+        return new Insets(FAB_MARGIN, FAB_MARGIN + safe.getRight(), FAB_MARGIN + safe.getBottom(), FAB_MARGIN + safe.getLeft());
     }
 
     // The panel reaches under the status bar and the bottom edge's bars, its body stays out of them and

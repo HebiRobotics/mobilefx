@@ -258,7 +258,7 @@ public class FormField extends VBox {
     }
 
     /**
-     * What is wrong with the input, null if nothing
+     * What is wrong with the input, empty or null if nothing, also the field's accessible help while there is one
      */
     public final StringProperty problemProperty() {
         return problemMessage;
@@ -345,8 +345,9 @@ public class FormField extends VBox {
         @Override
         protected void invalidated() {
             problem.setText(get() == null ? "" : get());
-            field.pseudoClassStateChanged(INVALID, get() != null);
-            box.pseudoClassStateChanged(INVALID, get() != null);
+            field.pseudoClassStateChanged(INVALID, !problem.getText().isEmpty());
+            box.pseudoClassStateChanged(INVALID, !problem.getText().isEmpty());
+            field.setAccessibleHelp(problem.getText().isEmpty() ? null : problem.getText());
         }
     };
 

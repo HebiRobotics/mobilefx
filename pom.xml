@@ -65,7 +65,7 @@
     <properties>
         <!-- where the jars take their LICENSE from, mobilefx-host has its own -->
         <license.directory>${project.basedir}/..</license.directory>
-        <!-- README.md "Your own project" repeats these versions in its table -->
+        <!-- README.md "Your own project" repeats these versions in its table, examples/example-hellofx/pom.xml pins them -->
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <graalvm.version>25.5.5.0.3</graalvm.version> <!-- the GraalVM that builds the image -->

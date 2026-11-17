@@ -376,6 +376,12 @@ public class Page {
         return scroller.getProperties().get(Page.class) instanceof Page page ? page.scrollerInset : 0;
     }
 
+    // [px] of the page whose scroller it is the safe area's top, which the scroller starts below and scrolls on under,
+    // 0 for any other
+    static double safeTop(Node scroller) {
+        return scroller.getProperties().get(Page.class) instanceof Page page ? page.getSafeArea().getTop() : 0;
+    }
+
     // the content inset and a FAB over the scroller, from the shell's layout
     double getScrollerInset() {
         return scrollerInset;

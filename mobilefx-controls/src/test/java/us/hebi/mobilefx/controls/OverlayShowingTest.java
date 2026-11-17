@@ -212,9 +212,9 @@ public class OverlayShowingTest {
         var changes = new ArrayList<Boolean>();
         showing.addListener((obs, old, value) -> changes.add(value));
         var shown = new AtomicInteger();
-        overlay.setOnShown(event -> shown.incrementAndGet());
+        overlay.setOnShown(() -> shown.incrementAndGet());
         var hidden = new AtomicInteger();
-        overlay.setOnHidden(event -> hidden.incrementAndGet());
+        overlay.setOnHidden(() -> hidden.incrementAndGet());
         assertFalse(showing.get(), name);
         show.run();
         assertEquals(1, shown.get(), name + " shown before its entrance motion ended");

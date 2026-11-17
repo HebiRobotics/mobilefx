@@ -6,6 +6,7 @@ import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.animation.TranslateTransition;
 import javafx.scene.Scene;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
@@ -18,8 +19,8 @@ import us.hebi.mobilefx.controls.Snackbar;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Settles past a transition, is not at rest while an animation runs, gives up on an endless one and leaves a timer
- * that is not due pending
+ * Settles past a transition, is not at rest while an animation runs, gives up on an endless one naming it and its
+ * node, and leaves a timer that is not due pending
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -65,10 +66,26 @@ public class FxTesterSettleTest {
         spin.play();
         try {
             var error = assertThrows(IllegalStateException.class, () -> FxTester.settle(scene));
-            assertTrue(error.getMessage().contains("animation"), error.getMessage());
+            assertTrue(error.getMessage().contains("Timeline of Region"), error.getMessage());
         } finally {
             spin.stop();
         }
+    }
+
+    // the caret's Timeline of the stock skin, behind its key frame's handler and the skin's blink property
+    @FxTest
+    public void namesTheNodeOfACaretThatBlinks() throws Exception {
+        var field = new TextField();
+        var box = new StackPane(field);
+        var scene = FxTester.showScene(() -> new Scene(box), 300, 300);
+        field.requestFocus();
+        try {
+            var error = assertThrows(IllegalStateException.class, () -> FxTester.settle(scene));
+            assertTrue(error.getMessage().contains("Timeline of TextField"), error.getMessage());
+        } finally {
+            box.getChildren().clear();
+        }
+        FxTester.settle(scene);
     }
 
     @FxTest

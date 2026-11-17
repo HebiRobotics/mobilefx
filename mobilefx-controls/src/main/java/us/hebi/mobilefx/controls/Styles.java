@@ -56,6 +56,9 @@ public final class Styles {
     /** A list, table or tree view without its border, edge to edge with the page */
     public static final String EDGE_TO_EDGE = "edge-to-edge";
 
+    /** A card grid of photos with hairline gaps, as iOS Photos and Google Photos */
+    public static final String PHOTOS = "photos";
+
     /** A label in the secondary text color */
     public static final String TEXT_MUTED = "text-muted";
 

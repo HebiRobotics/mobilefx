@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
@@ -17,7 +16,6 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
-import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.TopAppBar;
@@ -30,8 +28,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The Top app bars page opened from the catalog: the bars' buttons named in the row below each, the selection's count,
- * the pushed page under a transparent bar, and the menu and the sheet of its dark area. The pushed pages with a
- * contextual bar and a subtitle from the Bars, rows and fields test page.
+ * the pushed pages under a transparent bar and under the system bars, and the menu and the sheet of its dark area. The
+ * pushed pages with a contextual bar and a subtitle from the Bars, rows and fields test page.
  *
  * @author Florian Enner
  * @since 12 Nov 2026
@@ -46,12 +44,7 @@ public class TopAppBarsPageTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.setAppearance(Appearance.SYSTEM);
-            MobileTheme.animationsProperty().set(Animations.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     // the bars' buttons did nothing
@@ -152,6 +145,14 @@ public class TopAppBarsPageTest {
                     var bar = page.getTopAppBar();
                     assertTrue(sceneMinY(first) >= bar.localToScene(bar.getLayoutBounds()).getMaxY() - 0.5,
                             platform + " the first row below the bar");
+                    assertTrue(bars.back(), platform + " back to the bars");
+                });
+                FxTester.waitForEvents();
+                fire(onPage, "Under the system bars");
+                FxTester.runAndWait(() -> {
+                    var page = bars.getCurrentPage();
+                    assertTrue(page.isExtendsUnderSystemBars(), platform.name());
+                    assertTrue(page.getContent().lookup(".image-region") != null, platform + " the photos");
                     assertTrue(bars.back(), platform + " back to the bars");
                 });
                 FxTester.waitForEvents();

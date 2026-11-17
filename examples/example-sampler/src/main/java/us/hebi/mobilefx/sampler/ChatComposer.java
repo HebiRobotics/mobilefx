@@ -55,11 +55,11 @@ final class ChatComposer extends HBox {
 
         sceneProperty().addListener((obs, old, scene) -> {
             if (keyboardRoot != null) {
-                keyboardRoot.keyboardProperty().removeListener(keyboardChanged);
+                keyboardRoot.keyboardOverlapProperty().removeListener(keyboardChanged);
             }
             keyboardRoot = scene == null ? null : MobileRoot.of(this);
             if (keyboardRoot != null) {
-                keyboardRoot.keyboardProperty().addListener(keyboardChanged);
+                keyboardRoot.keyboardOverlapProperty().addListener(keyboardChanged);
             }
         });
     }

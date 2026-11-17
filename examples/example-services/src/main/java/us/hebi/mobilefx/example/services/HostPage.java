@@ -156,7 +156,7 @@ class HostPage extends VBox {
     private static String window() {
         Insets safeArea = MobileFx.safeAreaProperty().get();
         return "safe area " + safeArea.getTop() + ' ' + safeArea.getRight() + ' ' + safeArea.getBottom() + ' ' + safeArea.getLeft()
-                + "\nkeyboard " + MobileFx.keyboardProperty().get().height()
+                + "\nkeyboard " + MobileFx.keyboardProperty().get().overlap()
                 + (MobileFx.darkProperty().get() ? "\ndark" : "\nlight")
                 + (MobileFx.landscapeProperty().get() ? ", landscape" : ", portrait")
                 + ", app state " + MobileFx.appStateProperty().get();

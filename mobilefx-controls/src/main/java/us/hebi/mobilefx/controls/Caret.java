@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * The caret of a text skin as the themes style it (style class "caret", fill and stroke in the
  * tint), blinking by -mobile-motion: UIKit's 1 s cycle of 500 ms on, four steps down over 150 ms, 200 ms
- * off and four steps up (motion-reference.md, round 2b), or Android's 500 ms on and off, back to on
+ * off and four steps up, or Android's 500 ms on and off, back to on
  * with every change. Hidden while a range is selected, which {@link SelectionHandles} mark, and on the phones
  * while the software keyboard is down, as a native field that is not the first responder has none
  * ({@link MobileTheme.Host#setSystemKeyboardOwner}).

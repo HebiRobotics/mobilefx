@@ -277,7 +277,7 @@ public class Snackbar extends StackPane implements Overlay {
             return;
         }
         waitingOn = null;
-        MobileRoot.takeScheme(this, from);
+        MobileRoot.inheritStyle(this, from);
         if (!overlays.contains(this)) {
             overlays.add(this);
         }
@@ -399,30 +399,30 @@ public class Snackbar extends StackPane implements Overlay {
     /**
      * Called once it is on its layer, before its entrance motion ends
      */
-    public final ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+    public final ObjectProperty<Runnable> onShownProperty() {
         return overlayState.onShown;
     }
 
-    public final EventHandler<ActionEvent> getOnShown() {
+    public final Runnable getOnShown() {
         return overlayState.onShown.get();
     }
 
-    public final void setOnShown(EventHandler<ActionEvent> handler) {
+    public final void setOnShown(Runnable handler) {
         overlayState.onShown.set(handler);
     }
 
     /**
      * Called once it has gone, after its exit motion
      */
-    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+    public final ObjectProperty<Runnable> onHiddenProperty() {
         return overlayState.onHidden;
     }
 
-    public final EventHandler<ActionEvent> getOnHidden() {
+    public final Runnable getOnHidden() {
         return overlayState.onHidden.get();
     }
 
-    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+    public final void setOnHidden(Runnable handler) {
         overlayState.onHidden.set(handler);
     }
 

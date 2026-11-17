@@ -10,6 +10,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyDoubleProperty;
+import javafx.beans.property.ReadOnlyDoubleWrapper;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
@@ -111,6 +112,10 @@ public class MobileRoot extends Region {
             keyboardChanged = true;
             Platform.requestNextPulse();
         });
+        // the root's overlap follows the keyboard and the root's place in the scene
+        keyboard.addListener(keyboardMoved);
+        localToSceneTransformProperty().addListener(keyboardMoved);
+        layoutBoundsProperty().addListener(keyboardMoved);
         preLayoutHooks.add(this::layKeyboardOut);
         postLayoutHooks.add(this::runAfterLayout);
         // before Control's own handler, which shows the menu in a window
@@ -122,6 +127,7 @@ public class MobileRoot extends Region {
                 previous.focusOwnerProperty().removeListener(focus);
                 previous.removePreLayoutPulseListener(preLayoutHooks);
                 previous.removePostLayoutPulseListener(postLayoutHooks);
+                previous.heightProperty().removeListener(keyboardMoved);
                 if (MobileTheme.getSystemKeyboardOwner() != null) {
                     MobileTheme.getSystemKeyboardOwner().removeListener(keyboardOwner);
                 }
@@ -133,6 +139,7 @@ public class MobileRoot extends Region {
                 scene.focusOwnerProperty().addListener(focus);
                 scene.addPreLayoutPulseListener(preLayoutHooks);
                 scene.addPostLayoutPulseListener(postLayoutHooks);
+                scene.heightProperty().addListener(keyboardMoved);
                 if (MobileTheme.getSystemKeyboardOwner() != null) {
                     MobileTheme.getSystemKeyboardOwner().addListener(keyboardOwner);
                 }
@@ -145,6 +152,7 @@ public class MobileRoot extends Region {
                     requestFocus();
                 }
             }
+            keyboardOverlap.set(coveredByKeyboard());
         });
     }
 
@@ -182,7 +190,7 @@ public class MobileRoot extends Region {
 
     /**
      * Shows an app's own overlay above sheets and dialogs and below menus and tooltips. It gets the root's
-     * size and places what it shows in its layoutChildren, the keyboard through {@link #getKeyboard}. With
+     * size and places what it shows in its layoutChildren, the keyboard through {@link #getKeyboardOverlap}. With
      * pickOnBounds false a touch goes through to what is below where it draws nothing. Back leaves it alone.
      */
     public void showOverlay(Region overlay) {
@@ -208,6 +216,27 @@ public class MobileRoot extends Region {
 
     public void hideSystemOverlay(Region overlay) {
         hide(Layer.SYSTEM_OVERLAY, overlay);
+    }
+
+    /**
+     * Shows a {@link SystemBarsPreview} as the system's bars where screenshots miss them: both bars in the desktop's
+     * preview of a phone's safe area (-Dmobilefx.safeArea), and on an iPhone Android's navigation bar under the Android
+     * theme, in 3-button navigation, whose keys take a band of the system's safe area. An Android phone draws its own.
+     *
+     * @return the preview, whose onBack the app sets to its system back and whose navigationMode it may pick
+     */
+    public SystemBarsPreview showSystemBarsPreview() {
+        return showSystemBarsPreview(MobileOs.current());
+    }
+
+    /**
+     * The same as on the system given, e.g. a test's iPhone on the desktop
+     */
+    public SystemBarsPreview showSystemBarsPreview(MobileOs system) {
+        var bars = new SystemBarsPreview();
+        bars.follow(system);
+        showSystemOverlay(bars);
+        return bars;
     }
 
     /**
@@ -303,22 +332,22 @@ public class MobileRoot extends Region {
      * with the system's own animation: on Android with the duration and curve, on iOS with UIKit's spring for the
      * keyboard, which the notification's duration and curve do not describe
      *
-     * @param height [px] the keyboard's overlap of the scene from its bottom edge, 0 when it hides
+     * @param overlap [px] the keyboard's overlap of the scene from its bottom edge, 0 when it hides
      */
-    public void applyKeyboard(double height, Duration duration, Interpolator curve) {
-        if (keyboardUp && height <= 0) {
+    public void applyKeyboard(double overlap, Duration duration, Interpolator curve) {
+        if (keyboardUp && overlap <= 0) {
             blurOnKeyboardHide();
         }
-        keyboardUp = height > 0;
+        keyboardUp = overlap > 0;
         if (keyboardMotion != null) {
             keyboardMotion.stop();
             keyboardMotion = null;
         }
         if (!Motion.isOn(this) || duration.lessThanOrEqualTo(Duration.ZERO)) {
-            keyboard.set(height);
+            keyboard.set(overlap);
             return;
         }
-        keyboardMotion = KeyboardLift.animate(keyboard, height, duration, curve);
+        keyboardMotion = KeyboardLift.animate(keyboard, overlap, duration, curve);
         keyboardMotion.setOnFinished(e -> keyboardMotion = null);
     }
 
@@ -338,25 +367,31 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * [px] the keyboard's overlap of the scene from its bottom edge, also during its animation
+     * [scene px] how far the keyboard covers this root, also during its animation and as the root moves: an overlap,
+     * not the keyboard's height (0 for the iPad's floating keyboard, with the home indicator or navigation bar)
      */
-    public final ReadOnlyDoubleProperty keyboardProperty() {
-        return keyboard;
+    public final ReadOnlyDoubleProperty keyboardOverlapProperty() {
+        return keyboardOverlap.getReadOnlyProperty();
     }
 
-    /**
-     * [px] how far the keyboard covers the root right now, also during its animation, which is less than
-     * {@link #keyboardProperty()} by what of the scene is below the root
-     */
-    public final double getKeyboard() {
-        double height = keyboard.get();
+    public final double getKeyboardOverlap() {
+        return keyboardOverlap.get();
+    }
+
+    // what applyKeyboard was given, in its animation: the keyboard's overlap of the scene
+    double getHostKeyboardOverlap() {
+        return keyboard.get();
+    }
+
+    // the keyboard covers the scene below the root first, e.g. the safe area the app pads the scene by
+    private double coveredByKeyboard() {
+        double overlap = keyboard.get();
         var scene = getScene();
-        if (height <= 0 || scene == null) {
-            return height;
+        if (overlap <= 0 || scene == null) {
+            return overlap;
         }
-        // the keyboard covers the scene below the root first, e.g. the safe area the app pads the scene by
-        double below = scene.getHeight() - localToScene(getLayoutBounds()).getMaxY();
-        return Math.max(0, height - below);
+        double below = scene.getHeight() - getLocalToSceneTransform().transform(getLayoutBounds()).getMaxY();
+        return Math.max(0, overlap - below);
     }
 
     // -mobile-tooltips, by default true: a long press shows the tooltip of a node below this root (TooltipPress)
@@ -729,7 +764,7 @@ public class MobileRoot extends Region {
         ScrollPane scroll = null;
         Node child = field;
         for (Node node = field.getParent(); node != this; child = node, node = node.getParent()) {
-            if (node == null || node instanceof MobileRoot root && root.getKeyboard() > 0
+            if (node == null || node instanceof MobileRoot root && root.getKeyboardOverlap() > 0
                     || node instanceof Shell shell && shell.pageOf(field) != null) {
                 return null;
             }
@@ -743,7 +778,7 @@ public class MobileRoot extends Region {
     // A sheet stays a gap above the keyboard and a side sheet's body ends above it. Any other overlay places
     // itself by the keyboard, and its layer would not lay it out again at the same size. False without one.
     private boolean moveOverlays() {
-        double height = getKeyboard();
+        double height = getKeyboardOverlap();
         var overlays = overlays();
         for (Node overlay : overlays) {
             if (overlay instanceof ModalSheet sheet) {
@@ -1023,6 +1058,9 @@ public class MobileRoot extends Region {
     private SelectionHandles.Panes textHandles;
     private Magnifier.Lens magnifier;
     private final DoubleProperty keyboard = new SimpleDoubleProperty();
+    private final ReadOnlyDoubleWrapper keyboardOverlap = new ReadOnlyDoubleWrapper(this, "keyboardOverlap");
+    // each update reads what it listens to, which fires again only once read
+    private final InvalidationListener keyboardMoved = obs -> keyboardOverlap.set(coveredByKeyboard());
     private final ReadOnlyBooleanWrapper overlayShowing = new ReadOnlyBooleanWrapper(this, "overlayShowing");
     private final ContextMenuPress contextMenuPress = ContextMenuPress.follow(this);
     private final EventHandler<KeyEvent> escape = this::onKeyReleased;
@@ -1074,7 +1112,7 @@ public class MobileRoot extends Region {
     }
 
     private static final Object KEYBOARD_BEFORE = new Object(); // in the properties of focusOwner's node
-    private static final Object SCHEME = new Object(); // in the properties of an overlay, the class takeScheme gave it
+    private static final Object SCHEME = new Object(); // in the properties of an overlay, the class inheritStyle gave it
     private static final Object STYLESHEETS = new Object(); // in the properties of an overlay, the ones takeStylesheets gave it
     // top to bottom, back leaves a snackbar alone as Android's does
     private static final Layer[] BACK_ORDER = {Layer.TOOLTIP, Layer.MENU, Layer.POPOVER, Layer.DIALOG, Layer.SHEET};

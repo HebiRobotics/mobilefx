@@ -1,8 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
-import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import org.junit.jupiter.api.AfterAll;
@@ -11,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
-import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.io.ByteArrayOutputStream;
@@ -36,7 +33,7 @@ public class DevModeTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> Application.setUserAgentStylesheet(null));
+        FxTester.resetTheme();
     }
 
     @Test
@@ -47,8 +44,7 @@ public class DevModeTest {
         System.setOut(new PrintStream(printed, true, StandardCharsets.UTF_8));
         MobileRoot root;
         try {
-            var safeArea = FxTester.runAndWait(() -> new SimpleObjectProperty<>(MobileTheme.getSystemSafeArea()));
-            root = CatalogTest.startSampler(393, 852, new Sampler(MobileOs.current(), () -> safeArea, false));
+            root = CatalogTest.startSampler(393, 852, new Sampler(MobileOs.current(), false));
         } finally {
             System.setOut(out);
         }

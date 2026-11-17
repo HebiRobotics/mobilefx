@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.controls;
 
 import com.sun.javafx.scene.SceneHelper;
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.collections.FXCollections;
 import javafx.event.Event;
@@ -90,12 +89,7 @@ public class PopupsTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
-            MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     @FxTest

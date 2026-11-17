@@ -127,7 +127,9 @@
   $date-picker-radius: shape.$radius-full,
   $date-picker-padding-x: 12px,
   // UITabBarItem's badge, measured on the iOS 27 simulator: a capsule of 18.33 pt with 4 pt beside the text in SF
-  // Medium, an empty badgeValue the same circle as one digit. Its offsets are from memory, its middle on the icon's
+  // Medium, an empty badgeValue the same circle as one digit. In the tab bar its left edge lies 5 pt inside the right
+  // edge of the icon view, 33.33 pt wide around the glyph where our icon is 30, and its top 2 pt below the item's,
+  // whose icon is 5 pt below it. The offsets of an icon button's badge are from memory, its middle on the icon's
   // corner for one digit.
   $badge-dot-size: 18.33px,
   $badge-height: 18.33px,
@@ -137,6 +139,8 @@
   $badge-dot-offset-y: 9px,
   $badge-offset-x: -9px,
   $badge-offset-y: 9px,
+  $tab-badge-offset-x: -3.33px,
+  $tab-badge-offset-y: 15.33px,
   // UIKit has no stock look for a selected icon button, ours is the tab bar's selected item
   $icon-button-selected-bg: -color-primary-container
 );
@@ -487,6 +491,11 @@
   $elevation: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2),
   // a grouped cell's white on the gray page, where the card's own gray would vanish
   $grouped-bg: -color-list-cell
+);
+// not measured: the cards as far apart as a card's spacing, photos 2 pt as in Photos
+@use "mobile/card-grid" with (
+  $gap: 8px,
+  $photo-gap: 2px
 );
 // iOS has no carousel, Material 3's with the radius of the shape scale
 @use "mobile/carousel" with (

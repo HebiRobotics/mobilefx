@@ -4,6 +4,7 @@ import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
@@ -122,6 +123,27 @@ public class OneTimeCodeFieldTest {
         });
     }
 
+    // wrapped at the boxes' width and centered under them, also in a field wider than its boxes
+    @FxTest
+    public void problemUnderTheBoxes() {
+        FxTester.runAndWait(() -> {
+            var code = new OneTimeCodeField();
+            var root = new StackPane(code);
+            var scene = new Scene(root, 800, 400);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            code.setProblem("That code has expired. Ask for a new one and type it in within ten minutes.");
+            root.applyCss();
+            root.layout();
+            var label = (Label) code.lookup(".problem");
+            var boxes = (Region) code.lookup(".boxes");
+            assertTrue(code.getWidth() > boxes.getWidth() + 100, "wider than the boxes");
+            assertTrue(label.prefHeight(boxes.getWidth()) > label.prefHeight(code.getWidth()), "two lines under the boxes");
+            assertEquals(boxes.getLayoutX(), label.getLayoutX(), 0.5);
+            assertEquals(boxes.getWidth(), label.getWidth(), 0.5);
+            assertEquals(code.prefHeight(-1) - code.snappedBottomInset(), label.getLayoutY() + label.getHeight(), 0.5, "as tall as reserved");
+        });
+    }
+
     @FxTest
     public void invalidUntilTheNextEdit() {
         FxTester.runAndWait(() -> {
@@ -160,6 +182,18 @@ public class OneTimeCodeFieldTest {
             code.setAccessibleText("Verification code");
             assertEquals(List.of(code.getField()), code.queryAccessibleAttribute(AccessibleAttribute.CHILDREN));
             assertEquals("Verification code", code.getField().getAccessibleText());
+        });
+    }
+
+    @FxTest
+    public void problemIsTheFieldsHelp() {
+        FxTester.runAndWait(() -> {
+            var code = new OneTimeCodeField();
+            code.setCode("123456");
+            code.setProblem("That code is wrong");
+            assertEquals("That code is wrong", code.getField().queryAccessibleAttribute(AccessibleAttribute.HELP));
+            code.getField().deletePreviousChar();
+            assertEquals("", code.getField().queryAccessibleAttribute(AccessibleAttribute.HELP), "gone with the problem");
         });
     }
 

@@ -586,6 +586,12 @@ public class SamplerPages {
     private static final String OPENED = "sampler-opened";
     private static final String SHOW_INFO = "sampler-show-info";
 
+    // the Lists page's messages: sender, time, subject, preview
+    private static final String[][] MESSAGES = {
+            {"Calibration jig", "9:41", "Run finished", "All six modules are within a tenth of a degree. The wrist"
+                    + " needed a second pass, the logs of both passes are attached for comparison."},
+            {"Firmware server", "Yesterday", "Update 2.4.1 available", "Fixes the gripper's current limit at full speed."}};
+
     // the demo's robots: name, family and firmware, status
     static final String[][] ROSTER = {
             {"Arm", "T8-9 and T5-4, firmware 2.4.1", "Connected"},

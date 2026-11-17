@@ -55,7 +55,7 @@ final class Magnifier {
             }
             shared.owner = this;
             lens = shared;
-            MobileRoot.takeScheme(lens.pane, control);
+            MobileRoot.inheritStyle(lens.pane, control);
             lens.pane.pseudoClassStateChanged(HANDLE, handle);
             lens.pane.setVisible(true);
         }

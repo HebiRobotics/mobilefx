@@ -321,7 +321,7 @@ final class TextMenu {
             // on its bounds a node is picked all over its shadow
             bar.setPickOnBounds(false);
             host.set(bar);
-            MobileRoot.takeScheme(host, control);
+            MobileRoot.inheritStyle(host, control);
             root.show(MobileRoot.Layer.MENU, host);
             filtered = control.getScene();
             filtered.addEventFilter(MouseEvent.MOUSE_PRESSED, pressedInScene);
@@ -360,7 +360,7 @@ final class TextMenu {
         }
         var safe = MobileTheme.getSafeArea(control);
         double shownTop = layer.sceneToLocal(0, safe.getTop()).getY();
-        double shownBottom = Math.min(layer.sceneToLocal(root.localToScene(0, root.getHeight() - root.getKeyboard())).getY(),
+        double shownBottom = Math.min(layer.sceneToLocal(root.localToScene(0, root.getHeight() - root.getKeyboardOverlap())).getY(),
                 layer.sceneToLocal(0, control.getScene().getHeight() - safe.getBottom()).getY());
         double top = Math.max(MARGIN, shownTop + MARGIN);
         double bottom = Math.min(layer.getHeight(), shownBottom) - MARGIN;

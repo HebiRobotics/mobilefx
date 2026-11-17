@@ -14,7 +14,7 @@
     <packaging>pom</packaging>
 
     <name>mobile-examples</name>
-    <description>The example apps, and the target profiles the JavaFX apps build an image with, with JavaFX linked into the image, and the desktop profile. example-hello carries its own profiles, the libraries have none. An app sets one CamelCase name, app.name, which names the image on every target. The files for the host apps derive from it: on Android lib&lt;snake_case&gt;.so in &lt;snake_case&gt;.aar, on iOS &lt;app.name&gt;.framework</description>
+    <description>The example apps, and the target profiles the JavaFX apps build an image with, with JavaFX linked into the image, and the desktop profile. example-hello and example-hellofx carry their own profiles, the libraries have none. An app sets one CamelCase name, app.name, which names the image on every target. The files for the host apps derive from it: on Android lib&lt;snake_case&gt;.so in &lt;snake_case&gt;.aar, on iOS &lt;app.name&gt;.framework</description>
 
     <modules>
         <module>example-hello</module>

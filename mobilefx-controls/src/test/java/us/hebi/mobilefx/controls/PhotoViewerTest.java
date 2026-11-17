@@ -3,7 +3,11 @@ package us.hebi.mobilefx.controls;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.Event;
 import javafx.event.EventType;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
@@ -16,6 +20,7 @@ import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
 import javafx.scene.input.ZoomEvent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
@@ -25,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -37,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * A photo viewer of 393 x 852 px with a landscape, a portrait and a landscape photo: zoom limits with the pinch's
  * rubber band and the spring back, the pinch's and the double tap's point, the two fingers' pan, pan edges, the pan's hand-over to the
- * pager, the drag down that closes or springs back, back, the top bar's tap, the caption, the system bars, rest without pulses
+ * pager, the drag down that closes or springs back, back, the bars' tap, the caption, a replaced photo, the system bars, rest without pulses
  * and the show under reduced motion. Without motion everything jumps to where it settles, the finger's clock is the test's.
  *
  * @author Florian Enner
@@ -117,6 +123,46 @@ public class PhotoViewerTest {
         });
     }
 
+    // through the scene, with the first finger's mouse events and JavaFX's direct zoom events beside the touches
+    @FxTest
+    public void pinchThroughTheSceneZooms() {
+        FxTester.runAndWait(() -> {
+            var viewer = still(MobileOs.IOS);
+            Touch.pinch(viewer, 50, 100);
+            assertEquals(2, viewer.getScale(), 1E-9);
+            assertEquals(0, viewer.getPanX(), 1E-9, "around the middle");
+            Touch.pinch(viewer.getScene(), new Point2D(196.5, 426), new Point2D(156.5, 426), 100, 100);
+            assertEquals(2, viewer.getScale(), 1E-9);
+            assertEquals(-40, viewer.getPanX(), 1E-9, "with the fingers' middle");
+        });
+    }
+
+    // a sharper picture in place of a thumbnail, as an app swaps them in once they loaded
+    @FxTest
+    public void replacedPhotoKeepsTheZoom() {
+        FxTester.runAndWait(() -> {
+            var viewer = still(MobileOs.IOS);
+            Touch.pinch(viewer, 50, 100);
+            Touch.pinch(viewer.getScene(), new Point2D(196.5, 426), new Point2D(156.5, 426), 100, 100);
+            var showing = viewer.current().getImage();
+            viewer.getImages().set(1, new WritableImage(600, 800));
+            viewer.getImages().set(2, new WritableImage(800, 600));
+            assertSame(showing, viewer.current().getImage());
+            assertEquals(2, viewer.getScale(), 1E-9, "the others");
+            assertEquals(-40, viewer.getPanX(), 1E-9);
+
+            var sharper = new WritableImage(800, 600);
+            viewer.getImages().set(0, sharper);
+            assertSame(sharper, viewer.current().getImage());
+            assertEquals(2, viewer.getScale(), 1E-9, "the showing photo");
+            assertEquals(-40, viewer.getPanX(), 1E-9);
+
+            viewer.getImages().add(new WritableImage(400, 300));
+            assertEquals(1, viewer.getScale(), 1E-9, "an added photo starts over");
+            assertEquals(0, viewer.getPanX(), 1E-9);
+        });
+    }
+
     // as in iOS Photos, also at the fit, from where the photo springs back
     @FxTest
     public void twoFingersPanWithoutSpreading() {
@@ -141,6 +187,54 @@ public class PhotoViewerTest {
             lift(viewer, 156.5, 446, 100);
             assertEquals(-40, viewer.getPanX(), 1E-9, "inside the edges");
             assertEquals(0, viewer.getPanY(), 1E-9, "the landscape photo still fits the height");
+        });
+    }
+
+    // As a UIScrollView, either finger: on iOS JavaFX's mouse follows the first one down, which goes on dragging or
+    // lifts with the pinch's other finger left without any
+    @FxTest
+    public void fingerThatStaysAfterAPinchPans() {
+        FxTester.runAndWait(() -> {
+            for (int lifted = 1; lifted <= 2; lifted++) {
+                var viewer = still(MobileOs.IOS);
+                long[] nanos = {0};
+                viewer.nanoTime = () -> nanos[0];
+                touch(viewer, TouchEvent.TOUCH_PRESSED, point(viewer, 1, TouchPoint.State.PRESSED, 171.5, 426));
+                fire(viewer, MouseEvent.MOUSE_PRESSED, 171.5, 426);
+                touch(viewer, TouchEvent.TOUCH_PRESSED, point(viewer, 1, TouchPoint.State.STATIONARY, 171.5, 426),
+                        point(viewer, 2, TouchPoint.State.PRESSED, 221.5, 426));
+                touch(viewer, TouchEvent.TOUCH_MOVED, point(viewer, 1, TouchPoint.State.MOVED, 121.5, 426),
+                        point(viewer, 2, TouchPoint.State.MOVED, 271.5, 426));
+                fire(viewer, MouseEvent.MOUSE_DRAGGED, 121.5, 426);
+                assertEquals(3, viewer.getScale(), 1E-9);
+                assertEquals(0, viewer.getPanX(), 1E-9);
+
+                boolean mouse = lifted == 2;
+                int staying = mouse ? 1 : 2;
+                double x = mouse ? 121.5 : 271.5;
+                touch(viewer, TouchEvent.TOUCH_RELEASED, point(viewer, 1, mouse ? TouchPoint.State.STATIONARY : TouchPoint.State.RELEASED, 121.5, 426),
+                        point(viewer, 2, mouse ? TouchPoint.State.RELEASED : TouchPoint.State.STATIONARY, 271.5, 426));
+                if (!mouse) {
+                    fire(viewer, MouseEvent.MOUSE_RELEASED, 121.5, 426);
+                }
+                assertEquals(0, viewer.getPanX(), 1E-9, "finger " + lifted + " lifted, without a jump");
+                for (int i = 1; i <= 10; i++) {
+                    nanos[0] += 8_000_000;
+                    touch(viewer, TouchEvent.TOUCH_MOVED, point(viewer, staying, TouchPoint.State.MOVED, x + 8 * i, 426));
+                    if (mouse) {
+                        fire(viewer, MouseEvent.MOUSE_DRAGGED, x + 8 * i, 426);
+                    }
+                    assertEquals(8 * i, viewer.getPanX(), 1E-9, "finger " + lifted + " lifted");
+                }
+                nanos[0] += 200_000_000;
+                touch(viewer, TouchEvent.TOUCH_RELEASED, point(viewer, staying, TouchPoint.State.RELEASED, x + 80, 426));
+                if (mouse) {
+                    fire(viewer, MouseEvent.MOUSE_RELEASED, x + 80, 426);
+                }
+                assertEquals(3, viewer.getScale(), 1E-9);
+                assertEquals(80, viewer.getPanX(), 1E-9, "finger " + lifted + " lifted, held still");
+                assertEquals(0, viewer.getSelectedIndex());
+            }
         });
     }
 
@@ -218,6 +312,93 @@ public class PhotoViewerTest {
         viewer.setTopBar(null);
         assertNull(viewer.getTopBar());
         assertTrue(viewer.lookupAll(".icon-button").isEmpty());
+    }
+
+    @Test
+    public void tapShowsAndHidesTheBottomBar() throws Exception {
+        var viewer = shown(MobileOs.IOS);
+        FxTester.runAndWait(() -> viewer.setBottomBar(new HBox(new IconButton(Icons.DELETE, () -> {
+        }))));
+        Pulses.waitForRest(viewer.getScene());
+        var bar = FxTester.runAndWait(() -> (Region) viewer.lookup(".bottom-bar"));
+        FxTester.runAndWait(() -> {
+            assertTrue(bar.isVisible());
+            tap(viewer, 196.5, 426);
+        });
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !viewer.isChromeShowing()));
+        Pulses.waitForRest(viewer.getScene());
+        FxTester.runAndWait(() -> {
+            assertFalse(bar.isVisible());
+            assertTrue(bar.isMouseTransparent());
+            assertEquals(viewer.lookup(".top-bar").getOpacity(), bar.getOpacity(), "with the top bar");
+            tap(viewer, 196.5, 426);
+        });
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(viewer::isChromeShowing));
+        Pulses.waitForRest(viewer.getScene());
+        FxTester.runAndWait(() -> {
+            assertEquals(1, bar.getOpacity());
+            assertFalse(bar.isMouseTransparent());
+        });
+    }
+
+    @FxTest
+    public void noBottomBarByDefault() {
+        var viewer = new PhotoViewer(photos());
+        assertNull(viewer.getBottomBar());
+        var share = new IconButton(Icons.SHARE, () -> {
+        });
+        viewer.setBottomBar(share);
+        assertSame(share, viewer.lookup(".bottom-bar .icon-button"));
+        viewer.setBottomBar(null);
+        assertNull(viewer.lookup(".bottom-bar .icon-button"));
+    }
+
+    // a press on the bottom bar is the bar's, not a tap on the photo
+    @Test
+    public void bottomBarTakesItsTaps() throws Exception {
+        var viewer = shown(MobileOs.IOS);
+        var button = FxTester.runAndWait(() -> {
+            var share = new IconButton(Icons.SHARE, () -> {
+            });
+            viewer.setBottomBar(new HBox(share));
+            return share;
+        });
+        Pulses.waitForRest(viewer.getScene());
+        FxTester.runAndWait(() -> {
+            var at = button.localToScene(button.getWidth() / 2, button.getHeight() / 2);
+            for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+                Event.fireEvent(button, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1,
+                        false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false,
+                        new PickResult(button, at.getX(), at.getY())));
+            }
+        });
+        FxTester.waitOut(Duration.millis(400));
+        FxTester.runAndWait(() -> assertTrue(viewer.isChromeShowing(), "no tap on the photo"));
+    }
+
+    @FxTest
+    public void bottomBarStaysOutOfTheSafeAreaUnderTheCaption() {
+        FxTester.runAndWait(() -> {
+            try {
+                MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(new Insets(59, 0, 34, 0)));
+                for (MobileOs platform : PLATFORMS) {
+                    var viewer = still(platform);
+                    viewer.setCaptionFactory(index -> "Photo " + index);
+                    viewer.setBottomBar(new HBox(new IconButton(Icons.SHARE, () -> {
+                    })));
+                    viewer.applyCss();
+                    viewer.layout();
+                    var bar = (Region) viewer.lookup(".bottom-bar");
+                    var caption = viewer.caption();
+                    assertTrue(bar.getPadding().getBottom() >= 34, platform + ": " + bar.getPadding());
+                    assertEquals(852, bar.getLayoutY() + bar.getHeight(), 1E-9, platform + " at the bottom edge");
+                    assertEquals(bar.getLayoutY(), caption.getLayoutY() + caption.getHeight(), 1E-9, platform + " the caption above it");
+                    assertTrue(caption.getPadding().getBottom() < 34, platform + ": " + caption.getPadding());
+                }
+            } finally {
+                MobileTheme.Host.setSystemSafeArea(null);
+            }
+        });
     }
 
     @FxTest
@@ -480,7 +661,7 @@ public class PhotoViewerTest {
                 var closed = new AtomicInteger();
                 var viewer = still(platform);
                 viewer.setCaptionFactory(index -> "Photo " + index);
-                viewer.setOnHidden(event -> closed.incrementAndGet());
+                viewer.setOnHidden(() -> closed.incrementAndGet());
                 long[] nanos = {0};
                 viewer.nanoTime = () -> nanos[0];
                 drag(viewer, nanos, 196.5, 300, 0, 80);
@@ -518,7 +699,7 @@ public class PhotoViewerTest {
         var closed = new AtomicInteger();
         FxTester.runAndWait(() -> {
             var viewer = still(MobileOs.ANDROID);
-            viewer.setOnHidden(event -> closed.incrementAndGet());
+            viewer.setOnHidden(() -> closed.incrementAndGet());
             var root = MobileRoot.of(viewer.getParent());
             assertTrue(root.back());
             assertNull(viewer.getParent());
@@ -668,6 +849,108 @@ public class PhotoViewerTest {
         }
     }
 
+    // From the tapped thumbnail's square crop to the fit, the thumbnail hidden on the way, and back into the thumbnail of
+    // the index it paged to
+    @Test
+    public void flightFromTheThumbnailAndBackIntoTheCurrentOne() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var thumbnails = thumbnails();
+            var root = FxTester.runAndWait(() -> new MobileRoot(new Pane(thumbnails.toArray(Node[]::new))));
+            FxTester.showScene(() -> scene(platform, root), 393, 852);
+            FxTester.runAndWait(() -> {
+                var viewer = new PhotoViewer(photos());
+                opened.add(viewer);
+                viewer.setThumbnailLookup(thumbnails::get);
+                viewer.show(thumbnails.getFirst());
+                FxTester.layoutPulse(root.getScene());
+                assertBounds(new BoundingBox(20, 100, 86, 86), viewer.current().getBoundsInParent(), platform + " the crop");
+                assertEquals(86 * 4 / 3.0, viewer.current().getFitWidth() * viewer.current().getScaleX(), 1E-9, platform + " covers it");
+                assertEquals(1, viewer.current().getOpacity(), platform.name());
+                assertEquals(0, viewer.lookup(".backdrop").getOpacity(), platform.name());
+                assertFalse(thumbnails.getFirst().isVisible(), platform + " hidden while it flies");
+
+                viewer.finishMotion();
+                assertBounds(new BoundingBox(0, (852 - 294.75) / 2, 393, 294.75), viewer.current().getBoundsInParent(), platform + " the fit");
+                assertNull(viewer.current().getClip(), platform.name());
+                assertTrue(thumbnails.getFirst().isVisible(), platform + " back once it landed");
+
+                viewer.setSelectedIndex(2);
+                viewer.hide();
+                assertFalse(thumbnails.get(2).isVisible(), platform.name());
+                assertTrue(thumbnails.getFirst().isVisible(), platform.name());
+                viewer.finishMotion();
+                assertNull(viewer.getParent(), platform.name());
+                assertBounds(new BoundingBox(200, 100, 86, 86), viewer.current().getBoundsInParent(), platform + " into the current one");
+                assertTrue(thumbnails.get(2).isVisible(), platform.name());
+            });
+        }
+    }
+
+    // a flick down shrinks it into the thumbnail from where the finger left it
+    @Test
+    public void dragDownFliesFromWhereItIs() throws Exception {
+        var thumbnails = thumbnails();
+        var root = FxTester.runAndWait(() -> new MobileRoot(new Pane(thumbnails.toArray(Node[]::new))));
+        FxTester.showScene(() -> scene(MobileOs.IOS, root), 393, 852);
+        FxTester.runAndWait(() -> {
+            var viewer = new PhotoViewer(photos());
+            opened.add(viewer);
+            viewer.setThumbnailLookup(thumbnails::get);
+            viewer.setSelectedIndex(1);
+            viewer.show(thumbnails.get(1));
+            FxTester.layoutPulse(root.getScene());
+            viewer.finishMotion();
+            long[] nanos = {0};
+            viewer.nanoTime = () -> nanos[0];
+            drag(viewer, nanos, 196.5, 300, 0, 120);
+            var dragged = viewer.current().getBoundsInParent();
+            assertTrue(dragged.getHeight() < 524, "shrunk by the drag");
+            release(viewer, nanos);
+            assertFalse(viewer.isShowing());
+            assertFalse(thumbnails.get(1).isVisible());
+            viewer.requestLayout();
+            FxTester.layoutPulse(root.getScene());
+            assertBounds(dragged, viewer.current().getBoundsInParent(), "from the dragged place and scale");
+            viewer.finishMotion();
+            assertBounds(new BoundingBox(110, 100, 86, 86), viewer.current().getBoundsInParent(), "into the thumbnail");
+            assertTrue(thumbnails.get(1).isVisible());
+        });
+    }
+
+    // a thumbnail scrolled away or none fades as without a lookup, and so does reduced motion
+    @Test
+    public void flightFallsBackToTheFade() throws Exception {
+        for (MobileTheme.Animations level : new MobileTheme.Animations[]{MobileTheme.Animations.FULL, MobileTheme.Animations.REDUCED}) {
+            var thumbnails = thumbnails();
+            var root = FxTester.runAndWait(() -> new MobileRoot(new Pane(thumbnails.toArray(Node[]::new))));
+            FxTester.showScene(() -> scene(MobileOs.IOS, root), 393, 852);
+            FxTester.runAndWait(() -> {
+                MotionScenes.setAnimations(root.getScene(), level);
+                thumbnails.get(1).setTranslateY(-400);
+                boolean full = level == MobileTheme.Animations.FULL;
+                for (int index = 0; index < 3; index++) {
+                    var viewer = new PhotoViewer(photos());
+                    opened.add(viewer);
+                    int shown = index;
+                    viewer.setThumbnailLookup(i -> i == 2 ? null : thumbnails.get(i));
+                    viewer.setSelectedIndex(index);
+                    viewer.show(root);
+                    FxTester.layoutPulse(root.getScene());
+                    boolean flies = full && index == 0;
+                    String what = level + " " + index;
+                    assertEquals(flies ? 1 : 0, viewer.current().getOpacity(), what);
+                    assertEquals(flies ? 86 * 4 / 3.0 / 393 : full ? 0.92 : 1, viewer.current().getScaleX(), 1E-9, what);
+                    assertEquals(!flies, thumbnails.get(shown).isVisible(), what);
+                    viewer.finishMotion();
+                    viewer.hide();
+                    viewer.finishMotion();
+                    assertTrue(thumbnails.get(shown).isVisible(), what);
+                }
+                MotionScenes.setAnimations(root.getScene(), MobileTheme.Animations.FULL);
+            });
+        }
+    }
+
     // photos that outlive the viewer, e.g. an app's static ones
     @FxTest
     public void sharedPhotosKeepNoViewer() throws Exception {
@@ -727,6 +1010,25 @@ public class PhotoViewerTest {
         var scene = new Scene(root, 393, 852);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         return scene;
+    }
+
+    // 86 px squares in a row from 20, 100, as a grid's
+    private static List<Region> thumbnails() {
+        var thumbnails = new ArrayList<Region>();
+        for (int i = 0; i < 3; i++) {
+            var thumbnail = new Region();
+            thumbnail.setPrefSize(86, 86);
+            thumbnail.relocate(20 + 90 * i, 100);
+            thumbnails.add(thumbnail);
+        }
+        return thumbnails;
+    }
+
+    private static void assertBounds(Bounds expected, Bounds actual, String message) {
+        assertEquals(expected.getMinX(), actual.getMinX(), 1E-3, message);
+        assertEquals(expected.getMinY(), actual.getMinY(), 1E-3, message);
+        assertEquals(expected.getWidth(), actual.getWidth(), 1E-3, message);
+        assertEquals(expected.getHeight(), actual.getHeight(), 1E-3, message);
     }
 
     // with fewer pixels than three times their fit

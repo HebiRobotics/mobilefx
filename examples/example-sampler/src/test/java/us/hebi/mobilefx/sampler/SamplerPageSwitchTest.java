@@ -61,11 +61,8 @@ public class SamplerPageSwitchTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            stage.hide();
-            MobileTheme.setAppearance(Appearance.SYSTEM);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.runAndWait(() -> stage.hide());
+        FxTester.resetTheme();
     }
 
     @Test

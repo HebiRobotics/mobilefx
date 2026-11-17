@@ -95,6 +95,10 @@
     <Card fx:id="card" kind="ELEVATED">
         <Label text="Arm"/>
     </Card>
+    <CardGrid fx:id="cardGrid" minColumnWidth="120" aspectRatio="1">
+        <Label text="Base"/>
+        <Label text="Shoulder"/>
+    </CardGrid>
     <FilterChip fx:id="chip" text="Arms" selected="true"/>
     <MenuChip fx:id="menuChip" text="Size">
         <items><CheckMenuItem text="Small"/></items>

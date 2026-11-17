@@ -1,0 +1,14 @@
+// CardGrid: $gap between the cards, and $photo-gap between the tiles of a grid with the style class photos, the
+// hairline of iOS Photos and Google Photos.
+$gap: 8px !default;
+$photo-gap: 2px !default;
+
+.card-grid {
+  -fx-hgap: $gap;
+  -fx-vgap: $gap;
+
+  &.photos {
+    -fx-hgap: $photo-gap;
+    -fx-vgap: $photo-gap;
+  }
+}

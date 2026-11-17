@@ -18,7 +18,7 @@
 
     <properties>
         <scss.inputDir>${project.basedir}/src</scss.inputDir>
-        <!-- next to the Java code that loads it, committed like AtlantaFX's base and HEBI-Java's css -->
+        <!-- next to the Java code that loads it, committed like AtlantaFX's base -->
         <css.outputDir>${project.basedir}/../mobilefx-controls/src/main/resources/us/hebi/mobilefx/controls/theme</css.outputDir>
     </properties>
 
@@ -27,7 +27,7 @@
             <plugin>
                 <groupId>us.hebi.sass</groupId>
                 <artifactId>sass-cli-maven-plugin</artifactId>
-                <version>1.0.4</version> <!-- as in HEBI-Java -->
+                <version>1.0.4</version> 
                 <configuration>
                     <args>
                         <arg>${scss.inputDir}/ios.scss:${css.outputDir}/ios.css</arg>

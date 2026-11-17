@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -11,7 +10,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.MobileOs;
-import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
@@ -48,10 +46,8 @@ public class SamplerFontScaleGateTest {
         FxTester.runAndWait(() -> {
             host.setFontScale(1);
             host.close();
-            MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
         });
+        FxTester.resetTheme();
     }
 
     @FxTest

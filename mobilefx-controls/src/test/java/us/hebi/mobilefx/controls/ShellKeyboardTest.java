@@ -406,14 +406,14 @@ public class ShellKeyboardTest {
 
                     MobileRoot.of(shell).applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
                     layOut(shell);
-                    assertEquals(KEYBOARD - below, shell.getKeyboard(), message);
+                    assertEquals(KEYBOARD - below, shell.getKeyboardOverlap(), message);
                     assertEquals(HEIGHT - KEYBOARD, bounds(content).getMaxY(), 0.5, message + " pages end at the keyboard");
                     assertEquals(HEIGHT - KEYBOARD, bounds(side.getBody()).getMaxY(), 0.5, message + " body ends at the keyboard");
 
                     // one that ends inside what lies below the shell
                     MobileRoot.of(shell).applyKeyboard(below / 2, Duration.ZERO, Motion.STANDARD);
                     layOut(shell);
-                    assertEquals(0, shell.getKeyboard(), message);
+                    assertEquals(0, shell.getKeyboardOverlap(), message);
                     assertTrue(bounds(content).getMaxY() < HEIGHT - below, message + " no lift");
                 });
             }

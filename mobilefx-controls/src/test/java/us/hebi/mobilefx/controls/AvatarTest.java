@@ -75,7 +75,7 @@ public class AvatarTest {
         }
     }
 
-    // Scope Mobile's model of a device ("X8", "T25") under the module's name
+    // an app's model of a device ("X8", "T25") under the module's name
     @FxTest
     public void textOfTheAppsOwnFitsTheCircle() throws Exception {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {

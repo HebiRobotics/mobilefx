@@ -16,8 +16,10 @@ import javafx.beans.value.ObservableDoubleValue;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
+import javafx.css.Styleable;
 import javafx.event.Event;
 import javafx.geometry.Insets;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -25,6 +27,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.PopupControl;
+import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
@@ -352,7 +355,8 @@ public final class MobileTheme {
     }
 
     /**
-     * E.g. an app's Animations setting. All but FULL also set the scenes' reduced motion preference.
+     * E.g. an app's Animations setting. All but FULL also set the scenes' reduced motion preference. Whether a node's
+     * animations run, also under a reduced motion that the app set on the scene itself: {@link Motion#isOn}.
      */
     public static ObjectProperty<Animations> animationsProperty() {
         return animations;
@@ -474,6 +478,21 @@ public final class MobileTheme {
 
     public static Insets getSystemSafeArea() {
         return systemSafeArea.get();
+    }
+
+    // the host's as it reported it, null without a source
+    static ObservableValue<Insets> getReportedSafeArea() {
+        return reportedSafeArea;
+    }
+
+    // in place of the reported one until the host reports again, e.g. widened by a SystemBarsPreview's keys
+    static void bindSystemSafeArea(ObservableValue<Insets> safeArea) {
+        systemSafeArea.unbind();
+        if (safeArea == null) {
+            systemSafeArea.set(null);
+        } else {
+            systemSafeArea.bind(safeArea);
+        }
     }
 
     // null without a source
@@ -707,12 +726,8 @@ public final class MobileTheme {
          * @param safeArea [scene px] null for none, as on the desktop
          */
         public static void setSystemSafeArea(ObservableValue<Insets> safeArea) {
-            systemSafeArea.unbind();
-            if (safeArea == null) {
-                systemSafeArea.set(null);
-            } else {
-                systemSafeArea.bind(safeArea);
-            }
+            reportedSafeArea = safeArea;
+            bindSystemSafeArea(safeArea);
         }
 
         /**
@@ -1038,6 +1053,7 @@ public final class MobileTheme {
     private static ObservableBooleanValue systemReducedMotion;
     private static ObservableBooleanValue systemCrossFade;
     private static final ReadOnlyObjectWrapper<Insets> systemSafeArea = new ReadOnlyObjectWrapper<>();
+    private static ObservableValue<Insets> reportedSafeArea;
     private static ObservableDoubleValue systemFontScale;
     private static Supplier<TouchSamples> systemTouch;
     private static LongSupplier systemFrameNanos;

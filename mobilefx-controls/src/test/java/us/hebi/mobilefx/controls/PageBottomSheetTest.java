@@ -156,7 +156,7 @@ public class PageBottomSheetTest {
                 var page = new Page("Map", new StackPane());
                 var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
                 var hidden = new int[1];
-                sheet.setOnHidden(event -> hidden[0]++);
+                sheet.setOnHidden(() -> hidden[0]++);
                 page.setBottomSheet(sheet);
                 var shell = phone(platform, page);
                 page.setBottomSheet(null);

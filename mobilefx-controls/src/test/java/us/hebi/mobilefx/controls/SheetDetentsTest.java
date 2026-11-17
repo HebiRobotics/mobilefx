@@ -6,6 +6,7 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -24,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * A BottomSheet's detents: the whole sheet alone by default, opening at the smallest at the platform's medium height, a
  * drag or fling between them and away from the smallest, a drag up that moves the sheet before its content scrolls and
  * the content that scrolls back before the sheet follows a drag down, back with Compose's schemes, the app's selection
- * and the handle for a screen reader
+ * and the handle for a screen reader, and the footer at the bottom of the screen at each
  *
  * @author Florian Enner
  * @since 15 Oct 2026
@@ -417,6 +418,25 @@ public class SheetDetentsTest {
                 Detent.LARGE), detents);
         assertEquals(List.of(Detent.height(50), Detent.MEDIUM), FxTester.runAndWait(() -> new BottomSheet()
                 .detents(Detent.height(50), Detent.MEDIUM, Detent.height(50)).getDetents()), "each once");
+    }
+
+    @FxTest
+    public void footerAtTheBottomOfTheScreenAtEachDetent() {
+        for (var kind : Kind.values()) {
+            FxTester.runAndWait(() -> {
+                var content = new StackPane();
+                var root = root(kind, content);
+                var add = new Button("Add");
+                var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE).footer(add);
+                ModalSheet.show(content, bottomSheet, null);
+                layOut(root);
+                double bottom = HEIGHT - bottomSheet.snappedBottomInset();
+                assertEquals(bottom, bounds(add.getParent()).getMaxY(), 0.5, kind + " at the medium detent");
+                bottomSheet.setSelectedDetent(Detent.LARGE);
+                layOut(root);
+                assertEquals(bottom, bounds(add.getParent()).getMaxY(), 0.5, kind + " at the large one");
+            });
+        }
     }
 
     @FxTest

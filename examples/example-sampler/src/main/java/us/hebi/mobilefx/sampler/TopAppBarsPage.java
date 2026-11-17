@@ -19,6 +19,7 @@ import javafx.scene.shape.Circle;
 import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.Page;
@@ -38,7 +39,7 @@ import us.hebi.mobilefx.controls.TopAppBar;
 final class TopAppBarsPage {
 
     static Region create() {
-        var page = new VBox(titleAndActions(), subtitleAndStatus(), selection(), transparentBar(), scopedScheme());
+        var page = new VBox(titleAndActions(), subtitleAndStatus(), selection(), transparentBar(), underSystemBars(), scopedScheme());
         return page;
     }
 
@@ -157,6 +158,26 @@ final class TopAppBarsPage {
             Shell.of(open).push(page);
         });
         return section("Transparent top app bar", SamplerPages.column(open));
+    }
+
+    // a pushed page of photos to the window's edges under the transparent bar, the last one scrolls clear of the home
+    // indicator or the navigation bar
+    private static Region underSystemBars() {
+        var open = new Button("Under the system bars");
+        open.setOnAction(event -> {
+            var photos = new VBox(4);
+            for (var photo : SamplePhotos.all()) {
+                var region = new ImageRegion(photo);
+                region.setPrefHeight(280);
+                photos.getChildren().add(region);
+            }
+            var page = new Page("Photos", Page.scrollPane(photos));
+            page.setTopAppBarTransparent(true);
+            page.setTabBarVisible(false);
+            page.setExtendsUnderSystemBars(true);
+            Shell.of(open).push(page);
+        });
+        return section("Under the system bars", SamplerPages.column(open));
     }
 
     // controls in a dark-scheme container, whose overlays take the scheme of where they come from

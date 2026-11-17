@@ -33,7 +33,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Snapshots of nodes as PNG files in a directory tree or one zip, named as JavaFX names scaled images, e.g. ios-dark/home@3x.png
+ * Snapshots of nodes as PNG files in a directory tree or one zip, named as JavaFX names scaled images, e.g. ios-dark/home@3x.png; experimental, may change in any release
  *
  * @author Florian Enner
  * @since 14 Nov 2026

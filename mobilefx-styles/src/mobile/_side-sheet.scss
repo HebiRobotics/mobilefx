@@ -95,6 +95,12 @@ $color-item-fg-selected: -color-primary !default;
         -fx-border-color: -color-on-surface-variant;
       }
 
+      // at the trailing end in the row, not at an icon's corner
+      > .badge-dot {
+        -fx-translate-x: 0;
+        -fx-translate-y: 0;
+      }
+
       &:selected {
         -fx-background-color: $color-item-bg-selected;
 

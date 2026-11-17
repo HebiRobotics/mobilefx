@@ -72,7 +72,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         }
         var sheet = new ModalSheet(from, host, host, content, onClose);
         sheet.focusReturn.capture(host, focusBefore);
-        MobileRoot.takeScheme(sheet, from);
+        MobileRoot.inheritStyle(sheet, from);
         host.show(sheet);
         // styled as it joins, as MobileRoot.setContent does, and its motion style decides what it is, where and how it
         // comes in, and its padding
@@ -263,6 +263,11 @@ class ModalSheet extends StackPane implements LayerEntry {
         }
         if (bottomSheet != null) {
             bottomSheet.selectedDetentProperty().addListener(selected);
+            // its footer stays where the sheet shows, also while it scrolls, moves or the keyboard squeezes it
+            InvalidationListener pin = obs -> bottomSheet.pinFooter();
+            scroll.vvalueProperty().addListener(pin);
+            scroll.translateYProperty().addListener(pin);
+            scroll.viewportBoundsProperty().addListener(pin);
         }
         scroll.heightProperty().addListener(resized);
         area.heightProperty().addListener(new WeakInvalidationListener(resized));
@@ -343,6 +348,19 @@ class ModalSheet extends StackPane implements LayerEntry {
         return content;
     }
 
+    // [px] of the content below what shows of it: scrolled below the viewport, and below the screen down to the smallest
+    // detent, where a sheet that rests there still shows its bottom
+    double hiddenBelow() {
+        double below = 0;
+        var viewport = scroll.getViewportBounds();
+        double range = scroll.getVmax() - scroll.getVmin();
+        if (viewport != null && range > 0) {
+            double scrolled = Math.clamp((scroll.getVvalue() - scroll.getVmin()) / range, 0, 1);
+            below = Math.max(0, content.getHeight() - viewport.getHeight()) * (1 - scrolled);
+        }
+        return below + Math.clamp(scroll.getTranslateY(), 0, rest(smallestDetent()));
+    }
+
     // The content's padding for the safe area of the shell it came from, else the system's
     void pad() {
         var insets = Shell.safeArea(from);
@@ -404,7 +422,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         restAt(chosen != null && detents().contains(chosen) ? chosen : smallestDetent());
         StackPane.setAlignment(scroll, alert ? Pos.CENTER : Pos.BOTTOM_CENTER);
         var root = MobileRoot.of(host);
-        keyboard = root == null ? 0 : root.getKeyboard();
+        keyboard = root == null ? 0 : root.getKeyboardOverlap();
         pad();
         // a text field under the scrim would keep its keyboard up
         requestFocus();
@@ -462,7 +480,7 @@ class ModalSheet extends StackPane implements LayerEntry {
             alert(0, 1, this::remove);
         } else if (fades && !material) {
             // from where it is, e.g. while still fading in. A dragged one leaves with the finger as without cross-fade.
-            // TODO: compare a drag to dismiss under Prefer Cross-Fade Transitions on iOS 27
+            // a drag to dismiss under Prefer Cross-Fade Transitions is not measured on iOS 27
             fade(0, this::remove);
         } else if (!material) {
             // from where it is with the speed it has, e.g. while still coming up

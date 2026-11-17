@@ -36,7 +36,7 @@ final class LargeContentViewer extends Region {
         boolean fresh = getParent() == null;
         setTab(tab);
         leaving = false;
-        MobileRoot.takeScheme(this, tab.button);
+        MobileRoot.inheritStyle(this, tab.button);
         root.show(MobileRoot.Layer.TOOLTIP, this);
         if (fresh) {
             double scale = Motion.isReduced(this) ? 1 : IN_FROM;

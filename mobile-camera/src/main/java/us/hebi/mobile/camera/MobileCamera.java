@@ -222,8 +222,8 @@ public final class MobileCamera {
 
     /**
      * Records the running camera into an H.264 mp4 until stopRecording(), one file at a time. The
-     * rotation of the display at this call is stored in the file. Throws on the desktop, where
-     * isAvailable() is false.
+     * rotation of the display at this call is stored in the file. A recording that cannot start
+     * tells the failure listener, INTERNAL on the desktop where isAvailable() is false.
      *
      * @param file  replaced if it exists
      * @param fps   the camera's frame rate from here on, 30 before the first recording
@@ -232,9 +232,11 @@ public final class MobileCamera {
      */
     public static void startRecording(Path file, int fps, boolean audio, RecordingListener listener) {
         recordingListener = Objects.requireNonNull(listener, "listener");
-        int running;
-        try (CTypeConversion.CCharPointerHolder pathChars = MobileNatives.toCString(file.toAbsolutePath().toString())) {
-            running = startRecording0(pathChars.get(), fps, audio ? 1 : 0);
+        int running = 0;
+        if (isAvailable()) {
+            try (CTypeConversion.CCharPointerHolder pathChars = MobileNatives.toCString(file.toAbsolutePath().toString())) {
+                running = startRecording0(pathChars.get(), fps, audio ? 1 : 0);
+            }
         }
         if (running == 0) {
             failed(Failure.INTERNAL);
@@ -420,7 +422,7 @@ public final class MobileCamera {
     // running camera, which the caller reports
     private static int startRecording0(CCharPointer path, int fps, int audio) {
         MobileNatives.missing();
-        throw new IllegalStateException("no camera, see isAvailable()");
+        return 0;
     }
 
     // iOS only: the ordinal of PermissionStatus

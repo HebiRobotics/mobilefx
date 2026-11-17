@@ -1,10 +1,8 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.animation.Interpolator;
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.scene.AccessibleAction;
@@ -471,18 +469,10 @@ public class CatalogTest {
     }
 
     /**
-     * The same on the system given, e.g. an iPhone
+     * The same on the system given, e.g. an iPhone with the safe area given to the theme's host
      */
     static MobileRoot startSampler(double width, double height, MobileOs system) throws Exception {
-        var safeArea = FxTester.runAndWait(() -> new SimpleObjectProperty<>(MobileTheme.getSystemSafeArea()));
-        return startSampler(width, height, system, safeArea);
-    }
-
-    /**
-     * The same on the system given with the safe area it reports, e.g. an iPhone's, the system's at the start above
-     */
-    static MobileRoot startSampler(double width, double height, MobileOs system, ObservableValue<Insets> safeArea) throws Exception {
-        return startSampler(width, height, new Sampler(system, () -> safeArea));
+        return startSampler(width, height, new Sampler(system));
     }
 
     /**

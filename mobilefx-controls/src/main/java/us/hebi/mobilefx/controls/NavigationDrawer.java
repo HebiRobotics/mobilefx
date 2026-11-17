@@ -2,6 +2,8 @@ package us.hebi.mobilefx.controls;
 
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
@@ -10,6 +12,7 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -36,6 +39,14 @@ public class NavigationDrawer extends SideSheet {
             this.name = name;
             this.icon = icon;
             this.node = node;
+            badge.addListener((obs, old, value) -> {
+                node.getChildren().remove(badgeNode);
+                badgeNode = value == null ? null : value.isEmpty() ? dot() : count(value);
+                if (badgeNode != null) {
+                    node.getChildren().add(badgeNode);
+                }
+                node.setAccessibleText(IconButton.withBadge(name, value));
+            });
         }
 
         public String getName() {
@@ -46,9 +57,39 @@ public class NavigationDrawer extends SideSheet {
             return icon;
         }
 
+        /**
+         * A badge at the item's trailing end as NavigationDrawerItem's badge and the count of an iPad sidebar row, e.g.
+         * bound to the tab's {@link Shell.Tab#badgeProperty()}: null for none, "" for a dot, else the text
+         */
+        public StringProperty badgeProperty() {
+            return badge;
+        }
+
+        public String getBadge() {
+            return badge.get();
+        }
+
+        public void setBadge(String value) {
+            badge.set(value);
+        }
+
+        private static Label dot() {
+            var dot = IconButton.badge("");
+            dot.setManaged(true);
+            return dot;
+        }
+
+        private static Label count(String value) {
+            var count = new Label(value);
+            count.getStyleClass().addAll("badge", TextRole.LABEL_LARGE.getStyleClass());
+            return count;
+        }
+
         private final String name;
         private final Icon icon;
         private final HBox node;
+        private final StringProperty badge = new SimpleStringProperty(this, "badge");
+        private Label badgeNode;
 
     }
 
@@ -82,6 +123,8 @@ public class NavigationDrawer extends SideSheet {
     public Item addItem(String name, Icon icon, Runnable action) {
         var label = new Label(name);
         label.getStyleClass().add(TextRole.LABEL_LARGE.getStyleClass());
+        label.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(label, Priority.ALWAYS);
         var item = new HBox(icon.create(), label) {
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {

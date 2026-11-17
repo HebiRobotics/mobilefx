@@ -259,6 +259,9 @@ $badge-dot-offset-x: -5px !default;
 $badge-dot-offset-y: 5px !default;
 $badge-offset-x: -9px !default;
 $badge-offset-y: 9px !default;
+// the same in the tab bar where the platform measured its own, null for the offsets above
+$tab-badge-offset-x: null !default;
+$tab-badge-offset-y: null !default;
 
 // the outline and the fill of UITextField's rect, $inset from the top and the bottom of the node that draws them
 // an icon's box, Icons draws the glyph into it
@@ -1655,6 +1658,13 @@ $ios-safe-area-bottom: 34px !default;
       @include icon-size($tab-capsule-icon-size);
     }
 
+    @if $tab-badge-offset-x {
+      .badge-dot, .badge-count {
+        -fx-translate-x: $tab-badge-offset-x;
+        -fx-translate-y: $tab-badge-offset-y;
+      }
+    }
+
     // selected capsule: neutral fill (systemFill family), tint only on glyph and label; not measured
     &:selected {
       -fx-background-color: -color-secondary-container;
@@ -2588,6 +2598,15 @@ $ios-safe-area-bottom: 34px !default;
     -fx-alignment: center-left;
     -fx-padding: 0 8px 0 0;
 
+    // closeAction's button leading beside headerAction's, the title after it at the bar's inset
+    &.leading-close {
+      -fx-padding: 0 8px;
+
+      > .title {
+        -fx-padding: 8px 8px 4px 8px;
+      }
+    }
+
     > .icon-button .icon {
       -fx-border-color: -color-on-surface-variant;
     }
@@ -2620,6 +2639,20 @@ $ios-safe-area-bottom: 34px !default;
   .buttons {
     -fx-spacing: 10px;
     -fx-padding: 4px 20px 0 20px;
+  }
+
+  // footer's row, on the sheet's own background that the content passes under, not measured. On iOS the content fades
+  // out in its top padding as UIKit's scroll edge effect without the blur, while there is content under it.
+  > .footer {
+    -fx-spacing: 10px;
+    -fx-padding: 16px 20px 8px 20px;
+    -fx-background-color: if($ios, -color-list-cell, -color-surface-container-low);
+  }
+
+  @if $ios {
+    > .footer:content-under {
+      -fx-background-color: linear-gradient(from 0px 0px to 0px 16px, -color-edge-fade, -color-list-cell);
+    }
   }
 
   .action {

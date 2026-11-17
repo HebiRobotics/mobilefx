@@ -5,6 +5,7 @@ import javafx.application.Platform;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
+import javafx.geometry.Orientation;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ScrollPane.ScrollBarPolicy;
@@ -80,11 +81,12 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     }
 
     // UIScrollView's adjustedContentInset: the viewport ends above the page's floating bar, and with it the way
-    // the content scrolls and the bar's indicator, and the clip lets the content show on under the bar
+    // the content scrolls and the bar's indicator, and the clip lets the content show on under the bar. The same at
+    // the top below the status bar, whose room the shell pads, for a page under the system bars.
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double inset = Math.min(h, Page.contentInset(getSkinnable()));
-        super.layoutChildren(x, y, w, h - inset);
+        layoutOverBar(x, y, w, h - inset);
         updateSticky();
         var control = getSkinnable();
         // With both bars allowed the finger goes the way the content overflows. The desktop's horizontal bar takes its
@@ -96,13 +98,49 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
             showVerticalBar(w, h - inset);
             showHorizontalBar(w, h - inset);
         }
-        if (inset <= 0 && above <= 0 && viewportClip == null) {
+        under = Math.min(snappedTopInset(), Page.safeTop(control));
+        if (inset <= 0 && above <= 0 && under <= 0 && viewportClip == null) {
             return;
         }
         // which the layout above set to the viewport
         var clip = viewportClip();
-        clip.setY(-above);
-        clip.setHeight(clip.getHeight() + inset + above);
+        clip.setY(-above - under);
+        clip.setHeight(clip.getHeight() + inset + above + under);
+    }
+
+    // Without a touch screen the stock skin narrows the viewport by the vertical bar (Properties.IS_TOUCH_SUPPORTED),
+    // which left a page's rows 6 to 8 px short of the page. Laid out as wide as with the bar where the bar shows, the
+    // content takes the pane's width as on a phone and the bar goes over its end by its translation. One layout at one
+    // width: the content resized twice in a pass, or the bar moved twice, would ask for another in every pulse.
+    private void layoutOverBar(double x, double y, double w, double h) {
+        var control = getSkinnable();
+        var bar = getVerticalScrollBar();
+        double width = touch || !control.isFitToWidth() ? 0 : snapSizeX(bar.prefWidth(-1));
+        if (width > 0 && !barShows(w + width, h)) {
+            width = 0;
+        }
+        super.layoutChildren(x, y, w + width, h);
+        bar.setTranslateX(bar.isVisible() ? -width : 0);
+    }
+
+    // the stock skin's test for its vertical bar without a touch screen (determineVerticalSBVisible), at the width it
+    // lays the content out at first
+    private boolean barShows(double width, double height) {
+        var control = getSkinnable();
+        var content = control.getContent();
+        if (control.getVbarPolicy() != ScrollBarPolicy.AS_NEEDED || content == null) {
+            return control.getVbarPolicy() == ScrollBarPolicy.ALWAYS;
+        }
+        if (!content.isResizable()) {
+            return content.getLayoutBounds().getHeight() > height;
+        }
+        if (control.isFitToHeight()) {
+            return content.minHeight(-1) > height;
+        }
+        double along = content.getContentBias() == Orientation.HORIZONTAL
+                ? snapSizeX(Math.clamp(width, content.minWidth(-1), Math.max(content.minWidth(-1), content.maxWidth(-1)))) : -1;
+        return snapSizeY(Math.clamp(content.prefHeight(along), content.minHeight(along),
+                Math.max(content.minHeight(along), content.maxHeight(along)))) > height;
     }
 
     /**
@@ -113,7 +151,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
             return;
         }
         var clip = viewportClip();
-        clip.setY(-pixels);
+        clip.setY(-pixels - under);
         clip.setHeight(clip.getHeight() + pixels - above);
         above = pixels;
         updateSticky();
@@ -209,6 +247,8 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
     private final StickyHeader sticky = new StickyHeader();
     // [px] see setAbove
     private double above;
+    // [px] above the viewport where the content shows on under the status bar, from the layout
+    private double under;
     // the phones, where the stock skin hides its bars
     private final boolean touch = Platform.isSupported(ConditionalFeature.INPUT_TOUCH);
     private final StyleableObjectProperty<Motion.Scheme> motion = Motion.styleProperty(this, MOTION);

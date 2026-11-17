@@ -234,6 +234,30 @@ public class FormFieldTest {
         });
     }
 
+    @FxTest
+    public void emptyProblemIsNone() {
+        FxTester.runAndWait(() -> {
+            var form = new FormField("Address", "10.0.0.1");
+            form.setSupportingText("The robot's address");
+            layOut(MobileOs.ANDROID, form);
+            form.setProblem("");
+            assertFalse(form.getField().getPseudoClassStates().contains(INVALID), "no red outline");
+            assertFalse(box(form).getPseudoClassStates().contains(INVALID));
+            assertTrue(form.lookup(".supporting").isVisible());
+        });
+    }
+
+    @FxTest
+    public void problemIsTheFieldsHelp() {
+        FxTester.runAndWait(() -> {
+            var form = new FormField("Address", "10.0.0.");
+            form.setProblem("Not an IP address");
+            assertEquals("Not an IP address", form.getField().queryAccessibleAttribute(AccessibleAttribute.HELP));
+            form.setProblem(null);
+            assertEquals("", form.getField().queryAccessibleAttribute(AccessibleAttribute.HELP));
+        });
+    }
+
     // Compose's OutlinedTextField keeps the half of its label above the outline inside its bounds
     // (topPaddingForLabelCutout), so the next field's label clears a supporting line as it clears a plain outline
     @FxTest
@@ -472,5 +496,6 @@ public class FormFieldTest {
 
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
     private static final PseudoClass SLOTS = PseudoClass.getPseudoClass("slots");
+    private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
 
 }

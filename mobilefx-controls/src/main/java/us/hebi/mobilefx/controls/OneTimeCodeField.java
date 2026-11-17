@@ -143,7 +143,7 @@ public class OneTimeCodeField extends Region {
     }
 
     /**
-     * What is wrong with the input, null if nothing
+     * What is wrong with the input, empty or null if nothing, also the field's accessible help while there is one
      */
     public final StringProperty problemProperty() {
         return problemMessage;
@@ -178,16 +178,12 @@ public class OneTimeCodeField extends Region {
 
     @Override
     protected double computePrefHeight(double width) {
-        double problemHeight = problem.isManaged() ? problem.prefHeight(problemWidth(width)) : 0;
+        double problemHeight = problem.isManaged() ? problem.prefHeight(boxes.prefWidth(-1)) : 0;
         return snappedTopInset() + boxes.prefHeight(-1) + problemHeight + snappedBottomInset();
     }
 
-    private double problemWidth(double width) {
-        double content = width < 0 ? boxes.prefWidth(-1) : width - snappedLeftInset() - snappedRightInset();
-        return Math.max(0, content);
-    }
-
-    // the boxes in the middle and the field over them, the caret in the box that the next digit goes into
+    // the boxes in the middle with the field over them and the problem under them, the caret in the box that the next
+    // digit goes into
     @Override
     protected void layoutChildren() {
         double width = boxes.prefWidth(-1);
@@ -198,9 +194,7 @@ public class OneTimeCodeField extends Region {
         boxes.layout();
         field.resizeRelocate(boxes.getLayoutX(), boxes.getLayoutY(), boxes.getWidth(), boxes.getHeight());
         if (problem.isManaged()) {
-            double problemWidth = problemWidth(getWidth());
-            problem.resizeRelocate(snapPositionX(snappedLeftInset()), snapPositionY(y + height),
-                    snapSizeX(problemWidth), snapSizeY(problem.prefHeight(problemWidth)));
+            problem.resizeRelocate(boxes.getLayoutX(), snapPositionY(y + height), boxes.getWidth(), snapSizeY(problem.prefHeight(width)));
         }
         int next = getCode().length();
         if (next < boxes.getChildren().size()) {
@@ -307,6 +301,7 @@ public class OneTimeCodeField extends Region {
         @Override
         protected void invalidated() {
             problem.setText(get() == null ? "" : get());
+            field.setAccessibleHelp(problem.getText().isEmpty() ? null : problem.getText());
             if (!problem.getText().isEmpty()) {
                 setInvalid(true);
             }

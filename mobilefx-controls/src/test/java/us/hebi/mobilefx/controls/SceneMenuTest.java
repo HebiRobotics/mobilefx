@@ -2,7 +2,6 @@ package us.hebi.mobilefx.controls;
 
 import com.sun.javafx.scene.SceneHelper;
 import javafx.animation.Animation;
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.CssMetaData;
@@ -111,12 +110,7 @@ public class SceneMenuTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
-            MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     // under a root a menu shows on the scene's menu layer, without one in the stock window

@@ -76,15 +76,11 @@ public class MobileThemeTest {
     @AfterAll
     public static void reset() {
         FxTester.runAndWait(() -> {
-            MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
             MobileTheme.Host.setSystemDark(null);
-            MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
             MobileTheme.Host.setSystemReducedMotion(null);
             MobileTheme.Host.setSystemFontScale(null);
-            MobileTheme.androidMotionProperty().set(MobileTheme.AndroidMotion.STANDARD);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
         });
+        FxTester.resetTheme();
     }
 
     @FxTest
@@ -192,6 +188,26 @@ public class MobileThemeTest {
                 MobileTheme.Host.setSystemDark(null);
             });
         }
+    }
+
+    @FxTest
+    public void fakeHostSetsTheSystemDark() throws Exception {
+        var scene = FxTester.showScene(() -> new Scene(new StackPane(new Label("plain"))), 300, 200);
+        boolean platformDark = FxTester.runAndWait(() -> Platform.getPreferences().getColorScheme() == ColorScheme.DARK);
+        var host = FxTester.runAndWait(() -> {
+            MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
+            return FakeHost.install();
+        });
+        try {
+            FxTester.runAndWait(() -> host.setDark(!platformDark));
+            assertDark(scene, !platformDark, "the fake system's");
+            FxTester.runAndWait(() -> host.setDark(platformDark));
+            assertDark(scene, platformDark, "as it changes");
+            FxTester.runAndWait(() -> host.setDark(!platformDark));
+        } finally {
+            FxTester.runAndWait(host::close);
+        }
+        assertDark(scene, platformDark, "the platform's again after close");
     }
 
     private static void assertDark(Scene scene, boolean dark, String message) {

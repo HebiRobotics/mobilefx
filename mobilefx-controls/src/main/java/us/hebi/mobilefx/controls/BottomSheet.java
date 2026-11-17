@@ -199,21 +199,53 @@ public class BottomSheet extends VBox implements Overlay {
             closeButton.accessibleTextProperty().bind(Bindings.createStringBinding(
                     () -> MobileTheme.getPlatform() == MobileOs.IOS ? null : Strings.get("sheet.close.android"),
                     MobileTheme.platformProperty()));
-            titleLabel.setMaxWidth(Double.MAX_VALUE);
-            HBox.setHgrow(titleLabel, Priority.ALWAYS);
-            int index = getChildren().indexOf(titleLabel);
-            var header = new HBox(titleLabel, closeButton);
-            header.getStyleClass().add("header");
-            getChildren().add(index, header);
+            header().getChildren().add(closeButton);
+            placeClose();
         }
         closeButton.setOnAction(event -> overlayState.hideThen(ModalSheet.of(this), action));
         return this;
     }
 
+    /**
+     * An action at the trailing end of the title row, as Done in the navigation bar of an iOS sheet and Save in the top
+     * app bar of Material's full-screen dialog. The {@link #closeAction} button moves to the leading end then, as both
+     * put it there.
+     */
+    public BottomSheet headerAction(Node node) {
+        Objects.requireNonNull(node, "node");
+        var row = header().getChildren();
+        row.remove(headerAction);
+        row.add(node);
+        headerAction = node;
+        placeClose();
+        return this;
+    }
+
+    private HBox header() {
+        if (header == null) {
+            titleLabel.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(titleLabel, Priority.ALWAYS);
+            int index = getChildren().indexOf(titleLabel);
+            header = new HBox(titleLabel);
+            header.getStyleClass().add("header");
+            getChildren().add(index, header);
+        }
+        return header;
+    }
+
+    // leading beside an action, else trailing
+    private void placeClose() {
+        if (closeButton != null && headerAction != null && header.getChildren().getFirst() != closeButton) {
+            header.getChildren().remove(closeButton);
+            header.getChildren().addFirst(closeButton);
+            header.getStyleClass().add(LEADING_CLOSE);
+        }
+    }
+
     public BottomSheet section(String name) {
         var label = new Label(name);
         label.getStyleClass().addAll("section", TextRole.TITLE_SMALL.getStyleClass());
-        getChildren().add(label);
+        append(label);
         return this;
     }
 
@@ -271,7 +303,7 @@ public class BottomSheet extends VBox implements Overlay {
                 case DISABLED -> row.setDisable(true);
             }
         }
-        getChildren().add(row);
+        append(row);
         lastAction = row;
         return this;
     }
@@ -307,21 +339,42 @@ public class BottomSheet extends VBox implements Overlay {
         var label = new Label(text);
         label.getStyleClass().add("message");
         label.setWrapText(true);
-        getChildren().add(label);
+        append(label);
         return this;
     }
 
     public BottomSheet buttons(Node... buttons) {
+        append(buttonRow("buttons", buttons));
+        return this;
+    }
+
+    /**
+     * The main buttons at the bottom of the sheet, which stay above the safe area and the keyboard while the content
+     * scrolls on under them, as a toolbar at the bottom of an iOS sheet. On iOS the content fades out under them as
+     * UIKit's scroll edge effect, Material's sheet lets it pass under without a line. Last for a screen reader.
+     */
+    public BottomSheet footer(Node... buttons) {
+        getChildren().remove(footer);
+        footer = buttonRow("footer", buttons);
+        getChildren().add(footer);
+        return this;
+    }
+
+    private static HBox buttonRow(String styleClass, Node... buttons) {
         var row = new HBox(buttons);
-        row.getStyleClass().add("buttons");
+        row.getStyleClass().add(styleClass);
         for (Node button : buttons) {
             HBox.setHgrow(button, Priority.ALWAYS);
             if (button instanceof Region region) {
                 region.setMaxWidth(Double.MAX_VALUE);
             }
         }
-        getChildren().add(row);
-        return this;
+        return row;
+    }
+
+    // before the footer, which stays last
+    private void append(Node node) {
+        getChildren().add(footer == null ? getChildren().size() : getChildren().indexOf(footer), node);
     }
 
     /**
@@ -329,7 +382,7 @@ public class BottomSheet extends VBox implements Overlay {
      * sheet edge to edge without the rows' inset and scrolls with the sheet.
      */
     public BottomSheet content(Node node) {
-        getChildren().add(Objects.requireNonNull(node, "node"));
+        append(Objects.requireNonNull(node, "node"));
         return this;
     }
 
@@ -349,7 +402,7 @@ public class BottomSheet extends VBox implements Overlay {
         scroll.getStyleClass().add("sheet-list");
         Skins.verticalOnly(scroll);
         VBox.setVgrow(scroll, Priority.ALWAYS);
-        getChildren().add(scroll);
+        append(scroll);
         scrollArea = scroll;
         return this;
     }
@@ -438,30 +491,30 @@ public class BottomSheet extends VBox implements Overlay {
     /**
      * Called once it is on its layer, before its entrance motion ends
      */
-    public final ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+    public final ObjectProperty<Runnable> onShownProperty() {
         return overlayState.onShown;
     }
 
-    public final EventHandler<ActionEvent> getOnShown() {
+    public final Runnable getOnShown() {
         return overlayState.onShown.get();
     }
 
-    public final void setOnShown(EventHandler<ActionEvent> handler) {
+    public final void setOnShown(Runnable handler) {
         overlayState.onShown.set(handler);
     }
 
     /**
      * Called once it has gone, after its exit motion
      */
-    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+    public final ObjectProperty<Runnable> onHiddenProperty() {
         return overlayState.onHidden;
     }
 
-    public final EventHandler<ActionEvent> getOnHidden() {
+    public final Runnable getOnHidden() {
         return overlayState.onHidden.get();
     }
 
-    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+    public final void setOnHidden(Runnable handler) {
         overlayState.onHidden.set(handler);
     }
 
@@ -478,15 +531,38 @@ public class BottomSheet extends VBox implements Overlay {
         return scrollArea;
     }
 
+    @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+        pinFooter();
+    }
+
+    // up from its place at the end of the sheet to the bottom of what shows of it, :content-under while content runs
+    // on under it
+    void pinFooter() {
+        if (footer == null) {
+            return;
+        }
+        var sheet = ModalSheet.of(this);
+        double up = sheet == null ? 0 : sheet.hiddenBelow();
+        footer.setTranslateY(-up);
+        footer.pseudoClassStateChanged(CONTENT_UNDER, up >= 0.5);
+    }
+
     private final Label titleLabel = new Label();
     private final ObservableList<Detent> detents = FXCollections.observableArrayList(Detent.LARGE);
     private final ObjectProperty<Detent> selectedDetent = new SimpleObjectProperty<>(this, "selectedDetent");
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private Node lastAction;
     private IconButton closeButton;
+    private HBox header;
+    private Node headerAction;
+    private HBox footer;
     private ScrollPane scrollArea;
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
+    private static final PseudoClass CONTENT_UNDER = PseudoClass.getPseudoClass("content-under");
     private static final String CHOICE = "choice";
+    private static final String LEADING_CLOSE = "leading-close";
 
 }

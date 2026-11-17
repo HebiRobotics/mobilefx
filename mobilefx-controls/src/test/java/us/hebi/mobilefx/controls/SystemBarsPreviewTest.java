@@ -35,7 +35,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * status glyphs beside the island on iOS and from the edges on Android, iOS's row inside a band lower than the
  * island's, Android's battery dimmed past its level, the handle 108 x 4 centered 10 above the bottom, iOS's home
  * indicator 5 high, 0.3574 of the short side wide and centered 8 above the bottom, black on light and white on dark, faded
- * into a new scheme as the controls unless motion is off, the system's safe area until its own is set, nothing in a
+ * into a new scheme as the controls unless motion is off, the system's safe area until its own is set, the bars
+ * MobileRoot.showSystemBarsPreview shows on each system with the iPhone's band for the keys, nothing in a
  * band under a pixel, 3-button navigation's keys as AOSP lays them out in Android's skin only, also down the wider
  * side band without a bottom one, and no focus and no touch but on the keys, of which back fires onBack, and each key's
  * press ripple growing along the key and fading out also with motion off
@@ -391,6 +392,53 @@ public class SystemBarsPreviewTest {
             assertEquals(List.of(), visibleShapes(bars), "its own over the system's");
         } finally {
             MobileTheme.Host.setSystemSafeArea(null);
+        }
+    }
+
+    @FxTest
+    public void showsTheSystemsBarsOnTheRoot() {
+        var platform = MobileTheme.getPlatform();
+        try {
+            for (var system : MobileOs.values()) {
+                var root = new MobileRoot(new StackPane());
+                var bars = root.showSystemBarsPreview(system);
+                assertSame(bars, root.lookup(".system-bars-preview"), system.name());
+                assertFalse(root.isOverlayShowing(), system + " drawn as the system's");
+                assertEquals(system == MobileOs.DESKTOP, bars.isStatusBarVisible(), system.name());
+                assertEquals(system == MobileOs.IOS ? NavigationMode.THREE_BUTTON : NavigationMode.GESTURE, bars.getNavigationMode(), system.name());
+                MobileTheme.setPlatform(MobileOs.ANDROID);
+                assertEquals(system != MobileOs.ANDROID, bars.isNavigationBarVisible(), system + " under the Android theme");
+                MobileTheme.setPlatform(MobileOs.IOS);
+                assertEquals(system == MobileOs.DESKTOP, bars.isNavigationBarVisible(), system + " under the iOS theme");
+            }
+        } finally {
+            MobileTheme.setPlatform(platform);
+        }
+    }
+
+    @FxTest
+    public void widensTheSafeAreaForTheKeysOnAnIphone() {
+        var platform = MobileTheme.getPlatform();
+        var reported = new SimpleObjectProperty<>(new Insets(59, 0, 34, 0));
+        MobileTheme.Host.setSystemSafeArea(reported);
+        try {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            new MobileRoot(new StackPane()).showSystemBarsPreview(MobileOs.ANDROID);
+            assertEquals(new Insets(59, 0, 34, 0), MobileTheme.getSystemSafeArea(), "an Android phone's own");
+            var bars = new MobileRoot(new StackPane()).showSystemBarsPreview(MobileOs.IOS);
+            assertEquals(new Insets(59, 0, 48, 0), MobileTheme.getSystemSafeArea(), "Android's bar height");
+            bars.setNavigationMode(NavigationMode.GESTURE);
+            assertEquals(new Insets(59, 0, 34, 0), MobileTheme.getSystemSafeArea(), "the iPhone's own under the handle");
+            bars.setNavigationMode(NavigationMode.THREE_BUTTON);
+            reported.set(new Insets(0, 59, 21, 59));
+            assertEquals(new Insets(0, 59, 0, 59), MobileTheme.getSystemSafeArea(), "landscape, the iPhone's side on the right");
+            reported.set(new Insets(0, 20, 21, 20));
+            assertEquals(new Insets(0, 48, 0, 20), MobileTheme.getSystemSafeArea(), "landscape, at least Android's bar width");
+            MobileTheme.setPlatform(MobileOs.IOS);
+            assertEquals(new Insets(0, 20, 21, 20), MobileTheme.getSystemSafeArea(), "the iPhone's own under the iOS theme");
+        } finally {
+            MobileTheme.Host.setSystemSafeArea(null);
+            MobileTheme.setPlatform(platform);
         }
     }
 

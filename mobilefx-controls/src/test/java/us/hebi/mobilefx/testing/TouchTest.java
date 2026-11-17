@@ -4,11 +4,14 @@ import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.SubScene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.TouchEvent;
+import javafx.scene.input.ZoomEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
@@ -249,6 +252,53 @@ public class TouchTest {
             scene.addPostLayoutPulseListener(() -> button.relocate(100, 200));
             Touch.tap(button);
             assertEquals(1, fired.get());
+        });
+    }
+
+    // e.g. a 3D view's overlay, at the button's point in the sub scene
+    @FxTest
+    public void tapHitsANodeInsideASubScene() {
+        FxTester.runAndWait(() -> {
+            var fired = new AtomicInteger();
+            var at = new ArrayList<Point2D>();
+            var button = new Button("Save");
+            button.setOnAction(event -> fired.incrementAndGet());
+            button.setOnMousePressed(event -> at.add(new Point2D(event.getX(), event.getY())));
+            var view = new SubScene(new StackPane(button), 200, 100);
+            view.relocate(50, 150);
+            scene(new Pane(view));
+            Touch.tap(button);
+            assertEquals(1, fired.get());
+            var bounds = button.getLayoutBounds();
+            assertEquals(List.of(new Point2D(bounds.getCenterX(), bounds.getCenterY())), at);
+        });
+    }
+
+    // as from glass and JavaFX's zoom recognizer: the touches, the first finger's mouse and the zoom from start to end
+    @FxTest
+    public void pinchSendsTouchesMouseAndZoom() {
+        FxTester.runAndWait(() -> {
+            var pad = new Region();
+            pad.setPrefSize(300, 400);
+            scene(new StackPane(pad));
+            var touches = new ArrayList<String>();
+            var mouse = new ArrayList<String>();
+            var zooms = new ArrayList<ZoomEvent>();
+            pad.addEventHandler(TouchEvent.ANY, event -> touches.add(event.getEventType() + " " + event.getTouchCount()));
+            pad.addEventHandler(MouseEvent.MOUSE_PRESSED, event -> mouse.add("pressed " + event.getX()));
+            pad.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> mouse.add("released " + event.getX()));
+            pad.addEventHandler(ZoomEvent.ANY, zooms::add);
+            Touch.pinch(pad, 100, 200);
+
+            assertEquals(List.of("TOUCH_PRESSED 1", "TOUCH_STATIONARY 2", "TOUCH_PRESSED 2"), touches.subList(0, 3));
+            assertEquals(List.of("TOUCH_STATIONARY 2", "TOUCH_RELEASED 2", "TOUCH_RELEASED 1"), touches.subList(touches.size() - 3, touches.size()));
+            assertEquals(List.of("pressed 100.0", "released 50.0"), mouse, "the first finger");
+            assertEquals(ZoomEvent.ZOOM_STARTED, zooms.getFirst().getEventType());
+            assertEquals(ZoomEvent.ZOOM_FINISHED, zooms.getLast().getEventType());
+            assertTrue(zooms.subList(1, zooms.size() - 1).stream().allMatch(zoom -> zoom.getEventType() == ZoomEvent.ZOOM));
+            assertEquals(2, zooms.getLast().getTotalZoomFactor(), 1E-9);
+            assertEquals(2, zooms.stream().mapToDouble(ZoomEvent::getZoomFactor).reduce(1, (a, b) -> a * b), 1E-9);
+            assertTrue(zooms.stream().allMatch(zoom -> zoom.getX() == 150 && zoom.getY() == 200 && zoom.isDirect()), "around the middle");
         });
     }
 

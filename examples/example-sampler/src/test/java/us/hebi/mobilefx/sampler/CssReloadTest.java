@@ -59,11 +59,7 @@ public class CssReloadTest {
     @AfterAll
     public static void reset() throws IOException {
         Files.deleteIfExists(directory);
-        FxTester.runAndWait(() -> {
-            MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     @Test

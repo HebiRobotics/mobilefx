@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -35,11 +34,7 @@ public class ScopedSchemeTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     @FxTest

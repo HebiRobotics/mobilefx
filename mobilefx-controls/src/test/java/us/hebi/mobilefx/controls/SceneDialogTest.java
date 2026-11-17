@@ -1097,7 +1097,7 @@ public class SceneDialogTest {
         });
     }
 
-    // MaterialAlertDialog as measured on the S20 (motion-reference.md): the dim, the card's alpha and its scale
+    // MaterialAlertDialog as measured on the S20: the dim, the card's alpha and its scale
     // each have their time, the card is within 1 % of its size after 166 ms, card and dim leave together
     @FxTest
     public void androidMovesAsMeasured() throws Exception {

@@ -19,6 +19,8 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
@@ -271,18 +273,18 @@ public class Shell extends StackPane {
             return;
         }
         if (keyboardRoot != null) {
-            keyboardRoot.keyboardProperty().removeListener(keyboardChanged);
+            keyboardRoot.keyboardOverlapProperty().removeListener(keyboardChanged);
         }
         keyboardRoot = found;
         if (found != null) {
-            found.keyboardProperty().addListener(keyboardChanged);
+            found.keyboardOverlapProperty().addListener(keyboardChanged);
         }
         applyKeyboard();
     }
 
     // the next field under the keyboard while it is up
     private void onFocusOwner() {
-        if (getKeyboard() > 0) {
+        if (getKeyboardOverlap() > 0) {
             pan(KeyboardLift.revealFocusOwner(this), true);
         }
     }
@@ -707,21 +709,19 @@ public class Shell extends StackPane {
         shell.showSheet(content, onClose);
         var sheet = shell.sheets.getLast();
         // the shell shows it, the node it comes from gives its scheme
-        MobileRoot.takeScheme(sheet, from);
+        MobileRoot.inheritStyle(sheet, from);
         return sheet;
     }
 
     /**
-     * [px] how far the keyboard of {@link MobileRoot#applyKeyboard} covers the shell right now, also during its
-     * animation. The pages end above it and the focused field scrolls into view. The keyboard covers the
-     * scene below the shell first, e.g. the safe area the app pads its root by. Derived from the root's keyboard and
-     * the shell's place on each call, so it has no property.
+     * [scene px] how far the keyboard covers the shell, derived on each call: an overlap, not the keyboard's height
+     * (0 for the iPad's floating keyboard, with the home indicator or navigation bar)
      */
-    public double getKeyboard() {
-        double height = keyboardRoot == null ? 0 : keyboardRoot.keyboardProperty().get();
+    public double getKeyboardOverlap() {
+        double overlap = keyboardRoot == null ? 0 : keyboardRoot.getHostKeyboardOverlap();
         var scene = getScene();
-        if (height <= 0 || scene == null) {
-            return height;
+        if (overlap <= 0 || scene == null) {
+            return overlap;
         }
         // where it rests, not where the full-screen cover that comes up has it on the way
         double below = scene.getHeight() - localToScene(getLayoutBounds()).getMaxY() + FullScreenCover.offset(this);
@@ -1290,7 +1290,7 @@ public class Shell extends StackPane {
         area.getChildren().removeIf(child -> child instanceof FloatingActionButton);
         if (overContent) {
             StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
-            StackPane.setMargin(fab, new Insets(Chrome.FAB_MARGIN));
+            StackPane.setMargin(fab, Chrome.fabMargin(page));
             area.getChildren().add(Math.min(1, area.getChildren().size()), fab);
         }
     }
@@ -1389,9 +1389,10 @@ public class Shell extends StackPane {
             boolean changed = page.getContentInset() != inset;
             page.setContentInset(inset);
             for (Page pane : panes(page)) {
-                // the end of a scroller also clear of the FAB over it, with the FAB's margin above it as well
+                // the end of a scroller also clear of the FAB over it, with the FAB's margin above it as well, and of the
+                // system's bottom edge under a page that extends under it
                 var fab = pane.getFab();
-                double scrollerInset = inset + (fab != null && fab.isVisible() && pane.getBottomBar() == null
+                double scrollerInset = inset + pane.getSafeArea().getBottom() + (fab != null && fab.isVisible() && pane.getBottomBar() == null
                         ? snapSizeY(fab.prefHeight(-1)) + 2 * Chrome.FAB_MARGIN : 0);
                 if (changed || pane.getScrollerInset() != scrollerInset) {
                     pane.setContentInset(inset);
@@ -1678,7 +1679,7 @@ public class Shell extends StackPane {
     // False when there is no keyboard and nothing of it to undo. Laid out means only the keyboard changed since
     // the last layout, whose geometry still holds.
     boolean padPages(boolean laidOut) {
-        double height = getKeyboard();
+        double height = getKeyboardOverlap();
         var frame = chrome.getFrame();
         if (height <= 0 && pages.getPadding().getBottom() == 0 && panTo == 0 && frame.getTranslateY() == 0) {
             keyboardCovers = false;
@@ -1729,7 +1730,7 @@ public class Shell extends StackPane {
         double to = 0;
         if (field != null && isMaterial() && isInPages(field)) {
             double bottom = sceneToLocal(field.localToScene(field.getLayoutBounds())).getMaxY() - frame.getTranslateY();
-            to = Math.min(0, getHeight() - getKeyboard() - bottom);
+            to = Math.min(0, getHeight() - getKeyboardOverlap() - bottom);
         }
         if (panMotion.getStatus() == Animation.Status.RUNNING && to == panTo) {
             return;
@@ -1942,6 +1943,14 @@ public class Shell extends StackPane {
             button.setAccessibleText(name);
             labelAlpha.addListener(obs -> button.requestLayout());
             labelSize.addListener(obs -> button.requestLayout());
+            badgeText.addListener((obs, old, value) -> {
+                pill.getChildren().remove(badge);
+                badge = value == null ? null : IconButton.badge(value);
+                if (badge != null) {
+                    pill.getChildren().add(badge);
+                }
+                button.setAccessibleText(IconButton.withBadge(name, value));
+            });
         }
 
         public String getName() {
@@ -1949,16 +1958,19 @@ public class Shell extends StackPane {
         }
 
         /**
-         * A badge at the tab's icon as UITabBarItem.badgeValue and Compose's BadgedBox: null for none, "" for a dot,
-         * else the text, e.g. a count that the app formats
+         * A badge at the tab's icon as UITabBarItem.badgeValue and Compose's BadgedBox, in the tab bar and on the rail:
+         * null for none, "" for a dot, else the text, e.g. a count that the app formats
          */
+        public StringProperty badgeProperty() {
+            return badgeText;
+        }
+
+        public String getBadge() {
+            return badgeText.get();
+        }
+
         public void setBadge(String value) {
-            pill.getChildren().remove(badge);
-            badge = value == null ? null : IconButton.badge(value);
-            if (badge != null) {
-                pill.getChildren().add(badge);
-            }
-            button.setAccessibleText(IconButton.withBadge(name, value));
+            badgeText.set(value);
         }
 
         // see TabBarMinimize, the others out of reach while it minimizes and gone once it has
@@ -2006,6 +2018,7 @@ public class Shell extends StackPane {
         private final Timeline labelMotion = new Timeline();
         private double minimized;
         private boolean minimizedSelected;
+        private final StringProperty badgeText = new SimpleStringProperty(this, "badge");
         private Label badge;
 
     }
@@ -2056,8 +2069,8 @@ public class Shell extends StackPane {
     private final TabBarMinimize tabBarMinimize;
     private final ObjectBinding<Insets> appliedSafeArea = Bindings.createObjectBinding(
             () -> safeArea.get() != null ? safeArea.get() : MobileTheme.getSystemSafeArea(), safeArea, MobileTheme.systemSafeAreaProperty());
-    // the root's own listener asks for the pulse
-    private final InvalidationListener keyboardChanged = obs -> this.keyboardRoot.keyboardChanged(this);
+    // the root's own listener asks for the pulse, a change listener as nothing else may read the root's overlap
+    private final ChangeListener<Number> keyboardChanged = (obs, old, overlap) -> this.keyboardRoot.keyboardChanged(this);
     // of the frame while the keyboard stays, see pan
     private final Timeline panMotion = new Timeline();
     // [px] the frame's translateY, where it is or is on its way to

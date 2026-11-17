@@ -979,7 +979,7 @@ public class ScrollingTest {
     }
 
     // UIScrollView of iOS 27 after a fling into the edge goes past it by 0.033 s times the speed it had there, at about
-    // 90 ms (motion-reference.md), within 3 %. A release past the edge from rest still springs back with BOUNCE.
+    // 90 ms, within 3 %. A release past the edge from rest still springs back with BOUNCE.
     @FxTest
     public void iosFlingIntoTheEndPeaksLikeUIScrollView() throws Exception {
         FxTester.startOrAttach();
@@ -2145,7 +2145,7 @@ public class ScrollingTest {
     @FxTest
     public void springsBack() {
         // UIScrollView's bounce creeps back to the edge without passing it, measured on iOS 27 as an exponential with
-        // 106 ms from 8 ms after the release (motion-reference.md)
+        // 106 ms from 8 ms after the release
         double settle = Motion.BOUNCE.settleTime(100, 0, 0.5);
         assertTrue(settle > 0.4 && settle < 0.6, "bounce settles in " + settle + " s");
         for (double t = 0; t < 2; t += 0.001) {

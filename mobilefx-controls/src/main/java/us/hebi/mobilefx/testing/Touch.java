@@ -1,5 +1,7 @@
 package us.hebi.mobilefx.testing;
 
+import com.sun.javafx.scene.NodeHelper;
+import com.sun.javafx.tk.TKSceneListener;
 import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -11,9 +13,12 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.TouchPoint;
+import javafx.scene.input.ZoomEvent;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.Scrolling;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
@@ -167,6 +172,65 @@ public final class Touch {
         swipe(node.getScene(), at, at.add(dx, dy), duration);
     }
 
+    /**
+     * Pinches with two fingers side by side around the node's center from the one spread to the other
+     *
+     * @throws IllegalStateException if another node on top would get the fingers' middle
+     */
+    public static void pinch(Node node, double fromSpread, double toSpread) {
+        var at = hitCenter(node);
+        pinch(node.getScene(), at, at, fromSpread, toSpread);
+    }
+
+    /**
+     * Puts two fingers down side by side around the point, moves their middle to the other while they spread from the
+     * one distance to the other and lifts them, with the touches, the first finger's mouse events and the zoom events
+     * that JavaFX makes of them
+     */
+    public static void pinch(Scene scene, Point2D from, Point2D to, double fromSpread, double toSpread) {
+        checkFxThread();
+        var touches = touches(scene);
+        // the first one down first and up last, the mouse follows it
+        var first = from.add(-fromSpread / 2, 0);
+        var second = from.add(fromSpread / 2, 0);
+        touch(scene, touches, new Finger(1, TouchPoint.State.PRESSED, first));
+        press(scene, first.getX(), first.getY());
+        touch(scene, touches, new Finger(1, TouchPoint.State.STATIONARY, first), new Finger(2, TouchPoint.State.PRESSED, second));
+
+        // as ZoomGestureRecognizer: started past a tenth from the spread at the press, then each move's factor
+        double reference = fromSpread;
+        double total = 1;
+        boolean zooming = false;
+        var middle = from;
+        for (int i = 1; i <= PINCH_STEPS; i++) {
+            double t = (double) i / PINCH_STEPS;
+            double spread = fromSpread + (toSpread - fromSpread) * t;
+            middle = from.interpolate(to, t);
+            first = middle.add(-spread / 2, 0);
+            second = middle.add(spread / 2, 0);
+            touch(scene, touches, new Finger(1, TouchPoint.State.MOVED, first), new Finger(2, TouchPoint.State.MOVED, second));
+            drag(scene, first.getX(), first.getY());
+            double factor = spread / reference;
+            if (!zooming && Math.abs(factor - 1) > ZOOM_THRESHOLD) {
+                zooming = true;
+                zoom(scene, touches, ZoomEvent.ZOOM_STARTED, 1, 1, middle);
+            }
+            if (zooming) {
+                total *= factor;
+                zoom(scene, touches, ZoomEvent.ZOOM, factor, total, middle);
+                reference = spread;
+            }
+            FxTester.layoutPulse(scene);
+        }
+
+        touch(scene, touches, new Finger(1, TouchPoint.State.STATIONARY, first), new Finger(2, TouchPoint.State.RELEASED, second));
+        if (zooming) {
+            zoom(scene, touches, ZoomEvent.ZOOM_FINISHED, 1, total, middle);
+        }
+        touch(scene, touches, new Finger(1, TouchPoint.State.RELEASED, first));
+        release(scene, first.getX(), first.getY());
+    }
+
     private static void doubleTap(Scene scene, Point2D at) {
         for (int count = 1; count <= 2; count++) {
             send(scene, MouseEvent.MOUSE_PRESSED, at.getX(), at.getY(), count);
@@ -200,9 +264,10 @@ public final class Touch {
     private static Point2D hit(Node node, double x, double y) {
         var scene = node.getScene();
         Node target = node.isMouseTransparent() ? node.getParent() : node;
-        var at = node.localToScene(x, y);
+        var at = node.localToScene(x, y, true);
         var picked = pick(scene, at.getX(), at.getY());
-        for (Node inside = picked; inside != null; inside = inside.getParent()) {
+        // on from a sub scene's root to the sub scene
+        for (Node inside = picked; inside != null; inside = inside.getParent() != null ? inside.getParent() : NodeHelper.getSubScene(inside)) {
             if (inside == target) {
                 return at;
             }
@@ -221,6 +286,39 @@ public final class Touch {
         double screenY = window == null ? y : window.getY() + scene.getY() + y;
         invoke(PROCESS_MOUSE_EVENT, scene, new MouseEvent(type, x, y, screenX, screenY, MouseButton.PRIMARY, clickCount,
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private record Finger(int id, TouchPoint.State state, Point2D at) {
+    }
+
+    // one touch event with all fingers that are down
+    private static void touch(Scene scene, TKSceneListener touches, Finger... fingers) {
+        touches.touchEventBegin(0, fingers.length, true, false, false, false, false);
+        for (Finger finger : fingers) {
+            var screen = toScreen(scene, finger.at());
+            touches.touchEventNext(finger.state(), finger.id(), finger.at().getX(), finger.at().getY(), screen.getX(), screen.getY());
+        }
+        touches.touchEventEnd();
+    }
+
+    private static void zoom(Scene scene, TKSceneListener touches, EventType<ZoomEvent> type, double factor, double total, Point2D at) {
+        var screen = toScreen(scene, at);
+        touches.zoomEvent(type, factor, total, at.getX(), at.getY(), screen.getX(), screen.getY(),
+                false, false, false, false, true, false);
+    }
+
+    private static Point2D toScreen(Scene scene, Point2D at) {
+        var window = scene.getWindow();
+        return window == null ? at : at.add(window.getX() + scene.getX(), window.getY() + scene.getY());
+    }
+
+    // the scene's listener that glass hands touches to and quantum its zoom gestures, it keeps their state in the scene
+    private static TKSceneListener touches(Scene scene) {
+        try {
+            return SCENE_LISTENER.newInstance(scene);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void checkFxTest() {
@@ -257,13 +355,21 @@ public final class Touch {
     // Scene's own, where glass hands over a mouse event (SceneHelper.processMouseEvent) and the pick its tests use
     private static final Method PROCESS_MOUSE_EVENT;
     private static final Method PICK;
+    private static final Constructor<? extends TKSceneListener> SCENE_LISTENER;
+
+    // a pinch's moves, and ZoomGestureRecognizer's default for its start
+    private static final int PINCH_STEPS = 10;
+    private static final double ZOOM_THRESHOLD = 0.1;
 
     static {
         try {
             PROCESS_MOUSE_EVENT = Scene.class.getDeclaredMethod("processMouseEvent", MouseEvent.class);
             PICK = Scene.class.getDeclaredMethod("test_pick", double.class, double.class);
+            SCENE_LISTENER = Class.forName("javafx.scene.Scene$ScenePeerListener").asSubclass(TKSceneListener.class)
+                    .getDeclaredConstructor(Scene.class);
             PROCESS_MOUSE_EVENT.setAccessible(true);
             PICK.setAccessible(true);
+            SCENE_LISTENER.setAccessible(true);
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
         }

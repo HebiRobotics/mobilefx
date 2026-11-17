@@ -15,9 +15,7 @@ import javafx.beans.property.StringProperty;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
-import javafx.event.ActionEvent;
 import javafx.event.Event;
-import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAttribute;
@@ -171,30 +169,30 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     /**
      * Called once it is on its layer, before its entrance motion ends
      */
-    public final ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+    public final ObjectProperty<Runnable> onShownProperty() {
         return overlayState.onShown;
     }
 
-    public final EventHandler<ActionEvent> getOnShown() {
+    public final Runnable getOnShown() {
         return overlayState.onShown.get();
     }
 
-    public final void setOnShown(EventHandler<ActionEvent> handler) {
+    public final void setOnShown(Runnable handler) {
         overlayState.onShown.set(handler);
     }
 
     /**
      * Called once it has gone, after its exit motion
      */
-    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+    public final ObjectProperty<Runnable> onHiddenProperty() {
         return overlayState.onHidden;
     }
 
-    public final EventHandler<ActionEvent> getOnHidden() {
+    public final Runnable getOnHidden() {
         return overlayState.onHidden.get();
     }
 
-    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+    public final void setOnHidden(Runnable handler) {
         overlayState.onHidden.set(handler);
     }
 
@@ -296,7 +294,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
             // a text field under the scrim would keep its keyboard up
             requestFocus();
         }
-        MobileRoot.takeScheme(this, from);
+        MobileRoot.inheritStyle(this, from);
         closing = false;
         overlayState.update();
         var shell = Shell.of(from);
@@ -304,7 +302,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
             shell.padSideSheet(this);
         }
         var root = MobileRoot.of(host);
-        setKeyboard(root == null ? 0 : root.getKeyboard());
+        setKeyboard(root == null ? 0 : root.getKeyboardOverlap());
         // styled as it joins, as MobileRoot.setContent does, and its motion style decides its motion and how the focus
         // goes back, also for a sheet that closes before the next pulse
         applyCss();

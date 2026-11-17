@@ -155,7 +155,7 @@ The lowest iOS version is set in one place, `ios.min.version` in the pom, from w
 
 ## Your own project
 
-The JavaFX apps in this repository take their build from `examples/pom.xml`, while the pom of `example-hello` is complete on its own apart from the versions it takes from the root pom. `examples/pom.xml` serves only the examples here and is not meant to be inherited: an app of your own has a parent of its own, so its pom states every version and flag itself. The libraries are not published yet, so `mvn install -DskipTests` in a checkout of this repository puts them into the local Maven repository first. On the desktop an app's settings land in the system's folder for app data, named after the system property `mobile.app.name`, which the examples' poms and the pom below set to `app.name` for the JVM preview and the desktop image. Without it they land in the working directory.
+The JavaFX apps `example-services` and `example-sampler` take their build from `examples/pom.xml`, while the pom of `example-hello` is complete on its own apart from the versions it takes from the root pom. `examples/pom.xml` serves only the examples here and is not meant to be inherited: an app of your own has a parent of its own, so its pom states every version and flag itself, as that of `example-hellofx` does. The libraries are not published yet, so `mvn install -DskipTests` in a checkout of this repository puts them into the local Maven repository first. On the desktop an app's settings land in the system's folder for app data, named after the system property `mobile.app.name`, which the examples' poms and the pom below set to `app.name` for the JVM preview and the desktop image. Without it they land in the working directory.
 
 The versions an app pins move together with each mobile release, and an app that drifted, for example to an older GraalVM or feature version, updates all of them from this table. The libraries' jars are built for Java 25, so an app compiles with release 25 as well.
 
@@ -174,7 +174,7 @@ The versions an app pins move together with each mobile release, and an app that
 | `maven-compiler-plugin` | version of the plugin | 3.13.0 |
 | `exec-maven-plugin` | version of the plugin | 3.6.3 |
 
-This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyApp`, a `MobileApplication` like `examples/example-hellofx/src/main/java/us/hebi/mobilefx/example/hello/HelloFx.java`. `mobile-network` stands for any service module the app uses, and brings Android's `INTERNET` permission and the https URL protocol.
+This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with its main class `us.hebi.mobilefx.example.hello.HelloFx`, a `MobileApplication`. An app `MyApp` with its main class `com.example.myapp.MyApp` copies it and changes the coordinates, `app.name` and `app.mainClass`, and adds the service modules it uses at `${mobile.version}`, `us.hebi.mobile:mobile-network` for example, which brings Android's `INTERNET` permission and the https URL protocol.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -183,15 +183,17 @@ This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyA
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.example</groupId>
-    <artifactId>myapp</artifactId>
+    <groupId>us.hebi.mobilefx</groupId>
+    <artifactId>example-hellofx</artifactId>
     <version>0.1.0-SNAPSHOT</version>
+    <name>example-hellofx</name>
+    <description>The smallest MobileFX app, hosted by the apps in android/ and ios/</description>
 
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <app.name>MyApp</app.name> <!-- names the image (libmy_app.so in my_app.aar, MyApp.framework) and the desktop's support directory -->
-        <app.mainClass>com.example.myapp.MyApp</app.mainClass>
+        <app.name>HelloFx</app.name> <!-- names the image (libhello_fx.so in hello_fx.aar, HelloFx.framework) and the desktop's support directory -->
+        <app.mainClass>us.hebi.mobilefx.example.hello.HelloFx</app.mainClass>
         <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- installed from graalvm-mobile-platform -->
         <graalvm.version>25.5.5.0.3</graalvm.version> <!-- the GraalVM that builds the image -->
         <openjfx.version>27.0.1</openjfx.version>
@@ -203,17 +205,13 @@ This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyA
         <android.api>28</android.api> <!-- the minSdk of the aar and the Gradle project -->
         <android.sdk>${env.ANDROID_HOME}</android.sdk>
         <ios.min.version>15.0</ios.min.version> <!-- the Xcode project's IPHONEOS_DEPLOYMENT_TARGET has to follow -->
+        <maven.deploy.skip>true</maven.deploy.skip> <!-- an app does not go to a Maven repository -->
     </properties>
 
     <dependencies>
         <dependency>
             <groupId>us.hebi.mobilefx</groupId>
             <artifactId>mobilefx-host</artifactId>
-            <version>${mobile.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>us.hebi.mobile</groupId>
-            <artifactId>mobile-network</artifactId>
             <version>${mobile.version}</version>
         </dependency>
         <dependency>
@@ -410,7 +408,7 @@ This is the whole pom of a JavaFX app with its main class `com.example.myapp.MyA
                 </plugins>
             </build>
         </profile>
-        <!-- an executable for the build host's OS, target/MyApp -->
+        <!-- an executable for the build host's OS, target/HelloFx -->
         <profile>
             <id>desktop</id>
             <properties>
@@ -516,7 +514,7 @@ Permissions that Android grants at run time, location or the camera for example,
 
 The convention has no place for an activity, a service or a provider of a module. Such a module ships an `.aar` with a manifest of its own.
 
-The base jar brings its own native-image arguments, so an app passes none for MobileLinkFeature or MobilePackageFeature. The libraries are plain dependencies without target profiles. The apps that build an image have one profile per target: the three JavaFX apps (`example-hellofx`, `example-services` and `example-sampler`) take theirs from their parent `examples/pom.xml`, `example-hello` has its own in its pom. A profile adds `jdk-mobile-libs` (and for JavaFX `jfx-static-feature` and `jfx-mobile-libs`) and passes what a jar cannot know: the target platform, on Android the NDK's compiler, its API level as the library's `minSdk`, the SDK and the builder's FFM calling convention, on iOS the lowest version, and the simulator's target triple. `examples/pom.xml` also has the `desktop` profile, which links JavaFX from `jfx-static-libs` into an executable for the build host, `target/<app.name>`. An app's own pom sets its main class and one CamelCase name, `app.name`, which names the image on every target, and every file the host projects use is named after it, so there is nothing to keep in sync by hand. For `Services` these are:
+The base jar brings its own native-image arguments, so an app passes none for MobileLinkFeature or MobilePackageFeature. The libraries are plain dependencies without target profiles. The apps that build an image have one profile per target: `example-services` and `example-sampler` take theirs from their parent `examples/pom.xml`, `example-hello` and `example-hellofx` have their own in their poms. A profile adds `jdk-mobile-libs` (and for JavaFX `jfx-static-feature` and `jfx-mobile-libs`) and passes what a jar cannot know: the target platform, on Android the NDK's compiler, its API level as the library's `minSdk`, the SDK and the builder's FFM calling convention, on iOS the lowest version, and the simulator's target triple. `examples/pom.xml` also has the `desktop` profile, which links JavaFX from `jfx-static-libs` into an executable for the build host, `target/<app.name>`. An app's own pom sets its main class and one CamelCase name, `app.name`, which names the image on every target, and every file the host projects use is named after it, so there is nothing to keep in sync by hand. For `Services` these are:
 
 | Target | Image in `target/` | For the host project |
 |---|---|---|

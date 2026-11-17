@@ -1,0 +1,260 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.css.CssMetaData;
+import javafx.css.SimpleStyleableDoubleProperty;
+import javafx.css.StyleConverter;
+import javafx.css.Styleable;
+import javafx.css.StyleableDoubleProperty;
+import javafx.css.StyleableProperty;
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
+import javafx.scene.Node;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * CardGrid: cards in as many columns of at least minColumnWidth as fit, after Compose's
+ * LazyVerticalGrid(GridCells.Adaptive) and the fractional widths of UICollectionViewCompositionalLayout, with the
+ * style class card-grid. The cards fill their column and the tallest card of a row sets its height, or with an
+ * aspectRatio all are as tall as that makes them, e.g. 1 and {@link Styles#PHOTOS} for square photos with hairline
+ * gaps as in iOS Photos and Google Photos. The gaps are hgap and vgap (-fx-hgap, -fx-vgap), the theme's by default.
+ * A right-to-left grid starts at the right. It lays out every card, not only those in view, so it is for a few
+ * dozen of them; a photo library needs a virtualized grid.
+ *
+ * @author Florian Enner
+ * @since 17 Nov 2026
+ */
+@Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
+public class CardGrid extends Pane {
+
+    public CardGrid() {
+        getStyleClass().add("card-grid");
+    }
+
+    public CardGrid(Node... cards) {
+        this();
+        getChildren().addAll(cards);
+    }
+
+    /**
+     * The narrowest a column gets, 160 by default, at least one column however narrow the grid
+     */
+    public final DoubleProperty minColumnWidthProperty() {
+        return minColumnWidth;
+    }
+
+    public final double getMinColumnWidth() {
+        return minColumnWidth.get();
+    }
+
+    public final void setMinColumnWidth(double value) {
+        minColumnWidth.set(value);
+    }
+
+    /**
+     * The cards' width over their height, 0 by default for each row as tall as its tallest card
+     */
+    public final DoubleProperty aspectRatioProperty() {
+        return aspectRatio;
+    }
+
+    public final double getAspectRatio() {
+        return aspectRatio.get();
+    }
+
+    public final void setAspectRatio(double value) {
+        aspectRatio.set(value);
+    }
+
+    /**
+     * The space between the columns
+     */
+    public final DoubleProperty hgapProperty() {
+        return hgap;
+    }
+
+    public final double getHgap() {
+        return hgap.get();
+    }
+
+    public final void setHgap(double value) {
+        hgap.set(value);
+    }
+
+    /**
+     * The space between the rows
+     */
+    public final DoubleProperty vgapProperty() {
+        return vgap;
+    }
+
+    public final double getVgap() {
+        return vgap.get();
+    }
+
+    public final void setVgap(double value) {
+        vgap.set(value);
+    }
+
+    /**
+     * How many columns the current width has room for
+     */
+    public final int getColumns() {
+        return columns(getWidth());
+    }
+
+    @Override
+    public Orientation getContentBias() {
+        return Orientation.HORIZONTAL;
+    }
+
+    @Override
+    protected double computeMinWidth(double height) {
+        return computePrefWidth(height);
+    }
+
+    // one column
+    @Override
+    protected double computePrefWidth(double height) {
+        Insets insets = getInsets();
+        return insets.getLeft() + snapSizeX(getMinColumnWidth()) + insets.getRight();
+    }
+
+    @Override
+    protected double computeMinHeight(double width) {
+        return computePrefHeight(width);
+    }
+
+    @Override
+    protected double computePrefHeight(double width) {
+        double w = width < 0 ? computePrefWidth(-1) : width;
+        Insets insets = getInsets();
+        int columns = columns(w);
+        double cellWidth = cellWidth(w, columns);
+        var cards = getManagedChildren();
+        double height = 0;
+        for (int row = 0; row * columns < cards.size(); row++) {
+            height += (row == 0 ? 0 : snapSpaceY(getVgap())) + rowHeight(cards, row * columns, columns, cellWidth);
+        }
+        return insets.getTop() + height + insets.getBottom();
+    }
+
+    @Override
+    protected void layoutChildren() {
+        Insets insets = getInsets();
+        int columns = columns(getWidth());
+        double cellWidth = cellWidth(getWidth(), columns);
+        double gap = getHgap();
+        var cards = getManagedChildren();
+        double y = snapPositionY(insets.getTop());
+        for (int row = 0; row * columns < cards.size(); row++) {
+            double height = rowHeight(cards, row * columns, columns, cellWidth);
+            for (int column = 0; column < columns && row * columns + column < cards.size(); column++) {
+                double left = insets.getLeft() + column * (cellWidth + gap);
+                double x = snapPositionX(left);
+                cards.get(row * columns + column).resizeRelocate(x, y, snapPositionX(left + cellWidth) - x, height);
+            }
+            y += height + snapSpaceY(getVgap());
+        }
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    private int columns(double width) {
+        Insets insets = getInsets();
+        double inside = width - insets.getLeft() - insets.getRight();
+        double gap = getHgap();
+        return Math.max(1, (int) ((inside + gap) / (Math.max(1, getMinColumnWidth()) + gap)));
+    }
+
+    private double cellWidth(double width, int columns) {
+        Insets insets = getInsets();
+        double inside = width - insets.getLeft() - insets.getRight();
+        return Math.max(0, (inside - getHgap() * (columns - 1)) / columns);
+    }
+
+    private double rowHeight(List<Node> cards, int from, int columns, double cellWidth) {
+        if (getAspectRatio() > 0) {
+            return snapSizeY(cellWidth / getAspectRatio());
+        }
+        double height = 0;
+        for (int i = from; i < Math.min(from + columns, cards.size()); i++) {
+            var card = cards.get(i);
+            height = Math.max(height, Math.max(card.minHeight(cellWidth), card.prefHeight(cellWidth)));
+        }
+        return snapSizeY(height);
+    }
+
+    private final DoubleProperty minColumnWidth = new SimpleDoubleProperty(this, "minColumnWidth", 160) {
+        @Override
+        protected void invalidated() {
+            requestLayout();
+        }
+    };
+    private final DoubleProperty aspectRatio = new SimpleDoubleProperty(this, "aspectRatio") {
+        @Override
+        protected void invalidated() {
+            requestLayout();
+        }
+    };
+    private final StyleableDoubleProperty hgap = new SimpleStyleableDoubleProperty(HGAP, this, "hgap") {
+        @Override
+        protected void invalidated() {
+            requestLayout();
+        }
+    };
+    private final StyleableDoubleProperty vgap = new SimpleStyleableDoubleProperty(VGAP, this, "vgap") {
+        @Override
+        protected void invalidated() {
+            requestLayout();
+        }
+    };
+    private static final CssMetaData<CardGrid, Number> HGAP = new CssMetaData<>("-fx-hgap",
+            StyleConverter.getSizeConverter(), 0.0) {
+        @Override
+        public boolean isSettable(CardGrid grid) {
+            return !grid.hgap.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Number> getStyleableProperty(CardGrid grid) {
+            return grid.hgap;
+        }
+    };
+    private static final CssMetaData<CardGrid, Number> VGAP = new CssMetaData<>("-fx-vgap",
+            StyleConverter.getSizeConverter(), 0.0) {
+        @Override
+        public boolean isSettable(CardGrid grid) {
+            return !grid.vgap.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Number> getStyleableProperty(CardGrid grid) {
+            return grid.vgap;
+        }
+    };
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(Region.getClassCssMetaData());
+        list.add(HGAP);
+        list.add(VGAP);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
+
+}

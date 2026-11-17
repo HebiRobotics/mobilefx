@@ -1537,7 +1537,7 @@ public class ShellNavigationTest {
         });
     }
 
-    // the two phases of Scope Mobile's tabs in one, a root page that moves to a tab added after its own
+    // the two phases of an app's tabs in one, a root page that moves to a tab added after its own
     @FxTest
     public void rootPageOnTheFirstSelect() {
         FxTester.runAndWait(() -> {
@@ -1570,7 +1570,8 @@ public class ShellNavigationTest {
     }
 
     // UITabBarItem's badgeValue and Compose's BadgedBox in NavigationBarItem at the icon's top trailing corner, a dot
-    // for "", also under RTL, and the tab's reader text with it
+    // for "", also under RTL, and the tab's reader text with it. On iOS where it was measured: 5 pt inside the right
+    // edge of the icon view, 1.67 pt wider than our icon on each side, and 2 pt below the item's top.
     @FxTest
     public void tabBadges() {
         FxTester.runAndWait(() -> {
@@ -1590,8 +1591,11 @@ public class ShellNavigationTest {
                 var icon = inScene(second.lookup(".icon"));
                 var bounds = inScene(count);
                 assertEquals(ios ? 18.33 : 16, count.getMinHeight(), platform.toString());
-                assertEquals(icon.getMaxX() - (ios ? 9 : 12), bounds.getMinX(), 0.01, platform.toString());
-                assertEquals(icon.getMinY() + (ios ? 9 : 14), bounds.getMaxY(), 0.01, platform.toString());
+                assertEquals(icon.getMaxX() - (ios ? 3.33 : 12), bounds.getMinX(), 0.01, platform.toString());
+                assertEquals(icon.getMinY() + (ios ? 15.33 : 14), bounds.getMaxY(), 0.01, platform.toString());
+                if (ios) {
+                    assertEquals(inScene(second).getMinY() + 2, bounds.getMinY(), 0.01);
+                }
                 assertEquals("Second, 3", second.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
                 tab.setBadge("");
@@ -1610,8 +1614,57 @@ public class ShellNavigationTest {
                 layOut(shell, 393);
                 icon = inScene(second.lookup(".icon"));
                 bounds = inScene(second.lookup(".badge-count"));
-                assertEquals(icon.getMinX() + (ios ? 9 : 12), bounds.getMaxX(), 0.01, platform + " mirrored");
+                assertEquals(icon.getMinX() + (ios ? 3.33 : 12), bounds.getMaxX(), 0.01, platform + " mirrored");
             }
+        });
+    }
+
+    // one tab's badge on Material's rail as on the bar, and on a drawer item bound to it at the trailing end as
+    // NavigationDrawerItem's badge, with the item's reader text; each change of the tab's badge shows in both
+    @FxTest
+    public void tabBadgeOnTheRailAndTheDrawer() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 700, true);
+            var drawer = drawer(shell);
+            var tab = shell.getTabs().get(1);
+            var item = drawer.getItems().get(1);
+            item.badgeProperty().bind(tab.badgeProperty());
+            var second = (Region) shell.lookup(".rail #tab-second");
+            var row = (Region) drawer.lookup("#drawer-second");
+            assertNotNull(second);
+            assertNull(row.lookup(".badge"));
+
+            tab.setBadge("3");
+            shell.showDrawer();
+            layOut(shell, 700);
+            var count = inScene(second.lookup(".badge-count"));
+            var icon = inScene(second.lookup(".icon"));
+            assertEquals(icon.getMaxX() - 12, count.getMinX(), 0.01, "rail");
+            assertEquals(icon.getMinY() + 14, count.getMaxY(), 0.01, "rail");
+            var label = (Label) row.lookup(".badge");
+            assertEquals("3", label.getText());
+            assertEquals(inScene(row).getMaxX() - 24, inScene(label).getMaxX(), 0.5, "at the trailing padding");
+            assertTrue(inScene(label).getMinX() > inScene(row.lookup(".label")).getMinX(), "after the name");
+            assertEquals("Second, 3", row.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+
+            tab.setBadge("12");
+            assertEquals("12", ((Label) second.lookup(".badge-count")).getText());
+            assertEquals("12", ((Label) row.lookup(".badge")).getText());
+            assertEquals("Second, 12", row.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+
+            tab.setBadge("");
+            layOut(shell, 700);
+            assertNull(row.lookup(".badge"));
+            var dot = inScene(row.lookup(".badge-dot"));
+            assertEquals(6, dot.getWidth(), 0.01);
+            assertEquals(inScene(row).getMaxX() - 24, dot.getMaxX(), 0.5, "at the trailing end, not an icon's corner");
+            assertNotNull(second.lookup(".badge-dot"));
+            assertEquals("Second, new items", row.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+
+            tab.setBadge(null);
+            assertNull(row.lookup(".badge-dot"));
+            assertNull(second.lookup(".badge-dot"));
+            assertEquals("Second", row.queryAccessibleAttribute(AccessibleAttribute.TEXT));
         });
     }
 
@@ -1729,7 +1782,7 @@ public class ShellNavigationTest {
     }
 
     // JavaFX gives a scene without a focus owner, or one whose owner left with a page, its first control, which brought
-    // up the keyboard for the search field of Scope Mobile's first tab at every start and return to the tab
+    // up the keyboard for the search field of an app's first tab at every start and return to the tab
     @FxTest
     public void noFieldTakesTheFocusByItself() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

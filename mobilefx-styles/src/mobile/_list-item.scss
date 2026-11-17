@@ -37,7 +37,7 @@ $divider-insets: null !default;
 $accessory-stroke-width: 2.2px !default;
 // the chevron's tip at the margin
 $disclosure-shift: 3px !default;
-// UITableView's deselect, motion-reference.md
+// UITableView's deselect
 $release: 480ms cubic-bezier(0.42, 0.02, 0.58, 0.99) !default;
 // the band of a section's header, the style class list-header on a label, which a theme without it leaves alone
 $header-height: null !default;
@@ -242,6 +242,59 @@ $index-padding-y: 1px !default;
     @if $color-fg-selected {
       &:checked .title {
         -fx-text-fill: $color-fg-selected;
+      }
+    }
+  }
+
+  // a message (a row with a preview), as an iOS Mail and a Gmail inbox row from platform knowledge, not measured:
+  // the leading node and the accessory at the top beside the title line, the subject in the foreground over the
+  // muted preview, on iOS the sender in Headline's weight
+  &:preview {
+    -fx-alignment: top-left;
+
+    > .leading, > .accessory {
+      -fx-alignment: top-center;
+    }
+
+    .subtitle {
+      -fx-text-fill: -color-on-surface;
+    }
+
+    @if $ios {
+      .title {
+        -fx-font-weight: bold;
+      }
+    }
+  }
+
+  .preview {
+    -fx-text-fill: -color-on-surface-variant;
+    @include type(subheadline);
+  }
+
+  // an unread message: Mail's dot in the accent in the start padding on iOS, Gmail's bold sender, subject and time
+  // on Android
+  @if $ios {
+    > .unread-dot {
+      -fx-pref-width: 10px;
+      -fx-pref-height: 10px;
+      -fx-background-color: -color-primary;
+      -fx-background-radius: 5px;
+      visibility: hidden;
+    }
+
+    &:unread > .unread-dot {
+      visibility: visible;
+    }
+  } @else {
+    > .unread-dot {
+      visibility: hidden;
+    }
+
+    &:unread {
+      .title, .subtitle, .title-line > .value {
+        -fx-font-weight: bold;
+        -fx-text-fill: -color-on-surface;
       }
     }
   }

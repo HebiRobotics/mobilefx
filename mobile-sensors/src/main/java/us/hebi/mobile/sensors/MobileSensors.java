@@ -72,10 +72,11 @@ public final class MobileSensors {
      * other's rate (the S20's accelerometer to 100 Hz), unless the derived one registers first:
      * sensors started in one go register with the linear acceleration first.
      *
-     * @param rateHz   [Hz] the wanted rate, the OS picks the nearest it has. Android gives at most
-     *                 200 Hz without the HIGH_SAMPLING_RATE_SENSORS permission. On iOS the
-     *                 accelerometer, linear acceleration, gyroscope and orientation come from one
-     *                 update and share the highest rate asked of the four
+     * @param rateHz   [Hz] the wanted rate, the OS picks the nearest it has. Android 12 and later
+     *                 give at most 200 Hz without the HIGH_SAMPLING_RATE_SENSORS permission,
+     *                 which the module does not declare, so an app that wants more adds it to its
+     *                 manifest. On iOS the accelerometer, linear acceleration, gyroscope and
+     *                 orientation come from one update and share the highest rate asked of the four
      * @param listener called on the module's thread, the same for all sensors
      * @throws IllegalStateException while sensors are pulled with read, until their queue closed
      *                               after the last stop
@@ -359,8 +360,8 @@ final class MobileSensorsSubstitutions {
 
 }
 
-// The JDK keeps a direct buffer's address private. MemorySegment has it, but is a preview in the
-// release 21 these modules compile for
+// The JDK keeps a direct buffer's address private. MemorySegment has it, but this reads the
+// field directly so the buffer needs no segment
 @Platforms({Platform.ANDROID.class, Platform.IOS.class})
 @TargetClass(Buffer.class)
 final class Target_java_nio_Buffer {

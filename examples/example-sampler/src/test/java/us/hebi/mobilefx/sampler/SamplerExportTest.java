@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -89,6 +88,7 @@ public class SamplerExportTest {
             List.copyOf(Window.getWindows()).forEach(Window::hide);
             Application.setUserAgentStylesheet(null);
         });
+        FxTester.resetTheme();
     }
 
     @Test

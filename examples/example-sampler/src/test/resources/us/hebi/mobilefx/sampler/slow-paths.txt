@@ -24,6 +24,8 @@ android | Stacked overlays - demo + popover | opened
 android | Stacked overlays - demo + side sheet | opened
 android | Text fields | opacity | .scroll-pane .viewport TextField.text-input.text-field
 android | [disabled] | opacity | .alert-fields .text-input Label.label.floating-label
+android | [disabled] | opacity | .bottom-sheet .footer Button.button.accent
+android | [disabled] | opacity | .bottom-sheet .header Button.button
 android | [disabled] | opacity | .box .text-input Label.label.floating-label
 android | [disabled] | opacity | .button .close-slot IconButton.icon-button.tappable.close
 android | [disabled] | opacity | .chat-bubble .chat-meta Label.label.time.type-caption-1
@@ -37,6 +39,7 @@ android | [disabled] | opacity | .large-title-content .shop-content FilterChip.t
 android | [disabled] | opacity | .large-title-content .text-input Label.label.floating-label
 android | [disabled] | opacity | .leading .check-box StackPane.box
 android | [disabled] | opacity | .list-item .leading CheckBox.check-box
+android | [disabled] | opacity | .list-item .text .label.preview.type-subheadline
 android | [disabled] | opacity | .list-item .text Label.label.overline.type-caption-2
 android | [disabled] | opacity | .list-item .text Label.label.subtitle.type-subheadline
 android | [disabled] | opacity | .list-item .text Label.label.title.type-body
@@ -167,6 +170,7 @@ ios | [disabled] | opacity | .large-title-content .segmented-control ToggleButto
 ios | [disabled] | opacity | .large-title-content .shop-content FilterChip.toggle-button.chip.type-chip
 ios | [disabled] | opacity | .leading .check-box StackPane.box
 ios | [disabled] | opacity | .list-item .leading CheckBox.check-box
+ios | [disabled] | opacity | .list-item .text .label.preview.type-subheadline
 ios | [disabled] | opacity | .list-item .text Label.label.overline.type-caption-2
 ios | [disabled] | opacity | .list-item .text Label.label.subtitle.type-subheadline
 ios | [disabled] | opacity | .list-item .text Label.label.title.type-body
@@ -236,6 +240,8 @@ ios | [pressed] | fill-radii | .trailing .spinner .decrement-arrow-button
 ios | [pressed] | fill-radii | .trailing .spinner .increment-arrow-button
 ios | [pressed] | fill-radii | .viewport .spinner .decrement-arrow-button
 ios | [pressed] | fill-radii | .viewport .spinner .increment-arrow-button
+ios | [pressed] | opacity | .bottom-sheet .footer Button.button.accent
+ios | [pressed] | opacity | .bottom-sheet .header Button.button
 ios | [pressed] | opacity | .button-bar .container Button.button
 ios | [pressed] | opacity | .button-bar .container Button.button.cancel
 ios | [pressed] | opacity | .button-bar .container Button.button.destructive

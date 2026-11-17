@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
@@ -70,10 +69,8 @@ public class SamplerFontScaleTest {
         FxTester.runAndWait(() -> {
             host.setFontScale(1);
             host.close();
-            MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
         });
+        FxTester.resetTheme();
         writeReport();
         System.out.println("Font scale snapshots: " + DIRECTORY.toAbsolutePath());
     }

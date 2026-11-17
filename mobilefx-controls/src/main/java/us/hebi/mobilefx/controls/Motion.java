@@ -168,7 +168,7 @@ public class Motion {
     // iOS 27 as 10, 50 and 90 % at 0.07, 0.20 and 0.35 s of a 0.40 s ease-in-out, here 0.07, 0.20 and 0.33 s
     static final Duration PAGE_CROSS_FADE = Duration.millis(400);
     // menus, banners and side sheets fade in place of their motion with cross-fade, not measured
-    // TODO: tune to UIKit's under Prefer Cross-Fade Transitions once measured on iOS 27
+    // UIKit's under Prefer Cross-Fade Transitions is not measured on iOS 27
     static final Duration CROSS_FADE = Duration.millis(250);
     // UIKit's loupe over the text under a finger rises from the line to its place while its height grows, and its width
     // grows past it, 109 % at 0.42 s, 100 % at 0.8 s. Fitted to its width and top edge per frame on iOS 27 with an rms

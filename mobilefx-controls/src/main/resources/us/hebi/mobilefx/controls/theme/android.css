@@ -4975,6 +4975,12 @@ Text {
   -fx-alignment: center-left;
   -fx-padding: 0 8px 0 0;
 }
+.bottom-sheet > .header.leading-close {
+  -fx-padding: 0 8px;
+}
+.bottom-sheet > .header.leading-close > .title {
+  -fx-padding: 8px 8px 4px 8px;
+}
 .bottom-sheet > .header > .icon-button .icon {
   -fx-border-color: -color-on-surface-variant;
 }
@@ -4995,6 +5001,11 @@ Text {
 .bottom-sheet .buttons {
   -fx-spacing: 10px;
   -fx-padding: 4px 20px 0 20px;
+}
+.bottom-sheet > .footer {
+  -fx-spacing: 10px;
+  -fx-padding: 16px 20px 8px 20px;
+  -fx-background-color: -color-surface-container-low;
 }
 .bottom-sheet .action {
   -fx-min-height: 52px;
@@ -5318,6 +5329,29 @@ Text {
 }
 .list-item:checked .title {
   -fx-text-fill: -color-on-secondary-container;
+}
+.list-item:preview {
+  -fx-alignment: top-left;
+}
+.list-item:preview > .leading, .list-item:preview > .accessory {
+  -fx-alignment: top-center;
+}
+.list-item:preview .subtitle {
+  -fx-text-fill: -color-on-surface;
+}
+.list-item .preview {
+  -fx-text-fill: -color-on-surface-variant;
+}
+.list-item .preview, .type-subheadline {
+  -fx-font-size: 14px;
+}
+
+.list-item > .unread-dot {
+  visibility: hidden;
+}
+.list-item:unread .title, .list-item:unread .subtitle, .list-item:unread .title-line > .value {
+  -fx-font-weight: bold;
+  -fx-text-fill: -color-on-surface;
 }
 
 .dividers .list-item > .divider, .list-item.dividers > .divider {
@@ -7212,6 +7246,10 @@ Text {
 .navigation-drawer > .panel > .body > .item .icon {
   -fx-border-color: -color-on-surface-variant;
 }
+.navigation-drawer > .panel > .body > .item > .badge-dot {
+  -fx-translate-x: 0;
+  -fx-translate-y: 0;
+}
 .navigation-drawer > .panel > .body > .item:selected {
   -fx-background-color: -color-secondary-container;
 }
@@ -7257,6 +7295,15 @@ Text {
 }
 .card.elevated.tappable:active {
   -fx-background-color: -color-card-elevated, -color-pressed;
+}
+
+.card-grid {
+  -fx-hgap: 8px;
+  -fx-vgap: 8px;
+}
+.card-grid.photos {
+  -fx-hgap: 2px;
+  -fx-vgap: 2px;
 }
 
 .carousel {
@@ -7329,10 +7376,12 @@ Text {
   -fx-min-height: 64px;
   -fx-padding: 0 4px;
 }
-.photo-viewer > .top-bar .icon {
+.photo-viewer > .top-bar .icon,
+.photo-viewer > .bottom-bar .icon {
   -fx-border-color: -color-photo-viewer-bar-fg;
 }
-.photo-viewer > .top-bar .label {
+.photo-viewer > .top-bar .label,
+.photo-viewer > .bottom-bar .label {
   -fx-text-fill: -color-photo-viewer-bar-fg;
 }
 .photo-viewer:immersive > .top-bar {

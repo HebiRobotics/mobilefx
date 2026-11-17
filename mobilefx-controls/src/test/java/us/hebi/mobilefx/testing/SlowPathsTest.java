@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.testing;
 
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.geometry.Insets;
 import javafx.scene.Group;
@@ -34,8 +33,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.MobileOs;
-import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 
 import java.util.TreeSet;
 import java.util.stream.IntStream;
@@ -57,11 +54,7 @@ public class SlowPathsTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.setAppearance(Appearance.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     // one node per rule, each firing its own rule only, beside nodes that the phones draw directly

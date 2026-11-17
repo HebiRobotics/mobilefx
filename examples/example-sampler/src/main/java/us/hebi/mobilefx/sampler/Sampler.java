@@ -1,10 +1,7 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -28,10 +25,7 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PullToRefresh;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
-import us.hebi.mobilefx.controls.SystemBarsPreview;
-import us.hebi.mobilefx.controls.SystemBarsPreview.NavigationMode;
 import us.hebi.mobilefx.host.MobileApplication;
-import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.host.MobileFxLauncher;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 
@@ -41,7 +35,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.time.temporal.WeekFields;
 import java.util.Locale;
-import java.util.function.Supplier;
 
 /**
  * The sampler: a shell whose Sampler tab lists the apps and pages in the {@link Catalog} beside or above the page that
@@ -68,15 +61,14 @@ public class Sampler implements MobileApplication {
         persistAppearance = true;
     }
 
-    // on the system given with the safe area it reports, e.g. a test's iPhone with its own
-    Sampler(MobileOs system, Supplier<ObservableValue<Insets>> safeArea) {
-        this(system, safeArea, DevMode.ON);
+    // on the system given, e.g. a test's iPhone
+    Sampler(MobileOs system) {
+        this(system, DevMode.ON);
     }
 
     // in dev mode or as the store build, e.g. a test's of the store build
-    Sampler(MobileOs system, Supplier<ObservableValue<Insets>> safeArea, boolean dev) {
+    Sampler(MobileOs system, boolean dev) {
         this.system = system;
-        this.safeArea = safeArea;
         this.dev = dev;
     }
 
@@ -110,42 +102,15 @@ public class Sampler implements MobileApplication {
         var shell = new Shell();
         var components = shell.addTab("Sampler", COMPONENTS, tab -> components());
         var slowPaths = new SlowPathsOverlay(root);
-        var bars = new SystemBarsPreview();
+        var bars = root.showSystemBarsPreview(system);
         bars.setOnBack(event -> back(root));
-        root.showSystemOverlay(bars);
         // the settings' pick, which an export leaves for the handle while it runs
-        var navigation = new SimpleObjectProperty<>(system == MobileOs.IOS ? NavigationMode.THREE_BUTTON : NavigationMode.GESTURE);
+        var navigation = new SimpleObjectProperty<>(bars.getNavigationMode());
+        navigation.addListener((obs, old, mode) -> bars.setNavigationMode(mode));
         var settings = shell.addTab("Settings", Icons.SETTINGS, tab -> new SettingsPage(SamplerPages.all().stream()
                 .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList(), components, slowPaths.showingProperty(),
                 navigation, bars, dev));
         root.setContent(shell);
-        // Android's navigation bar on an iPhone under the Android theme, 3-button navigation until the settings pick
-        // gestures, its back as Android's system back, and both bars with the handle in the desktop's preview of a
-        // phone's safe area (-Dmobilefx.safeArea)
-        bars.setStatusBarVisible(system == MobileOs.DESKTOP);
-        bars.setNavigationMode(navigation.get());
-        navigation.addListener((obs, old, mode) -> bars.setNavigationMode(mode));
-        Runnable handle = () -> bars.setNavigationBarVisible(system == MobileOs.DESKTOP
-                || system == MobileOs.IOS && MobileTheme.getPlatform() == MobileOs.ANDROID);
-        MobileTheme.platformProperty().addListener(obs -> handle.run());
-        handle.run();
-        if (system == MobileOs.IOS) {
-            var reported = safeArea.get();
-            // [pt] the keys above the iPhone's home indicator in a band of Android's navigation_bar_height, 48 dp. In
-            // landscape, where iOS reports both sides alike, down the right as Android's ROTATION_90, at least its
-            // navigation_bar_width and no less than the iPhone's own side, nothing at the bottom
-            MobileTheme.Host.setSystemSafeArea(Bindings.createObjectBinding(() -> {
-                var insets = reported.getValue();
-                boolean keys = MobileTheme.getPlatform() == MobileOs.ANDROID && bars.getNavigationMode() == NavigationMode.THREE_BUTTON;
-                if (insets == null || !keys) {
-                    return insets;
-                }
-                boolean landscape = insets.getLeft() > 0 || insets.getRight() > 0;
-                return landscape
-                        ? new Insets(insets.getTop(), Math.max(48, insets.getRight()), 0, insets.getLeft())
-                        : new Insets(insets.getTop(), insets.getRight(), 48, insets.getLeft());
-            }, reported, MobileTheme.platformProperty(), bars.navigationModeProperty()));
-        }
 
         if (!dev) {
             return;
@@ -251,7 +216,6 @@ public class Sampler implements MobileApplication {
                     + "M15 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z");
 
     private final MobileOs system;
-    private final Supplier<ObservableValue<Insets>> safeArea;
     private final boolean dev;
 
 }

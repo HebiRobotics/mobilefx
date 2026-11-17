@@ -88,7 +88,7 @@ Switching what shows:
 
 The root of a scene. Its content is the app, usually a `Shell`, which fills it and gives it its size. Above the content it keeps one layer each for sheets, dialogs, popovers, snackbars, menus and tooltips, in that order from the bottom, so what shows over the app is drawn inside the scene and a menu is always above a sheet. Each layer is laid out on its own: an overlay that shows, moves or resizes does not lay out or restyle the app, and the app does not lay out an overlay. An empty layer draws nothing and takes no touch. The library's sheets, dialogs, popovers and snackbars show on these layers: each takes a node of the scene in its `show`, e.g. the shell, and finds the root above it. The menus of a `MenuButton`, a `SplitMenuButton` and a `ChoiceBox`, the list of a `ComboBox`, the calendar of a `DatePicker` and the `ContextMenu` of a control below a root show on its menu layer as well, and the tooltip that a long press shows on Android on its tooltip layer, which takes no touch. Without a root a long press shows no tooltip; the desktop's hover tooltip is JavaFX's. Without a root above them they open the stock popup window of JavaFX, as in a plain desktop app with the stylesheet: the theme styles it and the library does nothing else to it. A sheet, dialog, popover or snackbar has no such window to fall back on: its `show` from a node without a root above it throws an `IllegalStateException`.
 
-`showOverlay` puts an app's own overlay on the popover layer, above sheets and dialogs and below menus and tooltips, and `hideOverlay` takes it away. The overlay gets the root's size and places what it shows in its `layoutChildren`. A region takes every touch within its bounds unless its `pickOnBounds` is false. Then a touch goes through to the app where the overlay draws nothing, and an overlay that closes on a tap outside brings its own scrim, a region with a background, which may be transparent. `showSystemOverlay` and `hideSystemOverlay` do the same for what draws as the system does above the app, e.g. the bars of a screenshot, on a layer above all others. It takes a touch only where the overlay picks one, e.g. the keys of 3-button navigation in a `SystemBarsPreview`, so the overlay needs `pickOnBounds` false, and back, the keyboard and `overlayShowingProperty()` leave it alone. `applyKeyboard` is the one entry for the software keyboard. It takes the keyboard's overlap of the scene as `MobileFx` reports it and, in step with the system's animation, lifts a sheet above it, shortens a side sheet's body, pushes a popover up and lays an app's overlays out again, `keyboardProperty()` follows it and `getKeyboard()` is how far the keyboard covers the root. `back()` closes the menu, popover, side sheet, sheet or search view that was shown last, or cancels the dialog when that was the last, and returns false when none showed, e.g. for the back handler of an app without a `Shell`. Escape does the same. A sheet, a side sheet and a dialog take the focus when they show, so a text field under the scrim gives up the keyboard, and give it back to the node that had it when they close. A dialog does so on iOS, and on Android for a dialog with a field: Material's alert without one leaves the focus with the text field that has it and the keyboard up, and typing goes on after it. `overlayShowingProperty()` is true while a sheet, dialog, popover, menu or an app's own overlay is on the root, until it has left after its exit animation, but not for a snackbar or a tooltip: an app hides or pauses a native view drawn above the scene, e.g. a camera preview, while it is true, as the library never touches one. `MobileRoot.of(node)` is the nearest root above a node, null without one. On a phone that is the scene's root. A phone-sized frame inside a larger scene has its own, as each page of `example-sampler` on the desktop.
+`showOverlay` puts an app's own overlay on the popover layer, above sheets and dialogs and below menus and tooltips, and `hideOverlay` takes it away. The overlay gets the root's size and places what it shows in its `layoutChildren`. A region takes every touch within its bounds unless its `pickOnBounds` is false. Then a touch goes through to the app where the overlay draws nothing, and an overlay that closes on a tap outside brings its own scrim, a region with a background, which may be transparent. `showSystemOverlay` and `hideSystemOverlay` do the same for what draws as the system does above the app, e.g. the bars of a screenshot, on a layer above all others. It takes a touch only where the overlay picks one, e.g. the keys of 3-button navigation in a `SystemBarsPreview`, so the overlay needs `pickOnBounds` false, and back, the keyboard and `overlayShowingProperty()` leave it alone. `applyKeyboard` is the one entry for the software keyboard. It takes the keyboard's overlap of the scene as `MobileFx` reports it and, in step with the system's animation, lifts a sheet above it, shortens a side sheet's body, pushes a popover up and lays an app's overlays out again. `keyboardOverlapProperty()` is how far the keyboard covers the root, also as the root moves: an overlap in scene pixels, not the keyboard's height, so the iPad's floating keyboard is 0 and the home indicator or navigation bar counts. `back()` closes the menu, popover, side sheet, sheet or search view that was shown last, or cancels the dialog when that was the last, and returns false when none showed, e.g. for the back handler of an app without a `Shell`. Escape does the same. A sheet, a side sheet and a dialog take the focus when they show, so a text field under the scrim gives up the keyboard, and give it back to the node that had it when they close. A dialog does so on iOS, and on Android for a dialog with a field: Material's alert without one leaves the focus with the text field that has it and the keyboard up, and typing goes on after it. `overlayShowingProperty()` is true while a sheet, dialog, popover, menu or an app's own overlay is on the root, until it has left after its exit animation, but not for a snackbar or a tooltip: an app hides or pauses a native view drawn above the scene, e.g. a camera preview, while it is true, as the library never touches one. `MobileRoot.of(node)` is the nearest root above a node, null without one. On a phone that is the scene's root. A phone-sized frame inside a larger scene has its own, as each page of `example-sampler` on the desktop.
 
 The controls change their nodes before a pulse styles them and place or draw what depends on final positions after its layout, through hooks that the root runs in every pulse of its scene. Where each control does its work within a pulse is in [docs/architecture.md](docs/architecture.md).
 
@@ -104,7 +104,7 @@ var overlay = new Region() {
 
     @Override
     protected void layoutChildren() {
-        double keyboard = MobileRoot.of(this).getKeyboard();
+        double keyboard = MobileRoot.of(this).getKeyboardOverlap();
         card.autosize();
         card.relocate((getWidth() - card.getWidth()) / 2, getHeight() - keyboard - card.getHeight() - 16);
     }
@@ -124,7 +124,7 @@ logs = shell.addTab("Logs", Icons.REFRESH, tab -> new LogsPage(shell, settings))
 settings = shell.addTab("Settings", Icons.CHECK, new SettingsPage());
 var root = new MobileRoot(shell);
 MobileFx.keyboardProperty().addListener((obs, old, keyboard) ->
-        root.applyKeyboard(keyboard.height(), keyboard.duration(), keyboard.curve()));
+        root.applyKeyboard(keyboard.overlap(), keyboard.duration(), keyboard.curve()));
 MobileFx.setBackHandler(shell::back);
 stage.setScene(new Scene(root));
 ```
@@ -249,6 +249,15 @@ A `Card` is a `VBox` with the style class `card`: Material 3's filled card on An
 
 ```java
 var card = new Card(Card.Kind.ELEVATED, heading, body);
+```
+
+A `CardGrid` puts cards in as many columns as fit, each at least `minColumnWidth` wide (160 by default) as Compose's `GridCells.Adaptive`, so a phone shows two and a tablet more. Each card fills its column, and a row is as tall as its tallest card. With an `aspectRatio` all cards take that shape instead, and with the style class `photos` the gaps shrink to the hairline of a photo app. The grid lays out every card, also those out of view, so it suits a few dozen; a photo library needs a virtualized grid, which the library does not have yet.
+
+```java
+var products = new CardGrid(arm, gripper, base);
+var photos = new CardGrid(thumbnails);
+photos.setAspectRatio(1);
+photos.getStyleClass().add(Styles.PHOTOS);
 ```
 
 ## Overlays

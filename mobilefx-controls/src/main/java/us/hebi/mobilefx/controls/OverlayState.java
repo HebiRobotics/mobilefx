@@ -3,8 +3,6 @@ package us.hebi.mobilefx.controls;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.event.ActionEvent;
-import javafx.event.EventHandler;
 
 import java.util.function.BooleanSupplier;
 
@@ -28,13 +26,13 @@ final class OverlayState {
         boolean was = showing.get();
         showing.set(isShowing.getAsBoolean());
         if (!was && showing.get() && onShown.get() != null) {
-            onShown.get().handle(new ActionEvent(bean, null));
+            onShown.get().run();
         }
     }
 
     void fireHidden() {
         if (onHidden.get() != null) {
-            onHidden.get().handle(new ActionEvent(bean, null));
+            onHidden.get().run();
         }
         runAfterHidden();
     }
@@ -68,8 +66,8 @@ final class OverlayState {
     private final Object bean;
     private final BooleanSupplier isShowing;
     final ReadOnlyBooleanWrapper showing;
-    final ObjectProperty<EventHandler<ActionEvent>> onShown;
-    final ObjectProperty<EventHandler<ActionEvent>> onHidden;
+    final ObjectProperty<Runnable> onShown;
+    final ObjectProperty<Runnable> onHidden;
     private Runnable afterHidden;
 
 }

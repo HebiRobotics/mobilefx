@@ -198,7 +198,7 @@ final class SceneMenu extends Region implements LayerEntry {
         if (lift != null) {
             lift.lift(root);
         }
-        MobileRoot.takeScheme(this, opener);
+        MobileRoot.inheritStyle(this, opener);
         root.show(MobileRoot.Layer.MENU, this);
         opener.localToSceneTransformProperty().addListener(openerMoved);
         opener.layoutBoundsProperty().addListener(openerMoved);
@@ -534,7 +534,7 @@ final class SceneMenu extends Region implements LayerEntry {
             maxY -= Math.max(0, inScene.getMaxY() - (scene.getHeight() - safe.getBottom()));
         }
         if (root != null) {
-            maxY = Math.min(maxY, getHeight() - root.getKeyboard());
+            maxY = Math.min(maxY, getHeight() - root.getKeyboardOverlap());
         }
         return new BoundingBox(minX, minY, Math.max(0, maxX - minX), Math.max(0, maxY - minY));
     }

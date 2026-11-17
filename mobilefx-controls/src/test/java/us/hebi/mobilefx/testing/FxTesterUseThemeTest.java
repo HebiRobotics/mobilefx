@@ -2,6 +2,9 @@ package us.hebi.mobilefx.testing;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
+import javafx.scene.Scene;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.AfterAll;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -9,7 +12,7 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Sets the platform's stylesheet and the appearance
+ * Sets the platform's stylesheet and the appearance, and takes them off again
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -18,11 +21,7 @@ public class FxTesterUseThemeTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.resetTheme();
     }
 
     @FxTest
@@ -40,6 +39,21 @@ public class FxTesterUseThemeTest {
         FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         assertEquals(MobileTheme.getStylesheet(MobileOs.IOS), FxTester.runAndWait(Application::getUserAgentStylesheet));
         assertEquals("ios-light", FxTester.runAndWait(MobileTheme::getName));
+    }
+
+    @FxTest
+    public void resetTakesTheSceneOffAndTheThemeBack() throws Exception {
+        FxTester.useTheme(MobileOs.ANDROID, ColorScheme.DARK);
+        var scene = FxTester.showScene(() -> new Scene(new StackPane()), 300, 300);
+        MobileTheme.setAnimations(MobileTheme.Animations.OFF);
+        MobileTheme.setAccent(Color.ORANGE);
+        FxTester.resetTheme();
+        assertNull(scene.getWindow());
+        assertEquals(MobileOs.family(), MobileTheme.getPlatform());
+        assertEquals(MobileTheme.Appearance.SYSTEM, MobileTheme.getAppearance());
+        assertEquals(MobileTheme.Animations.SYSTEM, MobileTheme.getAnimations());
+        assertNull(MobileTheme.getAccent());
+        assertNull(Application.getUserAgentStylesheet());
     }
 
 }

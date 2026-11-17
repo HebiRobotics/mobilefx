@@ -2,8 +2,6 @@ package us.hebi.mobilefx.controls;
 
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.event.ActionEvent;
-import javafx.event.EventHandler;
 
 /**
  * Something that shows above the app's content and goes again, as JavaFX's PopupWindow, e.g. a sheet or a dialog
@@ -28,19 +26,19 @@ public interface Overlay {
     /**
      * Called once it is on its layer, before its entrance motion ends
      */
-    ObjectProperty<EventHandler<ActionEvent>> onShownProperty();
+    ObjectProperty<Runnable> onShownProperty();
 
-    EventHandler<ActionEvent> getOnShown();
+    Runnable getOnShown();
 
-    void setOnShown(EventHandler<ActionEvent> handler);
+    void setOnShown(Runnable handler);
 
     /**
      * Called once it has gone, after its exit motion
      */
-    ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty();
+    ObjectProperty<Runnable> onHiddenProperty();
 
-    EventHandler<ActionEvent> getOnHidden();
+    Runnable getOnHidden();
 
-    void setOnHidden(EventHandler<ActionEvent> handler);
+    void setOnHidden(Runnable handler);
 
 }

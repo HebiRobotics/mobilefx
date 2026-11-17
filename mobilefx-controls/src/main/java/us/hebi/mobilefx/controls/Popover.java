@@ -8,8 +8,6 @@ import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
-import javafx.event.ActionEvent;
-import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -145,7 +143,7 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
         anchor.localToSceneTransformProperty().addListener(anchorMoved);
         anchor.layoutBoundsProperty().addListener(anchorMoved);
         anchor.sceneProperty().addListener(anchorMoved);
-        MobileRoot.takeScheme(this, anchor);
+        MobileRoot.inheritStyle(this, anchor);
         host.show(this);
         adaptToWidth();
         // placed in the pulse's layout, also when it was laid out at the same size for another anchor, and grows from
@@ -208,30 +206,30 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
     /**
      * Called once it is on its layer, before its entrance motion ends
      */
-    public final ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+    public final ObjectProperty<Runnable> onShownProperty() {
         return overlayState.onShown;
     }
 
-    public final EventHandler<ActionEvent> getOnShown() {
+    public final Runnable getOnShown() {
         return overlayState.onShown.get();
     }
 
-    public final void setOnShown(EventHandler<ActionEvent> handler) {
+    public final void setOnShown(Runnable handler) {
         overlayState.onShown.set(handler);
     }
 
     /**
      * Called once it has gone, after its exit motion
      */
-    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+    public final ObjectProperty<Runnable> onHiddenProperty() {
         return overlayState.onHidden;
     }
 
-    public final EventHandler<ActionEvent> getOnHidden() {
+    public final Runnable getOnHidden() {
         return overlayState.onHidden.get();
     }
 
-    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+    public final void setOnHidden(Runnable handler) {
         overlayState.onHidden.set(handler);
     }
 
@@ -338,7 +336,7 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
         }
         // the keyboard pushes it up off its anchor to the margin above it, and shortens it once it reaches the top
         var root = MobileRoot.of(this);
-        double keyboard = root == null ? 0 : root.getKeyboard();
+        double keyboard = root == null ? 0 : root.getKeyboardOverlap();
         double clear = Math.min(bottom, getHeight() - snappedBottomInset() - keyboard);
         boolean lifted = keyboard > 0 && y + height > clear;
         if (lifted) {

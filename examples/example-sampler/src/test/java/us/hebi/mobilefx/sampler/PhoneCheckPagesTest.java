@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.animation.Interpolator;
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.Event;
@@ -85,15 +84,12 @@ public class PhoneCheckPagesTest {
     public static void reset() {
         FxTester.runAndWait(() -> {
             MobileTheme.Host.setSystemSafeArea(null);
-            MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
-            MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
             // in the middle again at every show, where the snapshots after this class open their popups
             if (stage != null) {
                 stage.centerOnScreen();
             }
         });
+        FxTester.resetTheme();
     }
 
     @AfterEach

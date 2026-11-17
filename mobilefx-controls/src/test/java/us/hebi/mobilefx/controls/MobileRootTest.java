@@ -429,13 +429,13 @@ public class MobileRootTest {
         int contentLayouts = content.layouts;
         int rootLayouts = root.layouts;
         int layouts = overlay.layouts;
-        assertEquals(0, FxTester.runAndWait(root::getKeyboard));
+        assertEquals(0, FxTester.runAndWait(root::getKeyboardOverlap));
 
         // the frame ends above the scene's bottom edge, which the keyboard covers first
         double below = FxTester.runAndWait(() -> root.getScene().getHeight() - root.localToScene(root.getLayoutBounds()).getMaxY());
         assertTrue(below > 0);
         FxTester.runAndWait(() -> root.applyKeyboard(below + 200, Duration.ZERO, null));
-        assertEquals(200, FxTester.runAndWait(root::getKeyboard), 0.01);
+        assertEquals(200, FxTester.runAndWait(root::getKeyboardOverlap), 0.01);
         FxTester.waitForEvents();
         assertEquals(layouts + 1, overlay.layouts, "laid out again at the same size, to place its card by the keyboard");
 
@@ -443,13 +443,30 @@ public class MobileRootTest {
         FxTester.runAndWait(() -> {
             root.getScene().getPreferences().setReducedMotion(true);
             root.applyKeyboard(0, Duration.millis(250), null);
-            assertEquals(0, root.getKeyboard());
+            assertEquals(0, root.getKeyboardOverlap());
             root.getScene().getPreferences().setReducedMotion(null);
         });
         FxTester.waitForEvents();
         assertEquals(layouts + 2, overlay.layouts);
         assertEquals(contentLayouts, content.layouts, "the content was not laid out");
         assertEquals(rootLayouts, root.layouts);
+    }
+
+    @FxTest
+    public void keyboardOverlapFollowsTheRoot() throws Exception {
+        var root = show(FxTester.runAndWait(Counting::new), true);
+        double below = FxTester.runAndWait(() -> root.getScene().getHeight() - root.localToScene(root.getLayoutBounds()).getMaxY());
+        FxTester.runAndWait(() -> {
+            root.applyKeyboard(below + 200, Duration.ZERO, null);
+            assertEquals(below + 200, root.getHostKeyboardOverlap(), 0.01);
+            assertEquals(200, root.keyboardOverlapProperty().get(), 0.01, "less by the scene below the root");
+
+            root.setTranslateY(50);
+            assertEquals(250, root.keyboardOverlapProperty().get(), 0.01, "moved down, closer to the keyboard");
+            assertEquals(root.keyboardOverlapProperty().get(), root.getKeyboardOverlap());
+            root.applyKeyboard(0, Duration.ZERO, null);
+            assertEquals(0, root.getKeyboardOverlap());
+        });
     }
 
     @FxTest

@@ -54,7 +54,7 @@ final class SearchView extends Region implements LayerEntry {
             }
         }
         var view = new SearchView(skin, host);
-        MobileRoot.takeScheme(view, skin.getSkinnable());
+        MobileRoot.inheritStyle(view, skin.getSkinnable());
         host.show(view);
         // styled as it joins, as MobileRoot.setContent does, and its motion style decides its parts
         view.applyCss();
@@ -324,7 +324,7 @@ final class SearchView extends Region implements LayerEntry {
         var safe = Shell.safeArea(control);
         double top = safe == null ? 0 : safe.getTop();
         var root = MobileRoot.of(this);
-        double bottom = height - (root == null ? 0 : root.getKeyboard());
+        double bottom = height - (root == null ? 0 : root.getKeyboardOverlap());
         double rowHeight = snapSizeY(row.prefHeight(-1));
         // the row's place in the bar, as the page has it without the lift
         var bar = sceneToLocal(control.localToScene(control.getLayoutBounds()));

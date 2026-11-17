@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.animation.Interpolator;
-import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Bounds;
@@ -57,13 +56,8 @@ public class PhoneKeyboardOverlaysTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.Host.setSystemSafeArea(null);
-            MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
-            MobileTheme.animationsProperty().set(MobileTheme.Animations.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemSafeArea(null));
+        FxTester.resetTheme();
     }
 
     @FxTest
@@ -434,7 +428,7 @@ public class PhoneKeyboardOverlaysTest {
             double covered = height;
             FxTester.runAndWait(() -> root.applyKeyboard(height, KEYBOARD_DURATION, phone.keyboardCurve));
             FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() ->
-                    height > 0 ? root.getKeyboard() >= covered : root.getKeyboard() == 0));
+                    height > 0 ? root.getKeyboardOverlap() >= covered : root.getKeyboardOverlap() == 0));
             FxTester.waitForEvents();
         }
 
@@ -464,7 +458,7 @@ public class PhoneKeyboardOverlaysTest {
         void assertRootsInPlace() {
             assertEquals(0, bounds(root).getMinY(), phone + " sampler's root from the screen's top");
             assertEquals(phone.height, bounds(root).getMaxY(), phone + " to its end");
-            assertEquals(phone.keyboard, root.getKeyboard(), phone + " keyboard over the sampler's root");
+            assertEquals(phone.keyboard, root.getKeyboardOverlap(), phone + " keyboard over the sampler's root");
             assertEquals(0, bounds(shell).getMinY(), phone + " demo from the screen's top");
             assertEquals(phone.height, bounds(shell).getMaxY(), phone + " demo to the screen's bottom");
         }

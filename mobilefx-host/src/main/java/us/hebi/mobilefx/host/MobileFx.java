@@ -135,12 +135,12 @@ public final class MobileFx {
     /**
      * The software keyboard and how the system moves it there
      *
-     * @param height   [scene px] the keyboard's overlap of the scene from its bottom edge, including
-     *                 the home indicator or navigation bar underneath, 0 while hidden
+     * @param overlap  [scene px] the keyboard's overlap of the scene from its bottom edge, not its height: 0 while
+     *                 hidden and for the iPad's floating keyboard, with the home indicator or navigation bar
      * @param duration the system's own animation, zero for a jump
      * @param curve    the system's timing curve
      */
-    public record Keyboard(double height, Duration duration, Interpolator curve) {
+    public record Keyboard(double overlap, Duration duration, Interpolator curve) {
 
         public static final Keyboard HIDDEN = new Keyboard(0, Duration.ZERO, Interpolator.LINEAR);
 

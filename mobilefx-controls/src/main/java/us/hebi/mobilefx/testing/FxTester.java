@@ -3,25 +3,35 @@ package us.hebi.mobilefx.testing;
 import com.sun.javafx.tk.Toolkit;
 import javafx.animation.AnimationTimer;
 import javafx.animation.PauseTransition;
+import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyProperty;
+import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Skin;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.ControlClock;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.MobileTheme.AndroidMotion;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 
+import java.lang.ref.Reference;
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Callable;
@@ -34,7 +44,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Starts JavaFX on its headless platform (JavaFX 26+) once per JVM and runs work on the FX thread,
- * the part of HEBI-Java's fx-harness that the tests here need
+ * what the tests here need of a headless harness
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -128,6 +138,25 @@ public class FxTester {
             MobileTheme.setPlatform(platform);
             MobileTheme.setAppearance(scheme == ColorScheme.DARK ? Appearance.DARK : Appearance.LIGHT);
             Application.setUserAgentStylesheet(stylesheet);
+        });
+    }
+
+    /**
+     * Takes the scene off the shared stage, then puts the theme's settings back to their defaults and takes the
+     * stylesheet off, which undoes {@link #useTheme} up to its install. From any thread.
+     */
+    public static void resetTheme() {
+        runAndWait(() -> {
+            if (stage != null) {
+                stage.hide();
+                stage.setScene(null);
+            }
+            MobileTheme.setPlatform(MobileOs.family());
+            MobileTheme.setAppearance(Appearance.SYSTEM);
+            MobileTheme.setAnimations(Animations.SYSTEM);
+            MobileTheme.setAndroidMotion(AndroidMotion.STANDARD);
+            MobileTheme.setAccent(null, null);
+            Application.setUserAgentStylesheet(null);
         });
     }
 
@@ -359,7 +388,7 @@ public class FxTester {
             var toolkit = Toolkit.getToolkit();
             var unrest = new ArrayList<String>();
             if (ANIMATION_RUNNABLE.get(toolkit) != null) {
-                unrest.add("an animation or animation timer runs");
+                unrest.add("an animation or animation timer runs" + runningAnimations());
             }
             if (PULSE_REQUESTED.getBoolean(NEXT_PULSE_REQUESTED.get(toolkit))) {
                 unrest.add("a pulse was asked for");
@@ -371,6 +400,82 @@ public class FxTester {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    // each running animation and animation timer by its class, with the node it belongs to where one is found, or
+    // nothing where this JavaFX keeps the primary timer's receivers elsewhere
+    private static String runningAnimations() {
+        try {
+            var primaryTimer = Class.forName("com.sun.scenario.animation.AbstractPrimaryTimer");
+            var receiver = Class.forName("com.sun.scenario.animation.AbstractPrimaryTimer$ReceiverRecord").getDeclaredMethod("receiver");
+            receiver.setAccessible(true);
+            var timer = Toolkit.getToolkit().getPrimaryTimer();
+            var running = new ArrayList<String>();
+            for (var receivers : List.of("receivers", "animationTimers")) {
+                var records = primaryTimer.getDeclaredField(receivers);
+                records.setAccessible(true);
+                for (Object record : (Object[]) records.get(timer)) {
+                    if (record != null) {
+                        var animation = enclosing(receiver.invoke(record));
+                        var type = animation.getClass();
+                        var name = type.isAnonymousClass() || type.isHidden() ? type.getName() : type.getSimpleName();
+                        var owner = owner(animation);
+                        running.add(owner == null ? name : name + " of " + owner);
+                    }
+                }
+            }
+            return ": " + String.join(", ", running);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return "";
+        }
+    }
+
+    // the Animation or AnimationTimer whose inner class the receiver is
+    private static Object enclosing(Object receiver) throws ReflectiveOperationException {
+        var outer = receiver.getClass().getDeclaredField("this$0");
+        outer.setAccessible(true);
+        return outer.get(receiver);
+    }
+
+    // the nearest node that the animation's key frames or fields reach, also through skins, properties and references,
+    // e.g. from a TextFieldSkin's caret Timeline over its handler and blink property to the TextField
+    private static Node owner(Object animation) throws IllegalAccessException {
+        var seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        List<Object> level = List.of(animation);
+        for (int depth = 0; depth < OWNER_DEPTH && !level.isEmpty(); depth++) {
+            var next = new ArrayList<>();
+            for (Object value : level) {
+                if (value instanceof Node node) {
+                    return node;
+                }
+                if (value == null || value instanceof Scene || value instanceof Window || !seen.add(value)) {
+                    continue;
+                }
+                if (value instanceof Skin<?> skin) {
+                    next.add(skin.getSkinnable());
+                } else if (value instanceof Reference<?> reference) {
+                    next.add(reference.get());
+                } else if (value instanceof ReadOnlyProperty<?> property) {
+                    next.add(property.getBean());
+                    next.add(property.getValue());
+                } else if (value instanceof Timeline timeline) {
+                    for (var frame : timeline.getKeyFrames()) {
+                        next.add(frame.getOnFinished());
+                        frame.getValues().forEach(keyValue -> next.add(keyValue.getTarget()));
+                    }
+                } else if (!value.getClass().isArray() && !value.getClass().getName().startsWith("java.")) {
+                    for (var type = value.getClass(); type != Object.class; type = type.getSuperclass()) {
+                        for (var field : type.getDeclaredFields()) {
+                            if (!Modifier.isStatic(field.getModifiers()) && !field.getType().isPrimitive() && field.trySetAccessible()) {
+                                next.add(field.get(value));
+                            }
+                        }
+                    }
+                }
+            }
+            level = next;
+        }
+        return null;
     }
 
     /**

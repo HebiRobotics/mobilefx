@@ -21,10 +21,11 @@ import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
-import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -35,10 +36,10 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
-import javafx.scene.input.ZoomEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
 import javafx.util.Callback;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
@@ -59,9 +60,9 @@ import java.util.function.LongSupplier;
  * times or the photo's own pixels, past them with a rubber band that springs back, a double tap zooms into its point
  * and back, and a zoomed photo pans to its edges, from where the drag goes on to the next photo. At the fit a drag
  * down follows the finger, shrinks the photo and fades the backdrop ("backdrop"), and closes it past a distance or
- * with a flick, as back does. A tap shows or hides the app's top bar ("top-bar", :immersive while hidden) and the
- * photo's caption ("caption"). Android's system bars turn light on dark over the black backdrop through
- * {@link MobileTheme.Host#setSystemAppearance}, iOS's status bar hides with the top bar through
+ * with a flick, as back does. A tap shows or hides the app's top and bottom bars ("top-bar", "bottom-bar", :immersive
+ * while hidden) and the photo's caption ("caption"). Android's system bars turn light on dark over the black backdrop
+ * through {@link MobileTheme.Host#setSystemAppearance}, iOS's status bar hides with the top bar through
  * {@link MobileTheme.Host#setSystemStatusBarHidden}.
  *
  * @author Florian Enner
@@ -75,6 +76,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         getStyleClass().add("photo-viewer");
         backdrop.getStyleClass().add("backdrop");
         bar.getStyleClass().add("top-bar");
+        bottom.getStyleClass().add("bottom-bar");
         caption.getStyleClass().add("caption");
         caption.setWrapText(true);
         caption.setMouseTransparent(true);
@@ -88,10 +90,14 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
             views[k] = view;
             getChildren().add(view);
         }
-        getChildren().addAll(caption, bar);
+        getChildren().addAll(caption, bottom, bar);
         topBar.addListener((obs, old, node) -> bar.getChildren().setAll(node == null ? List.of() : List.of(node)));
         topBar.set(closeBar());
-        images.addListener((ListChangeListener<Image>) change -> rebase(clampIndex(getSelectedIndex())));
+        bottomBar.addListener((obs, old, node) -> {
+            bottom.getChildren().setAll(node == null ? List.of() : List.of(node));
+            padForSafeArea();
+        });
+        images.addListener((ListChangeListener<Image>) this::imagesChanged);
         parentProperty().addListener(obs -> updateShowing());
         sceneProperty().addListener(obs -> updateSystemBars());
         selectedIndex.addListener((obs, old, value) -> {
@@ -105,7 +111,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         settle.setOnFinished(event -> settled());
         addEventFilter(MouseEvent.ANY, onMouse);
         addEventFilter(TouchEvent.ANY, onTouch);
-        addEventHandler(ZoomEvent.ANY, onZoom);
+        Gestures.area(this).onPinch(this::pinched);
         chrome.set(1);
         state[SHOWN] = 1;
     }
@@ -115,6 +121,10 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         this.images.setAll(images);
     }
 
+    /**
+     * The photos. One replaced, e.g. a thumbnail by the full picture once it loaded, swaps in place and keeps the zoom
+     * and pan; an added or removed one shows the selected index at its fit.
+     */
     public final ObservableList<Image> getImages() {
         return images;
     }
@@ -138,7 +148,8 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
 
     /**
      * The bar over the top edge, a close button by default, null for none; an app's own can add e.g. the photo's
-     * date. A tap on a photo shows or hides it, and it stays out of the safe area.
+     * date. A tap on a photo shows or hides it, and it stays out of the safe area. An "n of N" counter is a label in it
+     * bound to {@link #selectedIndexProperty()}.
      */
     public final ObjectProperty<Node> topBarProperty() {
         return topBar;
@@ -153,9 +164,25 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
     }
 
     /**
-     * The text under the photo of an index, e.g. what it shows, null for none. It shows at the bottom edge ("caption")
-     * with the top bar and hides with it, as Google Photos shows a description, which iOS Photos keeps in its info
-     * panel. Asked again when the photo or the factory changes.
+     * The bar over the bottom edge, e.g. share and delete as both platforms' photo apps have them, null for none, the
+     * default. It shows and hides with the top bar, stays out of the safe area, and the caption sits above it.
+     */
+    public final ObjectProperty<Node> bottomBarProperty() {
+        return bottomBar;
+    }
+
+    public final Node getBottomBar() {
+        return bottomBar.get();
+    }
+
+    public final void setBottomBar(Node value) {
+        bottomBar.set(value);
+    }
+
+    /**
+     * The text under the photo of an index, e.g. what it shows, null for none. It shows at the bottom edge ("caption"),
+     * above a bottom bar, with the top bar and hides with it, as Google Photos shows a description, which iOS Photos
+     * keeps in its info panel. Asked again when the photo or the factory changes.
      */
     public final ObjectProperty<Callback<Integer, String>> captionFactoryProperty() {
         return captionFactory;
@@ -170,38 +197,57 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
     }
 
     /**
+     * The thumbnail of an index that shows a centered crop of its photo, e.g. a tile of the app's grid, null for none,
+     * as QLPreviewControllerDelegate's transitionViewFor. The photo grows out of the tapped one on the show and shrinks
+     * into the one of the selected index on the close, from the square crop to the fit and back, and the thumbnail hides
+     * while it flies, as iOS Photos and Google Photos do. Without one on the screen, and under reduced motion, it fades.
+     */
+    public final ObjectProperty<Callback<Integer, Node>> thumbnailLookupProperty() {
+        return thumbnailLookup;
+    }
+
+    public final Callback<Integer, Node> getThumbnailLookup() {
+        return thumbnailLookup.get();
+    }
+
+    public final void setThumbnailLookup(Callback<Integer, Node> value) {
+        thumbnailLookup.set(value);
+    }
+
+    /**
      * Called once it is on its layer, before its entrance motion ends
      */
-    public final ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+    public final ObjectProperty<Runnable> onShownProperty() {
         return overlayState.onShown;
     }
 
-    public final EventHandler<ActionEvent> getOnShown() {
+    public final Runnable getOnShown() {
         return overlayState.onShown.get();
     }
 
-    public final void setOnShown(EventHandler<ActionEvent> handler) {
+    public final void setOnShown(Runnable handler) {
         overlayState.onShown.set(handler);
     }
 
     /**
      * Called once the viewer has gone, after its motion, whether back, a swipe down or {@link #hide} hid it
      */
-    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+    public final ObjectProperty<Runnable> onHiddenProperty() {
         return overlayState.onHidden;
     }
 
-    public final EventHandler<ActionEvent> getOnHidden() {
+    public final Runnable getOnHidden() {
         return overlayState.onHidden.get();
     }
 
-    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+    public final void setOnHidden(Runnable handler) {
         overlayState.onHidden.set(handler);
     }
 
     /**
      * Shows it over everything on the sheet layer of the {@link MobileRoot} above the node, at the photo of the selected index
-     * at its fit and with the top bar. Without a root above the node it throws.
+     * at its fit and with the top bar, grown out of its thumbnail where {@link #thumbnailLookupProperty()} has one.
+     * Without a root above the node it throws.
      *
      * @param from a node below the root, e.g. the thumbnail that was tapped
      */
@@ -214,12 +260,11 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         if (getParent() != host) {
             focusReturn.capture(host, null);
         }
-        MobileRoot.takeScheme(this, from);
+        MobileRoot.inheritStyle(this, from);
         host.show(this);
         var insets = Shell.safeArea(from);
-        boolean none = insets == null || insets.equals(Insets.EMPTY);
-        Chrome.padForSafeArea(bar, none ? null : new Insets(insets.getTop(), insets.getRight(), 0, insets.getLeft()));
-        Chrome.padForSafeArea(caption, none ? null : new Insets(0, insets.getRight(), insets.getBottom(), insets.getLeft()));
+        safeArea = insets == null || insets.equals(Insets.EMPTY) ? null : insets;
+        padForSafeArea();
         setChromeShowing(true);
         chrome.set(1);
         rebase(clampIndex(getSelectedIndex()));
@@ -230,14 +275,18 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         applyCss();
         requestFocus();
         openFrom = Motion.isReduced(this) ? 1 : OPEN_FROM;
+        flyFrom(base);
         target(SHOWN, 1);
         opening = true;
-        settle(Motion.PHOTO_ZOOM, Motion.Token.DEFAULT_SPATIAL, Motion.LONG, Motion.ENTER, 0, () -> opening = false);
+        settle(Motion.PHOTO_ZOOM, Motion.Token.DEFAULT_SPATIAL, Motion.LONG, Motion.ENTER, 0, () -> {
+            opening = false;
+            land();
+        });
         updateSystemBars();
     }
 
     /**
-     * Fades it out from where it is, then takes it off its layer
+     * Shrinks it into the thumbnail of the selected index, or fades it out from where it is, then takes it off its layer
      */
     @Override
     public void hide() {
@@ -246,6 +295,10 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         }
         leave();
         target(SHOWN, 0);
+        if (flyFrom(base)) {
+            settle(Motion.PHOTO_ZOOM, Motion.Token.DEFAULT_SPATIAL, Motion.LONG, Motion.EXIT, 0, this::remove);
+            return;
+        }
         settle(Motion.PHOTO_ZOOM, Motion.Token.FAST_EFFECTS, Motion.MEDIUM, Motion.EXIT, 0, this::remove);
     }
 
@@ -267,6 +320,15 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
     private void updateShowing() {
         overlayState.update();
         updateSystemBars();
+    }
+
+    // the bars out of the safe area, the caption above a bottom bar
+    private void padForSafeArea() {
+        var insets = safeArea;
+        Chrome.padForSafeArea(bar, insets == null ? null : new Insets(insets.getTop(), insets.getRight(), 0, insets.getLeft()));
+        Chrome.padForSafeArea(bottom, insets == null ? null : new Insets(0, insets.getRight(), insets.getBottom(), insets.getLeft()));
+        double below = insets == null || getBottomBar() != null ? 0 : insets.getBottom();
+        Chrome.padForSafeArea(caption, insets == null ? null : new Insets(0, insets.getRight(), below, insets.getLeft()));
     }
 
     // the default top bar, a close button at the leading edge as Quick Look's and Google Photos' bars have it
@@ -316,8 +378,10 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         double width = getWidth();
         backdrop.resizeRelocate(0, 0, width, getHeight());
         bar.resizeRelocate(0, 0, width, snapSizeY(bar.prefHeight(width)));
+        double bottomHeight = getBottomBar() == null ? 0 : snapSizeY(bottom.prefHeight(width));
+        bottom.resizeRelocate(0, getHeight() - bottomHeight, width, bottomHeight);
         double captionHeight = snapSizeY(Math.min(caption.prefHeight(width), getHeight() * CAPTION_HEIGHTS));
-        caption.resizeRelocate(0, getHeight() - captionHeight, width, captionHeight);
+        caption.resizeRelocate(0, getHeight() - bottomHeight - captionHeight, width, captionHeight);
         fit();
         place();
     }
@@ -374,6 +438,29 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         return state[DRAG_Y];
     }
 
+    // A replaced photo swaps into its view and keeps the zoom and pan, which are relative to the fit, so a sharper
+    // picture can follow a thumbnail. Anything else starts over at the fit.
+    private void imagesChanged(ListChangeListener.Change<? extends Image> change) {
+        boolean replaced = true;
+        while (change.next()) {
+            replaced &= change.wasReplaced() && change.getAddedSize() == change.getRemovedSize();
+        }
+        if (!replaced) {
+            rebase(clampIndex(getSelectedIndex()));
+            return;
+        }
+        for (int k = 0; k < views.length; k++) {
+            var image = imageAt(base + k - 1);
+            if (views[k].getImage() != image) {
+                attach(views[k], image);
+            }
+        }
+        if (getWidth() > 0) {
+            fit();
+            place();
+        }
+    }
+
     // the three views around the base, which becomes the index at rest
     private void rebase(int base) {
         this.base = base;
@@ -382,23 +469,25 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         state[X] = 0;
         state[Y] = 0;
         for (int k = 0; k < views.length; k++) {
-            var view = views[k];
-            if (view.getImage() != null) {
-                unlisten(view.getImage());
-            }
-            var image = imageAt(base + k - 1);
-            view.setImage(image);
-            if (image != null && !isLoaded(image)) {
-                // a photo that loads in the background has no size yet
-                image.widthProperty().addListener(imageSized);
-                image.errorProperty().addListener(imageSized);
-            }
+            attach(views[k], imageAt(base + k - 1));
         }
         settleOn(base);
         updateCaption(true);
         if (getWidth() > 0) {
             fit();
             place();
+        }
+    }
+
+    private void attach(ImageView view, Image image) {
+        if (view.getImage() != null) {
+            unlisten(view.getImage());
+        }
+        view.setImage(image);
+        if (image != null && !isLoaded(image)) {
+            // a photo that loads in the background has no size yet
+            image.widthProperty().addListener(imageSized);
+            image.errorProperty().addListener(imageSized);
         }
     }
 
@@ -453,18 +542,115 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
                 continue;
             }
             boolean current = k == 1;
-            double scale = current ? state[SCALE] * (1 - DISMISS_SHRINK * away) * grow : 1;
+            double scale = current ? state[SCALE] * (1 - DISMISS_SHRINK * away) * (flight == null ? grow : 1) : 1;
+            double x = left + (current ? state[X] + state[DRAG_X] : 0);
+            double y = current ? state[Y] + state[DRAG_Y] : 0;
+            if (current && flight != null) {
+                fly(view, scale, x, y, shown);
+                continue;
+            }
             view.setScaleX(scale);
             view.setScaleY(scale);
-            view.setTranslateX(left + (current ? state[X] + state[DRAG_X] : 0));
-            view.setTranslateY(current ? state[Y] + state[DRAG_Y] : 0);
+            view.setTranslateX(x);
+            view.setTranslateY(y);
             view.setOpacity(shown);
+            view.setClip(null);
         }
         double barShown = chrome.getValue() * shown * (1 - away);
         bar.setOpacity(barShown);
         bar.setVisible(barShown > 0);
+        bottom.setOpacity(barShown);
+        bottom.setVisible(barShown > 0);
         caption.setOpacity(barShown);
         caption.setVisible(barShown > 0 && caption.getText() != null && !caption.getText().isEmpty());
+    }
+
+    // The current photo between the thumbnail's crop, where it covers the thumbnail and is clipped to it, and where it
+    // is at rest with the scale and the translation, as far as it showed
+    private void fly(ImageView view, double scale, double x, double y, double shown) {
+        double width = getWidth();
+        double height = getHeight();
+        var thumbnail = flight;
+        double cover = Math.max(thumbnail.getWidth() / fitWidths[1], thumbnail.getHeight() / fitHeights[1]);
+        double s = cover + (scale - cover) * shown;
+        double cx = thumbnail.getCenterX() + (width / 2 + x - thumbnail.getCenterX()) * shown;
+        double cy = thumbnail.getCenterY() + (height / 2 + y - thumbnail.getCenterY()) * shown;
+        view.setScaleX(s);
+        view.setScaleY(s);
+        view.setTranslateX(cx - width / 2);
+        view.setTranslateY(cy - height / 2);
+        view.setOpacity(1);
+        if (shown >= 1) {
+            view.setClip(null);
+            return;
+        }
+        // in the viewer, then in the view's own coordinates around its middle
+        double halfWidth = fitWidths[1] * scale / 2;
+        double halfHeight = fitHeights[1] * scale / 2;
+        double left = thumbnail.getMinX() + (width / 2 + x - halfWidth - thumbnail.getMinX()) * shown;
+        double right = thumbnail.getMaxX() + (width / 2 + x + halfWidth - thumbnail.getMaxX()) * shown;
+        double top = thumbnail.getMinY() + (height / 2 + y - halfHeight - thumbnail.getMinY()) * shown;
+        double bottom = thumbnail.getMaxY() + (height / 2 + y + halfHeight - thumbnail.getMaxY()) * shown;
+        crop.setX(fitWidths[1] / 2 + (left - cx) / s);
+        crop.setY(fitHeights[1] / 2 + (top - cy) / s);
+        crop.setWidth((right - left) / s);
+        crop.setHeight((bottom - top) / s);
+        view.setClip(crop);
+    }
+
+    /**
+     * Where the photo of the index flies from or to: the bounds of its thumbnail in the viewer, hidden until it lands,
+     * where any of it shows on the screen and motion is full
+     *
+     * @return false for the fade
+     */
+    private boolean flyFrom(int index) {
+        land();
+        var lookup = getThumbnailLookup();
+        var image = imageAt(index);
+        if (lookup == null || image == null || image.getWidth() <= 0 || !Motion.isOn(this) || Motion.isReduced(this)) {
+            return false;
+        }
+        var thumbnail = lookup.call(index);
+        if (thumbnail == null || thumbnail.getScene() != getScene() || !isOnScreen(thumbnail)) {
+            return false;
+        }
+        flight = sceneToLocal(thumbnail.localToScene(thumbnail.getLayoutBounds()));
+        hidden = thumbnail;
+        thumbnail.setVisible(false);
+        return true;
+    }
+
+    // the thumbnail back, where the photo at its fit or gone covers it no more
+    private void land() {
+        if (hidden != null) {
+            hidden.setVisible(true);
+            hidden = null;
+        }
+        flight = null;
+    }
+
+    // visible, and some of it inside the scene and its ancestors' clips, so not scrolled away
+    private static boolean isOnScreen(Node node) {
+        var scene = node.getScene();
+        var bounds = node.localToScene(node.getLayoutBounds());
+        double minX = Math.max(0, bounds.getMinX());
+        double minY = Math.max(0, bounds.getMinY());
+        double maxX = Math.min(scene.getWidth(), bounds.getMaxX());
+        double maxY = Math.min(scene.getHeight(), bounds.getMaxY());
+        for (var at = node; at != null; at = at.getParent()) {
+            if (!at.isVisible()) {
+                return false;
+            }
+            if (at.getClip() != null) {
+                var clip = at.localToScene(at.getClip().getBoundsInParent());
+                minX = Math.max(minX, clip.getMinX());
+                minY = Math.max(minY, clip.getMinY());
+                maxX = Math.min(maxX, clip.getMaxX());
+                maxY = Math.min(maxY, clip.getMaxY());
+            }
+        }
+        return minX < maxX && minY < maxY;
     }
 
     // the text of the photo nearest to the pager, which swaps halfway to the next one
@@ -482,6 +668,9 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
 
     private void mouse(MouseEvent event) {
         var type = event.getEventType();
+        if (panTouch != NO_TOUCH && type != MouseEvent.MOUSE_PRESSED) {
+            return;
+        }
         if (type == MouseEvent.MOUSE_PRESSED) {
             pressed(event);
         } else if (type == MouseEvent.MOUSE_DRAGGED) {
@@ -493,6 +682,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
 
     private void pressed(MouseEvent event) {
         pressX = Double.NaN;
+        panTouch = NO_TOUCH;
         if (event.getButton() != MouseButton.PRIMARY || closing || pinching || isOnBar(event.getPickResult().getIntersectedNode())) {
             return;
         }
@@ -511,14 +701,18 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
             state[POSITION] = at;
             place();
         }
+        press(event.getX(), event.getY(), event.isSynthesized());
+    }
+
+    private void press(double x, double y, boolean byTouch) {
         long now = nanoTime.getAsLong();
-        pressX = event.getX();
-        pressY = event.getY();
+        pressX = x;
+        pressY = y;
         pressPosition = state[POSITION];
         pressPanX = state[X];
         pressPanY = state[Y];
-        fingerX.press(now, pressX, event.isSynthesized());
-        fingerY.press(now, pressY, event.isSynthesized());
+        fingerX.press(now, pressX, byTouch);
+        fingerY.press(now, pressY, byTouch);
         mode = Mode.NONE;
     }
 
@@ -526,7 +720,6 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         if (Double.isNaN(pressX)) {
             return;
         }
-        long now = nanoTime.getAsLong();
         double dx = event.getX() - pressX;
         double dy = event.getY() - pressY;
         if (mode == Mode.NONE) {
@@ -546,12 +739,17 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
             // from where the finger left the touch slop, without a jump
             pressX = event.getX();
             pressY = event.getY();
-            dx = 0;
-            dy = 0;
         }
         event.consume();
-        fingerX.add(now, event.getX());
-        fingerY.add(now, event.getY());
+        follow(event.getX(), event.getY());
+    }
+
+    private void follow(double x, double y) {
+        long now = nanoTime.getAsLong();
+        fingerX.add(now, x);
+        fingerY.add(now, y);
+        double dx = x - pressX;
+        double dy = y - pressY;
         if (mode == Mode.PAN) {
             pan(dx, dy);
             updateCaption(false);
@@ -683,6 +881,11 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         if (dy + vy * DISMISS_PROJECTION_SECONDS > getHeight() * DISMISS_HEIGHTS) {
             leave();
             target(SHOWN, 0);
+            // from where the finger left it into the thumbnail
+            if (flyFrom(base)) {
+                settle(Motion.PHOTO_ZOOM, Motion.Token.DEFAULT_SPATIAL, Motion.LONG, Motion.EXIT, 0, this::remove);
+                return;
+            }
             // on in the finger's direction while it fades
             to[DRAG_Y] = dy + Math.signum(dy) * getHeight() * DISMISS_TRAVEL_HEIGHTS;
             double velocity = to[DRAG_Y] == dy ? 0 : vy / (to[DRAG_Y] - dy);
@@ -735,96 +938,84 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
 
     /* two fingers: the pinch */
 
-    // A second finger takes over from a pan, a page or a drag down keeps the first one. A first finger starts anew,
-    // also after a pinch whose end did not come.
-    private void touched(TouchEvent event) {
-        if (event.getEventType() == TouchEvent.TOUCH_PRESSED) {
-            if (event.getTouchCount() == 1) {
-                pinching = false;
-            } else if (mode != Mode.DISMISS && state[POSITION] == base) {
-                pressX = Double.NaN;
-                mode = Mode.NONE;
-                if (!pinching && !closing && fitWidths[1] > 0) {
-                    stopMotion();
-                    pinching = true;
-                    pinchScale = state[SCALE];
-                    fingers = 0;
-                }
-            }
-        }
-        if (pinching) {
-            pinch(event);
-        }
-    }
-
-    // The fingers' middle moves the photo and their spread scales it at once, as in a UIScrollView, where JavaFX
-    // zooms only while the spread changes. A finger more or less starts from where they are.
-    private void pinch(TouchEvent event) {
-        int count = 0;
-        double sceneX = 0;
-        double sceneY = 0;
-        for (TouchPoint point : event.getTouchPoints()) {
-            if (point.getState() != TouchPoint.State.RELEASED) {
-                count++;
-                sceneX += point.getSceneX();
-                sceneY += point.getSceneY();
-            }
-        }
-        if (count < 2) {
-            pinching = false;
-            settleZoom();
-            return;
-        }
-        sceneX /= count;
-        sceneY /= count;
-        double spread = 0;
-        for (TouchPoint point : event.getTouchPoints()) {
-            if (point.getState() != TouchPoint.State.RELEASED) {
-                spread += Math.hypot(point.getSceneX() - sceneX, point.getSceneY() - sceneY);
-            }
-        }
-        var middle = sceneToLocal(sceneX, sceneY);
-        if (count == fingers && pinchSpread > 0) {
-            pinchScale *= spread / pinchSpread;
-            zoom(middle.getX(), middle.getY());
-        }
-        fingers = count;
-        pinchSpread = spread;
-        zoomX = middle.getX();
-        zoomY = middle.getY();
-    }
-
-    // A trackpad's pinch, the touch screen's comes from the touches
-    private void zoomed(ZoomEvent event) {
-        var type = event.getEventType();
-        // the pinch's own inertia, the spring back takes its place
-        if (event.isInertia() || event.isDirect() || closing) {
-            event.consume();
-            return;
-        }
-        if (type == ZoomEvent.ZOOM_STARTED) {
-            if (mode == Mode.DISMISS || state[POSITION] != base || fitWidths[1] <= 0) {
+    // A second finger or a trackpad's pinch takes over from a pan or a page, a drag down keeps the first one. The
+    // fingers' middle moves the photo and their spread scales it at once, as in a UIScrollView.
+    private void pinched(Gestures.Pinch pinch) {
+        if (pinch.isStart()) {
+            if (closing || mode == Mode.DISMISS || state[POSITION] != base || fitWidths[1] <= 0) {
                 return;
             }
             stopMotion();
             pressX = Double.NaN;
+            panTouch = NO_TOUCH;
             mode = Mode.NONE;
             pinching = true;
             pinchScale = state[SCALE];
-            zoomX = event.getX();
-            zoomY = event.getY();
-        } else if (type == ZoomEvent.ZOOM && pinching) {
-            pinchScale *= event.getZoomFactor();
-            zoom(event.getX(), event.getY());
-            zoomX = event.getX();
-            zoomY = event.getY();
-        } else if (type == ZoomEvent.ZOOM_FINISHED && pinching) {
+        } else if (!pinching) {
+            return;
+        } else if (pinch.isEnd()) {
             pinching = false;
             settleZoom();
+            handOver();
+            return;
         } else {
+            zoomX = pinch.getX() - pinch.getDeltaX();
+            zoomY = pinch.getY() - pinch.getDeltaY();
+            pinchScale *= pinch.getZoomFactor();
+            zoom(pinch.getX(), pinch.getY());
+        }
+        zoomX = pinch.getX();
+        zoomY = pinch.getY();
+    }
+
+    // A finger that stays pans on from where it is, by its touches, as JavaFX's mouse follows the first finger down
+    // only, on iOS none after it lifted. A zoom that springs back keeps it still.
+    private void handOver() {
+        if (panTouch == NO_TOUCH) {
             return;
         }
-        event.consume();
+        if (settle.getStatus() == Animation.Status.RUNNING) {
+            panTouch = NO_TOUCH;
+            return;
+        }
+        press(staying.getX(), staying.getY(), true);
+        mode = Mode.PAN;
+    }
+
+    // before Gestures sees the touch: the one that leaves a pinch a single finger, which its end hands over
+    private void touched(TouchEvent event) {
+        if (pinching) {
+            panTouch = NO_TOUCH;
+            int count = 0;
+            for (TouchPoint point : event.getTouchPoints()) {
+                if (point.getState() != TouchPoint.State.RELEASED) {
+                    count++;
+                    panTouch = point.getId();
+                    staying = new Point2D(point.getX(), point.getY());
+                }
+            }
+            if (count != 1) {
+                panTouch = NO_TOUCH;
+            }
+            return;
+        }
+        if (panTouch == NO_TOUCH || Double.isNaN(pressX)) {
+            return;
+        }
+        for (TouchPoint point : event.getTouchPoints()) {
+            if (point.getId() != panTouch) {
+                continue;
+            }
+            if (point.getState() == TouchPoint.State.MOVED) {
+                follow(point.getX(), point.getY());
+            } else if (point.getState() == TouchPoint.State.RELEASED) {
+                panTouch = NO_TOUCH;
+                pressX = Double.NaN;
+                mode = Mode.NONE;
+                long now = nanoTime.getAsLong();
+                releasePan(fingerX.lift(now, motion.get()), fingerY.lift(now, motion.get()));
+            }
+        }
     }
 
     // the point under the fingers stays under them, also when they move
@@ -942,6 +1133,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         }
         closing = false;
         setMouseTransparent(false);
+        land();
         if (getParent() instanceof MobileRoot.LayerRegion host) {
             host.children().remove(this);
             focusReturn.restore(host, motion.get());
@@ -955,6 +1147,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         chromeShowing = showing;
         pseudoClassStateChanged(IMMERSIVE, !showing);
         bar.setMouseTransparent(!showing);
+        bottom.setMouseTransparent(!showing);
         updateSystemBars();
         if (Motion.isOn(this)) {
             chrome.animateTo(showing ? 1 : 0, Motion.PHOTO_CHROME, Interpolator.EASE_BOTH);
@@ -971,7 +1164,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
 
     private boolean isOnBar(Node node) {
         for (var at = node; at != null && at != this; at = at.getParent()) {
-            if (at == bar) {
+            if (at == bar || at == bottom) {
                 return true;
             }
         }
@@ -1056,6 +1249,9 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
 
     private final Region backdrop = new Region();
     private final StackPane bar = new StackPane();
+    private final StackPane bottom = new StackPane();
+    // of the root it last showed on, null for none
+    private Insets safeArea;
     private final Label caption = new Label();
     // the photo whose text the caption has
     private int captionIndex;
@@ -1066,6 +1262,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
     private final ObservableList<Image> images = FXCollections.observableArrayList();
     private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", 0);
     private final ObjectProperty<Node> topBar = new SimpleObjectProperty<>(this, "topBar");
+    private final ObjectProperty<Node> bottomBar = new SimpleObjectProperty<>(this, "bottomBar");
     private final ObjectProperty<Callback<Integer, String>> captionFactory = new SimpleObjectProperty<>(this, "captionFactory") {
         @Override
         protected void invalidated() {
@@ -1073,6 +1270,12 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
             place();
         }
     };
+    private final ObjectProperty<Callback<Integer, Node>> thumbnailLookup = new SimpleObjectProperty<>(this, "thumbnailLookup");
+    // the thumbnail the photo flies from or to in the viewer, hidden until it lands, null for the fade
+    private Bounds flight;
+    private Node hidden;
+    // the current photo's part that shows while it flies
+    private final Rectangle crop = new Rectangle();
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private final InvalidationListener imageSized = obs -> {
         for (var view : views) {
@@ -1107,7 +1310,6 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
 
     private final EventHandler<MouseEvent> onMouse = this::mouse;
     private final EventHandler<TouchEvent> onTouch = this::touched;
-    private final EventHandler<ZoomEvent> onZoom = this::zoomed;
     private Mode mode = Mode.NONE;
     private double pressX = Double.NaN;
     private double pressY;
@@ -1121,12 +1323,13 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
     private double tapX;
     private double tapY;
     private boolean pinching;
-    // the fingers' scale without the rubber band, their last point, spread and count
+    // the finger that pans on after a pinch, where it was when the other one lifted
+    private int panTouch = NO_TOUCH;
+    private Point2D staying;
+    // the fingers' scale without the rubber band and their last point
     private double pinchScale;
     private double zoomX;
     private double zoomY;
-    private double pinchSpread;
-    private int fingers;
     // the ControlClock's, a test's own clock in its place
     LongSupplier nanoTime = ControlClock::nanos;
 
@@ -1149,6 +1352,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
     // 0 before the show and after the close, 1 while it shows
     private static final int SHOWN = 6;
     private static final int STATE = 7;
+    private static final int NO_TOUCH = -1;
 
     // of the progress of a settle
     private static final double PRECISION = 0.001;

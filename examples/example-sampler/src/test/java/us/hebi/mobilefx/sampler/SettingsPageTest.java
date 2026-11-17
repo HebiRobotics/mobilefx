@@ -51,15 +51,8 @@ public class SettingsPageTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.appearanceProperty().set(Appearance.SYSTEM);
-            MobileTheme.animationsProperty().set(Animations.SYSTEM);
-            MobileTheme.androidMotionProperty().set(AndroidMotion.STANDARD);
-            MobileTheme.setAccent(null);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            MobileFx.frameCounterProperty().set(false);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.runAndWait(() -> MobileFx.frameCounterProperty().set(false));
+        FxTester.resetTheme();
     }
 
     @Test

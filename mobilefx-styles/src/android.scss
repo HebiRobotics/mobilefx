@@ -539,6 +539,11 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   // (spotShadowAlpha) that draws Compose's shadow, not yet compared with an ElevatedCard on a device
   $elevation: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1)
 );
+// not measured: the cards as far apart as a card's spacing, photos 2 dp as in Google Photos
+@use "mobile/card-grid" with (
+  $gap: 8px,
+  $photo-gap: 2px
+);
 // Material 3's carousel, items of the extra-large shape (28 dp)
 @use "mobile/carousel" with (
   $item-width: 186px,

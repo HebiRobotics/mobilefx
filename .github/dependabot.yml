@@ -8,3 +8,33 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  # GraalVM and JavaFX move by hand with each mobile release, together with jdk-mobile-libs and jfx-mobile-libs, which
+  # are built for them
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: 'org.graalvm.sdk:*'
+      - dependency-name: 'org.graalvm.nativeimage:*'
+      - dependency-name: 'org.openjfx:*'
+      - dependency-name: 'us.hebi.graalvm:jdk-mobile-libs'
+      - dependency-name: 'us.hebi.graalvm:jfx-mobile-libs'
+      - dependency-name: 'us.hebi.graalvm:jfx-static-libs'
+    groups:
+      maven:
+        patterns: ['*']
+
+  # The Android host projects of the examples
+  - package-ecosystem: gradle
+    directories:
+      - /examples/example-hello/android
+      - /examples/example-hellofx/android
+      - /examples/example-sampler/android
+      - /examples/example-services/android
+    schedule:
+      interval: weekly
+    groups:
+      gradle:
+        patterns: ['*']

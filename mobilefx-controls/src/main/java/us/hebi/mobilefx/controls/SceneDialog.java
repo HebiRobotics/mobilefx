@@ -14,7 +14,6 @@ import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
-import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -417,7 +416,7 @@ public class SceneDialog extends StackPane implements Overlay {
         overlayState.update();
         this.onResult = onResult;
         focusReturn.capture(host, null);
-        MobileRoot.takeScheme(this, from);
+        MobileRoot.inheritStyle(this, from);
         host.show(this);
         placeFields();
         // Styled as it joins, as MobileRoot.setContent does, and its motion style decides its motion. The stock ButtonBarSkin gives its default button the
@@ -552,30 +551,30 @@ public class SceneDialog extends StackPane implements Overlay {
     /**
      * Called once it is on its layer, before its entrance motion ends
      */
-    public final ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+    public final ObjectProperty<Runnable> onShownProperty() {
         return overlayState.onShown;
     }
 
-    public final EventHandler<ActionEvent> getOnShown() {
+    public final Runnable getOnShown() {
         return overlayState.onShown.get();
     }
 
-    public final void setOnShown(EventHandler<ActionEvent> handler) {
+    public final void setOnShown(Runnable handler) {
         overlayState.onShown.set(handler);
     }
 
     /**
      * Called once it has gone, after its exit motion
      */
-    public final ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+    public final ObjectProperty<Runnable> onHiddenProperty() {
         return overlayState.onHidden;
     }
 
-    public final EventHandler<ActionEvent> getOnHidden() {
+    public final Runnable getOnHidden() {
         return overlayState.onHidden.get();
     }
 
-    public final void setOnHidden(EventHandler<ActionEvent> handler) {
+    public final void setOnHidden(Runnable handler) {
         overlayState.onHidden.set(handler);
     }
 
@@ -609,7 +608,7 @@ public class SceneDialog extends StackPane implements Overlay {
         double y = snappedTopInset();
         double width = getWidth() - x - snappedRightInset();
         var root = MobileRoot.of(this);
-        double keyboard = root == null ? 0 : root.getKeyboard();
+        double keyboard = root == null ? 0 : root.getKeyboardOverlap();
         double height = Math.max(0, getHeight() - y - snappedBottomInset() - keyboard);
         double paneWidth = snapSizeX(Math.min(width, Math.max(pane.minWidth(-1), Math.min(pane.prefWidth(-1), pane.maxWidth(-1)))));
         pane.resize(paneWidth, snapSizeY(Math.min(height, pane.prefHeight(paneWidth))));

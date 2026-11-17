@@ -1,11 +1,13 @@
 package us.hebi.mobile.platform;
 
+import org.graalvm.nativeimage.ImageInfo;
 import org.graalvm.nativeimage.PinnedObject;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CCharPointerPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import org.graalvm.nativeimage.c.type.CTypeConversion.CCharPointerHolder;
 import org.graalvm.nativeimage.c.type.CTypeConversion.CCharPointerPointerHolder;
+import org.graalvm.word.PointerBase;
 import org.graalvm.word.WordFactory;
 
 import java.nio.charset.StandardCharsets;
@@ -34,7 +36,7 @@ public final class MobileNatives {
     }
 
     /**
-     * @return CTypeConversion.toCString in an image. On a JVM a holder of the null pointer, which the services'
+     * @return CTypeConversion.toCString in an image. On a JVM a holder of null, which the services'
      * plain Java methods take without reading it
      */
     public static CCharPointerHolder toCString(CharSequence string) {
@@ -42,7 +44,7 @@ public final class MobileNatives {
     }
 
     /**
-     * @return CTypeConversion.toCStrings in an image, on a JVM a holder of the null pointer as toCString's
+     * @return CTypeConversion.toCStrings in an image, on a JVM a holder of null as toCString's
      */
     public static CCharPointerPointerHolder toCStrings(CharSequence[] strings) {
         return inImage() ? CTypeConversion.toCStrings(strings) : JVM_POINTER_HOLDER;
@@ -101,10 +103,15 @@ public final class MobileNatives {
         }
     }
 
+    // HotSpot's Word is no CCharPointer, so the holders' get() returns null there
+    private static <T extends PointerBase> T nullPointer() {
+        return ImageInfo.inImageCode() ? WordFactory.nullPointer() : null;
+    }
+
     private static final CCharPointerHolder JVM_HOLDER = new CCharPointerHolder() {
         @Override
         public CCharPointer get() {
-            return WordFactory.nullPointer();
+            return nullPointer();
         }
 
         @Override
@@ -115,7 +122,7 @@ public final class MobileNatives {
     private static final CCharPointerPointerHolder JVM_POINTER_HOLDER = new CCharPointerPointerHolder() {
         @Override
         public CCharPointerPointer get() {
-            return WordFactory.nullPointer();
+            return nullPointer();
         }
 
         @Override

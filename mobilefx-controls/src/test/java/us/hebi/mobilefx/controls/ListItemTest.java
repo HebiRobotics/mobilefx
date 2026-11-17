@@ -321,6 +321,90 @@ public class ListItemTest {
         }
     }
 
+    // a message row as an inbox's: the time at the end of the sender's line, the sender and the subject one line each,
+    // the leading avatar at the top
+    @FxTest
+    public void messageTimeOnTheTitleLine() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var row = message(chars(60));
+                row.setTitle(chars(50));
+                row.setSubtitle(chars(70));
+                var avatar = new Avatar("Calibration jig");
+                row.setLeading(avatar);
+                layOut(platform, row);
+                var value = (Label) row.lookup(".title-line > .value");
+                assertNotNull(value, platform + " in the title line");
+                assertTrue(value.getStyleClass().contains(TextRole.SUBHEADLINE.getStyleClass()), platform + " in the subtitle's text");
+                var title = scene(row.getTitleLabel());
+                assertEquals(scene(row.lookup(".title-line")).getMaxX(), scene(value).getMaxX(), 0.5, platform + " at the end of the title line");
+                assertTrue(scene(value).getMinX() >= title.getMaxX(), platform + " after the sender");
+                assertTrue(scene(value).getMinY() >= title.getMinY() && scene(value).getMaxY() <= title.getMaxY(),
+                        platform + " within the sender's line");
+                assertTrue(scene(value).getMaxY() <= scene(row.getSubtitleLabel()).getMinY(), platform + " above the subject");
+                assertTrue(shown(row.getTitleLabel()).endsWith("..."), platform + " the sender on one line");
+                assertTrue(shown(row.getSubtitleLabel()).endsWith("..."), platform + " the subject on one line");
+                assertEquals(scene(row.getTitleLabel()).getMinY(), scene(avatar).getMinY(), 1, platform + " the avatar at the top");
+                assertEquals(Set.of(PseudoClass.getPseudoClass("three-line")), lines(row), platform.name());
+
+                row.setPreview("");
+                assertNull(row.lookup(".title-line"), platform + " no preview, the value at the trailing end");
+                assertTrue(row.getTitleLabel().isWrapText(), platform + " the title wraps again");
+            });
+        }
+    }
+
+    // the preview ends in an ellipsis after two lines, a short one takes one
+    @FxTest
+    public void messagePreviewClampsAtTwoLines() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var full = message(chars(90) + " " + chars(90) + " " + chars(90));
+                var brief = message("Fixes the current limit.");
+                layOut(platform, full, brief);
+                var preview = full.getPreviewLabel();
+                double line = brief.getPreviewLabel().getHeight();
+                assertFalse(shown(brief.getPreviewLabel()).endsWith("..."), platform + " one line");
+                assertEquals(2 * line, preview.getHeight(), 1, platform + " two lines");
+                assertTrue(shown(preview).endsWith("..."), platform + " " + shown(preview));
+                assertEquals(2 * line, preview.lookup(".text").getLayoutBounds().getHeight(), 1,
+                        platform + " shows both lines: " + shown(preview));
+                assertTrue(full.getHeight() > brief.getHeight(), platform + " the row grows by the second line");
+            });
+        }
+    }
+
+    // Mail's dot before the sender on iOS, Gmail's bold sender on Android
+    @FxTest
+    public void unreadMessage() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var read = message("Short");
+                var unread = message("Short");
+                unread.setUnread(true);
+                layOut(platform, read, unread);
+                assertNull(read.lookup(".unread-dot"), platform + " none until unread");
+                var dot = unread.lookup(".unread-dot");
+                var title = scene(unread.getTitleLabel());
+                if (platform == MobileOs.IOS) {
+                    assertTrue(dot.isVisible(), platform.name());
+                    var bounds = scene(dot);
+                    assertTrue(bounds.getWidth() > 0, platform.name());
+                    assertTrue(bounds.getMinX() >= scene(unread).getMinX() && bounds.getMaxX() <= scene(text(unread)).getMinX(),
+                            platform + " in the start padding");
+                    assertEquals(title.getCenterY(), bounds.getCenterY(), 1, platform + " on the sender's line");
+                } else {
+                    assertFalse(dot.isVisible(), platform.name());
+                    assertNotEquals(read.getTitleLabel().getFont(), unread.getTitleLabel().getFont(), platform + " bold");
+                }
+                unread.setUnread(false);
+                unread.getParent().applyCss();
+                assertFalse(dot.isVisible(), platform + " read again");
+                assertEquals(read.getTitleLabel().getFont(), unread.getTitleLabel().getFont(), platform.name());
+            });
+        }
+    }
+
     // a press or a drag on a slider in a tappable row is the slider's, as a button's: no highlight, ripple or tap
     @FxTest
     public void sliderInATappableRow() throws Exception {
@@ -1287,6 +1371,14 @@ public class ListItemTest {
         var row = new ListItem();
         row.setTitle(title);
         row.setSubtitle(subtitle);
+        return row;
+    }
+
+    // an inbox row of a sender, a subject, a time and this preview
+    private static ListItem message(String preview) {
+        var row = row("Calibration jig", "Run finished");
+        row.setValue("9:41");
+        row.setPreview(preview);
         return row;
     }
 

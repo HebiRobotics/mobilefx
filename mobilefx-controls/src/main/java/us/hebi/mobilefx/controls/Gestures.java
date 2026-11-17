@@ -19,17 +19,20 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
+import javafx.scene.input.TouchEvent;
+import javafx.scene.input.TouchPoint;
+import javafx.scene.input.ZoomEvent;
 import javafx.util.Duration;
 
 import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * Tap, long-press and swipe on mouse events, which is what JavaFX synthesizes from touch on the
+ * Tap, double tap, long-press and swipe on mouse events, which is what JavaFX synthesizes from touch on the
  * phones and what the harness robot produces on the desktop, so both run the same code. The :active
  * state is set in the press handler itself, so it renders in the next pulse. Nested targets (the
  * bulb inside a row) work because the innermost one claims the press and the outer ones see the
- * same pick result and stay out of it.
+ * same pick result and stay out of it. A pinch comes from the touches and a trackpad's zoom.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -37,6 +40,87 @@ import java.util.function.Consumer;
 public class Gestures {
 
     public enum Swipe {LEFT, RIGHT, UP, DOWN}
+
+    /**
+     * A step of a pinch: the fingers' middle in the node's coordinates, how far it moved and how much they spread
+     * since the last step
+     */
+    public static final class Pinch {
+
+        Pinch(double x, double y, double deltaX, double deltaY, double zoomFactor, boolean start, boolean end) {
+            this.x = x;
+            this.y = y;
+            this.deltaX = deltaX;
+            this.deltaY = deltaY;
+            this.zoomFactor = zoomFactor;
+            this.start = start;
+            this.end = end;
+        }
+
+        /**
+         * The fingers' middle from the node's left
+         */
+        public double getX() {
+            return x;
+        }
+
+        /**
+         * The fingers' middle from the node's top
+         */
+        public double getY() {
+            return y;
+        }
+
+        /**
+         * How far the middle moved to the right since the last step
+         */
+        public double getDeltaX() {
+            return deltaX;
+        }
+
+        /**
+         * How far the middle moved down since the last step
+         */
+        public double getDeltaY() {
+            return deltaY;
+        }
+
+        /**
+         * How much the fingers spread since the last step, above 1 apart and below 1 together
+         */
+        public double getZoomFactor() {
+            return zoomFactor;
+        }
+
+        /**
+         * Whether this is the first step, which has not moved yet
+         */
+        public boolean isStart() {
+            return start;
+        }
+
+        /**
+         * Whether this is the last step, once fewer than two fingers are down or a trackpad's zoom ended
+         */
+        public boolean isEnd() {
+            return end;
+        }
+
+        @Override
+        public String toString() {
+            return "Pinch{x=" + x + ", y=" + y + ", deltaX=" + deltaX + ", deltaY=" + deltaY + ", zoomFactor=" + zoomFactor
+                    + (start ? ", start" : "") + (end ? ", end" : "") + "}";
+        }
+
+        private final double x;
+        private final double y;
+        private final double deltaX;
+        private final double deltaY;
+        private final double zoomFactor;
+        private final boolean start;
+        private final boolean end;
+
+    }
 
     // see claimHorizontal
     enum Claim {WAIT, YIELD, CLAIMED}
@@ -67,6 +151,15 @@ public class Gestures {
         return this;
     }
 
+    /**
+     * Runs the action for two taps in a row with the point of the second in the node's coordinates, after which a tap
+     * of onTap waits out {@link #DOUBLE_TAP} for a second one
+     */
+    public Gestures onDoubleTap(Consumer<Point2D> action) {
+        this.onDoubleTap = action;
+        return this;
+    }
+
     public Gestures onLongPress(Runnable action) {
         this.onLongPress = action;
         return this;
@@ -79,6 +172,14 @@ public class Gestures {
 
     public Gestures onSwipe(Consumer<Swipe> action) {
         this.onSwipe = action;
+        return this;
+    }
+
+    /**
+     * Runs the action for each step of a pinch, of two or more fingers or of a trackpad's zoom
+     */
+    public Gestures onPinch(Consumer<Pinch> action) {
+        this.onPinch = action;
         return this;
     }
 
@@ -214,21 +315,26 @@ public class Gestures {
         node.addEventHandler(MouseEvent.MOUSE_DRAGGED, draggedHandler);
         node.addEventHandler(MouseEvent.MOUSE_RELEASED, releasedHandler);
         node.addEventHandler(CANCELED, canceledHandler);
+        node.addEventHandler(TouchEvent.ANY, touchHandler);
+        node.addEventHandler(ZoomEvent.ANY, zoomHandler);
     }
 
     // takes back what install did, e.g. for a ListItem that no longer has a handler
     void uninstall() {
         canceled();
+        doubleTapWait.stop();
         node.getStyleClass().remove(TAPPABLE);
         node.getProperties().remove(Gestures.class);
         node.removeEventHandler(MouseEvent.MOUSE_PRESSED, pressedHandler);
         node.removeEventHandler(MouseEvent.MOUSE_DRAGGED, draggedHandler);
         node.removeEventHandler(MouseEvent.MOUSE_RELEASED, releasedHandler);
         node.removeEventHandler(CANCELED, canceledHandler);
+        node.removeEventHandler(TouchEvent.ANY, touchHandler);
+        node.removeEventHandler(ZoomEvent.ANY, zoomHandler);
     }
 
     private void pressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY || event.getPickResult() == claimed || node.isDisabled()) {
+        if (event.getButton() != MouseButton.PRIMARY || event.getPickResult() == claimed || node.isDisabled() || !hasPress()) {
             return;
         }
         claimed = event.getPickResult();
@@ -265,11 +371,116 @@ public class Gestures {
         var delta = new Point2D(event.getSceneX(), event.getSceneY()).subtract(start);
         start = null;
         claimed = null;
-        if (tapped && hasTap() && node.contains(node.sceneToLocal(event.getSceneX(), event.getSceneY()))) {
-            tap();
+        if (tapped && (hasTap() || onDoubleTap != null) && node.contains(node.sceneToLocal(event.getSceneX(), event.getSceneY()))) {
+            tapped(event.getSceneX(), event.getSceneY());
         } else if (moved && onSwipe != null) {
             swipe(delta).ifPresent(onSwipe);
         }
+    }
+
+    // A second tap within the time and Android's double-tap slop is a double tap, a single one waits as long for it
+    private void tapped(double sceneX, double sceneY) {
+        if (onDoubleTap == null) {
+            tap();
+            return;
+        }
+        if (doubleTapWait.isPending() && firstTap.distance(sceneX, sceneY) <= DOUBLE_TAP_SLOP) {
+            doubleTapWait.stop();
+            onDoubleTap.accept(node.sceneToLocal(sceneX, sceneY));
+            return;
+        }
+        firstTap = new Point2D(sceneX, sceneY);
+        doubleTapWait.start(DOUBLE_TAP);
+    }
+
+    // A second finger makes it no tap, double tap or long press. A pinch follows the fingers' middle and their summed
+    // spread from it at once, as UIScrollView's, where JavaFX zooms only while the spread changes. A finger more or
+    // less starts from where they are, a first one ends a pinch whose end did not come.
+    private void touched(TouchEvent event) {
+        if (event.getTouchCount() >= 2) {
+            longPressTimer.stop();
+            cancelPressed();
+            doubleTapWait.stop();
+        }
+        if (onPinch == null) {
+            return;
+        }
+        int count = 0;
+        double x = 0;
+        double y = 0;
+        for (TouchPoint point : event.getTouchPoints()) {
+            if (point.getState() != TouchPoint.State.RELEASED) {
+                count++;
+                x += point.getSceneX();
+                y += point.getSceneY();
+            }
+        }
+        if (count < 2) {
+            if (pinching) {
+                pinching = false;
+                pinched(pinchX, pinchY, 1, false, true);
+            }
+            return;
+        }
+        x /= count;
+        y /= count;
+        double spread = 0;
+        for (TouchPoint point : event.getTouchPoints()) {
+            if (point.getState() != TouchPoint.State.RELEASED) {
+                spread += Math.hypot(point.getSceneX() - x, point.getSceneY() - y);
+            }
+        }
+        if (!pinching) {
+            pinching = true;
+            pinchX = x;
+            pinchY = y;
+            pinched(x, y, 1, true, false);
+        } else if (count == fingers && pinchSpread > 0 && (x != pinchX || y != pinchY || spread != pinchSpread)) {
+            // each finger's target gets the whole set, so only a change is a step
+            pinched(x, y, spread / pinchSpread, false, false);
+        }
+        fingers = count;
+        pinchSpread = spread;
+        pinchX = x;
+        pinchY = y;
+    }
+
+    // A trackpad's pinch, a touch screen's comes from the touches. Neither its zoom nor the inertia goes on to
+    // the parents.
+    private void zoomed(ZoomEvent event) {
+        if (onPinch == null) {
+            return;
+        }
+        event.consume();
+        var type = event.getEventType();
+        if (event.isDirect() || event.isInertia()) {
+            return;
+        }
+        if (type == ZoomEvent.ZOOM_STARTED && !pinching && !zooming) {
+            zooming = true;
+            pinchX = event.getSceneX();
+            pinchY = event.getSceneY();
+            pinched(pinchX, pinchY, 1, true, false);
+        } else if (type == ZoomEvent.ZOOM && zooming) {
+            pinched(event.getSceneX(), event.getSceneY(), event.getZoomFactor(), false, false);
+            pinchX = event.getSceneX();
+            pinchY = event.getSceneY();
+        } else if (type == ZoomEvent.ZOOM_FINISHED && zooming) {
+            zooming = false;
+            pinched(pinchX, pinchY, 1, false, true);
+        }
+    }
+
+    // the step from the last middle to this one in the scene, both in the node's coordinates now
+    private void pinched(double sceneX, double sceneY, double zoomFactor, boolean start, boolean end) {
+        var at = node.sceneToLocal(sceneX, sceneY);
+        var last = node.sceneToLocal(pinchX, pinchY);
+        onPinch.accept(new Pinch(at.getX(), at.getY(), at.getX() - last.getX(), at.getY() - last.getY(), zoomFactor, start, end));
+    }
+
+    // a node that only pinches has no press, e.g. a photo with its own drags
+    private boolean hasPress() {
+        return hasTap() || onDoubleTap != null || onLongPress != null || onSwipe != null;
     }
 
     private boolean hasTap() {
@@ -342,14 +553,32 @@ public class Gestures {
     private final EventHandler<MouseEvent> draggedHandler = this::dragged;
     private final EventHandler<MouseEvent> releasedHandler = this::released;
     private final EventHandler<Event> canceledHandler = event -> canceled();
+    private final EventHandler<TouchEvent> touchHandler = this::touched;
+    private final EventHandler<ZoomEvent> zoomHandler = this::zoomed;
+    // a tap's wait for a second one, which only runs the tap if there is one
+    private final Delay doubleTapWait = new Delay(() -> {
+        if (hasTap()) {
+            tap();
+        }
+    });
     private Runnable onTap;
     private Runnable afterTap;
+    private Consumer<Point2D> onDoubleTap;
+    private Point2D firstTap;
     private Runnable onLongPress;
     private Consumer<Swipe> onSwipe;
+    private Consumer<Pinch> onPinch;
     private Point2D start;
     private boolean pressed;
     private boolean moved;
     private boolean longPressed;
+    // a pinch of the fingers or of a trackpad, the middle in the scene, the fingers' spread and count
+    private boolean pinching;
+    private boolean zooming;
+    private double pinchX;
+    private double pinchY;
+    private double pinchSpread;
+    private int fingers;
 
     // bubbling copies of one event share the pick result, so it identifies the press across nested targets
     private static PickResult claimed;
@@ -385,5 +614,7 @@ public class Gestures {
     // UIButton, UISwitch and UISegmentedControl act at a lift 63-66 pt from their edge
     static final double LIFT_BAND = 70;
     private static final double SWIPE_DISTANCE = 48;
+    // [px] between the taps of a double tap, as Android's 100 dp
+    private static final double DOUBLE_TAP_SLOP = 100;
 
 }
