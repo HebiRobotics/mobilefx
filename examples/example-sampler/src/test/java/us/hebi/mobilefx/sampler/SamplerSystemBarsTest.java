@@ -160,9 +160,10 @@ public class SamplerSystemBarsTest {
                 var bars = bars(root);
                 assertEquals(new Insets(59, 0, 34, 0), Shell.safeArea(root), system + " the phone's own");
                 boolean handle = bars.isNavigationBarVisible();
-                var shot = SamplerExport.screen(root, bars, 1, Color.WHITE);
-                assertEquals(handle, bars.isNavigationBarVisible(), system + " restored");
-                assertFalse(bars.isStatusBarVisible(), system + " restored");
+                SamplerExport.showBars(bars, true);
+                var shot = root.snapshot(null, null);
+                bars.setStatusBarVisible(false);
+                bars.setNavigationBarVisible(handle);
                 return shot;
             });
             assertEquals(4, pillRows(screen), system.name());

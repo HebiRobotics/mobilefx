@@ -63,8 +63,8 @@ public class PngEncoderTest {
     public void rejectsMisuse() {
         assertThrows(IllegalArgumentException.class, () -> new PngEncoder(0, false));
         var png = new PngEncoder(WIDTH, false);
-        var other = assertThrows(IllegalArgumentException.class, () -> png.write(new WritableImage(WIDTH + 1, 4), 0, 4));
-        assertTrue(other.getMessage().contains("38"), other.getMessage());
+        var other = assertThrows(IllegalArgumentException.class, () -> png.write(new WritableImage(WIDTH - 1, 4), 0, 4));
+        assertTrue(other.getMessage().contains("36"), other.getMessage());
         var image = image(-1, -1);
         assertThrows(IndexOutOfBoundsException.class, () -> png.write(image, -1, 4));
         assertThrows(IndexOutOfBoundsException.class, () -> png.write(image, 0, HEIGHT + 1));
@@ -91,6 +91,27 @@ public class PngEncoderTest {
         assertThrows(IllegalArgumentException.class, () -> png.write(image(2, 4), 0, 10));
         assertThrows(IllegalStateException.class, () -> png.write(image(-1, -1), 0, 3));
         assertThrows(IllegalStateException.class, png::toByteArray);
+    }
+
+    @FxTest
+    public void reusedBuffersMatchPngWriter() {
+        var buffers = new PngEncoder.Buffers();
+        var image = image(-1, -1);
+        var narrow = new WritableImage(image.getPixelReader(), 0, 0, 5, HEIGHT);
+        for (var expected : new Image[]{image, narrow, image}) {
+            var png = new PngEncoder((int) expected.getWidth(), false, buffers);
+            png.write(expected, 0, HEIGHT);
+            assertArrayEquals(PngWriter.encode(expected), png.toByteArray(), "width " + expected.getWidth());
+        }
+        var first = new PngEncoder(WIDTH, false, buffers);
+        first.write(image, 0, 1);
+        var failed = new PngEncoder(WIDTH, false, buffers);
+        assertThrows(IllegalStateException.class, first::toByteArray, "taken by the next one");
+        assertThrows(IllegalArgumentException.class, () -> failed.write(image(2, 4), 0, 10));
+        var next = new PngEncoder(WIDTH, false, buffers);
+        next.write(image, 0, HEIGHT);
+        assertArrayEquals(PngWriter.encode(image), next.toByteArray(), "after a failed one");
+        buffers.end();
     }
 
     // fed in bands of a reused buffer as SnapshotWriter does, the last one by its row range

@@ -41,7 +41,7 @@ import java.util.zip.ZipInputStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Snapshots land in the directory set at the time, named with the scale as JavaFX names scaled images, as opaque RGB, a scene's root cut to the scene, a large node in bands with the bytes of a whole one, in a tree or a reproducible zip
+ * Snapshots land in the directory set at the time, named with the scale as JavaFX names scaled images, as opaque RGB, a scene's root cut to the scene, a wide node cut to its scene's width, a large node in bands with the bytes of a whole one, in a tree or a reproducible zip
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -111,13 +111,31 @@ public class SnapshotWriterTest {
     }
 
     @FxTest
+    public void cutsAWideNodeToItsScene() throws Exception {
+        try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("wide"))) {
+            FxTester.runAndWait(() -> {
+                var page = new Pane(box(0, 20, Color.RED), box(20, 30, Color.BLUE));
+                new Scene(new Group(page), 30, 20);
+                snapshots.setScale(2);
+                snapshots.write("page", page);
+            });
+        }
+        var image = new Image(ROOT.resolve("wide/page@2x.png").toUri().toString());
+        assertEquals(60, image.getWidth());
+        assertEquals(20, image.getHeight());
+        var pixels = image.getPixelReader();
+        assertEquals(Color.RED, pixels.getColor(39, 5));
+        assertEquals(Color.BLUE, pixels.getColor(59, 5));
+    }
+
+    @FxTest
     public void writesLargeNodeInTiles() throws Exception {
         var colors = new ArrayList<Color>();
         for (int i = 0; i < 10; i++) {
             colors.add(Color.rgb(25 * i, 255 - 25 * i, i % 2 * 255));
         }
-        int tileSize = SnapshotWriter.tileSize;
-        SnapshotWriter.tileSize = 150;
+        int bandLimit = SnapshotWriter.bandLimit;
+        SnapshotWriter.bandLimit = 150;
         try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("tiles"))) {
             FxTester.runAndWait(() -> {
                 var bands = new VBox();
@@ -136,7 +154,7 @@ public class SnapshotWriterTest {
                 snapshots.write("bands", bands);
             });
         } finally {
-            SnapshotWriter.tileSize = tileSize;
+            SnapshotWriter.bandLimit = bandLimit;
         }
         var png = Files.readAllBytes(ROOT.resolve("tiles/bands@2x.png"));
         assertEquals(2, png[25], "IHDR color type");
@@ -220,19 +238,19 @@ public class SnapshotWriterTest {
     public void zipTilesAsWhole() {
         var whole = new ByteArrayOutputStream();
         var tiles = new ByteArrayOutputStream();
-        int tileSize = SnapshotWriter.tileSize;
+        int bandLimit = SnapshotWriter.bandLimit;
         try (var wholeZip = SnapshotWriter.toZip(whole); var tilesZip = SnapshotWriter.toZip(tiles)) {
             wholeZip.setTimestamp(DOS_EPOCH);
             tilesZip.setTimestamp(DOS_EPOCH);
             FxTester.runAndWait(() -> {
                 wholeZip.setScale(2);
                 wholeZip.write("home", region());
-                SnapshotWriter.tileSize = 16;
+                SnapshotWriter.bandLimit = 16;
                 tilesZip.setScale(2);
                 tilesZip.write("home", region());
             });
         } finally {
-            SnapshotWriter.tileSize = tileSize;
+            SnapshotWriter.bandLimit = bandLimit;
         }
         assertArrayEquals(whole.toByteArray(), tiles.toByteArray());
     }
@@ -475,16 +493,16 @@ public class SnapshotWriterTest {
     }
 
     private static void assertTilesAsWhole(String name, double scale, Supplier<Node> node) throws Exception {
-        int tileSize = SnapshotWriter.tileSize;
+        int bandLimit = SnapshotWriter.bandLimit;
         try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("as-whole"))) {
             FxTester.runAndWait(() -> {
                 snapshots.setScale(scale);
                 snapshots.write(name + "-whole.png", node.get());
-                SnapshotWriter.tileSize = 16;
+                SnapshotWriter.bandLimit = 16;
                 snapshots.write(name + "-tiles.png", node.get());
             });
         } finally {
-            SnapshotWriter.tileSize = tileSize;
+            SnapshotWriter.bandLimit = bandLimit;
         }
         var whole = Files.readAllBytes(ROOT.resolve("as-whole/" + name + "-whole.png"));
         var tiles = Files.readAllBytes(ROOT.resolve("as-whole/" + name + "-tiles.png"));

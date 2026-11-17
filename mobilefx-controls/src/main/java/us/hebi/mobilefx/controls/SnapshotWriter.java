@@ -3,12 +3,13 @@ package us.hebi.mobilefx.controls;
 import javafx.application.Platform;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
-import javafx.scene.transform.Transform;
+import javafx.scene.transform.Scale;
 
 import java.io.BufferedOutputStream;
 import java.io.IOException;
@@ -27,6 +28,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.zip.CRC32;
+import java.util.zip.CheckedOutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -132,20 +134,34 @@ public final class SnapshotWriter implements AutoCloseable {
 
     /**
      * Writes the node as it shows now, so lay it out and draw it first. A scene's root is the window as shown, cut to
-     * the scene, a scroll pane's content the whole page. FX thread only.
+     * the scene, a scroll pane's content the whole page, cut to the scene's width. Right after a change, call it from
+     * an async snapshot's callback. FX thread only.
      */
     public void write(String name, Node node) {
+        checkFxThread();
+        double scale = scale(node);
+        write(path(name, scale), node, scale, fill);
+    }
+
+    private static void checkFxThread() {
         if (!Platform.isFxApplicationThread()) {
             throw new IllegalStateException("not on the FX thread: " + Thread.currentThread().getName());
         }
-        double scale = this.scale;
-        if (Double.isNaN(scale)) {
-            var window = node.getScene() == null ? null : node.getScene().getWindow();
-            scale = window == null ? 1 : window.getOutputScaleX();
+    }
+
+    private double scale(Node node) {
+        if (!Double.isNaN(scale)) {
+            return scale;
         }
-        var path = path(name, scale);
-        var params = new SnapshotParameters();
-        params.setTransform(Transform.scale(scale, scale));
+        var window = node.getScene() == null ? null : node.getScene().getWindow();
+        return window == null ? 1 : window.getOutputScaleX();
+    }
+
+    private void write(String path, Node node, double scale, Paint fill) {
+        long start = System.nanoTime();
+        transform.setX(scale);
+        transform.setY(scale);
+        params.setTransform(transform);
         params.setFill(fill);
         var scene = node.getScene();
         var bounds = scene != null && scene.getRoot() == node
@@ -155,39 +171,51 @@ public final class SnapshotWriter implements AutoCloseable {
         int y = (int) Math.floor(bounds.getMinY());
         int width = Math.max((int) Math.ceil(bounds.getMaxX()) - x, 1);
         int height = Math.max((int) Math.ceil(bounds.getMaxY()) - y, 1);
-        if (width <= tileSize && height <= tileSize) {
-            if (scene != null && scene.getRoot() == node) {
-                params.setViewport(bounds);
-            }
-            write(path, PngWriter.encoder(node.snapshot(params, null)), scale);
-            return;
-        }
-        // the iPhone 14 Pro (iOS 27) drew a 1179 x 12878 px page blank, whole and in tiles of 4096 px, but complete in
-        // tiles of 2048 px. The cause is unknown, so the 2048 is measured, not derived. The bands are encoded as they
-        // come, so only one is held, and a snapshot into an image renders the image's size, so the last band and tile
-        // use part of the buffer. A render that does not happen leaves the transparent mark, which the RGB encoder
-        // rejects, instead of the band before.
-        var png = new PngEncoder(width, false);
-        var band = new WritableImage(width, Math.min(tileSize, height));
-        var tile = width > tileSize ? new WritableImage(tileSize, (int) band.getHeight()) : null;
-        for (int bandY = 0; bandY < height; bandY += tileSize) {
-            int bandHeight = Math.min(tileSize, height - bandY);
-            if (tile == null) {
-                params.setViewport(new Rectangle2D(x, y + bandY, width, bandHeight));
-                band.getPixelWriter().setArgb(0, 0, 0);
-                node.snapshot(params, band);
-            } else {
-                for (int tileX = 0; tileX < width; tileX += tileSize) {
-                    int tileWidth = Math.min(tileSize, width - tileX);
-                    params.setViewport(new Rectangle2D(x + tileX, y + bandY, tileWidth, bandHeight));
-                    tile.getPixelWriter().setArgb(0, 0, 0);
-                    node.snapshot(params, tile);
-                    band.getPixelWriter().setPixels(tileX, 0, tileWidth, bandHeight, tile.getPixelReader(), 0, 0);
-                }
-            }
+        // one buffer of the scene's size for every write, as nothing outside the screen shows: wider nodes are cut to
+        // it, taller ones written in bands of its height (the iPhone 14 Pro drew a 1179 x 12878 px page blank, whole and
+        // in bands of 4096 px, a screen of 2556 px renders). The bands are encoded as they come and a snapshot into an
+        // image renders the image's size, so a short node or the last band uses part of it. A render that does not
+        // happen leaves the transparent mark, which the RGB encoder rejects, instead of the band before.
+        var band = buffer(scene, scale, width, height);
+        width = Math.min(width, (int) band.getWidth());
+        int bandRows = (int) band.getHeight();
+        var png = new PngEncoder(width, false, pngBuffers);
+        long rendering = 0;
+        long encoding = 0;
+        int bands = 0;
+        for (int bandY = 0; bandY < height; bandY += bandRows) {
+            int bandHeight = Math.min(bandRows, height - bandY);
+            params.setViewport(new Rectangle2D(x, y + bandY, width, bandHeight));
+            band.getPixelWriter().setArgb(0, 0, 0);
+            long rendered = System.nanoTime();
+            node.snapshot(params, band);
+            long encoded = System.nanoTime();
             png.write(band, 0, bandHeight);
+            rendering += encoded - rendered;
+            encoding += System.nanoTime() - encoded;
+            bands++;
         }
+        long stored = System.nanoTime();
         write(path, png, scale);
+        if (Boolean.getBoolean(TIMING)) {
+            long end = System.nanoTime();
+            System.out.println("snapshot " + path + ", setup " + (end - start - rendering - encoding - (end - stored)) / 1_000_000
+                    + " ms, render " + rendering / 1_000_000 + " ms in " + bands
+                    + " bands, encode " + encoding / 1_000_000 + " ms, store " + (end - stored) / 1_000_000 + " ms");
+        }
+    }
+
+    // the scene's size in physical px, kept while it stays, the node's own for a node without a scene
+    private WritableImage buffer(Scene scene, double scale, int width, int height) {
+        if (scene == null) {
+            return new WritableImage(width, Math.min(bandLimit, height));
+        }
+        int bufferWidth = Math.max((int) Math.ceil(scene.getWidth() * scale), 1);
+        int bufferHeight = Math.min(bandLimit, Math.max((int) Math.ceil(scene.getHeight() * scale), 1));
+        if (buffer == null || buffer.getWidth() != bufferWidth || buffer.getHeight() != bufferHeight) {
+            buffer = new WritableImage(bufferWidth, bufferHeight);
+        }
+        return buffer;
     }
 
     // as Node.doSnapshot sizes its image: in floats after the CSS and layout pass, which a 1 px snapshot runs
@@ -225,7 +253,13 @@ public final class SnapshotWriter implements AutoCloseable {
     private void write(String path, PngEncoder png, double scale) {
         if (zip != null) {
             entries.put(path, scale);
-            writeEntry(path, png.toByteArray());
+            try {
+                var crc = new CheckedOutputStream(OutputStream.nullOutputStream(), new CRC32());
+                png.writeTo(crc);
+                writeEntry(path, png.size(), crc.getChecksum().getValue(), png::writeTo);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
             return;
         }
         var file = root.resolve(path);
@@ -260,26 +294,34 @@ public final class SnapshotWriter implements AutoCloseable {
         return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 
-    // stored with only the DOS time set, so equal pixels give equal zip bytes
     private void writeEntry(String path, byte[] bytes) {
         var crc = new CRC32();
         crc.update(bytes);
+        try {
+            writeEntry(path, bytes.length, crc.getValue(), out -> out.write(bytes));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private interface Content {
+        void writeTo(OutputStream out) throws IOException;
+    }
+
+    // stored with only the DOS time set, so equal pixels give equal zip bytes, the content written in place
+    private void writeEntry(String path, long size, long crc, Content content) throws IOException {
         var entry = new ZipEntry(path);
         entry.setMethod(ZipEntry.STORED);
-        entry.setSize(bytes.length);
-        entry.setCompressedSize(bytes.length);
-        entry.setCrc(crc.getValue());
+        entry.setSize(size);
+        entry.setCompressedSize(size);
+        entry.setCrc(crc);
         // ZipEntry takes exactly 1980-01-01 00:00 for "before 1980" and adds a time field in the JVM's zone,
         // a millisecond later writes the same DOS time without one
         var time = LocalDateTime.ofInstant(timestamp, ZoneOffset.UTC);
         entry.setTimeLocal(time.equals(DOS_EPOCH) ? time.plusNanos(1_000_000) : time);
-        try {
-            zip.putNextEntry(entry);
-            zip.write(bytes);
-            zip.closeEntry();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        zip.putNextEntry(entry);
+        content.writeTo(zip);
+        zip.closeEntry();
     }
 
     /** Writes the snapshots.json manifest and closes the zip, nothing to flush for a directory */
@@ -289,6 +331,7 @@ public final class SnapshotWriter implements AutoCloseable {
             return;
         }
         closed = true;
+        pngBuffers.end();
         if (zip == null) {
             return;
         }
@@ -333,7 +376,9 @@ public final class SnapshotWriter implements AutoCloseable {
         return json.append('"').toString();
     }
 
-    static int tileSize = 2048;
+    /** Prints each write's times when set to true, e.g. -Dmobilefx.snapshotWriter.timing=true */
+    public static final String TIMING = "mobilefx.snapshotWriter.timing";
+    static int bandLimit = Integer.MAX_VALUE;
     private static final LocalDateTime DOS_EPOCH = LocalDateTime.of(1980, 1, 1, 0, 0);
     private final Path root;
     private final ZipOutputStream zip;
@@ -344,5 +389,9 @@ public final class SnapshotWriter implements AutoCloseable {
     private double scale = DEVICE_SCALE;
     private Paint fill = Color.WHITE;
     private String directory = "";
+    private WritableImage buffer;
+    private final PngEncoder.Buffers pngBuffers = new PngEncoder.Buffers();
+    private final SnapshotParameters params = new SnapshotParameters();
+    private final Scale transform = new Scale();
 
 }

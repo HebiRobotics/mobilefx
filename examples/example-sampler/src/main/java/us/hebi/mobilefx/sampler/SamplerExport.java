@@ -7,16 +7,13 @@ import javafx.beans.property.BooleanProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
-import javafx.scene.Parent;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
-import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
-import javafx.scene.transform.Transform;
 import javafx.stage.Screen;
 import us.hebi.mobile.files.MobileFiles;
 import us.hebi.mobile.platform.MobilePlatform;
@@ -38,6 +35,7 @@ import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FakeSystemBars;
 
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -208,22 +206,11 @@ final class SamplerExport {
         return directory != null ? directory : MobilePlatform.getDocumentsDirectory();
     }
 
-    // the root at the scale cut to its scene as SnapshotWriter cuts one, with the bars drawn
-    static WritableImage screen(Parent root, FakeSystemBars bars, double scale, Paint fill) {
-        var params = new SnapshotParameters();
-        params.setTransform(Transform.scale(scale, scale));
-        params.setFill(fill);
-        params.setViewport(new Rectangle2D(0, 0, root.getScene().getWidth() * scale, root.getScene().getHeight() * scale));
-        boolean statusBar = bars.isStatusBarVisible();
-        boolean navigationBar = bars.isNavigationBarVisible();
-        bars.setStatusBarVisible(true);
-        bars.setNavigationBarVisible(true);
-        try {
-            return (WritableImage) root.snapshot(params, null);
-        } finally {
-            bars.setStatusBarVisible(statusBar);
-            bars.setNavigationBarVisible(navigationBar);
-        }
+    // both bars shown or hidden: drawn on a screen export, and the ones the sampler shows live, e.g. the desktop's or
+    // Android's handle on an iPhone, left out of the rest
+    static void showBars(FakeSystemBars bars, boolean visible) {
+        bars.setStatusBarVisible(visible);
+        bars.setNavigationBarVisible(visible);
     }
 
     // Each page shown, laid out in the next pulse and written after it, a demo then opened the same way, then the next
@@ -237,6 +224,8 @@ final class SamplerExport {
             this.components = components;
             this.settingsTab = settingsTab;
             this.bars = bars;
+            this.statusBarShown = bars.isStatusBarVisible();
+            this.navigationBarShown = bars.isNavigationBarVisible();
             this.tab = shell.getSelectedTab();
             this.styles = styles;
             this.pages = pages;
@@ -259,6 +248,9 @@ final class SamplerExport {
             height = window.getHeight();
             writer = SnapshotWriter.toZip(file);
             writer.setScale(scale);
+            if (auto != null) {
+                System.setProperty(SnapshotWriter.TIMING, "true");
+            }
             putInfo();
             TextSize.selectedProperty().set(sizes.get(0));
             MobileTheme.setAnimations(Animations.OFF);
@@ -483,27 +475,35 @@ final class SamplerExport {
                 writeWithoutBars(name, root);
                 return;
             }
-            writer.write(name, screen(root, bars, scale, writer.getFill()));
+            showBars(bars, true);
+            writer.write(name, root);
         }
 
-        // the bars the sampler shows live, e.g. the desktop's or Android's handle on an iPhone, off for the write
+        // the bars stay hidden for the next write, a run without screens hides them once
         private void writeWithoutBars(String name, Node node) {
-            boolean status = bars.isStatusBarVisible();
-            boolean navigation = bars.isNavigationBarVisible();
-            bars.setStatusBarVisible(false);
-            bars.setNavigationBarVisible(false);
-            try {
-                writer.write(name, node);
-            } finally {
-                bars.setStatusBarVisible(status);
-                bars.setNavigationBarVisible(navigation);
-            }
+            showBars(bars, false);
+            writer.write(name, node);
         }
 
+        // with the collections since the last page, which tell a slow page from a pause in the middle of one
         private static void log(String style, String name, long startNanos) {
+            long count = 0;
+            long millis = 0;
+            for (var collector : ManagementFactory.getGarbageCollectorMXBeans()) {
+                count += Math.max(0, collector.getCollectionCount());
+                millis += Math.max(0, collector.getCollectionTime());
+            }
+            var runtime = Runtime.getRuntime();
             System.out.println("sampler: export " + style + "/" + name
-                    + " in " + (System.nanoTime() - startNanos) / 1_000_000 + " ms");
+                    + " in " + (System.nanoTime() - startNanos) / 1_000_000 + " ms, gc " + (count - gcCount)
+                    + " (" + (millis - gcMillis) + " ms), heap " + (runtime.totalMemory() - runtime.freeMemory()) / 1_000_000
+                    + " MB");
+            gcCount = count;
+            gcMillis = millis;
         }
+
+        private static long gcCount;
+        private static long gcMillis;
 
         // once the window is at the run's size again, a phone turns back a while after a demo's lock lets go
         private void atRunSize(Runnable action) {
@@ -531,22 +531,19 @@ final class SamplerExport {
             return window.getWidth() == width && window.getHeight() == height;
         }
 
-        // after the next layout pulse, so the snapshot sees what it laid out
+        // in the next pulse once its CSS and layout passes ran, from an async snapshot's callback, so the writes see the
+        // frame that pulse shows
         private void afterPulse(Runnable action) {
-            var scene = shell.getScene();
-            scene.addPostLayoutPulseListener(new Runnable() {
-                @Override
-                public void run() {
-                    scene.removePostLayoutPulseListener(this);
-                    Platform.runLater(() -> {
-                        try {
-                            action.run();
-                        } catch (RuntimeException e) {
-                            finish(e);
-                        }
-                    });
+            var probe = new SnapshotParameters();
+            probe.setViewport(new Rectangle2D(0, 0, 1, 1));
+            shell.getScene().getRoot().snapshot(settled -> {
+                try {
+                    action.run();
+                } catch (RuntimeException e) {
+                    finish(e);
                 }
-            });
+                return null;
+            }, probe, null);
         }
 
         private void finish(RuntimeException failure) {
@@ -565,6 +562,8 @@ final class SamplerExport {
             if (pushed) {
                 shell.back();
             }
+            bars.setStatusBarVisible(statusBarShown);
+            bars.setNavigationBarVisible(navigationBarShown);
             shell.select(tab);
             MobileTheme.setPlatform(platform);
             MobileTheme.setAppearance(appearance);
@@ -609,6 +608,8 @@ final class SamplerExport {
         private final Shell.Tab components;
         private final Shell.Tab settingsTab;
         private final FakeSystemBars bars;
+        private final boolean statusBarShown;
+        private final boolean navigationBarShown;
         private final Shell.Tab tab;
         private final List<String> styles;
         private final List<SamplerPage> pages;
