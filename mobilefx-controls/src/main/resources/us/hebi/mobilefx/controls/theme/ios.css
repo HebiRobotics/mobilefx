@@ -7657,6 +7657,7 @@ Text {
   -color-fake-system-bars-icon: black;
   -color-fake-system-bars-handle: rgba(0, 0, 0, 0.6);
   -color-fake-system-bars-key: rgba(0, 0, 0, 0.6);
+  -color-fake-system-bars-key-ripple: rgba(0, 0, 0, 0.1019607843);
 }
 .fake-system-bars .fill {
   -fx-fill: -color-fake-system-bars-icon;
@@ -7670,11 +7671,18 @@ Text {
 .fake-system-bars .key-icon {
   -fx-fill: -color-fake-system-bars-key;
 }
+.fake-system-bars .key-ripple {
+  -fx-fill: -color-fake-system-bars-key-ripple;
+}
+.fake-system-bars .fill, .fake-system-bars .stroke, .fake-system-bars .handle, .fake-system-bars .key-icon {
+  transition: -fx-fill 200ms ease-out, -fx-stroke 200ms ease-out;
+}
 
 @media (prefers-color-scheme: dark) {
   .fake-system-bars {
     -color-fake-system-bars-icon: white;
     -color-fake-system-bars-handle: rgba(255, 255, 255, 0.9215686275);
     -color-fake-system-bars-key: white;
+    -color-fake-system-bars-key-ripple: rgba(255, 255, 255, 0.2);
   }
 }

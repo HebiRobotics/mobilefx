@@ -4,6 +4,7 @@
 // colors.xml, the keys the singleToneColor of its DualToneDarkTheme and DualToneLightTheme, SettingsLib's
 // dark_mode_icon_color_single_tone and light_mode_icon_color_single_tone
 @use "platform";
+@use "controls";
 
 $ios: platform.$ios;
 
@@ -14,6 +15,8 @@ $ios: platform.$ios;
   -color-fake-system-bars-handle: #00000099;
   // #99000000
   -color-fake-system-bars-key: #00000099;
+  // KeyButtonRipple's GLOW_MAX_ALPHA_DARK 0.1 behind dark icons, GLOW_MAX_ALPHA 0.2 behind light ones
+  -color-fake-system-bars-key-ripple: #0000001a;
 
   .fill {
     -fx-fill: -color-fake-system-bars-icon;
@@ -30,6 +33,15 @@ $ios: platform.$ios;
   .key-icon {
     -fx-fill: -color-fake-system-bars-key;
   }
+
+  .key-ripple {
+    -fx-fill: -color-fake-system-bars-key-ripple;
+  }
+
+  // into a new scheme as the controls' colors
+  .fill, .stroke, .handle, .key-icon {
+    transition: -fx-fill controls.$motion-medium ease-out, -fx-stroke controls.$motion-medium ease-out;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,5 +50,6 @@ $ios: platform.$ios;
     // #EBFFFFFF
     -color-fake-system-bars-handle: #ffffffeb;
     -color-fake-system-bars-key: white;
+    -color-fake-system-bars-key-ripple: #ffffff33;
   }
 }

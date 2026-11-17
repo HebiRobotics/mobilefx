@@ -108,11 +108,19 @@ public class Sampler implements MobileApplication {
         handle.run();
         if (system == MobileOs.IOS) {
             var reported = safeArea.get();
-            // [pt] the keys above the iPhone's home indicator in a band of Android's navigation_bar_height, 48 dp
+            // [pt] the keys above the iPhone's home indicator in a band of Android's navigation_bar_height, 48 dp. In
+            // landscape, where iOS reports both sides alike, down the right as Android's ROTATION_90, at least its
+            // navigation_bar_width and no less than the iPhone's own side, nothing at the bottom
             MobileTheme.Host.setSystemSafeArea(Bindings.createObjectBinding(() -> {
                 var insets = reported.getValue();
                 boolean keys = MobileTheme.getPlatform() == MobileOs.ANDROID && bars.getNavigationMode() == NavigationMode.THREE_BUTTON;
-                return insets == null || !keys ? insets : new Insets(insets.getTop(), insets.getRight(), 48, insets.getLeft());
+                if (insets == null || !keys) {
+                    return insets;
+                }
+                boolean landscape = insets.getLeft() > 0 || insets.getRight() > 0;
+                return landscape
+                        ? new Insets(insets.getTop(), Math.max(48, insets.getRight()), 0, insets.getLeft())
+                        : new Insets(insets.getTop(), insets.getRight(), 48, insets.getLeft());
             }, reported, MobileTheme.platformProperty(), bars.navigationModeProperty()));
         }
 

@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.testing;
 
+import javafx.geometry.Insets;
 import javafx.scene.Group;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.FillRule;
@@ -41,8 +42,8 @@ public class CupertinoFakeSystemBarsSkin extends FakeSystemBarsSkin {
     // MTLumaDodgePillSettings minimumWidthForUserInterfaceIdiom:screen: wide (0.3574 of the short side), phoneHeight
     // high and phoneEdgeSpacing above the band's bottom, centered as SpringBoard's SBHomeGrabberView
     @Override
-    void layoutBars(double width, double top, double bottom) {
-        row.setLayoutY(Math.min(0, top / 2 - 28.67));
+    void layoutBars(double width, double height, Insets band) {
+        row.setLayoutY(Math.min(0, band.getTop() / 2 - 28.67));
         double ear = (width - IOS_ISLAND_WIDTH) / 2;
         clock.setLayoutX(ear / 2 + 4.33);
         icons.setLayoutX(width - ear / 2 - 5.58);
@@ -50,7 +51,7 @@ public class CupertinoFakeSystemBarsSkin extends FakeSystemBarsSkin {
         double shortSide = scene == null ? width : Math.min(scene.getWidth(), scene.getHeight());
         homeIndicator.setWidth(Math.round(0.3574 * shortSide));
         homeIndicator.setLayoutX((width - homeIndicator.getWidth()) / 2);
-        homeIndicator.setLayoutY(bottom - 8 - 5);
+        homeIndicator.setLayoutY(band.getBottom() - 8 - 5);
     }
 
     // from the left of the signal's first bar

@@ -1,6 +1,14 @@
 package us.hebi.mobilefx.testing;
 
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.beans.InvalidationListener;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.event.ActionEvent;
+import javafx.geometry.Insets;
+import javafx.geometry.Side;
 import javafx.scene.Group;
 import javafx.scene.layout.Pane;
 import javafx.scene.shape.Path;
@@ -8,15 +16,16 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.Shape;
 import javafx.scene.transform.Transform;
+import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
  * FakeSystemBars as a Pixel's status bar and gesture navigation handle or 3-button navigation: 9:30, full signal, full
  * Wi-Fi and a battery at 83 % with icons drawn after the Pixel's and Google Sans Flex, the handle centered in the bottom
- * band, or back, home and recents across it, of which back fires onBack. The landscape status bar beside a cutout and
- * the keys' ripple and shadow are not modeled. The glyphs are paths, not the OS's font and icons, so they look the same
- * on every platform. Public for the stylesheet, not API.
+ * band, or back, home and recents across it with the Pixel's press ripple, of which back fires onBack, or down a side
+ * band as in landscape. The landscape status bar beside a cutout and the keys' shadow are not modeled. The glyphs are
+ * paths, not the OS's font and icons, so they look the same on every platform. Public for the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -52,16 +61,40 @@ public class MaterialFakeSystemBarsSkin extends FakeSystemBarsSkin {
     // centered. Launcher3's phone taskbar draws the same 108 x 4 in the middle of its 24 dp taskbar_stashed_size. The
     // Pixel samples what is behind the handle, we key it on the scheme
     @Override
-    void layoutBars(double width, double top, double bottom) {
-        double center = top / 2;
+    void layoutBars(double width, double height, Insets band) {
+        double center = band.getTop() / 2;
         clock.setLayoutY(center);
         icons.setLayoutX(width - 35 - 20.6);
         icons.setLayoutY(center);
         handle.setLayoutX((width - 108) / 2);
-        handle.setLayoutY(bottom - 10 - 2 * 2);
-        place(back, width / 4, bottom);
-        place(home, width / 2, bottom);
-        place(recents, width * 3 / 4, bottom);
+        handle.setLayoutY(band.getBottom() - 10 - 2 * 2);
+        var side = navigationSide(band);
+        if (side == Side.BOTTOM) {
+            double bottom = band.getBottom();
+            place(back, width / 4 - 70 / 2.0, 0, 70, bottom);
+            place(home, width / 2 - 70 / 2.0, 0, 70, bottom);
+            place(recents, width * 3 / 4 - 70 / 2.0, 0, 70, bottom);
+        } else {
+            // [dp] navigation_layout_vertical.xml's ReverseLinearLayouts swap each key's width and height, so a key is
+            // the bar wide and navigation_key_width high at the same quarters of the height. NavigationBarView's
+            // setAlternativeOrder(rotation == ROTATION_90) reverses them on the right, recents on top
+            double bar = side == Side.RIGHT ? band.getRight() : band.getLeft();
+            place(side == Side.RIGHT ? recents : back, 0, height / 4 - 70 / 2.0, bar, 70);
+            place(home, 0, height / 2 - 70 / 2.0, bar, 70);
+            place(side == Side.RIGHT ? back : recents, 0, height * 3 / 4 - 70 / 2.0, bar, 70);
+        }
+    }
+
+    // [dp] NavigationBar.getBarLayoutParamsForRotation puts the bar on the right at ROTATION_90 and on the left at
+    // ROTATION_270, navigation_bar_width wide, and NavigationBarView.onMeasure turns it vertical unless gestural. For
+    // the rotation we take a side band beside a bottom one under a pixel, the wider side, a tie the right as ROTATION_90
+    @Override
+    Side navigationSide(Insets band) {
+        boolean buttons = getSkinnable().getNavigationMode() == FakeSystemBars.NavigationMode.THREE_BUTTON;
+        if (!buttons || isDrawn(band.getBottom()) || !isDrawn(Math.max(band.getLeft(), band.getRight()))) {
+            return Side.BOTTOM;
+        }
+        return band.getRight() >= band.getLeft() ? Side.RIGHT : Side.LEFT;
     }
 
     private void showMode() {
@@ -74,23 +107,77 @@ public class MaterialFakeSystemBarsSkin extends FakeSystemBarsSkin {
     // navigation_key_width wide and the bar's height high, the 20 x 20 vector centered in it (scaleType center). The keys
     // sit at a quarter, half and three quarters of the width: config_navBarLayout
     // "left[.5W],back[1WC];home;recent[1WC],right[.5W]" weighs back's and recents' centered frames 1 each against the ends'
-    // 0.5 and the gravity spacer's 1 in navigation_layout.xml's ends_group, home sits in its centered center_group
-    private static void place(Pane key, double center, double height) {
-        key.resizeRelocate(center - 70 / 2.0, 0, 70, height);
-        key.getChildren().getFirst().setLayoutY((height - 20) / 2);
+    // 0.5 and the gravity spacer's 1 in navigation_layout.xml's ends_group, home sits in its centered center_group. The
+    // glyph stays upright in a vertical bar
+    private static void place(Pane key, double x, double y, double width, double height) {
+        key.resizeRelocate(x, y, width, height);
+        var glyph = key.getChildren().getLast();
+        glyph.setLayoutX((width - 20) / 2);
+        glyph.setLayoutY((height - 20) / 2);
     }
 
+    // [dp, ms] the press ripple as AOSP's KeyButtonRipple at android-16.0.0_r4 draws it in the bar: a pill as thick as
+    // the key and min(key length, key_button_ripple_max_width 95) long along its longer side (isHorizontal) times a
+    // glow scale that grows to GLOW_MAX_SCALE_FACTOR 1.35 over ANIMATION_DURATION_SCALE 350 with its LogInterpolator,
+    // at full alpha until the release fades it out over ANIMATION_DURATION_FADE 450 with ALPHA_OUT_INTERPOLATOR while
+    // it grows on. Feedback, so it plays with motion off
     private static Pane key(String name, String icon) {
+        var ripple = new Rectangle();
+        ripple.getStyleClass().add("key-ripple");
+        ripple.setMouseTransparent(true);
+        ripple.setVisible(false);
         var glyph = new SVGPath();
         glyph.getStyleClass().add("key-icon");
         glyph.setContent(icon);
-        glyph.setLayoutX((70 - 20) / 2.0);
         glyph.setMouseTransparent(true);
-        var key = new Pane(glyph);
+        var key = new Pane(ripple, glyph);
         key.getStyleClass().addAll("key", name);
         key.setManaged(false);
+        var glow = new SimpleDoubleProperty();
+        InvalidationListener spread = obs -> spread(key, ripple, glow.get());
+        glow.addListener(spread);
+        key.widthProperty().addListener(spread);
+        key.heightProperty().addListener(spread);
+        var grow = new Timeline(
+                new KeyFrame(Duration.ZERO, new KeyValue(glow, 0)),
+                new KeyFrame(Duration.millis(350), new KeyValue(glow, 1.35, RIPPLE_SCALE)));
+        var fade = new Timeline(
+                new KeyFrame(Duration.ZERO, new KeyValue(ripple.opacityProperty(), 1)),
+                new KeyFrame(Duration.millis(450), new KeyValue(ripple.opacityProperty(), 0, RIPPLE_FADE)));
+        fade.setOnFinished(event -> ripple.setVisible(false));
+        key.setOnMousePressed(event -> {
+            fade.stop();
+            ripple.setOpacity(1);
+            ripple.setVisible(true);
+            grow.playFromStart();
+        });
+        key.setOnMouseReleased(event -> fade.playFromStart());
         return key;
     }
+
+    // the pill centered in the key along its longer side, the glow times as long
+    private static void spread(Pane key, Rectangle ripple, double glow) {
+        double width = key.getWidth();
+        double height = key.getHeight();
+        boolean horizontal = width > height;
+        double thickness = horizontal ? height : width;
+        double length = (horizontal ? width : height) * glow;
+        ripple.setArcWidth(thickness);
+        ripple.setArcHeight(thickness);
+        ripple.setX(horizontal ? (width - length) / 2 : 0);
+        ripple.setY(horizontal ? 0 : (height - length) / 2);
+        ripple.setWidth(horizontal ? length : thickness);
+        ripple.setHeight(horizontal ? thickness : length);
+    }
+
+    // LogInterpolator's 1 - 400^(-1.4 t), which ends short of 1 where AOSP's animator ends on the end value
+    private static final Interpolator RIPPLE_SCALE = new Interpolator() {
+        @Override
+        protected double curve(double t) {
+            return t >= 1 ? 1 : 1 - Math.pow(400, -1.4 * t);
+        }
+    };
+    private static final Interpolator RIPPLE_FADE = Interpolator.SPLINE(0, 0, 0.8, 1);
 
     // [dp] the sizes and gaps of AOSP's SystemUI at android-16.0.0_r4 with the Pixel's new icons, everything centered
     // in the band, the gaps as status_bar.xml and system_icons.xml, sp as dp. The clock's ink height and the insets

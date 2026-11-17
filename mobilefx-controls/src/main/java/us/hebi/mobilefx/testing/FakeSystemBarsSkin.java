@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.testing;
 
 import javafx.geometry.Insets;
+import javafx.geometry.Side;
 import javafx.scene.Group;
 import javafx.scene.control.SkinBase;
 import javafx.scene.shape.ArcTo;
@@ -14,8 +15,8 @@ import us.hebi.mobilefx.controls.MobileTheme;
 
 /**
  * The bars of a {@link FakeSystemBars} in the bands of its safe area, the status bar's group from the top and the
- * navigation bar's from its band's top, each visible while its property is on and its band is at least one output
- * pixel. The safe area's left and right are ignored.
+ * navigation bar's from its band's top left, each visible while its property is on and its band is at least one output
+ * pixel. The navigation bar's band is the bottom unless a skin moves it to a side, the status bar ignores the sides.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -29,6 +30,7 @@ abstract class FakeSystemBarsSkin extends SkinBase<FakeSystemBars> {
         navigationBar.setManaged(false);
         registerChangeListener(control.statusBarVisibleProperty(), obs -> update());
         registerChangeListener(control.navigationBarVisibleProperty(), obs -> update());
+        registerChangeListener(control.navigationModeProperty(), obs -> update());
         registerChangeListener(control.safeAreaProperty(), obs -> update());
         registerChangeListener(MobileTheme.systemSafeAreaProperty(), obs -> update());
         update();
@@ -37,25 +39,34 @@ abstract class FakeSystemBarsSkin extends SkinBase<FakeSystemBars> {
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         var band = band();
-        navigationBar.setLayoutY(height - band.getBottom());
-        layoutBars(width, band.getTop(), band.getBottom());
+        var side = navigationSide(band);
+        navigationBar.setLayoutX(side == Side.RIGHT ? width - band.getRight() : 0);
+        navigationBar.setLayoutY(side == Side.BOTTOM ? height - band.getBottom() : 0);
+        layoutBars(width, height, band);
     }
 
     /**
-     * [scene px] places the bars' nodes in bands top and bottom high across the width
+     * [scene px] places the bars' nodes in the bands of a control the size
      */
-    abstract void layoutBars(double width, double top, double bottom);
+    abstract void layoutBars(double width, double height, Insets band);
+
+    // the navigation bar's band, the bottom unless a skin moves it to the left or right
+    Side navigationSide(Insets band) {
+        return Side.BOTTOM;
+    }
 
     private void update() {
         var control = getSkinnable();
         var band = band();
         statusBar.setVisible(control.isStatusBarVisible() && isDrawn(band.getTop()));
-        navigationBar.setVisible(control.isNavigationBarVisible() && isDrawn(band.getBottom()));
+        var side = navigationSide(band);
+        double thickness = side == Side.BOTTOM ? band.getBottom() : side == Side.LEFT ? band.getLeft() : band.getRight();
+        navigationBar.setVisible(control.isNavigationBarVisible() && isDrawn(thickness));
         control.requestLayout();
     }
 
     // at least one pixel of the window
-    private boolean isDrawn(double band) {
+    boolean isDrawn(double band) {
         var scene = getSkinnable().getScene();
         double scale = scene == null || scene.getWindow() == null ? 1 : scene.getWindow().getOutputScaleX();
         return Math.round(band * scale) >= 1;

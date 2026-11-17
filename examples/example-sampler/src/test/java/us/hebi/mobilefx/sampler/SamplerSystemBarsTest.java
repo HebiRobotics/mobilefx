@@ -27,10 +27,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The sampler's system bars: Android's 3-button navigation on an iPhone under the Android theme in a bottom inset of 48,
- * not counted as an overlay, light on dark, its back key popping the page as Android's back, gone under the iOS theme
- * and on an Android phone, both bars and the handle in the desktop's safe area under either theme with iOS's home
- * indicator under its own, and the one pill of a screen export on either phone with the handle an export runs with,
- * which leaves the bars as it found them
+ * in landscape a right one of at least 48, not counted as an overlay, light on dark, its back key popping the page as
+ * Android's back, gone under the iOS theme and on an Android phone, both bars and the handle in the desktop's safe area
+ * under either theme with iOS's home indicator under its own, and the one pill of a screen export on either phone with
+ * the handle an export runs with, which leaves the bars as it found them
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -79,6 +79,8 @@ public class SamplerSystemBarsTest {
             assertEquals(852, bounds.getMaxY(), 0.01, "in the bottom inset " + bounds);
             assertEquals(0, ((Color) ((Shape) bars.lookup(".key-icon")).getFill()).getBrightness(), 0.01, "dark on light");
             MobileTheme.setAppearance(Appearance.DARK);
+            // past the fade into the scheme
+            FxTester.finishTransitions();
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
@@ -95,6 +97,24 @@ public class SamplerSystemBarsTest {
             assertEquals(NavigationMode.THREE_BUTTON, bars.getNavigationMode());
             assertEquals(new Insets(59, 0, 48, 0), Shell.safeArea(root));
         });
+    }
+
+    @Test
+    public void showsThreeButtonsDownTheRightOfALandscapeIphone() throws Exception {
+        FxTester.runAndWait(() -> SAFE_AREA.set(new Insets(0, 59, 21, 59)));
+        try {
+            var root = CatalogTest.startSampler(852, 393, MobileOs.IOS, SAFE_AREA);
+            FxTester.runAndWait(() -> {
+                assertEquals(new Insets(0, 59, 0, 59), Shell.safeArea(root), "the iPhone's side on the right");
+                var home = bars(root).lookup(".home");
+                assertTrue(home.isVisible() && home.getParent().isVisible());
+                var bounds = home.localToScene(home.getBoundsInLocal());
+                assertEquals(852 - 59, bounds.getMinX(), 0.01, "in the right inset " + bounds);
+                assertEquals(393 / 2.0, bounds.getCenterY(), 0.01, "centered " + bounds);
+            });
+        } finally {
+            FxTester.runAndWait(() -> SAFE_AREA.set(new Insets(59, 0, 34, 0)));
+        }
     }
 
     @Test

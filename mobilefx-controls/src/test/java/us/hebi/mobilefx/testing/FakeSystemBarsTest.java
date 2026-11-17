@@ -2,6 +2,7 @@ package us.hebi.mobilefx.testing;
 
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.css.PseudoClass;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -15,6 +16,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Shape;
 import javafx.scene.transform.Transform;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.MobileOs;
@@ -24,6 +26,7 @@ import us.hebi.mobilefx.testing.FakeSystemBars.NavigationMode;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,9 +34,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * The fake system bars on a root's system overlay: both off by default, each property showing its bar in its band, the
  * status glyphs beside the island on iOS and from the edges on Android, iOS's row inside a band lower than the
  * island's, Android's battery dimmed past its level, the handle 108 x 4 centered 10 above the bottom, iOS's home
- * indicator 5 high, 0.3574 of the short side wide and centered 8 above the bottom, black on light and white on dark, the system's safe area until its own is set, nothing in a
- * band under a pixel, 3-button navigation's keys as AOSP lays them out in Android's skin only, and no focus and no
- * touch but on the keys, of which back fires onBack
+ * indicator 5 high, 0.3574 of the short side wide and centered 8 above the bottom, black on light and white on dark, faded
+ * into a new scheme as the controls unless motion is off, the system's safe area until its own is set, nothing in a
+ * band under a pixel, 3-button navigation's keys as AOSP lays them out in Android's skin only, also down the wider
+ * side band without a bottom one, and no focus and no touch but on the keys, of which back fires onBack, and each key's
+ * press ripple growing along the key and fading out also with motion off
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -216,6 +221,44 @@ public class FakeSystemBarsTest {
     }
 
     @FxTest
+    public void drawsThreeButtonNavigationDownTheWiderSideAsAosp() {
+        // landscape at ROTATION_90 with a cutout on the left, then at ROTATION_270 with it on the right
+        for (boolean right : new boolean[]{true, false}) {
+            var safeArea = right ? new Insets(26, 48, 0, 26) : new Insets(26, 26, 0, 48);
+            var bars = bars(MobileOs.ANDROID, ColorScheme.LIGHT, 914, 411, safeArea);
+            bars.setNavigationBarVisible(true);
+            bars.setNavigationMode(NavigationMode.THREE_BUTTON);
+            layout(bars);
+            String side = right ? "right" : "left";
+            assertEquals(3, visibleShapes(bars).size(), side);
+            double[] centers = {411 / 4.0, 411 / 2.0, 411 * 3 / 4.0};
+            // the paths' extents in their 20 x 20 viewport
+            var icons = Map.of(".back", new double[]{2.5, 1.6667, 17.5, 18.325},
+                    ".home", new double[]{1.6667, 1.6667, 18.3334, 18.3334},
+                    ".recents", new double[]{2.5002, 2.5, 17.5002, 17.5});
+            var names = right ? new String[]{".recents", ".home", ".back"} : new String[]{".back", ".home", ".recents"};
+            for (int i = 0; i < 3; i++) {
+                var key = scene(bars.lookup(names[i]));
+                assertEquals(48, key.getWidth(), 0.01, side + names[i]);
+                assertEquals(70, key.getHeight(), 0.01, side + names[i]);
+                assertEquals(right ? 914 - 48 : 0, key.getMinX(), 0.01, side + names[i]);
+                assertEquals(centers[i], key.getCenterY(), 0.01, side + names[i]);
+                var icon = scene(bars.lookup(names[i] + " .key-icon"));
+                var extents = icons.get(names[i]);
+                double x = key.getCenterX() - 10;
+                double y = key.getCenterY() - 10;
+                assertEquals(x + extents[0], icon.getMinX(), 0.01, "upright and centered " + side + names[i]);
+                assertEquals(y + extents[1], icon.getMinY(), 0.01, "upright and centered " + side + names[i]);
+                assertEquals(x + extents[2], icon.getMaxX(), 0.01, "upright and centered " + side + names[i]);
+                assertEquals(y + extents[3], icon.getMaxY(), 0.01, "upright and centered " + side + names[i]);
+            }
+            bars.setNavigationMode(NavigationMode.GESTURE);
+            layout(bars);
+            assertEquals(List.of(), visibleShapes(bars), "no handle down the " + side);
+        }
+    }
+
+    @FxTest
     public void colorsTheKeysForTheScheme() {
         for (var scheme : ColorScheme.values()) {
             var bars = bars(MobileOs.ANDROID, scheme, 393, 852, new Insets(26, 0, 48, 0));
@@ -258,6 +301,72 @@ public class FakeSystemBarsTest {
         assertEquals(1, dark.getBrightness(), 0.01);
         assertEquals(0, dark.getSaturation(), 0.01);
         assertEquals(0xEB / 255.0, dark.getOpacity(), 0.01);
+    }
+
+    @FxTest
+    public void fadesIntoANewSchemeUnlessMotionIsOff() throws Exception {
+        for (var mode : NavigationMode.values()) {
+            String glyph = mode == NavigationMode.GESTURE ? ".handle" : ".key-icon";
+            var dark = fill(bars(MobileOs.ANDROID, ColorScheme.DARK, 411, 914, new Insets(24, 0, 48, 0)), glyph);
+
+            var bars = shown(mode, false);
+            var light = fill(bars, glyph);
+            bars.getScene().getPreferences().setColorScheme(ColorScheme.DARK);
+            FxTester.advance(Duration.millis(100));
+            var fading = fill(bars, glyph);
+            assertNotEquals(light, fading, mode + " mid-way");
+            assertNotEquals(dark, fading, mode + " mid-way");
+            FxTester.finishTransitions();
+            assertEquals(dark, fill(bars, glyph), mode + " at the end");
+
+            var off = shown(mode, true);
+            off.getScene().getPreferences().setColorScheme(ColorScheme.DARK);
+            FxTester.frame();
+            assertEquals(dark, fill(off, glyph), mode + " in the first pulse with motion off");
+        }
+    }
+
+    @FxTest
+    public void ripplesAPressedKeyAlsoWithMotionOff() throws Exception {
+        for (boolean motionOff : new boolean[]{false, true}) {
+            String what = motionOff ? " with motion off" : "";
+            var bars = shown(NavigationMode.THREE_BUTTON, motionOff);
+            var key = scene(bars.lookup(".home"));
+            var ripple = bars.lookup(".home .key-ripple");
+            assertFalse(ripple.isVisible(), "at rest" + what);
+            Touch.press(bars.getScene(), key.getCenterX(), key.getCenterY());
+            FxTester.advance(Duration.millis(20));
+            assertTrue(ripple.isVisible(), "pressed" + what);
+            assertEquals(1, ripple.getOpacity(), "pressed" + what);
+            var early = scene(ripple);
+            assertEquals(key.getCenterX(), early.getCenterX(), 0.01, "centered" + what);
+            assertEquals(48, early.getHeight(), 0.01, "as high as the key" + what);
+            FxTester.advance(Duration.millis(80));
+            var later = scene(ripple);
+            assertTrue(later.getWidth() > early.getWidth(), "growing" + what + ": " + early + " to " + later);
+            assertEquals(key.getCenterX(), later.getCenterX(), 0.01, "centered" + what);
+            FxTester.advance(Duration.millis(300));
+            assertEquals(70 * 1.35, scene(ripple).getWidth(), 0.01, "past 350 ms" + what);
+            assertEquals(1, ripple.getOpacity(), "held" + what);
+            Touch.release(bars.getScene(), key.getCenterX(), key.getCenterY());
+            FxTester.advance(Duration.millis(450 + 20));
+            assertFalse(ripple.isVisible(), "faded out" + what);
+            assertEquals(0, ripple.getOpacity(), "faded out" + what);
+        }
+        var bars = shown(NavigationMode.THREE_BUTTON, false);
+        bars.setSafeArea(new Insets(24, 48, 0, 0));
+        layout(bars);
+        var key = scene(bars.lookup(".home"));
+        var ripple = bars.lookup(".home .key-ripple");
+        Touch.press(bars.getScene(), key.getCenterX(), key.getCenterY());
+        FxTester.advance(Duration.millis(100));
+        var early = scene(ripple);
+        assertEquals(48, early.getWidth(), 0.01, "as wide as a vertical key");
+        assertEquals(key.getCenterY(), early.getCenterY(), 0.01, "centered");
+        FxTester.advance(Duration.millis(300));
+        assertEquals(70 * 1.35, scene(ripple).getHeight(), 0.01, "grown down the key past 350 ms");
+        assertEquals(key.getCenterY(), scene(ripple).getCenterY(), 0.01, "centered");
+        Touch.release(bars.getScene(), key.getCenterX(), key.getCenterY());
     }
 
     @FxTest
@@ -382,6 +491,30 @@ public class FakeSystemBarsTest {
         root.applyCss();
         layout(bars);
         return bars;
+    }
+
+    // Android's light navigation bar in the mode on the one stage, settled, with motion off as MobileTheme puts it
+    private static FakeSystemBars shown(NavigationMode mode, boolean motionOff) throws Exception {
+        var bars = new FakeSystemBars();
+        bars.setSafeArea(new Insets(24, 0, 48, 0));
+        bars.setNavigationBarVisible(true);
+        bars.setNavigationMode(mode);
+        FxTester.showScene(() -> {
+            var root = new MobileRoot(new StackPane());
+            root.showSystemOverlay(bars);
+            var created = new Scene(root, 411, 914);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
+            created.getPreferences().setColorScheme(ColorScheme.LIGHT);
+            return created;
+        }, 411, 914);
+        // after the show, where MobileTheme sets it from the app's animations when it follows the window
+        bars.getScene().getRoot().pseudoClassStateChanged(PseudoClass.getPseudoClass("motion-off"), motionOff);
+        FxTester.finishTransitions();
+        return bars;
+    }
+
+    private static Color fill(FakeSystemBars bars, String selector) {
+        return (Color) ((Shape) bars.lookup(selector)).getFill();
     }
 
     private static void layout(FakeSystemBars bars) {
