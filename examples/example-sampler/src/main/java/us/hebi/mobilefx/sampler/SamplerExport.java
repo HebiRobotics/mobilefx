@@ -51,11 +51,11 @@ import java.util.function.Supplier;
  * then in each style with animations off the Settings tab and the catalog's pages, and the test pages after them if
  * picked, shown in turn on the Components tab, back on the tab it started from after, and written into one zip of the
  * documents directory, whole as &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them and as
- * the screen with the system's bars drawn ({@link FakeSystemBars}), if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png,
- * the Settings tab as settings and the catalog as components. A demo is also opened and written as &lt;page&gt;-demo
- * from the root, its whole page without the bars, and a snackbar then shares the zip. At the start, if the app or its
- * image names a zip that is not in the documents directory yet, the same without the sheet into that zip at each text
- * size, as &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
+ * the screen with the system's bars drawn ({@link FakeSystemBars}, iOS's without the home indicator as in its own
+ * screenshots), if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png, the Settings tab as settings and
+ * the catalog as components. A demo is also opened and written as &lt;page&gt;-demo from the root, its whole page
+ * without the bars, and a snackbar then shares the zip. At the start, if the app or its image names a zip that is not
+ * in the documents directory yet, the same without the sheet into that zip at each text size, as &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
  *
  * @author Florian Enner
  * @since 14 Nov 2026
@@ -443,7 +443,7 @@ final class SamplerExport {
             }
             if (screen) {
                 writer.setDirectory("screen/" + directory(style));
-                writeScreen(name);
+                writeScreen(style, name);
             }
         }
 
@@ -467,8 +467,8 @@ final class SamplerExport {
         }
 
         // with the status bar in the safe area's top and Android's navigation handle in its bottom, as an app cannot
-        // snapshot the system's
-        private void writeScreen(String name) {
+        // snapshot the system's; iOS's own screenshots leave its home indicator out
+        private void writeScreen(String style, String name) {
             var root = shell.getScene().getRoot();
             var safeArea = Shell.safeArea(root);
             if (!statusBar || safeArea == null || safeArea.getTop() == 0 && safeArea.getBottom() == 0) {
@@ -476,6 +476,7 @@ final class SamplerExport {
                 return;
             }
             showBars(bars, true);
+            bars.setNavigationBarVisible(!style.startsWith("ios-"));
             writer.write(name, root);
         }
 

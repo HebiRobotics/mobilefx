@@ -332,6 +332,48 @@ public class SamplerExportTest {
     }
 
     @Test
+    public void leavesTheHomeIndicatorOutOfTheIosScreen() throws Exception {
+        SamplerExport.directory = directory;
+        var root = startAndroidDark(MobileOs.IOS, new Insets(59, 0, 34, 0));
+        var sheet = showSheet(root);
+        FxTester.runAndWait(() -> {
+            for (var style : SamplerExport.STYLES) {
+                check(sheet, style).setSelected(style.equals("ios-light"));
+            }
+            check(sheet, "Full page").setSelected(true);
+            check(sheet, "Screen").setSelected(true);
+            check(sheet, "System bars").setSelected(true);
+        });
+        var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
+
+        try (var file = new ZipFile(zip.toFile())) {
+            var names = file.stream().map(ZipEntry::getName).toList();
+            var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
+            for (var page : CATALOG_DEMOS) {
+                String name = SamplerExport.fileName(page.getName() + " - demo") + ".png";
+                var image = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("ios-light/" + name)))));
+                var screen = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("screen/ios-light/" + name)))));
+                int band = (int) Math.round(34 * image.getHeight() / 852);
+                int top = 0;
+                int bottom = 0;
+                for (int y = 0; y < image.getHeight(); y++) {
+                    for (int x = 0; x < image.getWidth(); x++) {
+                        if (image.getPixelReader().getArgb(x, y) != screen.getPixelReader().getArgb(x, y)) {
+                            if (y < band * 2) {
+                                top++;
+                            } else if (y >= image.getHeight() - band) {
+                                bottom++;
+                            }
+                        }
+                    }
+                }
+                assertTrue(top > 0, name + " status bar missing");
+                assertEquals(0, bottom, name + " home indicator drawn");
+            }
+        }
+    }
+
+    @Test
     public void exportsTheScrolledSettingsWithTheBarOfItsStyle() throws Exception {
         SamplerExport.directory = directory;
         FxTester.runAndWait(() -> {

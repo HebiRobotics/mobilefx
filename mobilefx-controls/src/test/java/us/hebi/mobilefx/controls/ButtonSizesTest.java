@@ -76,6 +76,40 @@ public class ButtonSizesTest {
         });
     }
 
+    // the bar's text buttons keep their one line beside a long title on a 320 px screen, as the sampler's selection bar,
+    // at the default text size and the largest: the bar gives them their width and squeezes the title
+    @FxTest
+    public void barTextButtonsStayOnOneLine() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (double scale : new double[]{1, platform == MobileOs.IOS ? 3.12 : 2}) {
+                    var bar = new TopAppBar("A long title for the selected items");
+                    var cancel = new Button("Cancel");
+                    cancel.getStyleClass().add(Styles.FLAT);
+                    var delete = new Button("Delete");
+                    delete.getStyleClass().add(Styles.FLAT);
+                    bar.setNavigation(cancel);
+                    bar.getActions().add(delete);
+                    var root = new VBox(bar);
+                    var scene = new Scene(root, 320, 700);
+                    scene.setUserAgentStylesheet(FontScaleSheet.of(platform, scale));
+                    root.applyCss();
+                    root.applyCss();
+                    root.layout();
+                    for (Button button : new Button[]{cancel, delete}) {
+                        String name = platform + " " + scale + " " + button.getText();
+                        var text = (Text) button.lookup(".text");
+                        var bounds = bar.sceneToLocal(button.localToScene(button.getLayoutBounds()));
+                        assertTrue(button.isVisible(), name);
+                        assertTrue(text.getLayoutBounds().getHeight() < 2 * button.getFont().getSize(), name + " height " + text.getLayoutBounds().getHeight());
+                        assertEquals(button.prefHeight(-1), button.prefHeight(button.getWidth()), 0.5, name);
+                        assertTrue(bounds.getMinY() >= -0.5 && bounds.getMaxY() <= bar.getHeight() + 0.5, name + " bounds " + bounds);
+                    }
+                }
+            }
+        });
+    }
+
     // the drawn capsule, round at its ends, in the middle of the target
     private static void assertCapsule(ButtonBase button, double height, double target, String platform) {
         String name = platform + " " + button.getText();

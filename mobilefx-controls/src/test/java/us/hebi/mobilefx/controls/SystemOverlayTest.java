@@ -32,12 +32,21 @@ public class SystemOverlayTest {
     }
 
     @FxTest
+    public void rejectsOverlayPickingOnBounds() {
+        FxTester.runAndWait(() -> {
+            var root = root(new StackPane());
+            assertThrows(IllegalArgumentException.class, () -> root.showSystemOverlay(new Region()));
+        });
+    }
+
+    @FxTest
     public void showsAboveAllOverlays() {
         FxTester.runAndWait(() -> {
             var button = new Button("Open");
             var content = new StackPane(button);
             var root = root(content);
             var bars = new Region();
+            bars.setPickOnBounds(false);
             root.showSystemOverlay(bars);
             assertFalse(root.isOverlayShowing(), "alone");
             assertFalse(((List<?>) root.queryAccessibleAttribute(AccessibleAttribute.CHILDREN)).contains(bars.getParent()),

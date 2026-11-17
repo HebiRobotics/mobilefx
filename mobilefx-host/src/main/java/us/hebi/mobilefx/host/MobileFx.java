@@ -31,11 +31,12 @@ import java.util.function.BooleanSupplier;
 
 /**
  * MobilePlatform's state as read-only properties that change on the FX thread, and the state of
- * the window JavaFX renders into with what an app asks of it. Use it from the FX thread, the
- * first use starts the reports of the host. A desktop has no safe area and no software keyboard,
- * its app is always active, landscape follows the app's window, and the frame counter is a plain
- * property there. The desktop follows the first Stage that shows, also a splash shown before the
- * app's, and compares its scene's size, as the Stage's own includes the decorations.
+ * the window JavaFX renders into with what an app asks of it. Use it from the FX thread once the
+ * toolkit runs; earlier it throws. The first use starts the reports of the host. A desktop has no
+ * safe area and no software keyboard, its app is always active, landscape follows the app's window,
+ * and the frame counter is a plain property there. The desktop follows the first Stage that shows,
+ * also a splash shown before the app's, and compares its scene's size, as the Stage's own includes
+ * the decorations.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -164,6 +165,13 @@ public final class MobileFx {
                 put.accept(APPEARANCE_KEY, appearance.name()));
     }
 
+    static void checkReady() {
+        if (!Platform.isFxApplicationThread()) {
+            throw new IllegalStateException("MobileFx is used from the FX thread once the toolkit runs, "
+                    + "e.g. in Application.start, not from " + Thread.currentThread().getName());
+        }
+    }
+
     private static void readDisplay() {
         dark.set(MobilePlatform.isDark());
         reducedMotion.set(MobilePlatform.isReducedMotion());
@@ -243,6 +251,7 @@ public final class MobileFx {
     };
 
     static {
+        checkReady();
         MobilePlatform.addAppStateListener(appState::set, Platform::runLater);
         MobilePlatform.addDisplayListener(MobileFx::readDisplay, Platform::runLater);
         // a report between the fields' first read and the listener

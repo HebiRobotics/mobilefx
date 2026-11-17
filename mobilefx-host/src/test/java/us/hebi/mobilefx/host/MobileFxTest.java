@@ -94,6 +94,17 @@ public class MobileFxTest {
         });
     }
 
+    @Test
+    public void throwsOffTheFxThread() {
+        onFx(MobileFx::darkProperty);
+        var error = assertThrows(IllegalStateException.class, MobileFx::checkReady);
+        assertTrue(error.getMessage().endsWith(Thread.currentThread().getName()), error.getMessage());
+        onFx(() -> {
+            MobileFx.checkReady();
+            return null;
+        });
+    }
+
     // a resized window resizes its scene in a later event
     private static void awaitScene(boolean landscape) {
         var resized = new CompletableFuture<Void>();

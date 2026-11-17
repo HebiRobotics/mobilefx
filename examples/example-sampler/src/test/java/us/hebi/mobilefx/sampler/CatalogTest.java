@@ -363,7 +363,7 @@ public class CatalogTest {
      * The same on the system given with the safe area it reports, e.g. an iPhone's, the system's at the start above
      */
     static MobileRoot startSampler(double width, double height, MobileOs system, ObservableValue<Insets> safeArea) throws Exception {
-        return startSampler(width, height, new Sampler(system, safeArea));
+        return startSampler(width, height, new Sampler(system, () -> safeArea));
     }
 
     private static MobileRoot startSampler(double width, double height, Sampler sampler) throws Exception {

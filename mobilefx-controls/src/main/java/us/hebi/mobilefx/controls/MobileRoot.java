@@ -195,10 +195,13 @@ public class MobileRoot extends Region {
     /**
      * Shows what draws as the system does above the app, e.g. the bars in a screenshot, over all other layers at the
      * root's size. It takes a touch where it picks one, so it has pickOnBounds false and mouse transparent nodes where
-     * it takes none, e.g. the fake system bars but for 3-button navigation's keys. It leaves overlayShowing false, and
-     * back and the keyboard leave it alone.
+     * it takes none, e.g. the fake system bars but for 3-button navigation's keys, and throws with pickOnBounds true.
+     * It leaves overlayShowing false, and back and the keyboard leave it alone.
      */
     public void showSystemOverlay(Region overlay) {
+        if (overlay.isPickOnBounds()) {
+            throw new IllegalArgumentException("a system overlay with pickOnBounds true would take every touch of the app");
+        }
         layers.get(Layer.SYSTEM_OVERLAY).show(overlay);
     }
 

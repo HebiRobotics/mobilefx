@@ -40,6 +40,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.time.temporal.WeekFields;
 import java.util.Locale;
+import java.util.function.Supplier;
 
 /**
  * The sampler: a shell whose Components tab lists the pages in the {@link Catalog} beside or above the page that
@@ -61,11 +62,12 @@ public class Sampler implements MobileApplication {
     }
 
     public Sampler() {
-        this(MobileOs.current(), MobileFx.safeAreaProperty());
+        // MobileFx only once the toolkit runs: an iPhone reports its insets the moment MobileFx loads
+        this(MobileOs.current(), MobileFx::safeAreaProperty);
     }
 
     // on the system given with the safe area it reports, e.g. a test's iPhone with its own
-    Sampler(MobileOs system, ObservableValue<Insets> safeArea) {
+    Sampler(MobileOs system, Supplier<ObservableValue<Insets>> safeArea) {
         this.system = system;
         this.safeArea = safeArea;
     }
@@ -105,12 +107,13 @@ public class Sampler implements MobileApplication {
         MobileTheme.platformProperty().addListener(obs -> handle.run());
         handle.run();
         if (system == MobileOs.IOS) {
+            var reported = safeArea.get();
             // [pt] the keys above the iPhone's home indicator in a band of Android's navigation_bar_height, 48 dp
             MobileTheme.Host.setSystemSafeArea(Bindings.createObjectBinding(() -> {
-                var insets = safeArea.getValue();
+                var insets = reported.getValue();
                 boolean keys = MobileTheme.getPlatform() == MobileOs.ANDROID && bars.getNavigationMode() == NavigationMode.THREE_BUTTON;
                 return insets == null || !keys ? insets : new Insets(insets.getTop(), insets.getRight(), 48, insets.getLeft());
-            }, safeArea, MobileTheme.platformProperty(), bars.navigationModeProperty()));
+            }, reported, MobileTheme.platformProperty(), bars.navigationModeProperty()));
         }
 
         var scene = root.getScene();
@@ -211,6 +214,6 @@ public class Sampler implements MobileApplication {
                     + "M15 13.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z");
 
     private final MobileOs system;
-    private final ObservableValue<Insets> safeArea;
+    private final Supplier<ObservableValue<Insets>> safeArea;
 
 }
