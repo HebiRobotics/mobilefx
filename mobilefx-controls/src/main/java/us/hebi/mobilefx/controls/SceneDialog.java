@@ -65,7 +65,7 @@ import java.util.function.Consumer;
  */
 @DefaultProperty("dialogPane")
 @Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
-public class SceneDialog extends StackPane {
+public class SceneDialog extends StackPane implements Overlay {
 
     public SceneDialog() {
         this(null, null);
@@ -104,7 +104,7 @@ public class SceneDialog extends StackPane {
         });
         scrim = Scrim.create(() -> {
             if (motion.get() == Motion.Scheme.ANDROID) {
-                cancel();
+                hide();
             }
         });
         getChildren().add(scrim);
@@ -475,22 +475,21 @@ public class SceneDialog extends StackPane {
 
     /**
      * Closes it with the cancel button's type, or with null without one, like Android's back. A Dialog
-     * closes by its own rule, which keeps one that has several buttons and no cancel button.
-     *
-     * @return false when it is not cancelable or its Dialog keeps it, it then stays
+     * closes by its own rule, which keeps one that has several buttons and no cancel button. One that is not
+     * cancelable or that its Dialog keeps stays.
      */
-    public boolean cancel() {
+    @Override
+    public void hide() {
         if (!isCancelable()) {
-            return false;
+            return;
         }
         if (dialog != null) {
             if (getParent() != null && !closing) {
                 closeDialog();
             }
-            return closing || getParent() == null;
+            return;
         }
         close(cancelType(pane));
-        return true;
     }
 
     // Dialog.close's: the first CANCEL_CLOSE, else the last that counts as a cancel button, null without one
@@ -538,6 +537,7 @@ public class SceneDialog extends StackPane {
     /**
      * False once it closes, also while it leaves
      */
+    @Override
     public final boolean isShowing() {
         return getParent() instanceof MobileRoot.LayerRegion && !closing;
     }
@@ -547,6 +547,21 @@ public class SceneDialog extends StackPane {
      */
     public final ReadOnlyBooleanProperty showingProperty() {
         return overlayState.showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Called once it is on its layer, before its entrance motion ends
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+        return overlayState.onShown;
+    }
+
+    public final EventHandler<ActionEvent> getOnShown() {
+        return overlayState.onShown.get();
+    }
+
+    public final void setOnShown(EventHandler<ActionEvent> handler) {
+        overlayState.onShown.set(handler);
     }
 
     /**

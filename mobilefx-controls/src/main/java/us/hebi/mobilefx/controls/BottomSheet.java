@@ -42,7 +42,7 @@ import java.util.function.ToDoubleFunction;
  * @since 07 Oct 2026
  */
 @Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
-public class BottomSheet extends VBox {
+public class BottomSheet extends VBox implements Overlay {
 
     /**
      * A height where the sheet rests, UISheetPresentationController's detents and the anchors of Compose's
@@ -402,6 +402,7 @@ public class BottomSheet extends VBox {
     /**
      * Closes it, not one docked on a page
      */
+    @Override
     public void hide() {
         var sheet = ModalSheet.of(this);
         if (sheet != null) {
@@ -421,6 +422,7 @@ public class BottomSheet extends VBox {
     /**
      * False once it closes, also while it leaves. True while it is docked on a page.
      */
+    @Override
     public final boolean isShowing() {
         var sheet = ModalSheet.of(this);
         return sheet != null && sheet.isShowing();
@@ -431,6 +433,21 @@ public class BottomSheet extends VBox {
      */
     public final ReadOnlyBooleanProperty showingProperty() {
         return overlayState.showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Called once it is on its layer, before its entrance motion ends
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+        return overlayState.onShown;
+    }
+
+    public final EventHandler<ActionEvent> getOnShown() {
+        return overlayState.onShown.get();
+    }
+
+    public final void setOnShown(EventHandler<ActionEvent> handler) {
+        overlayState.onShown.set(handler);
     }
 
     /**

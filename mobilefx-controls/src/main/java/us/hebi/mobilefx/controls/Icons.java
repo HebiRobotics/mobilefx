@@ -3,6 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.beans.binding.Bindings;
 import javafx.scene.Node;
 import javafx.scene.control.Labeled;
+import javafx.scene.layout.StackPane;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -62,7 +63,12 @@ public enum Icons implements Icon {
     SWAP_VERT("sort", "M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"),
     HOME("home", "M4 10.5L12 4l8 6.5M6 9v11h12V9M10 20v-6h4v6"),
     PERSON("profile", "M12 11.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zM5 20a7 7 0 0 1 14 0z"),
+    // Material's shopping_bag, SF Symbols' bag: a bag that narrows to its bottom and its handle
+    BAG("shopping-bag", "M5 8h14l-1 12.5H6zM9 8V6.5a3 3 0 0 1 6 0V8"),
     WARNING("warning", "M12 4l9 15.5H3zM12 10v4M12 16.5v.5"),
+    // Material's notifications and notifications_off, SF Symbols' bell and bell.slash, struck through like VISIBILITY_OFF
+    BELL("notifications", "M12 3v1.5M18 15.5v-5a6 6 0 0 0-12 0v5L4.5 17h15zM10 19a2 2 0 0 0 4 0"),
+    BELL_OFF("notifications-off", "M12 3v1.5M18 15.5v-5a6 6 0 0 0-12 0v5L4.5 17h15zM10 19a2 2 0 0 0 4 0M4 4l16 16"),
     // INFO turned upside down
     ERROR("error", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v6M12 16v.5"),
     CHECK_CIRCLE("completed", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM8 12.5l2.8 2.8 5.2-5.6"),
@@ -77,11 +83,16 @@ public enum Icons implements Icon {
     CHEVRON_DOWN("expand", "M5 9l7 7 7-7"),
     DOWNLOAD("download", "M12 4v11M7 10l5 5 5-5M5 20h14"),
     FLAG("flag", "M6 21V4M6 4h12l-2.5 4.5L18 13H6"),
+    // Material's bookmark_border, SF Symbols' bookmark: a ribbon with a notch at its end
+    BOOKMARK("bookmark", "M6.5 3.5h11v17L12 16.5l-5.5 4z"),
     // SEARCH with a plus in its lens
     ZOOM("zoom-in", "M10.5 17.5a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM15.5 15.5L20 20M10.5 7.5v6M7.5 10.5h6"),
     // a Wi-Fi fan and the Bluetooth rune
     WIFI("wifi", "M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 20.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"),
     BLUETOOTH("bluetooth", "M7 7.5l10 9-5 4.5v-18l5 4.5-10 9"),
+    // Material's battery_full turned on its side, SF Symbols' battery.100: the outline with its tip, a stroke does not fill it
+    BATTERY("battery", "M4 7h13.5A1.5 1.5 0 0 1 19 8.5v7a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 4 7z"
+            + "M20.5 10.5v3"),
     // the switches of a call, struck through like VISIBILITY_OFF when they are off
     CAMERA("camera", "M4.5 7h3L9 5h6l1.5 2h3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-9"
             + "A1.5 1.5 0 0 1 4.5 7zM12 16.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"),
@@ -93,6 +104,8 @@ public enum Icons implements Icon {
     PLAY("play", "M7.5 4.5v15l12-7.5z"),
     PAUSE("pause", "M7 5h3v14H7zM14 5h3v14h-3z"),
     STOP("stop", "M7.5 6h9A1.5 1.5 0 0 1 18 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 16.5v-9A1.5 1.5 0 0 1 7.5 6z"),
+    // Material's radio_button_checked, SF Symbols' record.circle: a circle inside a circle
+    RECORD("record", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"),
     // Material's send, a paper plane, and arrow_circle_up, the send button of iOS Messages
     SEND("send", "M3.5 4L21 12 3.5 20l3-8zM6.5 12h6"),
     ARROW_CIRCLE_UP("send", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 16.5v-9M8 11.5l4-4 4 4"),
@@ -134,6 +147,13 @@ public enum Icons implements Icon {
         button.accessibleTextProperty().bind(Bindings.createStringBinding(
                 () -> Strings.get("overflow", MobileTheme.getPlatform() == MobileOs.IOS),
                 MobileTheme.platformProperty()));
+    }
+
+    /** UIKit's chevron and Material's arrow of a back button, the theme shows the one of its platform */
+    public static Node backArrow() {
+        var arrow = new StackPane(BACK.create(), ARROW_BACK.create());
+        arrow.getStyleClass().add("back-arrow");
+        return arrow;
     }
 
     private final String textKey;

@@ -31,7 +31,7 @@ import java.util.Objects;
  * @since 12 Oct 2026
  */
 @Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
-public class ActionSheet extends VBox {
+public class ActionSheet extends VBox implements Overlay {
 
     public ActionSheet() {
         getStyleClass().add("action-sheet");
@@ -226,6 +226,7 @@ public class ActionSheet extends VBox {
         centered.set(value);
     }
 
+    @Override
     public void hide() {
         var overlay = overlay();
         if (overlay != null) {
@@ -236,6 +237,7 @@ public class ActionSheet extends VBox {
     /**
      * False once it closes, also while it leaves
      */
+    @Override
     public final boolean isShowing() {
         var overlay = overlay();
         return overlay != null && overlay.isShowing();
@@ -246,6 +248,21 @@ public class ActionSheet extends VBox {
      */
     public final ReadOnlyBooleanProperty showingProperty() {
         return overlayState.showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Called once it is on its layer, before its entrance motion ends
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+        return overlayState.onShown;
+    }
+
+    public final EventHandler<ActionEvent> getOnShown() {
+        return overlayState.onShown.get();
+    }
+
+    public final void setOnShown(EventHandler<ActionEvent> handler) {
+        overlayState.onShown.set(handler);
     }
 
     /**
@@ -264,9 +281,9 @@ public class ActionSheet extends VBox {
     }
 
     // the sheet or popover that shows it, also before the popover's skin took it in, null for none
-    private Overlay overlay() {
+    private LayerEntry overlay() {
         for (Node parent = getParent(); parent != null; parent = parent.getParent()) {
-            if (parent instanceof Overlay overlay) {
+            if (parent instanceof LayerEntry overlay) {
                 return overlay;
             }
         }
@@ -282,7 +299,7 @@ public class ActionSheet extends VBox {
 
     private final ObservableList<Action> actions = FXCollections.observableArrayList();
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
-    private Overlay shownIn;
+    private LayerEntry shownIn;
     private final BooleanProperty centered = new SimpleBooleanProperty(this, "centered");
     private final VBox group = new VBox();
     private final VBox header = new VBox();

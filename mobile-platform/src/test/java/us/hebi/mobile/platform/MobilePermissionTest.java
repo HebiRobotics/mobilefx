@@ -1,7 +1,6 @@
 package us.hebi.mobile.platform;
 
 import org.junit.jupiter.api.Test;
-import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicLong;

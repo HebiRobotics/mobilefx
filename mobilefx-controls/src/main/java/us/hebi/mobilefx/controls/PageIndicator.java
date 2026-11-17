@@ -71,9 +71,6 @@ public class PageIndicator extends Control {
         selectedIndex.set(value);
     }
 
-    public void select(int index) {
-        setSelectedIndex(index);
-    }
 
     /**
      * The carousel whose pages it shows and moves, null for none: its page count bound to the carousel's and its

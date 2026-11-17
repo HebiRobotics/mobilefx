@@ -278,7 +278,7 @@ public class ActionSheetTest {
             assertNull(scene.getRoot().lookup(".action-sheet"));
             var dialog = (SceneDialog) scene.getRoot().lookup(".scene-dialog");
             assertSame(dialog, scene.getRoot().lookup("#delete"));
-            dialog.cancel();
+            dialog.hide();
             assertEquals(0, runs.get());
             ActionSheet.confirm(shell, null, null, "Update", runs::incrementAndGet);
             dialog = (SceneDialog) scene.getRoot().lookup(".scene-dialog");

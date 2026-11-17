@@ -63,6 +63,8 @@
     </modules>
 
     <properties>
+        <!-- where the jars take their LICENSE from, mobilefx-host has its own -->
+        <license.directory>${project.basedir}/..</license.directory>
         <!-- README.md "Your own project" repeats these versions in its table -->
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -215,7 +217,7 @@
             </resource>
             <!-- the project's license in every library's jar -->
             <resource>
-                <directory>${project.basedir}/..</directory>
+                <directory>${license.directory}</directory>
                 <targetPath>META-INF</targetPath>
                 <includes>
                     <include>LICENSE</include>
@@ -228,7 +230,7 @@
                 <directory>src/test/resources</directory>
             </testResource>
             <testResource>
-                <directory>${project.basedir}/..</directory>
+                <directory>${license.directory}</directory>
                 <targetPath>META-INF</targetPath>
                 <includes>
                     <include>LICENSE</include>
@@ -394,7 +396,7 @@
                                     <outputDirectory>${project.build.directory}/reports/apidocs/META-INF</outputDirectory>
                                     <resources>
                                         <resource>
-                                            <directory>${project.basedir}/..</directory>
+                                            <directory>${license.directory}</directory>
                                             <includes>
                                                 <include>LICENSE</include>
                                             </includes>

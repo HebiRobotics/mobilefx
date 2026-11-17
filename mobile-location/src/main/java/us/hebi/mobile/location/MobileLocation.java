@@ -9,7 +9,7 @@ import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
+import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobile.platform.internal.Listeners;
 import us.hebi.mobile.platform.MobileNatives;
 
@@ -72,13 +72,11 @@ public final class MobileLocation {
         }
 
         /**
-         * The altitude as the system's own API reports it, which is not the same quantity on the
-         * two: above mean sea level on iOS (CLLocation.altitude), above the WGS84 ellipsoid on
-         * Android (Location.getAltitude). One spot reads differently by the local height of the
-         * geoid, about 45 m in the Alps and up to about 100 m elsewhere. Flutter's geolocator reports
-         * the same.
+         * The height above mean sea level, as on a map or a sign: CLLocation.altitude on iOS,
+         * Location.getMslAltitudeMeters on Android 14 and later. NaN where the fix has none, always
+         * before Android 14.
          *
-         * @return [m] above sea level on iOS, above the ellipsoid on Android
+         * @return [m] above mean sea level
          * @see #getEllipsoidalAltitude()
          */
         public double getAltitude() {

@@ -45,6 +45,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -195,7 +196,7 @@ public class MobileRoot extends Region {
     /**
      * Shows what draws as the system does above the app, e.g. the bars in a screenshot, over all other layers at the
      * root's size. It takes a touch where it picks one, so it has pickOnBounds false and mouse transparent nodes where
-     * it takes none, e.g. the fake system bars but for 3-button navigation's keys, and throws with pickOnBounds true.
+     * it takes none, e.g. SystemBarsPreview but for 3-button navigation's keys, and throws with pickOnBounds true.
      * It leaves overlayShowing false, and back and the keyboard leave it alone.
      */
     public void showSystemOverlay(Region overlay) {
@@ -267,17 +268,17 @@ public class MobileRoot extends Region {
             for (int i = children.size() - 1; i >= 0; i--) {
                 var overlay = children.get(i);
                 // a dialog takes the back also while it closes or when it is not cancelable
-                boolean takesBack = overlay instanceof SceneDialog || overlay instanceof Overlay closable && closable.isShowing();
+                boolean takesBack = overlay instanceof SceneDialog || overlay instanceof LayerEntry closable && closable.isShowing();
                 if (takesBack && (last == null || LayerRegion.shown(overlay) > LayerRegion.shown(last))) {
                     last = overlay;
                 }
             }
         }
         if (last instanceof SceneDialog dialog) {
-            dialog.cancel();
+            dialog.hide();
         } else if (last instanceof ModalSheet sheet) {
             sheet.back();
-        } else if (last instanceof Overlay overlay) {
+        } else if (last instanceof LayerEntry overlay) {
             overlay.hide();
         }
         return last != null || backFullScreen();
@@ -528,6 +529,30 @@ public class MobileRoot extends Region {
         }
     }
 
+    // The stylesheets of the anchor and its parents below the root first in the overlay's, outermost first, as a Popup
+    // takes its owner's scene's, the ones of an earlier show replaced and the overlay's own ones left alone
+    private static void takeStylesheets(Node overlay, Node anchor) {
+        if (!(overlay instanceof Parent parent)) {
+            return;
+        }
+        var stylesheets = parent.getStylesheets();
+        var taken = overlay.getProperties().get(STYLESHEETS) instanceof List<?> list ? list : List.of();
+        var above = new LinkedHashSet<String>();
+        for (Node node = anchor; node != null && !(node instanceof MobileRoot); node = node.getParent()) {
+            if (node instanceof Parent styled) {
+                above.addAll(styled.getStylesheets().reversed());
+            }
+        }
+        var sheets = new ArrayList<>(above.reversed());
+        sheets.removeIf(sheet -> stylesheets.contains(sheet) && !taken.contains(sheet));
+        if (sheets.equals(taken)) {
+            return;
+        }
+        taken.forEach(stylesheets::remove);
+        stylesheets.addAll(0, sheets);
+        overlay.getProperties().put(STYLESHEETS, List.copyOf(sheets));
+    }
+
     // every layer's, bottom to top
     List<Node> overlays() {
         var overlays = new ArrayList<Node>();
@@ -588,7 +613,7 @@ public class MobileRoot extends Region {
     void closeForNavigation() {
         for (Layer layer : NAVIGATION_ORDER) {
             for (Node overlay : layers.get(layer).snapshot()) {
-                if (overlay instanceof Overlay closing) {
+                if (overlay instanceof LayerEntry closing) {
                     closing.hide();
                 }
             }
@@ -848,7 +873,7 @@ public class MobileRoot extends Region {
     private static boolean isModal(Node overlay) {
         return overlay instanceof SceneDialog || overlay instanceof FullScreenCover cover && cover.isShowing()
                 || (overlay instanceof ModalSheet || overlay instanceof SideSheet
-                || overlay instanceof Popover || overlay instanceof SceneMenu || overlay instanceof PhotoViewer) && ((Overlay) overlay).isShowing()
+                || overlay instanceof Popover || overlay instanceof SceneMenu || overlay instanceof PhotoViewer) && ((LayerEntry) overlay).isShowing()
                 || overlay instanceof SearchView search && search.isModal();
     }
 
@@ -1050,6 +1075,7 @@ public class MobileRoot extends Region {
 
     private static final Object KEYBOARD_BEFORE = new Object(); // in the properties of focusOwner's node
     private static final Object SCHEME = new Object(); // in the properties of an overlay, the class takeScheme gave it
+    private static final Object STYLESHEETS = new Object(); // in the properties of an overlay, the ones takeStylesheets gave it
     // top to bottom, back leaves a snackbar alone as Android's does
     private static final Layer[] BACK_ORDER = {Layer.TOOLTIP, Layer.MENU, Layer.POPOVER, Layer.DIALOG, Layer.SHEET};
     private static final Layer[] NAVIGATION_ORDER = {Layer.MENU, Layer.POPOVER, Layer.SHEET};

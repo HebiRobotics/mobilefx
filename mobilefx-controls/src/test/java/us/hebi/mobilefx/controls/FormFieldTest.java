@@ -211,7 +211,7 @@ public class FormFieldTest {
     public void supportingTextGivesWayToTheProblem() {
         FxTester.runAndWait(() -> {
             var form = new FormField("Address", "10.0.0.");
-            form.setSupporting("The robot's address");
+            form.setSupportingText("The robot's address");
             form.setMaxLength(15);
             layOut(MobileOs.ANDROID, form);
             var supporting = form.lookup(".supporting");
@@ -242,15 +242,15 @@ public class FormFieldTest {
             var plain = new FormField("Name", "Ada");
             var afterPlain = new FormField("Price", "12.50");
             var described = new FormField("Description", "Arm");
-            described.setSupporting("Shown in the robot list");
+            described.setSupportingText("Shown in the robot list");
             described.setMaxLength(20);
             var afterDescribed = new FormField("Password", "secret");
             layOut(MobileOs.ANDROID, plain, afterPlain, described, afterDescribed);
             for (FormField form : new FormField[]{plain, afterPlain, described, afterDescribed}) {
-                assertEquals(0, form.getPadding().getTop(), form.getName() + " nothing above the field");
-                assertEquals(8, form.getField().getBackground().getFills().get(0).getInsets().getTop(), form.getName() + " the outline");
+                assertEquals(0, form.getPadding().getTop(), form.getLabel() + " nothing above the field");
+                assertEquals(8, form.getField().getBackground().getFills().get(0).getInsets().getTop(), form.getLabel() + " the outline");
                 assertTrue(bounds(label(form)).getMinY() >= bounds(form.getField()).getMinY() - 0.5,
-                        form.getName() + " label at " + bounds(label(form)) + " in " + bounds(form.getField()));
+                        form.getLabel() + " label at " + bounds(label(form)) + " in " + bounds(form.getField()));
             }
             assertEquals(4, bounds(described.lookup(".footer")).getMinY() - bounds(described.getField()).getMaxY(), 0.5,
                     "Compose's SupportingTopPadding");
@@ -298,7 +298,7 @@ public class FormFieldTest {
             double floated = minX(plain.getField(), label(plain));
             assertEquals(16 - inset, floated, 0.5, "the plain field's");
             for (FormField form : new FormField[]{leading, prefix, both}) {
-                assertEquals(floated, minX(box(form), label(form)), 0.5, form.getName() + " as far in as the plain field's");
+                assertEquals(floated, minX(box(form), label(form)), 0.5, form.getLabel() + " as far in as the plain field's");
             }
             assertEquals(minX(box(empty), empty.getField()) + empty.getField().snappedLeftInset() - inset,
                     minX(box(empty), label(empty)), 0.5, "in the field at the text");
@@ -323,7 +323,7 @@ public class FormFieldTest {
             for (MobileOs platform : PLATFORMS) {
                 String name = platform.name();
                 var form = FormField.secure();
-                form.setName("Password");
+                form.setLabel("Password");
                 form.setText("abc");
                 layOut(platform, form);
                 assertInstanceOf(PasswordField.class, form.getField());
@@ -349,7 +349,7 @@ public class FormFieldTest {
             String name = platform.name();
             var form = FxTester.runAndWait(() -> {
                 var created = new FormField("Address", "");
-                created.setPlaceholder("10.0.0.2");
+                created.setPromptText("10.0.0.2");
                 return created;
             });
             FxTester.showScene(() -> scene(platform, new VBox(form)), 300, 400);
@@ -370,7 +370,7 @@ public class FormFieldTest {
                     assertFalse(prompts(form, "10.0.0.2"), name + " none over the text");
                     form.getField().setText("");
                 }
-                form.setPlaceholder(null);
+                form.setPromptText(null);
                 form.applyCss();
                 assertEquals("Address", form.getField().getPromptText(), name + " the name without one");
                 assertFalse(prompts(form, "10.0.0.2"), name);
@@ -385,7 +385,7 @@ public class FormFieldTest {
     public void androidPlaceholderWithoutAName() {
         FxTester.runAndWait(() -> {
             var form = new FormField();
-            form.setPlaceholder("Search");
+            form.setPromptText("Search");
             layOut(MobileOs.ANDROID, form);
             assertFalse(label(form).isVisible(), "no label");
             assertTrue(prompts(form, "Search"), "the placeholder at rest");

@@ -54,7 +54,7 @@ import java.util.function.LongSupplier;
  */
 @DefaultProperty("content")
 @Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
-public class SideSheet extends StackPane implements Overlay {
+public class SideSheet extends StackPane implements LayerEntry, Overlay {
 
     /**
      * A sheet at the end edge, e.g. filters beside a list on a tablet
@@ -166,6 +166,21 @@ public class SideSheet extends StackPane implements Overlay {
      */
     public final ReadOnlyBooleanProperty showingProperty() {
         return overlayState.showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Called once it is on its layer, before its entrance motion ends
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+        return overlayState.onShown;
+    }
+
+    public final EventHandler<ActionEvent> getOnShown() {
+        return overlayState.onShown.get();
+    }
+
+    public final void setOnShown(EventHandler<ActionEvent> handler) {
+        overlayState.onShown.set(handler);
     }
 
     /**

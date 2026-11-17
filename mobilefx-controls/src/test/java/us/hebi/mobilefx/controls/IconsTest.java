@@ -2,6 +2,7 @@ package us.hebi.mobilefx.controls;
 
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.MenuButton;
 import javafx.scene.layout.Pane;
@@ -119,6 +120,7 @@ public class IconsTest {
                     String what = glyph + " at " + size;
                     var icon = (Region) glyph.create();
                     var root = layOut(MobileOs.IOS, icon, size(size));
+                    assertTrue(new BoundingBox(0, 0, size, size).contains(icon.getBoundsInLocal()), what + " inside its box");
                     var bounds = icon.getBoundsInParent();
                     var pixels = root.snapshot(null, null).getPixelReader();
                     Color background = pixels.getColor(0, 0);
@@ -196,6 +198,22 @@ public class IconsTest {
             });
         } finally {
             FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
+        }
+    }
+
+    // UIKit's chevron on iOS, Material's arrow on Android
+    @FxTest
+    public void backArrowShowsThePlatformsGlyph() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var arrow = (Pane) Icons.backArrow();
+                assertEquals(List.of("back-arrow"), arrow.getStyleClass(), platform.name());
+                var root = new Pane(arrow);
+                new Scene(root, 64, 64).setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                root.applyCss();
+                var shown = arrow.getChildren().stream().filter(Node::isVisible).map(icon -> icon.getStyleClass().getLast()).toList();
+                assertEquals(List.of(platform == MobileOs.IOS ? "icon-back" : "icon-arrow_back"), shown, platform.name());
+            });
         }
     }
 

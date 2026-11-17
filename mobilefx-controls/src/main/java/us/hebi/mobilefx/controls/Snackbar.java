@@ -54,7 +54,7 @@ import java.util.function.Consumer;
  * @since 12 Oct 2026
  */
 @Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
-public class Snackbar extends StackPane {
+public class Snackbar extends StackPane implements Overlay {
 
     /**
      * How it went away, Compose's SnackbarResult
@@ -91,7 +91,7 @@ public class Snackbar extends StackPane {
             }
         });
         actionText.addListener((InvalidationListener) obs -> layoutBar());
-        dismissAction.addListener((InvalidationListener) obs -> layoutBar());
+        dismissActionVisible.addListener((InvalidationListener) obs -> layoutBar());
         Gestures.target(bar).onSwipe(swipe -> hide());
         // Material's pauseTimeout and restoreTimeoutIfPaused, which starts the duration over
         bar.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
@@ -172,16 +172,16 @@ public class Snackbar extends StackPane {
      * snackbar and reports {@link Result#DISMISSED}, e.g. for one of an indefinite duration. In UIKit's close button
      * on iOS.
      */
-    public final BooleanProperty dismissActionProperty() {
-        return dismissAction;
+    public final BooleanProperty dismissActionVisibleProperty() {
+        return dismissActionVisible;
     }
 
-    public final boolean isDismissAction() {
-        return dismissAction.get();
+    public final boolean isDismissActionVisible() {
+        return dismissActionVisible.get();
     }
 
-    public final void setDismissAction(boolean value) {
-        dismissAction.set(value);
+    public final void setDismissActionVisible(boolean value) {
+        dismissActionVisible.set(value);
     }
 
     // the message, the action and the dismiss action at the end
@@ -191,7 +191,7 @@ public class Snackbar extends StackPane {
         if (getActionText() != null) {
             children.add(actionButton);
         }
-        if (isDismissAction()) {
+        if (isDismissActionVisible()) {
             if (dismiss == null) {
                 dismiss = new IconButton(Icons.CLOSE, () -> {
                     if (isShowing()) {
@@ -325,6 +325,7 @@ public class Snackbar extends StackPane {
     /**
      * Goes away, or no longer shows after the one it waits for, and reports {@link Result#DISMISSED}
      */
+    @Override
     public void hide() {
         close(Result.DISMISSED);
     }
@@ -383,6 +384,7 @@ public class Snackbar extends StackPane {
     /**
      * On its layer, false while it waits for the one before it and once it closes, also while it leaves
      */
+    @Override
     public final boolean isShowing() {
         return getParent() instanceof MobileRoot.LayerRegion && !leaving;
     }
@@ -392,6 +394,21 @@ public class Snackbar extends StackPane {
      */
     public final ReadOnlyBooleanProperty showingProperty() {
         return overlayState.showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Called once it is on its layer, before its entrance motion ends
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+        return overlayState.onShown;
+    }
+
+    public final EventHandler<ActionEvent> getOnShown() {
+        return overlayState.onShown.get();
+    }
+
+    public final void setOnShown(EventHandler<ActionEvent> handler) {
+        overlayState.onShown.set(handler);
     }
 
     /**
@@ -501,7 +518,7 @@ public class Snackbar extends StackPane {
     private final Label actionButton = Gestures.buttonLabel(null);
     private final StringProperty actionText = new SimpleStringProperty(this, "actionText");
     private final ObjectProperty<EventHandler<ActionEvent>> onAction = new SimpleObjectProperty<>(this, "onAction");
-    private final BooleanProperty dismissAction = new SimpleBooleanProperty(this, "dismissAction");
+    private final BooleanProperty dismissActionVisible = new SimpleBooleanProperty(this, "dismissActionVisible");
     private IconButton dismiss;
     private final ObjectProperty<Duration> duration = new SimpleObjectProperty<>(this, "duration", Duration.seconds(4));
     // FX thread only: the pending timeout, held while a finger is on the bar

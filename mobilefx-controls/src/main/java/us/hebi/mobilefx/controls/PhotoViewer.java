@@ -69,7 +69,7 @@ import java.util.function.LongSupplier;
  */
 @DefaultProperty("images")
 @Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
-public class PhotoViewer extends Region implements Overlay {
+public class PhotoViewer extends Region implements LayerEntry, Overlay {
 
     public PhotoViewer() {
         getStyleClass().add("photo-viewer");
@@ -135,9 +135,6 @@ public class PhotoViewer extends Region implements Overlay {
         selectedIndex.set(value);
     }
 
-    public void select(int index) {
-        setSelectedIndex(index);
-    }
 
     /**
      * The bar over the top edge, a close button by default, null for none; an app's own can add e.g. the photo's
@@ -170,6 +167,21 @@ public class PhotoViewer extends Region implements Overlay {
 
     public final void setCaptionFactory(Callback<Integer, String> value) {
         captionFactory.set(value);
+    }
+
+    /**
+     * Called once it is on its layer, before its entrance motion ends
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+        return overlayState.onShown;
+    }
+
+    public final EventHandler<ActionEvent> getOnShown() {
+        return overlayState.onShown.get();
+    }
+
+    public final void setOnShown(EventHandler<ActionEvent> handler) {
+        overlayState.onShown.set(handler);
     }
 
     /**

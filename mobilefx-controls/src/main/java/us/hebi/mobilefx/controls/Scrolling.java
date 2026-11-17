@@ -14,6 +14,7 @@ import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Control;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Skin;
@@ -260,6 +261,46 @@ public class Scrolling {
         } else {
             scroll.setVvalue(scroll.getVmax());
         }
+    }
+
+    /**
+     * Whether the rows stack from the end like a chat's, as LinearLayoutManager's stackFromEnd and a LazyColumn with
+     * reverseLayout: rows shorter than the list sit at its end, rows that come in keep the end in view until the user
+     * scrolls away from it, and away from it the row at the top stays where it shows while rows come in above it.
+     * Needs the theme's list skin, and the list shows :stack-from-end while it is on.
+     */
+    public static void setStackFromEnd(ListView<?> list, boolean value) {
+        if (value) {
+            list.getProperties().put(STACK_FROM_END, Boolean.TRUE);
+        } else {
+            list.getProperties().remove(STACK_FROM_END);
+        }
+        if (value && list.getSkin() != null && !(list.getSkin() instanceof ScrollingListViewSkin)
+                && list.getProperties().put(STACK_FROM_END_WARNED, Boolean.TRUE) == null) {
+            System.getLogger("mobilefx-controls").log(System.Logger.Level.WARNING,
+                    "stackFromEnd needs the theme's list skin, the list has a " + list.getSkin().getClass().getName());
+        }
+    }
+
+    public static boolean isStackFromEnd(ListView<?> list) {
+        return list.getProperties().get(STACK_FROM_END) == Boolean.TRUE;
+    }
+
+    /**
+     * Makes a vertical list as tall as its first rows, as ComboBox's visibleRowCount does for its popup, e.g. for a few
+     * rows in a page where none shows cut off at its end. 0 for none, the default, where the list takes the stock 400 px.
+     */
+    public static void setVisibleRowCount(ListView<?> list, int count) {
+        if (count > 0) {
+            list.getProperties().put(VISIBLE_ROW_COUNT, count);
+        } else {
+            list.getProperties().remove(VISIBLE_ROW_COUNT);
+        }
+        list.requestLayout();
+    }
+
+    public static int getVisibleRowCount(ListView<?> list) {
+        return list.getProperties().get(VISIBLE_ROW_COUNT) instanceof Integer count ? count : 0;
     }
 
     private static void revealLaidOut(ScrollPane scroll, Node node) {
@@ -1722,5 +1763,9 @@ public class Scrolling {
     private static final double STRETCH_EXPONENTIAL = 0.016;
     private static final double STRETCH_EXPONENTIAL_DISTANCE = 0.33;
     static final double ABSORB_VELOCITY_FACTOR = 13;
+    // keys in a ListView's properties, which its ScrollingListViewSkin reads
+    static final Object STACK_FROM_END = new Object();
+    private static final Object STACK_FROM_END_WARNED = new Object();
+    private static final Object VISIBLE_ROW_COUNT = new Object();
 
 }

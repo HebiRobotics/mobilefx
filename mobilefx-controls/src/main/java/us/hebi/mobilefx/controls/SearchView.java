@@ -43,7 +43,7 @@ import java.util.List;
  * @author Florian Enner
  * @since 15 Oct 2026
  */
-final class SearchView extends Region implements Overlay {
+final class SearchView extends Region implements LayerEntry {
 
     static SearchView show(SearchBarSkin skin) {
         var host = MobileRoot.host(MobileRoot.Layer.SHEET, skin.getSkinnable());

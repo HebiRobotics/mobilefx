@@ -132,18 +132,43 @@ public class SceneDialogTest {
             ((TextField) prompt.lookup(".text-field")).setText("Left arm");
             ((Button) prompt.getDialogPane().lookupButton(ButtonType.OK)).fire();
             assertNull(prompt.getParent());
-            SceneDialog.prompt(shell, "Rename", null, results::add).cancel();
+            SceneDialog.prompt(shell, "Rename", null, results::add).hide();
 
             var confirm = SceneDialog.confirm(shell, "Delete?", "The arm", () -> results.add("ok"));
             ((Button) confirm.getDialogPane().lookupButton(ButtonType.OK)).fire();
-            SceneDialog.confirm(shell, "Delete?", "The arm", () -> results.add("ok")).cancel();
+            SceneDialog.confirm(shell, "Delete?", "The arm", () -> results.add("ok")).hide();
 
             var choice = SceneDialog.choose(shell, "Mode", List.of("Position", "Velocity"), results::add);
             var types = choice.getDialogPane().getButtonTypes();
             ((Button) choice.getDialogPane().lookupButton(types.get(1))).fire();
-            SceneDialog.choose(shell, "Mode", List.of("Position", "Velocity"), results::add).cancel();
+            SceneDialog.choose(shell, "Mode", List.of("Position", "Velocity"), results::add).hide();
 
             assertEquals(List.of("Left arm", "ok", 1), results);
+        });
+    }
+
+    // as back: with the cancel button's type, not one that is not cancelable
+    @FxTest
+    public void hideClosesWithTheCancelButton() throws Exception {
+        FxTester.runAndWait(() -> {
+            var shell = new Shell();
+            var scene = new Scene(new MobileRoot(shell), 393, 700);
+            scene.getPreferences().setReducedMotion(true);
+            var results = new ArrayList<ButtonType>();
+
+            var dialog = new SceneDialog("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+            dialog.show(shell, results::add);
+            dialog.hide();
+            assertFalse(dialog.isShowing());
+            assertNull(dialog.getParent());
+
+            var kept = new SceneDialog("Delete?", "The arm", ButtonType.OK, ButtonType.CANCEL);
+            kept.setCancelable(false);
+            kept.show(shell, results::add);
+            kept.hide();
+            assertTrue(kept.isShowing(), "not cancelable");
+
+            assertEquals(List.of(ButtonType.CANCEL), results);
         });
     }
 
@@ -163,7 +188,7 @@ public class SceneDialogTest {
             assertEquals(List.of(ButtonType.CANCEL), choice.getDialogPane().getButtonTypes());
             radios.get(2).fire();
             assertNull(choice.getParent(), "closed by the tap");
-            SceneDialog.choose(shell, "Mode", List.of("Position", "Velocity"), 0, results::add).cancel();
+            SceneDialog.choose(shell, "Mode", List.of("Position", "Velocity"), 0, results::add).hide();
 
             assertEquals(List.of(2), results);
         });
@@ -183,7 +208,7 @@ public class SceneDialogTest {
             root.applyCss();
             assertEquals(fill(root), fill(onPage.lookup(".radio")), "the page's");
             assertEquals(fill(choice.getDialogPane()), fill(choice.lookup(".radio-button").lookup(".radio")), "the dialog's");
-            choice.cancel();
+            choice.hide();
         });
     }
 
@@ -206,7 +231,7 @@ public class SceneDialogTest {
             assertSame(field, scene.getFocusOwner());
             assertEquals("Left arm", field.getSelectedText(), "selected as a focused field's text, typing replaces it");
             ((Button) prompt.getDialogPane().lookupButton(ButtonType.OK)).fire();
-            SceneDialog.prompt(host, "Rename", null, null, results::add).cancel();
+            SceneDialog.prompt(host, "Rename", null, null, results::add).hide();
             assertEquals(List.of("Left arm"), results);
         });
     }
@@ -229,7 +254,7 @@ public class SceneDialogTest {
             assertTrue(field.getParent().getStyleClass().contains("alert-fields"));
             ((PasswordField) field).setText("secret");
             ((Button) prompt.getDialogPane().lookupButton(ButtonType.OK)).fire();
-            SceneDialog.securePrompt(shell, "Sign in", null, results::add).cancel();
+            SceneDialog.securePrompt(shell, "Sign in", null, results::add).hide();
             assertEquals(List.of("secret"), results);
         });
     }
@@ -306,7 +331,7 @@ public class SceneDialogTest {
             var keep = SceneDialog.securePrompt(shell, "Delete account", null, null, "Continue", "Keep", results::add);
             var keepTypes = keep.getDialogPane().getButtonTypes();
             assertEquals("Keep", ((Button) keep.getDialogPane().lookupButton(keepTypes.get(1))).getText());
-            keep.cancel();
+            keep.hide();
             assertEquals(List.of("secret"), results);
         });
     }
@@ -336,7 +361,7 @@ public class SceneDialogTest {
             action.fire();
             assertNull(delete.getParent());
             SceneDialog.confirm(shell, "Delete?", "The arm", "Delete", "Keep", () -> results.add("delete"),
-                    ActionStyle.DESTRUCTIVE).cancel();
+                    ActionStyle.DESTRUCTIVE).hide();
 
             var save = SceneDialog.confirm(shell, "Save?", "The arm", "Save", null, () -> results.add("save"));
             var saveTypes = save.getDialogPane().getButtonTypes();
@@ -1170,7 +1195,7 @@ public class SceneDialogTest {
         FxTester.waitForEvents();
 
         assertFocusBack("a button", shell, opener, dialog -> ((Button) dialog.getDialogPane().lookupButton(ButtonType.OK)).fire());
-        assertFocusBack("cancel()", shell, opener, SceneDialog::cancel);
+        assertFocusBack("hide()", shell, opener, SceneDialog::hide);
         assertFocusBack("back", shell, opener, dialog -> shell.back());
         assertFocusBack("the scrim", shell, opener, dialog -> {
             MobileRoot.of(shell).applyCss();
@@ -1186,7 +1211,7 @@ public class SceneDialogTest {
             shown(new SceneDialog(null, "Delete?", ButtonType.OK), shell);
             var second = new SceneDialog(null, "With its modules?", ButtonType.OK);
             assertSame(second.getDialogPane().lookupButton(ButtonType.OK), shown(second, shell).getScene().getFocusOwner());
-            second.cancel();
+            second.hide();
         });
         FxTester.waitForEvents();
         assertSame(opener, FxTester.runAndWait(scene::getFocusOwner), "after the second of two");
@@ -1201,7 +1226,7 @@ public class SceneDialogTest {
             assertNotNull(dialog.getParent(), "fades out");
             shown(dialog, shell);
             scene.getPreferences().setReducedMotion(true);
-            dialog.cancel();
+            dialog.hide();
             assertNull(dialog.getParent());
         });
         FxTester.waitForEvents();

@@ -222,10 +222,6 @@ $list-max-width: null !default;
       > .icon {
         -fx-border-color: $header-glyph-color;
       }
-
-      > .icon-#{if($ios, "arrow_back", "back")} {
-        visibility: hidden;
-      }
     }
 
     > .label {

@@ -40,13 +40,13 @@ import java.util.zip.ZipOutputStream;
  * Android that is one library an app depends on as a file, with the name in snake_case, hello_fx:
  * <pre>
  * &lt;name&gt;.aar                   jni/arm64-v8a/lib&lt;name&gt;.so, the image
- *                              classes.jar, the classes of native/android/dalvik of all
- *                              jars and the classes of the .aar files they carry
- *                              AndroidManifest.xml, the permissions of all
- *                              android/permissions.txt and of those .aar files, the
- *                              library name as the application meta-data us.hebi.mobile.library,
- *                              and what all android/manifest.xml have inside their
- *                              &lt;application&gt;: the providers, services and meta-data of a module
+ *                              classes.jar, the classes of android/java of all jars and
+ *                              the classes of the android/*.aar files they carry
+ *                              AndroidManifest.xml, the uses-permission of all android/manifest.xml
+ *                              and of those .aar files, the library name as the application
+ *                              meta-data us.hebi.mobile.library, and what all android/manifest.xml
+ *                              have inside their &lt;application&gt;: the providers, services and
+ *                              meta-data of a module
  *                              proguard.txt, a keep rule for each of those classes and the rules
  *                              of those .aar files, which R8 applies to the app
  * &lt;name&gt;.aar.libs/             the .aar files that have more than classes and permissions,
@@ -76,8 +76,10 @@ import java.util.zip.ZipOutputStream;
 public class MobilePackageFeature implements Feature {
 
     private static final String MOBILE = "META-INF/mobile/";
-    private static final String DALVIK_SOURCES = "native/android/dalvik/";
+    private static final String DALVIK_SOURCES = "android/java/";
+    private static final String ANDROID_LIBRARIES = "android/";
     private static final String MANIFEST_PART = "android/manifest.xml";
+    private static final Pattern MANIFEST = Pattern.compile("<manifest\\b([^>]*)>(.*)</manifest>", Pattern.DOTALL);
     private static final Pattern APPLICATION = Pattern.compile("<application\\b([^>]*)>(.*)</application>", Pattern.DOTALL);
     private static final Pattern ANDROID_NAMESPACE = Pattern.compile("(\\s+xmlns:android=\"[^\"]*\")?\\s*");
     private static final Pattern XML_COMMENT = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
@@ -87,6 +89,7 @@ public class MobilePackageFeature implements Feature {
     private static final String IOS_HEADERS = "native/include/";
     private static final String PARTIAL_INFO_PLIST = "ios/Partial-Info.plist";
     private static final Pattern PLATFORM = Pattern.compile("android-(\\d+)(?:\\.(\\d+))?");
+    private static final Pattern NDK_COMPILER = Pattern.compile("-android(\\d+)-clang");
 
     // Class path entry name to its files below META-INF/mobile, aars by their file name
     private final Map<String, Map<String, byte[]>> sources = new LinkedHashMap<>();
@@ -255,7 +258,7 @@ public class MobilePackageFeature implements Feature {
 
         Map<String, byte[]> classes = new TreeMap<>(dalvikClasses);
         // .aar files with only classes and permissions are merged, because they often share a namespace, which AGP refuses for two libraries of one app
-        Set<String> permissions = new TreeSet<>(lines("android/permissions.txt"));
+        Set<String> permissions = new TreeSet<>();
         Map<String, byte[]> libraries = new TreeMap<>();
         StringBuilder mergedRules = new StringBuilder();
         for (Map.Entry<String, byte[]> other : aars.entrySet()) {
@@ -277,17 +280,19 @@ public class MobilePackageFeature implements Feature {
                     throw new IllegalStateException("Two class path entries contain the Android class " + path);
                 }
             });
-            Matcher permission = USES_PERMISSION.matcher(otherManifest);
-            while (permission.find()) {
-                permissions.add(permission.group(1));
-            }
+            permissions.addAll(permissions(otherManifest));
         }
         Map<String, String> components = new TreeMap<>();
         for (Map.Entry<String, Map<String, byte[]>> source : sources.entrySet()) {
             byte[] part = source.getValue().get(MANIFEST_PART);
             if (part != null) {
                 String file = source.getKey() + "!" + MOBILE + MANIFEST_PART;
-                components.put(source.getKey(), applicationChildren(file, new String(part, StandardCharsets.UTF_8)));
+                String manifest = manifestChildren(file, new String(part, StandardCharsets.UTF_8));
+                permissions.addAll(permissions(manifest));
+                String children = applicationChildren(file, manifest);
+                if (!children.isEmpty()) {
+                    components.put(source.getKey(), children);
+                }
             }
         }
 
@@ -334,12 +339,35 @@ public class MobilePackageFeature implements Feature {
         return manifest.append("    </application>\n</manifest>\n").toString();
     }
 
-    // What a module's android/manifest.xml has inside its <application>, which only makes the file a
-    // document. Comments are dropped, ${applicationId} stays for the app's build
-    static String applicationChildren(String file, String content) {
-        Matcher application = APPLICATION.matcher(XML_COMMENT.matcher(content).replaceAll(""));
+    // What a module's android/manifest.xml has inside its <manifest>, without comments
+    static String manifestChildren(String file, String content) {
+        Matcher manifest = MANIFEST.matcher(XML_COMMENT.matcher(content).replaceAll(""));
+        if (!manifest.find()) {
+            throw new IllegalStateException(file + " has no <manifest> ... </manifest> around the permissions and the <application>"
+                    + " the module adds to the app's");
+        }
+        if (!ANDROID_NAMESPACE.matcher(manifest.group(1)).matches()) {
+            throw new IllegalStateException(file + " has more than xmlns:android on <manifest>, whose attributes are the app's:"
+                    + manifest.group(1));
+        }
+        return manifest.group(2);
+    }
+
+    // The uses-permission names of a manifest
+    static Set<String> permissions(String manifest) {
+        Set<String> names = new TreeSet<>();
+        Matcher permission = USES_PERMISSION.matcher(manifest);
+        while (permission.find()) {
+            names.add(permission.group(1));
+        }
+        return names;
+    }
+
+    // What a module's <manifest> has inside its <application>, if it has one. ${applicationId} stays for the app's build
+    static String applicationChildren(String file, String manifest) {
+        Matcher application = APPLICATION.matcher(manifest);
         if (!application.find()) {
-            throw new IllegalStateException(file + " has no <application> ... </application> around what the module adds to the app's");
+            return "";
         }
         // The generated manifest declares the android namespace and no other
         if (!ANDROID_NAMESPACE.matcher(application.group(1)).matches()) {
@@ -411,14 +439,15 @@ public class MobilePackageFeature implements Feature {
         return files;
     }
 
-    // The API level of the NDK compiler the image is linked with
+    // The API level of the NDK compiler the image is linked with, e.g. 29 of aarch64-linux-android29-clang
     private static String androidMinSdk() {
-        String minSdk = System.getProperty("mobile.android.minSdk");
-        if (minSdk == null) {
-            throw new IllegalStateException("The Android library needs -Dmobile.android.minSdk=<the API level of -H:CCompilerPath>"
-                    + " in the image's build arguments");
+        Object compiler = MobileLinkFeature.optionValue("CCompilerPath");
+        Matcher level = compiler == null ? null : NDK_COMPILER.matcher(Path.of(compiler.toString()).getFileName().toString());
+        if (level == null || !level.find()) {
+            throw new IllegalStateException("The Android library takes its minSdk from -H:CCompilerPath, which has to be an"
+                    + " NDK compiler such as aarch64-linux-android29-clang, not " + compiler);
         }
-        return minSdk;
+        return level.group(1);
     }
 
     // Entries without a time, so the same input gives the same file
@@ -609,30 +638,19 @@ public class MobilePackageFeature implements Feature {
         }
     }
 
-    private Set<String> lines(String path) {
-        Set<String> lines = new TreeSet<>();
-        for (Map<String, byte[]> files : sources.values()) {
-            byte[] content = files.get(path);
-            if (content != null) {
-                new String(content, StandardCharsets.UTF_8).lines().map(String::strip).filter(line -> !line.isEmpty()).forEach(lines::add);
-            }
-        }
-        return lines;
-    }
-
     private void read(Path classPathEntry) {
         Map<String, byte[]> files = new LinkedHashMap<>();
         try {
             if (Files.isDirectory(classPathEntry)) {
                 for (String name : names(classPathEntry)) {
-                    if (name.startsWith(MOBILE) || name.endsWith(".aar")) {
+                    if (name.startsWith(MOBILE)) {
                         add(files, name, Files.readAllBytes(classPathEntry.resolve(name)));
                     }
                 }
             } else if (Files.isRegularFile(classPathEntry)) {
                 try (ZipFile jar = new ZipFile(classPathEntry.toFile())) {
                     for (ZipEntry entry : jar.stream().filter(entry -> !entry.isDirectory()).toList()) {
-                        if (entry.getName().startsWith(MOBILE) || entry.getName().endsWith(".aar")) {
+                        if (entry.getName().startsWith(MOBILE)) {
                             try (InputStream input = jar.getInputStream(entry)) {
                                 add(files, entry.getName(), input.readAllBytes());
                             }
@@ -648,14 +666,16 @@ public class MobilePackageFeature implements Feature {
         }
     }
 
+    // An aar counts only directly in android/
     private void add(Map<String, byte[]> files, String name, byte[] content) {
-        if (name.endsWith(".aar")) {
-            String fileName = name.substring(name.lastIndexOf('/') + 1);
+        String path = name.substring(MOBILE.length());
+        if (path.startsWith(ANDROID_LIBRARIES) && path.endsWith(".aar") && path.indexOf('/', ANDROID_LIBRARIES.length()) < 0) {
+            String fileName = path.substring(ANDROID_LIBRARIES.length());
             if (aars.put(fileName, content) != null) {
                 throw new IllegalStateException("Two class path entries contain " + fileName);
             }
         } else {
-            files.put(name.substring(MOBILE.length()), content);
+            files.put(path, content);
         }
     }
 

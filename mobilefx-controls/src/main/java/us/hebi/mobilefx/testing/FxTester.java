@@ -249,7 +249,7 @@ public class FxTester {
     }
 
     /**
-     * Polls the condition on the calling thread, which must therefore not be the FX thread
+     * Steps the time of a {@link FxTest} frame by frame on the FX thread, polls in real time off it
      */
     public static void waitFor(long timeout, TimeUnit unit, Callable<Boolean> condition) throws Exception {
         if (Platform.isFxApplicationThread()) {

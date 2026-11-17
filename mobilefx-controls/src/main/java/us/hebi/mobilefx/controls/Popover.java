@@ -42,7 +42,7 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
  */
 @DefaultProperty("content")
 @Reachable(condition = MobileFxml.class, memberAccess = {MemberAccess.ALL_PUBLIC_CONSTRUCTORS, MemberAccess.ALL_PUBLIC_METHODS})
-public class Popover extends StackPane implements Overlay {
+public class Popover extends StackPane implements LayerEntry, Overlay {
 
     public Popover() {
         getStyleClass().add("scene-popover");
@@ -74,15 +74,15 @@ public class Popover extends StackPane implements Overlay {
     }
 
     /**
-     * Points it at the anchor on the popover layer of the {@link MobileRoot} above it, replacing another
-     * popover there. At the compact width of the anchor's shell, or of the root without one, it shows the
+     * Points it at the node it shows from on the popover layer of the {@link MobileRoot} above it, replacing
+     * another popover there. At the compact width of that node's shell, or of the root without one, it shows the
      * content in a bottom sheet, and moves it between the two when the shell's width class changes while it
      * shows. Without a root above the node it points at it throws.
      */
-    public void show(Node anchor) {
+    public void show(Node from) {
         moving = true;
         try {
-            showAt(anchor);
+            showAt(from);
         } finally {
             moving = false;
         }
@@ -203,6 +203,21 @@ public class Popover extends StackPane implements Overlay {
      */
     public final ReadOnlyBooleanProperty showingProperty() {
         return overlayState.showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Called once it is on its layer, before its entrance motion ends
+     */
+    public final ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+        return overlayState.onShown;
+    }
+
+    public final EventHandler<ActionEvent> getOnShown() {
+        return overlayState.onShown.get();
+    }
+
+    public final void setOnShown(EventHandler<ActionEvent> handler) {
+        overlayState.onShown.set(handler);
     }
 
     /**

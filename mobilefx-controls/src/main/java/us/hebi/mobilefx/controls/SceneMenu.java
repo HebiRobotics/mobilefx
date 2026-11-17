@@ -54,7 +54,7 @@ import java.util.List;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-final class SceneMenu extends Region implements Overlay {
+final class SceneMenu extends Region implements LayerEntry {
 
     // Menus.show's, also the root's for the ContextMenu of a control
     static void show(ContextMenu menu, Node anchor, double sceneX, double sceneY) {

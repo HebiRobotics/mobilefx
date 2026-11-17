@@ -12,7 +12,7 @@ import org.graalvm.nativeimage.c.type.VoidPointer;
 import org.graalvm.word.WordFactory;
 import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
+import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobile.platform.MobileNatives;
 
 import java.nio.Buffer;
@@ -46,7 +46,7 @@ public final class MobileSensors {
         MAGNETOMETER,
         /** Quaternion w, x, y, z of the rotation from the phone to a gravity aligned frame with arbitrary yaw */
         ORIENTATION,
-        /** [kPa] barometric, in the first value. On iOS about one a second whatever the rate, and none before requestMotionPermission was allowed */
+        /** [kPa] barometric, in the first value. On iOS about one a second whatever the rate, and none before requestPermission was allowed */
         PRESSURE
     }
 
@@ -198,17 +198,17 @@ public final class MobileSensors {
      * the user denied it. Android needs nothing, GRANTED there when the phone has the sensor. DENIED
      * without one on both
      */
-    public static PermissionStatus checkMotionPermission() {
+    public static PermissionStatus checkPermission() {
         return MOTION.check();
     }
 
     /**
      * Asks the user for what the pressure needs, Motion and Fitness on iOS. Android needs nothing.
      *
-     * @return GRANTED, otherwise what checkMotionPermission() answers after the question. Completed
+     * @return GRANTED, otherwise what checkPermission() answers after the question. Completed
      * already unless the user is asked, then on the host's main thread
      */
-    public static CompletableFuture<PermissionStatus> requestMotionPermission() {
+    public static CompletableFuture<PermissionStatus> requestPermission() {
         return MOTION.request();
     }
 

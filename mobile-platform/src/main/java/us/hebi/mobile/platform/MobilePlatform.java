@@ -245,17 +245,17 @@ public final class MobilePlatform {
     }
 
     /**
-     * @return "iOS", "iPadOS" or "Android"
+     * @return "iOS", "iPadOS" or "Android". Empty on the desktop
      */
-    public static String getOsName() {
-        return osName;
+    public static Optional<String> getOsName() {
+        return Optional.ofNullable(osName);
     }
 
     /**
-     * @return e.g. "26.0" or "15"
+     * @return e.g. "26.0" or "15". Empty on the desktop
      */
-    public static String getOsVersion() {
-        return osVersion;
+    public static Optional<String> getOsVersion() {
+        return Optional.ofNullable(osVersion);
     }
 
     /**
@@ -706,14 +706,6 @@ public final class MobilePlatform {
         }
     }
 
-    /** What the permission checks and requests answer */
-    public enum PermissionStatus {
-        GRANTED,
-        /** not granted, a request asks the user */
-        DENIED,
-        /** not granted and no question shows any more, only the app's page of the settings changes it */
-        BLOCKED
-    }
 
     // MobilePermission's Android check of one name
     static PermissionStatus checkPermission(String permission) {

@@ -1963,8 +1963,8 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// Shell's back button has UIKit's chevron and Material's arrow
-.back-button .icon-#{if($ios, "arrow_back", "back")} {
+// Shell's back button and Icons.backArrow() have UIKit's chevron and Material's arrow
+.back-button .icon-#{if($ios, "arrow_back", "back")}, .back-arrow .icon-#{if($ios, "arrow_back", "back")} {
   visibility: hidden;
 }
 

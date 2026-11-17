@@ -96,9 +96,6 @@ public class Carousel extends Control {
         selectedIndex.set(value);
     }
 
-    public void select(int index) {
-        setSelectedIndex(index);
-    }
 
     /**
      * How many indexes it comes to rest on, e.g. the dots of a {@link PageIndicator}: fewer than items where the last

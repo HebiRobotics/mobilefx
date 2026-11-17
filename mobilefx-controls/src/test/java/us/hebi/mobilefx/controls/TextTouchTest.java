@@ -2275,7 +2275,7 @@ public class TextTouchTest {
                 touch(scene, MouseEvent.MOUSE_DRAGGED, grab.add(200, 0));
                 touch(scene, MouseEvent.MOUSE_RELEASED, grab.add(200, 0));
                 assertEquals(new IndexRange(4, 12), input.getEditor().getSelection(), platform + " taken above the dialog");
-                dialog.cancel();
+                dialog.hide();
             });
             FxTester.waitForEvents();
             hidePopups();

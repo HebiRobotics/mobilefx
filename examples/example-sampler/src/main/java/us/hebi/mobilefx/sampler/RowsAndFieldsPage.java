@@ -103,7 +103,7 @@ final class RowsAndFieldsPage {
 
     private static Region formFields() {
         var address = new FormField("Address", "");
-        address.setPlaceholder("10.0.0.1");
+        address.setPromptText("10.0.0.1");
         return section("FormField, with a placeholder and without", SamplerPages.column(address, new FormField("Name", "")));
     }
 
@@ -127,9 +127,9 @@ final class RowsAndFieldsPage {
         volume.setTitle("Volume");
         volume.setSubtitle("A tappable row with a slider as the content");
         volume.setContent(new Slider(0, 100, 40));
-        volume.setOnAction(event -> System.out.println("sampler: tapped Volume"));
+        volume.setOnAction(event -> Sampler.log("sampler: tapped Volume"));
         var speed = ListItem.control("Speed", new Slider(0, 100, 60));
-        speed.setOnAction(event -> System.out.println("sampler: tapped Speed"));
+        speed.setOnAction(event -> Sampler.log("sampler: tapped Speed"));
         return section("ListItem content and trailing", new VBox(update, two, range, wifi, volume, speed));
     }
 

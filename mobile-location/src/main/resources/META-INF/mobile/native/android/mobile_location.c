@@ -59,15 +59,15 @@ void mobile_location_stop(void) {
     callVoid("stop");
 }
 
-// Called by Dalvik on Android's main thread, so env is Dalvik's. Android's own altitude is the
-// ellipsoidal one
+// Called by Dalvik on Android's main thread, so env is Dalvik's. The altitude is Android 14's mean sea level one,
+// Location.getAltitude the ellipsoidal one
 JNIEXPORT void JNICALL Java_us_hebi_mobile_location_android_DalvikLocation_nativeLocation(
         JNIEnv *env, jclass type, jlong nanos, jlong utcMillis, jdouble latitude, jdouble longitude, jdouble altitude,
-        jdouble horizontalAccuracy, jdouble verticalAccuracy, jdouble speed, jdouble heading) {
+        jdouble ellipsoidalAltitude, jdouble horizontalAccuracy, jdouble verticalAccuracy, jdouble speed, jdouble heading) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
-    mobile_location_on_location(thread, nanos, utcMillis, latitude, longitude, altitude, altitude, horizontalAccuracy,
+    mobile_location_on_location(thread, nanos, utcMillis, latitude, longitude, altitude, ellipsoidalAltitude, horizontalAccuracy,
             verticalAccuracy, speed, heading);
 }

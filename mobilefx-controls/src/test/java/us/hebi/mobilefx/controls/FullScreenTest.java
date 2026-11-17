@@ -128,7 +128,7 @@ public class FullScreenTest {
             root.showFullScreen(app);
             assertFalse(content.isSheetShowing(), "the content's sheet closed");
             assertEquals(1, root.getLayer(Layer.DIALOG).children().size(), "a dialog stays");
-            dialog.cancel();
+            dialog.hide();
 
             app.showSheet(new BottomSheet("App's"));
             assertTrue(app.isSheetShowing());

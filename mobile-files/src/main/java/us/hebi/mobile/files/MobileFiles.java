@@ -100,6 +100,7 @@ public final class MobileFiles {
      */
     public static CompletableFuture<List<Path>> pickFiles(Path directory, List<String> extensions) {
         Objects.requireNonNull(directory, "directory");
+        Objects.requireNonNull(extensions, "extensions");
         String[] wanted = new String[extensions.size()];
         for (int i = 0; i < wanted.length; i++) {
             wanted[i] = extensions.get(i).toLowerCase(Locale.ROOT);

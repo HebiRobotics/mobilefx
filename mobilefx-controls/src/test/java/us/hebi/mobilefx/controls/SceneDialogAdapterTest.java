@@ -147,7 +147,7 @@ public class SceneDialogAdapterTest {
             var shown = SceneDialog.show(dialog, shell, results::add);
             assertTrue(shell.back(), "consumed");
             tapScrim(shell, shown);
-            assertFalse(shown.cancel());
+            shown.hide();
             assertNotNull(shown.getParent(), "stays");
             assertNull(dialog.getResult());
             assertEquals(List.of(), results);

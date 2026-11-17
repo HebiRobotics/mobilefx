@@ -102,16 +102,16 @@ public class IconButton extends StackPane {
      * Whether a tap flips {@link #selectedProperty()} before the action, as Compose's IconToggleButton. Also the
      * pseudo-class :toggle, under which the style class filled has Compose's unselected container.
      */
-    public final BooleanProperty toggleProperty() {
-        return toggle;
+    public final BooleanProperty toggleableProperty() {
+        return toggleable;
     }
 
-    public final boolean isToggle() {
-        return toggle.get();
+    public final boolean isToggleable() {
+        return toggleable.get();
     }
 
-    public final void setToggle(boolean value) {
-        toggle.set(value);
+    public final void setToggleable(boolean value) {
+        toggleable.set(value);
     }
 
     /**
@@ -150,7 +150,7 @@ public class IconButton extends StackPane {
      * model's, the action alone fires, as Compose's IconToggleButton(checked, onCheckedChange).
      */
     public void fire() {
-        if (isToggle() && !selected.isBound()) {
+        if (isToggleable() && !selected.isBound()) {
             setSelected(!isSelected());
         }
         fireEvent(new ActionEvent(this, this));
@@ -201,7 +201,7 @@ public class IconButton extends StackPane {
                 return withBadge(text, getBadge());
             }
         }
-        if (attribute == AccessibleAttribute.SELECTED && isToggle()) {
+        if (attribute == AccessibleAttribute.SELECTED && isToggleable()) {
             return isSelected();
         }
         return super.queryAccessibleAttribute(attribute, parameters);
@@ -218,7 +218,7 @@ public class IconButton extends StackPane {
     private final StringProperty badge = new SimpleStringProperty(this, "badge");
     private Node iconNode;
     private Label badgeLabel;
-    private final BooleanProperty toggle = new SimpleBooleanProperty(this, "toggle") {
+    private final BooleanProperty toggleable = new SimpleBooleanProperty(this, "toggleable") {
         @Override
         protected void invalidated() {
             pseudoClassStateChanged(TOGGLE, get());

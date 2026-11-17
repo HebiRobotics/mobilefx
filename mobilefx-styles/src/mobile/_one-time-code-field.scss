@@ -1,8 +1,9 @@
 // OneTimeCodeField, one set of rules: $box-width by $box-height boxes $gap apart, filled in -color-code-box-bg inside a
 // $border-width outline in -color-code-box-border, the box the next digit goes into outlined $current-border-width in
-// the accent with the caret in it, all outlines in the danger color while :invalid. The field over the boxes, which
-// takes the typing, draws nothing.
+// the accent with the caret in it, all outlines and the problem under them in the danger color while :invalid. The field
+// over the boxes, which takes the typing, draws nothing.
 @use "shape";
+@use "type" as *;
 
 $box-width: 44px !default;
 $box-height: 52px !default;
@@ -45,6 +46,12 @@ $color-border: -color-outline !default;
 
   &:invalid > .boxes > .box {
     -fx-background-color: -color-error, -color-code-box-bg;
+  }
+
+  > .problem {
+    -fx-text-fill: -color-error;
+    -fx-padding: $gap 0 0 0;
+    @include type(footnote);
   }
 
   > .caret {

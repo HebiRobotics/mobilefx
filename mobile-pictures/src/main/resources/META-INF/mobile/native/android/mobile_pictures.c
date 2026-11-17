@@ -29,6 +29,22 @@ int mobile_pictures_is_available(void) {
     return result;
 }
 
+// MobilePictures.checkPermission and requestPermission in the image call this directly
+int mobile_pictures_requests_camera(void) {
+    int attached;
+    jmethodID id;
+    JNIEnv *dalvikEnv = findDalvik("requestsCamera", "(Landroid/content/Context;)Z", &id, &attached);
+    if (dalvikEnv == NULL) {
+        return 0;
+    }
+    jboolean result = (*dalvikEnv)->CallStaticBooleanMethod(dalvikEnv, dalvikPicturesClass, id, mobile_platform_context());
+    if ((*dalvikEnv)->ExceptionCheck(dalvikEnv)) {
+        result = JNI_FALSE; // logged and cleared by the detach
+    }
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    return result;
+}
+
 // MobilePictures.takePicture in the image calls this directly
 int mobile_pictures_take_picture(char *path, long long request) {
     int attached;

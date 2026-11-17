@@ -227,7 +227,7 @@ public class TopAppBarOverflowTest {
         FxTester.runAndWait(() -> {
             var taps = new AtomicInteger();
             var favorite = new IconButton(Icons.CHECK, taps::incrementAndGet);
-            favorite.setToggle(true);
+            favorite.setToggleable(true);
             var mute = new ToggleButton("Mute");
             var bar = bar(393, favorite, mute);
             bar.setMaxActions(0);
@@ -262,7 +262,7 @@ public class TopAppBarOverflowTest {
             var taps = new AtomicInteger();
             var model = new SimpleBooleanProperty(true);
             var favorite = new IconButton(Icons.CHECK, taps::incrementAndGet);
-            favorite.setToggle(true);
+            favorite.setToggleable(true);
             favorite.selectedProperty().bind(model);
             var bar = bar(393, favorite);
             bar.setMaxActions(0);

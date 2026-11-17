@@ -15,8 +15,18 @@
     <name>mobilefx-host</name>
     <description>What a JavaFX app needs on top of mobile-platform: the launch entry point and the host's surface and touch glue</description>
 
+    <!-- JavaFX's license, as the module carries fixes copied from JavaFX's own sources -->
+    <licenses>
+        <license>
+            <name>GNU General Public License, version 2, with the Classpath Exception</name>
+            <url>https://openjdk.org/legal/gplv2+ce.html</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
     <properties>
         <maven.deploy.skip>false</maven.deploy.skip>
+        <license.directory>${project.basedir}</license.directory>
     </properties>
 
     <dependencies>

@@ -94,7 +94,7 @@ class ScrollingVirtualFlow<T extends IndexedCell<?>> extends VirtualFlow<T> {
 
     /**
      * @param stackFromEnd whether the rows sit at the end and stay there as rows come in, see
-     *                     {@link ScrollingListViewSkin#stackFromEndProperty()}
+     *                     {@link Scrolling#setStackFromEnd}
      */
     void setStackFromEnd(boolean stackFromEnd) {
         if (this.stackFromEnd != stackFromEnd) {

@@ -128,7 +128,11 @@ final class HostBridge {
     // a desktop's come from JavaFX, its color scheme too
     static void setSystemSettings() {
         MobileTheme.Host.setSystemDark(MobileFx.darkProperty());
-        MobileTheme.Host.setSystemAppearance(appearance -> MobilePlatform.setAppearance(MobilePlatform.Appearance.valueOf(appearance.name())));
+        MobileTheme.Host.setSystemAppearance(appearance -> MobilePlatform.setAppearance(switch (appearance) {
+            case SYSTEM -> MobilePlatform.Appearance.SYSTEM;
+            case LIGHT -> MobilePlatform.Appearance.LIGHT;
+            case DARK -> MobilePlatform.Appearance.DARK;
+        }));
         MobileTheme.Host.setSystemReducedMotion(MobileFx.reducedMotionProperty());
         MobileTheme.Host.setSystemCrossFade(MobileFx.crossFadeProperty());
         MobileTheme.Host.setSystemFontScale(MobileFx.fontScaleProperty());
@@ -149,7 +153,13 @@ final class HostBridge {
             MobileTheme.Host.setSystemHole(NativeViewHole::new, NativeViewCut::new);
         }
         MobileTheme.Host.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
-        MobileTheme.Host.setSystemHaptics(kind -> MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name())));
+        MobileTheme.Host.setSystemHaptics(kind -> MobilePlatform.haptic(switch (kind) {
+            case SELECTION -> MobilePlatform.Haptic.SELECTION;
+            case LONG_PRESS -> MobilePlatform.Haptic.LONG_PRESS;
+            case THRESHOLD -> MobilePlatform.Haptic.THRESHOLD;
+            case TOGGLE_ON -> MobilePlatform.Haptic.TOGGLE_ON;
+            case TOGGLE_OFF -> MobilePlatform.Haptic.TOGGLE_OFF;
+        }));
         MobileTheme.Host.setSystemOrientationLock(lock -> MobilePlatform.setOrientationLock(switch (lock) {
             case ANY -> MobilePlatform.OrientationLock.NONE;
             case PORTRAIT -> MobilePlatform.OrientationLock.PORTRAIT;

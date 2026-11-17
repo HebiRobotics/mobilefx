@@ -31,7 +31,7 @@ public class ListVisibleRowsTest {
         for (MobileOs platform : PLATFORMS) {
             var list = list(8);
             list.setFixedCellSize(44);
-            ScrollingListViewSkin.setVisibleRowCount(list, 5);
+            Scrolling.setVisibleRowCount(list, 5);
             layOut(platform, list);
             assertEquals(list.snappedTopInset() + 5 * 44 + list.snappedBottomInset(), list.getHeight(), 0.01, platform.toString());
         }
@@ -42,7 +42,7 @@ public class ListVisibleRowsTest {
     public void themedRows() throws Exception {
         for (MobileOs platform : PLATFORMS) {
             var list = list(8);
-            ScrollingListViewSkin.setVisibleRowCount(list, 5);
+            Scrolling.setVisibleRowCount(list, 5);
             layOut(platform, list);
             var flow = (ScrollingVirtualFlow<?>) list.lookup(".virtual-flow");
             var fifth = flow.getVisibleCell(4);

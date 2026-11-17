@@ -95,8 +95,8 @@ public class DatePickerDialog extends SceneDialog {
         top.getStyleClass().add("date-header");
 
         calendar.valueProperty().bindBidirectional(this.value);
-        input.setName(Strings.get("date.input-label"));
-        input.setSupporting(inputPattern.toUpperCase(Locale.ROOT));
+        input.setLabel(Strings.get("date.input-label"));
+        input.setSupportingText(inputPattern.toUpperCase(Locale.ROOT));
         input.getStyleClass().add("input");
         var field = input.getField();
         InputTraits.setKeyboard(field, InputTraits.Keys.DATE);

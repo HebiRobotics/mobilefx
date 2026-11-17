@@ -3,12 +3,14 @@
 // delegate calls back into the image.
 
 #import <UIKit/UIKit.h>
+#import <AVFoundation/AVFoundation.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <objc/runtime.h>
 #include "mobile_platform.h"
 
 // Entry points of the image, whose header does not exist yet when this compiles
 void mobile_pictures_on_picture(void *thread, long long request, char *path);
+void mobile_platform_permission_result(void *thread, long long request, int granted);
 
 static char delegateKey; // its address names the camera's delegate
 static __weak UIViewController *shownPicker; // the camera, main thread
@@ -83,6 +85,38 @@ static BOOL isAvailable(void) {
 int mobile_pictures_is_available(void) {
     @autoreleasepool { // a thread of the image has none
         return isAvailable() ? 1 : 0;
+    }
+}
+
+// The ordinal of PermissionStatus: not determined is DENIED, restricted and denied are BLOCKED
+int mobile_pictures_permission(void) {
+    @autoreleasepool { // a thread of the image has none
+        switch ([AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo]) {
+            case AVAuthorizationStatusAuthorized:
+                return 0;
+            case AVAuthorizationStatusNotDetermined:
+                return 1;
+            default:
+                return 2;
+        }
+    }
+}
+
+// The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on a
+// queue of AVFoundation
+int mobile_pictures_request(long long request) {
+    @autoreleasepool { // a thread of the image has none
+        AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
+        if (status == AVAuthorizationStatusNotDetermined) {
+            [AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo completionHandler:^(BOOL granted) {
+                void *thread = mobile_platform_thread();
+                if (thread != NULL) {
+                    mobile_platform_permission_result(thread, request, granted);
+                }
+            }];
+            return -1;
+        }
+        return status == AVAuthorizationStatusAuthorized;
     }
 }
 

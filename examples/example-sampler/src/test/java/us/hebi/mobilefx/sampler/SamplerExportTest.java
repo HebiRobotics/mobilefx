@@ -26,10 +26,10 @@ import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.ScreenOrientation;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Snackbar;
+import us.hebi.mobilefx.controls.SystemBarsPreview;
+import us.hebi.mobilefx.controls.SystemBarsPreview.NavigationMode;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FakeHost;
-import us.hebi.mobilefx.testing.FakeSystemBars;
-import us.hebi.mobilefx.testing.FakeSystemBars.NavigationMode;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.io.IOException;
@@ -305,7 +305,7 @@ public class SamplerExportTest {
             FxTester.runAndWait(() -> check(sheet, "Screen").setSelected(true));
             var zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
             FxTester.runAndWait(() -> {
-                var bars = (FakeSystemBars) root.lookup(".fake-system-bars");
+                var bars = (SystemBarsPreview) root.lookup(".system-bars-preview");
                 assertTrue(bars.isNavigationBarVisible(), system + " live again");
                 assertEquals(system == MobileOs.DESKTOP, bars.isStatusBarVisible(), system + " live again");
             });
@@ -495,7 +495,7 @@ public class SamplerExportTest {
     public void exportsThePillUnder3ButtonNavigation() throws Exception {
         SamplerExport.directory = directory;
         var root = startAndroidDark(MobileOs.IOS, new Insets(59, 0, 34, 0));
-        var bars = FxTester.runAndWait(() -> (FakeSystemBars) root.lookup(".fake-system-bars"));
+        var bars = FxTester.runAndWait(() -> (SystemBarsPreview) root.lookup(".system-bars-preview"));
         assertEquals(NavigationMode.THREE_BUTTON, FxTester.runAndWait(() -> bars.getNavigationMode()), "live");
         var sheet = showSheet(root);
         FxTester.runAndWait(() -> {

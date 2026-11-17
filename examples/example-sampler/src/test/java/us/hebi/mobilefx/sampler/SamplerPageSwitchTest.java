@@ -187,7 +187,7 @@ public class SamplerPageSwitchTest {
     private static List<Node> overlays(MobileRoot frame) {
         return frame.getChildrenUnmodifiable().stream().skip(1)
                 .flatMap(layer -> ((Parent) layer).getChildrenUnmodifiable().stream())
-                .filter(node -> !(node instanceof FakeSystemBars)).toList();
+                .filter(node -> !(node instanceof SystemBarsPreview)).toList();
     }
 
     // the windows that the sampler's own owns

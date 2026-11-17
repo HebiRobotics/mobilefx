@@ -1,0 +1,55 @@
+// SystemBarsPreview: the status bar and Android's gesture handle or 3-button keys drawn for screenshots. The
+// colors are the systems' own and follow no token: iOS black and white, Android's icons black and white as
+// DarkIconDispatcherImpl tints them, the handle navigation_bar_home_handle_dark_color and _light_color of SystemUI's
+// colors.xml, the keys the singleToneColor of its DualToneDarkTheme and DualToneLightTheme, SettingsLib's
+// dark_mode_icon_color_single_tone and light_mode_icon_color_single_tone
+@use "platform";
+@use "controls";
+
+$ios: platform.$ios;
+
+.system-bars-preview {
+  -fx-skin: if($ios, "us.hebi.mobilefx.controls.CupertinoSystemBarsPreviewSkin", "us.hebi.mobilefx.controls.MaterialSystemBarsPreviewSkin");
+  -color-system-bars-preview-icon: black;
+  // #99000000 in colors.xml, which is AARRGGBB
+  -color-system-bars-preview-handle: #00000099;
+  // #99000000
+  -color-system-bars-preview-key: #00000099;
+  // KeyButtonRipple's GLOW_MAX_ALPHA_DARK 0.1 behind dark icons, GLOW_MAX_ALPHA 0.2 behind light ones
+  -color-system-bars-preview-key-ripple: #0000001a;
+
+  .fill {
+    -fx-fill: -color-system-bars-preview-icon;
+  }
+
+  .stroke {
+    -fx-stroke: -color-system-bars-preview-icon;
+  }
+
+  .handle {
+    -fx-fill: -color-system-bars-preview-handle;
+  }
+
+  .key-icon {
+    -fx-fill: -color-system-bars-preview-key;
+  }
+
+  .key-ripple {
+    -fx-fill: -color-system-bars-preview-key-ripple;
+  }
+
+  // into a new scheme as the controls' colors
+  .fill, .stroke, .handle, .key-icon {
+    transition: -fx-fill controls.$motion-medium ease-out, -fx-stroke controls.$motion-medium ease-out;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .system-bars-preview {
+    -color-system-bars-preview-icon: white;
+    // #EBFFFFFF
+    -color-system-bars-preview-handle: #ffffffeb;
+    -color-system-bars-preview-key: white;
+    -color-system-bars-preview-key-ripple: #ffffff33;
+  }
+}

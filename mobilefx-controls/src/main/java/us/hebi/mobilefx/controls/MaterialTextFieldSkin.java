@@ -34,7 +34,7 @@ import java.util.List;
  * the parent draws: Compose slides the label from after a leading icon to the outline's start padding.
  * With the style class "filled" it is Compose's filled TextField: the label floats inside the container,
  * -mobile-label-overhang below its top, and rests in its middle. A field whose label is not its prompt, as a
- * {@link FormField}'s with a placeholder, has the pseudo-class "placeholder" and shows the prompt under the floated label.
+ * {@link FormField}'s with a prompt text, has the pseudo-class "placeholder" and shows the prompt under the floated label.
  * Public for the stylesheet, not API.
  *
  * @author Florian Enner

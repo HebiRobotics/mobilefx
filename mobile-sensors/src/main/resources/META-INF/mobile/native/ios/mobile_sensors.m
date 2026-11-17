@@ -209,7 +209,7 @@ int mobile_sensors_request_pressure(long long request) {
     return -1;
 }
 
-// What mobile_sensors_request_pressure would find without asking: the ordinal of MobilePlatform.PermissionStatus,
+// What mobile_sensors_request_pressure would find without asking: the ordinal of PermissionStatus,
 // 1 (denied) without an altimeter
 int mobile_sensors_motion_permission(void) {
     if (!CMAltimeter.isRelativeAltitudeAvailable) {

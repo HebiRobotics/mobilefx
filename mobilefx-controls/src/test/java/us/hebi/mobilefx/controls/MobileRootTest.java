@@ -780,7 +780,7 @@ public class MobileRootTest {
 
     }
 
-    private static class Closing extends Region implements Overlay {
+    private static class Closing extends Region implements LayerEntry {
 
         Closing(MobileRoot root, Layer layer, List<Layer> closed) {
             this.root = root;

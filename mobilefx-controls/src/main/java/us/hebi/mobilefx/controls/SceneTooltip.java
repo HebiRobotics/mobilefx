@@ -18,7 +18,7 @@ import javafx.stage.WindowEvent;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-final class SceneTooltip extends Region implements Overlay {
+final class SceneTooltip extends Region implements LayerEntry {
 
     /**
      * @param onClose hides it for back

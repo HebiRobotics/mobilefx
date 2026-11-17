@@ -25,7 +25,7 @@ final class ActionMenuItem {
      */
     static MenuItem of(Node action) {
         if (action instanceof IconButton button && (button.getIcon() != null || button.getAccessibleText() != null)) {
-            var item = button.isToggle() ? check(button.selectedProperty()) : new MenuItem();
+            var item = button.isToggleable() ? check(button.selectedProperty()) : new MenuItem();
             item.textProperty().bind(Bindings.createStringBinding(() -> button.getAccessibleText() != null
                     ? button.getAccessibleText() : button.getIcon() != null ? button.getIcon().getText() : null,
                     button.accessibleTextProperty(), button.iconProperty()));

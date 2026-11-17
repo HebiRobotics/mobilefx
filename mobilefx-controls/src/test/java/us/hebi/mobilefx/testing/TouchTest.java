@@ -7,6 +7,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -49,6 +50,29 @@ public class TouchTest {
             scene(new StackPane(button));
             Touch.tap(button);
             assertEquals(1, fired.get());
+        });
+    }
+
+    @FxTest
+    public void typeAppendsToTheCaret() {
+        FxTester.runAndWait(() -> {
+            var field = new TextField("x");
+            scene(new StackPane(field));
+            var emoji = new String(Character.toChars(0x1F600));
+            field.requestFocus();
+            field.positionCaret(1);
+            Touch.type(field, "ab" + emoji);
+            assertEquals("xab" + emoji, field.getText());
+        });
+    }
+
+    @FxTest
+    public void typeFocusesTheNode() {
+        FxTester.runAndWait(() -> {
+            var field = new TextField();
+            var scene = scene(new StackPane(field));
+            Touch.type(field, "a");
+            assertSame(field, scene.getFocusOwner());
         });
     }
 

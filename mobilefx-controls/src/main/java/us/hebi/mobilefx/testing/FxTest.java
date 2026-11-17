@@ -46,7 +46,7 @@ public @interface FxTest {
         private static void onFxThread(Invocation<Void> invocation) throws Throwable {
             FxTester.startOrAttach();
             if (!Boolean.getBoolean(FxTester.FIXED_PULSE_LENGTH)) {
-                throw new IllegalStateException("steps the animations only with -Dcom.sun.scenario.animation.fixed.pulse.length=true, set before the toolkit started");
+                throw new IllegalStateException("JavaFX was started before FxTester, or com.sun.scenario.animation.fixed.pulse.length is false: let FxTester start the toolkit, or set -Dcom.sun.scenario.animation.fixed.pulse.length=true in surefire's systemPropertyVariables");
             }
             var error = new Throwable[1];
             FxTester.runAndWait(() -> {

@@ -176,7 +176,7 @@ public class FxmlTest {
             assertEquals("No devices", ((Label) empty.lookup(".title")).getText());
             assertEquals("Devices on the network show here", ((Label) empty.lookup(".text")).getText());
 
-            assertEquals("Address", controller.formField.getName());
+            assertEquals("Address", controller.formField.getLabel());
             assertEquals("Address", controller.formField.getField().getPromptText());
             assertEquals(" 10.0.0.2 ", controller.formField.getField().getText());
             assertEquals("10.0.0.2", controller.formField.getText(), "trimmed");

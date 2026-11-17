@@ -540,7 +540,7 @@ final class MenuRows extends Region {
             if (back) {
                 getStyleClass().add("submenu-header");
                 // inherits the orientation, a right-to-left menu mirrors it
-                graphic = new StackPane(Icons.BACK.create(), Icons.ARROW_BACK.create());
+                graphic = Icons.backArrow();
                 graphic.getStyleClass().add("graphic-container");
                 getChildren().add(graphic);
             }

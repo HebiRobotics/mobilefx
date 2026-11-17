@@ -377,7 +377,7 @@ public class SnackbarTest {
             var host = host(level, MobileTheme.AndroidMotion.STANDARD);
             var events = new ArrayList<String>();
             var snackbar = snackbar("Deleted", Duration.INDEFINITE);
-            snackbar.setDismissAction(true);
+            snackbar.setDismissActionVisible(true);
             snackbar.action("Undo", () -> events.add("undo"));
             snackbar.show(host, result -> events.add(result.name()));
             FxTester.finishTransitions();
@@ -407,7 +407,7 @@ public class SnackbarTest {
                 plain.hide();
                 var closing = new Snackbar("Saved").action("View", () -> {
                 });
-                closing.setDismissAction(true);
+                closing.setDismissActionVisible(true);
                 closing.show(host);
                 host.layout();
                 assertEquals(height, closing.lookup(".bar").getLayoutBounds().getHeight(), platform.name());
@@ -424,7 +424,7 @@ public class SnackbarTest {
             var scene = new Scene(host, 393, 600);
             scene.getPreferences().setReducedMotion(true);
             var closing = new Snackbar("Saved");
-            closing.setDismissAction(true);
+            closing.setDismissActionVisible(true);
             closing.show(host);
             double[] glyphs = new double[2];
             double[] scales = {1, 53 / 17.};

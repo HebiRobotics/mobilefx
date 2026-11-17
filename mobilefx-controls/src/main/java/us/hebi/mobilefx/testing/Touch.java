@@ -1,11 +1,14 @@
 package us.hebi.mobilefx.testing;
 
 import javafx.application.Platform;
+import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.util.Duration;
@@ -81,6 +84,18 @@ public final class Touch {
             }
         }
         tap(node);
+    }
+
+    /**
+     * Types the text as a hardware keyboard would, a key typed event per code point, after focusing the node
+     */
+    public static void type(Node node, String text) {
+        checkFxThread();
+        if (node.isFocusTraversable() && node.getScene() != null && node.getScene().getFocusOwner() != node) {
+            node.requestFocus();
+        }
+        text.codePoints().forEach(codePoint -> Event.fireEvent(node, new KeyEvent(node, node, KeyEvent.KEY_TYPED,
+                Character.toString(codePoint), "", KeyCode.UNDEFINED, false, false, false, false)));
     }
 
     /**

@@ -39,7 +39,7 @@ class PicturesPage extends VBox {
     private void takePicture() {
         Path directory = directory();
         say("camera asked for a picture");
-        MobilePictures.takePicture(directory).thenAccept(file -> {
+        MobilePictures.requestPermission().thenCompose(status -> MobilePictures.takePicture(directory)).thenAccept(file -> {
             String thread = Thread.currentThread().getName();
             String text;
             try {

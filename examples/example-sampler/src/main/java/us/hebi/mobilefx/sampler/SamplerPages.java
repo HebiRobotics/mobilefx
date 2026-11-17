@@ -455,7 +455,7 @@ public class SamplerPages {
                     dialog.parentProperty().removeListener(this);
                 }
                 if (pageGone) {
-                    dialog.cancel();
+                    dialog.hide();
                 }
             }
         };

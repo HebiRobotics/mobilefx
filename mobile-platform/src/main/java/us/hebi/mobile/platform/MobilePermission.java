@@ -1,6 +1,5 @@
 package us.hebi.mobile.platform;
 
-import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
 import us.hebi.mobile.platform.internal.PendingRequests;
 
 import java.util.Objects;
@@ -19,7 +18,7 @@ public final class MobilePermission {
 
     /**
      * Android runtime permissions by manifest name, which the app's manifest has to list as well (a
-     * module's android-permissions.txt does that). GRANTED when all are granted, otherwise BLOCKED if
+     * module's META-INF/mobile/android/manifest.xml does that). GRANTED when all are granted, otherwise BLOCKED if
      * any is, else DENIED. GRANTED on iOS and the desktop, which have no runtime permission to hold
      */
     public static MobilePermission android(String... names) {

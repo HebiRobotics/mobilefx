@@ -22,6 +22,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -53,6 +55,8 @@ public class MobileLinkFeature implements Feature {
 
     private static final String NATIVE = "META-INF/mobile/native/";
     private static final String CAP = "META-INF/mobile/cap/";
+    private static final Pattern IOS_TARGET = Pattern.compile("-ios(\\d+(?:\\.\\d+)?)");
+    private static volatile String iosMinimum;
 
     private final List<Path> archives = new ArrayList<>();
     private final List<Path> prebuiltArchives = new ArrayList<>();
@@ -301,9 +305,15 @@ public class MobileLinkFeature implements Feature {
         return command;
     }
 
-    // The lowest iOS the natives and the framework are for, the app's -Dmobile.ios.min
+    // The lowest iOS the natives and the framework are for: the version of the compiler's --target, e.g.
+    // arm64-apple-ios16.0-simulator, otherwise 15.0, the lowest that jdk-mobile-libs and MobileFxHost support
     static String iosMinimum() {
-        return System.getProperty("mobile.ios.min", "15.0");
+        String minimum = iosMinimum;
+        if (minimum == null) {
+            Matcher target = IOS_TARGET.matcher(compilerTriple());
+            iosMinimum = minimum = target.find() ? target.group(1) : "15.0";
+        }
+        return minimum;
     }
 
     static String osDirectory() {

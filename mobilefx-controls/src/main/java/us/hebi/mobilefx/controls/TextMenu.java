@@ -508,7 +508,7 @@ final class TextMenu {
     }
 
     // fills the menu layer, picked only on the bar
-    private final class Host extends Region implements Overlay {
+    private final class Host extends Region implements LayerEntry {
 
         Host() {
             setPickOnBounds(false);

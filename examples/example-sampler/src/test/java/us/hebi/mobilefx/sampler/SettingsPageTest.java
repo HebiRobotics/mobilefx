@@ -23,9 +23,9 @@ import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.SceneDialog;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Switch;
+import us.hebi.mobilefx.controls.SystemBarsPreview;
+import us.hebi.mobilefx.controls.SystemBarsPreview.NavigationMode;
 import us.hebi.mobilefx.host.MobileFx;
-import us.hebi.mobilefx.testing.FakeSystemBars;
-import us.hebi.mobilefx.testing.FakeSystemBars.NavigationMode;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
@@ -134,7 +134,7 @@ public class SettingsPageTest {
         var rows = rows(root);
         FxTester.runAndWait(() -> {
             var developer = (ListGroup) row(rows, "Test pages").getParent().getParent();
-            assertEquals("Single-behavior pages that the automated tests open. Some look bare on purpose.",
+            assertEquals("Tools for checking how the app draws and behaves.",
                     ((Label) developer.getChildren().getLast()).getText());
             assertFalse(row(rows, "Version").getValue().isEmpty());
             row(rows, "About").fireEvent(new ActionEvent());

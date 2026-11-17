@@ -507,7 +507,7 @@ public class ShellBackTest {
     private static long showingPopups(Shell shell) {
         return Window.getWindows().stream().filter(window -> window instanceof PopupWindow).count()
                 + MobileRoot.of(shell).getLayer(MobileRoot.Layer.MENU).children().stream()
-                .filter(overlay -> overlay instanceof Overlay menu && menu.isShowing()).count();
+                .filter(overlay -> overlay instanceof LayerEntry menu && menu.isShowing()).count();
     }
 
     // as the keyboard sends it, to the focus owner or the scene

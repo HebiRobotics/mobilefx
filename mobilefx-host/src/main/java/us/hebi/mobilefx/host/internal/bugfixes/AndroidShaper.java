@@ -1,3 +1,7 @@
+/*
+ * Parts copied from OpenJFX, Copyright (c) Oracle and/or its affiliates. GPL 2 with the Classpath Exception, see
+ * mobilefx-host/LICENSE.
+ */
 package us.hebi.mobilefx.host.internal.bugfixes;
 
 import org.graalvm.nativeimage.PinnedObject;

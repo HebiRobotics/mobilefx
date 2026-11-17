@@ -145,7 +145,7 @@ public class IconButtonTest {
         FxTester.runAndWait(() -> {
             var actions = new AtomicInteger();
             var toggle = new IconButton(Icons.CHECK, actions::incrementAndGet);
-            toggle.setToggle(true);
+            toggle.setToggleable(true);
             var plain = new IconButton(Icons.CHECK, actions::incrementAndGet);
             var root = new StackPane(new HBox(toggle, plain));
             new Scene(root, 200, 200).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
@@ -179,7 +179,7 @@ public class IconButtonTest {
         FxTester.runAndWait(() -> {
             var actions = new AtomicInteger();
             var toggle = new IconButton(Icons.CHECK, actions::incrementAndGet);
-            toggle.setToggle(true);
+            toggle.setToggleable(true);
             var root = new StackPane(toggle);
             new Scene(root, 200, 200).setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.ANDROID));
             layOut(root);
@@ -202,7 +202,7 @@ public class IconButtonTest {
         FxTester.runAndWait(() -> {
             var runs = new AtomicInteger();
             var button = new IconButton(Icons.CHECK, runs::incrementAndGet);
-            button.setToggle(true);
+            button.setToggleable(true);
             button.fire();
             assertTrue(button.isSelected());
             assertEquals(1, runs.get());
@@ -221,7 +221,7 @@ public class IconButtonTest {
                 for (String variant : new String[]{"filled", "tonal", "outlined"}) {
                     var button = new IconButton(Icons.CHECK, () -> {
                     });
-                    button.setToggle(true);
+                    button.setToggleable(true);
                     button.getStyleClass().add(variant);
                     buttons.add(button);
                 }

@@ -2,6 +2,7 @@ package us.hebi.mobilefx.controls;
 
 import javafx.application.ColorScheme;
 import javafx.collections.FXCollections;
+import javafx.css.PseudoClass;
 import javafx.scene.Scene;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.ListCell;
@@ -50,6 +51,19 @@ public class ListStackFromEndTest {
             root.layout();
             assertEquals(flow.getViewportLength(), end(list, 14), 0.5, platform + " past the end");
             assertTrue(cell(list, 0) == null || cell(list, 0).getLayoutY() < 0, platform + " the first above the top");
+        }
+    }
+
+    // the flag is the list's, so a skin set after it, as on a change of the theme's CSS, keeps it
+    @FxTest
+    public void aNewSkinKeepsTheFlag() throws Exception {
+        for (MobileOs platform : PLATFORMS) {
+            var list = list(3);
+            var root = layOut(platform, list);
+            list.setSkin(new ScrollingListViewSkin<>(list));
+            root.layout();
+            assertEquals(flow(list).getViewportLength(), end(list, 2), 0.5, platform + " the last row at the end");
+            assertTrue(list.getPseudoClassStates().contains(PseudoClass.getPseudoClass("stack-from-end")), platform.toString());
         }
     }
 
@@ -239,7 +253,7 @@ public class ListStackFromEndTest {
                 setPrefHeight(empty ? USE_COMPUTED_SIZE : height(row));
             }
         });
-        list.skinProperty().addListener((obs, old, skin) -> ((ScrollingListViewSkin<?>) skin).setStackFromEnd(true));
+        Scrolling.setStackFromEnd(list, true);
         return list;
     }
 

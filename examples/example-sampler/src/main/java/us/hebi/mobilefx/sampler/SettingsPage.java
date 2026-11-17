@@ -17,19 +17,19 @@ import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.SystemBarsPreview;
+import us.hebi.mobilefx.controls.SystemBarsPreview.NavigationMode;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
-import us.hebi.mobilefx.testing.FakeSystemBars;
-import us.hebi.mobilefx.testing.FakeSystemBars.NavigationMode;
 
 import java.util.Arrays;
 import java.util.List;
 
 /**
  * The sampler's settings as a phone's settings screen: the look and the motion as values that open their
- * platform's choice, the host's frame counter, the slow paths' outlines ({@link SlowPathsOverlay}), the test pages that
- * the tests and the device scripts open, and the app's version and what it is, with its open source licenses and the
+ * platform's choice, the host's frame counter, the slow paths' outlines ({@link SlowPathsOverlay}), in dev mode the test
+ * pages that the tests and the device scripts open, and the app's version and what it is, with its open source licenses and the
  * export of the pages and of this one ({@link SamplerExport})
  *
  * @author Florian Enner
@@ -38,7 +38,7 @@ import java.util.List;
 final class SettingsPage extends Page {
 
     SettingsPage(List<SamplerPage> checks, Shell.Tab components, BooleanProperty slowPaths,
-            ObjectProperty<NavigationMode> navigation, FakeSystemBars bars) {
+            ObjectProperty<NavigationMode> navigation, SystemBarsPreview bars, boolean dev) {
         super("Settings");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         var developer = new ListGroup("Developer", frameCounter(), ListItem.toggle("Outline slow paths", slowPaths), checks(checks));
@@ -67,7 +67,7 @@ final class SettingsPage extends Page {
                         choices("Material motion", MobileTheme.androidMotionProperty(),
                                 List.of(AndroidMotion.STANDARD, AndroidMotion.EXPRESSIVE, AndroidMotion.VIEWS), "Standard", "Expressive", "Classic (Views)")),
                 developer,
-                new ListGroup("About", version(), about(), licenses(), export(components, slowPaths, bars)));
+                new ListGroup("About", version(), about(), licenses(), export(components, slowPaths, bars, dev)));
         setContent(Page.groupedScrollPane(rows));
     }
 
@@ -121,9 +121,9 @@ final class SettingsPage extends Page {
         });
     }
 
-    private ListItem export(Shell.Tab components, BooleanProperty slowPaths, FakeSystemBars bars) {
+    private ListItem export(Shell.Tab components, BooleanProperty slowPaths, SystemBarsPreview bars, boolean dev) {
         return ListItem.disclosure("Export pages...",
-                () -> SamplerExport.showSheet(getContent(), components, slowPaths, bars));
+                () -> SamplerExport.showSheet(getContent(), components, slowPaths, bars, dev));
     }
 
     private final VBox rows;

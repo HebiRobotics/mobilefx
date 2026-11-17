@@ -11,7 +11,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.Page;
-import us.hebi.mobilefx.controls.ScrollingListViewSkin;
+import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.Shell;
 
 import java.time.LocalDate;
@@ -70,9 +70,7 @@ final class ChatPage extends Page {
         list.setSelectionModel(null);
         list.setFocusModel(null);
         list.setCellFactory(view -> new ChatCell());
-        var skin = new ScrollingListViewSkin<>(list);
-        skin.setStackFromEnd(true);
-        list.setSkin(skin);
+        Scrolling.setStackFromEnd(list, true);
         VBox.setVgrow(list, Priority.ALWAYS);
         content.getStyleClass().add("chat");
         composer.setOnSend(text -> send(new Message(0, true, NOW, text, null, Delivery.PENDING)));

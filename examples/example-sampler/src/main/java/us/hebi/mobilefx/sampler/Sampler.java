@@ -11,6 +11,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import us.hebi.mobile.platform.MobilePlatform;
@@ -27,12 +28,12 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PullToRefresh;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.controls.SystemBarsPreview;
+import us.hebi.mobilefx.controls.SystemBarsPreview.NavigationMode;
 import us.hebi.mobilefx.host.MobileApplication;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.host.MobileFxLauncher;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
-import us.hebi.mobilefx.testing.FakeSystemBars;
-import us.hebi.mobilefx.testing.FakeSystemBars.NavigationMode;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -46,9 +47,9 @@ import java.util.function.Supplier;
  * The sampler: a shell whose Sampler tab lists the apps and pages in the {@link Catalog} beside or above the page that
  * shows, a demo with a shell of its own full screen over it, and whose Settings tab is the {@link SettingsPage}, in a
  * phone-sized window on the desktop. On a phone with the system's dark mode, reduced motion and touches from the
- * platform library, and the host's frame counter and the slow paths' outlines in the settings. At the start it logs
- * the locale and time zone it started with, then every change of the scene's color scheme and reduced motion. JavaFX's and the controls' stock
- * texts are in the phone's language where the library has it, dates and numbers in the phone's format. A stylesheet pushed into the theme directory of its files
+ * platform library, and the host's frame counter and the slow paths' outlines in the settings. JavaFX's and the controls' stock
+ * texts are in the phone's language where the library has it, dates and numbers in the phone's format. In {@link DevMode} it logs
+ * the locale and time zone it started with, then every change of the scene's color scheme and reduced motion, and a stylesheet pushed into the theme directory of its files
  * replaces the theme's ({@link CssReload}).
  *
  * @author Florian Enner
@@ -69,8 +70,23 @@ public class Sampler implements MobileApplication {
 
     // on the system given with the safe area it reports, e.g. a test's iPhone with its own
     Sampler(MobileOs system, Supplier<ObservableValue<Insets>> safeArea) {
+        this(system, safeArea, DevMode.ON);
+    }
+
+    // in dev mode or as the store build, e.g. a test's of the store build
+    Sampler(MobileOs system, Supplier<ObservableValue<Insets>> safeArea, boolean dev) {
         this.system = system;
         this.safeArea = safeArea;
+        this.dev = dev;
+    }
+
+    /**
+     * A line for the device scripts and the tests, in dev mode only
+     */
+    static void log(String line) {
+        if (DevMode.ON) {
+            System.out.println(line);
+        }
     }
 
     // only the app saves the appearance (the hosts launch it by name), tests would write the desktop's settings
@@ -94,14 +110,14 @@ public class Sampler implements MobileApplication {
         var shell = new Shell();
         var components = shell.addTab("Sampler", COMPONENTS, tab -> components());
         var slowPaths = new SlowPathsOverlay(root);
-        var bars = new FakeSystemBars();
+        var bars = new SystemBarsPreview();
         bars.setOnBack(event -> back(root));
         root.showSystemOverlay(bars);
         // the settings' pick, which an export leaves for the handle while it runs
         var navigation = new SimpleObjectProperty<>(system == MobileOs.IOS ? NavigationMode.THREE_BUTTON : NavigationMode.GESTURE);
         var settings = shell.addTab("Settings", Icons.SETTINGS, tab -> new SettingsPage(SamplerPages.all().stream()
                 .filter(page -> page.getGroup().equals(SamplerPages.CHECKS)).toList(), components, slowPaths.showingProperty(),
-                navigation, bars));
+                navigation, bars, dev));
         root.setContent(shell);
         // Android's navigation bar on an iPhone under the Android theme, 3-button navigation until the settings pick
         // gestures, its back as Android's system back, and both bars with the handle in the desktop's preview of a
@@ -131,6 +147,9 @@ public class Sampler implements MobileApplication {
             }, reported, MobileTheme.platformProperty(), bars.navigationModeProperty()));
         }
 
+        if (!dev) {
+            return;
+        }
         var scene = root.getScene();
         CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
         SamplerFonts.install(scene);
@@ -142,8 +161,8 @@ public class Sampler implements MobileApplication {
         logLocale();
     }
 
-    // the catalog beside a placeholder, or alone with the page pushed above it
-    private static Page components() {
+    // the catalog beside a placeholder, or alone with the page pushed above it, in dev mode with a mark in its bar
+    private static Page components(boolean dev) {
         var placeholder = new Page("", new EmptyState(COMPONENTS, "Pick a component", ""));
         var pages = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();
         var catalog = new Catalog("MobileFX", pages);
@@ -182,7 +201,7 @@ public class Sampler implements MobileApplication {
             return scroll;
         }
         return new PullToRefresh(scroll, page, () -> {
-            System.out.println("sampler: refreshed");
+            log("sampler: refreshed");
             return true;
         }).getArea();
     }
@@ -193,7 +212,7 @@ public class Sampler implements MobileApplication {
             for (Node node : content.lookupAll(selector)) {
                 if (node instanceof MenuButton menu) {
                     for (MenuItem item : menu.getItems()) {
-                        item.addEventHandler(ActionEvent.ACTION, event -> System.out.println("sampler: menu item " + item.getText()));
+                        item.addEventHandler(ActionEvent.ACTION, event -> log("sampler: menu item " + item.getText()));
                     }
                 }
             }
@@ -201,7 +220,7 @@ public class Sampler implements MobileApplication {
     }
 
     private static void log(Scene scene) {
-        System.out.println("sampler: color scheme " + scene.getPreferences().getColorScheme()
+        log("sampler: color scheme " + scene.getPreferences().getColorScheme()
                 + ", reduced motion " + scene.getPreferences().isReducedMotion()
                 + ", motion on " + Motion.isOn(scene.getRoot()));
     }
@@ -210,7 +229,7 @@ public class Sampler implements MobileApplication {
     private static void logLocale() {
         var format = Locale.getDefault(Locale.Category.FORMAT);
         var now = LocalDateTime.now();
-        System.out.println("sampler: locale " + Locale.getDefault() + ", format " + format
+        log("sampler: locale " + Locale.getDefault() + ", format " + format
                 + ", zone " + ZoneId.systemDefault() + ", now " + now
                 + ", week starts " + WeekFields.of(format).getFirstDayOfWeek()
                 + ", short " + DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).format(now)
@@ -233,5 +252,6 @@ public class Sampler implements MobileApplication {
 
     private final MobileOs system;
     private final Supplier<ObservableValue<Insets>> safeArea;
+    private final boolean dev;
 
 }

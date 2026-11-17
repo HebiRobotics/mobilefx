@@ -26,8 +26,8 @@ import java.util.List;
 /**
  * FormField after Compose's TextField with its label, slots and supporting text: a labeled text field with its
  * problem underneath, e.g. a malformed address. The slots sit inside its outline: an icon before the text, a node such as an IconButton after it, and a prefix and suffix. Under it a
- * supporting text, which the problem replaces while there is one, and a counter of its characters. A placeholder in
- * the empty field, Compose's placeholder and UITextField's, takes the name's place as its prompt.
+ * supporting text, which the problem replaces while there is one, and a counter of its characters. A prompt text in
+ * the empty field, Compose's placeholder and UITextField's, takes the label's place as its prompt.
  * {@link #secure()} makes one for a password with Compose's eye button that shows it.
  *
  * @author Florian Enner
@@ -43,14 +43,14 @@ public class FormField extends VBox {
     private FormField(TextField field) {
         this.field = field;
         getStyleClass().add("form-field");
-        name.getStyleClass().addAll("name", TextRole.FOOTNOTE.getStyleClass());
-        name.textProperty().addListener((obs, old, text) -> {
+        label.getStyleClass().addAll("name", TextRole.FOOTNOTE.getStyleClass());
+        label.textProperty().addListener((obs, old, text) -> {
             updatePrompt();
             pseudoClassStateChanged(NAMED, text != null && !text.isEmpty());
         });
         field.skinProperty().addListener(obs -> updatePrompt());
-        // a screen reader says the name as the field's label, not once more before it
-        name.setLabelFor(field);
+        // a screen reader says the label as the field's label, not once more before it
+        label.setLabelFor(field);
         field.getStyleClass().add(TextRole.BODY.getStyleClass());
         // focus only on a tap, a focused field at start would open the keyboard
         field.setFocusTraversable(false);
@@ -59,18 +59,20 @@ public class FormField extends VBox {
         Nodes.bindShown(problem, problem.textProperty().isNotEmpty());
         problem.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(problem, Priority.ALWAYS);
-        supporting.getStyleClass().addAll("supporting", TextRole.FOOTNOTE.getStyleClass());
-        supporting.setWrapText(true);
-        Nodes.bindShown(supporting, supporting.textProperty().isNotEmpty().and(problem.visibleProperty().not()));
-        supporting.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(supporting, Priority.ALWAYS);
+        supportingText.getStyleClass().addAll("supporting", TextRole.FOOTNOTE.getStyleClass());
+        supportingText.setWrapText(true);
+        Nodes.bindShown(supportingText,
+                supportingText.textProperty().isNotEmpty().and(problem.visibleProperty().not()));
+        supportingText.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(supportingText, Priority.ALWAYS);
         counter.getStyleClass().addAll("counter", TextRole.FOOTNOTE.getStyleClass());
         counter.setMinWidth(Region.USE_PREF_SIZE);
         Nodes.bindShown(counter, counter.textProperty().isNotEmpty());
         field.textProperty().addListener(obs -> updateCounter());
         footer.getStyleClass().add("footer");
-        footer.getChildren().addAll(problem, supporting, counter);
-        Nodes.bindShown(footer, problem.visibleProperty().or(supporting.visibleProperty()).or(counter.visibleProperty()));
+        footer.getChildren().addAll(problem, supportingText, counter);
+        Nodes.bindShown(footer,
+                problem.visibleProperty().or(supportingText.visibleProperty()).or(counter.visibleProperty()));
         box.getStyleClass().add("box");
         // Pos is logical, the slots mirror under RTL
         box.setAlignment(Pos.CENTER_LEFT);
@@ -87,13 +89,13 @@ public class FormField extends VBox {
         suffix.textProperty().addListener(obs -> updateSlots());
         box.getChildren().addAll(leading, prefix, field, suffix, trailing);
         updateSlots();
-        getChildren().addAll(name, box, footer);
+        getChildren().addAll(label, box, footer);
     }
 
-    public FormField(String name, String value) {
+    public FormField(String label, String value) {
         this();
         setText(value);
-        setName(name);
+        setLabel(label);
     }
 
     /**
@@ -117,33 +119,33 @@ public class FormField extends VBox {
     }
 
     /**
-     * The label above the field, also its prompt without a placeholder
+     * The label above the field, also its prompt without a prompt text
      */
-    public final StringProperty nameProperty() {
-        return name.textProperty();
+    public final StringProperty labelProperty() {
+        return label.textProperty();
     }
 
-    public final String getName() {
-        return name.getText();
+    public final String getLabel() {
+        return label.getText();
     }
 
-    public final void setName(String value) {
-        name.setText(value);
+    public final void setLabel(String value) {
+        label.setText(value);
     }
 
     /**
-     * A hint in the empty field, e.g. an example of the input, empty or null for the name there
+     * A hint in the empty field, e.g. an example of the input, empty or null for the label there
      */
-    public final StringProperty placeholderProperty() {
-        return placeholder;
+    public final StringProperty promptTextProperty() {
+        return promptText;
     }
 
-    public final String getPlaceholder() {
-        return placeholder.get();
+    public final String getPromptText() {
+        return promptText.get();
     }
 
-    public final void setPlaceholder(String text) {
-        placeholder.set(text);
+    public final void setPromptText(String text) {
+        promptText.set(text);
     }
 
     /**
@@ -227,16 +229,16 @@ public class FormField extends VBox {
     /**
      * A hint under the field, e.g. what the input is for, empty or null for none
      */
-    public final StringProperty supportingProperty() {
-        return supporting.textProperty();
+    public final StringProperty supportingTextProperty() {
+        return supportingText.textProperty();
     }
 
-    public final String getSupporting() {
-        return supporting.getText();
+    public final String getSupportingText() {
+        return supportingText.getText();
     }
 
-    public final void setSupporting(String text) {
-        supporting.setText(text);
+    public final void setSupportingText(String text) {
+        supportingText.setText(text);
     }
 
     /**
@@ -270,13 +272,13 @@ public class FormField extends VBox {
         problemMessage.set(message);
     }
 
-    // Material's floating label is the prompt, so with a placeholder the skin floats the name instead
+    // Material's floating label is the prompt, so with a prompt text the skin floats the label instead
     private void updatePrompt() {
-        boolean hint = getPlaceholder() != null && !getPlaceholder().isEmpty();
+        boolean hint = getPromptText() != null && !getPromptText().isEmpty();
         if (field.getSkin() instanceof MaterialTextFieldSkin skin) {
-            skin.setLabelText(hint ? (getName() == null ? "" : getName()) : null);
+            skin.setLabelText(hint ? (getLabel() == null ? "" : getLabel()) : null);
         }
-        field.setPromptText(hint ? getPlaceholder() : getName());
+        field.setPromptText(hint ? getPromptText() : getLabel());
     }
 
     private void updateCounter() {
@@ -299,7 +301,7 @@ public class FormField extends VBox {
         box.pseudoClassStateChanged(state, shown);
     }
 
-    private final Label name = new Label();
+    private final Label label = new Label();
     private final TextField field;
     private final Label problem = new Label();
     private final HBox box = new HBox();
@@ -307,7 +309,7 @@ public class FormField extends VBox {
     private final Label prefix = new Label();
     private final Label suffix = new Label();
     private final StackPane trailing = new StackPane();
-    private final Label supporting = new Label();
+    private final Label supportingText = new Label();
     private final Label counter = new Label();
     private final HBox footer = new HBox();
     private final ObjectProperty<Icon> leadingIcon = new SimpleObjectProperty<>(this, "leadingIcon") {
@@ -333,7 +335,7 @@ public class FormField extends VBox {
             updateCounter();
         }
     };
-    private final StringProperty placeholder = new SimpleStringProperty(this, "placeholder") {
+    private final StringProperty promptText = new SimpleStringProperty(this, "promptText") {
         @Override
         protected void invalidated() {
             updatePrompt();

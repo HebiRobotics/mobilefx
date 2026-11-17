@@ -17,9 +17,9 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.SystemBarsPreview;
+import us.hebi.mobilefx.controls.SystemBarsPreview.NavigationMode;
 import us.hebi.mobilefx.testing.FakeHost;
-import us.hebi.mobilefx.testing.FakeSystemBars;
-import us.hebi.mobilefx.testing.FakeSystemBars.NavigationMode;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
 
@@ -199,12 +199,12 @@ public class SamplerSystemBarsTest {
         }
     }
 
-    private static FakeSystemBars bars(MobileRoot root) {
-        return (FakeSystemBars) root.lookup(".fake-system-bars");
+    private static SystemBarsPreview bars(MobileRoot root) {
+        return (SystemBarsPreview) root.lookup(".system-bars-preview");
     }
 
     // the status bar's group, the skin's first node
-    private static void assertInTopBand(FakeSystemBars bars, String what) {
+    private static void assertInTopBand(SystemBarsPreview bars, String what) {
         var statusBar = bars.getChildrenUnmodifiable().get(0);
         assertTrue(statusBar.isVisible(), what);
         var bounds = statusBar.localToScene(statusBar.getBoundsInLocal());

@@ -47,6 +47,9 @@ public final class Styles {
     /** A larger button, toggle button or joystick */
     public static final String LARGE = "large";
 
+    /** A joystick in white over a camera picture */
+    public static final String ON_MEDIA = "on-media";
+
     /** A button or any other region as wide as its parent lets it */
     public static final String FILL_WIDTH = "fill-width";
 

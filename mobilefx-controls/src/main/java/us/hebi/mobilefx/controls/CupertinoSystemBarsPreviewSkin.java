@@ -1,0 +1,114 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.geometry.Insets;
+import javafx.scene.Group;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.FillRule;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.transform.Transform;
+import us.hebi.graalvm.reachability.annotations.MemberAccess;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+
+/**
+ * SystemBarsPreview as the iPhone 14 Pro's status bar and home indicator: 9:41, full signal, full Wi-Fi and a full
+ * battery around the Dynamic Island, and the indicator's capsule centered in the bottom band. The layout is the island
+ * iPhone's at any width, moved up to the band's middle when the band is lower than the island's. The glyphs are
+ * paths, not the OS's font and icons, so they look the same on every platform. Public for the stylesheet, not API.
+ *
+ * @author Florian Enner
+ * @since 16 Nov 2026
+ */
+@Reachable(condition = SystemBarsPreview.class, memberAccess = MemberAccess.ALL_PUBLIC_CONSTRUCTORS)
+public class CupertinoSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
+
+    public CupertinoSystemBarsPreviewSkin(SystemBarsPreview control) {
+        super(control);
+        addIcons();
+        row.getChildren().addAll(clock, icons);
+        statusBar.getChildren().add(row);
+        homeIndicator.getStyleClass().add("home-indicator");
+        homeIndicator.setArcWidth(5);
+        homeIndicator.setArcHeight(5);
+        navigationBar.getChildren().add(fill(homeIndicator));
+        navigationBar.setMouseTransparent(true);
+        // in place of the other theme's skin's parts, which Control leaves when the skin changes
+        getChildren().setAll(statusBar, navigationBar);
+    }
+
+    // [pt] measured on the iPhone 14 Pro simulator, iOS 27, demo mode, the island width from platform knowledge. A lower
+    // band centers the row on the battery's middle at 28.67. The home indicator as iOS 27's runtime reads: MaterialKit's
+    // MTLumaDodgePillSettings minimumWidthForUserInterfaceIdiom:screen: wide (0.3574 of the short side), phoneHeight
+    // high and phoneEdgeSpacing above the band's bottom, centered as SpringBoard's SBHomeGrabberView
+    @Override
+    void layoutBars(double width, double height, Insets band) {
+        row.setLayoutY(Math.min(0, band.getTop() / 2 - 28.67));
+        double ear = (width - IOS_ISLAND_WIDTH) / 2;
+        clock.setLayoutX(ear / 2 + 4.33);
+        icons.setLayoutX(width - ear / 2 - 5.58);
+        var scene = getSkinnable().getScene();
+        double shortSide = scene == null ? width : Math.min(scene.getWidth(), scene.getHeight());
+        homeIndicator.setWidth(Math.round(0.3574 * shortSide));
+        homeIndicator.setLayoutX((width - homeIndicator.getWidth()) / 2);
+        homeIndicator.setLayoutY(band.getBottom() - 8 - 5);
+    }
+
+    // from the left of the signal's first bar
+    private void addIcons() {
+        double[] heights = {6.33, 8.67, 11, 13.67};
+        for (int i = 0; i < heights.length; i++) {
+            var signal = new Rectangle(-42.5 + i * 5.67, 36.17 - heights[i], 3.33, heights[i]);
+            signal.setArcWidth(2.33);
+            signal.setArcHeight(2.33);
+            icons.getChildren().add(fill(signal));
+        }
+        double wifi = -4.5;
+        icons.getChildren().addAll(
+                fan(wifi, 36.33, 0, 4.4),
+                fan(wifi, 36.33, 6.5, 9.33),
+                fan(wifi, 36.33, 11.5, 14.33));
+        var body = new Rectangle(13.5, 21.83, 26.67, 13.67);
+        body.setArcWidth(8.67);
+        body.setArcHeight(8.67);
+        var terminal = new SVGPath();
+        terminal.setContent("M0,0 H0.5 A1.5,1.5 0 0,1 2,1.5 V3.17 A1.5,1.5 0 0,1 0.5,4.67 H0 Z");
+        terminal.setLayoutX(40.5);
+        terminal.setLayoutY(26.33);
+        terminal.setOpacity(0.4);
+        icons.getChildren().addAll(fill(body), fill(terminal));
+    }
+
+    // "9:41" in our own digits at SF Pro's size and stroke as measured on the simulator, the ink centered on x and
+    // standing on the baseline: thinner horizontals than stems as in SF
+    private static Group clock(double baseline) {
+        var bowl = new SVGPath();
+        bowl.setContent("M-16.48,-8.67 A4.67,4.33 0 1,1 -7.14,-8.67 A4.67,4.33 0 1,1 -16.48,-8.67 Z"
+                + " M-14.23,-8.57 A2.42,2.58 0 1,1 -9.39,-8.57 A2.42,2.58 0 1,1 -14.23,-8.57 Z");
+        bowl.setFillRule(FillRule.EVEN_ODD);
+        var tail = new SVGPath();
+        tail.setContent("M-8.14,-8.67 L-8.14,-5.17 C-8.14,-2.17 -9.64,-0.67 -11.97,-0.67"
+                + " C-13.47,-0.67 -14.64,-1.34 -15.14,-2.51");
+        tail.setFill(null);
+        tail.setStrokeWidth(2);
+        tail.setStrokeLineCap(StrokeLineCap.BUTT);
+        var four = new SVGPath();
+        four.setContent("M5.1,-12.67 L8.1,-12.67 L8.1,-4.2 L9.76,-4.2 L9.76,-2.35 L8.1,-2.35 L8.1,0 L5.97,0"
+                + " L5.97,-2.35 L-0.07,-2.35 L-0.07,-4.2 Z M5.97,-11.27 L5.97,-4.2 L2.03,-4.2 Z");
+        four.setFillRule(FillRule.EVEN_ODD);
+        var one = new SVGPath();
+        one.setContent("M13.97,-12.67 L16.47,-12.67 L16.47,0 L14.21,0 L14.21,-10.33 L11.14,-8.17 L11.14,-10.33 Z");
+        var clock = new Group(fill(bowl), stroke(tail), fill(new Circle(-3.77, -9.62, 1.37)),
+                fill(new Circle(-3.77, -3.07, 1.37)), fill(four), fill(one));
+        clock.getTransforms().add(Transform.translate(0, baseline));
+        return clock;
+    }
+
+    private static final double IOS_ISLAND_WIDTH = 126;
+
+    private final Group row = new Group();
+    private final Group clock = clock(35.17);
+    private final Group icons = new Group();
+    private final Rectangle homeIndicator = new Rectangle(0, 5);
+
+}

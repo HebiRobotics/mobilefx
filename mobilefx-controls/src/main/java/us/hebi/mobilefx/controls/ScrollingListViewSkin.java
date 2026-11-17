@@ -1,13 +1,13 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
-import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.ListChangeListener;
+import javafx.collections.MapChangeListener;
 import javafx.collections.ObservableList;
+import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
@@ -30,7 +30,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * bar that floats over its end and the last one scrolls clear of the bar. Its rows reorder by a grip once the list
  * is reorderable ({@link ListReorder}). An item that is a sticky {@link ListSection} pins at its top, as in a plain
  * UITableView and Compose's stickyHeader, and a tap on a header or its pinned copy selects nothing. With
- * {@link #stackFromEndProperty() stackFromEnd} its rows stack from the end like a chat's.
+ * {@link Scrolling#setStackFromEnd stackFromEnd} its rows stack from the end like a chat's.
  * Public for the stylesheet, not API.
  *
  * @author Florian Enner
@@ -54,7 +54,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         flow().addEventFilter(MouseEvent.MOUSE_PRESSED, onHeader);
         flow().addEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
         flow().addEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
-        registerChangeListener(stackFromEnd, obs -> flow().setStackFromEnd(isStackFromEnd()));
+        control.getProperties().addListener(onProperties);
         registerChangeListener(control.itemsProperty(), obs -> watchItems(control.getItems()));
         watchItems(control.getItems());
         flow().setOnUserScroll(this::userScrolled);
@@ -62,26 +62,9 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     }
 
     /**
-     * Whether the rows stack from the end like a chat's, as LinearLayoutManager's stackFromEnd and a LazyColumn with
-     * reverseLayout: rows shorter than the list sit at its end, rows that come in keep the end in view until the user
-     * scrolls away from it, and away from it the row at the top stays where it shows while rows come in above it
-     */
-    public final BooleanProperty stackFromEndProperty() {
-        return stackFromEnd;
-    }
-
-    public final boolean isStackFromEnd() {
-        return stackFromEnd.get();
-    }
-
-    public final void setStackFromEnd(boolean value) {
-        stackFromEnd.set(value);
-    }
-
-    /**
      * Whether the last row shows at the end and stays there as rows come in, as a chat's check of UIScrollView's
      * contentOffset against its bottom, or LazyListState's canScrollForward turning false, e.g. to hide a jump to the
-     * latest message. With {@link #stackFromEndProperty() stackFromEnd} only, true without it.
+     * latest message. With {@link Scrolling#setStackFromEnd stackFromEnd} only, true without it.
      */
     public final ReadOnlyBooleanProperty atEndProperty() {
         return atEnd.getReadOnlyProperty();
@@ -107,21 +90,11 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         onUserScroll.set(value);
     }
 
-    /**
-     * Makes a vertical list as tall as its first rows, as ComboBox's visibleRowCount does for its popup, e.g. for a few
-     * rows in a page where none shows cut off at its end. 0 for none, the default, where the list takes the stock 400 px.
-     */
-    public static void setVisibleRowCount(ListView<?> list, int count) {
-        if (count > 0) {
-            list.getProperties().put(VISIBLE_ROW_COUNT, count);
-        } else {
-            list.getProperties().remove(VISIBLE_ROW_COUNT);
-        }
-        list.requestLayout();
-    }
-
-    public static int getVisibleRowCount(ListView<?> list) {
-        return list.getProperties().get(VISIBLE_ROW_COUNT) instanceof Integer count ? count : 0;
+    // after the old skin's dispose, which took the pseudo-class off the list
+    @Override
+    public void install() {
+        super.install();
+        stackFromEndChanged();
     }
 
     @Override
@@ -137,6 +110,8 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         flow().removeEventFilter(MouseEvent.MOUSE_CLICKED, onHeader);
         flow().removeEventHandler(MouseEvent.MOUSE_PRESSED, onTextPress);
         watchItems(null);
+        getSkinnable().getProperties().removeListener(onProperties);
+        getSkinnable().pseudoClassStateChanged(STACK_FROM_END, false);
         super.dispose();
     }
 
@@ -151,7 +126,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     // the rows' own heights, which the platform's style sets, so the first layout has them
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-        int rows = getVisibleRowCount(getSkinnable());
+        int rows = Scrolling.getVisibleRowCount(getSkinnable());
         if (rows > 0 && getSkinnable().getOrientation() == Orientation.VERTICAL) {
             return topInset + flow().rowsLength(rows) + bottomInset;
         }
@@ -199,7 +174,7 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
     // stock skin keeps the index at the top, so a row that comes in above would push the rows in view down.
     private void itemsChanged(ListChangeListener.Change<? extends T> change) {
         var flow = getVirtualFlow();
-        if (!isStackFromEnd() || flow().isAtEnd() || flow.getFirstVisibleCell() == null) {
+        if (!Scrolling.isStackFromEnd(getSkinnable()) || flow().isAtEnd() || flow.getFirstVisibleCell() == null) {
             return;
         }
         ListCell<T> top = flow.getFirstVisibleCell();
@@ -210,6 +185,18 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         if (index >= 0) {
             flow().keep(index, top.getLayoutY());
         }
+    }
+
+    private void propertyChanged(MapChangeListener.Change<?, ?> change) {
+        if (change.getKey() == Scrolling.STACK_FROM_END) {
+            stackFromEndChanged();
+        }
+    }
+
+    private void stackFromEndChanged() {
+        boolean on = Scrolling.isStackFromEnd(getSkinnable());
+        flow().setStackFromEnd(on);
+        getSkinnable().pseudoClassStateChanged(STACK_FROM_END, on);
     }
 
     private void userScrolled() {
@@ -268,13 +255,13 @@ public class ScrollingListViewSkin<T> extends ListViewSkin<T> {
         }
     }
 
-    private static final Object VISIBLE_ROW_COUNT = new Object();
+    private static final PseudoClass STACK_FROM_END = PseudoClass.getPseudoClass("stack-from-end");
     private final EventHandler<MouseEvent> onPress = this::pressed;
     private final EventHandler<MouseEvent> onDrag = this::dragged;
     private final EventHandler<MouseEvent> onHeader = this::headerTapped;
     private final EventHandler<MouseEvent> onTextPress = this::keepTextFocus;
     private final ListChangeListener<T> onItems = this::itemsChanged;
-    private final BooleanProperty stackFromEnd = new SimpleBooleanProperty(this, "stackFromEnd");
+    private final MapChangeListener<Object, Object> onProperties = this::propertyChanged;
     private final ReadOnlyBooleanWrapper atEnd = new ReadOnlyBooleanWrapper(this, "atEnd", true);
     private final ObjectProperty<EventHandler<ActionEvent>> onUserScroll = new SimpleObjectProperty<>(this, "onUserScroll");
     private ObservableList<T> watched;

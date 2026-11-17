@@ -292,7 +292,7 @@ public class RootOverlaysTest {
                 dialog.show(content, result -> {
                 });
                 assertSame(platform == MobileOs.ANDROID ? field : dialog.getDialogPane(), scene.getFocusOwner(), platform.name());
-                dialog.cancel();
+                dialog.hide();
                 assertSame(field, scene.getFocusOwner(), platform + " back after the dialog");
 
                 // the root takes a focus that nothing had before
@@ -330,7 +330,7 @@ public class RootOverlaysTest {
                     var dialog = new SceneDialog("Saved", null, ButtonType.CLOSE);
                     dialog.show(content, result -> {
                     });
-                    dialog.cancel();
+                    dialog.hide();
                     assertSame(field, scene.getFocusOwner(), platform + " back after the dialog");
                     assertEquals(platform == MobileOs.ANDROID ? List.of() : List.of(field, field, field), withKeyboard,
                             platform + " sheet, side sheet and alert, Android's alert left it with the field");
@@ -450,7 +450,7 @@ public class RootOverlaysTest {
                 var dialog = new SceneDialog("Saved", null, ButtonType.CLOSE);
                 dialog.show(content, result -> {
                 });
-                dialog.cancel();
+                dialog.hide();
                 assertEquals(3, field.getCaretPosition(), platform + " caret after the dialog");
                 assertEquals(0, field.getSelection().getLength(), platform + " nothing selected after the dialog");
             });

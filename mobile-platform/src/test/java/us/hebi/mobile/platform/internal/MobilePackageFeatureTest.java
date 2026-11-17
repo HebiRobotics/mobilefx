@@ -29,24 +29,28 @@ public class MobilePackageFeatureTest {
 
     @Test
     public void componentsOfModulesGoIntoTheApplication() {
-        String files = MobilePackageFeature.applicationChildren("module!file", """
+        String files = applicationChildren("""
                 <?xml version="1.0" encoding="utf-8"?>
-                <!-- Children of <application> that share files of the app with other apps -->
-                <application xmlns:android="http://schemas.android.com/apk/res/android">
+                <!-- An <application> that shares files of the app with other apps -->
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                    <application>
 
-                    <!-- The authority is the app's -->
-                    <provider
-                        android:name="us.hebi.mobile.files.android.FilesProvider"
-                        android:authorities="${applicationId}.files"
-                        android:exported="false" />
+                        <!-- The authority is the app's -->
+                        <provider
+                            android:name="us.hebi.mobile.files.android.FilesProvider"
+                            android:authorities="${applicationId}.files"
+                            android:exported="false" />
 
-                </application>
+                    </application>
+                </manifest>
                 """);
         // A jar that was built on Windows
-        String ar = MobilePackageFeature.applicationChildren("module!file", """
-                <application xmlns:android="http://schemas.android.com/apk/res/android">
-                    <meta-data android:name="com.google.ar.core" android:value="optional" />
-                </application>
+        String ar = applicationChildren("""
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                    <application>
+                        <meta-data android:name="com.google.ar.core" android:value="optional" />
+                    </application>
+                </manifest>
                 """.replace("\n", "\r\n"));
         assertEquals("""
                 <?xml version="1.0" encoding="utf-8"?>
@@ -86,10 +90,41 @@ public class MobilePackageFeatureTest {
     }
 
     @Test
+    public void permissionsOfModulesGoIntoTheManifest() {
+        String camera = MobilePackageFeature.manifestChildren("module!file", """
+                <?xml version="1.0" encoding="utf-8"?>
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                    <uses-permission android:name="android.permission.CAMERA" />
+                    <!-- <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" /> -->
+                    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+                </manifest>
+                """);
+        assertEquals(Set.of("android.permission.CAMERA", "android.permission.RECORD_AUDIO"), MobilePackageFeature.permissions(camera));
+        assertEquals("", MobilePackageFeature.applicationChildren("module!file", camera));
+    }
+
+    @Test
+    public void oneModuleBringsPermissionsAndComponents() {
+        String files = MobilePackageFeature.manifestChildren("module!file", """
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                    <uses-permission android:name="android.permission.INTERNET" />
+                    <application>
+                        <provider android:name="us.hebi.mobile.files.android.FilesProvider" android:exported="false" />
+                    </application>
+                </manifest>
+                """);
+        assertEquals(Set.of("android.permission.INTERNET"), MobilePackageFeature.permissions(files));
+        assertEquals("<provider android:name=\"us.hebi.mobile.files.android.FilesProvider\" android:exported=\"false\" />",
+                MobilePackageFeature.applicationChildren("module!file", files));
+    }
+
+    @Test
     public void attributesOfTheApplicationAreRefused() {
-        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.applicationChildren("module!file", """
-                <application xmlns:android="http://schemas.android.com/apk/res/android" android:largeHeap="true">
-                </application>
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> applicationChildren("""
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                    <application android:largeHeap="true">
+                    </application>
+                </manifest>
                 """));
         assertTrue(refused.getMessage().startsWith("module!file has more than xmlns:android on <application>"), refused.getMessage());
         assertTrue(refused.getMessage().endsWith("android:largeHeap=\"true\""), refused.getMessage());
@@ -97,20 +132,37 @@ public class MobilePackageFeatureTest {
 
     @Test
     public void otherNamespacesAreRefused() {
-        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.applicationChildren("module!file", """
-                <application xmlns:android="http://schemas.android.com/apk/res/android"
-                             xmlns:tools="http://schemas.android.com/tools">
-                    <meta-data android:name="com.google.ar.core" android:value="optional" tools:replace="android:value" />
-                </application>
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> applicationChildren("""
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+                          xmlns:tools="http://schemas.android.com/tools">
+                    <application>
+                        <meta-data android:name="com.google.ar.core" android:value="optional" tools:replace="android:value" />
+                    </application>
+                </manifest>
                 """));
+        assertTrue(refused.getMessage().startsWith("module!file has more than xmlns:android on <manifest>"), refused.getMessage());
         assertTrue(refused.getMessage().endsWith("xmlns:tools=\"http://schemas.android.com/tools\""), refused.getMessage());
     }
 
     @Test
+    public void applicationWithoutManifestIsRefused() {
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> applicationChildren("""
+                <application xmlns:android="http://schemas.android.com/apk/res/android">
+                    <meta-data android:name="com.google.ar.core" android:value="optional" />
+                </application>
+                """));
+        assertTrue(refused.getMessage().startsWith("module!file has no <manifest> ... </manifest>"), refused.getMessage());
+    }
+
+    @Test
     public void bareComponentsAreRefused() {
-        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.applicationChildren("module!file",
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> applicationChildren(
                 "<meta-data android:name=\"com.google.ar.core\" android:value=\"optional\" />"));
-        assertTrue(refused.getMessage().startsWith("module!file has no <application> ... </application>"), refused.getMessage());
+        assertTrue(refused.getMessage().startsWith("module!file has no <manifest> ... </manifest>"), refused.getMessage());
+    }
+
+    private static String applicationChildren(String fragment) {
+        return MobilePackageFeature.applicationChildren("module!file", MobilePackageFeature.manifestChildren("module!file", fragment));
     }
 
     @Test

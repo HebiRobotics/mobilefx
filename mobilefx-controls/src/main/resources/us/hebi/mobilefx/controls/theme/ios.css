@@ -4461,7 +4461,7 @@ Text {
   -fx-border-color: -color-on-primary;
 }
 
-.back-button .icon-arrow_back {
+.back-button .icon-arrow_back, .back-arrow .icon-arrow_back {
   visibility: hidden;
 }
 
@@ -5437,9 +5437,6 @@ Text {
 }
 .context-menu .menu-item.submenu-header > .graphic-container > .icon {
   -fx-border-color: -color-on-surface-variant;
-}
-.context-menu .menu-item.submenu-header > .graphic-container > .icon-arrow_back {
-  visibility: hidden;
 }
 .context-menu .separator-menu-item {
   -fx-pref-height: -1;
@@ -7701,6 +7698,14 @@ Text {
 .one-time-code-field:invalid > .boxes > .box {
   -fx-background-color: -color-error, -color-code-box-bg;
 }
+.one-time-code-field > .problem {
+  -fx-text-fill: -color-error;
+  -fx-padding: 8px 0 0 0;
+}
+.one-time-code-field > .problem, .type-footnote {
+  -fx-font-size: 13px;
+}
+
 .one-time-code-field > .caret {
   -fx-min-width: 2px;
   -fx-pref-width: 2px;
@@ -7737,30 +7742,30 @@ Text {
   -color-fake-system-bars-key: rgba(0, 0, 0, 0.6);
   -color-fake-system-bars-key-ripple: rgba(0, 0, 0, 0.1019607843);
 }
-.fake-system-bars .fill {
-  -fx-fill: -color-fake-system-bars-icon;
+.system-bars-preview .fill {
+  -fx-fill: -color-system-bars-preview-icon;
 }
-.fake-system-bars .stroke {
-  -fx-stroke: -color-fake-system-bars-icon;
+.system-bars-preview .stroke {
+  -fx-stroke: -color-system-bars-preview-icon;
 }
-.fake-system-bars .handle {
-  -fx-fill: -color-fake-system-bars-handle;
+.system-bars-preview .handle {
+  -fx-fill: -color-system-bars-preview-handle;
 }
-.fake-system-bars .key-icon {
-  -fx-fill: -color-fake-system-bars-key;
+.system-bars-preview .key-icon {
+  -fx-fill: -color-system-bars-preview-key;
 }
-.fake-system-bars .key-ripple {
-  -fx-fill: -color-fake-system-bars-key-ripple;
+.system-bars-preview .key-ripple {
+  -fx-fill: -color-system-bars-preview-key-ripple;
 }
-.fake-system-bars .fill, .fake-system-bars .stroke, .fake-system-bars .handle, .fake-system-bars .key-icon {
+.system-bars-preview .fill, .system-bars-preview .stroke, .system-bars-preview .handle, .system-bars-preview .key-icon {
   transition: -fx-fill 200ms ease-out, -fx-stroke 200ms ease-out;
 }
 
 @media (prefers-color-scheme: dark) {
-  .fake-system-bars {
-    -color-fake-system-bars-icon: white;
-    -color-fake-system-bars-handle: rgba(255, 255, 255, 0.9215686275);
-    -color-fake-system-bars-key: white;
-    -color-fake-system-bars-key-ripple: rgba(255, 255, 255, 0.2);
+  .system-bars-preview {
+    -color-system-bars-preview-icon: white;
+    -color-system-bars-preview-handle: rgba(255, 255, 255, 0.9215686275);
+    -color-system-bars-preview-key: white;
+    -color-system-bars-preview-key-ripple: rgba(255, 255, 255, 0.2);
   }
 }

@@ -31,9 +31,9 @@ class CssReload {
         try {
             Files.createDirectories(directory);
         } catch (IOException e) {
-            System.out.println("sampler: css reload cannot create " + directory + ": " + e);
+            Sampler.log("sampler: css reload cannot create " + directory + ": " + e);
         }
-        var reload = new CssReload(directory, System.out::println);
+        var reload = new CssReload(directory, Sampler::log);
         var thread = new Thread(reload::watch, "css-reload");
         thread.setDaemon(true);
         thread.start();

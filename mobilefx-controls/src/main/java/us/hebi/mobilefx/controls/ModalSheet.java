@@ -42,7 +42,7 @@ import java.util.stream.DoubleStream;
  * @author Florian Enner
  * @since 13 Oct 2026
  */
-class ModalSheet extends StackPane implements Overlay {
+class ModalSheet extends StackPane implements LayerEntry {
 
     /**
      * Shows the content over the root above the node, on top of a sheet that shows there, which stays as it is under

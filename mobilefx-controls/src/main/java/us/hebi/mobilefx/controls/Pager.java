@@ -74,9 +74,6 @@ public class Pager extends Control {
         selectedIndex.set(value);
     }
 
-    public void select(int index) {
-        setSelectedIndex(index);
-    }
 
     /**
      * The number of pages, e.g. the dots of a {@link PageIndicator}

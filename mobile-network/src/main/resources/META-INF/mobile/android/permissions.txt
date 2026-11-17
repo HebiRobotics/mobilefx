@@ -1,2 +1,0 @@
-android.permission.INTERNET
-android.permission.CHANGE_WIFI_MULTICAST_STATE

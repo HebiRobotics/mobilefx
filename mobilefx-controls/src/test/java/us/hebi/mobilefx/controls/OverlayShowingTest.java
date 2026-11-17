@@ -1,8 +1,5 @@
 package us.hebi.mobilefx.controls;
 
-import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.event.ActionEvent;
-import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -23,13 +20,12 @@ import us.hebi.mobilefx.testing.FxTester;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The root's overlayShowing: true for a sheet, dialog, popover, an app's own overlay or a menu until it left its
- * layer, false for a snackbar and a tooltip. Each overlay's own showing and onHidden.
+ * layer, false for a snackbar and a tooltip. Each overlay's own showing, onShown and onHidden.
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -60,7 +56,7 @@ public class OverlayShowingTest {
             dialog.show(content, result -> {
             });
             assertTrue(root.isOverlayShowing(), "dialog");
-            dialog.cancel();
+            dialog.hide();
             assertFalse(root.isOverlayShowing(), "dialog canceled");
 
             var popover = new Popover(new Label("Content"));
@@ -161,10 +157,10 @@ public class OverlayShowingTest {
         });
     }
 
-    // the overlays' own showing and onHidden, as PopupWindow's: false as it starts to leave, onHidden once after its
-    // exit motion
+    // the overlays' own showing, onShown and onHidden, as PopupWindow's: onShown once as it shows, before its entrance
+    // motion ends, false as it starts to leave, onHidden once after its exit motion
     @FxTest
-    public void eachOverlaysShowingAndOnHidden() throws Exception {
+    public void eachOverlaysShowingOnShownAndOnHidden() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             var button = FxTester.runAndWait(() -> new Button("Open"));
             var content = FxTester.runAndWait(() -> new StackPane(button));
@@ -178,47 +174,50 @@ public class OverlayShowingTest {
             FxTester.runAndWait(() -> {
                 var fromButton = new ActionSheet("Arm", null).action("Share", () -> {
                 });
-                assertHides(platform + " action sheet", fromButton.showingProperty(), fromButton::setOnHidden,
+                assertHides(platform + " action sheet", fromButton,
                         () -> fromButton.show(button), fromButton::hide);
                 var centered = new ActionSheet("Arm", null).action("Share", () -> {
                 });
                 centered.setCentered(true);
-                assertHides(platform + " centered action sheet", centered.showingProperty(), centered::setOnHidden,
+                assertHides(platform + " centered action sheet", centered,
                         () -> centered.show(button), centered::hide);
                 var bottom = new BottomSheet("Sheet");
-                assertHides(platform + " bottom sheet", bottom.showingProperty(), bottom::setOnHidden,
+                assertHides(platform + " bottom sheet", bottom,
                         () -> bottom.show(content), bottom::hide);
                 var side = new SideSheet("Filters", new Label("Content"));
-                assertHides(platform + " side sheet", side.showingProperty(), side::setOnHidden,
+                assertHides(platform + " side sheet", side,
                         () -> side.show(content), side::hide);
                 var popover = new Popover(new Label("Content"));
-                assertHides(platform + " popover", popover.showingProperty(), popover::setOnHidden,
+                assertHides(platform + " popover", popover,
                         () -> popover.show(button), popover::hide);
                 var snackbar = new Snackbar("Saved");
-                assertHides(platform + " snackbar", snackbar.showingProperty(), snackbar::setOnHidden,
+                assertHides(platform + " snackbar", snackbar,
                         () -> snackbar.show(content), snackbar::hide);
                 var viewer = new PhotoViewer(List.of(new WritableImage(400, 300)));
-                assertHides(platform + " photo viewer", viewer.showingProperty(), viewer::setOnHidden,
+                assertHides(platform + " photo viewer", viewer,
                         () -> viewer.show(content), viewer::hide);
                 var dialog = new SceneDialog(new DialogPane());
                 dialog.getDialogPane().getButtonTypes().add(ButtonType.OK);
-                assertHides(platform + " dialog", dialog.showingProperty(), dialog::setOnHidden,
+                assertHides(platform + " dialog", dialog,
                         () -> dialog.show(content), () -> dialog.close(ButtonType.OK));
                 var date = new DatePickerDialog();
-                assertHides(platform + " date picker", date.showingProperty(), date::setOnHidden,
-                        () -> date.show(content), date::cancel);
+                assertHides(platform + " date picker", date,
+                        () -> date.show(content), date::hide);
             });
         }
     }
 
-    private static void assertHides(String name, ReadOnlyBooleanProperty showing, Consumer<EventHandler<ActionEvent>> onHidden,
-            Runnable show, Runnable hide) {
+    private static void assertHides(String name, Overlay overlay, Runnable show, Runnable hide) {
+        var showing = overlay.showingProperty();
         var changes = new ArrayList<Boolean>();
         showing.addListener((obs, old, value) -> changes.add(value));
+        var shown = new AtomicInteger();
+        overlay.setOnShown(event -> shown.incrementAndGet());
         var hidden = new AtomicInteger();
-        onHidden.accept(event -> hidden.incrementAndGet());
+        overlay.setOnHidden(event -> hidden.incrementAndGet());
         assertFalse(showing.get(), name);
         show.run();
+        assertEquals(1, shown.get(), name + " shown before its entrance motion ended");
         FxTester.finishTransitions();
         assertTrue(showing.get(), name);
         hide.run();
@@ -226,6 +225,7 @@ public class OverlayShowingTest {
         assertEquals(0, hidden.get(), name + " before its exit motion ended");
         FxTester.finishTransitions();
         assertEquals(1, hidden.get(), name + " once it has gone");
+        assertEquals(1, shown.get(), name + " shown once");
         assertEquals(List.of(true, false), changes, name);
     }
 

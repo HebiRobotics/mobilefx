@@ -485,7 +485,10 @@ public class CatalogTest {
         return startSampler(width, height, new Sampler(system, () -> safeArea));
     }
 
-    private static MobileRoot startSampler(double width, double height, Sampler sampler) throws Exception {
+    /**
+     * The same with the sampler given, e.g. the store build's
+     */
+    static MobileRoot startSampler(double width, double height, Sampler sampler) throws Exception {
         var root = FxTester.runAndWait(() -> new MobileRoot());
         FxTester.showScene(() -> {
             var scene = new Scene(root);

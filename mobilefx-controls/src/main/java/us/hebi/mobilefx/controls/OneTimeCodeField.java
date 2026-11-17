@@ -6,6 +6,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
@@ -17,6 +18,7 @@ import javafx.scene.control.TextFormatter;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Path;
+import javafx.scene.text.TextAlignment;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -29,7 +31,8 @@ import java.util.List;
  * text field over them, so typing, pasting and the system keyboard work as in any field: the keyboard is the number
  * pad with the one-time code that iOS and Android offer from a message ({@link InputTraits.Keys#ONE_TIME_CODE}),
  * a digit goes after the last one, backspace takes the last one, and a whole code pasted or filled in replaces the
- * digits there. A filled field calls {@link #onCompleteProperty}, and :invalid marks a wrong code until the next edit.
+ * digits there. A filled field calls {@link #onCompleteProperty}, and :invalid marks a wrong code until the next edit,
+ * with the {@link #problemProperty} under the boxes to say what is wrong.
  *
  * @author Florian Enner
  * @since 16 Oct 2026
@@ -44,6 +47,10 @@ public class OneTimeCodeField extends Region {
         caret.getStyleClass().add("caret");
         caret.setManaged(false);
         caret.setMouseTransparent(true);
+        problem.getStyleClass().addAll("problem", TextRole.FOOTNOTE.getStyleClass());
+        problem.setWrapText(true);
+        problem.setTextAlignment(TextAlignment.CENTER);
+        Nodes.bindShown(problem, problem.textProperty().isNotEmpty());
         field.setTextFormatter(new TextFormatter<String>(this::filter));
         // focus only on a tap, a focused field at start would open the keyboard
         field.setFocusTraversable(false);
@@ -59,7 +66,7 @@ public class OneTimeCodeField extends Region {
         field.skinProperty().addListener(obs -> blinkWithTheField());
         InputTraits.setKeyboard(field, InputTraits.Keys.ONE_TIME_CODE);
         InputTraits.setContentType(field, InputTraits.ContentType.ONE_TIME_CODE);
-        getChildren().addAll(boxes, caret, field);
+        getChildren().addAll(boxes, caret, field, problem);
         layoutBoxes();
     }
 
@@ -135,6 +142,21 @@ public class OneTimeCodeField extends Region {
         invalid.set(value);
     }
 
+    /**
+     * What is wrong with the input, null if nothing
+     */
+    public final StringProperty problemProperty() {
+        return problemMessage;
+    }
+
+    public final String getProblem() {
+        return problemMessage.get();
+    }
+
+    public final void setProblem(String message) {
+        problemMessage.set(message);
+    }
+
     // a screen reader gets the field with the code, not each box
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
@@ -156,7 +178,13 @@ public class OneTimeCodeField extends Region {
 
     @Override
     protected double computePrefHeight(double width) {
-        return snappedTopInset() + boxes.prefHeight(-1) + snappedBottomInset();
+        double problemHeight = problem.isManaged() ? problem.prefHeight(problemWidth(width)) : 0;
+        return snappedTopInset() + boxes.prefHeight(-1) + problemHeight + snappedBottomInset();
+    }
+
+    private double problemWidth(double width) {
+        double content = width < 0 ? boxes.prefWidth(-1) : width - snappedLeftInset() - snappedRightInset();
+        return Math.max(0, content);
     }
 
     // the boxes in the middle and the field over them, the caret in the box that the next digit goes into
@@ -169,6 +197,11 @@ public class OneTimeCodeField extends Region {
         boxes.resizeRelocate(snapPositionX(x), snapPositionY(y), snapSizeX(width), snapSizeY(height));
         boxes.layout();
         field.resizeRelocate(boxes.getLayoutX(), boxes.getLayoutY(), boxes.getWidth(), boxes.getHeight());
+        if (problem.isManaged()) {
+            double problemWidth = problemWidth(getWidth());
+            problem.resizeRelocate(snapPositionX(snappedLeftInset()), snapPositionY(y + height),
+                    snapSizeX(problemWidth), snapSizeY(problem.prefHeight(problemWidth)));
+        }
         int next = getCode().length();
         if (next < boxes.getChildren().size()) {
             var box = boxes.getChildren().get(next);
@@ -253,6 +286,7 @@ public class OneTimeCodeField extends Region {
     private final TextField field = new TextField();
     private final HBox boxes = new HBox();
     private final Region caret = new Region();
+    private final Label problem = new Label();
     private final IntegerProperty length = new SimpleIntegerProperty(this, "length", DEFAULT_LENGTH) {
         @Override
         protected void invalidated() {
@@ -264,6 +298,18 @@ public class OneTimeCodeField extends Region {
         @Override
         protected void invalidated() {
             pseudoClassStateChanged(INVALID, get());
+            if (!get()) {
+                setProblem(null);
+            }
+        }
+    };
+    private final StringProperty problemMessage = new SimpleStringProperty(this, "problem") {
+        @Override
+        protected void invalidated() {
+            problem.setText(get() == null ? "" : get());
+            if (!problem.getText().isEmpty()) {
+                setInvalid(true);
+            }
         }
     };
 

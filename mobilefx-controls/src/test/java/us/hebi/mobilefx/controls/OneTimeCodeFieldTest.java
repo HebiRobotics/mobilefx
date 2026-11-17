@@ -95,6 +95,34 @@ public class OneTimeCodeFieldTest {
     }
 
     @FxTest
+    public void problemMarksInvalidUntilTheNextEdit() {
+        FxTester.runAndWait(() -> {
+            var code = new OneTimeCodeField();
+            code.setCode("12345");
+            var scene = new Scene(code, 400, 300);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            code.applyCss();
+            double before = code.prefHeight(400);
+            var label = (Label) code.lookup(".problem");
+            assertFalse(label.isVisible());
+            code.setProblem("That code is wrong");
+            code.applyCss();
+            assertTrue(label.isVisible());
+            assertTrue(code.isInvalid());
+            assertTrue(code.getPseudoClassStates().contains(INVALID));
+            assertTrue(code.prefHeight(400) > before, "room for the problem");
+            code.getField().replaceSelection("6");
+            assertNull(code.getProblem());
+            assertFalse(code.isInvalid());
+            assertFalse(label.isVisible());
+            code.setProblem("Expired");
+            code.setInvalid(false);
+            assertNull(code.getProblem());
+            assertEquals(before, code.prefHeight(400));
+        });
+    }
+
+    @FxTest
     public void invalidUntilTheNextEdit() {
         FxTester.runAndWait(() -> {
             var code = new OneTimeCodeField();

@@ -239,7 +239,7 @@ public class KeyboardLiftTest {
             FxTester.runAndWait(() -> {
                 var fields = fields();
                 var form = new FormField("Description", "Arm");
-                form.setSupporting("Shown in the robot list");
+                form.setSupportingText("Shown in the robot list");
                 form.setMaxLength(20);
                 fields.getChildren().add(14, form);
                 var scroll = page(platform, fields);
