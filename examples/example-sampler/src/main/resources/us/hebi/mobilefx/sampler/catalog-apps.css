@@ -178,18 +178,6 @@
   -fx-background-radius: 4px;
 }
 
-/* the tags under Built with in a demo's intro, in line with the header's text, bigger targets, the ones that open a
-   page with a pressed state */
-.app-intro-tags {
-  -fx-padding: 0 16px;
-}
-.app-intro-tags > .tag {
-  -fx-padding: 6px 10px;
-}
-.app-intro-tags > .tag.tappable:active {
-  -fx-background-color: -color-surface-container-highest, -color-pressed;
-}
-
 /* Show layers in a demo's intro (ShowLayers): a dashed outline around each native view, a tag on it and on the
    first JavaFX surface over it */
 .layers-native-view {

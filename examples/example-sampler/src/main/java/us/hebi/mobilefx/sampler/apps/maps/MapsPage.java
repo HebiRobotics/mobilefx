@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler.apps.maps;
 
+import javafx.beans.InvalidationListener;
 import javafx.geometry.Pos;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.RadioMenuItem;
@@ -18,6 +19,7 @@ import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SearchBar;
@@ -54,7 +56,7 @@ final class MapsPage extends Page {
         });
         match();
         HBox.setHgrow(search, Priority.ALWAYS);
-        var field = new HBox(4, back, search, look, info);
+        var field = new HBox(4, back, search, look, settings);
         field.setAlignment(Pos.CENTER_LEFT);
         var searchCard = new Card(Card.Kind.ELEVATED, field);
         searchCard.getStyleClass().add("maps-search");
@@ -80,10 +82,15 @@ final class MapsPage extends Page {
         content.getStyleClass().add("maps");
         content.getStylesheets().add(STYLESHEET);
         content.getChildren().setAll(map, overlay);
-        // the map closes with the page, which the sampler makes anew for each visit
+        // the map follows the app's light or dark while the page shows and closes with the page, which the sampler
+        // makes anew for each visit
         content.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
+                MobileTheme.darkProperty().removeListener(dark);
                 handle.close();
+            } else if (old == null) {
+                MobileTheme.darkProperty().addListener(dark);
+                dark.invalidated(null);
             }
         });
         setContent(content);
@@ -106,6 +113,10 @@ final class MapsPage extends Page {
 
     MenuButton getLook() {
         return look;
+    }
+
+    IconButton getSettings() {
+        return settings;
     }
 
     IconButton getRecenter() {
@@ -174,12 +185,13 @@ final class MapsPage extends Page {
     private final VBox suggestions = new VBox();
 
     private final StackPane content = new StackPane();
-    private final NativeViewHandle handle = NativeMap.create();
+    private final NativeViewHandle handle = NativeMap.create(MobileTheme.isDark());
+    private final InvalidationListener dark = obs -> NativeMap.setDark(handle, MobileTheme.isDark());
     private final NativeView map = MobileFx.nativeView(handle);
     private final IconButton back = new IconButton(Icons.ARROW_BACK, button -> MobileRoot.of(button).back());
     private final SearchBar search = new SearchBar();
     private final MenuButton look = LookMenu.create();
-    private final IconButton info = new IconButton(Icons.INFO, SamplerPages::showInfo);
+    private final IconButton settings = new IconButton(Icons.SETTINGS, SamplerPages::showInfo);
     private final IconButton recenter = new IconButton(RECENTER, () -> NativeMap.center(handle));
     private final MenuButton types = new MenuButton(null, LAYERS.create());
 

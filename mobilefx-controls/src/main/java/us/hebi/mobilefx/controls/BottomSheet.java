@@ -10,6 +10,7 @@ import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
+import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -337,7 +338,14 @@ public class BottomSheet extends VBox {
      * of the sheet, and a drag down at its top drags the sheet.
      */
     public BottomSheet scrollArea(Node content) {
-        var scroll = new ScrollPane(Objects.requireNonNull(content, "content"));
+        var scroll = new ScrollPane(Objects.requireNonNull(content, "content")) {
+            // the sheet asks a node without a bias at no width, which counted a wrapped line as one and left the list's
+            // end below a sheet that had room for it (sampler intros, phones nvd5)
+            @Override
+            public Orientation getContentBias() {
+                return Orientation.HORIZONTAL;
+            }
+        };
         scroll.getStyleClass().add("sheet-list");
         Skins.verticalOnly(scroll);
         VBox.setVgrow(scroll, Priority.ALWAYS);

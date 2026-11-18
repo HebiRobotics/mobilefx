@@ -12,7 +12,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
-import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Accordion;
@@ -302,20 +301,15 @@ public class SamplerPages {
                 intro.getChildren().add(new ListGroup(null, ListItem.toggle("Show layers", layers)));
             }
             if (!components.isEmpty()) {
-                var tags = new FlowPane(8, 8);
-                tags.getStyleClass().add("app-intro-tags");
-                tags.getStylesheets().add(CatalogApps.STYLESHEET);
+                // one row each, with a chevron to the page that shows the component
+                var built = new ListGroup("Built with");
                 for (String component : components) {
-                    var tag = new Tag(Tag.Kind.MUTED, component);
                     String shows = componentPage(component);
-                    if (open != null && shows != null) {
-                        tag.setAccessibleRole(AccessibleRole.BUTTON);
-                        Gestures.target(tag).onTap(() -> open.accept(all().stream()
-                                .filter(page -> page.getName().equals(shows)).findFirst().orElseThrow()));
-                    }
-                    tags.getChildren().add(tag);
+                    built.getRows().add(open == null || shows == null ? new ListItem(component)
+                            : ListItem.disclosure(component, () -> open.accept(all().stream()
+                            .filter(page -> page.getName().equals(shows)).findFirst().orElseThrow())));
                 }
-                intro.getChildren().add(new ListGroup("Built with", tags));
+                intro.getChildren().add(built);
             }
             intro.getStyleClass().add(Styles.GROUPED);
             return intro;

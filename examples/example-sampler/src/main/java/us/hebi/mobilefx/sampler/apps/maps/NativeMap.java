@@ -25,9 +25,9 @@ final class NativeMap {
     static final int SATELLITE = 1;
     static final int HYBRID = 2;
 
-    // A new map at the office, which its owner closes
-    static NativeViewHandle create() {
-        return NativeViewHandle.of(create0(LATITUDE, LONGITUDE));
+    // A new map at the office, light or dark, which its owner closes
+    static NativeViewHandle create(boolean dark) {
+        return NativeViewHandle.of(create0(LATITUDE, LONGITUDE, dark ? 1 : 0));
     }
 
     // Moves the map back to the office, animated, nothing once it is closed
@@ -51,8 +51,16 @@ final class NativeMap {
         }
     }
 
-    // The id of a new map around the point [deg], 0 on the desktop
-    private static int create0(double latitudeDeg, double longitudeDeg) {
+    // Shows the map light or dark, nothing once it is closed
+    static void setDark(NativeViewHandle map, boolean dark) {
+        int id = map.getId();
+        if (id != 0) {
+            setDark0(id, dark ? 1 : 0);
+        }
+    }
+
+    // The id of a new map around the point [deg], dark for 1, 0 on the desktop
+    private static int create0(double latitudeDeg, double longitudeDeg, int dark) {
         return 0;
     }
 
@@ -62,6 +70,10 @@ final class NativeMap {
 
     // Shows the map of the id as the type
     private static void setType0(int id, int type) {
+    }
+
+    // Shows the map of the id dark for 1, else light
+    private static void setDark0(int id, int dark) {
     }
 
     private NativeMap() {
@@ -76,7 +88,7 @@ final class NativeMapSubstitutions {
 
     @Substitute
     @CFunction("sampler_maps_create")
-    private static native int create0(double latitudeDeg, double longitudeDeg);
+    private static native int create0(double latitudeDeg, double longitudeDeg, int dark);
 
     @Substitute
     @CFunction("sampler_maps_center")
@@ -85,5 +97,9 @@ final class NativeMapSubstitutions {
     @Substitute
     @CFunction("sampler_maps_set_type")
     private static native void setType0(int id, int type);
+
+    @Substitute
+    @CFunction("sampler_maps_set_dark")
+    private static native void setDark0(int id, int dark);
 
 }

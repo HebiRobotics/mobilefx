@@ -527,6 +527,25 @@ public class RootOverlaysTest {
         });
     }
 
+    // The sheet counted the list's wrapped lines as one each, so it came out short and the list's end lay below it
+    // (sampler intros, phones nvd5)
+    @FxTest
+    public void sheetsListOfWrappedLinesFitsTheSheet() {
+        FxTester.runAndWait(() -> {
+            var content = new StackPane();
+            var root = root(MobileOs.IOS, content);
+            var text = new Label("A wrapped line ".repeat(60));
+            text.setWrapText(true);
+            var bottomSheet = new BottomSheet("Sheet").scrollArea(new VBox(text));
+            ModalSheet.show(content, bottomSheet, null);
+            layOut(root);
+            var list = bottomSheet.getScrollArea();
+            assertTrue(text.getHeight() > 3 * text.getFont().getSize(), "wrapped");
+            assertTrue(text.getHeight() <= list.getViewportBounds().getHeight(), "all of it in the sheet: " + text.getHeight()
+                    + " in " + list.getViewportBounds().getHeight());
+        });
+    }
+
     @FxTest
     public void sheetStaysAboveTheKeyboardWithoutAShell() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

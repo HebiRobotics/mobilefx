@@ -7,8 +7,12 @@ import javafx.animation.AnimationTimer;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ObservableValue;
+import javafx.css.PseudoClass;
 import javafx.scene.Scene;
 import javafx.scene.control.Slider;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -20,14 +24,16 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.Styles;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.function.DoubleConsumer;
 
 /**
  * The Live Chart demo: live PID tuning after hebi-charts' example 05, the response of a simulated position loop
  * (Simulation) over the last 5 s in a chart-fx chart above a segmented control that picks the gains, the target or the plant
- * to show below it, so that they tune in view of the chart. The
+ * to show below it, so that they tune in view of the chart, in landscape with the chart on the left and the controls scrolling on the right. The
  * simulation steps at 200 Hz from the page's show until Stop is tapped or the page is left; stopped, nothing redraws.
  *
  * @author Florian Enner
@@ -100,17 +106,38 @@ public final class PidPage extends Page {
                 slider("Stiffness", 0, 20, 0, simulation::setStiffness));
 
         var groups = new ListGroup[]{gains, targetGroup, system};
-        var content = new VBox(new ListGroup(null, header, response), tabs, gains);
+        var controls = new VBox(tabs, gains);
         segments.setMaxWidth(Double.MAX_VALUE);
         tabs.getStyleClass().add("tabs");
         segments.setSelectedIndex(0);
         segments.selectedIndexProperty().addListener((obs, old, index) -> {
             if (index.intValue() >= 0) {
-                content.getChildren().set(2, groups[index.intValue()]);
+                controls.getChildren().set(1, groups[index.intValue()]);
             }
         });
-        content.getStyleClass().add("pid");
-        setContent(Page.groupedScrollPane(content));
+        var card = new ListGroup(null, header, response);
+        var column = new VBox(card, controls);
+        var scroll = Page.groupedScrollPane(column);
+        var layout = new HBox(scroll);
+        layout.getStyleClass().addAll("pid", Styles.GROUPED);
+        // in landscape the chart takes the height beside the controls, which scroll on their own
+        VBox.setVgrow(response, Priority.ALWAYS);
+        VBox.setVgrow(response.getParent(), Priority.ALWAYS);
+        HBox.setHgrow(card, Priority.ALWAYS);
+        layout.layoutBoundsProperty().addListener((obs, old, bounds) -> {
+            boolean landscape = bounds.getWidth() > bounds.getHeight();
+            if (landscape != (card.getParent() == layout)) {
+                layout.getChildren().setAll(landscape ? List.of(card, scroll) : List.of(scroll));
+                column.getChildren().setAll(landscape ? List.of(controls) : List.of(card, controls));
+                card.getRows().setAll(landscape ? List.of(response) : List.of(header, response));
+                HBox.setHgrow(scroll, landscape ? null : Priority.ALWAYS);
+                scroll.setPrefWidth(landscape ? CONTROLS_WIDTH : Region.USE_COMPUTED_SIZE);
+                layout.pseudoClassStateChanged(LANDSCAPE, landscape);
+            }
+        });
+        HBox.setHgrow(scroll, Priority.ALWAYS);
+        setContent(layout);
+        setScroller(scroll);
         setFab(run);
         // a closed demo or a hidden window gives no onHide
         showing = chart.sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
@@ -221,6 +248,9 @@ public final class PidPage extends Page {
 
     private static final String STYLESHEET = PidPage.class.getResource("pid.css").toExternalForm();
     private static final String CHART_STYLESHEET = MobileTheme.class.getResource("theme/third-party/chart-fx.css").toExternalForm();
+
+    private static final PseudoClass LANDSCAPE = PseudoClass.getPseudoClass("landscape");
+    private static final double CONTROLS_WIDTH = 300;
 
     private static final int HZ = 200;
     private static final double DT = 1.0 / HZ;

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.platform.NativeViewHandle;
+import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
@@ -106,6 +107,22 @@ public class MapsAppTest {
             var search = inScene(page.getSearch());
             assertTrue(inScene(look).getMinX() >= search.getMaxX(), "after the field: " + inScene(look));
             assertFalse(look.getItems().isEmpty());
+        });
+    }
+
+    // the intro's gear at the top right, the end of the search card (phones nvd5)
+    @Test
+    public void theGearEndsTheSearchCard() throws Exception {
+        var page = show(SAFE_AREA);
+        FxTester.runAndWait(() -> {
+            var gear = page.getSettings();
+            assertEquals(Icons.SETTINGS, gear.getIcon());
+            var card = page.getSearch().getParent().getParent();
+            assertTrue(isIn(gear, card), "in the search card");
+            var at = inScene(gear);
+            assertTrue(at.getMinX() >= inScene(page.getLook()).getMaxX(), "after the palette: " + at);
+            assertTrue(at.getMaxX() <= WIDTH - 16 && at.getMaxX() >= inScene(card).getMaxX() - 16, "at the card's end: " + at);
+            assertTrue(at.getMinY() >= 59 && at.getMaxY() <= inScene(card).getMaxY(), "at the top: " + at);
         });
     }
 

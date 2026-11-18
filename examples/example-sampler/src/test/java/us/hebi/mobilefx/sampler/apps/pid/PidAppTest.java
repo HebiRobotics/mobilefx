@@ -2,10 +2,13 @@ package us.hebi.mobilefx.sampler.apps.pid;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
@@ -18,7 +21,9 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -33,7 +38,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The Live Chart demo: the PID settles on its setpoint and Kd damps the overshoot, auto flip flips the setpoint every 2 s,
  * it runs from the show until Stop, leaving the page or closing the demo and runs again after a stop, a touch on the chart scrolls the page, and
- * a short chart gets fewer ticks than a large one, up to chart-fx.css's six
+ * a short chart gets fewer ticks than a large one, up to chart-fx.css's six, and in landscape the chart takes the left and the
+ * controls the right of the safe area
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -135,7 +141,7 @@ public class PidAppTest {
     public void aTouchOnTheChartScrollsThePage() throws Exception {
         var page = (PidPage) show().getCurrentPage();
         page.getRun().fire();
-        var scroll = (ScrollPane) page.getContent();
+        var scroll = (ScrollPane) page.getScroller();
         Touch.swipe(page.getChart(), 0, -200, Duration.seconds(0.5));
         FxTester.settle(page.getChart().getScene());
         assertTrue(scroll.getVvalue() > 0, "scrolled to " + scroll.getVvalue());
@@ -145,7 +151,7 @@ public class PidAppTest {
     public void theSegmentedControlShowsOneGroupUnderTheChart() throws Exception {
         var page = (PidPage) show().getCurrentPage();
         page.getRun().fire();
-        var content = ((ScrollPane) page.getContent()).getContent();
+        var content = ((ScrollPane) page.getScroller()).getContent();
         assertEquals(0, page.getSegments().getSelectedIndex());
         assertEquals(List.of("Position loop", "Kp", "Ki", "Kd", "i Clamp"), titles(content));
         FxTester.runAndWait(() -> page.getSegments().setSelectedIndex(1));
@@ -202,6 +208,73 @@ public class PidAppTest {
         }
     }
 
+    // the chart was a strip above the controls on the phones in landscape (sampler nvd5)
+    @FxTest
+    public void inLandscapeTheChartTakesTheLeftAndTheControlsTheRight() throws Exception {
+        try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots"))) {
+            snapshots.setScale(1);
+            snapshots.setDirectory("apps");
+            for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                boolean ios = platform == MobileOs.IOS;
+                double width = ios ? 852 : 800;
+                double height = ios ? 393 : 360;
+                var safeArea = ios ? new Insets(0, 59, 21, 59) : new Insets(24, 48, 0, 24);
+                var page = (PidPage) show(width, height, safeArea).getCurrentPage();
+                FxTester.advance(Duration.seconds(3));
+                page.getRun().fire();
+                FxTester.settle(page.getChart().getScene());
+                snapshots.write("pid-landscape-" + MobileTheme.getName() + ".png", page.getChart().getScene().getRoot());
+                FxTester.runAndWait(() -> {
+                    double left = safeArea.getLeft();
+                    double right = width - safeArea.getRight();
+                    double bottom = height - safeArea.getBottom();
+                    var chart = inScene(page.getChart());
+                    double below = bottom - inScene(page.getContent()).getMinY();
+                    assertTrue(chart.getWidth() >= 0.5 * (right - left) && chart.getHeight() >= 0.7 * below, platform + " chart at " + chart);
+                    var controls = new ArrayList<Node>();
+                    collectControls(page.getContent(), controls);
+                    assertTrue(controls.size() >= 5, platform + " controls " + controls);
+                    for (int i = 0; i < controls.size(); i++) {
+                        var at = inScene(controls.get(i));
+                        assertTrue(at.getMinX() >= left && at.getMaxX() <= right && at.getMinY() >= safeArea.getTop(),
+                                platform + " " + controls.get(i) + " at " + at);
+                        assertFalse(at.intersects(chart), platform + " " + controls.get(i) + " over the chart at " + at);
+                        for (int j = 0; j < i; j++) {
+                            assertFalse(at.intersects(inScene(controls.get(j))), platform + " " + controls.get(i) + " over " + controls.get(j));
+                        }
+                    }
+                    // the segments and the first slider in view beside the chart, the rest scroll
+                    for (var control : controls.subList(0, 2)) {
+                        assertTrue(inScene(control).getMaxY() <= bottom, platform + " " + control + " below the screen");
+                    }
+                    // the FAB on Android, the top bar's button on iOS
+                    var run = page.getRun().isVisible() ? page.getRun() : page.getTopAppBar().lookup(".fab-action");
+                    var at = inScene(run);
+                    assertTrue(at.getMinX() >= left && at.getMaxX() <= right && at.getMinY() >= safeArea.getTop() && at.getMaxY() <= bottom,
+                            platform + " Run at " + at);
+                    assertFalse(at.intersects(chart), platform + " Run over the chart at " + at);
+                });
+                page.getRun().fire();
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
+    // the segments, sliders and toggles
+    private static void collectControls(Node node, List<Node> controls) {
+        if (node instanceof SegmentedControl || node instanceof Slider || node instanceof Switch) {
+            controls.add(node);
+        } else if (node instanceof Parent parent) {
+            parent.getChildrenUnmodifiable().forEach(child -> collectControls(child, controls));
+        }
+    }
+
+    private static Bounds inScene(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
     // the y axis's ticks of a chart run for 3 s at the height in a window of the size
     private static int ticksAt(String name, double width, double height, double chartHeight, SnapshotWriter snapshots) throws Exception {
         var shell = FxTester.runAndWait(PidPage::create);
@@ -238,8 +311,14 @@ public class PidAppTest {
     }
 
     private static Shell show() throws Exception {
+        return show(393, 852, null);
+    }
+
+    // on a phone of the size with the safe area, null for none
+    private static Shell show(double width, double height, Insets safeArea) throws Exception {
         var shell = FxTester.runAndWait(PidPage::create);
-        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
+        FxTester.runAndWait(() -> shell.setSafeArea(safeArea));
+        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
         FxTester.waitForEvents();
         return shell;
     }

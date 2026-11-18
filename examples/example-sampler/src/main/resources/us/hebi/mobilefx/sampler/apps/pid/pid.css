@@ -6,6 +6,16 @@
     -fx-min-height: 280px;
 }
 
+/* beside the controls in landscape the chart takes the height there is */
+.pid:landscape .chart {
+    -fx-min-height: 0;
+}
+
+/* level with the segmented control at the top of the controls */
+.pid:landscape > .list-group {
+    -fx-padding: 8px 16px;
+}
+
 /* the segmented control inset as the grouped rows */
 .pid .tabs {
     -fx-padding: 8px 16px;

@@ -33,24 +33,24 @@ import us.hebi.mobile.platform.android.MobileNativeViews;
  */
 public final class MapsView {
 
-    // A new map around the point [deg], the id of its NativeViewHandle in the image
-    static int create(final double latitudeDeg, final double longitudeDeg) {
+    // A new map around the point [deg], light or dark, the id of its NativeViewHandle in the image
+    static int create(final double latitudeDeg, final double longitudeDeg, final boolean dark) {
         return MobileNativeViews.add(new MobileNativeViews.Factory() {
             @Override
             public View create(Activity activity) {
                 if (!hasKey(activity)) {
                     Log.i(TAG, "sampler: no Maps API key, the map is a plain surface");
-                    return surface(activity);
+                    return surface(activity, dark);
                 }
                 int status = MapsInitializer.initialize(activity);
                 if (status != 0) { // ConnectionResult.SUCCESS
                     Log.i(TAG, "sampler: no Play services for the map (" + status + "), the map is a plain surface");
-                    return surface(activity);
+                    return surface(activity, dark);
                 }
                 CameraPosition camera = CameraPosition.fromLatLngZoom(new LatLng(latitudeDeg, longitudeDeg), ZOOM);
                 MapView view = new MapView(activity, new GoogleMapOptions()
                         .camera(camera)
-                        .mapColorScheme(MapColorScheme.FOLLOW_SYSTEM));
+                        .mapColorScheme(colorScheme(dark)));
                 follow(activity, view);
                 return view;
             }
@@ -96,6 +96,26 @@ public final class MapsView {
         });
     }
 
+    // Shows the map of the id light or dark once it is ready, a surface at once, on any thread. Nothing once closed
+    static void setDark(final int id, final boolean dark) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                View view = MobileNativeViews.get(id);
+                if (view instanceof MapView) {
+                    ((MapView) view).getMapAsync(new OnMapReadyCallback() {
+                        @Override
+                        public void onMapReady(GoogleMap map) {
+                            map.setMapColorScheme(colorScheme(dark));
+                        }
+                    });
+                } else if (view != null) {
+                    view.setBackgroundColor(surfaceColor(dark));
+                }
+            }
+        });
+    }
+
     // The view starts in the activity's current state, resumed, and follows it until it leaves its window, which a
     // close does, or the activity is destroyed
     private static void follow(final Activity activity, final MapView view) {
@@ -120,12 +140,19 @@ public final class MapsView {
         }
     }
 
-    // Material 3's surface, light or dark as the system
-    private static View surface(Context context) {
+    private static int colorScheme(boolean dark) {
+        return dark ? MapColorScheme.DARK : MapColorScheme.LIGHT;
+    }
+
+    private static View surface(Context context, boolean dark) {
         View view = new View(context);
-        int night = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        view.setBackgroundColor(night == Configuration.UI_MODE_NIGHT_YES ? 0xFF141218 : 0xFFFEF7FF);
+        view.setBackgroundColor(surfaceColor(dark));
         return view;
+    }
+
+    // Material 3's surface
+    private static int surfaceColor(boolean dark) {
+        return dark ? 0xFF141218 : 0xFFFEF7FF;
     }
 
     // MapView's lifecycle calls for one activity, until the view is destroyed

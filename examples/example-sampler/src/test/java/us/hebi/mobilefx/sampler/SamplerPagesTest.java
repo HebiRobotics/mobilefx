@@ -2,7 +2,11 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.EventType;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -22,6 +26,7 @@ import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
@@ -31,10 +36,10 @@ import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Pulses;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Switch;
-import us.hebi.mobilefx.controls.Tag;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -237,7 +242,7 @@ public class SamplerPagesTest {
         var photoViewer = FxTester.runAndWait(() -> {
             assertNotNull(root.lookup(".bottom-sheet .app-intro .app-preview"), "the preview");
             assertNotNull(((ListItem) root.lookup(".bottom-sheet .list-item")).getLeading(), "an icon before the step");
-            return root.lookupAll(".bottom-sheet .tag").stream().filter(tag -> ((Tag) tag).getText().equals("PhotoViewer"))
+            return root.lookupAll(".bottom-sheet .list-item").stream().filter(row -> "PhotoViewer".equals(((ListItem) row).getTitle()))
                     .findFirst().orElseThrow();
         });
         FxTester.runAndWait(() -> tap(photoViewer));
@@ -248,17 +253,17 @@ public class SamplerPagesTest {
         });
     }
 
-    // Teleop hides its top bar, so its own info button shows the intro
+    // Teleop hides its top bar, so its own gear shows the intro
     @Test
-    public void teleopsInfoButtonShowsTheIntro() throws Exception {
+    public void teleopsGearShowsTheIntro() throws Exception {
         var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
         var scene = FxTester.showScene(() -> new Scene(root), 852, 393);
         var shell = FxTester.runAndWait(() -> demo("Teleop").openDemo(root.getContent()));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
-            assertFalse(shell.getCurrentPage().isTopAppBarVisible(), "no bar to hold the info button");
+            assertFalse(shell.getCurrentPage().isTopAppBarVisible(), "no bar to hold the gear");
             shell.lookupAll(".teleop .teleop-surface").stream()
-                    .filter(node -> node instanceof IconButton button && button.getIcon() == Icons.INFO)
+                    .filter(node -> node instanceof IconButton button && button.getIcon() == Icons.SETTINGS)
                     .findFirst().orElseThrow().executeAccessibleAction(AccessibleAction.FIRE);
             FxTester.finishTransitions();
         });
@@ -279,7 +284,7 @@ public class SamplerPagesTest {
         FxTester.waitForEvents();
         var toggle = FxTester.runAndWait(() -> {
             shell.lookupAll(".maps-search .icon-button").stream()
-                    .filter(node -> ((IconButton) node).getIcon() == Icons.INFO)
+                    .filter(node -> ((IconButton) node).getIcon() == Icons.SETTINGS)
                     .findFirst().orElseThrow().executeAccessibleAction(AccessibleAction.FIRE);
             FxTester.finishTransitions();
             return (Switch) root.lookup(".bottom-sheet .switch");
@@ -300,6 +305,78 @@ public class SamplerPagesTest {
             assertNull(shell.lookup(".layers-native-view"), "no outline");
             scene.getWindow().hide();
         });
+    }
+
+    // The intro's end lay below a sheet that had room for it on the phones, the "Built with" list cut off (nvd5): in
+    // every demo on both phones, Teleop and Maps also in landscape, the sheet shows the whole intro unless it is at its
+    // largest, and a finger brings its last row into view
+    @FxTest
+    public void everyRowOfADemosIntroCanBeReached() throws Exception {
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                boolean ios = platform == MobileOs.IOS;
+                for (SamplerPage demo : SamplerPages.all().stream()
+                        .filter(page -> page.isDemo() && !page.getGroup().equals("Test pages")).toList()) {
+                    double width = ios ? 393 : 360;
+                    double height = ios ? 852 : 800;
+                    reachIntro(demo, width, height, ios ? new Insets(59, 0, 34, 0) : new Insets(24, 0, 48, 0));
+                    if (demo.getName().equals("Teleop") || demo.getName().equals("Maps")) {
+                        reachIntro(demo, height, width, ios ? new Insets(0, 59, 21, 59) : new Insets(24, 48, 0, 24));
+                    }
+                }
+            }
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemSafeArea(null));
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
+    private static void reachIntro(SamplerPage demo, double width, double height, Insets safeArea) throws Exception {
+        String what = demo + " on " + MobileTheme.getPlatform() + " at " + width + " x " + height;
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemSafeArea(new SimpleObjectProperty<>(safeArea)));
+        var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
+        var scene = FxTester.showScene(() -> {
+            var shown = new Scene(root);
+            SamplerFonts.install(shown);
+            return shown;
+        }, width, height);
+        var shell = FxTester.runAndWait(() -> demo.openDemo(root.getContent()));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> SamplerPages.showInfo(shell));
+        FxTester.waitOut(Duration.seconds(1));
+        var list = FxTester.runAndWait(() -> {
+            var sheet = root.lookupAll(".bottom-sheet").stream()
+                    .filter(node -> ((BottomSheet) node).isShowing() && node.lookup(".sheet-list") != null)
+                    .reduce((first, last) -> last).orElseThrow(() -> new AssertionError(what + " no intro"));
+            var scroll = (ScrollPane) sheet.lookup(".sheet-list");
+            var intro = (Region) scroll.getContent();
+            assertTrue(intro.getHeight() <= scroll.getViewportBounds().getHeight() || sceneBounds(sheet).getHeight() > 0.85 * height,
+                    what + " the intro of " + intro.getHeight() + " px in a sheet of " + sceneBounds(sheet));
+            return scroll;
+        });
+        // up the list from its start side, beside the switches, until it ends
+        for (int i = 0; i < 8 && FxTester.runAndWait(() -> list.getVvalue() < list.getVmax()); i++) {
+            FxTester.runAndWait(() -> {
+                var at = sceneBounds(list);
+                var from = new Point2D(at.getMinX() + 32, at.getMaxY() - 16);
+                Touch.swipe(scene, from, new Point2D(from.getX(), at.getMinY() + 16), Duration.millis(500));
+            });
+            FxTester.waitOut(Duration.seconds(1));
+        }
+        FxTester.runAndWait(() -> {
+            var groups = ((Region) list.getContent()).getChildrenUnmodifiable();
+            var last = sceneBounds(((ListGroup) groups.getLast()).getRows().getLast());
+            var shown = sceneBounds(list);
+            assertTrue(last.getMinY() >= shown.getMinY() && last.getMaxY() <= shown.getMaxY(),
+                    what + " the last row at " + last + " in the list at " + shown);
+            assertTrue(shown.getMaxY() <= height - safeArea.getBottom(), what + " above the system's bar");
+            scene.getWindow().hide();
+        });
+    }
+
+    private static Bounds sceneBounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
     }
 
     private static SamplerPage demo(String name) {

@@ -11,14 +11,15 @@ static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *
 }
 
 // NativeMap.create0 in the image calls this directly: the id of a new map, 0 without Dalvik
-int sampler_maps_create(double latitudeDeg, double longitudeDeg) {
+int sampler_maps_create(double latitudeDeg, double longitudeDeg, int dark) {
     int attached;
     jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("create", "(DD)I", &method, &attached);
+    JNIEnv *dalvikEnv = findDalvik("create", "(DDZ)I", &method, &attached);
     if (dalvikEnv == NULL) {
         return 0;
     }
-    jint viewId = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, mapsViewClass, method, latitudeDeg, longitudeDeg);
+    jint viewId = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, mapsViewClass, method, latitudeDeg, longitudeDeg,
+            (jboolean) (dark != 0));
     mobile_platform_detach_dalvik(dalvikEnv, attached);
     return viewId;
 }
@@ -44,5 +45,17 @@ void sampler_maps_set_type(int viewId, int type) {
         return;
     }
     (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapsViewClass, method, (jint) viewId, (jint) type);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// NativeMap.setDark0 in the image calls this directly
+void sampler_maps_set_dark(int viewId, int dark) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("setDark", "(IZ)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapsViewClass, method, (jint) viewId, (jboolean) (dark != 0));
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }

@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobilefx.controls.IconButton;
+import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.Joystick;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
@@ -305,12 +306,18 @@ public class TeleopAppTest {
                     var bar = ((BorderPane) page.<Region>getContent().lookup(".teleop-overlay")).getTop();
                     var buttons = new ArrayList<Node>();
                     collect(bar, buttons);
-                    assertEquals(6, buttons.size(), platform + " close, info, Photo, Camera, the shutter and STOP");
+                    assertEquals(6, buttons.size(), platform + " close, Photo, Camera, the shutter, STOP and the gear");
                     for (var button : buttons) {
                         var at = inScene(button);
                         assertTrue(at.getMinX() >= safeArea.getLeft() && at.getMaxX() <= width - safeArea.getRight(),
                                 platform + " " + button + " at " + at);
                     }
+                    // the intro's gear at the top right (phones nvd5)
+                    var gear = inScene(page.getSettings());
+                    assertTrue(buttons.stream().allMatch(button -> inScene(button).getMaxX() <= gear.getMaxX()),
+                            platform + " the rightmost at " + gear);
+                    assertTrue(gear.getMaxY() <= safeArea.getTop() + 80, platform + " at the top at " + gear);
+                    assertEquals(Icons.SETTINGS, page.getSettings().getIcon(), platform + " a gear");
                     var sides = ((BorderPane) bar).getChildren().stream().filter(Node::isManaged)
                             .map(TeleopAppTest::inScene).sorted(Comparator.comparingDouble(Bounds::getMinX)).toList();
                     for (int i = 1; i < sides.size(); i++) {
