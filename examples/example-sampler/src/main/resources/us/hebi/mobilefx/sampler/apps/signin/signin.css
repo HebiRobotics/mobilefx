@@ -1,0 +1,21 @@
+/* The Sign in demo (SignInApp): a column of the step, a headline, the field and its buttons on the page's own
+   background, the code's problem in the theme's error color. */
+
+.sign-in {
+    -fx-spacing: 16px;
+    -fx-padding: 16px 16px 24px 16px;
+}
+
+.sign-in-step {
+    -fx-spacing: 6px;
+}
+
+.sign-in .problem {
+    -fx-text-fill: -color-error;
+    -fx-wrap-text: true;
+}
+
+.sign-in-again {
+    -fx-alignment: center-left;
+    -fx-min-height: 36px;
+}

@@ -522,9 +522,10 @@ $badge-offset-y: 9px !default;
   }
 
   // UIButton.Configuration.filled disabled, gray in place of a faded tint: tertiarySystemFill under tertiaryLabel, the
-  // label alone on a flat button, measured on the iPhone, iOS 27
+  // label alone on a flat button, measured on the iPhone, iOS 27. JavaFX weighs a pseudo-class below a style class, so
+  // accent names itself to beat AtlantaFX's .button.accent
   .button, .toggle-button, .menu-button, .split-menu-button {
-    &:disabled {
+    &:disabled, &.accent:disabled {
       -color-button-bg: -color-secondary-container;
       -color-button-bg-hover: -color-button-bg;
       -color-button-bg-focused: -color-button-bg;
@@ -546,7 +547,7 @@ $badge-offset-y: 9px !default;
       }
     }
 
-    &.flat:disabled {
+    &.flat:disabled, &.accent.flat:disabled {
       -color-button-bg: transparent;
       -color-button-fg: -color-outline;
     }

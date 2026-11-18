@@ -128,14 +128,14 @@ public class SlowPathsOverlayTest {
         scene.getWindow().hide();
     }
 
-    // the row's switch on the Settings tab, then back on the Components tab
+    // the row's switch on the Settings tab, then back on the Sampler tab
     private static void toggle(MobileRoot root) {
         root.lookup("#tab-settings").executeAccessibleAction(AccessibleAction.FIRE);
         FxTester.settle(root.getScene());
         var row = root.lookupAll(".list-item").stream().map(ListItem.class::cast)
                 .filter(item -> "Outline slow paths".equals(item.getTitle())).findFirst().orElseThrow();
         ((Switch) row.getTrailing()).fire();
-        root.lookup("#tab-components").executeAccessibleAction(AccessibleAction.FIRE);
+        root.lookup("#tab-sampler").executeAccessibleAction(AccessibleAction.FIRE);
         FxTester.settle(root.getScene());
     }
 

@@ -16,12 +16,14 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.IconButton;
+import us.hebi.mobilefx.controls.FloatingActionButton;
 import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
@@ -29,14 +31,18 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -121,8 +127,9 @@ public class CatalogTest {
             assertEquals(List.of("# Navigation", "Drawer and rail - Drawer, side sheet, rail on tablets"),
                     lines(rows(catalog)));
             catalog.search.setText("");
-            long components = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).count();
-            assertEquals(components, items(rows(catalog)).size(), "all again once it is cleared");
+            long components = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)
+                    && !page.getGroup().equals(SamplerPages.DEMOS)).count();
+            assertEquals(components, items(rows(catalog)).size(), "all again once it is cleared, the demos as cards");
         });
     }
 
@@ -221,7 +228,8 @@ public class CatalogTest {
     }
 
     // one menu for the platform and the appearance in the catalog's bar, beside Android's search bar, in place of the
-    // segments that sat in the bar's center on iOS and in a row below the search bar on Android
+    // segments that sat in the bar's center on iOS and in a row below the search bar on Android; the platform's
+    // segments are in the scroll now
     @Test
     public void theCatalogsBarHasTheLookMenu() throws Exception {
         var root = startSampler(393, 852);
@@ -234,7 +242,7 @@ public class CatalogTest {
                     var look = (MenuButton) bar.getActions().getLast();
                     assertTrue(look.getStyleClass().contains(LookMenu.STYLE_CLASS), platform.toString());
                     assertNull(bar.getTitleGraphic(), platform.toString());
-                    assertNull(catalog.getContent().lookup(".segmented-control"), platform.toString());
+                    assertNull(bar.lookup(".segmented-control"), platform.toString());
                 }
                 MobileTheme.setPlatform(MobileOs.IOS);
                 var android = ((MenuButton) bar.getActions().getLast()).getItems().stream()
@@ -245,6 +253,95 @@ public class CatalogTest {
         } finally {
             FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         }
+    }
+
+    // the apps as cards above the components, Teleop across the width, and no row of their group until a search
+    @Test
+    public void theAppsAreCardsAboveTheComponents() throws Exception {
+        var root = startSampler(393, 852);
+        var catalog = (Catalog) split(root).getList();
+        FxTester.runAndWait(() -> {
+            assertEquals("MobileFX", catalog.getTopAppBar().getTitle());
+            assertEquals("Search apps and components", catalog.search.getPromptText());
+            assertEquals(List.of("Teleop", "PID controller", "3D viewer", "Sign in", "Alerts", "Gallery", "Shop"),
+                    catalog.getContent().lookupAll(".card").stream().map(CatalogTest::cardName).toList());
+            assertFalse(lines(rows(catalog)).contains("# " + SamplerPages.DEMOS), "no row of the demos");
+            catalog.search.setText("pid");
+            var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
+            assertEquals(List.of("# " + SamplerPages.DEMOS, "PID controller - Live PID tuning on a chart"), lines(matches));
+            catalog.search.setText("");
+        });
+    }
+
+    // the segments below the bar pick the platform and follow it when the look menu picks one
+    @Test
+    public void theSegmentsSwitchThePlatformBothWays() throws Exception {
+        var root = startSampler(393, 852);
+        var catalog = (Catalog) split(root).getList();
+        try {
+            FxTester.runAndWait(() -> {
+                var segments = (SegmentedControl) catalog.getContent().lookup(".segmented-control");
+                assertEquals(0, segments.getSelectedIndex(), "iOS to start with");
+                segments.getSegments().get(1).fire();
+                assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
+                assertEquals(1, segments.getSelectedIndex());
+                var ios = ((MenuButton) catalog.getTopAppBar().getActions().getLast()).getItems().stream()
+                        .filter(item -> "iOS".equals(item.getText())).findFirst().orElseThrow();
+                ios.fire();
+                assertEquals(MobileOs.IOS, MobileTheme.getPlatform());
+                assertEquals(0, segments.getSelectedIndex(), "followed the look menu");
+                assertTrue(segments.getSegments().get(0).isSelected());
+            });
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        }
+    }
+
+    // HEBI's apps open in HEBI's orange and give the stock accent back once closed, the others keep it
+    @Test
+    public void hebisAppsOpenInItsOrange() throws Exception {
+        var root = startSampler(393, 852);
+        var catalog = (Catalog) split(root).getList();
+        var stock = FxTester.runAndWait(() -> List.of(String.valueOf(MobileTheme.getAccent()), String.valueOf(MobileTheme.getAccentDark())));
+        open(catalog, "3D viewer");
+        var demo = openDemo(root);
+        FxTester.runAndWait(() -> {
+            assertEquals(Color.web("#C4501B"), MobileTheme.getAccent());
+            assertEquals(Color.web("#E96E38"), MobileTheme.getAccentDark());
+            root.hideFullScreen(demo);
+        });
+        FxTester.waitOut(Duration.seconds(1));
+        FxTester.runAndWait(() -> assertEquals(stock, List.of(String.valueOf(MobileTheme.getAccent()),
+                String.valueOf(MobileTheme.getAccentDark())), "back once closed"));
+        open(catalog, "Sign in");
+        var signIn = openDemo(root);
+        FxTester.runAndWait(() -> {
+            assertEquals(stock, List.of(String.valueOf(MobileTheme.getAccent()), String.valueOf(MobileTheme.getAccentDark())), "stock");
+            root.hideFullScreen(signIn);
+        });
+        FxTester.waitOut(Duration.seconds(1));
+    }
+
+    // the catalog's first screen in the four themes, to look at
+    @Test
+    public void writesSnapshots() throws Exception {
+        try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots", "apps"))) {
+            snapshots.setScale(1);
+            for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                for (ColorScheme scheme : List.of(ColorScheme.LIGHT, ColorScheme.DARK)) {
+                    FxTester.useTheme(platform, scheme);
+                    var root = startSampler(393, 1300);
+                    FxTester.runAndWait(() -> snapshots.write("catalog-" + platform.name().toLowerCase(Locale.ROOT) + "-"
+                            + scheme.name().toLowerCase(Locale.ROOT), root));
+                }
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
+    private static String cardName(Node card) {
+        return ((Label) card.lookup(card.getStyleClass().contains("app-hero") ? ".app-hero-text > .label" : ".app-card > .label")).getText();
     }
 
     // what the app is, below the last group and not among the search's results
@@ -345,6 +442,15 @@ public class CatalogTest {
     }
 
     /**
+     * Stops a demo that runs from its show, the PID controller, so that it settles. Call on the FX thread.
+     */
+    static void stopRunning(Shell demo) {
+        if (demo.getCurrentPage().getFab() instanceof FloatingActionButton fab && "Stop".equals(fab.getText())) {
+            fab.fire();
+        }
+    }
+
+    /**
      * The sampler as HostApplication starts it on the desktop, in a scene of the size
      */
     static MobileRoot startSampler(double width, double height) throws Exception {
@@ -420,10 +526,17 @@ public class CatalogTest {
         FxTester.waitForEvents();
     }
 
+    // a page's row, an app's card, or the search's row of a demo without one (Chat)
     private static void open(Catalog catalog, String name) {
         FxTester.runAndWait(() -> items(rows(catalog)).stream()
-                .filter(row -> name.equals(row.getTitle()))
-                .findFirst().orElseThrow().fireEvent(new ActionEvent()));
+                .filter(row -> name.equals(row.getTitle())).map(Node.class::cast)
+                .findFirst().or(() -> catalog.getContent().lookupAll(".card").stream().filter(card -> name.equals(cardName(card))).findFirst())
+                .orElseGet(() -> {
+                    catalog.search.setText(name);
+                    return items((VBox) ((ScrollPane) catalog.search.getResults()).getContent()).stream()
+                            .filter(row -> name.equals(row.getTitle())).findFirst().orElseThrow();
+                })
+                .fireEvent(new ActionEvent()));
     }
 
     // in the scroll pane, below the large title and the search bar that the app bar puts above them

@@ -1,0 +1,212 @@
+package us.hebi.mobilefx.sampler.apps.pid;
+
+import javafx.application.Application;
+import javafx.application.ColorScheme;
+import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
+
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The PID controller demo: the PID settles on its setpoint and Kd damps the overshoot, auto flip flips the setpoint every 2 s,
+ * it runs from the show until Stop, leaving the page or closing the demo and runs again after a stop, a touch on the chart scrolls the page, and
+ * a short chart gets fewer ticks than a large one, up to chart-fx.css's six
+ *
+ * @author Florian Enner
+ * @since 17 Nov 2026
+ */
+public class PidAppTest {
+
+    @BeforeAll
+    public static void install() throws Exception {
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
+    }
+
+    @AfterAll
+    public static void reset() {
+        FxTester.runAndWait(() -> {
+            MobileTheme.setAppearance(Appearance.SYSTEM);
+            MobileTheme.animationsProperty().set(Animations.SYSTEM);
+            MobileTheme.setPlatform(MobileOs.IOS);
+            Application.setUserAgentStylesheet(null);
+        });
+    }
+
+    @Test
+    public void thePidSettlesAndKdDampsTheOvershoot() {
+        var defaults = new Simulation();
+        overshoot(defaults);
+        assertEquals(1, defaults.getState(), 0.01, "settles with the default gains");
+
+        double soft = overshoot(gains(20, 0));
+        double damped = overshoot(gains(20, 3));
+        assertTrue(soft > 0.1, "overshoot " + soft);
+        assertTrue(damped < soft / 3, "overshoot " + damped + " against " + soft);
+    }
+
+    @Test
+    public void autoFlipFlipsTheSetpointEveryTwoSeconds() {
+        var simulation = new Simulation();
+        while (simulation.getTime() < Simulation.FLIP_SECONDS - 0.01) {
+            simulation.step(0.005);
+        }
+        assertEquals(1, simulation.getTarget());
+        while (simulation.getTime() < Simulation.FLIP_SECONDS + 0.01) {
+            simulation.step(0.005);
+        }
+        assertEquals(-1, simulation.getTarget());
+
+        simulation.setAutoFlip(false);
+        for (int i = 0; i < 1000; i++) {
+            simulation.step(0.005);
+        }
+        assertEquals(-1, simulation.getTarget(), "no flip while off");
+    }
+
+    @FxTest
+    public void runsFromTheShowUntilStopOrLeavingThePage() throws Exception {
+        var shell = show();
+        var page = (PidPage) shell.getCurrentPage();
+        assertTrue(page.isRunning(), "running from the show");
+        assertEquals("Stop", page.getRun().getText());
+        FxTester.advance(Duration.seconds(2.5));
+        assertEquals(-1, page.getSetpoint().getValue(), "the setpoint follows the flip");
+        page.getRun().fire();
+        assertFalse(page.isRunning(), "stopped by a tap");
+        assertEquals("Run", page.getRun().getText());
+        FxTester.settle(page.getChart().getScene());
+        FxTester.advance(Duration.seconds(1));
+        assertTrue(FxTester.isAtRest(page.getChart().getScene()), "nothing redraws after Stop");
+
+        page.getRun().fire();
+        shell.push(new Page("Details"));
+        assertFalse(page.isRunning(), "stopped on leaving the page");
+        shell.back();
+        assertTrue(page.isRunning(), "running again on the return");
+        page.getRun().fire();
+    }
+
+    @FxTest
+    public void stopsWhenTheDemoCloses() throws Exception {
+        var page = (PidPage) show().getCurrentPage();
+        var scene = page.getChart().getScene();
+        FxTester.runAndWait(() -> scene.setRoot(new StackPane()));
+        assertFalse(page.isRunning());
+    }
+
+    @FxTest
+    public void runsAgainAfterStop() throws Exception {
+        var page = (PidPage) show().getCurrentPage();
+        for (double seconds : new double[]{6, 2.5, 6, 0.1, 1}) {
+            FxTester.advance(Duration.seconds(seconds));
+            page.getRun().fire();
+            FxTester.settle(page.getChart().getScene());
+            page.getRun().fire();
+        }
+        assertTrue(page.isRunning());
+        page.getRun().fire();
+    }
+
+    @FxTest
+    public void aTouchOnTheChartScrollsThePage() throws Exception {
+        var page = (PidPage) show().getCurrentPage();
+        page.getRun().fire();
+        var scroll = (ScrollPane) page.getContent();
+        Touch.swipe(page.getChart(), 0, -200, Duration.seconds(0.5));
+        FxTester.settle(page.getChart().getScene());
+        assertTrue(scroll.getVvalue() > 0, "scrolled to " + scroll.getVvalue());
+    }
+
+    @FxTest
+    public void snapshotsWhileRunning() throws Exception {
+        try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots"))) {
+            snapshots.setScale(1);
+            snapshots.setDirectory("apps");
+            for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (var scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
+                    FxTester.useTheme(platform, scheme);
+                    var page = (PidPage) show().getCurrentPage();
+                    FxTester.advance(Duration.seconds(3));
+                    snapshots.write("pid-" + MobileTheme.getName() + ".png", page.getChart().getScene().getRoot());
+                    page.getRun().fire();
+                }
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
+    @FxTest
+    public void aShortChartGetsFewerTicks() throws Exception {
+        try (var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots"))) {
+            snapshots.setScale(1);
+            snapshots.setDirectory("apps");
+            int compact = ticksAt("compact", 393, 852, 96, snapshots);
+            int large = ticksAt("large", 1024, 1366, 600, snapshots);
+            assertTrue(compact < large, compact + " ticks against " + large);
+            assertTrue(large <= 6, large + " ticks");
+        }
+    }
+
+    // the y axis's ticks of a chart run for 3 s at the height in a window of the size
+    private static int ticksAt(String name, double width, double height, double chartHeight, SnapshotWriter snapshots) throws Exception {
+        var shell = FxTester.runAndWait(PidPage::create);
+        var page = (PidPage) shell.getCurrentPage();
+        page.getChart().setStyle("-fx-min-height: " + chartHeight + "px; -fx-pref-height: " + chartHeight + "px;");
+        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), width, height);
+        FxTester.waitForEvents();
+        FxTester.advance(Duration.seconds(3));
+        page.getRun().fire();
+        FxTester.settle(page.getChart().getScene());
+        snapshots.write("pid-" + name + ".png", page.getChart().getScene().getRoot());
+        return page.getChart().getYAxis().getTickMarks().size();
+    }
+
+    private static Simulation gains(double kp, double kd) {
+        var simulation = new Simulation();
+        simulation.setKp(kp);
+        simulation.setKd(kd);
+        return simulation;
+    }
+
+    // the highest state past a step from 0 to 1 within 3 s, after checking it settles there by 10 s
+    private static double overshoot(Simulation simulation) {
+        simulation.setAutoFlip(false);
+        double highest = 0;
+        for (int i = 0; i < 2000; i++) {
+            simulation.step(0.005);
+            if (i < 600) {
+                highest = Math.max(highest, simulation.getState());
+            }
+        }
+        assertEquals(1, simulation.getState(), 0.01);
+        return highest - 1;
+    }
+
+    private static Shell show() throws Exception {
+        var shell = FxTester.runAndWait(PidPage::create);
+        FxTester.showScene(() -> new Scene(new MobileRoot(shell)), 393, 852);
+        FxTester.waitForEvents();
+        return shell;
+    }
+
+}

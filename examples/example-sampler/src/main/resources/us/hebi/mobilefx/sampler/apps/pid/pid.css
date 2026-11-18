@@ -1,0 +1,21 @@
+/* The PID controller demo (PidPage): the chart in a row under a slim header, then the settings rows. */
+
+.pid .chart {
+    -fx-pref-width: 0;
+    -fx-pref-height: 280px;
+    -fx-min-height: 280px;
+}
+
+/* the setpoint as a reference in the muted text color, the state in the accent, as one series in Swift Charts */
+.pid .chart .dataset.default-color0 {
+    -color-dataset: -color-on-surface-variant;
+}
+
+.pid .chart .dataset.default-color1 {
+    -color-dataset: -color-primary;
+}
+
+/* M3's on-surface-variant is as dark as its primary in light and as pale in dark, its outline a gray between */
+.root:android .pid .chart .dataset.default-color0 {
+    -color-dataset: -color-outline;
+}

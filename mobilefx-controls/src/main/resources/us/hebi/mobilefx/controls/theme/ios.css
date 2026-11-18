@@ -3717,7 +3717,7 @@ Text {
   -fx-skin: "javafx.scene.control.skin.ToggleButtonSkin";
 }
 
-.button:disabled, .toggle-button:disabled, .menu-button:disabled, .split-menu-button:disabled {
+.button:disabled, .button.accent:disabled, .toggle-button:disabled, .toggle-button.accent:disabled, .menu-button:disabled, .menu-button.accent:disabled, .split-menu-button:disabled, .split-menu-button.accent:disabled {
   -color-button-bg: -color-secondary-container;
   -color-button-bg-hover: -color-button-bg;
   -color-button-bg-focused: -color-button-bg;
@@ -3734,10 +3734,10 @@ Text {
   -color-button-border-pressed: -color-button-border;
   -fx-opacity: 1;
 }
-.button:disabled .icon, .toggle-button:disabled .icon, .menu-button:disabled .icon, .split-menu-button:disabled .icon {
+.button:disabled .icon, .button.accent:disabled .icon, .toggle-button:disabled .icon, .toggle-button.accent:disabled .icon, .menu-button:disabled .icon, .menu-button.accent:disabled .icon, .split-menu-button:disabled .icon, .split-menu-button.accent:disabled .icon {
   -fx-border-color: -color-button-fg;
 }
-.button.flat:disabled, .toggle-button.flat:disabled, .menu-button.flat:disabled, .split-menu-button.flat:disabled {
+.button.flat:disabled, .button.accent.flat:disabled, .toggle-button.flat:disabled, .toggle-button.accent.flat:disabled, .menu-button.flat:disabled, .menu-button.accent.flat:disabled, .split-menu-button.flat:disabled, .split-menu-button.accent.flat:disabled {
   -color-button-bg: transparent;
   -color-button-fg: -color-outline;
 }

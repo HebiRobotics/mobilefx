@@ -1,0 +1,75 @@
+package us.hebi.mobilefx.sampler.apps.signin;
+
+import javafx.scene.control.Button;
+import javafx.scene.layout.VBox;
+import us.hebi.mobilefx.controls.FormField;
+import us.hebi.mobilefx.controls.InputTraits;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Snackbar;
+import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.controls.TextRole;
+
+import java.util.regex.Pattern;
+
+/**
+ * The first step: a work email, Continue once there is text and a problem under the field for one that does not
+ * look like an address
+ */
+final class EmailPage extends Page {
+
+    EmailPage() {
+        super("Sign in");
+        var field = email.getField();
+        InputTraits.setKeyboard(field, InputTraits.Keys.EMAIL);
+        InputTraits.setContentType(field, InputTraits.ContentType.EMAIL);
+        InputTraits.setCapitalization(field, InputTraits.Capitalization.NONE);
+        InputTraits.setAutocorrect(field, false);
+        InputTraits.setReturnKey(field, InputTraits.ReturnKey.NEXT);
+        field.setOnAction(event -> proceed.fire());
+        proceed.getStyleClass().addAll(Styles.ACCENT, Styles.FILL_WIDTH);
+        proceed.disableProperty().bind(email.textProperty().map(String::isBlank).orElse(true));
+        proceed.setOnAction(event -> proceed());
+        email.textProperty().addListener((obs, old, text) -> email.setProblem(null));
+        password.getStyleClass().addAll(Styles.FLAT, Styles.FILL_WIDTH);
+        password.setOnAction(event -> Snackbar.show(password, "Not part of this demo"));
+        var headline = TextRole.TITLE_2.label("Sign in with your work email");
+        headline.setWrapText(true);
+        var content = new VBox(SignInApp.step(1), headline, email, proceed, password);
+        content.getStyleClass().add("sign-in");
+        setContent(content);
+        setTabBarVisible(false);
+    }
+
+    FormField getEmail() {
+        return email;
+    }
+
+    Button getProceed() {
+        return proceed;
+    }
+
+    static boolean isPlausible(String email) {
+        return ADDRESS.matcher(email.strip()).matches();
+    }
+
+    private void proceed() {
+        if (!isPlausible(email.getText())) {
+            email.setProblem("Enter an email address like name@company.com");
+            return;
+        }
+        getShell().push(new CodePage(email.getText().strip(), this::startOver));
+    }
+
+    // back from the welcome with an empty field
+    private void startOver() {
+        email.setText("");
+        getShell().popToRoot();
+    }
+
+    private static final Pattern ADDRESS = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s.]{2,}");
+
+    private final FormField email = new FormField("Work email", "");
+    private final Button proceed = new Button("Continue");
+    private final Button password = new Button("Use a password");
+
+}

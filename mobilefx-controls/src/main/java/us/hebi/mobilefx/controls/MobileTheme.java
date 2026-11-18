@@ -345,7 +345,7 @@ public final class MobileTheme {
 
     private static void tellAppearance() {
         if (systemAppearance != null) {
-            systemAppearance.accept(systemOverride != null ? systemOverride : appearance.get());
+            systemAppearance.accept(systemOverride != null ? systemOverride : pageAppearance != null ? pageAppearance : appearance.get());
         }
     }
 
@@ -526,6 +526,10 @@ public final class MobileTheme {
             if (systemKeepScreenOn != null) {
                 systemKeepScreenOn.accept(keepScreenOn);
             }
+        }
+        if (pageAppearance != page.getSystemBarsAppearance()) {
+            pageAppearance = page.getSystemBarsAppearance();
+            tellAppearance();
         }
     }
 
@@ -949,6 +953,8 @@ public final class MobileTheme {
     private static ObservableBooleanValue systemDark;
     private static Consumer<Appearance> systemAppearance;
     private static Appearance systemOverride;
+    // the system bars' of the page that shows, null for the app's appearance
+    private static Appearance pageAppearance;
     private static Consumer<Boolean> systemStatusBarHidden;
     private static boolean statusBarHidden;
     private static ObservableBooleanValue systemReducedMotion;

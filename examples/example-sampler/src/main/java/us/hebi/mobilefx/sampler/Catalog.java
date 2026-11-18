@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 /**
  * The sampler's pages as Compose's Material Catalog lists its components: a list group per group, a row per page that
- * names what it shows, and a search over both
+ * names what it shows, and a search over both, the demos as cards above the groups where it has them
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -44,10 +44,17 @@ final class Catalog extends Page {
         String query = search.getText().strip().toLowerCase(Locale.ROOT).replace(" ", "");
         var found = pages.stream().filter(page -> (page.getName() + " " + page.getDescription())
                 .toLowerCase(Locale.ROOT).replace(" ", "").contains(query)).toList();
+        boolean cards = apps != null && query.isEmpty();
+        if (apps != null) {
+            apps.setVisible(cards);
+            apps.setManaged(cards);
+        }
         for (VBox list : List.of(matches, rows)) {
             list.getChildren().clear();
             if (found.isEmpty()) {
                 list.getChildren().add(new EmptyState(Icons.SEARCH, "No matches", "No page shows \"" + search.getText().strip() + "\""));
+            } else if (list == rows && cards) {
+                add(list, found.stream().filter(page -> !apps.getGroups().contains(page.getGroup())).toList());
             } else {
                 add(list, found);
             }
@@ -85,6 +92,15 @@ final class Catalog extends Page {
     }
 
     /**
+     * The demos as cards above the page's list, which leaves their group out while no search filters it
+     */
+    void setApps(List<SamplerPage> demos) {
+        apps = new CatalogApps(demos, page -> page.openDemo(getContent()));
+        top.getChildren().add(top.getChildren().indexOf(rows), apps);
+        match();
+    }
+
+    /**
      * A line below the last group of the page's list, not in the search's results
      */
     void setFooter(String text) {
@@ -112,5 +128,6 @@ final class Catalog extends Page {
     private Consumer<SamplerPage> onOpen = page -> {
     };
     private String footer;
+    private CatalogApps apps;
 
 }

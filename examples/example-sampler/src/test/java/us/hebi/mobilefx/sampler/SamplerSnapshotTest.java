@@ -147,6 +147,7 @@ public class SamplerSnapshotTest {
             // the demo over its page, then its other tabs
             var demo = FxTester.runAndWait(() -> page.openDemo(content));
             FxTester.waitForEvents();
+            FxTester.runAndWait(() -> CatalogTest.stopRunning(demo));
             FxTester.runAndWait(() -> unskinned(demo).forEach(control -> problems.add(theme + "/" + page.getName() + " demo: no skin on " + control)));
             var demoImage = FxTester.runAndWait(() -> withPopups(root, demo));
             images.put(page.getName() + " - demo", demoImage);

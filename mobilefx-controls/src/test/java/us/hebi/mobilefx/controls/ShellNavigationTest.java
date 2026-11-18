@@ -215,6 +215,37 @@ public class ShellNavigationTest {
         });
     }
 
+    // e.g. light status bar icons over a camera's picture in the light mode, as preferredStatusBarStyle
+    @FxTest
+    public void systemBarsAppearanceOfThePageThatShows() {
+        FxTester.runAndWait(() -> {
+            var told = new ArrayList<MobileTheme.Appearance>();
+            try {
+                var root = page("Root");
+                var shell = show(new Shell(root), MobileOs.IOS, 393, true);
+                MobileTheme.Host.setSystemAppearance(told::add);
+                var app = MobileTheme.getAppearance();
+                assertEquals(List.of(app), told, "the app's when set");
+
+                var camera = page("Camera");
+                camera.setSystemBarsAppearance(MobileTheme.Appearance.DARK);
+                told.clear();
+                shell.push(camera);
+                assertEquals(List.of(MobileTheme.Appearance.DARK), told, "the pushed page's");
+
+                told.clear();
+                camera.setSystemBarsAppearance(MobileTheme.Appearance.LIGHT);
+                assertEquals(List.of(MobileTheme.Appearance.LIGHT), told, "a change on the page that shows");
+
+                told.clear();
+                assertTrue(shell.back());
+                assertEquals(List.of(app), told, "the app's again");
+            } finally {
+                MobileTheme.Host.setSystemAppearance(null);
+            }
+        });
+    }
+
     // e.g. a cover's shell built ahead, which turns the phone when it shows, not when it is built
     @FxTest
     public void followsItsPageOnceInAScene() {

@@ -43,7 +43,7 @@ import java.util.Locale;
 import java.util.function.Supplier;
 
 /**
- * The sampler: a shell whose Components tab lists the pages in the {@link Catalog} beside or above the page that
+ * The sampler: a shell whose Sampler tab lists the apps and pages in the {@link Catalog} beside or above the page that
  * shows, a demo with a shell of its own full screen over it, and whose Settings tab is the {@link SettingsPage}, in a
  * phone-sized window on the desktop. On a phone with the system's dark mode, reduced motion and touches from the
  * platform library, and the host's frame counter and the slow paths' outlines in the settings. At the start it logs
@@ -85,7 +85,7 @@ public class Sampler implements MobileApplication {
         }
 
         var shell = new Shell();
-        var components = shell.addTab("Components", COMPONENTS, tab -> components());
+        var components = shell.addTab("Sampler", COMPONENTS, tab -> components());
         var slowPaths = new SlowPathsOverlay(root);
         var bars = new FakeSystemBars();
         bars.setOnBack(event -> back(root));
@@ -138,9 +138,12 @@ public class Sampler implements MobileApplication {
     // the catalog beside a placeholder, or alone with the page pushed above it
     private static Page components() {
         var placeholder = new Page("", new EmptyState(COMPONENTS, "Pick a component", ""));
-        var catalog = new Catalog("Components", SamplerPages.all().stream()
-                .filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList());
+        var pages = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();
+        var catalog = new Catalog("MobileFX", pages);
+        catalog.search.setPromptText("Search apps and components");
         catalog.getTopAppBar().getActions().add(LookMenu.create());
+        catalog.setHeader(CatalogApps.platforms());
+        catalog.setApps(pages.stream().filter(page -> page.getGroup().equals(SamplerPages.DEMOS)).toList());
         catalog.setFooter(ABOUT);
         var split = new ListDetailPage(catalog, placeholder);
         catalog.setOnOpen(sample -> split.showDetail(detail(sample)));

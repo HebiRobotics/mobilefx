@@ -4,11 +4,15 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Paint;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -108,6 +112,33 @@ public class ButtonSizesTest {
                 }
             }
         });
+    }
+
+    // UIButton.Configuration.filled disabled is gray, an accent button takes the plain button's disabled fill and label
+    @FxTest
+    public void disabledAccentGoesGrayOnIos() {
+        FxTester.runAndWait(() -> {
+            var plain = new Button("Plain");
+            var accent = new Button("Accent");
+            accent.getStyleClass().add(Styles.ACCENT);
+            var enabled = new Button("Enabled");
+            enabled.getStyleClass().add(Styles.ACCENT);
+            plain.setDisable(true);
+            accent.setDisable(true);
+            var root = new VBox(plain, accent, enabled);
+            var scene = new Scene(root, 393, 400);
+            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.IOS, 1));
+            root.applyCss();
+            root.layout();
+            assertEquals(fills(plain), fills(accent));
+            assertNotEquals(fills(enabled), fills(accent));
+            assertEquals(plain.getTextFill(), accent.getTextFill());
+            assertEquals(1, accent.getOpacity());
+        });
+    }
+
+    private static List<Paint> fills(Button button) {
+        return button.getBackground().getFills().stream().map(BackgroundFill::getFill).toList();
     }
 
     // the drawn capsule, round at its ends, in the middle of the target

@@ -1,0 +1,160 @@
+/* The catalog's platform segments and its apps (CatalogApps): the theme's cards, white with the App Store's 16 px
+   corners on the grouped background on iOS and Material's filled cards on Android, each over a preview on a tinted
+   surface. The previews draw in the stock accent the catalog has. */
+
+.catalog-platforms {
+  -fx-spacing: 8px;
+  -fx-padding: 4px 16px 20px 16px;
+}
+
+.catalog-apps {
+  -fx-spacing: 12px;
+  -fx-padding: 0 16px 8px 16px;
+}
+
+.app-section-title {
+  -fx-padding: 8px 4px 0 4px;
+}
+.root:ios .app-section-title {
+  -fx-font-weight: bold;
+}
+
+.app-grid {
+  -fx-hgap: 12px;
+  -fx-vgap: 12px;
+}
+
+.root:ios .catalog-apps .card {
+  -fx-background-radius: 16px;
+}
+
+.app-card {
+  -fx-padding: 8px 8px 12px 8px;
+  -fx-spacing: 2px;
+  -preview-bg: -color-surface-container;
+  -preview-fill: -color-list-cell;
+}
+.root:android .app-card {
+  -preview-bg: -color-surface;
+  -preview-fill: -color-surface-container-highest;
+}
+.app-card > .label {
+  -fx-padding: 0 4px;
+}
+.app-card > .app-preview {
+  -fx-min-height: 96px;
+  -fx-pref-height: 96px;
+  -fx-max-height: 96px;
+  -fx-background-color: -preview-bg;
+  -fx-background-radius: 10px;
+  -fx-padding: 8px;
+}
+.root:android .app-card > .app-preview {
+  -fx-background-radius: 8px;
+}
+.app-card > .app-name {
+  -fx-padding: 8px 4px 0 4px;
+}
+
+.app-hero {
+  -fx-padding: 0;
+  -fx-min-height: 196px;
+  -fx-pref-height: 196px;
+  -fx-max-height: 196px;
+}
+.app-hero .image-region,
+.app-hero-shade {
+  -fx-background-radius: 16px;
+}
+.root:android .app-hero .image-region,
+.root:android .app-hero-shade {
+  -fx-background-radius: 12px;
+}
+.app-hero-shade {
+  -fx-background-color: linear-gradient(to bottom, transparent 40%, rgba(0, 0, 0, 0.7) 100%);
+}
+.app-hero:active .app-hero-shade {
+  -fx-background-color: linear-gradient(to bottom, transparent 40%, rgba(0, 0, 0, 0.7) 100%), rgba(0, 0, 0, 0.12);
+}
+.app-hero-text {
+  -fx-padding: 16px;
+  -fx-spacing: 2px;
+}
+.app-hero-text > .label {
+  -fx-text-fill: white;
+}
+.root:ios .app-hero-text > .type-title-2 {
+  -fx-font-weight: bold;
+}
+
+.app-preview-setpoint {
+  -fx-stroke: -color-outline;
+  -fx-stroke-width: 2px;
+}
+.app-preview-response {
+  -fx-stroke: -color-primary;
+  -fx-stroke-width: 2.5px;
+  -fx-stroke-line-cap: round;
+  -fx-stroke-line-join: round;
+}
+
+.app-preview-picture {
+  -color-image-region-bg: transparent;
+}
+
+.app-preview-code {
+  -fx-spacing: 6px;
+}
+.app-preview-code-box {
+  -fx-min-width: 26px;
+  -fx-pref-width: 26px;
+  -fx-min-height: 34px;
+  -fx-pref-height: 34px;
+  -fx-alignment: center;
+  -fx-background-color: -preview-fill;
+  -fx-background-radius: 6px;
+  -fx-border-color: -color-outline-variant;
+  -fx-border-radius: 6px;
+}
+.app-preview-code-box.focused-box {
+  -fx-border-color: -color-primary;
+  -fx-border-width: 2px;
+}
+
+.app-preview-rows {
+  -fx-spacing: 5px;
+  -fx-alignment: center;
+}
+.app-preview-row {
+  -fx-spacing: 8px;
+  -fx-padding: 0 8px;
+  -fx-min-height: 22px;
+  -fx-pref-height: 22px;
+  -fx-max-height: 22px;
+  -fx-background-color: -preview-fill;
+  -fx-background-radius: 6px;
+}
+.app-preview-dot {
+  -fx-min-width: 8px;
+  -fx-pref-width: 8px;
+  -fx-min-height: 8px;
+  -fx-pref-height: 8px;
+  -fx-max-height: 8px;
+  -fx-background-color: -color-primary;
+  -fx-background-radius: 4px;
+}
+.app-preview-line {
+  -fx-min-height: 6px;
+  -fx-pref-height: 6px;
+  -fx-max-height: 6px;
+  -fx-background-color: -color-outline-variant;
+  -fx-background-radius: 3px;
+}
+
+.app-preview-thumbnails {
+  -fx-hgap: 3px;
+  -fx-vgap: 3px;
+}
+.app-preview-thumbnail {
+  -fx-background-radius: 4px;
+}

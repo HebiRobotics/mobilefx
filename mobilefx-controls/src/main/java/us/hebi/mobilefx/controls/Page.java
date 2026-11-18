@@ -5,9 +5,12 @@ import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.property.ReadOnlyDoubleWrapper;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
@@ -217,6 +220,60 @@ public class Page {
     }
 
     /**
+     * True gives the content the whole window, under the status bar, a cutout and the home indicator or navigation
+     * bar, as SwiftUI's ignoresSafeArea() and Compose's edge-to-edge, e.g. a camera's picture. The content then keeps
+     * its controls out of {@link #safeAreaProperty()} itself, as with Compose's WindowInsets. Meant for a page that
+     * hides its top app bar and the tab bar: bars it shows keep out of the status bar and the home indicator but not
+     * out of a cutout at their side. In a {@link ListDetailPage} the split page's value counts. False by default.
+     */
+    public final BooleanProperty extendsUnderSystemBarsProperty() {
+        return extendsUnderSystemBars;
+    }
+
+    public final boolean isExtendsUnderSystemBars() {
+        return extendsUnderSystemBars.get();
+    }
+
+    public final void setExtendsUnderSystemBars(boolean value) {
+        extendsUnderSystemBars.set(value);
+    }
+
+    /**
+     * [px] the edges of the content that the status bar, a cutout and the home indicator or navigation bar cover while
+     * the page {@link #extendsUnderSystemBarsProperty() extends under them}, as SwiftUI's safeAreaInsets, empty
+     * otherwise. Follows a rotation. From the shell's chrome.
+     */
+    public final ReadOnlyObjectProperty<Insets> safeAreaProperty() {
+        return safeArea.getReadOnlyProperty();
+    }
+
+    public final Insets getSafeArea() {
+        return safeArea.get();
+    }
+
+    void setSafeArea(Insets value) {
+        safeArea.set(value);
+    }
+
+    /**
+     * The appearance of the system bars while the page shows, as UIViewController's preferredStatusBarStyle and
+     * Compose's enableEdgeToEdge(SystemBarStyle.dark(...)): DARK for light icons over a dark picture under them in the
+     * light mode as well. On iOS the window's style, which the keyboard and the system's sheets follow too. Null, the
+     * default, follows the app's {@link MobileTheme#appearanceProperty() appearance}.
+     */
+    public final ObjectProperty<MobileTheme.Appearance> systemBarsAppearanceProperty() {
+        return systemBarsAppearance;
+    }
+
+    public final MobileTheme.Appearance getSystemBarsAppearance() {
+        return systemBarsAppearance.get();
+    }
+
+    public final void setSystemBarsAppearance(MobileTheme.Appearance value) {
+        systemBarsAppearance.set(value);
+    }
+
+    /**
      * The orientations the phone keeps to while the page shows, as a view controller's supportedInterfaceOrientations.
      * The shell sets the next page's as a navigation starts, so landscape to landscape does not turn through portrait.
      * Null, the default, keeps to the shell's {@link Shell#orientationLockProperty()}.
@@ -386,6 +443,9 @@ public class Page {
     private final BooleanProperty topAppBarVisible = new SimpleBooleanProperty(this, "topAppBarVisible", true);
     private final BooleanProperty tabBarVisible = new SimpleBooleanProperty(this, "tabBarVisible", true);
     private final BooleanProperty topAppBarTransparent = new SimpleBooleanProperty(this, "topAppBarTransparent");
+    private final BooleanProperty extendsUnderSystemBars = new SimpleBooleanProperty(this, "extendsUnderSystemBars");
+    private final ReadOnlyObjectWrapper<Insets> safeArea = new ReadOnlyObjectWrapper<>(this, "safeArea", Insets.EMPTY);
+    private final ObjectProperty<MobileTheme.Appearance> systemBarsAppearance = new SimpleObjectProperty<>(this, "systemBarsAppearance");
     private final ObjectProperty<ScreenOrientation> orientationLock = new SimpleObjectProperty<>(this, "orientationLock");
     private final BooleanProperty keepScreenOn = new SimpleBooleanProperty(this, "keepScreenOn");
     private final ReadOnlyDoubleWrapper topContentInset = new ReadOnlyDoubleWrapper(this, "topContentInset");

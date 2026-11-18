@@ -1,0 +1,226 @@
+package us.hebi.mobilefx.sampler.apps.pid;
+
+import io.fair_acc.chartfx.XYChart;
+import io.fair_acc.chartfx.axes.spi.DefaultNumericAxis;
+import io.fair_acc.chartfx.renderer.spi.BasicDataSetRenderer;
+import javafx.animation.AnimationTimer;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.value.ObservableValue;
+import javafx.scene.Scene;
+import javafx.scene.control.Slider;
+import javafx.scene.layout.VBox;
+import javafx.stage.Window;
+import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobilefx.controls.FloatingActionButton;
+import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.ListGroup;
+import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Shell;
+
+import java.util.Locale;
+import java.util.function.DoubleConsumer;
+
+/**
+ * The PID controller demo: live PID tuning after hebi-charts' example 05, the response of a simulated position loop
+ * (Simulation) over the last 5 s in a chart-fx chart above the gains, so that they tune in view of it, then the target and the plant. The
+ * simulation steps at 200 Hz from the page's show until Stop is tapped or the page is left; stopped, nothing redraws.
+ *
+ * @author Florian Enner
+ * @since 17 Nov 2026
+ */
+@Reachable(resources = "pid.css")
+@Reachable(condition = io.fair_acc.chartfx.Chart.class, classes = {
+        // ChartFX classes that use CSS property verification, as Scope's ReflectConfigLibs
+        io.fair_acc.chartfx.Chart.class,
+        io.fair_acc.chartfx.XYChart.class,
+        io.fair_acc.chartfx.axes.spi.AbstractAxis.class,
+        io.fair_acc.chartfx.axes.spi.AbstractAxisParameter.class,
+        io.fair_acc.chartfx.axes.spi.DefaultNumericAxis.class,
+        io.fair_acc.chartfx.legend.spi.DefaultLegend.class,
+        io.fair_acc.chartfx.legend.spi.DefaultLegend.LegendItem.class,
+        io.fair_acc.chartfx.renderer.spi.AbstractErrorDataSetRendererParameter.class,
+        io.fair_acc.chartfx.renderer.spi.AbstractPointReducingRenderer.class,
+        io.fair_acc.chartfx.renderer.spi.AbstractRenderer.class,
+        io.fair_acc.chartfx.renderer.spi.AbstractRendererXY.class,
+        io.fair_acc.chartfx.renderer.spi.BasicDataSetRenderer.class,
+        io.fair_acc.chartfx.renderer.spi.ErrorDataSetRenderer.class,
+        io.fair_acc.chartfx.renderer.spi.GridRenderer.class,
+        io.fair_acc.chartfx.ui.css.DataSetNode.class,
+        io.fair_acc.chartfx.ui.css.DataSetNodeParameter.class,
+        io.fair_acc.chartfx.ui.layout.TitleLabel.class,
+        io.fair_acc.chartfx.ui.css.TextStyle.class,
+}, resources = {
+        "/io/fair_acc/chartfx/chart.css"
+})
+public final class PidPage extends Page {
+
+    public static Shell create() {
+        var shell = new Shell();
+        shell.getStylesheets().addAll(CHART_STYLESHEET, STYLESHEET);
+        shell.addTab("PID", Icons.SETTINGS, new PidPage());
+        return shell;
+    }
+
+    PidPage() {
+        super("PID controller");
+
+        var xAxis = new DefaultNumericAxis("Time", "s");
+        var yAxis = new DefaultNumericAxis("Position", null);
+        yAxis.setAutoRangePadding(0.1);
+        var renderer = new BasicDataSetRenderer(target, state);
+        renderer.setDrawMarker(false);
+        chart = new XYChart(xAxis, yAxis);
+        chart.setTitle("System Response");
+        chart.getRenderers().setAll(renderer);
+        // the toolbar and the hidden sides slide in from the edges on a mouse over, which a phone has no use for
+        chart.getPlotArea().setTriggerDistance(0);
+        var header = new ListItem("Position loop", "A simulated mass-spring-damper at 200 Hz");
+        var response = new ListItem();
+        response.setContent(chart);
+
+        setpoint.valueProperty().addListener((obs, old, value) -> simulation.setTarget(value.doubleValue()));
+        autoFlip.addListener((obs, old, value) -> simulation.setAutoFlip(value));
+        iClamp.addListener((obs, old, value) -> simulation.setIClamp(value));
+        var targetGroup = new ListGroup("Target",
+                ListItem.slider("Setpoint", setpoint, PidPage::oneDecimal),
+                ListItem.toggle("Auto flip", autoFlip));
+        var gains = new ListGroup("PID gains",
+                slider("Kp", 0, 100, 5, simulation::setKp),
+                slider("Ki", 0, 50, 0, simulation::setKi),
+                slider("Kd", 0, 10, 0, simulation::setKd),
+                ListItem.toggle("i Clamp", iClamp));
+        var system = new ListGroup("System",
+                slider("Mass", 0.01, 1, 0.5, simulation::setMass),
+                slider("Damping", 0, 5, 1, simulation::setDamping),
+                slider("Stiffness", 0, 20, 0, simulation::setStiffness));
+
+        var content = new VBox(new ListGroup(null, header, response), gains, targetGroup, system);
+        content.getStyleClass().add("pid");
+        setContent(Page.groupedScrollPane(content));
+        setFab(run);
+        // a closed demo or a hidden window gives no onHide
+        showing = chart.sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
+        showing.addListener(obs -> update());
+    }
+
+    @Override
+    public void onShow() {
+        wanted = true;
+        update();
+    }
+
+    @Override
+    public void onHide() {
+        wanted = false;
+        update();
+    }
+
+    XYChart getChart() {
+        return chart;
+    }
+
+    FloatingActionButton getRun() {
+        return run;
+    }
+
+    Slider getSetpoint() {
+        return setpoint;
+    }
+
+    boolean isRunning() {
+        return timer != null;
+    }
+
+    private void toggle() {
+        wanted = !wanted;
+        update();
+    }
+
+    // runs while wanted and in a showing window, the button names what a tap does
+    private void update() {
+        boolean run = wanted && showing.getValue();
+        if (run && timer == null) {
+            start();
+        } else if (!run && timer != null) {
+            stop();
+        }
+        this.run.setIcon(wanted ? Icons.STOP : Icons.PLAY);
+        this.run.setText(wanted ? "Stop" : "Run");
+    }
+
+    private void start() {
+        simulation.reset();
+        target.clear();
+        state.clear();
+        timer = new AnimationTimer() {
+
+            @Override
+            public void handle(long now) {
+                if (start < 0) {
+                    start = now;
+                }
+                sample((now - start) / 1e9);
+            }
+
+            private long start = -1;
+
+        };
+        timer.start();
+    }
+
+    private void stop() {
+        timer.stop();
+        timer = null;
+    }
+
+    // the steps up to the elapsed time, published once per frame, the setpoint following a flip
+    private void sample(double elapsed) {
+        while (simulation.getTime() + DT <= elapsed) {
+            simulation.step(DT);
+            target.add(simulation.getTime(), simulation.getTarget());
+            state.add(simulation.getTime(), simulation.getState());
+        }
+        target.publish();
+        state.publish();
+        setpoint.setValue(simulation.getTarget());
+    }
+
+    // a settings row whose slider sets the simulation's value, from the start
+    private static ListItem slider(String title, double min, double max, double value, DoubleConsumer setter) {
+        var slider = new Slider(min, max, value);
+        setter.accept(value);
+        slider.valueProperty().addListener((obs, old, now) -> setter.accept(now.doubleValue()));
+        return ListItem.slider(title, slider, max <= 1 ? PidPage::twoDecimals : PidPage::oneDecimal);
+    }
+
+    private static String oneDecimal(double value) {
+        return String.format(Locale.ROOT, "%.1f", value);
+    }
+
+    private static String twoDecimals(double value) {
+        return String.format(Locale.ROOT, "%.2f", value);
+    }
+
+    private static final String STYLESHEET = PidPage.class.getResource("pid.css").toExternalForm();
+    private static final String CHART_STYLESHEET = MobileTheme.class.getResource("theme/third-party/chart-fx.css").toExternalForm();
+
+    private static final int HZ = 200;
+    private static final double DT = 1.0 / HZ;
+    private static final int WINDOW_SAMPLES = 5 * HZ;
+
+    private final Simulation simulation = new Simulation();
+    private final Trace target = new Trace("Setpoint", WINDOW_SAMPLES);
+    private final Trace state = new Trace("State", WINDOW_SAMPLES);
+    private final XYChart chart;
+    private final Slider setpoint = new Slider(-5, 5, 1);
+    private final BooleanProperty autoFlip = new SimpleBooleanProperty(true);
+    private final BooleanProperty iClamp = new SimpleBooleanProperty(true);
+    private final FloatingActionButton run = new FloatingActionButton(Icons.PLAY, "Run", this::toggle);
+    private final ObservableValue<Boolean> showing;
+    private boolean wanted;
+    private AnimationTimer timer;
+
+}

@@ -1006,12 +1006,16 @@ public class Shell extends StackPane {
         }
         if (on) {
             page.chromeVisibleProperty().addListener(behaviorChanged);
+            page.extendsUnderSystemBarsProperty().addListener(behaviorChanged);
             page.orientationLockProperty().addListener(systemChanged);
             page.keepScreenOnProperty().addListener(systemChanged);
+            page.systemBarsAppearanceProperty().addListener(systemChanged);
         } else {
             page.chromeVisibleProperty().removeListener(behaviorChanged);
+            page.extendsUnderSystemBarsProperty().removeListener(behaviorChanged);
             page.orientationLockProperty().removeListener(systemChanged);
             page.keepScreenOnProperty().removeListener(systemChanged);
+            page.systemBarsAppearanceProperty().removeListener(systemChanged);
         }
     }
 

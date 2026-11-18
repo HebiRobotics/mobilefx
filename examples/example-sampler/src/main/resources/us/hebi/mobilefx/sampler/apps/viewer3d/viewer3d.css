@@ -1,0 +1,10 @@
+/* The 3D viewer demo (ViewerPage): the 3D view is transparent over the page's surface, and the floor grid takes its
+   color from the swatch, a region that is never laid out. */
+
+.viewer3d {
+    -fx-background-color: -color-surface;
+}
+
+.viewer3d-grid {
+    -fx-background-color: -color-outline;
+}

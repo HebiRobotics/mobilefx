@@ -218,7 +218,10 @@ class Chrome {
 
         var insets = shell.getAppliedSafeArea();
         boolean none = insets == null || insets.equals(Insets.EMPTY);
-        frame.setPadding(none ? Insets.EMPTY : new Insets(
+        // a page under the system bars takes the whole window and keeps out of them itself
+        boolean under = page.isExtendsUnderSystemBars();
+        page.setSafeArea(none || !under ? Insets.EMPTY : insets);
+        frame.setPadding(none || under ? Insets.EMPTY : new Insets(
                 visible ? 0 : insets.getTop(), insets.getRight(),
                 bottomVisible ? 0 : insets.getBottom(), insets.getLeft()));
         // UIKit's bars float over the home indicator where the stylesheet puts them, the tab bar except in landscape.
@@ -232,7 +235,7 @@ class Chrome {
             padForSafeArea(pane.getTopAppBar(), none ? null : new Insets(insets.getTop(), 0, 0, 0));
             // the content's area below the status bar in place of a hidden top bar, see Shell.fill
             if (pane.getContent() != null && pane.getContent().getParent() instanceof Region area) {
-                padForSafeArea(area, none || !visible || pane.isTopAppBarVisible() ? null : new Insets(insets.getTop(), 0, 0, 0));
+                padForSafeArea(area, none || under || !visible || pane.isTopAppBarVisible() ? null : new Insets(insets.getTop(), 0, 0, 0));
             }
         }
         padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, 0, 0));

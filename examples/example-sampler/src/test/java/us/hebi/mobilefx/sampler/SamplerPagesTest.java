@@ -240,7 +240,8 @@ public class SamplerPagesTest {
 
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
     // display's rate with nothing to draw. The loading page's indeterminate progress turns and its skeleton shimmers, as
-    // the platforms' do. Each page opened from its catalog, then each demo open over the sampler.
+    // the platforms' do, and the PID controller runs from its show until Stop. Each page opened from its catalog, then
+    // each demo open over the sampler.
     @FxTest
     public void settledPagesRestOnIos() throws Exception {
         assertEquals(List.of(), pulsingPages(MobileOs.IOS), "pages that pulse at rest");
@@ -309,7 +310,7 @@ public class SamplerPagesTest {
         return lines;
     }
 
-    private static final Set<String> ANIMATED = Set.of("Progress and empty states");
+    private static final Set<String> ANIMATED = Set.of("Progress and empty states", "PID controller");
 
     // past the pages' own motion when they show, then the pulses for 300 ms, about 18 with a running animation
     private static int pulsesAtRest(Scene scene) throws Exception {
@@ -340,7 +341,7 @@ public class SamplerPagesTest {
             }
         }
         for (SamplerPage sample : SamplerPages.all()) {
-            if (sample.isDemo()) {
+            if (sample.isDemo() && !ANIMATED.contains(sample.getName())) {
                 var sampler = CatalogTest.startSampler(393, 852);
                 FxTester.runAndWait(() -> sample.openDemo(sampler.getContent()));
                 int pulses = pulsesAtRest(sampler.getScene());
@@ -436,6 +437,13 @@ public class SamplerPagesTest {
             {"Color", "Color", null},
             {"Icons", "Icons", null},
             {"Chat", "Chat", null},
+            {"Sign in", "Sign in", null},
+            {"Alerts", "Alerts", null},
+            {"Shop", "Shop", null},
+            {"Teleop", "Teleop", null},
+            {"PID controller", "PID controller", null},
+            {"3D viewer", "3D viewer", null},
+            {"Gallery", "Gallery", null},
             {"Emoji", "Text rendering", "Common emoji"},
             {"Tags in rows", "Avatars and tags", "Tags in rows"},
             {"Scrolling", "Scroll panes", null},

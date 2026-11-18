@@ -1,0 +1,191 @@
+package us.hebi.mobilefx.sampler.apps.teleop;
+
+import javafx.application.Application;
+import javafx.application.ColorScheme;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.layout.Region;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.Joystick;
+import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.ScreenOrientation;
+import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.sampler.SamplerFonts;
+import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The Teleop demo: the left stick raises the mast and the right one moves the picture, both back at rest on release, STOP holds both
+ * sticks until Resume, the page keeps the phone in landscape and its picture runs under the system bars
+ *
+ * @author Florian Enner
+ * @since 17 Nov 2026
+ */
+public class TeleopAppTest {
+
+    @BeforeAll
+    public static void install() throws Exception {
+        FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
+    }
+
+    @AfterAll
+    public static void reset() {
+        FxTester.runAndWait(() -> {
+            MobileTheme.setAppearance(Appearance.SYSTEM);
+            MobileTheme.animationsProperty().set(Animations.SYSTEM);
+            MobileTheme.setPlatform(MobileOs.IOS);
+            Application.setUserAgentStylesheet(null);
+        });
+    }
+
+    @Test
+    public void theLeftStickRaisesTheMastWhileHeld() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            assertEquals(Joystick.Axis.VERTICAL, page.getMastStick().getAxis());
+            assertEquals("Mast 1.2 m", page.getMast().getText());
+            push(page.getMastStick(), 0, -40);
+            assertTrue(Double.parseDouble(page.getMast().getText().split(" ")[1]) > 1.2, page.getMast().getText());
+            release(page.getMastStick());
+            assertEquals("Mast 1.2 m", page.getMast().getText(), "at rest on release");
+        });
+    }
+
+    @Test
+    public void theRightStickMovesThePictureBothWays() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            var picture = page.getPicture();
+            push(page.getCamera(), 30, -30);
+            assertTrue(picture.getTranslateX() < 0, "right turns the view right: " + picture.getTranslateX());
+            assertTrue(picture.getTranslateY() > 0, "up tilts the view up: " + picture.getTranslateY());
+            release(page.getCamera());
+            assertEquals(0, picture.getTranslateX(), 1e-9);
+            assertEquals(0, picture.getTranslateY(), 1e-9);
+        });
+    }
+
+    @Test
+    public void stopHoldsBothSticksUntilResume() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            assertEquals("Connected", page.getState().getText());
+            page.getStop().fire();
+            assertTrue(page.getMastStick().isDisabled());
+            assertTrue(page.getCamera().isDisabled());
+            assertEquals("Stopped", page.getState().getText());
+            assertEquals("Resume", page.getStop().getText());
+            page.getStop().fire();
+            assertFalse(page.getMastStick().isDisabled());
+            assertFalse(page.getCamera().isDisabled());
+            assertEquals("Connected", page.getState().getText());
+            assertEquals("STOP", page.getStop().getText());
+        });
+    }
+
+    @Test
+    public void asksForLandscapeWhileShown() throws Exception {
+        show();
+        FxTester.runAndWait(() -> assertEquals(ScreenOrientation.LANDSCAPE, MobileTheme.getAppliedOrientationLock()));
+    }
+
+    @Test
+    public void lightStatusBarIconsOverThePicture() throws Exception {
+        var told = new ArrayList<Appearance>();
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemAppearance(told::add));
+        try {
+            show();
+            FxTester.runAndWait(() -> assertEquals(Appearance.DARK, told.getLast()));
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemAppearance(null));
+        }
+    }
+
+    @Test
+    public void pictureUnderTheSystemBarsAndTheControlsOutOfThem() throws Exception {
+        var page = show(SAFE_AREA);
+        FxTester.runAndWait(() -> {
+            Region content = page.getContent();
+            assertEquals(new BoundingBox(0, 0, WIDTH, HEIGHT), inScene(content));
+            var picture = (Region) content.getChildrenUnmodifiable().getFirst();
+            assertEquals(WIDTH, picture.getWidth());
+            assertEquals(HEIGHT, picture.getHeight());
+            assertEquals(new BoundingBox(59, 0, WIDTH - 2 * 59, HEIGHT - 21), inScene(content.lookup(".teleop-overlay")));
+        });
+    }
+
+    @Test
+    public void snapshotInEveryTheme() throws Exception {
+        var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots", "apps"));
+        snapshots.setScale(1);
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                for (ColorScheme scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
+                    FxTester.useTheme(platform, scheme);
+                    show();
+                    String name = "teleop-" + platform.name().toLowerCase() + "-" + scheme.name().toLowerCase();
+                    FxTester.runAndWait(() -> snapshots.write(name, root.getScene().getRoot()));
+                }
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
+    private static TeleopPage show() throws Exception {
+        return show(null);
+    }
+
+    // on a phone with the safe area, null for none
+    private static TeleopPage show(Insets safeArea) throws Exception {
+        var shell = FxTester.runAndWait(TeleopApp::create);
+        FxTester.runAndWait(() -> shell.setSafeArea(safeArea));
+        root = FxTester.runAndWait(() -> new MobileRoot(shell));
+        FxTester.showScene(() -> {
+            var scene = new Scene(root);
+            SamplerFonts.install(scene);
+            return scene;
+        }, WIDTH, HEIGHT);
+        FxTester.waitForEvents();
+        return FxTester.runAndWait(() -> (TeleopPage) shell.getCurrentPage());
+    }
+
+    private static Bounds inScene(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    // a finger down on the stick's middle and moved by the distance
+    private static void push(Joystick stick, double dx, double dy) {
+        var center = stick.localToScene(stick.getWidth() / 2, stick.getHeight() / 2);
+        Touch.press(stick);
+        Touch.drag(stick.getScene(), center.getX() + dx / 2, center.getY() + dy / 2);
+        Touch.drag(stick.getScene(), center.getX() + dx, center.getY() + dy);
+    }
+
+    private static void release(Joystick stick) {
+        var center = stick.localToScene(stick.getWidth() / 2, stick.getHeight() / 2);
+        Touch.release(stick.getScene(), center.getX(), center.getY());
+    }
+
+    private static MobileRoot root;
+    private static final double WIDTH = 844;
+    private static final double HEIGHT = 390;
+    // the iPhone 14 Pro's in landscape
+    private static final Insets SAFE_AREA = new Insets(0, 59, 21, 59);
+
+}

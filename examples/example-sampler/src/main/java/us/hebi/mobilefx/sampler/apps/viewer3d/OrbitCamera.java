@@ -1,0 +1,155 @@
+package us.hebi.mobilefx.sampler.apps.viewer3d;
+
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.geometry.Point3D;
+import javafx.scene.PerspectiveCamera;
+import javafx.scene.transform.Rotate;
+import javafx.scene.transform.Translate;
+import javafx.util.Duration;
+import us.hebi.mobilefx.controls.MobileTheme;
+
+/**
+ * A turntable camera as in CAD: it circles a pivot on the floor's vertical (azimuth), looks down on it from above the
+ * floor (elevation) and keeps its distance, all in degrees and the scene's units, with y down as in JavaFX
+ */
+final class OrbitCamera {
+
+    OrbitCamera(Point3D pivot, double azimuth, double elevation, double distance) {
+        homePivot = pivot;
+        homeAzimuth = azimuth;
+        homeElevation = elevation;
+        homeDistance = distance;
+        camera.setVerticalFieldOfView(false);
+        camera.setFieldOfView(FIELD_OF_VIEW);
+        camera.setNearClip(1);
+        camera.setFarClip(10 * MAX_DISTANCE);
+        var center = new Translate();
+        center.xProperty().bind(pivotX);
+        center.yProperty().bind(pivotY);
+        center.zProperty().bind(pivotZ);
+        var turn = new Rotate(0, Rotate.Y_AXIS);
+        turn.angleProperty().bind(this.azimuth);
+        var tilt = new Rotate(0, Rotate.X_AXIS);
+        tilt.angleProperty().bind(this.elevation.negate());
+        var back = new Translate();
+        back.zProperty().bind(this.distance.negate());
+        camera.getTransforms().setAll(center, turn, tilt, back);
+        jump();
+    }
+
+    PerspectiveCamera getCamera() {
+        return camera;
+    }
+
+    double getAzimuth() {
+        return azimuth.get();
+    }
+
+    double getElevation() {
+        return elevation.get();
+    }
+
+    double getDistance() {
+        return distance.get();
+    }
+
+    Point3D getPivot() {
+        return new Point3D(pivotX.get(), pivotY.get(), pivotZ.get());
+    }
+
+    /** Turns around the pivot by a drag of the pixels: the model follows the finger */
+    void orbit(double dx, double dy) {
+        stop();
+        azimuth.set(azimuth.get() + DEGREES_PER_PIXEL * dx);
+        elevation.set(clamp(elevation.get() + DEGREES_PER_PIXEL * dy, MIN_ELEVATION, MAX_ELEVATION));
+    }
+
+    /** Moves the pivot in the view's plane by a drag of the pixels across a view of the width */
+    void pan(double dx, double dy, double viewWidth) {
+        stop();
+        double perPixel = 2 * distance.get() * Math.tan(Math.toRadians(FIELD_OF_VIEW / 2)) / viewWidth;
+        double az = Math.toRadians(azimuth.get());
+        double el = Math.toRadians(elevation.get());
+        var right = new Point3D(Math.cos(az), 0, -Math.sin(az));
+        var down = new Point3D(-Math.sin(el) * Math.sin(az), Math.cos(el), -Math.sin(el) * Math.cos(az));
+        var moved = getPivot().subtract(right.multiply(dx * perPixel)).subtract(down.multiply(dy * perPixel));
+        pivotX.set(moved.getX());
+        pivotY.set(moved.getY());
+        pivotZ.set(moved.getZ());
+    }
+
+    /** Moves closer for a factor above 1, further away below it */
+    void zoom(double factor) {
+        stop();
+        distance.set(clamp(distance.get() / factor, MIN_DISTANCE, MAX_DISTANCE));
+    }
+
+    /** Back to the home view, on the shorter way around */
+    void reset() {
+        stop();
+        azimuth.set(homeAzimuth + Math.IEEEremainder(azimuth.get() - homeAzimuth, 360));
+        if (MobileTheme.getAnimations() == MobileTheme.Animations.OFF) {
+            jump();
+            return;
+        }
+        animation = new Timeline(new KeyFrame(RESET,
+                new KeyValue(pivotX, homePivot.getX(), Interpolator.EASE_BOTH),
+                new KeyValue(pivotY, homePivot.getY(), Interpolator.EASE_BOTH),
+                new KeyValue(pivotZ, homePivot.getZ(), Interpolator.EASE_BOTH),
+                new KeyValue(azimuth, homeAzimuth, Interpolator.EASE_BOTH),
+                new KeyValue(elevation, homeElevation, Interpolator.EASE_BOTH),
+                new KeyValue(distance, homeDistance, Interpolator.EASE_BOTH)));
+        animation.setOnFinished(event -> animation = null);
+        animation.play();
+    }
+    boolean isAnimating() {
+        return animation != null;
+    }
+
+    private void jump() {
+        pivotX.set(homePivot.getX());
+        pivotY.set(homePivot.getY());
+        pivotZ.set(homePivot.getZ());
+        azimuth.set(homeAzimuth);
+        elevation.set(homeElevation);
+        distance.set(homeDistance);
+    }
+    private void stop() {
+        if (animation != null) {
+            animation.stop();
+            animation = null;
+        }
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    // [deg] the view's width and the elevation's range, [deg/px] of a drag, [scene units] the distance's range
+    static final double FIELD_OF_VIEW = 40;
+    static final double MIN_ELEVATION = -5;
+    static final double MAX_ELEVATION = 85;
+    static final double MIN_DISTANCE = 120;
+    static final double MAX_DISTANCE = 1200;
+    private static final double DEGREES_PER_PIXEL = 0.4;
+    private static final Duration RESET = Duration.millis(350);
+
+    private final PerspectiveCamera camera = new PerspectiveCamera(true);
+    private final DoubleProperty pivotX = new SimpleDoubleProperty();
+    private final DoubleProperty pivotY = new SimpleDoubleProperty();
+    private final DoubleProperty pivotZ = new SimpleDoubleProperty();
+    private final DoubleProperty azimuth = new SimpleDoubleProperty();
+    private final DoubleProperty elevation = new SimpleDoubleProperty();
+    private final DoubleProperty distance = new SimpleDoubleProperty();
+    private final Point3D homePivot;
+    private final double homeAzimuth;
+    private final double homeElevation;
+    private final double homeDistance;
+    private Timeline animation;
+
+}

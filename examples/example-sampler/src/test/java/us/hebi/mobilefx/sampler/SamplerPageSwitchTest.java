@@ -174,8 +174,8 @@ public class SamplerPageSwitchTest {
             return;
         }
         FxTester.runAndWait(() -> {
-            if (!((Shell) root.getContent()).getSelectedTab().getName().equals("Components")) {
-                root.lookup("#tab-components").executeAccessibleAction(AccessibleAction.FIRE);
+            if (!((Shell) root.getContent()).getSelectedTab().getName().equals("Sampler")) {
+                root.lookup("#tab-sampler").executeAccessibleAction(AccessibleAction.FIRE);
             }
         });
         CatalogTest.open(split, name);

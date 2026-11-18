@@ -5,6 +5,7 @@ import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
+import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -12,6 +13,7 @@ import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Accordion;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -58,6 +60,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.ActionSheet;
@@ -93,6 +96,7 @@ import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.MenuChip;
 import us.hebi.mobilefx.controls.Menus;
 import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.NavigationDrawer;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.OneTimeCodeField;
@@ -124,6 +128,13 @@ import us.hebi.mobilefx.controls.TimePickerDialog;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.controls.WheelDatePicker;
 import us.hebi.mobilefx.controls.WheelPicker;
+import us.hebi.mobilefx.sampler.apps.alerts.AlertsApp;
+import us.hebi.mobilefx.sampler.apps.shop.ShopPage;
+import us.hebi.mobilefx.sampler.apps.signin.SignInApp;
+import us.hebi.mobilefx.sampler.apps.gallery.GalleryPage;
+import us.hebi.mobilefx.sampler.apps.pid.PidPage;
+import us.hebi.mobilefx.sampler.apps.teleop.TeleopApp;
+import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -216,12 +227,23 @@ public class SamplerPages {
         }
 
         /**
+         * HEBI's own app, which opens in HEBI's orange and gives the accent before back once it closed
+         */
+        SamplerPage hebi() {
+            hebi = true;
+            return this;
+        }
+
+        /**
          * Shows a new shell of the demo full screen over the root of the node, with a close and an info button on the
          * first page of each tab, and returns it
          */
         public Shell openDemo(Node from) {
             var root = MobileRoot.of(from);
             var shell = demo.get();
+            if (hebi) {
+                hebiAccent(shell);
+            }
             closeButtons(shell, () -> root.hideFullScreen(shell), () -> {
                 // one overlay at a time: the drawer that the demo opened with closes for the intro
                 shell.hideDrawer();
@@ -238,6 +260,22 @@ public class SamplerPages {
                 opened.run();
             }
             return shell;
+        }
+
+        // Field Orange in dark, a darker one in light for text on white, until the closed demo left
+        private static void hebiAccent(Shell shell) {
+            var light = MobileTheme.getAccent();
+            var dark = MobileTheme.getAccentDark();
+            MobileTheme.setAccent(Color.web("#C4501B"), Color.web("#E96E38"));
+            shell.sceneProperty().addListener(new ChangeListener<>() {
+                @Override
+                public void changed(ObservableValue<? extends Scene> obs, Scene old, Scene scene) {
+                    if (scene == null) {
+                        obs.removeListener(this);
+                        MobileTheme.setAccent(light, dark);
+                    }
+                }
+            });
         }
 
         // what the demo shows and what to check in it
@@ -267,6 +305,7 @@ public class SamplerPages {
         private final List<String> tries;
         // null for a page that is no demo
         private final Supplier<Shell> demo;
+        private boolean hebi;
 
     }
 
@@ -362,6 +401,33 @@ public class SamplerPages {
                         "Tap the photo for the viewer",
                         "Add and the camera send a photo, the emoji button types a thumbs up",
                         "Scroll up, then send: the list goes back to the newest message"),
+                new SamplerPage(DEMOS, "Sign in", "Email, a one-time code, the keyboard", SignInApp::create,
+                        "Continue is enabled once the email looks like one",
+                        "Any code signs in, 000000 shows the error",
+                        "Wait for the countdown, then send the code again"),
+                new SamplerPage(DEMOS, "Alerts", "Search, filters, swipe rows, pull to refresh", AlertsApp::create,
+                        "Swipe a row for Done and Mute, Undo brings it back",
+                        "Pull down for a new alert",
+                        "Search a robot, or filter by Unread and Faults"),
+                new SamplerPage(DEMOS, "Shop", "Chips, cards in a grid, a product sheet", ShopPage::create,
+                        "Pick a collection, then a product",
+                        "Choose a variant and a quantity and request a quote").hebi(),
+                new SamplerPage(DEMOS, "Teleop", "Joysticks over a camera picture, landscape", TeleopApp::create,
+                        "Hold the left joystick to drive, the right one pans the camera",
+                        "Mast routes the left joystick to the mast",
+                        "STOP holds both joysticks until Resume").hebi(),
+                new SamplerPage(DEMOS, "PID controller", "Live PID tuning on a chart", PidPage::create,
+                        "Run starts the simulation, Stop or leaving the page ends it",
+                        "Raise Kp, then Kd, and watch the overshoot",
+                        "Turn off Auto flip and drag the setpoint"),
+                new SamplerPage(DEMOS, "3D viewer", "An actuator to turn, move and zoom", Viewer3dApp::create,
+                        "One finger turns it, two fingers move it",
+                        "Pinch or the wheel zooms",
+                        "Double tap or the home button goes back").hebi(),
+                new SamplerPage(DEMOS, "Gallery", "Albums of square thumbnails, the photo viewer", GalleryPage::create,
+                        "Tap a picture for the viewer, swipe for the next",
+                        "Pinch or double tap zooms, drag down closes",
+                        "All shows every picture in one grid").hebi(),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", SamplerPages::openChoiceBox),
                 new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", SamplerPages::openMenuButton),
                 new SamplerPage(CHECKS, "Open combo box", "Combo box with its list open", SamplerPages::openComboBox),

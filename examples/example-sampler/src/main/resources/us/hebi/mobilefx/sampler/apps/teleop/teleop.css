@@ -1,0 +1,39 @@
+/* The Teleop demo (TeleopPage): a camera picture is dark whatever the app's theme, so the surfaces over it have fixed
+   colors, a translucent near black with white text, and the page takes the dark scheme for everything else. */
+
+.teleop {
+    -fx-background-color: black;
+}
+
+.teleop-overlay {
+    -fx-padding: 16px;
+}
+
+.teleop-surface {
+    -fx-background-color: rgba(20, 18, 24, 0.72);
+    -fx-background-radius: 24px;
+    -fx-min-height: 48px;
+    -fx-padding: 0 16px;
+    -fx-alignment: center;
+}
+
+.teleop .teleop-surface .label {
+    -fx-text-fill: white;
+}
+
+.teleop .icon-button.teleop-surface {
+    -fx-padding: 0;
+}
+
+.teleop .teleop-dot {
+    -fx-background-color: #7bd88f;
+    -fx-background-radius: 5px;
+    -fx-min-width: 10px;
+    -fx-min-height: 10px;
+    -fx-max-width: 10px;
+    -fx-max-height: 10px;
+}
+
+.teleop:stopped .teleop-dot {
+    -fx-background-color: -color-error;
+}

@@ -1,0 +1,131 @@
+package us.hebi.mobilefx.sampler.apps.signin;
+
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import us.hebi.mobilefx.controls.Nodes;
+import us.hebi.mobilefx.controls.OneTimeCodeField;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Snackbar;
+import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.controls.TextRole;
+
+import java.util.Locale;
+
+/**
+ * The second step: the code sent to the email, with the keyboard up, and a resend once its countdown ran out
+ */
+final class CodePage extends Page {
+
+    CodePage(String email, Runnable onStartOver) {
+        super("Verification");
+        this.email = email;
+        this.onStartOver = onStartOver;
+        var headline = TextRole.TITLE_2.label("Enter the code");
+        var text = new Label("We sent a 6-digit code to " + email + ". It is valid for 10 minutes.");
+        text.setWrapText(true);
+        var hint = new Label("Demo: any code signs in except 000000.");
+        hint.getStyleClass().add(Styles.TEXT_MUTED);
+        hint.getStyleClass().addAll(TextRole.FOOTNOTE.getStyleClass());
+        code.setAccessibleText("Verification code");
+        code.setOnComplete(event -> verify());
+        problem.getStyleClass().addAll("problem", TextRole.FOOTNOTE.getStyleClass());
+        Nodes.bindShown(problem, code.invalidProperty());
+        countdown.getStyleClass().add(Styles.TEXT_MUTED);
+        resend.getStyleClass().add(Styles.FLAT);
+        resend.setOnAction(event -> resend());
+        verify.getStyleClass().addAll(Styles.ACCENT, Styles.FILL_WIDTH);
+        verify.disableProperty().bind(code.codeProperty().length().lessThan(code.getLength()));
+        verify.setOnAction(event -> verify());
+        var again = new HBox(countdown, resend);
+        again.getStyleClass().add("sign-in-again");
+        var content = new VBox(SignInApp.step(2), headline, text, code, problem, again, verify, hint);
+        content.getStyleClass().add("sign-in");
+        setContent(content);
+        setTabBarVisible(false);
+        ticks.setCycleCount(Animation.INDEFINITE);
+        update();
+    }
+
+    OneTimeCodeField getCode() {
+        return code;
+    }
+
+    Label getProblem() {
+        return problem;
+    }
+
+    Label getCountdown() {
+        return countdown;
+    }
+
+    Button getResend() {
+        return resend;
+    }
+
+    Button getVerify() {
+        return verify;
+    }
+
+    @Override
+    public void onShow() {
+        code.getField().requestFocus();
+        if (remaining > 0) {
+            ticks.play();
+        }
+    }
+
+    @Override
+    public void onHide() {
+        ticks.stop();
+    }
+
+    // any code but 000000 signs in
+    private void verify() {
+        if (code.getCode().equals("000000")) {
+            code.setInvalid(true);
+            return;
+        }
+        getShell().push(new DonePage(email, onStartOver));
+    }
+
+    private void resend() {
+        remaining = RESEND_SECONDS;
+        update();
+        ticks.playFromStart();
+        Snackbar.show(resend, "Sent a new code");
+    }
+
+    private void tick() {
+        remaining--;
+        update();
+        if (remaining == 0) {
+            ticks.stop();
+        }
+    }
+
+    private void update() {
+        countdown.setText(String.format(Locale.ROOT, "Send again in %d:%02d", remaining / 60, remaining % 60));
+        Nodes.setShown(countdown, remaining > 0);
+        Nodes.setShown(resend, remaining == 0);
+    }
+
+    private static final int RESEND_SECONDS = 30;
+
+    private final String email;
+    private final Runnable onStartOver;
+    private final OneTimeCodeField code = new OneTimeCodeField(6);
+    private final Label problem = new Label("That code is not right. Check the email and try again.");
+    private final Label countdown = new Label();
+    private final Button resend = new Button("Send again");
+    private final Button verify = new Button("Verify");
+    private int remaining = RESEND_SECONDS;
+    // the one timer, only while the page shows and the countdown runs
+    private final Timeline ticks = new Timeline(new KeyFrame(Duration.seconds(1), event -> tick()));
+
+}

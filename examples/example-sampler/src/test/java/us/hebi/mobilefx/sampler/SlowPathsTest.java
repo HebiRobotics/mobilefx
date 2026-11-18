@@ -98,6 +98,7 @@ public class SlowPathsTest {
                     continue;
                 }
                 var demo = FxTester.runAndWait(() -> page.openDemo(detail.getScroller()));
+                FxTester.runAndWait(() -> CatalogTest.stopRunning(demo));
                 settle();
                 findings.addAll(walkInStates(os, page.getName() + " - demo", demo));
                 findings.addAll(overlays(os, page.getName() + " - demo", root, demo));

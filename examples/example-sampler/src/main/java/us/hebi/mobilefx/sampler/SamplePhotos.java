@@ -15,9 +15,9 @@ import java.util.Map;
  * @since 16 Oct 2026
  */
 @Reachable(resources = {"photos/*.jpg", "photos/*.png"})
-final class SamplePhotos {
+public final class SamplePhotos {
 
-    static List<Image> all() {
+    public static List<Image> all() {
         if (photos == null) {
             photos = ROBOTS.stream().map(name -> load(file(name, ""))).toList();
         }
@@ -27,21 +27,21 @@ final class SamplePhotos {
     /**
      * The photos of {@link #all()} at the size of the thumbnails, carousels and pagers that draw them
      */
-    static List<Image> thumbnails() {
+    public static List<Image> thumbnails() {
         if (thumbnails == null) {
             thumbnails = ROBOTS.stream().map(name -> load(small(file(name, "")))).toList();
         }
         return thumbnails;
     }
 
-    static List<String> captions() {
+    public static List<String> captions() {
         return ROBOTS;
     }
 
     /**
      * The square picture of a robot of {@link #captions()} or of an actuator of {@link #ACTUATORS}, as large as the largest avatar
      */
-    static Image avatar(String name) {
+    public static Image avatar(String name) {
         return avatars.computeIfAbsent(name, key -> load(small(ACTUATORS.contains(key)
                 ? key.toLowerCase() + ".png"
                 : file(key, "-avatar"))));
@@ -62,7 +62,7 @@ final class SamplePhotos {
     /**
      * Any picture of the photos directory by its file name
      */
-    static Image photo(String file) {
+    public static Image photo(String file) {
         return load(file);
     }
 
@@ -77,7 +77,7 @@ final class SamplePhotos {
     private SamplePhotos() {
     }
 
-    static final List<String> ACTUATORS = List.of("T-Series", "R-Series", "H-Series");
+    public static final List<String> ACTUATORS = List.of("T-Series", "R-Series", "H-Series");
     private static final List<String> ROBOTS = List.of("Tready", "Maggie", "Rosie", "Daisy", "Treadward", "Inchworm");
     static final List<String> PHOTOGRAPHED = List.of("Treadward", "Inchworm");
     private static final Map<String, Image> avatars = new HashMap<>();

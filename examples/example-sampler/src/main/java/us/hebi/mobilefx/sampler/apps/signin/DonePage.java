@@ -1,0 +1,35 @@
+package us.hebi.mobilefx.sampler.apps.signin;
+
+import javafx.scene.control.Button;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import us.hebi.mobilefx.controls.EmptyState;
+import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Styles;
+
+/**
+ * The last step: a welcome, and Start over back to an empty first step
+ */
+final class DonePage extends Page {
+
+    DonePage(String email, Runnable onStartOver) {
+        super("Welcome");
+        startOver.getStyleClass().add(Styles.TONAL);
+        startOver.setOnAction(event -> onStartOver.run());
+        var welcome = new EmptyState(Icons.CHECK_CIRCLE, "You are signed in", "Welcome, " + email + ".");
+        welcome.setAction(startOver);
+        VBox.setVgrow(welcome, Priority.ALWAYS);
+        var content = new VBox(SignInApp.step(3), welcome);
+        content.getStyleClass().add("sign-in");
+        setContent(content);
+        setTabBarVisible(false);
+    }
+
+    Button getStartOver() {
+        return startOver;
+    }
+
+    private final Button startOver = new Button("Start over");
+
+}

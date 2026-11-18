@@ -1,0 +1,28 @@
+/* The Shop demo (ShopPage): chips over a grid of two columns of cards, and the product's sheet. The pictures sit on
+   white in both schemes, as the shop's photos have a white background and the renders none. */
+
+.shop-content {
+    -fx-spacing: 12px;
+    -fx-padding: 4px 16px 16px 16px;
+}
+
+.shop-grid {
+    -fx-hgap: 12px;
+    -fx-vgap: 12px;
+}
+
+.shop-picture {
+    -color-image-region-bg: white;
+    -fx-background-radius: 8px;
+    -fx-padding: 8px;
+    -fx-pref-height: 128px;
+}
+
+.shop-details {
+    -fx-spacing: 12px;
+    -fx-padding: 0 20px 12px 20px;
+}
+
+.shop-details > .shop-picture {
+    -fx-pref-height: 200px;
+}

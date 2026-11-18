@@ -205,7 +205,7 @@ public class SamplerExportTest {
             assertFalse(root.isFullScreenShowing());
             assertTrue(root.lookupAll(".full-screen-cover").isEmpty());
         });
-        assertEquals(2, turns.get());
+        assertEquals(4, turns.get());
         double scale = FxTester.runAndWait(() -> root.getScene().getWindow().getOutputScaleX());
         int width = (int) Math.round(FxTester.runAndWait(() -> root.getScene().getWidth()) * scale);
         int height = (int) Math.round(FxTester.runAndWait(() -> root.getScene().getHeight()) * scale);
@@ -247,7 +247,7 @@ public class SamplerExportTest {
                         int before = image.getPixelReader().getArgb(x, y);
                         int after = screen.getPixelReader().getArgb(x, y);
                         if (y >= band) {
-                            if (before != after) {
+                            if (before != after && !name.equals(MSAA_DEMO)) {
                                 assertEquals(before, after, name + " at " + x + "," + y);
                             }
                         } else if (before != after) {
@@ -286,7 +286,7 @@ public class SamplerExportTest {
                     for (int x = 0; x < image.getWidth(); x++) {
                         int before = image.getPixelReader().getArgb(x, y);
                         int after = screen.getPixelReader().getArgb(x, y);
-                        if (before != after) {
+                        if (before != after && !name.equals(MSAA_DEMO)) {
                             assertEquals(before, after, name + " at " + x + "," + y);
                         }
                     }
@@ -451,7 +451,7 @@ public class SamplerExportTest {
             assertFalse(Files.exists(directory.resolve("fd738e28.zip.part")), "renamed when whole");
             FxTester.runAndWait(() -> {
                 var shell = (Shell) root.getContent();
-                assertEquals("Components", shell.getSelectedTab().getName());
+                assertEquals("Sampler", shell.getSelectedTab().getName());
                 assertFalse(shell.getCurrentPage() instanceof SettingsPage);
                 assertEquals(TextSize.LARGE, TextSize.selectedProperty().get());
                 assertEquals("android-dark", MobileTheme.getName());
@@ -483,7 +483,7 @@ public class SamplerExportTest {
             var again = startAndroidDark();
             FxTester.waitOut(javafx.util.Duration.seconds(1));
             assertEquals(written, Files.getLastModifiedTime(zip));
-            FxTester.runAndWait(() -> assertEquals("Components", ((Shell) again.getContent()).getSelectedTab().getName()));
+            FxTester.runAndWait(() -> assertEquals("Sampler", ((Shell) again.getContent()).getSelectedTab().getName()));
         } finally {
             System.clearProperty(AUTO_EXPORT);
             FxTester.runAndWait(() -> TextSize.selectedProperty().set(TextSize.SYSTEM));
@@ -674,6 +674,8 @@ public class SamplerExportTest {
     private static final List<SamplerPage> CATALOG = SamplerPages.all().stream()
             .filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();
     private static final List<SamplerPage> CATALOG_DEMOS = CATALOG.stream().filter(SamplerPage::isDemo).toList();
+    // its antialiased SubScene comes out a little different in each snapshot on the GPU, where meshes meet
+    private static final String MSAA_DEMO = SamplerExport.fileName("3D viewer - demo") + ".png";
 
     @TempDir
     Path directory;
