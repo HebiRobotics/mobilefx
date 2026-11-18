@@ -1,0 +1,88 @@
+package us.hebi.mobile.platform;
+
+import com.oracle.svm.core.annotate.Substitute;
+import com.oracle.svm.core.annotate.TargetClass;
+import org.graalvm.nativeimage.Platform;
+import org.graalvm.nativeimage.Platforms;
+import org.graalvm.nativeimage.c.function.CFunction;
+
+/**
+ * NativeViewHandle: a view of the platform below the app's, placed in scene px
+ * <p>
+ * Scene px are points on iOS and dp on Android. The id comes from the platform's add, which a
+ * module's own natives call and hand the id back from.
+ *
+ * @author Florian Enner
+ * @since 18 Nov 2026
+ */
+public final class NativeViewHandle {
+
+    /**
+     * @return the handle of the view with that id, 0 for none, whose calls do nothing (the desktop)
+     */
+    public static NativeViewHandle of(int id) {
+        return new NativeViewHandle(id);
+    }
+
+    /** Places the view in scene px, from any thread */
+    public void setFrame(double x, double y, double width, double height) {
+        if (id != 0) {
+            setFrame0(id, x, y, width, height);
+        }
+    }
+
+    /** Shows or hides the view, which keeps its frame and its contents */
+    public void setShown(boolean shown) {
+        if (id != 0) {
+            setShown0(id, shown ? 1 : 0);
+        }
+    }
+
+    /** Removes the view, every later call does nothing */
+    public void close() {
+        if (id != 0) {
+            close0(id);
+            id = 0;
+        }
+    }
+
+    private NativeViewHandle(int id) {
+        this.id = id;
+    }
+
+    private volatile int id;
+
+    // ================== NATIVE SECTION ==================
+
+    private static void setFrame0(int id, double x, double y, double width, double height) {
+        MobileNatives.missing();
+    }
+
+    private static void setShown0(int id, int shown) {
+        MobileNatives.missing();
+    }
+
+    private static void close0(int id) {
+        MobileNatives.missing();
+    }
+
+}
+
+// see META-INF/mobile/native/android/mobile_platform_native_view.c and ios/mobile_platform_native_view.m
+@Platforms({Platform.ANDROID.class, Platform.IOS.class})
+@TargetClass(NativeViewHandle.class)
+final class NativeViewHandleSubstitutions {
+
+    @Substitute
+    @CFunction("mobile_platform_native_view_set_frame")
+    private static native void setFrame0(int id, double x, double y, double width, double height);
+
+    @Substitute
+    @CFunction("mobile_platform_native_view_set_shown")
+    private static native void setShown0(int id, int shown);
+
+    @Substitute
+    @CFunction("mobile_platform_native_view_close")
+    private static native void close0(int id);
+
+}

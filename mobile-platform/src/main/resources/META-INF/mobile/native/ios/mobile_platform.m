@@ -278,7 +278,7 @@ void mobile_platform_launch_url(char *url) {
 /* The app's window */
 
 // The key window of the first window scene, or its first window
-static UIWindow *appWindow(void) {
+UIWindow *mobile_platform_app_window(void) {
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if ([scene isKindOfClass:UIWindowScene.class]) {
             NSArray<UIWindow *> *windows = ((UIWindowScene *) scene).windows;
@@ -360,7 +360,7 @@ static UIInterfaceOrientationMask maskOf(int lock) {
 // MobilePlatform.setOrientationLock in the image calls this directly
 void mobile_platform_set_orientation_lock(int lock) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        UIWindow *window = appWindow();
+        UIWindow *window = mobile_platform_app_window();
         UIViewController *root = window.rootViewController;
         UIInterfaceOrientationMask locked = maskOf(lock);
         // an unlock of an unlocked app leaves it as the system turned it

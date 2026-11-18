@@ -18,6 +18,12 @@ graal_isolatethread_t *mobile_platform_thread(void);
 // phone's, unless a parameter does.
 void mobile_platform_add_start_param(const char *param);
 
+// A platform view that a module added below the app's, see NativeViewHandle. Ids start at 1 and are
+// never reused, an unknown or closed id does nothing. On any thread, the view changes on the main thread.
+void mobile_platform_native_view_set_frame(int id, double x, double y, double width, double height);
+void mobile_platform_native_view_set_shown(int id, int shown);
+void mobile_platform_native_view_close(int id);
+
 #ifdef __APPLE__
 // Creates the image's isolate and tells it the app's directories, which the first
 // mobile_platform_thread() does as well. Android hosts call MobileHost.start. On the main thread the
@@ -36,6 +42,18 @@ graal_isolatethread_t *mobile_platform_start(void);
 // that is no file, of a custom scheme or a universal link's (an NSUserActivity's webpageURL), goes to
 // the URL open listeners (MobilePlatform.addUrlOpenListener) as it is. Returns at once, on any thread.
 void mobile_platform_open_url(NSURL *url, bool inPlace);
+
+@class UIView;
+@class UIWindow;
+
+// A platform view below the app, for a NativeViewHandle. Any thread, returns the id at once, from 1
+// and never reused. create runs once on the main thread, right away when already there, and is then
+// released. The view goes into the app's window above its views until a host moves it, and a frame
+// or shown set before that is kept.
+int mobile_platform_native_view_add(UIView *(^create)(void));
+
+// The key window of the first window scene, or its first window, nil without one. Main thread only.
+UIWindow *mobile_platform_app_window(void);
 #endif
 #endif
 

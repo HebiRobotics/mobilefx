@@ -1,0 +1,170 @@
+package us.hebi.mobile.platform.android;
+
+import android.app.Activity;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * The platform views behind NativeViewHandle in the image: a module's Android class adds one and hands
+ * the id to its Java side, the image places it in dp. Each view sits in the activity's content frame,
+ * after the children it had, and is removed with its activity.
+ *
+ * @author Florian Enner
+ * @since 18 Nov 2026
+ */
+public final class MobileNativeViews {
+
+    /** Creates the view on the UI thread, once */
+    public interface Factory {
+
+        View create(Activity activity);
+
+    }
+
+    /**
+     * Adds a view that the factory creates on the UI thread, right away when called there, once the app
+     * has an activity. On any thread.
+     *
+     * @return the view's id at once, which starts at 1 and is never reused
+     */
+    public static int add(final Factory factory) {
+        final int id = lastId.incrementAndGet();
+        onUi(new Runnable() {
+            @Override
+            public void run() {
+                Entry entry = new Entry();
+                entry.factory = factory;
+                entries.put(id, entry);
+                update(id, entry);
+            }
+        });
+        return id;
+    }
+
+    // NativeViewHandle.setFrame in the image, on any of its threads
+    static void setFrame(final int id, final double x, final double y, final double width, final double height) {
+        afterAdd(id, new Runnable() {
+            @Override
+            public void run() {
+                Entry entry = entries.get(id);
+                if (entry != null) {
+                    entry.frame = new double[]{x, y, width, height};
+                    update(id, entry);
+                }
+            }
+        });
+    }
+
+    // NativeViewHandle.setShown in the image, on any of its threads
+    static void setShown(final int id, final boolean shown) {
+        afterAdd(id, new Runnable() {
+            @Override
+            public void run() {
+                Entry entry = entries.get(id);
+                if (entry != null) {
+                    entry.shown = shown;
+                    update(id, entry);
+                }
+            }
+        });
+    }
+
+    // NativeViewHandle.close in the image, on any of its threads
+    static void close(final int id) {
+        afterAdd(id, new Runnable() {
+            @Override
+            public void run() {
+                Entry entry = entries.remove(id);
+                if (entry != null && entry.view != null && entry.view.getParent() != null) {
+                    ((ViewGroup) entry.view.getParent()).removeView(entry.view);
+                }
+            }
+        });
+    }
+
+    // Creates the view when there is an activity for it, then applies the frame and shown
+    private static void update(final int id, Entry entry) {
+        if (entry.view == null) {
+            Activity activity = MobileHost.current();
+            if (activity == null) {
+                return; // waits for a later call
+            }
+            entry.view = entry.factory.create(activity);
+            entry.factory = null;
+            // the view goes with its activity's window, the handle does nothing after
+            entry.view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View view) {
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View view) {
+                    entries.remove(id);
+                }
+            });
+            ViewGroup content = (ViewGroup) activity.findViewById(android.R.id.content);
+            content.addView(entry.view, new FrameLayout.LayoutParams(1, 1));
+        }
+        entry.view.setVisibility(entry.shown ? View.VISIBLE : View.INVISIBLE); // invisible keeps a surface
+        if (entry.frame != null) {
+            layout(entry.view, entry.frame);
+        }
+    }
+
+    // Rounds the edges, not the size, so neighboring views snap alike
+    private static void layout(View view, double[] frame) {
+        float density = view.getResources().getDisplayMetrics().density;
+        int left = (int) Math.round(frame[0] * density);
+        int top = (int) Math.round(frame[1] * density);
+        int width = Math.max(0, (int) Math.round((frame[0] + frame[2]) * density) - left);
+        int height = Math.max(0, (int) Math.round((frame[1] + frame[3]) * density) - top);
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) view.getLayoutParams();
+        if (params.leftMargin != left || params.topMargin != top || params.width != width || params.height != height) {
+            params.leftMargin = left;
+            params.topMargin = top;
+            params.width = width;
+            params.height = height;
+            view.setLayoutParams(params);
+        }
+    }
+
+    // An add from another thread is posted before its id is known, so a call that misses here goes after it
+    private static void afterAdd(int id, Runnable task) {
+        if (Looper.myLooper() == Looper.getMainLooper() && entries.containsKey(id)) {
+            task.run();
+        } else {
+            MAIN.post(task);
+        }
+    }
+
+    private static void onUi(Runnable task) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            task.run();
+        } else {
+            MAIN.post(task);
+        }
+    }
+
+    // One view's state, the factory until it ran and the frame in dp, null until set
+    private static final class Entry {
+        Factory factory;
+        View view;
+        double[] frame;
+        boolean shown = true;
+    }
+
+    private MobileNativeViews() {
+    }
+
+    private static final AtomicInteger lastId = new AtomicInteger();
+    private static final Map<Integer, Entry> entries = new HashMap<>(); // UI thread only
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+}
