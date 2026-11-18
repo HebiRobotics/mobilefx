@@ -417,8 +417,8 @@ static void metalBegin(UIView *view) {
     }
 }
 
-// The first frame goes glass's way and is copied into the surface, the next ones are drawn there. The EAGL layer
-// below keeps that frame, so a window that is not opaque clears it
+// The frame that finds the layer in place is copied into the surface before any present and goes out through Metal,
+// the next ones are drawn there. The EAGL layer below keeps glass's last frame, so a transparent window clears it
 static void attach(MobileFxSurface *target) {
     dispatch_semaphore_wait(target->blitted, DISPATCH_TIME_FOREVER);
     GLint active, bound;
@@ -540,12 +540,11 @@ static BOOL presentThroughMetal(EAGLContext *context, SEL _cmd, NSUInteger rende
             }
         }
         // glass's way until the layer is in place
-        BOOL presented = ((BOOL (*)(id, SEL, NSUInteger)) eaglPresentRenderbuffer)(context, _cmd, renderBuffer);
-        if (!target->failed && target.layer != nil) {
-            attach(target);
+        if (target->failed || target.layer == nil) {
+            applyLater(taken);
+            return ((BOOL (*)(id, SEL, NSUInteger)) eaglPresentRenderbuffer)(context, _cmd, renderBuffer);
         }
-        applyLater(taken);
-        return presented;
+        attach(target);
     }
     BOOL synced = taken != nil || mobile_platform_native_view_any_shown();
     GLsync fence = glFenceSyncAPPLE(GL_SYNC_GPU_COMMANDS_COMPLETE_APPLE, 0);

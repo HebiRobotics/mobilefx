@@ -16,7 +16,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -295,47 +294,6 @@ public class CatalogTest {
         } finally {
             FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         }
-    }
-
-    // HEBI's apps open in HEBI's orange with the catalog behind them in the stock accent throughout, the others in it
-    @Test
-    public void hebisAppsOpenInItsOrange() throws Exception {
-        var root = startSampler(393, 852);
-        var catalog = (Catalog) split(root).getList();
-        var probe = FxTester.runAndWait(() -> {
-            var region = primaryProbe(new Region());
-            rows(catalog).getChildren().add(region);
-            return region;
-        });
-        var stock = primary(probe);
-        assertNotEquals(Color.web("#C4501B"), stock);
-        open(catalog, "3D viewer");
-        assertEquals(stock, primary(probe), "while it opens");
-        var demo = openDemo(root);
-        assertEquals(stock, primary(probe), "behind it");
-        assertEquals(Color.web("#C4501B"), primary(FxTester.runAndWait(() -> primaryProbe(demo))), "in it");
-        FxTester.runAndWait(() -> root.hideFullScreen(demo));
-        assertEquals(stock, primary(probe), "while it closes");
-        FxTester.waitOut(Duration.seconds(1));
-        assertEquals(stock, primary(probe), "once closed");
-        open(catalog, "Sign in");
-        var signIn = openDemo(root);
-        assertEquals(stock, primary(FxTester.runAndWait(() -> primaryProbe(signIn))), "stock");
-        FxTester.runAndWait(() -> root.hideFullScreen(signIn));
-        FxTester.waitOut(Duration.seconds(1));
-    }
-
-    // filled in the primary of where it is
-    private static <T extends Region> T primaryProbe(T region) {
-        region.setStyle("-fx-background-color: -color-primary;");
-        return region;
-    }
-
-    private static Color primary(Region probe) {
-        return FxTester.runAndWait(() -> {
-            probe.applyCss();
-            return (Color) probe.getBackground().getFills().get(0).getFill();
-        });
     }
 
     // the catalog's first screen in the four themes, to look at

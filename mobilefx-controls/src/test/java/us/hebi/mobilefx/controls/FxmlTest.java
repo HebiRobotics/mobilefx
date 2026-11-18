@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.NamedArg;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.AccessibleAction;
@@ -29,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
@@ -325,6 +327,12 @@ public class FxmlTest {
         assertEquals(expected, registered);
     }
 
+    // a constructor without arguments or with only named ones, unlike NativeView's, which takes the platform's view
+    private static boolean fxmlConstructs(Class<?> type) {
+        return Arrays.stream(type.getConstructors()).anyMatch(constructor -> Arrays.stream(constructor.getParameterAnnotations())
+                .allMatch(annotations -> Arrays.stream(annotations).anyMatch(NamedArg.class::isInstance)));
+    }
+
     // The public Node classes of the package that a file can declare, found on the class path so that a new one is in
     static List<Class<?>> publicControls() throws Exception {
         var controls = new ArrayList<Class<?>>();
@@ -338,7 +346,7 @@ public class FxmlTest {
                 String className = MobileRoot.class.getPackageName() + "." + name.substring(0, name.length() - ".class".length());
                 var type = Class.forName(className, false, MobileRoot.class.getClassLoader());
                 if (Modifier.isPublic(type.getModifiers()) && !Modifier.isAbstract(type.getModifiers())
-                        && Node.class.isAssignableFrom(type) && type.getConstructors().length > 0
+                        && Node.class.isAssignableFrom(type) && fxmlConstructs(type)
                         // a cell comes from a ListView's cell factory, not from a file, e.g. ListItemCell
                         && !Cell.class.isAssignableFrom(type)) {
                     controls.add(type);

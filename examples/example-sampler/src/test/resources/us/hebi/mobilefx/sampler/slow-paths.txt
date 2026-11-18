@@ -98,7 +98,6 @@ android | [disabled] | opacity | .sheet .cell Label.label
 android | [disabled] | opacity | .sheet .cell ListSection.label.list-header.sticky
 android | [disabled] | opacity | .sign-in .sign-in-step ProgressBar.progress-bar
 android | [disabled] | opacity | .tab-pane .tab-content-area Label.label
-android | [disabled] | opacity | .teleop .teleop-overlay Button.button.destructive
 android | [disabled] | opacity | .time-picker .field Label.label.text
 android | [disabled] | opacity | .titled-pane .content Label.label
 android | [disabled] | opacity | .titled-pane .content VBox
@@ -132,10 +131,12 @@ android | [disabled] | opacity | .viewport .wheel-picker Label.label.item.type-w
 android | [disabled] | opacity | .wheel-date-picker .wheel-picker Label.label.item.type-wheel
 android | [disabled] | per-side-border | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [disabled] | per-side-border | .large-title-content .segmented-control ToggleButton.toggle-button.segment.type-segment
+android | [disabled] | per-side-border | .tabs .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [disabled] | per-side-border | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [disabled] | per-side-border | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .large-title-content .segmented-control ToggleButton.toggle-button.segment.type-segment
+android | [pressed] | fill-radii | .tabs .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | Alerts - demo | opacity | .shell .frame Region.edge-fade
@@ -237,6 +238,7 @@ ios | [disabled] | opacity | .sheet .cell Label.label
 ios | [disabled] | opacity | .sheet .cell ListSection.label.list-header.sticky
 ios | [disabled] | opacity | .sign-in .sign-in-step ProgressBar.progress-bar
 ios | [disabled] | opacity | .tab-pane .tab-content-area Label.label
+ios | [disabled] | opacity | .tabs .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [disabled] | opacity | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [disabled] | opacity | .time-picker .wheel-picker Label.label.item.type-wheel
 ios | [disabled] | opacity | .titled-pane .content Label.label
@@ -289,7 +291,7 @@ ios | [pressed] | opacity | .scroll-pane .viewport MenuButton.menu-button
 ios | [pressed] | opacity | .scroll-pane .viewport MenuButton.menu-button#open
 ios | [pressed] | opacity | .scroll-pane .viewport SplitMenuButton.split-menu-button
 ios | [pressed] | opacity | .scroll-pane .viewport ToggleButton.toggle-button
-ios | [pressed] | opacity | .teleop .teleop-overlay Button.button.destructive
+ios | [pressed] | opacity | .tabs .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [pressed] | opacity | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [pressed] | opacity | .top-app-bar .actions Button.button.flat
 ios | [pressed] | opacity | .top-app-bar .navigation Button.button.flat

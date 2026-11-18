@@ -61,7 +61,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.ActionSheet;
@@ -97,7 +96,6 @@ import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.MenuChip;
 import us.hebi.mobilefx.controls.Menus;
 import us.hebi.mobilefx.controls.MobileRoot;
-import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.NavigationDrawer;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.OneTimeCodeField;
@@ -239,14 +237,6 @@ public class SamplerPages {
             return demo != null;
         }
 
-        /**
-         * HEBI's own app, which opens in HEBI's orange
-         */
-        SamplerPage hebi() {
-            hebi = true;
-            return this;
-        }
-
         // the library's components that the demo shows, as tags in its intro
         SamplerPage builtWith(String... components) {
             this.components = List.of(components);
@@ -266,10 +256,6 @@ public class SamplerPages {
         public Shell openDemo(Node from) {
             var root = MobileRoot.of(from);
             var shell = demo.get();
-            if (hebi) {
-                // Field Orange in dark, a darker one in light for text on white, the catalog behind in its own
-                MobileTheme.setAccent(shell, Color.web("#C4501B"), Color.web("#E96E38"));
-            }
             var layers = surfaces == null ? null : new ShowLayers(shell, surfaces).showingProperty();
             Runnable info = () -> {
                 // one overlay at a time: the drawer that the demo opened with closes for the intro
@@ -351,7 +337,6 @@ public class SamplerPages {
         private List<String> surfaces;
         // null for a page that is no demo
         private final Supplier<Shell> demo;
-        private boolean hebi;
 
     }
 
@@ -497,19 +482,19 @@ public class SamplerPages {
                 new SamplerPage(DEMOS, "Shop", "Chips, cards in a grid, a product sheet", ShopPage::create,
                         new Try(Icons.FOLDER, "Pick a collection, then a product"),
                         new Try(Icons.SEND, "Choose a variant and a quantity and request a quote"))
-                        .builtWith("ChipGroup", "Card", "ImageRegion", "BottomSheet", "Spinner", "Snackbar").hebi(),
+                        .builtWith("ChipGroup", "Card", "ImageRegion", "BottomSheet", "Spinner", "Snackbar"),
                 new SamplerPage(DEMOS, "Teleop", "Joysticks over a camera picture, landscape", TeleopApp::create,
                         new Try(Icons.CAMERA, "Hold the left joystick to drive, the right one pans the camera"),
                         new Try(Icons.SWAP_VERT, "Mast routes the left joystick to the mast"),
                         new Try(Icons.STOP, "STOP holds both joysticks until Resume"))
                         .builtWith("Joystick", "SegmentedControl", "NativeView", "IconButton", "Snackbar")
-                        .layers("teleop-surface").hebi(),
+                        .layers("teleop-surface"),
                 new SamplerPage(DEMOS, "Maps", "JavaFX cards over the platform's map", MapsApp::create,
                         new Try(Icons.INFO, "The map is the platform's own, the search and the cards over it are JavaFX"),
                         new Try(Icons.IMAGE, "The layers button shows the map as Standard, Satellite or Hybrid"),
                         new Try(Icons.HOME, "The button at the bottom moves the map back to the office"))
                         .builtWith("NativeView", "SearchBar", "Card", "MenuButton", "IconButton", "Snackbar")
-                        .layers("maps-search", "maps-button").hebi(),
+                        .layers("maps-search", "maps-button"),
                 new SamplerPage(DEMOS, "Live Chart", "Live PID tuning on a chart", PidPage::create,
                         new Try(Icons.PLAY, "Run starts the simulation, Stop or leaving the page ends it"),
                         new Try(Icons.SETTINGS, "Raise Kp, then Kd, and watch the overshoot"),
@@ -519,7 +504,7 @@ public class SamplerPages {
                         new Try(Icons.REFRESH, "One finger turns it, two fingers move it"),
                         new Try(Icons.ZOOM, "Pinch or the wheel zooms"),
                         new Try(Icons.HOME, "Double tap or the home button goes back"))
-                        .builtWith("IconButton", "Tag").hebi(),
+                        .builtWith("IconButton", "Tag"),
                 new SamplerPage(DEMOS, "Gallery", "Albums of square thumbnails, the photo viewer", GalleryPage::create,
                         new Try(Icons.IMAGE, "Tap a picture for the viewer, swipe for the next"),
                         new Try(Icons.ZOOM, "Pinch or double tap zooms, drag down closes"),
