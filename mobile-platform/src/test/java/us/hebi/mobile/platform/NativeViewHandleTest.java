@@ -17,6 +17,7 @@ public class NativeViewHandleTest {
         assertDoesNotThrow(() -> useAndClose(NativeViewHandle.of(0)));
         NativeViewHandle closed = NativeViewHandle.of(1);
         closed.close();
+        assertTrue(closed.isClosed());
         assertDoesNotThrow(() -> useAndClose(closed));
     }
 

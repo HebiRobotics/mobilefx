@@ -24,11 +24,12 @@ import android.os.HandlerThread;
 import android.os.SystemClock;
 import android.util.Log;
 import android.util.Range;
+import android.view.Display;
 import android.view.Surface;
 import android.view.TextureView;
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
+import android.view.View;
 import us.hebi.mobile.platform.android.MobileHost;
+import us.hebi.mobile.platform.android.MobileNativeViews;
 
 import java.io.File;
 import java.util.Arrays;
@@ -39,8 +40,8 @@ import java.util.concurrent.TimeUnit;
  * The Android API calls of MobileCamera, called by the image through JNI (mobile_camera.c):
  * Camera2 with a MediaRecorder on a persistent surface (H.264 mp4, AAC from the microphone when
  * asked for), the SENSOR_TIMESTAMP of every frame sent to the recorder through nativeFrame, and a
- * TextureView above the app's surface for the preview. Camera work runs on its own thread, views
- * on the UI thread. The structure follows Google's Camera2Video sample.
+ * SurfaceTexture for the preview, which a TextureView in a NativeViewHandle shows. Camera work runs
+ * on its own thread, views on the UI thread. The structure follows Google's Camera2Video sample.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -52,23 +53,25 @@ public final class DalvikCamera {
         return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA);
     }
 
-    // The preview stays in the activity it started in, whose end stops the camera. False without one
+    // The camera stays with the activity it started in, whose end stops it. False without one
     static boolean start() {
         Activity activity = MobileHost.current();
         if (activity == null) {
-            Log.e(TAG, "no activity to show the camera in");
+            Log.e(TAG, "no activity to run the camera in");
             return false;
         }
-        if (instance == null) {
-            instance = new DalvikCamera(activity);
-            activity.getApplication().registerActivityLifecycleCallbacks(instance.lifecycle);
+        if (instance != null) {
+            return true;
         }
-        // stop() may clear the instance before this runs, its removePreview is queued after it
-        final DalvikCamera camera = instance;
-        camera.activity.runOnUiThread(new Runnable() {
+        final DalvikCamera camera = new DalvikCamera(activity);
+        instance = camera;
+        activity.getApplication().registerActivityLifecycleCallbacks(camera.lifecycle);
+        // the camera streams into the texture whether or not a preview shows it
+        final Surface surface = new Surface(texture());
+        camera.handler.post(new Runnable() {
             @Override
             public void run() {
-                camera.addPreview();
+                camera.open(surface);
             }
         });
         return true;
@@ -81,12 +84,6 @@ public final class DalvikCamera {
         }
         instance = null;
         camera.activity.getApplication().unregisterActivityLifecycleCallbacks(camera.lifecycle);
-        camera.activity.runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                camera.removePreview();
-            }
-        });
         camera.handler.post(new Runnable() {
             @Override
             public void run() {
@@ -95,22 +92,12 @@ public final class DalvikCamera {
         });
     }
 
-    /**
-     * In scene px, which are dp on Android
-     */
-    static void setPreviewBounds(final double x, final double y, final double width, final double height) {
-        final DalvikCamera camera = instance;
-        if (camera == null) {
-            return;
-        }
-        camera.activity.runOnUiThread(new Runnable() {
+    // A new preview view of the shared texture, the id of its NativeViewHandle in the image
+    static int preview() {
+        return MobileNativeViews.add(new MobileNativeViews.Factory() {
             @Override
-            public void run() {
-                float density = camera.activity.getResources().getDisplayMetrics().density;
-                camera.previewBounds = new int[]{
-                        (int) Math.round(x * density), (int) Math.round(y * density),
-                        (int) Math.round(width * density), (int) Math.round(height * density)};
-                camera.layoutPreview();
+            public View create(Activity activity) {
+                return new PreviewView(activity);
             }
         });
     }
@@ -167,73 +154,62 @@ public final class DalvikCamera {
         this.handler = new Handler(thread.getLooper());
     }
 
+    // The camera's preview stream, created on the first thread that needs it, which outlives the
+    // cameras and the views that show it
+    private static synchronized SurfaceTexture texture() {
+        if (texture == null) {
+            texture = new SurfaceTexture(false);
+            texture.setDefaultBufferSize(WIDTH, HEIGHT);
+        }
+        return texture;
+    }
+
     /* UI thread */
 
-    private void addPreview() {
-        preview = new TextureView(activity);
-        preview.setClickable(false);
-        preview.setFocusable(false);
-        preview.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
-            @Override
-            public void onSurfaceTextureAvailable(SurfaceTexture texture, int width, int height) {
-                texture.setDefaultBufferSize(WIDTH, HEIGHT);
-                final Surface surface = new Surface(texture);
-                boolean posted = handler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        open(surface);
-                    }
-                });
-                if (!posted) {
-                    surface.release(); // the camera thread already quit
+    // Shows the shared texture, the whole frame letterboxed for the display's rotation
+    private static final class PreviewView extends TextureView {
+
+        PreviewView(Context context) {
+            super(context);
+            setClickable(false);
+            setFocusable(false);
+            setSurfaceTextureListener(new SurfaceTextureListener() {
+                @Override
+                public void onSurfaceTextureAvailable(SurfaceTexture texture, int width, int height) {
                 }
-            }
 
-            @Override
-            public void onSurfaceTextureSizeChanged(SurfaceTexture texture, int width, int height) {
-                layoutPreview();
-            }
+                @Override
+                public void onSurfaceTextureSizeChanged(SurfaceTexture texture, int width, int height) {
+                }
 
-            @Override
-            public boolean onSurfaceTextureDestroyed(SurfaceTexture texture) {
-                return true;
-            }
+                @Override
+                public boolean onSurfaceTextureDestroyed(SurfaceTexture texture) {
+                    return false; // the texture outlives the view
+                }
 
-            @Override
-            public void onSurfaceTextureUpdated(SurfaceTexture texture) {
-            }
-        });
-        // the content frame holds the app's view, a later child draws above it
-        ViewGroup content = (ViewGroup) activity.findViewById(android.R.id.content);
-        content.addView(preview, new FrameLayout.LayoutParams(1, 1));
-        layoutPreview();
-    }
-
-    private void removePreview() {
-        if (preview != null) {
-            ((ViewGroup) preview.getParent()).removeView(preview);
-            preview = null;
+                @Override
+                public void onSurfaceTextureUpdated(SurfaceTexture texture) {
+                }
+            });
         }
-    }
 
-    // A TextureView has no surface until it was drawn once at a size, so a hidden preview starts
-    // as one pixel and turns invisible once the surface exists
-    private void layoutPreview() {
-        if (preview == null) {
-            return;
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (getSurfaceTexture() != texture()) {
+                setSurfaceTexture(texture());
+            }
         }
-        int[] bounds = previewBounds;
-        boolean hidden = bounds[2] <= 0 || bounds[3] <= 0;
-        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) preview.getLayoutParams();
-        params.leftMargin = hidden ? 0 : bounds[0];
-        params.topMargin = hidden ? 0 : bounds[1];
-        params.width = hidden ? 1 : bounds[2];
-        params.height = hidden ? 1 : bounds[3];
-        preview.setLayoutParams(params);
-        preview.setVisibility(hidden && preview.isAvailable() ? TextureView.INVISIBLE : TextureView.VISIBLE);
-        if (!hidden) {
-            preview.setTransform(fitTransform(bounds[2], bounds[3], displayRotation()));
+
+        @Override
+        protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+            super.onSizeChanged(width, height, oldWidth, oldHeight);
+            Display display = getDisplay();
+            if (width > 0 && height > 0 && display != null) {
+                setTransform(fitTransform(width, height, display.getRotation()));
+            }
         }
+
     }
 
     // Aspect fit of the camera image, the whole frame letterboxed, which the SurfaceTexture shows
@@ -331,6 +307,7 @@ public final class DalvikCamera {
             MediaRecorder prepared = newRecorder(dummy.getAbsolutePath(), 30, 0, false);
             prepared.release();
             dummy.delete();
+            texture().setDefaultBufferSize(WIDTH, HEIGHT); // a TextureView sets its own size on it
             device.createCaptureSession(Arrays.asList(previewSurface, recorderSurface), new CameraCaptureSession.StateCallback() {
                 @Override
                 public void onConfigured(CameraCaptureSession configured) {
@@ -568,10 +545,6 @@ public final class DalvikCamera {
     private final CameraManager cameras;
     private final Handler handler;
 
-    // UI thread
-    private TextureView preview;
-    private int[] previewBounds = new int[4];
-
     // camera thread
     private Surface previewSurface;
     private Surface recorderSurface;
@@ -589,6 +562,7 @@ public final class DalvikCamera {
     private CountDownLatch stopped;
 
     private static volatile DalvikCamera instance;
+    private static SurfaceTexture texture; // texture()
 
     private static final String TAG = "mobile-camera";
     private static final Object RECORD = "record";

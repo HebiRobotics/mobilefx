@@ -1,6 +1,6 @@
 // iOS natives of MobileCamera, linked into the image: the back camera into an H.264 mp4, with AAC
-// from the microphone when asked for, and a preview layer in a view above the app's that the Java
-// side places. The microphone joins the session only while such a video records.
+// from the microphone when asked for, and a preview layer in a view of a NativeViewHandle. The
+// microphone joins the session only while such a video records.
 // AVCaptureVideoDataOutput instead of AVCaptureMovieFileOutput because only the data output hands
 // over the PTS per frame. Capture and writer run on one serial queue, which calls back into the
 // image per written frame, UIKit on the main thread.
@@ -39,7 +39,7 @@ static id errorObserver;
 static id interruptionObserver;
 static UIView *previewView;
 static AVCaptureVideoPreviewLayer *previewLayer;
-static CGRect previewFrame;
+static AVCaptureSession *previewSession; // main thread, the running session for a preview made later
 static volatile UIInterfaceOrientation interfaceOrientation = UIInterfaceOrientationPortrait;
 
 // capture queue only
@@ -82,11 +82,6 @@ static AVCaptureVideoOrientation videoOrientationOf(UIInterfaceOrientation orien
         case UIInterfaceOrientationPortraitUpsideDown: return AVCaptureVideoOrientationPortraitUpsideDown;
         default: return AVCaptureVideoOrientationPortrait;
     }
-}
-
-static UIWindow *keyWindow(void) {
-    UIWindow *window = UIApplication.sharedApplication.keyWindow;
-    return window != nil ? window : UIApplication.sharedApplication.windows.firstObject;
 }
 
 @interface MobileCameraFrameDelegate : NSObject <AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureAudioDataOutputSampleBufferDelegate>
@@ -227,28 +222,32 @@ static void removeAudio(void) {
     audioOutput = nil;
 }
 
-// Main thread
-static void layoutPreview(void) {
-    if (previewView == nil) {
-        return;
+static void updateInterfaceOrientation(void) {
+    UIWindow *window = mobile_platform_app_window();
+    if (window != nil && window.windowScene != nil) {
+        interfaceOrientation = window.windowScene.interfaceOrientation;
     }
+}
+
+// The preview layer fills its view, upright for the interface, which a rotation lays out again
+@interface MobileCameraPreviewView : UIView
+@end
+
+@implementation MobileCameraPreviewView
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
-    previewView.frame = previewFrame;
-    previewView.hidden = previewFrame.size.width <= 0 || previewFrame.size.height <= 0;
-    previewLayer.frame = previewView.bounds;
+    previewLayer.frame = self.bounds;
+    updateInterfaceOrientation();
     if (previewLayer.connection.isVideoOrientationSupported) {
         previewLayer.connection.videoOrientation = videoOrientationOf(interfaceOrientation);
     }
     [CATransaction commit];
 }
 
-static void updateInterfaceOrientation(void) {
-    UIWindow *window = keyWindow();
-    if (window != nil && window.windowScene != nil) {
-        interfaceOrientation = window.windowScene.interfaceOrientation;
-    }
-}
+@end
 
 int mobile_camera_is_available(void) {
     @autoreleasepool { // a thread of the image has none
@@ -306,17 +305,10 @@ int mobile_camera_start(void) {
         }
         AVCaptureSession *running = session;
         dispatch_async(dispatch_get_main_queue(), ^{
-            if (previewView == nil) {
-                previewView = [[UIView alloc] init];
-                previewView.userInteractionEnabled = NO; // touches go through to the app's view
-                previewView.clipsToBounds = YES;
-                previewLayer = [AVCaptureVideoPreviewLayer layerWithSession:running];
-                previewLayer.videoGravity = AVLayerVideoGravityResizeAspect; // the whole frame, letterboxed
-                [previewView.layer addSublayer:previewLayer];
-                [keyWindow() addSubview:previewView];
-            }
+            previewSession = running;
+            previewLayer.session = running;
             updateInterfaceOrientation();
-            layoutPreview();
+            [previewView setNeedsLayout];
         });
     });
     return 1;
@@ -329,9 +321,8 @@ void mobile_camera_stop(void) {
     dispatch_async(sessionQueue, ^{
         // From the session queue, so it reaches the main thread after the preview of a start that ran before
         dispatch_async(dispatch_get_main_queue(), ^{
-            [previewView removeFromSuperview];
-            previewView = nil;
-            previewLayer = nil;
+            previewSession = nil;
+            previewLayer.session = nil;
         });
         if (session == nil) {
             return;
@@ -374,13 +365,18 @@ void mobile_camera_stop(void) {
     });
 }
 
-// Points, which are scene px on iOS
-void mobile_camera_set_preview_bounds(double x, double y, double width, double height) {
-    CGRect frame = CGRectMake(x, y, width, height);
-    dispatch_async(dispatch_get_main_queue(), ^{
-        previewFrame = frame;
-        updateInterfaceOrientation(); // a rotation lays the placeholder out again
-        layoutPreview();
+// MobileCamera.getPreview in the image calls this from any thread: the id of a new preview view,
+// which shows the running session and every later one
+int mobile_camera_preview(void) {
+    return mobile_platform_native_view_add(^UIView *{
+        previewView = [[MobileCameraPreviewView alloc] init];
+        previewView.userInteractionEnabled = NO; // touches go through to the app's view
+        previewView.clipsToBounds = YES;
+        previewLayer = [AVCaptureVideoPreviewLayer new];
+        previewLayer.videoGravity = AVLayerVideoGravityResizeAspect; // the whole frame, letterboxed
+        previewLayer.session = previewSession;
+        [previewView.layer addSublayer:previewLayer];
+        return previewView;
     });
 }
 

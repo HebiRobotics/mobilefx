@@ -42,8 +42,8 @@ int mobile_camera_is_available(void) {
     return result;
 }
 
-// MobileCamera.startPreview in the image calls this directly. The preview is a view of the activity
-// in front, 0 without one has startPreview return false, which a missing Dalvik does not
+// MobileCamera.startPreview in the image calls this directly. The camera runs in the activity in
+// front, 0 without one has startPreview return false, which a missing Dalvik does not
 int mobile_camera_start(void) {
     int attached;
     jmethodID id;
@@ -61,16 +61,18 @@ void mobile_camera_stop(void) {
     callVoid("stop");
 }
 
-// MobileCamera.setPreviewBounds in the image calls this directly
-void mobile_camera_set_preview_bounds(double x, double y, double width, double height) {
+// MobileCamera.getPreview in the image calls this directly: the id of a new preview view, 0 without
+// Dalvik
+int mobile_camera_preview(void) {
     int attached;
     jmethodID id;
-    JNIEnv *dalvikEnv = findDalvik("setPreviewBounds", "(DDDD)V", &id, &attached);
+    JNIEnv *dalvikEnv = findDalvik("preview", "()I", &id, &attached);
     if (dalvikEnv == NULL) {
-        return;
+        return 0;
     }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, dalvikCameraClass, id, x, y, width, height);
+    jint viewId = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, dalvikCameraClass, id);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
+    return viewId;
 }
 
 // MobileCamera.startRecording in the image calls this directly. 0 without a running camera has

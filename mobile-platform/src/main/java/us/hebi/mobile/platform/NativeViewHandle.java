@@ -40,10 +40,16 @@ public final class NativeViewHandle {
 
     /** Removes the view, every later call does nothing */
     public void close() {
+        closed = true;
         if (id != 0) {
             close0(id);
             id = 0;
         }
+    }
+
+    /** True once close() was called */
+    public boolean isClosed() {
+        return closed;
     }
 
     private NativeViewHandle(int id) {
@@ -51,6 +57,7 @@ public final class NativeViewHandle {
     }
 
     private volatile int id;
+    private volatile boolean closed;
 
     // ================== NATIVE SECTION ==================
 

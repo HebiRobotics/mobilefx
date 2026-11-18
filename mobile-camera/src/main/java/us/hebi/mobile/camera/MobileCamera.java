@@ -13,6 +13,7 @@ import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.PermissionStatus;
 import us.hebi.mobile.platform.MobileNatives;
+import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobile.platform.internal.Listeners;
 
 import java.nio.file.Path;
@@ -156,22 +157,14 @@ public final class MobileCamera {
     }
 
     /**
-     * Runs the back camera and its preview until stopPreview(). The preview shows where the last
-     * setPreviewBounds placed it, hidden if it was never placed or hidePreview came after. A start
-     * that fails later tells the failure listener.
+     * Runs the back camera and its preview until stopPreview(). The preview shows where its handle
+     * from getPreview() puts it. A start that fails later tells the failure listener.
      *
      * @return false without a back camera or the permission, and on Android without an activity
      * in front, and nothing starts
      */
     public static boolean startPreview() {
-        if (!isAvailable() || checkPermission() != PermissionStatus.GRANTED || start0() == 0) {
-            return false;
-        }
-        double[] bounds = previewBounds;
-        if (bounds != null) {
-            setPreviewBounds0(bounds[0], bounds[1], bounds[2], bounds[3]);
-        }
-        return true;
+        return isAvailable() && checkPermission() == PermissionStatus.GRANTED && start0() != 0;
     }
 
     /**
@@ -182,23 +175,14 @@ public final class MobileCamera {
     }
 
     /**
-     * Places the preview above the scene, the whole frame letterboxed, also for the next
-     * startPreview(). Call again when the scene's layout or the display's rotation changes.
-     *
-     * @param x [scene px] like the other three, which are points on iOS and dp on Android
+     * The preview, the whole frame letterboxed, which setFrame places in scene px. One view for the
+     * app's life until its close(), then a new one. On the desktop a handle that does nothing
      */
-    public static void setPreviewBounds(double x, double y, double width, double height) {
-        previewBounds = new double[]{x, y, width, height};
-        setPreviewBounds0(x, y, width, height);
-    }
-
-    /**
-     * Hides the preview while the camera keeps running, also for the next startPreview(), until
-     * setPreviewBounds places it again
-     */
-    public static void hidePreview() {
-        previewBounds = null;
-        setPreviewBounds0(0, 0, 0, 0);
+    public static synchronized NativeViewHandle getPreview() {
+        if (preview == null || preview.isClosed()) {
+            preview = NativeViewHandle.of(preview0());
+        }
+        return preview;
     }
 
     /**
@@ -343,8 +327,7 @@ public final class MobileCamera {
     private static final MobilePermission IOS_CAMERA = MobilePermission.of(() -> permission0(0), request -> request0(0, request));
     private static final MobilePermission IOS_MICROPHONE = MobilePermission.of(() -> permission0(1), request -> request0(1, request));
     private static volatile RecordingListener recordingListener;
-    // x, y, width, height of the last setPreviewBounds, null while hidden
-    private static volatile double[] previewBounds;
+    private static NativeViewHandle preview; // getPreview()
     private static final Frame frame = new Frame(); // the camera's thread
     private static final Listeners<Consumer<Failure>> failureListeners = new Listeners<>();
 
@@ -384,8 +367,10 @@ public final class MobileCamera {
         MobileNatives.missing();
     }
 
-    private static void setPreviewBounds0(double x, double y, double width, double height) {
+    // The id of a new view for NativeViewHandle
+    private static int preview0() {
         MobileNatives.missing();
+        return 0;
     }
 
     // Blocks until the file is complete
@@ -413,8 +398,8 @@ final class MobileCameraSubstitutions {
     private static native void stop0();
 
     @Substitute
-    @CFunction("mobile_camera_set_preview_bounds")
-    private static native void setPreviewBounds0(double x, double y, double width, double height);
+    @CFunction("mobile_camera_preview")
+    private static native int preview0();
 
     @Substitute
     @CFunction("mobile_camera_start_recording")

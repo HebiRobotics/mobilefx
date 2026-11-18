@@ -43,6 +43,7 @@ class CameraPage extends VBox {
             }
             running = true;
             placePreview();
+            MobileCamera.getPreview().setShown(true);
             say("camera started");
         });
         Button stop = new Button("Stop");
@@ -50,6 +51,7 @@ class CameraPage extends VBox {
             running = false;
             MobileCamera.stopRecording();
             MobileCamera.stopPreview();
+            MobileCamera.getPreview().setShown(false);
             say("camera stopped");
         });
         Button record = new Button("Record");
@@ -78,6 +80,7 @@ class CameraPage extends VBox {
                 running = false;
                 MobileCamera.stopRecording();
                 MobileCamera.stopPreview();
+                MobileCamera.getPreview().setShown(false);
                 MobileCamera.removeFailureListener(failureListener);
                 try {
                     Files.deleteIfExists(file);
@@ -95,7 +98,7 @@ class CameraPage extends VBox {
             return;
         }
         Bounds bounds = placeholder.localToScene(placeholder.getLayoutBounds());
-        MobileCamera.setPreviewBounds(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight());
+        MobileCamera.getPreview().setFrame(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight());
     }
 
     private void record(boolean audio) {
