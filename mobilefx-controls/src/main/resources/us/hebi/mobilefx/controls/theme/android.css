@@ -7489,9 +7489,9 @@ Text {
   -fx-spacing: 8px;
 }
 .one-time-code-field > .boxes > .box {
-  -fx-min-width: 48px;
-  -fx-pref-width: 48px;
-  -fx-max-width: 48px;
+  -fx-min-width: 44px;
+  -fx-pref-width: 44px;
+  -fx-max-width: 44px;
   -fx-min-height: 56px;
   -fx-pref-height: 56px;
   -fx-max-height: 56px;

@@ -284,6 +284,15 @@ static void followView(MobileFxSurface *target) {
     }
     layer.bounds = bounds;
     layer.position = view.center;
+    // a rotation animates the view, and a layer already at the end left the window's black uncovered meanwhile.
+    // The last frame stretches along instead, as glass's own layer's did
+    for (NSString *key in view.layer.animationKeys) {
+        CAAnimation *animation = [view.layer animationForKey:key];
+        NSString *path = [animation isKindOfClass:CAPropertyAnimation.class] ? ((CAPropertyAnimation *) animation).keyPath : nil;
+        if ([path isEqualToString:@"bounds.size"] || [path isEqualToString:@"bounds"] || [path isEqualToString:@"position"]) {
+            [layer addAnimation:animation forKey:key];
+        }
+    }
     [CATransaction commit];
 }
 
@@ -859,11 +868,12 @@ static void placeNativeViews(UIWindow *window) {
 
 /* Touches of native views */
 
-// The view that the first finger of a gesture in progress went to, nil for a new gesture
+// The view that the touches of a gesture in progress went to, nil for a new gesture. One that ends in the event a
+// new finger goes down in still counts: glass makes its mouse of any touch of the event (GlassViewDelegate.m:118),
+// and keeps one that never ends on its view as the mouse for good, which no tap reaches JavaFX past
 static UIView *gestureView(UIView *host, UIEvent *event) {
     for (UITouch *touch in event.allTouches) {
-        if (touch.view != nil && touch.window == host.window && touch.phase != UITouchPhaseEnded
-                && touch.phase != UITouchPhaseCancelled) {
+        if (touch.view != nil && touch.window == host.window) {
             return touch.view;
         }
     }
@@ -871,6 +881,10 @@ static UIView *gestureView(UIView *host, UIEvent *event) {
 }
 
 static IMP glassHostHitTest;
+// What the first finger of the latest touch event went to, nil for glass, for the fingers that go down with it; a
+// query without an event is picked anew
+static __weak UIView *pickedView;
+static NSTimeInterval pickedTime = -1;
 
 // The first finger of a gesture goes to the native view whose hole JavaFX picks where it lands, the fingers that
 // join go where it went. The point is in the host's points, which are the scene px of the screen
@@ -883,12 +897,13 @@ static UIView *hitTestWithNativeViews(UIView *host, SEL _cmd, CGPoint point, UIE
     if (gesture != nil) {
         return [gesture isDescendantOfView:host] ? hit : gesture;
     }
-    if (mobile_platform_native_view_at(host, point.x, point.y) == 0) {
-        return hit;
+    if (event == nil || event.timestamp != pickedTime) {
+        pickedTime = event.timestamp;
+        UIView *view = mobile_platform_native_view_at(host, point.x, point.y) == 0 ? nil
+                : mobile_platform_native_view_get(mobilefx_host_native_view_pick(mobile_platform_thread(), point.x, point.y));
+        pickedView = view == nil ? nil : [view hitTest:[view convertPoint:point fromView:host] withEvent:event];
     }
-    UIView *view = mobile_platform_native_view_get(mobilefx_host_native_view_pick(mobile_platform_thread(), point.x, point.y));
-    UIView *claimed = view == nil ? nil : [view hitTest:[view convertPoint:point fromView:host] withEvent:event];
-    return claimed ?: hit;
+    return pickedView ?: hit;
 }
 
 __attribute__((constructor)) static void glassHostLetsNativeViewsHitTest(void) {

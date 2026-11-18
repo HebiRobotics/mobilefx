@@ -101,7 +101,7 @@
 }
 
 .teleop .teleop-tape {
-    -fx-min-width: 176px;
+    -fx-min-width: 48px;
     -fx-pref-width: 176px;
     -fx-max-width: 176px;
     -fx-min-height: 30px;

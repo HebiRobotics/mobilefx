@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
 import javafx.scene.Node;
@@ -129,7 +130,7 @@ final class CatalogApps extends VBox {
 
     // a still drawing of what the demo shows, in the theme's colors
     private static Node preview(String name) {
-        var preview = new StackPane(switch (name) {
+        var drawing = switch (name) {
             case "Teleop" -> joystick();
             case "Live Chart" -> stepResponse();
             case "3D viewer" -> picture(SamplePhotos.avatar("T-Series"));
@@ -139,8 +140,17 @@ final class CatalogApps extends VBox {
             case "Shop" -> picture(image("apps/shop/products/t-series-arm.png"));
             case "Maps" -> streets();
             default -> throw new IllegalArgumentException("No preview of " + name);
-        });
+        };
+        var preview = new StackPane(drawing);
         preview.getStyleClass().add("app-preview");
+        // scaled down on a card narrower than the drawing, two columns of 154 px on a 360 dp phone (S20 round 93edc7a08)
+        preview.setMinWidth(0);
+        var scale = Bindings.createDoubleBinding(() -> {
+            double width = preview.getWidth() - preview.snappedLeftInset() - preview.snappedRightInset();
+            return width <= 0 ? 1 : Math.min(1, width / drawing.getLayoutBounds().getWidth());
+        }, preview.widthProperty(), preview.paddingProperty(), drawing.layoutBoundsProperty());
+        drawing.scaleXProperty().bind(scale);
+        drawing.scaleYProperty().bind(scale);
         return preview;
     }
 

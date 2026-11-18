@@ -151,8 +151,7 @@ public class OneTimeCodeFieldTest {
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 var boxes = boxes(code);
-                double width = platform == MobileOs.IOS ? 44 : 48;
-                assertEquals(width, boxes.get(0).getWidth(), platform.toString());
+                assertEquals(44, boxes.get(0).getWidth(), platform.toString());
                 assertTrue(boxes.get(1).getBoundsInParent().getMinX() >= boxes.get(0).getBoundsInParent().getMaxX(), "apart");
                 assertTrue(boxes.get(2).getPseudoClassStates().contains(CURRENT), platform.toString());
                 assertFalse(boxes.get(1).getPseudoClassStates().contains(CURRENT));

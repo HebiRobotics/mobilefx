@@ -272,6 +272,30 @@ public class CatalogTest {
         });
     }
 
+    // the cards' drawings kept two columns of cards 386 dp wide on the S20's 360 dp, past the screen's edge (S20 round
+    // 93edc7a08)
+    @Test
+    public void theCatalogFitsA360dpPhone() throws Exception {
+        try {
+            for (var platform : List.of(MobileOs.ANDROID, MobileOs.IOS)) {
+                FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
+                var root = startSampler(360, 800);
+                var catalog = (Catalog) split(root).getList();
+                FxTester.runAndWait(() -> {
+                    var scroll = (ScrollPane) catalog.getContent();
+                    double viewport = scroll.getViewportBounds().getWidth();
+                    assertTrue(((Region) scroll.getContent()).getWidth() <= viewport, platform + " " + viewport);
+                    for (var card : catalog.getContent().lookupAll(".card")) {
+                        var at = card.localToScene(card.getLayoutBounds());
+                        assertTrue(at.getMinX() >= 0 && at.getMaxX() <= 360, platform + " " + cardName(card) + " at " + at);
+                    }
+                });
+            }
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        }
+    }
+
     // the segments below the bar pick the platform and follow it when the look menu picks one
     @Test
     public void theSegmentsSwitchThePlatformBothWays() throws Exception {

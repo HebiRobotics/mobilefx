@@ -98,14 +98,16 @@ final class AlertsPage extends Page {
     }
 
     private void done(AlertRow row) {
-        int index = rows.indexOf(row);
-        rows.remove(index);
-        filter();
-        new Snackbar("Marked as done").action("Undo", () -> {
-            row.reset(false);
-            rows.add(index, row);
+        row.dismiss(() -> {
+            int index = rows.indexOf(row);
+            rows.remove(index);
             filter();
-        }).show(getShell());
+            new Snackbar("Marked as done").action("Undo", () -> {
+                row.reset(false);
+                rows.add(index, row);
+                filter();
+            }).show(getShell());
+        });
     }
 
     private void filter() {

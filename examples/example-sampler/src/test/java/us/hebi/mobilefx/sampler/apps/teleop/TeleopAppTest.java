@@ -7,12 +7,16 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ButtonBase;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Joystick;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
@@ -29,6 +33,8 @@ import us.hebi.mobilefx.testing.Touch;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -277,6 +283,58 @@ public class TeleopAppTest {
         });
     }
 
+    // the top bar ran off both ends on the iPhone 14 Pro and the S20 in landscape with the segments, the battery and
+    // the shutter in it, so close and STOP were out of reach (phones round 93edc7a08)
+    @Test
+    public void theBarsButtonsAreOnTheScreen() throws Exception {
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                boolean ios = platform == MobileOs.IOS;
+                double width = ios ? 852 : 800;
+                var safeArea = ios ? new Insets(0, 59, 21, 59) : new Insets(24, 48, 0, 24);
+                var page = show(safeArea, width, ios ? 393 : 360);
+                FxTester.runAndWait(() -> {
+                    page.getLive().setVisible(true);
+                    page.getLive().setManaged(true);
+                    page.updateBattery(100);
+                    page.setLive(true);
+                });
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
+                    var bar = ((BorderPane) page.<Region>getContent().lookup(".teleop-overlay")).getTop();
+                    var buttons = new ArrayList<Node>();
+                    collect(bar, buttons);
+                    assertEquals(6, buttons.size(), platform + " close, info, Photo, Camera, the shutter and STOP");
+                    for (var button : buttons) {
+                        var at = inScene(button);
+                        assertTrue(at.getMinX() >= safeArea.getLeft() && at.getMaxX() <= width - safeArea.getRight(),
+                                platform + " " + button + " at " + at);
+                    }
+                    var sides = ((BorderPane) bar).getChildren().stream().filter(Node::isManaged)
+                            .map(TeleopAppTest::inScene).sorted(Comparator.comparingDouble(Bounds::getMinX)).toList();
+                    for (int i = 1; i < sides.size(); i++) {
+                        assertTrue(sides.get(i - 1).getMaxX() <= sides.get(i).getMinX(), platform + " apart " + sides);
+                    }
+                });
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
+    // the controls a tap fires, the icon buttons among them
+    private static void collect(Node node, List<Node> buttons) {
+        if (!node.isVisible()) {
+            return;
+        }
+        if (node instanceof ButtonBase || node instanceof IconButton) {
+            buttons.add(node);
+        } else if (node instanceof Parent parent) {
+            parent.getChildrenUnmodifiable().forEach(child -> collect(child, buttons));
+        }
+    }
+
     @Test
     public void snapshotInEveryTheme() throws Exception {
         var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots", "apps"));
@@ -301,6 +359,10 @@ public class TeleopAppTest {
 
     // on a phone with the safe area, null for none
     private static TeleopPage show(Insets safeArea) throws Exception {
+        return show(safeArea, WIDTH, HEIGHT);
+    }
+
+    private static TeleopPage show(Insets safeArea, double width, double height) throws Exception {
         var shell = FxTester.runAndWait(TeleopApp::create);
         FxTester.runAndWait(() -> shell.setSafeArea(safeArea));
         root = FxTester.runAndWait(() -> new MobileRoot(shell));
@@ -308,7 +370,7 @@ public class TeleopAppTest {
             var scene = new Scene(root);
             SamplerFonts.install(scene);
             return scene;
-        }, WIDTH, HEIGHT);
+        }, width, height);
         FxTester.waitForEvents();
         return FxTester.runAndWait(() -> (TeleopPage) shell.getCurrentPage());
     }

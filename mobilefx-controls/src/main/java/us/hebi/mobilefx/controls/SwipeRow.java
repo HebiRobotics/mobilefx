@@ -1,14 +1,17 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.animation.Animation;
+import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.DefaultProperty;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.ModifiableObservableListBase;
 import javafx.collections.ObservableList;
@@ -291,6 +294,65 @@ public class SwipeRow extends StackPane {
         settle(false);
     }
 
+    /**
+     * Takes the row away and then runs removal, e.g. to drop it from its list: with -mobile-motion ios it slides out
+     * while its height closes, as UITableView's deleteRows, with android it fades out and then closes, as
+     * RecyclerView's DefaultItemAnimator, without motion at once. Afterwards it is closed and whole again.
+     */
+    public void dismiss(Runnable removal) {
+        settle(false);
+        motion.stop();
+        spring.stop();
+        var row = getRow();
+        if (!Motion.isOn(this) || row == null) {
+            dismissed(removal);
+            return;
+        }
+        setMouseTransparent(true);
+        if (style.get() == Motion.Scheme.ANDROID) {
+            motion = new Timeline(
+                    new KeyFrame(Motion.ROW_FADE, new KeyValue(opacityProperty(), 0, Interpolator.EASE_BOTH), new KeyValue(shown, 1)),
+                    new KeyFrame(Motion.ROW_FADE.add(Motion.ROW_CLOSE), new KeyValue(shown, 0, Interpolator.EASE_BOTH)));
+        } else {
+            // out at the side it was open to
+            double out = row.getTranslateX() > 0 ? getWidth() : -getWidth();
+            motion = new Timeline(new KeyFrame(Motion.ROW_DELETE, new KeyValue(row.translateXProperty(), out, Interpolator.EASE_BOTH),
+                    new KeyValue(shown, 0, Interpolator.EASE_BOTH)));
+        }
+        motion.setOnFinished(event -> dismissed(removal));
+        motion.play();
+    }
+
+    // whole again for a list that takes it back, e.g. after an undo
+    private void dismissed(Runnable removal) {
+        removal.run();
+        setMouseTransparent(false);
+        setOpacity(1);
+        shown.set(1);
+        spring.set(0);
+    }
+
+    // a row that closes takes its share of the height
+    @Override
+    protected double computeMinHeight(double width) {
+        return super.computeMinHeight(width) * shown.get();
+    }
+
+    @Override
+    protected double computePrefHeight(double width) {
+        return super.computePrefHeight(width) * shown.get();
+    }
+
+    // and keeps its own, cut off at the bottom as UITableView's
+    @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+        var row = getRow();
+        if (shown.get() < 1 && row != null) {
+            row.resizeRelocate(row.getLayoutX(), snappedTopInset(), row.getWidth(), snapSizeY(row.prefHeight(row.getWidth())));
+        }
+    }
+
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
         return CSS_META_DATA;
     }
@@ -543,6 +605,13 @@ public class SwipeRow extends StackPane {
     private final HBox leadingActions = new HBox();
     private final Rectangle clip = new Rectangle();
     private Timeline motion = new Timeline();
+    // of its height that a dismissed row still takes
+    private final DoubleProperty shown = new SimpleDoubleProperty(this, "shown", 1) {
+        @Override
+        protected void invalidated() {
+            requestLayout();
+        }
+    };
     private final SpringTransition spring;
     private final StyleableObjectProperty<Motion.Scheme> style = Motion.styleProperty(this, MOTION);
     private final ObjectProperty<Region> row = new SimpleObjectProperty<>(this, "row");

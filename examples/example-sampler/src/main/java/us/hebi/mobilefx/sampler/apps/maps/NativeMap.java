@@ -16,9 +16,9 @@ import us.hebi.mobile.platform.NativeViewHandle;
  */
 final class NativeMap {
 
-    // HEBI's office in Pittsburgh [deg]
-    static final double LATITUDE = 40.4406;
-    static final double LONGITUDE = -79.9959;
+    // HEBI's office at 3577 Bigelow Blvd, Pittsburgh (Census geocoder) [deg]
+    static final double LATITUDE = 40.4589;
+    static final double LONGITUDE = -79.9584;
 
     // the map's types, MapKit's configurations and Google's MAP_TYPE_NORMAL, SATELLITE and HYBRID
     static final int STANDARD = 0;

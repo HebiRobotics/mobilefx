@@ -45,6 +45,7 @@ import us.hebi.mobilefx.sampler.SamplerPages;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -162,7 +163,31 @@ final class TeleopPage extends Page {
         flash.setOpacity(0);
         back.getStyleClass().add("teleop-surface");
         info.getStyleClass().add("teleop-surface");
-        var bar = new BorderPane();
+        var bar = new BorderPane() {
+            // the tape shrinks first, then the robot's name, the latency, the state and the compass go while the bar is
+            // wider than the phone, the dot still shows the state (phones round 93edc7a08)
+            @Override
+            protected void layoutChildren() {
+                double width = getWidth() - snappedLeftInset() - snappedRightInset();
+                var optional = List.of(name, latency, state, getCenter());
+                optional.forEach(node -> setShown(node, true));
+                for (Node node : optional) {
+                    double center = getCenter().isManaged() ? getCenter().minWidth(-1) : 0;
+                    if (getLeft().prefWidth(-1) + center + getRight().prefWidth(-1) <= width) {
+                        break;
+                    }
+                    setShown(node, false);
+                }
+                super.layoutChildren();
+            }
+
+            // BorderPane's is its sides' preferred widths, which would keep the bar as wide as with all of them
+            @Override
+            protected double computeMinWidth(double height) {
+                return snappedLeftInset() + getLeft().minWidth(-1) + getCenter().minWidth(-1) + getRight().minWidth(-1)
+                        + snappedRightInset();
+            }
+        };
         var robot = new HBox(8, back, pill());
         robot.setAlignment(Pos.CENTER_LEFT);
         var actions = new HBox(8, info, modes, battery, shutter, stop);
@@ -301,7 +326,10 @@ final class TeleopPage extends Page {
 
     // the level as the fill and in percent, all hidden while unknown
     private void updateBattery() {
-        double level = MobilePlatform.getBatteryLevel();
+        updateBattery(MobilePlatform.getBatteryLevel());
+    }
+
+    void updateBattery(double level) {
         battery.setVisible(!Double.isNaN(level));
         battery.setManaged(battery.isVisible());
         if (battery.isVisible()) {
@@ -363,11 +391,15 @@ final class TeleopPage extends Page {
     private Region pill() {
         var dot = new Region();
         dot.getStyleClass().add("teleop-dot");
-        var name = TextRole.HEADLINE.label("Treadward");
         state.getStyleClass().addAll(TextRole.SUBHEADLINE.getStyleClass());
         var pill = new HBox(10, dot, name, state, signal, latency);
         pill.getStyleClass().add("teleop-surface");
         return pill;
+    }
+
+    private static void setShown(Node node, boolean shown) {
+        node.setVisible(shown);
+        node.setManaged(shown);
     }
 
     private static Region surface(Node node) {
@@ -404,6 +436,7 @@ final class TeleopPage extends Page {
     private final ImageRegion picture = new ImageRegion(SamplePhotos.photo("treadward-teleop.jpg"));
     private final IconButton back = new IconButton(Icons.ARROW_BACK, button -> MobileRoot.of(button).back());
     private final IconButton info = new IconButton(Icons.INFO, SamplerPages::showInfo);
+    private final Label name = TextRole.HEADLINE.label("Treadward");
     private final Label state = new Label();
     private final Label batteryText = new Label();
     private final StackPane cell = new StackPane();

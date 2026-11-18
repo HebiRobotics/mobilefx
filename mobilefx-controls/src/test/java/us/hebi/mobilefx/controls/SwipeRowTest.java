@@ -105,6 +105,55 @@ public class SwipeRowTest {
         }
     }
 
+    // a dismissed row slides out on iOS and fades on Android while its height closes, then goes
+    @FxTest
+    public void dismissClosesTheRowBeforeItGoes() throws Exception {
+        var row = FxTester.runAndWait(() -> {
+            var created = new ListItem();
+            created.setTitle("Row");
+            return created;
+        });
+        var swipe = FxTester.runAndWait(() -> new SwipeRow(row).action(Icons.CLOSE, "Delete", () -> {
+        }, ActionStyle.DESTRUCTIVE));
+        var list = FxTester.runAndWait(() -> new VBox());
+        var scene = FxTester.showScene(() -> {
+            var created = new Scene(list, 393, 600);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            created.getPreferences().setReducedMotion(false);
+            return created;
+        }, 393, 600);
+        for (MobileOs platform : PLATFORMS) {
+            FxTester.runAndWait(() -> {
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                list.getChildren().add(swipe);
+            });
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                double height = swipe.getHeight();
+                assertTrue(height > 40, platform + " row " + height + " px high");
+                var removed = new AtomicInteger();
+                swipe.dismiss(() -> {
+                    list.getChildren().remove(swipe);
+                    removed.incrementAndGet();
+                });
+                FxTester.advance(Duration.millis(DISMISS_MID_MILLIS));
+                assertEquals(0, removed.get(), platform + " still there");
+                assertTrue(swipe.getHeight() > 0 && swipe.getHeight() < height, platform + " closing at " + swipe.getHeight() + " px");
+                if (platform == MobileOs.IOS) {
+                    assertTrue(row.getTranslateX() < 0, platform + " sliding out at " + row.getTranslateX() + " px");
+                } else {
+                    assertTrue(swipe.getOpacity() < 1, platform + " faded to " + swipe.getOpacity());
+                }
+                FxTester.advance(Duration.millis(DISMISS_END_MILLIS));
+                assertEquals(1, removed.get(), platform + " removed once");
+                assertNull(swipe.getParent(), platform.name());
+                assertEquals(1, swipe.getOpacity(), platform + " whole again");
+                assertEquals(0, row.getTranslateX(), platform + " closed");
+                assertTrue(FxTester.isAtRest(scene), platform + " at rest");
+            });
+        }
+    }
+
     // UIKit closes the open row from the touch down anywhere else and that touch does nothing more. Android has no
     // such modal touch outside of a scrim, so there the touch also taps, scrolls or swipes what it hit.
     @FxTest
@@ -608,6 +657,9 @@ public class SwipeRowTest {
 
     // Motion.MEDIUM and a few pulses
     private static final int SAMPLE_MILLIS = 260;
+    // into UIKit's 300 ms and Material's fade of 120 ms and close of 250 ms, and well past both
+    private static final int DISMISS_MID_MILLIS = 180;
+    private static final int DISMISS_END_MILLIS = 300;
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
     // between two drags of a 120 Hz screen
     private static final long TOUCH_NANOS = 8_000_000;
