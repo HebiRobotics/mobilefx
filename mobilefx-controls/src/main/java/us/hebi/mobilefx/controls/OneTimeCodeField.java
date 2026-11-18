@@ -62,6 +62,11 @@ public class OneTimeCodeField extends Region {
                 getOnComplete().handle(new ActionEvent(this, this));
             }
         });
+        field.accessibleHelpProperty().addListener((obs, old, value) -> {
+            if (!writingHelp) {
+                help = value;
+            }
+        });
         field.focusedProperty().addListener(obs -> update());
         field.skinProperty().addListener(obs -> blinkWithTheField());
         InputTraits.setKeyboard(field, InputTraits.Keys.ONE_TIME_CODE);
@@ -143,7 +148,8 @@ public class OneTimeCodeField extends Region {
     }
 
     /**
-     * What is wrong with the input, empty or null if nothing, also the field's accessible help while there is one
+     * What is wrong with the input, empty or null if nothing, also the field's accessible help while there is one and
+     * the app's help again after
      */
     public final StringProperty problemProperty() {
         return problemMessage;
@@ -301,12 +307,16 @@ public class OneTimeCodeField extends Region {
         @Override
         protected void invalidated() {
             problem.setText(get() == null ? "" : get());
-            field.setAccessibleHelp(problem.getText().isEmpty() ? null : problem.getText());
+            writingHelp = true;
+            field.setAccessibleHelp(problem.getText().isEmpty() ? help : problem.getText());
+            writingHelp = false;
             if (!problem.getText().isEmpty()) {
                 setInvalid(true);
             }
         }
     };
+    private String help; // the app's accessible help on the field, back when the problem clears
+    private boolean writingHelp;
 
     private static final int DEFAULT_LENGTH = 6;
     private static final PseudoClass FILLED = PseudoClass.getPseudoClass("filled");

@@ -100,7 +100,7 @@ public class Gestures {
         }
 
         /**
-         * Whether this is the last step, once fewer than two fingers are down or a trackpad's zoom ended
+         * Whether this is the last step, once fewer than two fingers are down on the node or a trackpad's zoom ended
          */
         public boolean isEnd() {
             return end;
@@ -176,7 +176,7 @@ public class Gestures {
     }
 
     /**
-     * Runs the action for each step of a pinch, of two or more fingers or of a trackpad's zoom
+     * Runs the action for each step of a pinch, of two or more fingers on the node or of a trackpad's zoom
      */
     public Gestures onPinch(Consumer<Pinch> action) {
         this.onPinch = action;
@@ -393,11 +393,17 @@ public class Gestures {
         doubleTapWait.start(DOUBLE_TAP);
     }
 
-    // A second finger makes it no tap, double tap or long press. A pinch follows the fingers' middle and their summed
-    // spread from it at once, as UIScrollView's, where JavaFX zooms only while the spread changes. A finger more or
-    // less starts from where they are, a first one ends a pinch whose end did not come.
+    // A second finger on the node makes it no tap, double tap or long press. A pinch follows the fingers' middle and
+    // their summed spread from it at once, as UIScrollView's, where JavaFX zooms only while the spread changes. A
+    // finger more or less starts from where they are, a first one ends a pinch whose end did not come.
     private void touched(TouchEvent event) {
-        if (event.getTouchCount() >= 2) {
+        int own = 0;
+        for (TouchPoint point : event.getTouchPoints()) {
+            if (point.belongsTo(node)) {
+                own++;
+            }
+        }
+        if (own >= 2) {
             longPressTimer.stop();
             cancelPressed();
             doubleTapWait.stop();
@@ -409,7 +415,7 @@ public class Gestures {
         double x = 0;
         double y = 0;
         for (TouchPoint point : event.getTouchPoints()) {
-            if (point.getState() != TouchPoint.State.RELEASED) {
+            if (point.getState() != TouchPoint.State.RELEASED && point.belongsTo(node)) {
                 count++;
                 x += point.getSceneX();
                 y += point.getSceneY();
@@ -426,7 +432,7 @@ public class Gestures {
         y /= count;
         double spread = 0;
         for (TouchPoint point : event.getTouchPoints()) {
-            if (point.getState() != TouchPoint.State.RELEASED) {
+            if (point.getState() != TouchPoint.State.RELEASED && point.belongsTo(node)) {
                 spread += Math.hypot(point.getSceneX() - x, point.getSceneY() - y);
             }
         }

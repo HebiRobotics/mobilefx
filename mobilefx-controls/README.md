@@ -123,7 +123,7 @@ shell.addTab("Devices", Icons.SEARCH, new DevicesPage());
 logs = shell.addTab("Logs", Icons.REFRESH, tab -> new LogsPage(shell, settings));
 settings = shell.addTab("Settings", Icons.CHECK, new SettingsPage());
 var root = new MobileRoot(shell);
-MobileFx.keyboardProperty().addListener((obs, old, keyboard) ->
+MobileFx.keyboardOverlapProperty().addListener((obs, old, keyboard) ->
         root.applyKeyboard(keyboard.overlap(), keyboard.duration(), keyboard.curve()));
 MobileFx.setBackHandler(shell::back);
 stage.setScene(new Scene(root));

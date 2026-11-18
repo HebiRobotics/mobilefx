@@ -3,6 +3,8 @@
 // a pill. Both are a panel over the scrim with the corners away from the edge rounded. On iOS, which has
 // neither, the items are the rows of the iPad's sidebar. The panel's color is -color-side-sheet-bg,
 // Shell pads the panel for its safe area (:safe-area), the iOS default of controls stands in for one without it.
+// From the width where the platform shows one, Shell tiles the drawer beside the pages as Material's permanent drawer
+// and the iPad's tab sidebar (:tiled).
 @use "type" as *;
 @use "shape";
 @use "controls";
@@ -27,6 +29,11 @@ $item-radius: shape.$radius-full !default;
 // the selected item's pill and its label and icon
 $color-item-bg-selected: -color-primary-container !default;
 $color-item-fg-selected: -color-primary !default;
+// the drawer that Shell tiles beside the pages (:tiled), square and flat on -color-sidebar
+$tiled-min-width: 240px !default;
+$tiled-width: 360px !default;
+$tiled-padding: $drawer-padding !default;
+$tiled-item-radius: $item-radius !default;
 
 .side-sheet {
   -color-side-sheet-bg: -color-surface-container-low;
@@ -115,6 +122,31 @@ $color-item-fg-selected: -color-primary !default;
 
       &:active {
         -fx-background-color: -color-pressed;
+      }
+    }
+  }
+}
+
+// Material's permanent drawer on the surface without a shadow and the iPad's tab sidebar, no line to the pages
+.navigation-drawer:tiled {
+  -fx-padding: 0;
+
+  > .panel {
+    -fx-min-width: $tiled-min-width;
+    -fx-pref-width: $tiled-width;
+    -fx-max-width: $tiled-width;
+    -fx-background-color: -color-sidebar;
+    -fx-background-radius: 0;
+  }
+
+  > .panel > .body {
+    -fx-padding: $tiled-padding;
+
+    > .item {
+      -fx-background-radius: $tiled-item-radius;
+
+      &:selected {
+        -fx-background-color: -color-sidebar-selected;
       }
     }
   }

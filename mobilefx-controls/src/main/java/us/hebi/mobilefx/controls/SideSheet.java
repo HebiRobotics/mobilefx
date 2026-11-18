@@ -13,6 +13,7 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
 import javafx.css.CssMetaData;
+import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.event.Event;
@@ -123,7 +124,8 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         addEventFilter(MouseEvent.MOUSE_RELEASED, this::released);
         parentProperty().addListener((obs, old, parent) -> {
             overlayState.update();
-            if (parent == null) {
+            // a tiled drawer that leaves the shell's frame was never shown
+            if (parent == null && !tiled) {
                 overlayState.fireHidden();
             }
         });
@@ -132,18 +134,21 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     /**
      * Shows it on the sheet layer of the {@link MobileRoot} above the node, replacing another side sheet or
      * drawer there. A shell above the node keeps its body out of the safe area. Without a root above the node
-     * it throws.
+     * it throws. Nothing for a drawer that its shell tiles.
      *
      * @param from a node below the root, e.g. the shell
      */
     public void show(Node from) {
+        if (tiled) {
+            return;
+        }
         attach(from);
         settle(1, Double.NaN);
     }
 
     @Override
     public void hide() {
-        if (getParent() == null || closing) {
+        if (getParent() == null || closing || tiled) {
             return;
         }
         closing = true;
@@ -152,11 +157,11 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     }
 
     /**
-     * False once it closes, also while it slides out
+     * False once it closes, also while it slides out, and for a drawer that its shell tiles
      */
     @Override
     public final boolean isShowing() {
-        return getParent() != null && !closing;
+        return getParent() != null && !closing && !tiled;
     }
 
     /**
@@ -230,6 +235,20 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
 
     boolean isStart() {
         return start;
+    }
+
+    // In the shell's frame beside the pages (:tiled), where it neither slides nor closes. One that shows on its layer
+    // leaves it at once.
+    void setTiled(boolean tiled) {
+        stopMotion();
+        if (tiled && getParent() instanceof MobileRoot.LayerRegion) {
+            remove();
+        }
+        this.tiled = tiled;
+        progress.set(tiled ? 1 : 0);
+        Nodes.setShown(scrim, !tiled);
+        pseudoClassStateChanged(TILED, tiled);
+        overlayState.update();
     }
 
     // [px] the keyboard's overlap from the bottom, the body ends above it and the panel stays full height
@@ -422,7 +441,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     private void pressed(MouseEvent event) {
         pressedAt = null;
         dragging = false;
-        if (event.getButton() == MouseButton.PRIMARY && !closing && !Drag.isWithin(event.getPickResult().getIntersectedNode())) {
+        if (event.getButton() == MouseButton.PRIMARY && !closing && !tiled && !Drag.isWithin(event.getPickResult().getIntersectedNode())) {
             pressedAt = new Point2D(event.getSceneX(), event.getSceneY());
         }
     }
@@ -489,6 +508,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     Animation current;
     private double motionTarget;
     private boolean closing;
+    private boolean tiled;
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private Point2D pressedAt;
     private boolean dragging;
@@ -498,6 +518,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     // the ControlClock's, a test's own clock in its place
     LongSupplier nanoTime = ControlClock::nanos;
 
+    private static final PseudoClass TILED = PseudoClass.getPseudoClass("tiled");
     private static final double PRECISION = 0.001;
     // the minimum fling of Compose's drawer (DrawerVelocityThreshold) and DrawerLayout's, in dp/s
     private static final double MIN_FLING_VELOCITY = 400;

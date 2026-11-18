@@ -163,6 +163,81 @@ public class PhotoViewerTest {
         });
     }
 
+    // A 4:3 picture in place of a square thumbnail at three times, panned to the thumbnail's bottom edge 163.5 px down,
+    // moves up to its own 16.125 px. Both fit the width, so only their heights differ.
+    @FxTest
+    public void replacedPhotoOfAnotherShapeStaysInsideItsEdges() {
+        FxTester.runAndWait(() -> {
+            var viewer = still(MobileOs.IOS);
+            viewer.getImages().set(0, new WritableImage(500, 500));
+            zoom(viewer, ZoomEvent.ZOOM_STARTED, 1, 196.5, 426);
+            zoom(viewer, ZoomEvent.ZOOM, 3, 196.5, 426);
+            zoom(viewer, ZoomEvent.ZOOM, 1, 296.5, 589.5);
+            zoom(viewer, ZoomEvent.ZOOM_FINISHED, 1, 296.5, 589.5);
+            assertEquals(100, viewer.getPanX(), 1E-9);
+            assertEquals(163.5, viewer.getPanY(), 1E-9, "at the square's bottom edge");
+
+            viewer.getImages().set(0, new WritableImage(800, 600));
+            assertEquals(3, viewer.getScale(), 1E-9);
+            assertEquals(100, viewer.getPanX(), 1E-9);
+            assertEquals(16.125, viewer.getPanY(), 1E-9, "at the picture's bottom edge");
+        });
+    }
+
+    // as above with pictures that load in the background: the pan waits for their size, which a square keeps
+    @Test
+    public void replacedPhotoThatLoadsLaterStaysInsideItsEdges() throws Exception {
+        var viewer = FxTester.runAndWait(() -> {
+            var shown = still(MobileOs.IOS);
+            shown.getImages().set(0, new WritableImage(500, 500));
+            zoom(shown, ZoomEvent.ZOOM_STARTED, 1, 196.5, 426);
+            zoom(shown, ZoomEvent.ZOOM, 3, 196.5, 426);
+            zoom(shown, ZoomEvent.ZOOM, 1, 296.5, 589.5);
+            zoom(shown, ZoomEvent.ZOOM_FINISHED, 1, 296.5, 589.5);
+            return shown;
+        });
+        var square = loading("checker-4x4.png");
+        FxTester.runAndWait(() -> {
+            viewer.getImages().set(0, square);
+            assertEquals(163.5, viewer.getPanY(), 1E-9, "while it loads");
+        });
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> square.getWidth() > 0));
+        FxTester.runAndWait(() -> {
+            viewer.layout();
+            assertEquals(163.5, viewer.getPanY(), 1E-9, "a square");
+        });
+
+        var wide = loading("picture-300x200.png");
+        FxTester.runAndWait(() -> viewer.getImages().set(0, wide));
+        FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> wide.getWidth() > 0));
+        FxTester.runAndWait(() -> {
+            viewer.layout();
+            assertEquals(3, viewer.getScale(), 1E-9);
+            assertEquals(100, viewer.getPanX(), 1E-9);
+            assertEquals(0, viewer.getPanY(), 1E-9, "a 3:2 picture is 786 px high at three times, less than the viewer");
+        });
+    }
+
+    // A 4:3 picture in place of a square during the zoom of a double tap near its bottom stops at its own edge, not
+    // the square's 65.25 px down at two and a half times
+    @FxTest
+    public void replacedPhotoDuringAZoomStaysInsideItsEdges() throws Exception {
+        var viewer = shown(MobileOs.IOS);
+        FxTester.runAndWait(() -> {
+            viewer.getImages().set(0, new WritableImage(500, 500));
+            long[] nanos = {0};
+            viewer.nanoTime = () -> nanos[0];
+            doubleTap(viewer, nanos, 196.5, 600);
+            FxTester.advance(Duration.millis(50));
+            assertTrue(viewer.getScale() < 2.4, "on its way: " + viewer.getScale());
+
+            viewer.getImages().set(0, new WritableImage(800, 600));
+            FxTester.finishTransitions();
+            assertEquals(2.5, viewer.getScale(), 1E-9);
+            assertEquals(0, viewer.getPanY(), 1E-9, "736.875 px high, less than the viewer");
+        });
+    }
+
     // as in iOS Photos, also at the fit, from where the photo springs back
     @FxTest
     public void twoFingersPanWithoutSpreading() {
@@ -1034,6 +1109,11 @@ public class PhotoViewerTest {
     // with fewer pixels than three times their fit
     private static List<Image> photos() {
         return List.of(new WritableImage(400, 300), new WritableImage(300, 400), new WritableImage(400, 300));
+    }
+
+    // a test resource that loads in the background
+    private static Image loading(String name) {
+        return new Image(PhotoViewerTest.class.getResource(name).toExternalForm(), true);
     }
 
     private static void tap(PhotoViewer viewer, double x, double y) {

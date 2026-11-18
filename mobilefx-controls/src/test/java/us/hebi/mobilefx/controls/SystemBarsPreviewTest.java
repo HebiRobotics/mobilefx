@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * island's, Android's battery dimmed past its level, the handle 108 x 4 centered 10 above the bottom, iOS's home
  * indicator 5 high, 0.3574 of the short side wide and centered 8 above the bottom, black on light and white on dark, faded
  * into a new scheme as the controls unless motion is off, the system's safe area until its own is set, the bars
- * MobileRoot.showSystemBarsPreview shows on each system with the iPhone's band for the keys, nothing in a
+ * MobileRoot.showSystemBarsPreview shows on each system with the iPhone's band for the keys until hidden, nothing in a
  * band under a pixel, 3-button navigation's keys as AOSP lays them out in Android's skin only, also down the wider
  * side band without a bottom one, and no focus and no touch but on the keys, of which back fires onBack, and each key's
  * press ripple growing along the key and fading out also with motion off
@@ -436,6 +436,29 @@ public class SystemBarsPreviewTest {
             assertEquals(new Insets(0, 48, 0, 20), MobileTheme.getSystemSafeArea(), "landscape, at least Android's bar width");
             MobileTheme.setPlatform(MobileOs.IOS);
             assertEquals(new Insets(0, 20, 21, 20), MobileTheme.getSystemSafeArea(), "the iPhone's own under the iOS theme");
+        } finally {
+            MobileTheme.Host.setSystemSafeArea(null);
+            MobileTheme.setPlatform(platform);
+        }
+    }
+
+    @FxTest
+    public void givesTheSafeAreaBackOnHide() {
+        var platform = MobileTheme.getPlatform();
+        var reported = new SimpleObjectProperty<>(new Insets(59, 0, 34, 0));
+        MobileTheme.Host.setSystemSafeArea(reported);
+        try {
+            MobileTheme.setPlatform(MobileOs.ANDROID);
+            var root = new MobileRoot(new StackPane());
+            var bars = root.showSystemBarsPreview(MobileOs.IOS);
+            assertEquals(new Insets(59, 0, 48, 0), MobileTheme.getSystemSafeArea(), "with the keys");
+            root.hideSystemOverlay(bars);
+            assertEquals(new Insets(59, 0, 34, 0), MobileTheme.getSystemSafeArea(), "the reported one");
+            reported.set(new Insets(0, 59, 21, 59));
+            assertEquals(new Insets(0, 59, 21, 59), MobileTheme.getSystemSafeArea(), "following the host again");
+            assertTrue(bars.isNavigationBarVisible());
+            MobileTheme.setPlatform(MobileOs.IOS);
+            assertTrue(bars.isNavigationBarVisible(), "no longer following the platform");
         } finally {
             MobileTheme.Host.setSystemSafeArea(null);
             MobileTheme.setPlatform(platform);

@@ -69,6 +69,11 @@ public class FormField extends VBox {
         counter.setMinWidth(Region.USE_PREF_SIZE);
         Nodes.bindShown(counter, counter.textProperty().isNotEmpty());
         field.textProperty().addListener(obs -> updateCounter());
+        field.accessibleHelpProperty().addListener((obs, old, value) -> {
+            if (!writingHelp) {
+                help = value;
+            }
+        });
         footer.getStyleClass().add("footer");
         footer.getChildren().addAll(problem, supportingText, counter);
         Nodes.bindShown(footer,
@@ -258,7 +263,8 @@ public class FormField extends VBox {
     }
 
     /**
-     * What is wrong with the input, empty or null if nothing, also the field's accessible help while there is one
+     * What is wrong with the input, empty or null if nothing, also the field's accessible help while there is one and
+     * the app's help again after
      */
     public final StringProperty problemProperty() {
         return problemMessage;
@@ -347,9 +353,13 @@ public class FormField extends VBox {
             problem.setText(get() == null ? "" : get());
             field.pseudoClassStateChanged(INVALID, !problem.getText().isEmpty());
             box.pseudoClassStateChanged(INVALID, !problem.getText().isEmpty());
-            field.setAccessibleHelp(problem.getText().isEmpty() ? null : problem.getText());
+            writingHelp = true;
+            field.setAccessibleHelp(problem.getText().isEmpty() ? help : problem.getText());
+            writingHelp = false;
         }
     };
+    private String help; // the app's accessible help on the field, back when the problem clears
+    private boolean writingHelp;
 
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
     private static final PseudoClass NAMED = PseudoClass.getPseudoClass("named");

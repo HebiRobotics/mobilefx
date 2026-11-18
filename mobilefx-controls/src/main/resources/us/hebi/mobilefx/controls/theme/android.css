@@ -273,6 +273,8 @@ Text {
   -color-alert-action-fg-disabled: transparent;
   -color-menu-separator: -color-outline-variant;
   -color-list-cell-selected: -color-secondary-container;
+  -color-sidebar: -color-surface;
+  -color-sidebar-selected: -color-secondary-container;
   -color-tab-label-selected: -color-secondary;
   -color-text-menu-bg: -color-surface-container;
   -color-text-menu-pressed: -color-pressed;
@@ -569,6 +571,8 @@ Text {
   -color-alert-action-fg-disabled: transparent;
   -color-menu-separator: -color-outline-variant;
   -color-list-cell-selected: -color-secondary-container;
+  -color-sidebar: -color-surface;
+  -color-sidebar-selected: -color-secondary-container;
   -color-tab-label-selected: -color-secondary;
   -color-text-menu-bg: -color-surface-container;
   -color-text-menu-pressed: -color-pressed;
@@ -7261,6 +7265,26 @@ Text {
 }
 .navigation-drawer > .panel > .body > .item:active {
   -fx-background-color: -color-pressed;
+}
+
+.navigation-drawer:tiled {
+  -fx-padding: 0;
+}
+.navigation-drawer:tiled > .panel {
+  -fx-min-width: 240px;
+  -fx-pref-width: 360px;
+  -fx-max-width: 360px;
+  -fx-background-color: -color-sidebar;
+  -fx-background-radius: 0;
+}
+.navigation-drawer:tiled > .panel > .body {
+  -fx-padding: 12px;
+}
+.navigation-drawer:tiled > .panel > .body > .item {
+  -fx-background-radius: 999px;
+}
+.navigation-drawer:tiled > .panel > .body > .item:selected {
+  -fx-background-color: -color-sidebar-selected;
 }
 
 .navigation-drawer > .panel > .body > .item {

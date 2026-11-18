@@ -588,6 +588,7 @@ public class SamplerPagesTest {
             {"Photo viewer", "Photos", null},
             {"Sheet detents", "Sheets and popovers", "Sheet with two detents"},
             {"Wide shell", "Drawer and rail", null},
+            {"Tablet chrome", "Tablet chrome", null},
             {"Edit menu", "Edit menu", null},
             {"Search", "Shell navigation", "Large title"},
             {"Open search view", "Open search view", null},

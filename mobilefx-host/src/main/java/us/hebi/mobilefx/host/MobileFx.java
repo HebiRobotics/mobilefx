@@ -149,7 +149,7 @@ public final class MobileFx {
     /**
      * Changes when the keyboard starts to move, so the app can move along
      */
-    public static ReadOnlyObjectProperty<Keyboard> keyboardProperty() {
+    public static ReadOnlyObjectProperty<Keyboard> keyboardOverlapProperty() {
         return keyboard.getReadOnlyProperty();
     }
 

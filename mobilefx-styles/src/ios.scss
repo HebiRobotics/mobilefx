@@ -481,7 +481,12 @@
   $drawer-padding: 8px 16px,
   $item-height: 44px,
   $item-padding: 0 12px,
-  $item-radius: shape.$radius-medium
+  $item-radius: shape.$radius-medium,
+  // the iPad's tab sidebar, measured: 280 pt with rows of 248 x 44 on a capsule
+  $tiled-min-width: 280px,
+  $tiled-width: 280px,
+  $tiled-padding: 8px 16px,
+  $tiled-item-radius: shape.$radius-full
 );
 @use "mobile/card" with (
   $radius: shape.$radius-medium,

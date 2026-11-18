@@ -83,7 +83,8 @@ import java.util.function.LongSupplier;
  * first pulse, the slide only moves it into place, and the next navigation finishes a running slide
  * first. So there is no view lifecycle that a fast switch could interrupt (the Glisten NPE in
  * View.onHidden on a detached scene). From the medium width on, Android shows the tabs on Material's
- * navigation rail at the left instead, and an optional {@link NavigationDrawer} holds more destinations.
+ * navigation rail at the left instead, and an optional {@link NavigationDrawer} holds more destinations, beside the
+ * pages on a wide screen.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -140,11 +141,17 @@ public class Shell extends StackPane {
         appliedSafeArea.addListener((obs, old, insets) -> applyChrome());
         // the FAB or its action in a bar, as the stylesheet's platform
         motion.addListener(obs -> {
+            followDrawer();
             applyChrome();
             showTabLabels(false);
         });
         alwaysShowTabLabels.addListener(obs -> showTabLabels(false));
         tabBarMinimizesOnScroll.addListener(obs -> applyChrome());
+        tileDrawer.addListener(obs -> {
+            if (followDrawer()) {
+                applyChrome();
+            }
+        });
         orientationLock.addListener(systemChanged);
         keepScreenOn.addListener(systemChanged);
         heightProperty().addListener(obs -> applyKeyboard());
@@ -158,6 +165,7 @@ public class Shell extends StackPane {
         widthClass.addListener((obs, old, value) -> {
             pseudoClassStateChanged(MEDIUM, value == WidthClass.MEDIUM);
             pseudoClassStateChanged(EXPANDED, value == WidthClass.EXPANDED);
+            followDrawer();
             retile();
             applyChrome();
             styleInLayout();
@@ -205,7 +213,13 @@ public class Shell extends StackPane {
     }
 
     private void followWidth(double width) {
+        classWidth = width;
         widthClass.set(width >= EXPANDED_WIDTH ? WidthClass.EXPANDED : width >= MEDIUM_WIDTH ? WidthClass.MEDIUM : WidthClass.COMPACT);
+        // the iPad's sidebar within a width class
+        if (followDrawer()) {
+            applyChrome();
+            styleInLayout();
+        }
     }
 
     // The size classes from the size the shell gets in the next layout, where the scene's root and each parent down to
@@ -522,21 +536,26 @@ public class Shell extends StackPane {
 
     /**
      * Destinations beyond the tabs in a modal drawer, opened by a menu button on the top bar of each
-     * tab's first page and by a swipe from the start edge there. Null for none.
+     * tab's first page and by a swipe from the start edge there, or beside the pages on a wide screen, see
+     * {@link #tileDrawerProperty()}. Null for none.
      */
     public void setDrawer(NavigationDrawer drawer) {
+        boolean wasTiled = isDrawerTiled();
         if (this.drawer != null) {
             this.drawer.showingProperty().removeListener(drawerChanged);
+            if (wasTiled) {
+                tile(false);
+            }
         }
         this.drawer = drawer;
         if (drawer != null) {
             drawer.showingProperty().addListener(drawerChanged);
         }
         drawerShowing.set(drawer != null && drawer.isShowing());
-        for (Tab tab : tabs) {
-            if (!tab.stack.isEmpty()) {
-                tab.stack.getLast().getTopAppBar().setNavigation(drawer == null ? null : menuButton());
-            }
+        followDrawer();
+        setMenuButtons();
+        if (wasTiled || isDrawerTiled()) {
+            applyChrome();
         }
     }
 
@@ -545,23 +564,85 @@ public class Shell extends StackPane {
     }
 
     /**
-     * Slides the drawer in, in place of its sheets
+     * Slides the drawer in, in place of its sheets, nothing while it is tiled
      */
     public void showDrawer() {
-        if (drawer != null) {
+        if (drawer != null && !isDrawerTiled()) {
             hideSheet();
             drawer.show(this);
         }
     }
 
     public void hideDrawer() {
-        if (drawer != null) {
+        if (drawer != null && !isDrawerTiled()) {
             drawer.hide();
         }
     }
 
     /**
-     * Follows the drawer's {@link SideSheet#showingProperty() showing}, false without one
+     * The drawer beside the pages in place of the rail and the tab bar, as Material's permanent drawer from the expanded
+     * width on and the iPad's tab sidebar from 1061 pt. True by default, false keeps it modal.
+     */
+    public final BooleanProperty tileDrawerProperty() {
+        return tileDrawer;
+    }
+
+    public final boolean isTileDrawer() {
+        return tileDrawer.get();
+    }
+
+    public final void setTileDrawer(boolean value) {
+        tileDrawer.set(value);
+    }
+
+    /**
+     * True while the drawer shows beside the pages, where it neither opens nor closes
+     */
+    public final ReadOnlyBooleanProperty drawerTiledProperty() {
+        return drawerTiled.getReadOnlyProperty();
+    }
+
+    public final boolean isDrawerTiled() {
+        return drawerTiled.get();
+    }
+
+    // Beside the pages where the platform shows its sidebar, else modal. True when that changed.
+    private boolean followDrawer() {
+        boolean tiled = drawer != null && tileDrawer.get()
+                && (isMaterial() ? widthClass.get() == WidthClass.EXPANDED : classWidth >= SIDEBAR_WIDTH);
+        if (tiled == isDrawerTiled()) {
+            return false;
+        }
+        tile(tiled);
+        setMenuButtons();
+        return true;
+    }
+
+    // a modal drawer that shows or is being swiped open leaves at once, without motion
+    private void tile(boolean tiled) {
+        if (tiled) {
+            drawerStart = null;
+            drawerSwiping = false;
+            drawer.setTiled(true);
+            chrome.tileDrawer(drawer);
+        } else {
+            chrome.tileDrawer(null);
+            drawer.setTiled(false);
+        }
+        drawerTiled.set(tiled);
+    }
+
+    // on the top bar of each tab's first page while the drawer is modal
+    private void setMenuButtons() {
+        for (Tab tab : tabs) {
+            if (!tab.stack.isEmpty()) {
+                tab.stack.getLast().getTopAppBar().setNavigation(drawer == null || isDrawerTiled() ? null : menuButton());
+            }
+        }
+    }
+
+    /**
+     * Follows the modal drawer's {@link SideSheet#showingProperty() showing}, false without one and while it is tiled
      */
     public final ReadOnlyBooleanProperty drawerShowingProperty() {
         return drawerShowing.getReadOnlyProperty();
@@ -823,7 +904,7 @@ public class Shell extends StackPane {
         tabBarMinimize.expand();
         if (tab.stack.isEmpty()) {
             var root = Objects.requireNonNull(tab.root.apply(tab), () -> "no root page for tab " + tab.name);
-            if (drawer != null) {
+            if (drawer != null && !isDrawerTiled()) {
                 root.getTopAppBar().setNavigation(menuButton());
             }
             root.setShell(this);
@@ -1544,7 +1625,7 @@ public class Shell extends StackPane {
         drawerStart = null;
         var node = event.getPickResult().getIntersectedNode();
         drawerAnywhere = isMaterial() && scheme.get() != MobileTheme.AndroidMotion.VIEWS;
-        if (drawer == null || event.getButton() != MouseButton.PRIMARY || current != null && current.stack.size() > 1 || isSheetShowing()
+        if (drawer == null || isDrawerTiled() || event.getButton() != MouseButton.PRIMARY || current != null && current.stack.size() > 1 || isSheetShowing()
                 || !drawerAnywhere && pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
                 || Drag.isWithin(node) || drawerAnywhere && (Scrolling.isClaimed(node, pages, true) || isInTextInput(node))) {
             return;
@@ -1631,7 +1712,7 @@ public class Shell extends StackPane {
         chromeVisible.set(page.isChromeVisible());
         chrome.apply(page);
         var pane = bottomPane(page);
-        boolean bar = tabs.size() > 1 && (isMaterial() ? widthClass.get() == WidthClass.COMPACT : !compact.get());
+        boolean bar = tabs.size() > 1 && !isDrawerTiled() && (isMaterial() ? widthClass.get() == WidthClass.COMPACT : !compact.get());
         tabBarMinimize.follow(isTabBarMinimizesOnScroll() && bar && pane.getBottomBar() == null
                 && scroller(pane.getScroller()) instanceof ScrollPane scroll ? scroll : null);
         for (var sheet : sheets) {
@@ -2092,6 +2173,10 @@ public class Shell extends StackPane {
     private final StyleableObjectProperty<MobileTheme.AndroidMotion> scheme = Motion.schemeProperty(this, SCHEME);
     private NavigationDrawer drawer;
     private final ReadOnlyBooleanWrapper drawerShowing = new ReadOnlyBooleanWrapper();
+    private final BooleanProperty tileDrawer = new SimpleBooleanProperty(this, "tileDrawer", true);
+    private final ReadOnlyBooleanWrapper drawerTiled = new ReadOnlyBooleanWrapper(this, "drawerTiled");
+    // [px] the width that the size classes follow
+    private double classWidth;
     private final ChangeListener<Boolean> drawerChanged = (obs, old, showing) -> drawerShowing.set(showing);
     private final ReadOnlyBooleanWrapper chromeVisible = new ReadOnlyBooleanWrapper(true);
     private Point2D drawerStart;
@@ -2121,6 +2206,8 @@ public class Shell extends StackPane {
     // in scene px, which are points on iOS and dp on Android
     static final double MEDIUM_WIDTH = 600;
     private static final double EXPANDED_WIDTH = 840;
+    // the iPad's tab sidebar shows from 1061 pt, native-reference.md rows "iPad top tab bar (regular width)" and the iPad survey
+    private static final double SIDEBAR_WIDTH = 1061;
 
     // the page underneath moves 30 % of the way on iOS
     private static final double PARALLAX = 0.30;

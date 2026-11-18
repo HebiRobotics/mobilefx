@@ -140,6 +140,7 @@ public final class ThemeTokens {
             "-color-joystick-fill",
             "-color-button-gray-fill",
             "-color-joystick-fill-active",
+            "-color-sidebar", "-color-sidebar-selected",
             "-color-on-secondary",
             "-color-segment-border-disabled",
             "-color-segment-fg-disabled",

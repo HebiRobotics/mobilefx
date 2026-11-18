@@ -258,6 +258,22 @@ public class FormFieldTest {
         });
     }
 
+    @FxTest
+    public void appHelpComesBackAfterTheProblem() {
+        FxTester.runAndWait(() -> {
+            var form = new FormField("Address", "10.0.0.");
+            form.getField().setAccessibleHelp("The robot's address");
+            form.setProblem("Not an IP address");
+            assertEquals("Not an IP address", form.getField().getAccessibleHelp());
+            form.setProblem(null);
+            assertEquals("The robot's address", form.getField().getAccessibleHelp());
+            form.setProblem("Not an IP address");
+            form.getField().setAccessibleHelp("The robot's IPv4 address");
+            form.setProblem("");
+            assertEquals("The robot's IPv4 address", form.getField().getAccessibleHelp());
+        });
+    }
+
     // Compose's OutlinedTextField keeps the half of its label above the outline inside its bounds
     // (topPaddingForLabelCutout), so the next field's label clears a supporting line as it clears a plain outline
     @FxTest

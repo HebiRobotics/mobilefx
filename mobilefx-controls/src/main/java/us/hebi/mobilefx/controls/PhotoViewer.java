@@ -383,6 +383,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         double captionHeight = snapSizeY(Math.min(caption.prefHeight(width), getHeight() * CAPTION_HEIGHTS));
         caption.resizeRelocate(0, getHeight() - bottomHeight - captionHeight, width, captionHeight);
         fit();
+        clampToReplaced();
         place();
     }
 
@@ -439,7 +440,8 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
     }
 
     // A replaced photo swaps into its view and keeps the zoom and pan, which are relative to the fit, so a sharper
-    // picture can follow a thumbnail. Anything else starts over at the fit.
+    // picture can follow a thumbnail. One of another shape keeps the pan inside its own edges, as in Photos. Anything
+    // else starts over at the fit.
     private void imagesChanged(ListChangeListener.Change<? extends Image> change) {
         boolean replaced = true;
         while (change.next()) {
@@ -456,14 +458,42 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
             }
         }
         if (getWidth() > 0) {
+            if (!clampOwed) {
+                replacedWidth = fitWidths[1];
+                replacedHeight = fitHeights[1];
+                clampOwed = true;
+            }
             fit();
+            clampToReplaced();
             place();
+        }
+    }
+
+    // once the replaced photo has a fit, the pan and where a motion takes it inside its edges if they moved
+    private void clampToReplaced() {
+        if (!clampOwed || fitWidths[1] <= 0) {
+            return;
+        }
+        clampOwed = false;
+        if (fitWidths[1] == replacedWidth && fitHeights[1] == replacedHeight) {
+            return;
+        }
+        state[X] = clamp(state[X], -limitX(state[SCALE]), limitX(state[SCALE]));
+        state[Y] = clamp(state[Y], -limitY(state[SCALE]), limitY(state[SCALE]));
+        if (settle.getStatus() == Animation.Status.RUNNING) {
+            to[X] = clamp(to[X], -limitX(to[SCALE]), limitX(to[SCALE]));
+            to[Y] = clamp(to[Y], -limitY(to[SCALE]), limitY(to[SCALE]));
+        }
+        if (glide.getStatus() == Animation.Status.RUNNING) {
+            glide.limitX = limitX(state[SCALE]);
+            glide.limitY = limitY(state[SCALE]);
         }
     }
 
     // the three views around the base, which becomes the index at rest
     private void rebase(int base) {
         this.base = base;
+        clampOwed = false;
         state[POSITION] = base;
         state[SCALE] = 1;
         state[X] = 0;
@@ -1259,6 +1289,10 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
     private final ImageView[] views = new ImageView[3];
     private final double[] fitWidths = new double[3];
     private final double[] fitHeights = new double[3];
+    // the current photo's fit before it was replaced, until the new one has a fit of its own
+    private boolean clampOwed;
+    private double replacedWidth;
+    private double replacedHeight;
     private final ObservableList<Image> images = FXCollections.observableArrayList();
     private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", 0);
     private final ObjectProperty<Node> topBar = new SimpleObjectProperty<>(this, "topBar");

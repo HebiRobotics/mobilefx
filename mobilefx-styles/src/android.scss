@@ -528,7 +528,11 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $item-radius: shape.$radius-full,
   // NavigationDrawerTokens: secondaryContainer under onSecondaryContainer
   $color-item-bg-selected: -color-secondary-container,
-  $color-item-fg-selected: -color-on-secondary-container
+  $color-item-fg-selected: -color-on-secondary-container,
+  // PermanentDrawerSheet: ContainerWidth 360 dp, at least MinimumDrawerWidth 240 dp
+  $tiled-min-width: 240px,
+  $tiled-width: 360px,
+  $tiled-padding: 12px
 );
 @use "mobile/card" with (
   $radius: shape.$radius-medium,

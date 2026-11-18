@@ -60,7 +60,7 @@ public final class HostApplication extends Application {
     }
 
     private static void forward(MobileRoot root) {
-        MobileFx.keyboardProperty().addListener((obs, old, keyboard) ->
+        MobileFx.keyboardOverlapProperty().addListener((obs, old, keyboard) ->
                 root.applyKeyboard(keyboard.overlap(), keyboard.duration(), keyboard.curve()));
         MobileFx.setBackHandler(() -> app.back(root));
         MobileFx.appStateProperty().addListener((obs, old, state) -> changed(old, state));

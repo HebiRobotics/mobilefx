@@ -294,6 +294,8 @@ public class SamplerPages {
                         "Pick Logs in the drawer, then open it again by its menu button or a swipe from the start edge",
                         "Filters opens a side sheet from the end edge",
                         "On a tablet, Android shows the destinations on Material's rail with the FAB on top"),
+                new SamplerPage(NAVIGATION, "Tablet chrome", "Drawer beside the pages in landscape", TabletChromePage::create,
+                        TabletChromePage.WIDTH, "Pick Logs in the drawer, which stays beside the pages"),
                 new SamplerPage(DIALOGS, "Dialogs and snackbars", "Alerts, dialogs, tooltip, snackbar",
                         DialogsPage::create),
                 new SamplerPage(DIALOGS, "Sheets and popovers", "Bottom sheets, detents, popover",

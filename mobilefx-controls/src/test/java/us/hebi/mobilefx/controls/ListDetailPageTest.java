@@ -415,6 +415,8 @@ public class ListDetailPageTest {
             drawer.addItem("First", Icons.CHECK, () -> {
             });
             shell.setDrawer(drawer);
+            // modal beside the tiled list
+            shell.setTileDrawer(false);
             show(shell, MobileOs.ANDROID, 1000, null);
             assertNotNull(list.getTopAppBar().getNavigation());
             assertTrue(isIn(list.getTopAppBar().getNavigation(), paneOf(list)));

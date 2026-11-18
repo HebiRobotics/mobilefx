@@ -123,6 +123,19 @@ public class OneTimeCodeFieldTest {
         });
     }
 
+    @FxTest
+    public void appHelpComesBackAfterTheProblem() {
+        FxTester.runAndWait(() -> {
+            var code = new OneTimeCodeField();
+            code.getField().setAccessibleHelp("Sent by text message");
+            code.setProblem("That code is wrong");
+            assertEquals("That code is wrong", code.getField().getAccessibleHelp());
+            code.getField().setAccessibleHelp("Sent by email");
+            code.getField().replaceSelection("1");
+            assertEquals("Sent by email", code.getField().getAccessibleHelp());
+        });
+    }
+
     // wrapped at the boxes' width and centered under them, also in a field wider than its boxes
     @FxTest
     public void problemUnderTheBoxes() {

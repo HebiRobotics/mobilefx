@@ -33,8 +33,8 @@ import java.util.Objects;
 
 /**
  * The frame of a {@link Shell} around its pages: the tab bar or a page's bottom bar, below the pages or
- * floating over their end as UIKit's with a fade behind, Material's navigation rail, the FAB or its twins, and
- * their paddings for the safe area
+ * floating over their end as UIKit's with a fade behind, Material's navigation rail or a tiled drawer, the FAB or its
+ * twins, and their paddings for the safe area
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -157,8 +157,9 @@ class Chrome {
             other.setBottom(null);
             slot.setBottom(bottom);
         }
-        // one tab shows neither bar nor rail, as an app of one stack on both platforms
-        boolean tabs = tabButtons.size() > 1;
+        // one tab shows neither bar nor rail, as an app of one stack on both platforms, nor does a tiled drawer, whose
+        // items are the destinations
+        boolean tabs = tabButtons.size() > 1 && tiledDrawer == null;
         // the tabs on Material's navigation rail from the medium width on, iOS keeps the tab bar as UITabBar does
         boolean showRail = tabs && material && shell.widthClassProperty().get() != Shell.WidthClass.COMPACT;
         if (showRail != railShown) {
@@ -226,7 +227,11 @@ class Chrome {
                 bottomVisible ? 0 : insets.getBottom(), insets.getLeft()));
         boolean sides = under && (insets.getLeft() > 0 || insets.getRight() > 0);
         boolean railVisible = visible && showRail && page.isTabBarVisible();
-        double left = under && !railVisible ? insets.getLeft() : 0;
+        boolean drawerVisible = visible && tiledDrawer != null;
+        if (tiledDrawer != null) {
+            Nodes.setShown(tiledDrawer, visible);
+        }
+        double left = under && !railVisible && !drawerVisible ? insets.getLeft() : 0;
         double right = under ? insets.getRight() : 0;
         double bottomEdge = under && !bottomVisible ? insets.getBottom() : 0;
         boolean barsShown = panes.stream().allMatch(pane -> visible && pane.isTopAppBarVisible());
@@ -251,6 +256,21 @@ class Chrome {
             }
         }
         padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, 0, under ? insets.getLeft() : 0));
+        // as the rail, and out of the bottom edge of a page under the system bars, which the frame does not pad
+        if (tiledDrawer != null) {
+            padForSafeArea(tiledDrawer.getPanel(), none ? null
+                    : new Insets(insets.getTop(), 0, under ? insets.getBottom() : 0, under ? insets.getLeft() : 0));
+        }
+    }
+
+    // the drawer beside the pages in the rail's place, null for the rail
+    void tileDrawer(SideSheet drawer) {
+        // hidden with the chrome, the modal one shows again
+        if (tiledDrawer != null) {
+            Nodes.setShown(tiledDrawer, true);
+        }
+        tiledDrawer = drawer;
+        frame.setLeft(drawer != null ? drawer : rail);
     }
 
     // Material's margin of a FAB over the content, and the safe area of a page under the system bars
@@ -578,6 +598,8 @@ class Chrome {
     private final List<Node> tabButtons = new ArrayList<>();
     private boolean visible = true;
     private boolean railShown;
+    // in the frame's left in place of the rail, null while the drawer is modal
+    private SideSheet tiledDrawer;
 
     // Material's 16 dp between the FAB and the edges of the content
     static final double FAB_MARGIN = 16;

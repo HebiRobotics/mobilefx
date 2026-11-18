@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
@@ -118,18 +119,33 @@ public class SystemBarsPreview extends Control {
         safeArea.set(value);
     }
 
-    // as MobileRoot.showSystemBarsPreview shows the system's bars
+    // as MobileRoot.showSystemBarsPreview shows the system's bars while it is on a layer, then gives the safe area back
     void follow(MobileOs system) {
         setStatusBarVisible(system == MobileOs.DESKTOP);
         if (system == MobileOs.IOS) {
             setNavigationMode(NavigationMode.THREE_BUTTON);
         }
-        Runnable navigationBar = () -> setNavigationBarVisible(system == MobileOs.DESKTOP
+        InvalidationListener navigationBar = obs -> setNavigationBarVisible(system == MobileOs.DESKTOP
                 || system == MobileOs.IOS && MobileTheme.getPlatform() == MobileOs.ANDROID);
-        MobileTheme.platformProperty().addListener(obs -> navigationBar.run());
-        navigationBar.run();
+        parentProperty().addListener((obs, previous, parent) -> {
+            if (parent == null) {
+                MobileTheme.platformProperty().removeListener(navigationBar);
+                if (system == MobileOs.IOS) {
+                    MobileTheme.bindSystemSafeArea(MobileTheme.getReportedSafeArea());
+                }
+                return;
+            }
+            MobileTheme.platformProperty().addListener(navigationBar);
+            navigationBar.invalidated(MobileTheme.platformProperty());
+            if (system == MobileOs.IOS) {
+                bindKeys();
+            }
+        });
+    }
+
+    private void bindKeys() {
         var reported = MobileTheme.getReportedSafeArea();
-        if (system != MobileOs.IOS || reported == null) {
+        if (reported == null) {
             return;
         }
         // [pt] the keys above the iPhone's home indicator in a band of Android's navigation_bar_height, 48 dp. In

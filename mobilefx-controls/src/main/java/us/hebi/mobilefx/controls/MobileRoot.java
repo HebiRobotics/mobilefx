@@ -230,7 +230,7 @@ public class MobileRoot extends Region {
     }
 
     /**
-     * The same as on the system given, e.g. a test's iPhone on the desktop
+     * The same as on the system given, e.g. a test's iPhone on the desktop. hideSystemOverlay gives the safe area back
      */
     public SystemBarsPreview showSystemBarsPreview(MobileOs system) {
         var bars = new SystemBarsPreview();

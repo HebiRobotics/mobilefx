@@ -156,7 +156,7 @@ class HostPage extends VBox {
     private static String window() {
         Insets safeArea = MobileFx.safeAreaProperty().get();
         return "safe area " + safeArea.getTop() + ' ' + safeArea.getRight() + ' ' + safeArea.getBottom() + ' ' + safeArea.getLeft()
-                + "\nkeyboard " + MobileFx.keyboardProperty().get().overlap()
+                + "\nkeyboard " + MobileFx.keyboardOverlapProperty().get().overlap()
                 + (MobileFx.darkProperty().get() ? "\ndark" : "\nlight")
                 + (MobileFx.landscapeProperty().get() ? ", landscape" : ", portrait")
                 + ", app state " + MobileFx.appStateProperty().get();
@@ -178,7 +178,7 @@ class HostPage extends VBox {
     private final Label said = new Label();
 
     private static final StringBinding WINDOW = Bindings.createStringBinding(HostPage::window, MobileFx.safeAreaProperty(),
-            MobileFx.keyboardProperty(), MobileFx.darkProperty(), MobileFx.landscapeProperty(), MobileFx.appStateProperty());
+            MobileFx.keyboardOverlapProperty(), MobileFx.darkProperty(), MobileFx.landscapeProperty(), MobileFx.appStateProperty());
     private static final String LOCATION = "android.permission.ACCESS_COARSE_LOCATION";
 
 }

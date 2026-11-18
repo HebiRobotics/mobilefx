@@ -3,6 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
@@ -119,6 +120,48 @@ public class GesturesTest {
     }
 
     @FxTest
+    public void fingerOnAnotherNodeKeepsTheTap() {
+        FxTester.runAndWait(() -> {
+            var pad = pad();
+            var other = new Region();
+            other.setPrefSize(50, 50);
+            other.relocate(0, 300);
+            ((Pane) pad.getParent()).getChildren().add(other);
+            var taps = new AtomicInteger();
+            Gestures.area(pad).onTap(taps::incrementAndGet);
+            Touch.press(pad);
+            touches(1, finger(pad, 1, TouchPoint.State.STATIONARY, 150, 150),
+                    finger(other, 2, TouchPoint.State.PRESSED, 25, 325));
+            Touch.release(pad.getScene(), 150, 150);
+            assertEquals(1, taps.get(), "as UIKit's, whose recognizers see only their view's touches");
+        });
+    }
+
+    @FxTest
+    public void fingerOnAnotherNodeIsNoPinch() {
+        FxTester.runAndWait(() -> {
+            var pad = pad();
+            var other = new Region();
+            other.setPrefSize(50, 50);
+            other.relocate(0, 300);
+            ((Pane) pad.getParent()).getChildren().add(other);
+            var pinches = new ArrayList<Gestures.Pinch>();
+            Gestures.area(pad).onPinch(pinches::add);
+            touches(1, finger(pad, 1, TouchPoint.State.PRESSED, 130, 150), finger(other, 2, TouchPoint.State.PRESSED, 25, 325));
+            assertEquals(List.of(), pinches);
+            touches(2, finger(pad, 1, TouchPoint.State.STATIONARY, 130, 150),
+                    finger(other, 2, TouchPoint.State.STATIONARY, 25, 325), finger(pad, 3, TouchPoint.State.PRESSED, 170, 150));
+            assertEquals(1, pinches.size());
+            assertTrue(pinches.getFirst().isStart());
+            assertEquals(50, pinches.getFirst().getX(), 1E-9, "the pad's two fingers' middle");
+            assertEquals(50, pinches.getFirst().getY(), 1E-9);
+            touches(3, finger(pad, 1, TouchPoint.State.MOVED, 110, 150),
+                    finger(other, 2, TouchPoint.State.STATIONARY, 25, 325), finger(pad, 3, TouchPoint.State.MOVED, 190, 150));
+            assertEquals(2, pinches.getLast().getZoomFactor(), 1E-9, "their spread only");
+        });
+    }
+
+    @FxTest
     public void pinchSpreadsAroundTheMiddle() {
         FxTester.runAndWait(() -> {
             var pad = pad();
@@ -156,16 +199,16 @@ public class GesturesTest {
             var pad = pad();
             var pinches = new ArrayList<Gestures.Pinch>();
             Gestures.area(pad).onPinch(pinches::add);
-            touches(pad, 1, finger(1, TouchPoint.State.PRESSED, 130, 150), finger(2, TouchPoint.State.PRESSED, 170, 150));
-            touches(pad, 2, finger(1, TouchPoint.State.STATIONARY, 130, 150), finger(2, TouchPoint.State.STATIONARY, 170, 150),
-                    finger(3, TouchPoint.State.PRESSED, 150, 210));
+            touches(1, finger(pad, 1, TouchPoint.State.PRESSED, 130, 150), finger(pad, 2, TouchPoint.State.PRESSED, 170, 150));
+            touches(2, finger(pad, 1, TouchPoint.State.STATIONARY, 130, 150),
+                    finger(pad, 2, TouchPoint.State.STATIONARY, 170, 150), finger(pad, 3, TouchPoint.State.PRESSED, 150, 210));
             assertEquals(1, pinches.size(), "no step to the three fingers' middle");
-            touches(pad, 3, finger(1, TouchPoint.State.MOVED, 140, 150), finger(2, TouchPoint.State.MOVED, 180, 150),
-                    finger(3, TouchPoint.State.MOVED, 160, 210));
-            touches(pad, 4, finger(1, TouchPoint.State.STATIONARY, 140, 150), finger(2, TouchPoint.State.STATIONARY, 180, 150),
-                    finger(3, TouchPoint.State.RELEASED, 160, 210));
-            touches(pad, 5, finger(1, TouchPoint.State.MOVED, 120, 150), finger(2, TouchPoint.State.MOVED, 200, 150));
-            touches(pad, 6, finger(1, TouchPoint.State.RELEASED, 120, 150), finger(2, TouchPoint.State.RELEASED, 200, 150));
+            touches(3, finger(pad, 1, TouchPoint.State.MOVED, 140, 150), finger(pad, 2, TouchPoint.State.MOVED, 180, 150),
+                    finger(pad, 3, TouchPoint.State.MOVED, 160, 210));
+            touches(4, finger(pad, 1, TouchPoint.State.STATIONARY, 140, 150),
+                    finger(pad, 2, TouchPoint.State.STATIONARY, 180, 150), finger(pad, 3, TouchPoint.State.RELEASED, 160, 210));
+            touches(5, finger(pad, 1, TouchPoint.State.MOVED, 120, 150), finger(pad, 2, TouchPoint.State.MOVED, 200, 150));
+            touches(6, finger(pad, 1, TouchPoint.State.RELEASED, 120, 150), finger(pad, 2, TouchPoint.State.RELEASED, 200, 150));
             assertEquals(4, pinches.size(), "start, a step of three, one of two and the end: " + pinches);
             assertEquals(5, pinches.get(1).getDeltaX(), 1E-9);
             assertEquals(1, pinches.get(1).getZoomFactor(), 1E-9);
@@ -219,11 +262,11 @@ public class GesturesTest {
     }
 
     private static void secondFinger(Region pad) {
-        touches(pad, 1, finger(1, TouchPoint.State.STATIONARY, 140, 150), finger(2, TouchPoint.State.PRESSED, 160, 150));
+        touches(1, finger(pad, 1, TouchPoint.State.STATIONARY, 140, 150), finger(pad, 2, TouchPoint.State.PRESSED, 160, 150));
     }
 
-    // one set as the scene fires it, an event per finger with all of them, at the scene's points
-    private static void touches(Region pad, int set, TouchPoint... fingers) {
+    // one set as the scene fires it, an event per finger to its node with all of them, at the scene's points
+    private static void touches(int set, TouchPoint... fingers) {
         for (TouchPoint finger : fingers) {
             var type = switch (finger.getState()) {
                 case PRESSED -> TouchEvent.TOUCH_PRESSED;
@@ -231,12 +274,12 @@ public class GesturesTest {
                 case STATIONARY -> TouchEvent.TOUCH_STATIONARY;
                 case RELEASED -> TouchEvent.TOUCH_RELEASED;
             };
-            Event.fireEvent(pad, new TouchEvent(type, finger, List.of(fingers), set, false, false, false, false));
+            Event.fireEvent(finger.getTarget(), new TouchEvent(type, finger, List.of(fingers), set, false, false, false, false));
         }
     }
 
-    private static TouchPoint finger(int id, TouchPoint.State state, double sceneX, double sceneY) {
-        return new TouchPoint(id, state, sceneX, sceneY, sceneX, sceneY, null, null);
+    private static TouchPoint finger(Node node, int id, TouchPoint.State state, double sceneX, double sceneY) {
+        return new TouchPoint(id, state, sceneX, sceneY, sceneX, sceneY, node, null);
     }
 
     // a trackpad's at the scene's point

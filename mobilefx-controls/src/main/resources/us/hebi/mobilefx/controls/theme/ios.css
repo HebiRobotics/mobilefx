@@ -253,6 +253,8 @@ Text {
   -color-button-outline-disabled: transparent;
   -color-menu-separator: #ebebeb;
   -color-list-cell-selected: #d1d1d6;
+  -color-sidebar: #e6eaee;
+  -color-sidebar-selected: #d2d6da;
   -color-alert-field-bg: #d4d4d4;
   -color-alert-field-line: #949494;
   -color-alert-message: #8d8d8d;
@@ -508,6 +510,8 @@ Text {
   -color-button-outline-disabled: transparent;
   -color-menu-separator: #ebebeb;
   -color-list-cell-selected: #d1d1d6;
+  -color-sidebar: #e6eaee;
+  -color-sidebar-selected: #d2d6da;
   -color-alert-field-bg: #d4d4d4;
   -color-alert-field-line: #949494;
   -color-alert-message: #8d8d8d;
@@ -7267,6 +7271,26 @@ Text {
 }
 .navigation-drawer > .panel > .body > .item:active {
   -fx-background-color: -color-pressed;
+}
+
+.navigation-drawer:tiled {
+  -fx-padding: 0;
+}
+.navigation-drawer:tiled > .panel {
+  -fx-min-width: 280px;
+  -fx-pref-width: 280px;
+  -fx-max-width: 280px;
+  -fx-background-color: -color-sidebar;
+  -fx-background-radius: 0;
+}
+.navigation-drawer:tiled > .panel > .body {
+  -fx-padding: 8px 16px;
+}
+.navigation-drawer:tiled > .panel > .body > .item {
+  -fx-background-radius: 999px;
+}
+.navigation-drawer:tiled > .panel > .body > .item:selected {
+  -fx-background-color: -color-sidebar-selected;
 }
 
 .mobile-root:ios .side-sheet > .panel, .shell:ios .side-sheet > .panel {

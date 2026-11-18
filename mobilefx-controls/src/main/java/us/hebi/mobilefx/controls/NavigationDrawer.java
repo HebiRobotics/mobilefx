@@ -21,7 +21,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * selected one on the pill. iOS has no drawer, but apps with more destinations than a tab bar holds use
  * one there too, so it is the same drawer with the rows of the iPad's sidebar. {@link Shell#setDrawer}
  * opens it from a menu button. A tap on an item ("item") selects it, closes the drawer and runs the
- * item's action, as a tap on a {@link Shell.Tab} does. A screen reader sees the items as tabs. The title is a headline ("headline") above the
+ * item's action, as a tap on a {@link Shell.Tab} does. On a wide screen the shell tiles it beside the pages as
+ * Material's permanent drawer and the iPad's tab sidebar, where a tap keeps it. A screen reader sees the items as tabs. The title is a headline ("headline") above the
  * items, the content a node below them.
  *
  * @author Florian Enner

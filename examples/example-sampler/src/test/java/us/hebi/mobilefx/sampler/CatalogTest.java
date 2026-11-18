@@ -94,7 +94,8 @@ public class CatalogTest {
             var catalog = new Catalog("Components", SamplerPages.all());
             var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
             catalog.search.setText("DRAWER");
-            assertEquals(List.of("# Navigation", "Drawer and rail - Drawer, side sheet, rail on tablets"),
+            assertEquals(List.of("# Navigation", "Drawer and rail - Drawer, side sheet, rail on tablets",
+                            "Tablet chrome - Drawer beside the pages in landscape"),
                     lines(matches), "by name");
             catalog.search.setText("segments");
             assertEquals(List.of("# Controls", "Selection - Check box, switch, segments, chips"), lines(matches), "by what it shows");
@@ -124,7 +125,8 @@ public class CatalogTest {
             assertTrue(new Sampler().back(root));
             assertFalse(catalog.search.isExpanded());
             assertEquals("drawer", catalog.search.getText());
-            assertEquals(List.of("# Navigation", "Drawer and rail - Drawer, side sheet, rail on tablets"),
+            assertEquals(List.of("# Navigation", "Drawer and rail - Drawer, side sheet, rail on tablets",
+                            "Tablet chrome - Drawer beside the pages in landscape"),
                     lines(rows(catalog)));
             catalog.search.setText("");
             long expected = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).count() - 4;
