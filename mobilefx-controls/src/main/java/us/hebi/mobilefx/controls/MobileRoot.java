@@ -438,6 +438,24 @@ public class MobileRoot extends Region {
         return layers.get(layer);
     }
 
+    // a node right above the content or layer that holds the given node, where it places itself, e.g. the cut of a
+    // native view's hole
+    void addCut(Node cut, Node over) {
+        cut.setManaged(false);
+        cut.setMouseTransparent(true);
+        Node top = over;
+        while (top.getParent() != this) {
+            top = top.getParent();
+        }
+        cuts.add(cut);
+        getChildren().add(getChildren().indexOf(top) + 1, cut);
+    }
+
+    void removeCut(Node cut) {
+        cuts.remove(cut);
+        getChildren().remove(cut);
+    }
+
     // one of each for the text controls, which have at most one selection or caret at a time, made on first use
     SelectionHandles.Panes textHandles() {
         if (textHandles == null) {
@@ -775,7 +793,9 @@ public class MobileRoot extends Region {
         double width = getWidth() - x - snappedRightInset();
         double height = getHeight() - y - snappedBottomInset();
         for (Node child : getChildren()) {
-            child.resizeRelocate(x, y, width, height);
+            if (!cuts.contains(child)) {
+                child.resizeRelocate(x, y, width, height);
+            }
         }
     }
 
@@ -793,7 +813,7 @@ public class MobileRoot extends Region {
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.CHILDREN) {
             var system = layers.get(Layer.SYSTEM_OVERLAY);
-            var children = getChildrenUnmodifiable().filtered(child -> child != system);
+            var children = getChildrenUnmodifiable().filtered(child -> child != system && !cuts.contains(child));
             for (int i = children.size() - 1; i >= 0; i--) {
                 if (children.get(i) instanceof LayerRegion layer) {
                     var overlays = layer.children();
@@ -971,6 +991,7 @@ public class MobileRoot extends Region {
 
     private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
     private final Map<Layer, LayerRegion> layers = new EnumMap<>(Layer.class);
+    private final List<Node> cuts = new ArrayList<>();
     private SelectionHandles.Panes textHandles;
     private Magnifier.Lens magnifier;
     private final DoubleProperty keyboard = new SimpleDoubleProperty();

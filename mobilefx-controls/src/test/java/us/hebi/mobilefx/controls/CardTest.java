@@ -99,6 +99,30 @@ public class CardTest {
         }
     }
 
+    // its shadow cache is off while held above a native view's hole, an app's own stays
+    @FxTest
+    public void uncachedWhileHeld() {
+        FxTester.runAndWait(() -> {
+            var view = new Region();
+            var elevated = new Card(Card.Kind.ELEVATED, view);
+            var appView = new Region();
+            var cached = new Card(Card.Kind.ELEVATED, appView);
+            cached.setCache(true);
+            TimePickerTest.layOut(MobileOs.ANDROID, new VBox(elevated, cached));
+            assertTrue(elevated.isCache());
+
+            var held = CacheHolds.hold(view);
+            assertEquals(List.of(elevated), held);
+            var appHeld = CacheHolds.hold(appView);
+            assertFalse(elevated.isCache(), "held");
+            assertTrue(cached.isCache(), "cached by the app");
+            CacheHolds.release(held);
+            CacheHolds.release(appHeld);
+            assertTrue(elevated.isCache(), "released");
+            assertTrue(cached.isCache());
+        });
+    }
+
     @FxTest
     public void buttonWhileItHasAnAction() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

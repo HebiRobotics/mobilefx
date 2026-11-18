@@ -48,9 +48,7 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
         }
         // Rebuilding the stock skin's viewport cache every scrolled frame costs the iPhone more than drawing the page,
         // the S20 less (B.70 autoscroll: iOS +5 to 12 fps without it, the S20 -3 to 7)
-        if (MobileOs.current() == MobileOs.IOS) {
-            viewport().setCache(false);
-        }
+        cacheViewport();
         // over the viewport, under the bars
         getChildren().add(getChildren().indexOf(viewport()) + 1, sticky.getNode());
         registerChangeListener(control.vvalueProperty(), obs -> updateSticky());
@@ -140,6 +138,11 @@ public class ScrollingScrollPaneSkin extends ScrollPaneSkin {
             }
         }
         throw new IllegalStateException("no viewport in " + getChildren());
+    }
+
+    // the stock skin caches it, off on iOS and while the pane is held (CacheHolds)
+    void cacheViewport() {
+        viewport().setCache(MobileOs.current() != MobileOs.IOS && !CacheHolds.isHeld(getSkinnable()));
     }
 
     // from the top of what shows of the content

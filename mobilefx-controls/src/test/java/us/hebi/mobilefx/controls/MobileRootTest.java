@@ -8,6 +8,7 @@ import javafx.css.TransitionEvent;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -162,6 +163,43 @@ public class MobileRootTest {
                 assertTrue(root.overlays().isEmpty(), layer.toString());
                 assertFalse(root.back(), layer.toString());
             }
+        });
+    }
+
+    // a native view's cut goes right above what holds its view, places itself and is no child a screen reader gets
+    @FxTest
+    public void cutRightAboveItsContent() {
+        FxTester.runAndWait(() -> {
+            var view = new Region();
+            var content = new StackPane(view);
+            var root = new MobileRoot(content);
+            var children = root.getChildrenUnmodifiable();
+            var cut = new Region();
+            cut.resizeRelocate(40, 50, 10, 20);
+            root.addCut(cut, view);
+            assertSame(cut, children.get(1), "above the content, below the layers");
+            assertSame(root.getLayer(Layer.FULL_SCREEN), children.get(2));
+            assertFalse(cut.isManaged());
+            assertTrue(cut.isMouseTransparent());
+            root.resize(300, 600);
+            root.layout();
+            assertEquals(new BoundingBox(40, 50, 10, 20), cut.getBoundsInParent(), "not laid out");
+            assertEquals(300, content.getWidth());
+            assertFalse(((List<?>) root.queryAccessibleAttribute(AccessibleAttribute.CHILDREN)).contains(cut));
+
+            var inCover = new Region();
+            root.showFullScreen(new StackPane(inCover));
+            var coverCut = new Region();
+            root.addCut(coverCut, inCover);
+            assertSame(coverCut, children.get(children.indexOf(root.getLayer(Layer.FULL_SCREEN)) + 1), "above the full-screen layer");
+            assertSame(root.getLayer(Layer.SHEET), children.get(children.indexOf(coverCut) + 1));
+            assertFalse(((List<?>) root.queryAccessibleAttribute(AccessibleAttribute.CHILDREN)).contains(coverCut));
+
+            root.removeCut(cut);
+            root.removeCut(coverCut);
+            assertNull(cut.getParent());
+            assertNull(coverCut.getParent());
+            assertEquals(1 + Layer.values().length, children.size());
         });
     }
 

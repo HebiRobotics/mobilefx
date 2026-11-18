@@ -118,11 +118,13 @@ public class Card extends VBox {
         }
     }
 
-    private void cacheShadow(Effect effect) {
-        if (effect != null && !isCache()) {
+    // off while held (CacheHolds)
+    void cacheShadow(Effect effect) {
+        boolean cache = effect != null && !CacheHolds.isHeld(this);
+        if (cache && !isCache()) {
             setCache(true);
             cachedShadow = true;
-        } else if (effect == null && cachedShadow) {
+        } else if (!cache && cachedShadow) {
             setCache(false);
             cachedShadow = false;
         }

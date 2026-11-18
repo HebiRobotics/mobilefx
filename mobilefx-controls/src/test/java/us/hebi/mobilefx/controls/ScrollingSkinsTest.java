@@ -69,6 +69,32 @@ public class ScrollingSkinsTest {
         });
     }
 
+    // the stock skin's viewport cache, off while held above a native view's hole, also from before the skin
+    @FxTest
+    public void viewportUncachedWhileHeld() throws Exception {
+        FxTester.runAndWait(() -> {
+            var view = new Region();
+            var scroll = new ScrollPane(new VBox(view));
+            var early = new ScrollPane(rows(4));
+            var earlyHeld = CacheHolds.hold(early);
+            layOut(MobileOs.ANDROID, scroll, early);
+            assertFalse(((ScrollingScrollPaneSkin) early.getSkin()).viewport().isCache(), "held before the skin");
+            var viewport = ((ScrollingScrollPaneSkin) scroll.getSkin()).viewport();
+            assertTrue(viewport.isCache(), "the desktop's, as the stock skin");
+
+            var held = CacheHolds.hold(view);
+            assertEquals(List.of(scroll), held);
+            assertFalse(viewport.isCache(), "held");
+            var second = CacheHolds.hold(view);
+            CacheHolds.release(held);
+            assertFalse(viewport.isCache(), "one hold left");
+            CacheHolds.release(second);
+            assertTrue(viewport.isCache(), "released");
+            CacheHolds.release(earlyHeld);
+            assertTrue(((ScrollingScrollPaneSkin) early.getSkin()).viewport().isCache());
+        });
+    }
+
     @FxTest
     public void scrollPaneKeepsItsOwnScrolling() throws Exception {
         FxTester.runAndWait(() -> {
