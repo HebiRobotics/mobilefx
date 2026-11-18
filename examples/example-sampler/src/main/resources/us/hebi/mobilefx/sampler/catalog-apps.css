@@ -56,6 +56,31 @@
   -fx-padding: 8px 4px 0 4px;
 }
 
+/* the preview at the top of a demo's intro */
+.app-intro {
+  -fx-padding: 8px;
+  -preview-bg: -color-surface-container;
+  -preview-fill: -color-list-cell;
+}
+.root:ios .app-intro {
+  -fx-background-radius: 16px;
+}
+.root:android .app-intro {
+  -preview-bg: -color-surface;
+  -preview-fill: -color-surface-container-highest;
+}
+.app-intro > .app-preview {
+  -fx-min-height: 140px;
+  -fx-pref-height: 140px;
+  -fx-max-height: 140px;
+  -fx-background-color: -preview-bg;
+  -fx-background-radius: 10px;
+  -fx-padding: 8px;
+}
+.root:android .app-intro > .app-preview {
+  -fx-background-radius: 8px;
+}
+
 .app-preview-setpoint {
   -fx-stroke: -color-outline;
   -fx-stroke-width: 2px;
@@ -151,4 +176,30 @@
 }
 .app-preview-thumbnail {
   -fx-background-radius: 4px;
+}
+
+/* the tags under Built with in a demo's intro, in line with the header's text, bigger targets, the ones that open a
+   page with a pressed state */
+.app-intro-tags {
+  -fx-padding: 0 16px;
+}
+.app-intro-tags > .tag {
+  -fx-padding: 6px 10px;
+}
+.app-intro-tags > .tag.tappable:active {
+  -fx-background-color: -color-surface-container-highest, -color-pressed;
+}
+
+/* Show layers in a demo's intro (ShowLayers): a dashed outline around each native view, a tag on it and on the
+   first JavaFX surface over it */
+.layers-native-view {
+  -fx-border-color: -color-primary;
+  -fx-border-width: 2px;
+  -fx-border-style: segments(6px, 4px);
+  -fx-padding: 6px;
+  -fx-alignment: top-left;
+}
+.layers-tag {
+  -fx-text-fill: -color-on-primary;
+  -fx-background-color: -color-primary;
 }

@@ -41,6 +41,7 @@ import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplePhotos;
+import us.hebi.mobilefx.sampler.SamplerPages;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -160,10 +161,11 @@ final class TeleopPage extends Page {
         flash.setMouseTransparent(true);
         flash.setOpacity(0);
         back.getStyleClass().add("teleop-surface");
+        info.getStyleClass().add("teleop-surface");
         var bar = new BorderPane();
         var robot = new HBox(8, back, pill());
         robot.setAlignment(Pos.CENTER_LEFT);
-        var actions = new HBox(8, modes, battery, shutter, stop);
+        var actions = new HBox(8, info, modes, battery, shutter, stop);
         actions.setAlignment(Pos.CENTER_RIGHT);
         bar.setLeft(robot);
         bar.setRight(actions);
@@ -401,6 +403,7 @@ final class TeleopPage extends Page {
     private final StackPane content = new StackPane();
     private final ImageRegion picture = new ImageRegion(SamplePhotos.photo("treadward-teleop.jpg"));
     private final IconButton back = new IconButton(Icons.ARROW_BACK, button -> MobileRoot.of(button).back());
+    private final IconButton info = new IconButton(Icons.INFO, SamplerPages::showInfo);
     private final Label state = new Label();
     private final Label batteryText = new Label();
     private final StackPane cell = new StackPane();

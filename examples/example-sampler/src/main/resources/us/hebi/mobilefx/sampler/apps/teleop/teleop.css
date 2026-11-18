@@ -131,3 +131,11 @@
     -fx-max-width: 10px;
     -fx-max-height: 6px;
 }
+
+/* Show layers: the JavaFX surfaces outlined in the accent, outside the layout */
+.show-layers .teleop .teleop-surface {
+    -fx-border-color: -color-primary;
+    -fx-border-width: 2px;
+    -fx-border-insets: -2px;
+    -fx-border-radius: 26px;
+}

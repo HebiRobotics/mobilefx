@@ -25,6 +25,7 @@ import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.LookMenu;
+import us.hebi.mobilefx.sampler.SamplerPages;
 
 import java.util.List;
 import java.util.Locale;
@@ -53,7 +54,7 @@ final class MapsPage extends Page {
         });
         match();
         HBox.setHgrow(search, Priority.ALWAYS);
-        var field = new HBox(4, back, search, look);
+        var field = new HBox(4, back, search, look, info);
         field.setAlignment(Pos.CENTER_LEFT);
         var searchCard = new Card(Card.Kind.ELEVATED, field);
         searchCard.getStyleClass().add("maps-search");
@@ -178,6 +179,7 @@ final class MapsPage extends Page {
     private final IconButton back = new IconButton(Icons.ARROW_BACK, button -> MobileRoot.of(button).back());
     private final SearchBar search = new SearchBar();
     private final MenuButton look = LookMenu.create();
+    private final IconButton info = new IconButton(Icons.INFO, SamplerPages::showInfo);
     private final IconButton recenter = new IconButton(RECENTER, () -> NativeMap.center(handle));
     private final MenuButton types = new MenuButton(null, LAYERS.create());
 

@@ -2,19 +2,27 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
+import javafx.event.EventType;
+import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.BottomSheet;
 import us.hebi.mobilefx.controls.EmptyState;
+import us.hebi.mobilefx.controls.IconButton;
+import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -22,6 +30,8 @@ import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Pulses;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.Switch;
+import us.hebi.mobilefx.controls.Tag;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -208,6 +218,105 @@ public class SamplerPagesTest {
             assertTrue(bar.getActions().stream().anyMatch(action -> !action.isVisible()), "an action in the overflow");
             scene.getWindow().hide();
         });
+    }
+
+    // a demo's info shows its preview, its steps with an icon each and the components it is built with, whose tags
+    // push the component's page over the demo
+    @Test
+    public void aDemosInfoShowsWhatItIsBuiltWith() throws Exception {
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
+        var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
+        var shell = FxTester.runAndWait(() -> demo("Gallery").openDemo(root.getContent()));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            shell.getCurrentPage().getTopAppBar().lookup(".info-button").executeAccessibleAction(AccessibleAction.FIRE);
+            FxTester.finishTransitions();
+        });
+        FxTester.waitForEvents();
+        var photoViewer = FxTester.runAndWait(() -> {
+            assertNotNull(root.lookup(".bottom-sheet .app-intro .app-preview"), "the preview");
+            assertNotNull(((ListItem) root.lookup(".bottom-sheet .list-item")).getLeading(), "an icon before the step");
+            return root.lookupAll(".bottom-sheet .tag").stream().filter(tag -> ((Tag) tag).getText().equals("PhotoViewer"))
+                    .findFirst().orElseThrow();
+        });
+        FxTester.runAndWait(() -> tap(photoViewer));
+        FxTester.waitOut(Duration.seconds(1));
+        FxTester.runAndWait(() -> {
+            assertEquals("Photos", shell.getCurrentPage().getTopAppBar().getTitle(), "over the demo");
+            scene.getWindow().hide();
+        });
+    }
+
+    // Teleop hides its top bar, so its own info button shows the intro
+    @Test
+    public void teleopsInfoButtonShowsTheIntro() throws Exception {
+        var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
+        var scene = FxTester.showScene(() -> new Scene(root), 852, 393);
+        var shell = FxTester.runAndWait(() -> demo("Teleop").openDemo(root.getContent()));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertFalse(shell.getCurrentPage().isTopAppBarVisible(), "no bar to hold the info button");
+            shell.lookupAll(".teleop .teleop-surface").stream()
+                    .filter(node -> node instanceof IconButton button && button.getIcon() == Icons.INFO)
+                    .findFirst().orElseThrow().executeAccessibleAction(AccessibleAction.FIRE);
+            FxTester.finishTransitions();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertTrue(root.lookupAll(".bottom-sheet").stream().anyMatch(sheet -> ((BottomSheet) sheet).isShowing()), "the intro");
+            scene.getWindow().hide();
+        });
+    }
+
+    // Show layers in the Maps intro outlines the map, the native view under the JavaFX cards, and off takes it away
+    @Test
+    public void mapsShowsItsLayers() throws Exception {
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+        var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
+        var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
+        var shell = FxTester.runAndWait(() -> demo("Maps").openDemo(root.getContent()));
+        FxTester.waitForEvents();
+        var toggle = FxTester.runAndWait(() -> {
+            shell.lookupAll(".maps-search .icon-button").stream()
+                    .filter(node -> ((IconButton) node).getIcon() == Icons.INFO)
+                    .findFirst().orElseThrow().executeAccessibleAction(AccessibleAction.FIRE);
+            FxTester.finishTransitions();
+            return (Switch) root.lookup(".bottom-sheet .switch");
+        });
+        FxTester.runAndWait(toggle::fire);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertTrue(shell.getStyleClass().contains("show-layers"), "the shell's class");
+            var map = shell.lookup(".native-view");
+            var outline = shell.lookup(".layers-native-view");
+            assertNotNull(outline, "the map's outline");
+            assertEquals(map.localToScene(map.getLayoutBounds()), outline.localToScene(outline.getLayoutBounds()), "around the map");
+            toggle.fire();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertFalse(shell.getStyleClass().contains("show-layers"), "off");
+            assertNull(shell.lookup(".layers-native-view"), "no outline");
+            scene.getWindow().hide();
+        });
+    }
+
+    private static SamplerPage demo(String name) {
+        return SamplerPages.all().stream().filter(page -> page.getName().equals(name)).findFirst().orElseThrow();
+    }
+
+    private static void tap(Node node) {
+        node.fireEvent(mouse(node, MouseEvent.MOUSE_PRESSED));
+        node.fireEvent(mouse(node, MouseEvent.MOUSE_RELEASED));
+    }
+
+    // synthesized, as JavaFX makes them from touch
+    private static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
+        var bounds = node.getLayoutBounds();
+        var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
+        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null);
     }
 
     // UIKit's plain list puts the first header's cap 39.0 pt below the bar's controls, ours sat 6.3 pt below on the

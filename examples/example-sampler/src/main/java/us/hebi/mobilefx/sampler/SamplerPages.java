@@ -5,12 +5,14 @@ import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Accordion;
@@ -146,6 +148,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
@@ -180,10 +183,20 @@ public class SamplerPages {
         }
 
         SamplerPage(String group, String name, String description, Supplier<Shell> demo, double width, String... tries) {
+            this(group, name, description, demo, width, Arrays.stream(tries).map(text -> new Try(Icons.CHECK_CIRCLE, text))
+                    .toArray(Try[]::new));
+        }
+
+        // a demo whose steps to try each have an icon
+        SamplerPage(String group, String name, String description, Supplier<Shell> demo, Try... tries) {
+            this(group, name, description, demo, PHONE_WIDTH, tries);
+        }
+
+        SamplerPage(String group, String name, String description, Supplier<Shell> demo, double width, Try... tries) {
             this.group = group;
             this.name = name;
             this.description = description;
-            this.content = this::intro;
+            this.content = () -> intro(null, null);
             this.width = width;
             this.tries = List.of(tries);
             this.demo = demo;
@@ -234,6 +247,18 @@ public class SamplerPages {
             return this;
         }
 
+        // the library's components that the demo shows, as tags in its intro
+        SamplerPage builtWith(String... components) {
+            this.components = List.of(components);
+            return this;
+        }
+
+        // a demo of JavaFX surfaces, by style class, over native views, whose intro can show the two layers
+        SamplerPage layers(String... surfaces) {
+            this.surfaces = List.of(surfaces);
+            return this;
+        }
+
         /**
          * Shows a new shell of the demo full screen over the root of the node, with a close and an info button on the
          * first page of each tab, and returns it
@@ -245,15 +270,21 @@ public class SamplerPages {
                 // Field Orange in dark, a darker one in light for text on white, the catalog behind in its own
                 MobileTheme.setAccent(shell, Color.web("#C4501B"), Color.web("#E96E38"));
             }
-            closeButtons(shell, () -> root.hideFullScreen(shell), () -> {
+            var layers = surfaces == null ? null : new ShowLayers(shell, surfaces).showingProperty();
+            Runnable info = () -> {
                 // one overlay at a time: the drawer that the demo opened with closes for the intro
                 shell.hideDrawer();
-                // whole at its large detent, which Material's medium one cut in half below half the screen
-                var sheet = new BottomSheet(name).scrollArea(intro());
+                // whole at its large detent, which Material's medium one cut in half below half the screen, and a
+                // component's tag pushes the component's page over the demo
+                var sheet = new BottomSheet(name);
+                sheet.scrollArea(intro(page -> sheet.hide(() -> shell.push(Sampler.detail(page))), layers));
                 // the intro's grouped background behind the title too, as a sheet of inset-grouped sections on iOS
                 sheet.getStyleClass().add(Styles.GROUPED);
                 sheet.show(shell);
-            });
+            };
+            // for a demo whose bar is hidden, see showInfo
+            shell.getProperties().put(SHOW_INFO, info);
+            closeButtons(shell, () -> root.hideFullScreen(shell), info);
             root.showFullScreen(shell);
             if (shell.getProperties().remove(OPENED) instanceof Runnable opened) {
                 // at the root's width, which decides between a popover's bubble and its sheet
@@ -263,18 +294,45 @@ public class SamplerPages {
             return shell;
         }
 
-        // what the demo shows and what to check in it
-        private Region intro() {
+        // the demo's preview, what it shows, what to check in it and the components it is built with, whose tags open
+        // their pages where open is given and the sampler has one, and the open demo's layers where given
+        private Region intro(Consumer<SamplerPage> open, BooleanProperty layers) {
+            var intro = new VBox();
+            var preview = CatalogApps.introPreview(name);
+            if (preview != null) {
+                intro.getChildren().add(new ListGroup(null, preview));
+            }
             var about = new Label(description);
             about.setWrapText(true);
-            about.setPadding(new Insets(16));
+            about.setPadding(preview == null ? new Insets(16) : new Insets(0, 16, 0, 16));
             var steps = new ListGroup("Try");
-            for (String step : tries) {
-                steps.getRows().add(new ListItem(step));
+            for (Try step : tries) {
+                var row = new ListItem(step.text());
+                row.setLeading(step.icon().create());
+                steps.getRows().add(row);
             }
-            var page = new VBox(about, steps);
-            page.getStyleClass().add(Styles.GROUPED);
-            return page;
+            intro.getChildren().addAll(about, steps);
+            if (layers != null) {
+                intro.getChildren().add(new ListGroup(null, ListItem.toggle("Show layers", layers)));
+            }
+            if (!components.isEmpty()) {
+                var tags = new FlowPane(8, 8);
+                tags.getStyleClass().add("app-intro-tags");
+                tags.getStylesheets().add(CatalogApps.STYLESHEET);
+                for (String component : components) {
+                    var tag = new Tag(Tag.Kind.MUTED, component);
+                    String shows = componentPage(component);
+                    if (open != null && shows != null) {
+                        tag.setAccessibleRole(AccessibleRole.BUTTON);
+                        Gestures.target(tag).onTap(() -> open.accept(all().stream()
+                                .filter(page -> page.getName().equals(shows)).findFirst().orElseThrow()));
+                    }
+                    tags.getChildren().add(tag);
+                }
+                intro.getChildren().add(new ListGroup("Built with", tags));
+            }
+            intro.getStyleClass().add(Styles.GROUPED);
+            return intro;
         }
 
         @Override
@@ -287,7 +345,10 @@ public class SamplerPages {
         private final String description;
         private final Supplier<Region> content;
         private final double width;
-        private final List<String> tries;
+        private final List<Try> tries;
+        private List<String> components = List.of();
+        // null for a demo without native views
+        private List<String> surfaces;
         // null for a page that is no demo
         private final Supplier<Shell> demo;
         private boolean hebi;
@@ -324,6 +385,41 @@ public class SamplerPages {
         var about = new IconButton(Icons.INFO, info);
         about.getStyleClass().add(INFO);
         bar.getActions().addAll(LookMenu.create(), about);
+    }
+
+    /**
+     * Shows the intro of the demo that the node is in, from a button of a demo whose top bar is hidden
+     */
+    public static void showInfo(Node from) {
+        for (Node node = from; node != null; node = node.getParent()) {
+            if (node.getProperties().get(SHOW_INFO) instanceof Runnable info) {
+                info.run();
+                return;
+            }
+        }
+    }
+
+    // one step to try in a demo
+    record Try(Icon icon, String text) {
+    }
+
+    // the component's page in the sampler, null for a component that has none
+    private static String componentPage(String component) {
+        return switch (component) {
+            case "Button", "IconButton", "FloatingActionButton" -> "Buttons";
+            case "FormField", "OneTimeCodeField", "SearchBar" -> "Text fields";
+            case "SegmentedControl", "ChipGroup" -> "Selection";
+            case "Spinner" -> "Pickers";
+            case "Slider", "Joystick" -> "Sliders and joysticks";
+            case "MenuButton" -> "Menus";
+            case "ListGroup", "SwipeRow", "PullToRefresh" -> "Lists";
+            case "Avatar", "Tag" -> "Avatars and tags";
+            case "Card" -> "Cards and sections";
+            case "PhotoViewer", "ImageRegion" -> "Photos";
+            case "ProgressBar", "EmptyState" -> "Progress and empty states";
+            case "BottomSheet", "Snackbar" -> "Dialogs and snackbars";
+            default -> null;
+        };
     }
 
     // what a demo opens over itself as it shows, e.g. its drawer
@@ -382,41 +478,53 @@ public class SamplerPages {
                 new SamplerPage(STYLES, "Typography", "The platform's text styles", TypographyPage::create),
                 new SamplerPage(STYLES, "Icons", "The built-in icons by name", IconsPage::create),
                 new SamplerPage(DEMOS, "Chat", "Bubbles, a photo, typing and receipts", ChatPage::create,
-                        "Send a message: it is delivered and read, then Support types an answer",
-                        "Tap the photo for the viewer",
-                        "Add and the camera send a photo, the emoji button types a thumbs up",
-                        "Scroll up, then send: the list goes back to the newest message"),
+                        new Try(Icons.SEND, "Send a message: it is delivered and read, then Support types an answer"),
+                        new Try(Icons.IMAGE, "Tap the photo for the viewer"),
+                        new Try(Icons.EMOJI, "Add and the camera send a photo, the emoji button types a thumbs up"),
+                        new Try(Icons.ARROW_CIRCLE_UP, "Scroll up, then send: the list goes back to the newest message"))
+                        .builtWith("Avatar", "IconButton", "PhotoViewer", "ScrollingListViewSkin"),
                 new SamplerPage(DEMOS, "Sign in", "Email, a one-time code, the keyboard", SignInApp::create,
-                        "Continue is enabled once the email looks like one",
-                        "000000 signs in, any other code shows the error",
-                        "Wait for the countdown, then send the code again"),
+                        new Try(Icons.KEYBOARD, "Continue is enabled once the email looks like one"),
+                        new Try(Icons.CHECK, "000000 signs in, any other code shows the error"),
+                        new Try(Icons.SCHEDULE, "Wait for the countdown, then send the code again"))
+                        .builtWith("FormField", "OneTimeCodeField", "Button", "ProgressBar", "EmptyState", "Snackbar"),
                 new SamplerPage(DEMOS, "Alerts", "Search, filters, swipe rows, pull to refresh", AlertsApp::create,
-                        "Swipe a row for Done and Mute, Undo brings it back",
-                        "Pull down for a new alert",
-                        "Search a robot, or filter by Unread and Faults"),
+                        new Try(Icons.DONE_ALL, "Swipe a row for Done and Mute, Undo brings it back"),
+                        new Try(Icons.REFRESH, "Pull down for a new alert"),
+                        new Try(Icons.SEARCH, "Search a robot, or filter by Unread and Faults"))
+                        .builtWith("SearchBar", "SegmentedControl", "ListGroup", "SwipeRow", "PullToRefresh", "Avatar",
+                                "EmptyState", "Snackbar"),
                 new SamplerPage(DEMOS, "Shop", "Chips, cards in a grid, a product sheet", ShopPage::create,
-                        "Pick a collection, then a product",
-                        "Choose a variant and a quantity and request a quote").hebi(),
+                        new Try(Icons.FOLDER, "Pick a collection, then a product"),
+                        new Try(Icons.SEND, "Choose a variant and a quantity and request a quote"))
+                        .builtWith("ChipGroup", "Card", "ImageRegion", "BottomSheet", "Spinner", "Snackbar").hebi(),
                 new SamplerPage(DEMOS, "Teleop", "Joysticks over a camera picture, landscape", TeleopApp::create,
-                        "Hold the left joystick to drive, the right one pans the camera",
-                        "Mast routes the left joystick to the mast",
-                        "STOP holds both joysticks until Resume").hebi(),
+                        new Try(Icons.CAMERA, "Hold the left joystick to drive, the right one pans the camera"),
+                        new Try(Icons.SWAP_VERT, "Mast routes the left joystick to the mast"),
+                        new Try(Icons.STOP, "STOP holds both joysticks until Resume"))
+                        .builtWith("Joystick", "SegmentedControl", "NativeView", "IconButton", "Snackbar")
+                        .layers("teleop-surface").hebi(),
                 new SamplerPage(DEMOS, "Maps", "JavaFX cards over the platform's map", MapsApp::create,
-                        "The map is the platform's own, the search and the cards over it are JavaFX",
-                        "The layers button shows the map as Standard, Satellite or Hybrid",
-                        "The button at the bottom moves the map back to the office").hebi(),
+                        new Try(Icons.INFO, "The map is the platform's own, the search and the cards over it are JavaFX"),
+                        new Try(Icons.IMAGE, "The layers button shows the map as Standard, Satellite or Hybrid"),
+                        new Try(Icons.HOME, "The button at the bottom moves the map back to the office"))
+                        .builtWith("NativeView", "SearchBar", "Card", "MenuButton", "IconButton", "Snackbar")
+                        .layers("maps-search", "maps-button").hebi(),
                 new SamplerPage(DEMOS, "Live Chart", "Live PID tuning on a chart", PidPage::create,
-                        "Run starts the simulation, Stop or leaving the page ends it",
-                        "Raise Kp, then Kd, and watch the overshoot",
-                        "Turn off Auto flip and drag the setpoint"),
+                        new Try(Icons.PLAY, "Run starts the simulation, Stop or leaving the page ends it"),
+                        new Try(Icons.SETTINGS, "Raise Kp, then Kd, and watch the overshoot"),
+                        new Try(Icons.SWAP_VERT, "Turn off Auto flip and drag the setpoint"))
+                        .builtWith("Slider", "SegmentedControl", "ListGroup", "FloatingActionButton"),
                 new SamplerPage(DEMOS, "3D viewer", "An actuator to turn, move and zoom", Viewer3dApp::create,
-                        "One finger turns it, two fingers move it",
-                        "Pinch or the wheel zooms",
-                        "Double tap or the home button goes back").hebi(),
+                        new Try(Icons.REFRESH, "One finger turns it, two fingers move it"),
+                        new Try(Icons.ZOOM, "Pinch or the wheel zooms"),
+                        new Try(Icons.HOME, "Double tap or the home button goes back"))
+                        .builtWith("IconButton", "Tag").hebi(),
                 new SamplerPage(DEMOS, "Gallery", "Albums of square thumbnails, the photo viewer", GalleryPage::create,
-                        "Tap a picture for the viewer, swipe for the next",
-                        "Pinch or double tap zooms, drag down closes",
-                        "All shows every picture in one grid"),
+                        new Try(Icons.IMAGE, "Tap a picture for the viewer, swipe for the next"),
+                        new Try(Icons.ZOOM, "Pinch or double tap zooms, drag down closes"),
+                        new Try(Icons.FOLDER, "All shows every picture in one grid"))
+                        .builtWith("SegmentedControl", "ImageRegion", "PhotoViewer", "IconButton"),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", SamplerPages::openChoiceBox),
                 new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", SamplerPages::openMenuButton),
                 new SamplerPage(CHECKS, "Open combo box", "Combo box with its list open", SamplerPages::openComboBox),
@@ -2486,6 +2594,7 @@ public class SamplerPages {
     private static final String CLOSE = "close-button";
     private static final String INFO = "info-button";
     private static final String OPENED = "sampler-opened";
+    private static final String SHOW_INFO = "sampler-show-info";
 
     private static final String[] CHAT = {"Arm is back online.",
             "Can you run the calibration again before lunch? The wrist drifted a little during the last run.",

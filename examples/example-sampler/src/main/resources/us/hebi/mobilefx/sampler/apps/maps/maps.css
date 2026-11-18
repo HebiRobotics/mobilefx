@@ -13,3 +13,14 @@
     -fx-padding: 0;
     -fx-background-radius: 24px;
 }
+
+/* Show layers: the JavaFX cards outlined in the accent, outside the layout */
+.show-layers .maps .card.maps-search, .show-layers .maps .card.maps-button {
+    -fx-border-color: -color-primary;
+    -fx-border-width: 2px;
+    -fx-border-insets: -2px;
+}
+
+.show-layers .maps .card.maps-button {
+    -fx-border-radius: 26px;
+}

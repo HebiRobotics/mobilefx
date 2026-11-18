@@ -90,6 +90,19 @@ final class CatalogApps extends VBox {
         return header;
     }
 
+    /**
+     * The demo's preview on a card at the top of its intro, null for a demo without one
+     */
+    static Node introPreview(String name) {
+        if (!GRID.contains(name)) {
+            return null;
+        }
+        var card = new Card(preview(name));
+        card.getStyleClass().add("app-intro");
+        card.getStylesheets().add(STYLESHEET);
+        return card;
+    }
+
     private static SamplerPage page(List<SamplerPage> demos, String name) {
         return demos.stream().filter(page -> page.getName().equals(name)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("No demo " + name));
@@ -235,7 +248,7 @@ final class CatalogApps extends VBox {
         return new Image(CatalogApps.class.getResource(path).toExternalForm());
     }
 
-    private static final String STYLESHEET = CatalogApps.class.getResource("catalog-apps.css").toExternalForm();
+    static final String STYLESHEET = CatalogApps.class.getResource("catalog-apps.css").toExternalForm();
     private static final List<String> GRID = List.of("Teleop", "Maps", "Live Chart", "3D viewer", "Sign in", "Alerts",
             "Gallery", "Shop");
     private static final List<String> THUMBNAILS = List.of("allegheny-river", "tready-and-maggie", "r8-under-water",
