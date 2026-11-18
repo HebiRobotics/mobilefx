@@ -20,7 +20,6 @@ android | Selection | fill-radii | .tab-pane .tab-header-area Region.indicator
 android | Selection | per-side-border | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment x 2
 android | Shell navigation - demo + action sheet | opened
 android | Shell navigation - demo + bar actions | opened
-android | Sign in - demo | opacity | .page .sign-in Button.button.accent.fill-width
 android | Stacked overlays - demo + dialog with field | opened
 android | Stacked overlays - demo + popover | opened
 android | Stacked overlays - demo + side sheet | opened
@@ -282,6 +281,7 @@ ios | [pressed] | opacity | .list-item .trailing Button.button.flat
 ios | [pressed] | opacity | .list-item .trailing Button.button.success
 ios | [pressed] | opacity | .list-item .trailing Button.button.tonal
 ios | [pressed] | opacity | .list-item .trailing MenuButton.menu-button.button-icon
+ios | [pressed] | opacity | .page .sign-in Button.button.accent.fill-width
 ios | [pressed] | opacity | .page .sign-in Button.button.flat.fill-width
 ios | [pressed] | opacity | .scroll-pane .viewport Button.button
 ios | [pressed] | opacity | .scroll-pane .viewport Button.button.accent

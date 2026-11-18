@@ -66,6 +66,9 @@ public class SignInAppTest {
         var shell = show();
         FxTester.runAndWait(() -> {
             var page = (EmailPage) shell.getCurrentPage();
+            assertEquals(EmailPage.DEMO_EMAIL, page.getEmail().getText());
+            assertFalse(page.getProceed().isDisabled(), "the demo's email continues");
+            page.getEmail().setText("");
             assertTrue(page.getProceed().isDisabled(), "disabled while empty");
             page.getEmail().setText("  ");
             assertTrue(page.getProceed().isDisabled(), "disabled while blank");
@@ -84,7 +87,7 @@ public class SignInAppTest {
     }
 
     @Test
-    public void theDemoCodeSignsInAndStartOverEmptiesTheEmail() throws Exception {
+    public void theDemoCodeSignsInAndStartOverRestoresTheDemoEmail() throws Exception {
         var shell = show();
         var code = FxTester.runAndWait(() -> toCode(shell));
         FxTester.runAndWait(() -> {
@@ -94,8 +97,8 @@ public class SignInAppTest {
             var done = assertInstanceOf(DonePage.class, shell.getCurrentPage());
             done.getStartOver().fire();
             var email = assertInstanceOf(EmailPage.class, shell.getCurrentPage());
-            assertEquals("", email.getEmail().getText());
-            assertTrue(email.getProceed().isDisabled());
+            assertEquals(EmailPage.DEMO_EMAIL, email.getEmail().getText());
+            assertFalse(email.getProceed().isDisabled());
         });
     }
 

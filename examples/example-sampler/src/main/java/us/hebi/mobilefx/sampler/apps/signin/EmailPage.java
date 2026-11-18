@@ -12,13 +12,14 @@ import us.hebi.mobilefx.controls.TextRole;
 import java.util.regex.Pattern;
 
 /**
- * The first step: a work email, Continue once there is text and a problem under the field for one that does not
- * look like an address
+ * The first step: a work email prefilled with the demo's, Continue once there is text and a problem under the field
+ * for one that does not look like an address
  */
 final class EmailPage extends Page {
 
     EmailPage() {
         super("Sign in");
+        email.setPlaceholder("name@company.com");
         var field = email.getField();
         InputTraits.setKeyboard(field, InputTraits.Keys.EMAIL);
         InputTraits.setContentType(field, InputTraits.ContentType.EMAIL);
@@ -60,15 +61,16 @@ final class EmailPage extends Page {
         getShell().push(new CodePage(email.getText().strip(), this::startOver));
     }
 
-    // back from the welcome with an empty field
+    // back from the welcome with the demo's email
     private void startOver() {
-        email.setText("");
+        email.setText(DEMO_EMAIL);
         getShell().popToRoot();
     }
 
+    static final String DEMO_EMAIL = "info@hebirobotics.com";
     private static final Pattern ADDRESS = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s.]{2,}");
 
-    private final FormField email = new FormField("Work email", "");
+    private final FormField email = new FormField("Work email", DEMO_EMAIL);
     private final Button proceed = new Button("Continue");
     private final Button password = new Button("Use a password");
 

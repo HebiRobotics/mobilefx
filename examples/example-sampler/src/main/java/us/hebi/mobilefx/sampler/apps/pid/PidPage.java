@@ -3,12 +3,16 @@ package us.hebi.mobilefx.sampler.apps.pid;
 import io.fair_acc.chartfx.XYChart;
 import io.fair_acc.chartfx.axes.spi.DefaultNumericAxis;
 import io.fair_acc.chartfx.renderer.spi.BasicDataSetRenderer;
+import io.fair_acc.chartfx.ui.css.DataSetNode;
+import io.fair_acc.dataset.DataSet;
 import javafx.animation.AnimationTimer;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
 import javafx.scene.Scene;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.control.Button;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -17,6 +21,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.FloatingActionButton;
+import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
@@ -60,6 +65,7 @@ import java.util.function.DoubleConsumer;
         io.fair_acc.chartfx.ui.css.DataSetNodeParameter.class,
         io.fair_acc.chartfx.ui.layout.TitleLabel.class,
         io.fair_acc.chartfx.ui.css.TextStyle.class,
+        PidPage.DotLegendRenderer.class,
 }, resources = {
         "/io/fair_acc/chartfx/chart.css"
 })
@@ -75,19 +81,19 @@ public final class PidPage extends Page {
     PidPage() {
         super("Live Chart");
 
-        var xAxis = new DefaultNumericAxis("Time", "s");
-        var yAxis = new DefaultNumericAxis("Position", null);
+        var yAxis = new DefaultNumericAxis();
         yAxis.setAutoRangePadding(0.1);
-        var renderer = new BasicDataSetRenderer(target, state);
+        var renderer = new DotLegendRenderer(target, state);
         renderer.setDrawMarker(false);
-        chart = new XYChart(xAxis, yAxis);
-        chart.setTitle("System Response");
+        chart = new XYChart(new DefaultNumericAxis(), yAxis);
         chart.getRenderers().setAll(renderer);
         // the toolbar and the hidden sides slide in from the edges on a mouse over, which a phone has no use for
         chart.getPlotArea().setTriggerDistance(0);
         var header = new ListItem("Position loop", "A simulated mass-spring-damper at 200 Hz");
         var response = new ListItem();
         response.setContent(chart);
+        // the chart alone, without the line of an empty title above it
+        response.getTitleLabel().setManaged(false);
 
         setpoint.valueProperty().addListener((obs, old, value) -> simulation.setTarget(value.doubleValue()));
         autoFlip.addListener((obs, old, value) -> simulation.setAutoFlip(value));
@@ -108,6 +114,12 @@ public final class PidPage extends Page {
         var groups = new ListGroup[]{gains, targetGroup, system};
         var controls = new VBox(tabs, gains);
         segments.setMaxWidth(Double.MAX_VALUE);
+        // in landscape Run sits at the top of the controls, where the floating one would cover a slider
+        columnRun.getStyleClass().add(Styles.FILLED);
+        columnRun.setMaxWidth(Double.MAX_VALUE);
+        columnRun.textProperty().bind(run.textProperty());
+        columnRun.graphicProperty().bind(run.iconProperty().map(Icon::create));
+        columnRun.setOnAction(event -> toggle());
         tabs.getStyleClass().add("tabs");
         segments.setSelectedIndex(0);
         segments.selectedIndexProperty().addListener((obs, old, index) -> {
@@ -130,6 +142,8 @@ public final class PidPage extends Page {
                 layout.getChildren().setAll(landscape ? List.of(card, scroll) : List.of(scroll));
                 column.getChildren().setAll(landscape ? List.of(controls) : List.of(card, controls));
                 card.getRows().setAll(landscape ? List.of(response) : List.of(header, response));
+                tabs.getChildren().setAll(landscape ? List.of(columnRun, segments) : List.of(segments));
+                setFab(landscape ? null : run);
                 HBox.setHgrow(scroll, landscape ? null : Priority.ALWAYS);
                 scroll.setPrefWidth(landscape ? CONTROLS_WIDTH : Region.USE_COMPUTED_SIZE);
                 layout.pseudoClassStateChanged(LANDSCAPE, landscape);
@@ -162,6 +176,10 @@ public final class PidPage extends Page {
 
     FloatingActionButton getRun() {
         return run;
+    }
+
+    Button getColumnRun() {
+        return columnRun;
     }
 
     SegmentedControl getSegments() {
@@ -246,6 +264,23 @@ public final class PidPage extends Page {
         return String.format(Locale.ROOT, "%.2f", value);
     }
 
+    // a dot in the series' color in the legend, which chart-fx.css sizes, where chart-fx draws a line
+    static final class DotLegendRenderer extends BasicDataSetRenderer {
+
+        DotLegendRenderer(DataSet... dataSets) {
+            super(dataSets);
+        }
+
+        @Override
+        public boolean drawLegendSymbol(DataSetNode style, Canvas canvas) {
+            var gc = canvas.getGraphicsContext2D();
+            gc.setFill(style.getLineColor());
+            gc.fillOval(0, 0, canvas.getWidth(), canvas.getHeight());
+            return true;
+        }
+
+    }
+
     private static final String STYLESHEET = PidPage.class.getResource("pid.css").toExternalForm();
     private static final String CHART_STYLESHEET = MobileTheme.class.getResource("theme/third-party/chart-fx.css").toExternalForm();
 
@@ -266,6 +301,7 @@ public final class PidPage extends Page {
     private final BooleanProperty autoFlip = new SimpleBooleanProperty(true);
     private final BooleanProperty iClamp = new SimpleBooleanProperty(true);
     private final FloatingActionButton run = new FloatingActionButton(Icons.PLAY, "Run", this::toggle);
+    private final Button columnRun = new Button();
     private final ObservableValue<Boolean> showing;
     private boolean wanted;
     private AnimationTimer timer;

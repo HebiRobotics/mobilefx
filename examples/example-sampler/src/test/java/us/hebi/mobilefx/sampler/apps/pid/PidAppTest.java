@@ -2,6 +2,7 @@ package us.hebi.mobilefx.sampler.apps.pid;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -38,8 +39,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The Live Chart demo: the PID settles on its setpoint and Kd damps the overshoot, auto flip flips the setpoint every 2 s,
  * it runs from the show until Stop, leaving the page or closing the demo and runs again after a stop, a touch on the chart scrolls the page, and
- * a short chart gets fewer ticks than a large one, up to chart-fx.css's six, and in landscape the chart takes the left and the
- * controls the right of the safe area
+ * a short chart gets fewer ticks than a large one, up to chart-fx.css's five, and as many at twice the text size, and in landscape the chart takes the left and the
+ * controls with Run at their top the right of the safe area
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -147,6 +148,24 @@ public class PidAppTest {
         assertTrue(scroll.getVvalue() > 0, "scrolled to " + scroll.getVvalue());
     }
 
+    // only the dot took the tap on the phones, the plot lay over the rest of the entry
+    @FxTest
+    public void aTapOnALegendEntrysLabelTogglesItsSeries() throws Exception {
+        var page = (PidPage) show().getCurrentPage();
+        page.getRun().fire();
+        var chart = page.getChart();
+        var series = chart.getRenderers().get(0).getDatasetNodes().get(1);
+        var item = chart.lookupAll(".chart-legend-item").stream().skip(1).findFirst().orElseThrow();
+        var label = ((Parent) item).lookup(".text");
+        FxTester.runAndWait(() -> {
+            var at = inScene(label);
+            Touch.tap(chart.getScene(), at.getCenterX(), at.getCenterY());
+            assertFalse(series.isVisible(), "hidden by a tap on " + series.getName() + "'s label");
+            Touch.tap(chart.getScene(), at.getCenterX(), at.getMaxY() + 4);
+            assertTrue(series.isVisible(), "shown by a tap just below the label");
+        });
+    }
+
     @FxTest
     public void theSegmentedControlShowsOneGroupUnderTheChart() throws Exception {
         var page = (PidPage) show().getCurrentPage();
@@ -184,14 +203,19 @@ public class PidAppTest {
             snapshots.setDirectory("apps");
             for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 for (var scheme : new ColorScheme[]{ColorScheme.LIGHT, ColorScheme.DARK}) {
-                    FxTester.useTheme(platform, scheme);
-                    var page = (PidPage) show().getCurrentPage();
-                    FxTester.advance(Duration.seconds(3));
-                    snapshots.write("pid-" + MobileTheme.getName() + ".png", page.getChart().getScene().getRoot());
-                    page.getRun().fire();
+                    for (double scale : new double[]{1, 2}) {
+                        FxTester.useTheme(platform, scheme);
+                        FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(new SimpleDoubleProperty(scale)));
+                        var page = (PidPage) show().getCurrentPage();
+                        FxTester.advance(Duration.seconds(3));
+                        String name = "pid-" + MobileTheme.getName() + (scale == 1 ? "" : "-text-" + scale);
+                        snapshots.write(name + ".png", page.getChart().getScene().getRoot());
+                        page.getRun().fire();
+                    }
                 }
             }
         } finally {
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(null));
             FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
     }
@@ -204,7 +228,30 @@ public class PidAppTest {
             int compact = ticksAt("compact", 393, 852, 96, snapshots);
             int large = ticksAt("large", 1024, 1366, 600, snapshots);
             assertTrue(compact < large, compact + " ticks against " + large);
-            assertTrue(large <= 6, large + " ticks");
+            assertTrue(large <= 5, large + " ticks");
+        }
+    }
+
+    @FxTest
+    public void atTwiceTheTextSizeTheChartKeepsItsTicks() throws Exception {
+        try {
+            for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                int[] ticks = new int[2];
+                for (int i = 0; i < 2; i++) {
+                    double scale = i + 1;
+                    FxTester.useTheme(platform, ColorScheme.LIGHT);
+                    FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(new SimpleDoubleProperty(scale)));
+                    var page = (PidPage) show().getCurrentPage();
+                    FxTester.advance(Duration.seconds(3));
+                    page.getRun().fire();
+                    FxTester.settle(page.getChart().getScene());
+                    ticks[i] = page.getChart().getYAxis().getTickMarks().size();
+                }
+                assertTrue(ticks[0] >= 3 && ticks[1] == ticks[0], platform + " " + ticks[1] + " ticks at 2.0 against " + ticks[0]);
+            }
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemFontScale(null));
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
     }
 
@@ -248,11 +295,11 @@ public class PidAppTest {
                     for (var control : controls.subList(0, 2)) {
                         assertTrue(inScene(control).getMaxY() <= bottom, platform + " " + control + " below the screen");
                     }
-                    // the FAB on Android, the top bar's button on iOS
-                    var run = page.getRun().isVisible() ? page.getRun() : page.getTopAppBar().lookup(".fab-action");
-                    var at = inScene(run);
-                    assertTrue(at.getMinX() >= left && at.getMaxX() <= right && at.getMinY() >= safeArea.getTop() && at.getMaxY() <= bottom,
-                            platform + " Run at " + at);
+                    // Run at the top of the controls, not floating over a slider (ruling P16)
+                    assertNull(page.getFab(), platform + " floating Run");
+                    var at = inScene(page.getColumnRun());
+                    assertTrue(at.getMinX() >= left && at.getMaxX() <= right && at.getMinY() >= safeArea.getTop()
+                                    && at.getMaxY() <= inScene(controls.get(0)).getMinY(), platform + " Run at " + at);
                     assertFalse(at.intersects(chart), platform + " Run over the chart at " + at);
                 });
                 page.getRun().fire();

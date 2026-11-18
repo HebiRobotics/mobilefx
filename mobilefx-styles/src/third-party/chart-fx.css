@@ -1,15 +1,17 @@
-/* chart-fx in the look of Swift Charts on iOS and of Vico, the Compose chart library that themes itself from
-   Material 3, on Android, with the roles and tints of the mobilefx themes. Opt-in: an app adds it to the scene's
-   stylesheets. The chart draws on its row or card: no frame, horizontal grid lines only, tick labels without tick
-   marks, no axis titles, no title inside the chart (the row or list header names it) and the legend below. A rule
-   here wins over a value set from code, so an app turns a part back on in its own stylesheet, e.g.
-   .chart .axis-label { visibility: visible; } */
+/* chart-fx in one look for both platforms, with the roles and tints of the mobilefx themes, so each platform gets its
+   own colors. Opt-in: an app adds it to the scene's stylesheets. The chart draws on its row or card: no frame, no axis
+   lines and no tick marks, horizontal grid lines only, the y labels trailing and the x labels below, the legend above
+   the plot, no title inside the chart (the row or list header names it) and no axis titles. The text follows the
+   system's text size: the themes give .chart Caption 1 and the labels here take it as em. A rule here wins over a
+   value set from code, so an app turns a part back on in its own stylesheet, e.g. .chart .axis-label { visibility:
+   visible; } */
 .chart {
   -color-chart-background: -color-surface;
   -color-chart-text: -color-on-surface;
   -color-chart-grid: -color-outline-variant;
   -color-chart-accent: -color-primary;
   -color-chart-panel: -color-surface-container;
+  -fx-padding: 2px 0 8px 0;
 }
 
 /* the accent first, then the theme's tints in their order; tint 1 is the stock accent */
@@ -36,11 +38,15 @@
   -fx-line-width: 2px;
 }
 
-/* ChartFX fits as many ticks as the axis is long, up to this count: a short axis gets fewer */
+/* ChartFX fits as many ticks as the axis is long, up to this count: a short axis gets fewer, a long one no more */
 .chart .axis {
-  -fx-max-major-tick-label-count: 6;
+  -fx-max-major-tick-label-count: 5;
   -fx-minor-tick-count: 0;
   -fx-tick-length: 0;
+}
+
+.chart .axis:vertical {
+  -fx-side: right;
 }
 
 /* the major tick style also draws the axis line */
@@ -52,9 +58,17 @@
   visibility: hidden;
 }
 
+/* chart.css sets the System font at 10 and 12 px */
 .chart .axis .axis-tick-label,
 .chart .axis .axis-label {
   -fx-fill: -color-on-surface-variant;
+  -fx-font-size: 1em;
+}
+
+/* the Android theme's typeface, as on its root: JavaFX takes no inherit for a font's family */
+.root:android .chart .axis .axis-tick-label,
+.root:android .chart .axis .axis-label {
+  -fx-font-family: "Roboto";
 }
 
 .chart .axis .axis-label {
@@ -65,9 +79,10 @@
   -fx-draw-grid-on-top: false;
 }
 
-/* in the list dividers' width */
+/* chart-fx fills a 1 px line from a hatch that holds half of its stroke, so the outline draws at about the
+   outline-variant's strength (DashPatternStyle.createDefaultHatch) */
 .chart .grid-renderer .chart-major-grid-lines {
-  -fx-stroke: -color-outline-variant;
+  -fx-stroke: -color-outline;
   -fx-stroke-width: 1px;
   -fx-stroke-dash-array: null;
 }
@@ -82,46 +97,22 @@
   -fx-stroke: -color-outline-variant;
 }
 
-.chart .chart-legend-item {
-  -fx-text-fill: -color-on-surface-variant;
-  -fx-symbol-width: 16px;
-}
-
-/* iOS: the y axis on the trailing side as Swift Charts', tick labels in Caption 1, the legend leading in Footnote */
-.root:ios .chart .axis:vertical {
-  -fx-side: right;
-}
-
-.root:ios .chart .chart-legend {
+/* in front of the plot, which chart-fx lays out over the legend's lower edge by the axis padding, so that a tap on an
+   entry toggles its series */
+.chart .chart-legend {
+  -fx-side: top;
   -fx-alignment: center-left;
+  -fx-hgap: 12px;
+  -fx-padding: 0 0 2px 0;
+  -fx-view-order: -1;
 }
 
-.root:ios .chart .axis .axis-tick-label {
-  -fx-font-size: 12px;
-}
-
-.root:ios .chart .axis .axis-label {
-  -fx-font-size: 13px;
-}
-
-.root:ios .chart .chart-legend-item {
-  -fx-font-size: 13px;
-  -fx-symbol-height: 13px;
-}
-
-/* Android: the y axis leading, a baseline under the plot as Vico's bottom axis, tick labels and legend in Roboto's
-   Body Small */
-.root:android .chart .axis:horizontal .axis-major-tick-mark {
-  -fx-stroke: -color-outline-variant;
-}
-
-.root:android .chart .axis .axis-tick-label,
-.root:android .chart .axis .axis-label {
-  -fx-font-family: "Roboto";
-  -fx-font-size: 12px;
-}
-
-.root:android .chart .chart-legend-item {
-  -fx-font-size: 12px;
-  -fx-symbol-height: 12px;
+/* 13 px at the default text size, the dot and the label with some room above and below as the tap target */
+.chart .chart-legend-item {
+  -fx-padding: 6px 0;
+  -fx-text-fill: -color-on-surface-variant;
+  -fx-font-size: 1.0833em;
+  -fx-graphic-text-gap: 6px;
+  -fx-symbol-width: 10px;
+  -fx-symbol-height: 10px;
 }

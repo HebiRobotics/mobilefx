@@ -623,5 +623,7 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $color-bg: -color-surface,
   $color-border: -color-outline
 );
+// chart-fx's text at the system's text size, for third-party/chart-fx.css
+@use "mobile/chart";
 // FakeSystemBars for screenshots, in the system's colors
 @use "mobile/fake-system-bars";

@@ -565,5 +565,7 @@
   $color-bg: -color-secondary-container,
   $color-border: -color-secondary-container
 );
+// chart-fx's text at the system's text size, for third-party/chart-fx.css
+@use "mobile/chart";
 // FakeSystemBars for screenshots, in the system's colors
 @use "mobile/fake-system-bars";

@@ -1,0 +1,7 @@
+// chart-fx's charts (third-party/chart-fx.css): their text in Caption 1, which follows the system's text size and
+// which the tick labels and the legend there take as em
+@use "type";
+
+.chart {
+  @include type.type(caption-1);
+}

@@ -1,9 +1,11 @@
 /* The Live Chart demo (PidPage): the chart in a row under a slim header, then the settings rows. */
 
+/* taller with larger text, in em of the chart's Caption 1, so the y axis keeps its ticks (chart-fx fits a label per
+   twice its font size) */
 .pid .chart {
     -fx-pref-width: 0;
     -fx-pref-height: 280px;
-    -fx-min-height: 280px;
+    -fx-min-height: 14em;
 }
 
 /* beside the controls in landscape the chart takes the height there is */
@@ -16,8 +18,9 @@
     -fx-padding: 8px 16px;
 }
 
-/* the segmented control inset as the grouped rows */
+/* the segmented control inset as the grouped rows, in landscape under Run */
 .pid .tabs {
+    -fx-spacing: 8px;
     -fx-padding: 8px 16px;
 }
 

@@ -7534,6 +7534,10 @@ Text {
   -fx-stroke: transparent;
 }
 
+.chart, .type-caption-1 {
+  -fx-font-size: 12px;
+}
+
 .fake-system-bars {
   -fx-skin: "us.hebi.mobilefx.testing.MaterialFakeSystemBarsSkin";
   -color-fake-system-bars-icon: black;
