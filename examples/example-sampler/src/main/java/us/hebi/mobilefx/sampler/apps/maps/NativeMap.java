@@ -32,9 +32,14 @@ final class NativeMap {
 
     // Moves the map back to the office, animated, nothing once it is closed
     static void center(NativeViewHandle map) {
+        center(map, LATITUDE, LONGITUDE);
+    }
+
+    // Moves the map to the point [deg], animated, nothing once it is closed
+    static void center(NativeViewHandle map, double latitudeDeg, double longitudeDeg) {
         int id = map.getId();
         if (id != 0) {
-            center0(id, LATITUDE, LONGITUDE);
+            center0(id, latitudeDeg, longitudeDeg);
         }
     }
 

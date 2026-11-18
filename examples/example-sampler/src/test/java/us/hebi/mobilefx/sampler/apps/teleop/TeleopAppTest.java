@@ -21,6 +21,7 @@ import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.controls.ScreenOrientation;
+import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.SamplerFonts;
 import us.hebi.mobilefx.testing.FxTester;
@@ -182,6 +183,19 @@ public class TeleopAppTest {
             assertFalse(page.getLive().getParent().isVisible(), "nor their surface");
             assertFalse(page.isLive());
         });
+    }
+
+    @Test
+    public void theShutterIsHiddenInPhotoModeAndFailsWithASnackbarWithoutAPreview() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            assertFalse(page.getShutter().isVisible());
+            assertFalse(page.getShutter().isManaged());
+            page.takeStill();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertEquals("No still: the camera is not running",
+                ((Snackbar) root.getScene().getRoot().lookup(".snackbar")).getMessage()));
     }
 
     @Test

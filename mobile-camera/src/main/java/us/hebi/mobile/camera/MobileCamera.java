@@ -260,6 +260,9 @@ public final class MobileCamera {
      * isAvailable() is false, and with an IOException when the capture failed
      */
     public static CompletableFuture<Path> takeStill(Path file) {
+        if (!isAvailable()) {
+            return CompletableFuture.failedFuture(new IllegalStateException(NOT_RUNNING));
+        }
         Still still = new Still(file);
         long request = stillRequests.incrementAndGet();
         stills.put(request, still);

@@ -5,15 +5,18 @@ import javafx.application.ColorScheme;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.event.ActionEvent;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobile.platform.NativeViewHandle;
+import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -107,6 +110,28 @@ public class MapsAppTest {
     }
 
     @Test
+    public void theSearchSuggestsThreePlacesAndPickingOneClosesIt() throws Exception {
+        FxTester.useTheme(MobileOs.ANDROID, ColorScheme.LIGHT);
+        try {
+            var page = show(SAFE_AREA);
+            FxTester.runAndWait(() -> {
+                var search = page.getSearch();
+                var results = page.getSuggestions();
+                assertEquals(List.of("HEBI Robotics", "Point State Park", "Carnegie Science Center"), titles(results));
+                search.setExpanded(true);
+                search.setText("park");
+                assertEquals(List.of("Point State Park"), titles(results));
+                ((ListItem) results.getChildren().getFirst()).getOnAction().handle(new ActionEvent());
+                assertFalse(search.isExpanded(), "closed by the pick");
+                assertEquals("", search.getText());
+                assertEquals(3, titles(results).size(), "all places again");
+            });
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
+    }
+
+    @Test
     public void theTypeMenuChecksThePickedType() throws Exception {
         var page = show(SAFE_AREA);
         FxTester.runAndWait(() -> {
@@ -171,6 +196,10 @@ public class MapsAppTest {
 
     private static NativeViewHandle handle(MapsPage page) {
         return (NativeViewHandle) page.getMap().getProperties().get(NativeViewHandle.class);
+    }
+
+    private static List<String> titles(VBox results) {
+        return results.getChildren().stream().map(row -> ((ListItem) row).getTitle()).toList();
     }
 
     private static List<String> checked(List<MenuItem> items) {

@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler.apps.teleop;
 
+import javafx.animation.FadeTransition;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
@@ -19,6 +20,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.camera.MobileCamera;
 import us.hebi.mobile.platform.MobilePlatform;
@@ -34,11 +36,14 @@ import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.ScreenOrientation;
 import us.hebi.mobilefx.controls.SegmentedControl;
+import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplePhotos;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /**
@@ -46,7 +51,8 @@ import java.util.Locale;
  * the right one turns the camera both ways, and STOP holds both sticks until Resume. On a phone Photo | Camera
  * switches to the live camera, where the right stick moves a ring over it instead. The battery is the phone's, hidden
  * where the system does not tell, and the screen stays on while the page shows. The link's bars and latency are fixed
- * values, and the compass tape follows the camera's heading
+ * values, and the compass tape follows the camera's heading. On the live camera the shutter beside STOP saves a still
+ * to the cache and flashes the picture
  */
 @Reachable(resources = "teleop.css")
 final class TeleopPage extends Page {
@@ -146,11 +152,18 @@ final class TeleopPage extends Page {
             Styles.toggleStyleClass(stop, Styles.DESTRUCTIVE);
         });
 
+        shutter.getStyleClass().add("teleop-surface");
+        shutter.setVisible(false);
+        shutter.setManaged(false);
+        shutter.disableProperty().bind(stopped);
+        flash.getStyleClass().add("teleop-flash");
+        flash.setMouseTransparent(true);
+        flash.setOpacity(0);
         back.getStyleClass().add("teleop-surface");
         var bar = new BorderPane();
         var robot = new HBox(8, back, pill());
         robot.setAlignment(Pos.CENTER_LEFT);
-        var actions = new HBox(8, modes, battery, stop);
+        var actions = new HBox(8, modes, battery, shutter, stop);
         actions.setAlignment(Pos.CENTER_RIGHT);
         bar.setLeft(robot);
         bar.setRight(actions);
@@ -170,7 +183,7 @@ final class TeleopPage extends Page {
 
         content.getStyleClass().addAll("teleop", Styles.DARK_SCHEME);
         content.getStylesheets().add(STYLESHEET);
-        content.getChildren().setAll(picture, overlay);
+        content.getChildren().setAll(picture, flash, overlay);
         setContent(content);
         setTopAppBarVisible(false);
         setTabBarVisible(false);
@@ -217,6 +230,10 @@ final class TeleopPage extends Page {
         return ring;
     }
 
+    IconButton getShutter() {
+        return shutter;
+    }
+
     Label getHeading() {
         return heading;
     }
@@ -234,18 +251,35 @@ final class TeleopPage extends Page {
             previewHandle = MobileCamera.getPreview();
             preview = MobileFx.nativeView(previewHandle);
             preview.setInteractive(false);
-            content.getChildren().setAll(preview, ring, overlay);
+            content.getChildren().setAll(preview, ring, flash, overlay);
         } else {
-            content.getChildren().setAll(picture, overlay);
+            content.getChildren().setAll(picture, flash, overlay);
             previewHandle.close();
             previewHandle = null;
             preview = null;
         }
+        shutter.setVisible(value);
+        shutter.setManaged(value);
         live.setSelectedIndex(value ? CAMERA : PHOTO);
     }
 
     boolean isLive() {
         return preview != null && preview.getParent() == content;
+    }
+
+    // a still in the cache with a flash over the picture, a snackbar for how it went
+    void takeStill() {
+        if (!isLive()) {
+            new Snackbar("No still: the camera is not running").show(getShell());
+            return;
+        }
+        var fade = new FadeTransition(Duration.millis(150), flash);
+        fade.setFromValue(0.7);
+        fade.setToValue(0);
+        fade.playFromStart();
+        var file = MobilePlatform.getCacheDirectory().resolve("teleop-" + STILL_TIME.format(LocalDateTime.now()) + ".jpg");
+        MobileCamera.takeStill(file).whenCompleteAsync((saved, error) -> new Snackbar(error == null ? "Still saved"
+                : "No still: " + (error.getCause() == null ? error : error.getCause()).getMessage()).show(getShell()), Platform::runLater);
     }
 
     // asks for the camera the first time, back on Photo without it
@@ -345,6 +379,7 @@ final class TeleopPage extends Page {
     private static final PseudoClass STOPPED = PseudoClass.getPseudoClass("stopped");
     private static final PseudoClass LOW = PseudoClass.getPseudoClass("low");
     private static final PseudoClass ON = PseudoClass.getPseudoClass("on");
+    private static final DateTimeFormatter STILL_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT);
     private static final int PHOTO = 0;
     private static final int CAMERA = 1;
     // [m] the mast at rest and how far a full stick moves it, [1] of the picture's size
@@ -382,6 +417,8 @@ final class TeleopPage extends Page {
     private final Label mast = new Label();
     private final SegmentedControl live = new SegmentedControl("Photo", "Camera");
     private final Region ring = new Region();
+    private final Region flash = new Region();
+    private final IconButton shutter = new IconButton(Icons.CAMERA, this::takeStill);
     private final BorderPane overlay = new BorderPane();
     private NativeViewHandle previewHandle;
     private NativeView preview;

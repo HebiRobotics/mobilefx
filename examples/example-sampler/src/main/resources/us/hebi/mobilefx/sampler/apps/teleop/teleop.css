@@ -25,6 +25,10 @@
     -fx-padding: 0;
 }
 
+.teleop .teleop-flash {
+    -fx-background-color: white;
+}
+
 .teleop .teleop-surface.teleop-modes {
     -fx-padding: 0 6px;
 }

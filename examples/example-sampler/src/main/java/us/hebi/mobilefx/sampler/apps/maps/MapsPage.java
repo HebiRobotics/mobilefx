@@ -16,6 +16,7 @@ import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.controls.Page;
@@ -25,9 +26,12 @@ import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.LookMenu;
 
+import java.util.List;
+import java.util.Locale;
+
 /**
  * The platform's map under the system bars with JavaFX cards floating over it (maps.css): a search with the look's
- * palette at the top, and at the bottom end a menu of the map's types above a button that moves the map back to the
+ * palette at the top that suggests three places and moves the map to the one picked, and at the bottom end a menu of the map's types above a button that moves the map back to the
  * office
  */
 @Reachable(resources = "maps.css")
@@ -37,7 +41,17 @@ final class MapsPage extends Page {
         super("Maps");
         map.setAccessibleText("Map of Pittsburgh");
         search.setPromptText("Search Maps");
-        search.getEditor().setOnAction(event -> Snackbar.show(search, "Search is not part of this demo"));
+        search.setResults(Page.scrollPane(suggestions));
+        search.textProperty().addListener(obs -> match());
+        search.getEditor().setOnAction(event -> {
+            var matches = matches();
+            if (matches.isEmpty()) {
+                Snackbar.show(search, "Search is not part of this demo");
+            } else {
+                pick(matches.getFirst());
+            }
+        });
+        match();
         HBox.setHgrow(search, Priority.ALWAYS);
         var field = new HBox(4, back, search, look);
         field.setAlignment(Pos.CENTER_LEFT);
@@ -85,6 +99,10 @@ final class MapsPage extends Page {
         return search;
     }
 
+    VBox getSuggestions() {
+        return suggestions;
+    }
+
     MenuButton getLook() {
         return look;
     }
@@ -95,6 +113,30 @@ final class MapsPage extends Page {
 
     MenuButton getTypes() {
         return types;
+    }
+
+    private List<Place> matches() {
+        String query = search.getText().strip().toLowerCase(Locale.ROOT);
+        return PLACES.stream().filter(place -> place.name().toLowerCase(Locale.ROOT).contains(query)).toList();
+    }
+
+    private void match() {
+        suggestions.getChildren().setAll(matches().stream().map(place -> {
+            var row = new ListItem(place.name());
+            row.setLeading(PLACE.create());
+            row.setOnAction(event -> pick(place));
+            return row;
+        }).toList());
+    }
+
+    // closes the search and moves the map there
+    private void pick(Place place) {
+        search.setExpanded(false);
+        search.setText("");
+        NativeMap.center(handle, place.latitude(), place.longitude());
+    }
+
+    private record Place(String name, double latitude, double longitude) {
     }
 
     private RadioMenuItem type(String name, int type) {
@@ -123,6 +165,12 @@ final class MapsPage extends Page {
     // after Material's layers, two stacked sheets
     private static final Icon LAYERS = Icon.ofPath("layers", "Map type", "M12 3l9 6-9 6-9-6zM3 14l9 6 9-6");
     private static final String STYLESHEET = MapsPage.class.getResource("maps.css").toExternalForm();
+    private static final List<Place> PLACES = List.of(
+            new Place("HEBI Robotics", NativeMap.LATITUDE, NativeMap.LONGITUDE),
+            new Place("Point State Park", 40.4415, -80.0086),
+            new Place("Carnegie Science Center", 40.4455, -80.0182));
+
+    private final VBox suggestions = new VBox();
 
     private final StackPane content = new StackPane();
     private final NativeViewHandle handle = NativeMap.create();
