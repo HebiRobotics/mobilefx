@@ -503,9 +503,12 @@ public class MobileRoot extends Region {
     }
 
     // The overlay in the scheme of the anchor's nearest dark-scheme or light-scheme container, as UIKit's presented
-    // controller and a Compose popup take the style of where they come from, else in the scene's. It drops the class
-    // of a show from such a container, and an overlay with the app's own class keeps it alone.
+    // controller and a Compose popup take the style of where they come from, else in the scene's, and in its accent.
+    // It drops the class of a show from such a container, and an overlay with the app's own class keeps it alone.
     static void takeScheme(Node overlay, Node anchor) {
+        if (overlay instanceof Parent part) {
+            MobileTheme.takeAccent(part, anchor);
+        }
         String scheme = null;
         for (Node node = anchor; node != null && scheme == null; node = node.getParent()) {
             var classes = node.getStyleClass();

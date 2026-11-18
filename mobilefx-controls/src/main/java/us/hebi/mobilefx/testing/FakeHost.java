@@ -8,6 +8,7 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.MobileTheme.Haptic;
@@ -153,14 +154,14 @@ public final class FakeHost implements AutoCloseable {
     }
 
     /**
-     * The holes made for native views, plain rectangles
+     * The holes made for native views, plain transparent rectangles
      */
     public List<Rectangle> getHoles() {
         return holes;
     }
 
     /**
-     * The cuts made for the holes, plain rectangles
+     * The cuts made for the holes, plain transparent rectangles
      */
     public List<Rectangle> getCuts() {
         return cuts;
@@ -196,7 +197,9 @@ public final class FakeHost implements AutoCloseable {
         }
     }
 
+    // transparent as the desktop's placeholder, a Rectangle's black covered the page in a snapshot
     private static Rectangle add(List<Rectangle> made, Rectangle rectangle) {
+        rectangle.setFill(Color.TRANSPARENT);
         made.add(rectangle);
         return rectangle;
     }

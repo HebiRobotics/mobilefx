@@ -5,6 +5,7 @@ import javafx.scene.paint.Color;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -30,10 +31,28 @@ final class AccentSheet {
             rule(css, ".root", platform, dark, dark ? darkSeed : light);
             rule(css, ".light-scheme", platform, false, light);
             rule(css, ".dark-scheme", platform, true, darkSeed);
-            lastSheet = "data:text/css;base64," + Base64.getEncoder().encodeToString(css.toString().getBytes(StandardCharsets.UTF_8));
+            lastSheet = dataUri(css);
             lastKey = key;
         }
         return lastSheet;
+    }
+
+    // a part with the style class in the platform and scheme of the root above it and the containers with dark-scheme
+    // or light-scheme in it in theirs, as the part's own stylesheet
+    static String scoped(String styleClass, Color light, Color darkSeed) {
+        var css = new StringBuilder();
+        for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            String root = ".root:" + platform.name().toLowerCase(Locale.ROOT);
+            rule(css, root + " ." + styleClass, platform, false, light);
+            rule(css, root + ":dark ." + styleClass, platform, true, darkSeed);
+            rule(css, root + " .light-scheme, " + root + ":dark .light-scheme", platform, false, light);
+            rule(css, root + " .dark-scheme, " + root + ":dark .dark-scheme", platform, true, darkSeed);
+        }
+        return dataUri(css);
+    }
+
+    private static String dataUri(StringBuilder css) {
+        return "data:text/css;base64," + Base64.getEncoder().encodeToString(css.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     private static void rule(StringBuilder css, String selector, MobileOs platform, boolean dark, Color seed) {

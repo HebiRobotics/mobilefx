@@ -19,6 +19,7 @@ import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBoxBase;
@@ -418,6 +419,50 @@ public final class MobileTheme {
     public static void setAccent(Color light, Color dark) {
         accent.set(light);
         accentDark.set(dark);
+    }
+
+    /**
+     * The seeds of one part of the scene and of the sheets, menus and other overlays it shows, over the app's, nulls
+     * for the app's
+     */
+    public static void setAccent(Parent part, Color light, Color dark) {
+        putAccent(part, TAKEN_ACCENT, null);
+        putAccent(part, AccentSheet.class, light == null && dark == null ? null
+                : AccentSheet.scoped(SCOPED_ACCENT, light, dark != null ? dark : light));
+    }
+
+    // the accent of the anchor's nearest part with one of its own or taken, for an overlay without its own
+    static void takeAccent(Parent overlay, Node anchor) {
+        if (overlay.hasProperties() && overlay.getProperties().containsKey(AccentSheet.class)) {
+            return;
+        }
+        Object sheet = null;
+        for (Node node = anchor; node != null && sheet == null; node = node.getParent()) {
+            if (node.hasProperties()) {
+                var properties = node.getProperties();
+                sheet = properties.containsKey(AccentSheet.class) ? properties.get(AccentSheet.class) : properties.get(TAKEN_ACCENT);
+            }
+        }
+        putAccent(overlay, TAKEN_ACCENT, (String) sheet);
+    }
+
+    // in place of the one before under the same key, null for none, with the style class while the part has one
+    private static void putAccent(Parent part, Object key, String sheet) {
+        var properties = part.getProperties();
+        Object old = sheet == null ? properties.remove(key) : properties.put(key, sheet);
+        if (!Objects.equals(sheet, old)) {
+            part.getStylesheets().remove(old);
+            if (sheet != null) {
+                part.getStylesheets().add(0, sheet);
+            }
+        }
+        var classes = part.getStyleClass();
+        boolean scoped = properties.containsKey(AccentSheet.class) || properties.containsKey(TAKEN_ACCENT);
+        if (!scoped) {
+            classes.remove(SCOPED_ACCENT);
+        } else if (!classes.contains(SCOPED_ACCENT)) {
+            classes.add(SCOPED_ACCENT);
+        }
     }
 
     /**
@@ -981,6 +1026,8 @@ public final class MobileTheme {
     };
     private static final ObjectProperty<Color> accent = new SimpleObjectProperty<>();
     private static final ObjectProperty<Color> accentDark = new SimpleObjectProperty<>();
+    private static final String SCOPED_ACCENT = "scoped-accent"; // on a part with an accent of its own or taken
+    private static final Object TAKEN_ACCENT = new Object(); // in the properties of an overlay, the sheet takeAccent gave it
     private static ObservableBooleanValue systemDark;
     private static Consumer<Appearance> systemAppearance;
     private static Appearance systemOverride;

@@ -116,6 +116,50 @@ public class ScopedSchemeTest {
         }
     }
 
+    // setAccent of a part: its tones in the part, in a dark-scheme container in it and in a sheet it shows, the app's
+    // stock accent beside it
+    @FxTest
+    public void partTakesItsOwnAccent() throws Exception {
+        var plain = controls();
+        var part = controls();
+        var dark = controls();
+        dark.getStyleClass().add("dark-scheme");
+        part.getChildren().add(dark);
+        var shown = controls();
+        var lightSeed = Color.web("#C4501B");
+        var darkSeed = Color.web("#E96E38");
+        FxTester.showScene(() -> new Scene(new MobileRoot(new VBox(plain, part))), 300, 800);
+        try {
+            FxTester.runAndWait(() -> {
+                MobileTheme.setAccent(part, lightSeed, darkSeed);
+                new BottomSheet("Sheet").scrollArea(shown).show(part);
+            });
+            for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                for (boolean inDark : List.of(false, true)) {
+                    FxTester.runAndWait(() -> {
+                        MobileTheme.setPlatform(platform);
+                        MobileTheme.appearanceProperty().set(inDark ? MobileTheme.Appearance.DARK : MobileTheme.Appearance.LIGHT);
+                    });
+                    FxTester.settle(plain.getScene());
+                    String what = platform + (inDark ? " dark" : " light");
+                    var seed = inDark ? darkSeed : lightSeed;
+                    assertEquals(primary(platform, inDark, seed), activeTrack(part), what);
+                    assertEquals(primary(platform, true, darkSeed), activeTrack(dark), what + " dark-scheme in it");
+                    assertEquals(primary(platform, inDark, seed), activeTrack(shown), what + " its sheet");
+                    assertNotEquals(primary(platform, inDark, seed), activeTrack(plain), what + " beside it");
+                }
+            }
+            FxTester.runAndWait(() -> MobileTheme.setAccent(part, null, null));
+            FxTester.settle(plain.getScene());
+            assertEquals(activeTrack(plain), activeTrack(part), "the app's again");
+        } finally {
+            FxTester.runAndWait(() -> {
+                MobileTheme.appearanceProperty().set(MobileTheme.Appearance.SYSTEM);
+                MobileTheme.setPlatform(MobileOs.IOS);
+            });
+        }
+    }
+
     private static Color primary(MobileOs platform, boolean dark, Color seed) {
         int argb = 0xff000000 | (int) Math.round(seed.getRed() * 255) << 16 | (int) Math.round(seed.getGreen() * 255) << 8
                 | (int) Math.round(seed.getBlue() * 255);

@@ -2,12 +2,16 @@ package us.hebi.mobilefx.testing;
 
 import javafx.scene.Scene;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.InputTraits;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.NativeView;
 
 import java.util.List;
 
@@ -57,6 +61,37 @@ public class FakeHostTest {
             assertSame(other, scene.getFocusOwner(), "the desktop's requestFocus again");
             assertEquals(List.of(field), host.getShownKeyboards(), "no more after close");
         });
+    }
+
+    @FxTest
+    public void snapshotShowsThroughTheHoleAndCut() throws Exception {
+        var host = FakeHost.install();
+        try {
+            var view = new NativeView(new NativeView.Handle() {
+                @Override
+                public void setFrame(double x, double y, double width, double height) {
+                }
+
+                @Override
+                public void setShown(boolean shown) {
+                }
+
+                @Override
+                public void setInteractive(boolean interactive) {
+                }
+            });
+            var page = new StackPane(view);
+            page.setBackground(Background.fill(Color.RED));
+            var root = new MobileRoot(page);
+            var scene = FxTester.showScene(() -> new Scene(root, 300, 400), 300, 400);
+            FxTester.layoutPulse(scene);
+            assertEquals(1, host.getHoles().size());
+            assertEquals(1, host.getCuts().size());
+            var image = root.snapshot(null, null);
+            assertEquals(Color.RED, image.getPixelReader().getColor(150, 200), "the page below the view");
+        } finally {
+            host.close();
+        }
     }
 
 }

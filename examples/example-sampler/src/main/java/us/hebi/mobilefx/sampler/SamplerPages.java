@@ -5,7 +5,6 @@ import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
-import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -228,7 +227,7 @@ public class SamplerPages {
         }
 
         /**
-         * HEBI's own app, which opens in HEBI's orange and gives the accent before back once it closed
+         * HEBI's own app, which opens in HEBI's orange
          */
         SamplerPage hebi() {
             hebi = true;
@@ -243,7 +242,8 @@ public class SamplerPages {
             var root = MobileRoot.of(from);
             var shell = demo.get();
             if (hebi) {
-                hebiAccent(shell);
+                // Field Orange in dark, a darker one in light for text on white, the catalog behind in its own
+                MobileTheme.setAccent(shell, Color.web("#C4501B"), Color.web("#E96E38"));
             }
             closeButtons(shell, () -> root.hideFullScreen(shell), () -> {
                 // one overlay at a time: the drawer that the demo opened with closes for the intro
@@ -261,22 +261,6 @@ public class SamplerPages {
                 opened.run();
             }
             return shell;
-        }
-
-        // Field Orange in dark, a darker one in light for text on white, until the closed demo left
-        private static void hebiAccent(Shell shell) {
-            var light = MobileTheme.getAccent();
-            var dark = MobileTheme.getAccentDark();
-            MobileTheme.setAccent(Color.web("#C4501B"), Color.web("#E96E38"));
-            shell.sceneProperty().addListener(new ChangeListener<>() {
-                @Override
-                public void changed(ObservableValue<? extends Scene> obs, Scene old, Scene scene) {
-                    if (scene == null) {
-                        obs.removeListener(this);
-                        MobileTheme.setAccent(light, dark);
-                    }
-                }
-            });
         }
 
         // what the demo shows and what to check in it
@@ -432,7 +416,7 @@ public class SamplerPages {
                 new SamplerPage(DEMOS, "Gallery", "Albums of square thumbnails, the photo viewer", GalleryPage::create,
                         "Tap a picture for the viewer, swipe for the next",
                         "Pinch or double tap zooms, drag down closes",
-                        "All shows every picture in one grid").hebi(),
+                        "All shows every picture in one grid"),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", SamplerPages::openChoiceBox),
                 new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", SamplerPages::openMenuButton),
                 new SamplerPage(CHECKS, "Open combo box", "Combo box with its list open", SamplerPages::openComboBox),
