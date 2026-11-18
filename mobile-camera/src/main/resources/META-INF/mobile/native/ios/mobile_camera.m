@@ -14,6 +14,7 @@
 void mobile_camera_on_started(void *thread, int width, int height, int fps, int rotationDegrees, int audio);
 void mobile_camera_on_frame(void *thread, long long nanos);
 void mobile_camera_on_failed(void *thread, char *reason);
+void mobile_camera_on_still(void *thread, long long request, char *errorOrNull);
 void mobile_platform_permission_result(void *thread, long long request, int granted);
 
 typedef enum {
@@ -32,6 +33,8 @@ static dispatch_queue_t sessionQueue; // starting and stopping, AVCaptureSession
 static AVCaptureSession *session;
 static AVCaptureDevice *camera;
 static AVCaptureVideoDataOutput *output;
+static AVCapturePhotoOutput *photoOutput; // session queue
+static NSMutableSet *stillDelegates; // the captures in flight, as the photo output holds its delegates weakly
 static AVCaptureDeviceInput *audioInput; // session queue
 static AVCaptureAudioDataOutput *audioOutput;
 static id frameDelegate;
@@ -59,6 +62,14 @@ static void sendFailure(const char *event, long code) {
         char text[64];
         snprintf(text, sizeof(text), "%s %ld", event, code);
         mobile_camera_on_failed(thread, text);
+    }
+}
+
+// The still's error text, NULL once the file is complete, from a thread the image did not start
+static void sendStill(long long request, const char *error) {
+    void *thread = mobile_platform_thread();
+    if (thread != NULL) {
+        mobile_camera_on_still(thread, request, (char *) error);
     }
 }
 
@@ -131,6 +142,54 @@ static AVCaptureVideoOrientation videoOrientationOf(UIInterfaceOrientation orien
 
 @end
 
+// One per still, released once the photo output is done with it
+@interface MobileCameraStillDelegate : NSObject <AVCapturePhotoCaptureDelegate>
+- (instancetype)initWithPath:(NSString *)path request:(long long)request;
+@end
+
+@implementation MobileCameraStillDelegate {
+    NSString *_path;
+    long long _request;
+    BOOL _answered;
+}
+
+- (instancetype)initWithPath:(NSString *)path request:(long long)request {
+    if ((self = [super init])) {
+        _path = path;
+        _request = request;
+    }
+    return self;
+}
+
+- (void)captureOutput:(AVCapturePhotoOutput *)output didFinishProcessingPhoto:(AVCapturePhoto *)photo
+                error:(NSError *)error {
+    NSError *failure = error;
+    NSData *data = failure == nil ? photo.fileDataRepresentation : nil;
+    if (failure == nil && data == nil) {
+        failure = [NSError errorWithDomain:@"mobile-camera" code:-1 userInfo:@{NSLocalizedDescriptionKey: @"no photo data"}];
+    }
+    if (failure == nil) {
+        [data writeToFile:_path options:NSDataWritingAtomic error:&failure];
+    }
+    if (failure != nil) {
+        NSLog(@"mobile-camera: no still for %@: %@", _path, failure);
+    }
+    _answered = YES;
+    sendStill(_request, failure == nil ? NULL : failure.localizedDescription.UTF8String);
+}
+
+- (void)captureOutput:(AVCapturePhotoOutput *)output didFinishCaptureForResolvedSettings:(AVCaptureResolvedPhotoSettings *)settings
+                error:(NSError *)error {
+    if (!_answered) {
+        sendStill(_request, error != nil ? error.localizedDescription.UTF8String : "no photo");
+    }
+    @synchronized (stillDelegates) {
+        [stillDelegates removeObject:self];
+    }
+}
+
+@end
+
 static void observeSession(void) {
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     errorObserver = [center addObserverForName:AVCaptureSessionRuntimeErrorNotification object:session queue:nil
@@ -179,6 +238,13 @@ static BOOL createSession(void) {
     frameDelegate = [[MobileCameraFrameDelegate alloc] init];
     [output setSampleBufferDelegate:frameDelegate queue:captureQueue];
     [session addOutput:output];
+    photoOutput = [[AVCapturePhotoOutput alloc] init];
+    if ([session canAddOutput:photoOutput]) {
+        [session addOutput:photoOutput];
+    } else {
+        NSLog(@"mobile-camera: the session takes no photo output");
+        photoOutput = nil;
+    }
     [session commitConfiguration];
     configureFrameRate(30);
     observeSession();
@@ -296,6 +362,7 @@ int mobile_camera_start(void) {
     if (captureQueue == nil) {
         captureQueue = dispatch_queue_create("mobile-camera", DISPATCH_QUEUE_SERIAL);
         sessionQueue = dispatch_queue_create("mobile-camera-session", DISPATCH_QUEUE_SERIAL);
+        stillDelegates = [NSMutableSet set];
     }
     dispatch_async(sessionQueue, ^{
         if (session == nil && !createSession()) {
@@ -344,6 +411,7 @@ void mobile_camera_stop(void) {
         audioOutput = nil;
         session = nil;
         output = nil;
+        photoOutput = nil;
         frameDelegate = nil;
         camera = nil;
         // a recording that was not stopped gets its file finished all the same
@@ -473,6 +541,35 @@ int mobile_camera_start_recording(char *path, int fps, int audio) {
             dispatch_async(captureQueue, ^{
                 createWriter(url, fps, rotation, added);
             });
+        });
+    }
+    return 1;
+}
+
+// MobileCamera.takeStill in the image calls this from any thread. 0 before the first start of the
+// camera has the image report it, otherwise mobile_camera_on_still answers
+int mobile_camera_take_still(char *path, long long request) {
+    if (captureQueue == nil) {
+        return 0;
+    }
+    @autoreleasepool { // a thread of the image has none
+        NSString *file = [NSString stringWithUTF8String:path];
+        UIInterfaceOrientation orientation = interfaceOrientation;
+        dispatch_async(sessionQueue, ^{
+            if (session == nil || !session.running || photoOutput == nil) {
+                sendStill(request, "not running");
+                return;
+            }
+            AVCaptureConnection *connection = [photoOutput connectionWithMediaType:AVMediaTypeVideo];
+            if (connection.isVideoOrientationSupported) {
+                connection.videoOrientation = videoOrientationOf(orientation);
+            }
+            MobileCameraStillDelegate *delegate = [[MobileCameraStillDelegate alloc] initWithPath:file request:request];
+            @synchronized (stillDelegates) {
+                [stillDelegates addObject:delegate];
+            }
+            AVCapturePhotoSettings *settings = [AVCapturePhotoSettings photoSettingsWithFormat:@{AVVideoCodecKey: AVVideoCodecTypeJPEG}];
+            [photoOutput capturePhotoWithSettings:settings delegate:delegate];
         });
     }
     return 1;

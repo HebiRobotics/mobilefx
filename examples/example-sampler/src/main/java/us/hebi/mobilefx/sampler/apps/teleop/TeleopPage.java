@@ -13,10 +13,12 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.camera.MobileCamera;
 import us.hebi.mobile.platform.MobilePlatform;
@@ -43,7 +45,8 @@ import java.util.Locale;
  * Treadward's camera picture with the controls over it on dark surfaces (teleop.css): the left stick raises the mast,
  * the right one turns the camera both ways, and STOP holds both sticks until Resume. On a phone Photo | Camera
  * switches to the live camera, where the right stick moves a ring over it instead. The battery is the phone's, hidden
- * where the system does not tell, and the screen stays on while the page shows
+ * where the system does not tell, and the screen stays on while the page shows. The link's bars and latency are fixed
+ * values, and the compass tape follows the camera's heading
  */
 @Reachable(resources = "teleop.css")
 final class TeleopPage extends Page {
@@ -104,6 +107,23 @@ final class TeleopPage extends Page {
         battery = surface(row);
         updateBattery();
 
+        // the link's bars, each up to its height, the rest dimmed
+        for (int i = 0; i < 4; i++) {
+            var bar = new Region();
+            bar.getStyleClass().add("teleop-signal-bar");
+            bar.setMinHeight(4 + 3 * i);
+            bar.setMaxHeight(4 + 3 * i);
+            signal.getChildren().add(bar);
+        }
+        signal.getStyleClass().add("teleop-signal");
+        signal.setAlignment(Pos.BOTTOM_CENTER);
+        signal.setMaxHeight(Region.USE_PREF_SIZE);
+        for (int i = 0; i < 4; i++) {
+            signal.getChildren().get(i).pseudoClassStateChanged(ON, i < LINK_LEVEL);
+        }
+        latency.getStyleClass().addAll(TextRole.SUBHEADLINE.getStyleClass());
+        latency.setText(LATENCY_MS + " ms");
+
         // the phone's battery only while shown, back to the picture on leaving
         content.sceneProperty().addListener((obs, old, scene) -> {
             if (old == null && scene != null) {
@@ -134,6 +154,7 @@ final class TeleopPage extends Page {
         actions.setAlignment(Pos.CENTER_RIGHT);
         bar.setLeft(robot);
         bar.setRight(actions);
+        bar.setCenter(compass());
 
         var readouts = new VBox(8, surface(mast));
         readouts.setAlignment(Pos.BOTTOM_CENTER);
@@ -196,6 +217,10 @@ final class TeleopPage extends Page {
         return ring;
     }
 
+    Label getHeading() {
+        return heading;
+    }
+
     NativeViewHandle getPreviewHandle() {
         return previewHandle;
     }
@@ -250,13 +275,61 @@ final class TeleopPage extends Page {
         }
     }
 
+    // a tape of ticks and directions scrolled under a fixed caret, two turns wide to wrap at any heading
+    private Region compass() {
+        var row = new Pane();
+        for (int degrees = -180; degrees <= 540; degrees += 15) {
+            double x = (degrees + 180) * PX_PER_DEGREE;
+            var tick = new Region();
+            tick.getStyleClass().add("teleop-tick");
+            tick.relocate(x, 14);
+            row.getChildren().add(tick);
+            if (degrees % 45 == 0) {
+                tick.getStyleClass().add("major");
+                var direction = TextRole.BADGE.label(DIRECTIONS[Math.floorMod(degrees, 360) / 45]);
+                direction.setMinWidth(DIRECTION_WIDTH);
+                direction.setMaxWidth(DIRECTION_WIDTH);
+                direction.setAlignment(Pos.CENTER);
+                direction.relocate(x - DIRECTION_WIDTH / 2, 0);
+                row.getChildren().add(direction);
+            }
+        }
+        row.setManaged(false);
+        var tape = new StackPane(row);
+        tape.getStyleClass().add("teleop-tape");
+        var clip = new Rectangle();
+        clip.widthProperty().bind(tape.widthProperty());
+        clip.heightProperty().bind(tape.heightProperty());
+        tape.setClip(clip);
+        row.translateXProperty().bind(Bindings.createDoubleBinding(() -> tape.getWidth() / 2 - (getHeadingDegrees() + 180) * PX_PER_DEGREE,
+                camera.xProperty(), tape.widthProperty()));
+        var caret = new Region();
+        caret.getStyleClass().add("teleop-caret");
+        StackPane.setAlignment(caret, Pos.BOTTOM_CENTER);
+        tape.getChildren().add(caret);
+        heading.getStyleClass().addAll(TextRole.FOOTNOTE.getStyleClass());
+        heading.textProperty().bind(Bindings.createStringBinding(() -> Math.round(getHeadingDegrees()) % 360 + "°", camera.xProperty()));
+        var strip = new VBox(tape, heading);
+        strip.setAlignment(Pos.CENTER);
+        var surface = surface(strip);
+        surface.getStyleClass().add("teleop-compass");
+        surface.setMaxWidth(Region.USE_PREF_SIZE);
+        return surface;
+    }
+
+    // [deg] 0..360, the camera's turn added to the robot's heading
+    private double getHeadingDegrees() {
+        double degrees = (HEADING + camera.getX() * HEADING_TRAVEL) % 360;
+        return degrees < 0 ? degrees + 360 : degrees;
+    }
+
     // the robot's name and its connection, a dot in its color before them
     private Region pill() {
         var dot = new Region();
         dot.getStyleClass().add("teleop-dot");
         var name = TextRole.HEADLINE.label("Treadward");
         state.getStyleClass().addAll(TextRole.SUBHEADLINE.getStyleClass());
-        var pill = new HBox(10, dot, name, state);
+        var pill = new HBox(10, dot, name, state, signal, latency);
         pill.getStyleClass().add("teleop-surface");
         return pill;
     }
@@ -271,6 +344,7 @@ final class TeleopPage extends Page {
     private static final String ON_MEDIA = "on-media";
     private static final PseudoClass STOPPED = PseudoClass.getPseudoClass("stopped");
     private static final PseudoClass LOW = PseudoClass.getPseudoClass("low");
+    private static final PseudoClass ON = PseudoClass.getPseudoClass("on");
     private static final int PHOTO = 0;
     private static final int CAMERA = 1;
     // [m] the mast at rest and how far a full stick moves it, [1] of the picture's size
@@ -279,6 +353,15 @@ final class TeleopPage extends Page {
     private static final double PAN = 0.04;
     // [%] where the battery's fill turns to the error color
     private static final double LOW_BATTERY = 20;
+    // [1] of the link's 4 bars, [ms] its latency
+    private static final int LINK_LEVEL = 3;
+    private static final int LATENCY_MS = 24;
+    // [deg] the robot's heading and how far a full stick turns the camera, [px] of the tape per degree and per direction
+    private static final double HEADING = 300;
+    private static final double HEADING_TRAVEL = 60;
+    private static final double PX_PER_DEGREE = 2;
+    private static final double DIRECTION_WIDTH = 24;
+    private static final String[] DIRECTIONS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
     private final StackPane content = new StackPane();
     private final ImageRegion picture = new ImageRegion(SamplePhotos.photo("treadward-teleop.jpg"));
@@ -288,6 +371,9 @@ final class TeleopPage extends Page {
     private final StackPane cell = new StackPane();
     private final DoubleProperty batteryLevel = new SimpleDoubleProperty();
     private final Runnable onPower = this::updateBattery;
+    private final HBox signal = new HBox(2);
+    private final Label latency = new Label();
+    private final Label heading = new Label();
     private final Region battery;
     private final Button stop = new Button();
     private final BooleanProperty stopped = new SimpleBooleanProperty();

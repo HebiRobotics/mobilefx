@@ -16,10 +16,14 @@ import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobile.platform.internal.Listeners;
 
+import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 /**
@@ -247,6 +251,30 @@ public final class MobileCamera {
     }
 
     /**
+     * A JPEG of the running camera at this call, upright for the rotation of the display at this
+     * call. Several may be in flight.
+     *
+     * @param file replaced if it exists
+     * @return file once it is complete, on the OS's thread for the camera. Fails with an
+     * IllegalStateException while the preview is not running and on the desktop, where
+     * isAvailable() is false, and with an IOException when the capture failed
+     */
+    public static CompletableFuture<Path> takeStill(Path file) {
+        Still still = new Still(file);
+        long request = stillRequests.incrementAndGet();
+        stills.put(request, still);
+        int running;
+        try (CTypeConversion.CCharPointerHolder pathChars = MobileNatives.toCString(file.toAbsolutePath().toString())) {
+            running = takeStill0(pathChars.get(), request);
+        }
+        if (running == 0) {
+            stills.remove(request);
+            still.future.completeExceptionally(new IllegalStateException(NOT_RUNNING));
+        }
+        return still.future;
+    }
+
+    /**
      * @return [ns] now on the clock of the frame times, MobilePlatform.clockNanos()
      */
     public static long getClockNanos() {
@@ -292,6 +320,24 @@ public final class MobileCamera {
         failed(toFailure(CTypeConversion.toJavaString(reason)));
     }
 
+    // Upcall on the OS's thread that has the file, errorOrNull "not running" when the camera stopped first
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
+    @CEntryPoint(name = "mobile_camera_on_still")
+    static void onStill(IsolateThread thread, long request, CCharPointer errorOrNull) {
+        Still still = stills.remove(request);
+        if (still == null) {
+            return;
+        }
+        String error = errorOrNull.isNull() ? null : CTypeConversion.toJavaString(errorOrNull);
+        if (error == null) {
+            still.future.complete(still.file);
+        } else if (error.equals(NOT_RUNNING)) {
+            still.future.completeExceptionally(new IllegalStateException(NOT_RUNNING));
+        } else {
+            still.future.completeExceptionally(new IOException("no still for " + still.file + ": " + error));
+        }
+    }
+
     // The natives send "camera-error code" and "camera-interrupted code", Android's interruption without one
     private static Failure toFailure(String reason) {
         int space = reason.indexOf(' ');
@@ -326,6 +372,17 @@ public final class MobileCamera {
         failureListeners.deliver(listener -> listener.accept(failure));
     }
 
+    private static final class Still {
+
+        Still(Path file) {
+            this.file = file;
+        }
+
+        final Path file;
+        final CompletableFuture<Path> future = new CompletableFuture<>();
+
+    }
+
     private MobileCamera() {
     }
 
@@ -339,6 +396,9 @@ public final class MobileCamera {
     private static NativeViewHandle preview; // getPreview()
     private static final Frame frame = new Frame(); // the camera's thread
     private static final Listeners<Consumer<Failure>> failureListeners = new Listeners<>();
+    private static final String NOT_RUNNING = "not running";
+    private static final AtomicLong stillRequests = new AtomicLong();
+    private static final Map<Long, Still> stills = new ConcurrentHashMap<>(); // by request, until onStill
 
     // ================== NATIVE SECTION ==================
 
@@ -368,6 +428,12 @@ public final class MobileCamera {
 
     // iOS only: the earlier answer, otherwise -1 and mobile_platform_permission_result follows
     private static int request0(int microphone, long request) {
+        MobileNatives.missing();
+        return 0;
+    }
+
+    // Answers with onStill. 0 without a running camera, which the caller reports
+    private static int takeStill0(CCharPointer path, long request) {
         MobileNatives.missing();
         return 0;
     }
@@ -421,6 +487,10 @@ final class MobileCameraSubstitutions {
     @Substitute
     @CFunction("mobile_camera_stop_recording")
     private static native void stopRecording0();
+
+    @Substitute
+    @CFunction("mobile_camera_take_still")
+    private static native int takeStill0(CCharPointer path, long request);
 
     @Substitute
     @CFunction("mobile_camera_set_preview_fill")

@@ -10,6 +10,7 @@
 void mobile_camera_on_started(void *thread, int width, int height, int fps, int rotationDegrees, int audio);
 void mobile_camera_on_frame(void *thread, long long nanos);
 void mobile_camera_on_failed(void *thread, char *reason);
+void mobile_camera_on_still(void *thread, long long request, char *errorOrNull);
 
 static jclass dalvikCameraClass; // a global ref in Dalvik
 
@@ -110,6 +111,23 @@ void mobile_camera_stop_recording(void) {
     callVoid("stopRecording");
 }
 
+// MobileCamera.takeStill in the image calls this directly. 0 without Dalvik or without a running
+// camera has the image report it, otherwise nativeStill answers
+int mobile_camera_take_still(char *path, long long request) {
+    int attached;
+    jmethodID id;
+    JNIEnv *dalvikEnv = findDalvik("takeStill", "(Ljava/lang/String;J)Z", &id, &attached);
+    if (dalvikEnv == NULL) {
+        return 0;
+    }
+    jstring dalvikPath = mobile_platform_new_string(dalvikEnv, path);
+    jboolean running = (*dalvikEnv)->CallStaticBooleanMethod(dalvikEnv, dalvikCameraClass, id, dalvikPath,
+            (jlong) request);
+    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikPath);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    return running;
+}
+
 // Called by Dalvik on its camera thread, so env is Dalvik's
 JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_android_DalvikCamera_nativeStarted(
         JNIEnv *env, jclass type, jint width, jint height, jint fps, jint rotation, jboolean audio) {
@@ -140,4 +158,16 @@ JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_android_DalvikCamera_nativeFai
     char *reasonChars = mobile_platform_utf8_chars(env, reason);
     mobile_camera_on_failed(thread, reasonChars);
     free(reasonChars);
+}
+
+// On Dalvik's camera thread once the file is complete, error NULL then
+JNIEXPORT void JNICALL Java_us_hebi_mobile_camera_android_DalvikCamera_nativeStill(
+        JNIEnv *env, jclass type, jlong request, jstring error) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    char *errorChars = mobile_platform_utf8_chars(env, error);
+    mobile_camera_on_still(thread, request, errorChars);
+    free(errorChars);
 }

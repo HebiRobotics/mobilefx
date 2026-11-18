@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * The Teleop demo: the left stick raises the mast and the right one moves the picture, both back at rest on release, STOP holds both
  * sticks until Resume, the page keeps the phone in landscape and its picture runs under the system bars. On the live camera the
  * right stick moves a ring over it instead, Photo | Camera shows only where there is a camera, the battery only where the phone tells
- * its level, and the screen stays on
+ * its level, the screen stays on, the right stick turns the heading
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -217,6 +217,18 @@ public class TeleopAppTest {
             assertFalse(page.getRing().isDisabled());
             assertEquals("Connected", page.getState().getText());
             assertEquals("STOP", page.getStop().getText());
+        });
+    }
+
+    @Test
+    public void theRightStickTurnsTheHeading() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            assertEquals("300°", page.getHeading().getText());
+            push(page.getCamera(), 400, 0);
+            assertEquals("0°", page.getHeading().getText(), "wraps at full deflection");
+            release(page.getCamera());
+            assertEquals("300°", page.getHeading().getText());
         });
     }
 

@@ -5,10 +5,12 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.graphics.ImageFormat;
 import android.graphics.Matrix;
 import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
 import android.hardware.camera2.CameraAccessException;
+import android.hardware.camera2.CaptureFailure;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
@@ -16,6 +18,9 @@ import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.CaptureResult;
 import android.hardware.camera2.TotalCaptureResult;
+import android.hardware.camera2.params.StreamConfigurationMap;
+import android.media.Image;
+import android.media.ImageReader;
 import android.media.MediaCodec;
 import android.media.MediaRecorder;
 import android.os.Bundle;
@@ -25,6 +30,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.util.Range;
+import android.util.Size;
 import android.view.Display;
 import android.view.Surface;
 import android.view.TextureView;
@@ -33,6 +39,10 @@ import us.hebi.mobile.platform.android.MobileHost;
 import us.hebi.mobile.platform.android.MobileNativeViews;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -158,6 +168,21 @@ public final class DalvikCamera {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    // False without a running camera, otherwise nativeStill answers on the camera thread
+    static boolean takeStill(final String path, final long request) {
+        final DalvikCamera camera = instance;
+        if (camera == null) {
+            return false;
+        }
+        camera.handler.post(new Runnable() {
+            @Override
+            public void run() {
+                camera.captureStill(path, request);
+            }
+        });
+        return true;
     }
 
     private DalvikCamera(Activity activity) {
@@ -289,6 +314,7 @@ public final class DalvikCamera {
                     sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION);
                     Integer source = characteristics.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE);
                     realtimeTimestamps = source != null && source == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME;
+                    stillSize = largestStill(characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP));
                     Log.i(TAG, "camera " + id + " sensor orientation " + sensorOrientation
                             + ", timestamp source " + (realtimeTimestamps ? "REALTIME" : "UNKNOWN"));
                     cameras.openCamera(id, deviceCallback, handler);
@@ -340,22 +366,60 @@ public final class DalvikCamera {
             prepared.release();
             dummy.delete();
             texture().setDefaultBufferSize(WIDTH, HEIGHT); // a TextureView sets its own size on it
-            device.createCaptureSession(Arrays.asList(previewSurface, recorderSurface), new CameraCaptureSession.StateCallback() {
-                @Override
-                public void onConfigured(CameraCaptureSession configured) {
-                    session = configured;
-                    repeat(false, 30);
-                }
-
-                @Override
-                public void onConfigureFailed(CameraCaptureSession failed) {
-                    fail("session configuration", -3);
-                }
-            }, handler);
+            configureSession(stillSize);
         } catch (Exception e) {
             Log.e(TAG, "could not create the session", e);
             fail("session", -4);
         }
+    }
+
+    // Stills of the video's size when the camera takes no session with larger ones
+    private void configureSession(final Size still) throws CameraAccessException {
+        stillReader = ImageReader.newInstance(still.getWidth(), still.getHeight(), ImageFormat.JPEG, 2);
+        stillReader.setOnImageAvailableListener(stillListener, handler);
+        device.createCaptureSession(Arrays.asList(previewSurface, recorderSurface, stillReader.getSurface()),
+                new CameraCaptureSession.StateCallback() {
+            @Override
+            public void onConfigured(CameraCaptureSession configured) {
+                session = configured;
+                repeat(false, 30);
+            }
+
+            @Override
+            public void onConfigureFailed(CameraCaptureSession failed) {
+                if (stillReader != null) {
+                    stillReader.close();
+                    stillReader = null;
+                }
+                if (still.getWidth() == WIDTH && still.getHeight() == HEIGHT || device == null) {
+                    fail("session configuration", -3);
+                    return;
+                }
+                Log.w(TAG, "no session with " + still + " stills, trying " + WIDTH + "x" + HEIGHT);
+                try {
+                    configureSession(new Size(WIDTH, HEIGHT));
+                } catch (Exception e) {
+                    Log.e(TAG, "could not create the session", e);
+                    fail("session", -4);
+                }
+            }
+        }, handler);
+    }
+
+    // The largest JPEG of the video's aspect up to 3840x2160, the video's size if there is none
+    private static Size largestStill(StreamConfigurationMap map) {
+        Size largest = new Size(WIDTH, HEIGHT);
+        Size[] sizes = map == null ? null : map.getOutputSizes(ImageFormat.JPEG);
+        if (sizes == null) {
+            return largest;
+        }
+        for (Size size : sizes) {
+            boolean aspect = (long) size.getWidth() * HEIGHT == (long) size.getHeight() * WIDTH;
+            if (aspect && size.getWidth() <= MAX_STILL_WIDTH && size.getWidth() > largest.getWidth()) {
+                largest = size;
+            }
+        }
+        return largest;
     }
 
     private MediaRecorder newRecorder(String path, int fps, int orientationHint, boolean audio) throws Exception {
@@ -426,6 +490,74 @@ public final class DalvikCamera {
         recordSequence = repeat(true, fps);
     }
 
+    private void captureStill(String path, long request) {
+        if (session == null || stillReader == null) {
+            nativeStill(request, "not running");
+            return;
+        }
+        try {
+            CaptureRequest.Builder still = device.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);
+            still.addTarget(previewSurface); // or the preview stalls
+            still.addTarget(stillReader.getSurface());
+            // clockwise from the sensor to the display, as for a recording
+            still.set(CaptureRequest.JPEG_ORIENTATION, (sensorOrientation - 90 * displayRotation() + 360) % 360);
+            still.setTag(STILL);
+            session.capture(still.build(), captureCallback, handler);
+        } catch (CameraAccessException | IllegalStateException e) {
+            Log.e(TAG, "could not capture a still", e);
+            nativeStill(request, e.toString());
+            return;
+        }
+        stills.add(new PendingStill(path, request));
+    }
+
+    // The reader's images come in the order of the captures
+    private final ImageReader.OnImageAvailableListener stillListener = new ImageReader.OnImageAvailableListener() {
+        @Override
+        public void onImageAvailable(ImageReader reader) {
+            Image image = reader.acquireNextImage();
+            if (image == null) {
+                return;
+            }
+            PendingStill still = stills.poll();
+            String error = null;
+            try {
+                if (still != null) {
+                    writeJpeg(image, still.path);
+                }
+            } catch (IOException e) {
+                Log.e(TAG, "could not write the still", e);
+                error = e.toString();
+            } finally {
+                image.close();
+            }
+            if (still != null) {
+                nativeStill(still.request, error);
+            }
+        }
+    };
+
+    private static void writeJpeg(Image image, String path) throws IOException {
+        ByteBuffer buffer = image.getPlanes()[0].getBuffer();
+        byte[] bytes = new byte[buffer.remaining()];
+        buffer.get(bytes);
+        try (FileOutputStream out = new FileOutputStream(path)) {
+            out.write(bytes);
+        }
+    }
+
+    private static final class PendingStill {
+
+        PendingStill(String path, long request) {
+            this.path = path;
+            this.request = request;
+        }
+
+        final String path;
+        final long request;
+
+    }
+
     private void stopRecorder(final CountDownLatch done) {
         if (recorder == null) {
             done.countDown();
@@ -482,6 +614,18 @@ public final class DalvikCamera {
             nativeFrame(realtimeTimestamps ? timestamp : timestamp + unknownClockOffset);
         }
 
+        // a still that failed without an image gets none from the reader
+        @Override
+        public void onCaptureFailed(CameraCaptureSession session, CaptureRequest request, CaptureFailure failure) {
+            if (request.getTag() != STILL || failure.wasImageCaptured()) {
+                return;
+            }
+            PendingStill still = stills.poll();
+            if (still != null) {
+                nativeStill(still.request, "capture failed (" + failure.getReason() + ")");
+            }
+        }
+
         @Override
         public void onCaptureSequenceCompleted(CameraCaptureSession session, int sequenceId, long frameNumber) {
             if (sequenceId == recordSequence && stopped != null) {
@@ -509,6 +653,14 @@ public final class DalvikCamera {
             device.close();
             device = null;
         }
+        if (stillReader != null) {
+            stillReader.close();
+            stillReader = null;
+        }
+        for (PendingStill still : stills) {
+            nativeStill(still.request, "not running");
+        }
+        stills.clear();
         if (recorderSurface != null) {
             recorderSurface.release();
             recorderSurface = null;
@@ -566,12 +718,14 @@ public final class DalvikCamera {
         return activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
     }
 
-    // Call MobileCamera.onStarted, onFrame and onFailed in the image (mobile_camera.c)
+    // Call MobileCamera.onStarted, onFrame, onFailed and onStill in the image (mobile_camera.c)
     private static native void nativeStarted(int width, int height, int fps, int rotationDegrees, boolean audio);
 
     private static native void nativeFrame(long nanos);
 
     private static native void nativeFailed(String reason);
+
+    private static native void nativeStill(long request, String error);
 
     private final Activity activity;
     private final CameraManager cameras;
@@ -592,6 +746,9 @@ public final class DalvikCamera {
     private boolean videoAudio;
     private int recordSequence = -1;
     private CountDownLatch stopped;
+    private Size stillSize;
+    private ImageReader stillReader;
+    private final ArrayDeque<PendingStill> stills = new ArrayDeque<PendingStill>(); // captured, waiting for their image
 
     private static volatile DalvikCamera instance;
     private static SurfaceTexture texture; // texture()
@@ -600,8 +757,10 @@ public final class DalvikCamera {
 
     private static final String TAG = "mobile-camera";
     private static final Object RECORD = "record";
+    private static final Object STILL = "still";
     private static final int WIDTH = 1920;
     private static final int HEIGHT = 1080;
+    private static final int MAX_STILL_WIDTH = 3840; // 4K UHD
     private static final int BIT_RATE = 8_000_000; // [bit/s] ~60 MB per minute
     private static final int AUDIO_BIT_RATE = 64_000; // [bit/s] mono speech
     private static final int AUDIO_SAMPLE_RATE = 48_000; // [Hz]

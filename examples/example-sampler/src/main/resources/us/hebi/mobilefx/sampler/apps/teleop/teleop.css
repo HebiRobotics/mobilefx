@@ -84,3 +84,46 @@
 .teleop .teleop-ring:disabled {
     -fx-border-color: rgba(255, 255, 255, 0.4);
 }
+
+.teleop .teleop-signal-bar {
+    -fx-background-color: rgba(255, 255, 255, 0.3);
+    -fx-background-radius: 1px;
+    -fx-min-width: 3px;
+    -fx-max-width: 3px;
+}
+
+.teleop .teleop-signal-bar:on {
+    -fx-background-color: white;
+}
+
+.teleop .teleop-tape {
+    -fx-min-width: 176px;
+    -fx-pref-width: 176px;
+    -fx-max-width: 176px;
+    -fx-min-height: 30px;
+    -fx-max-height: 30px;
+}
+
+.teleop .teleop-compass .teleop-tape .label {
+    -fx-text-fill: rgba(255, 255, 255, 0.7);
+}
+
+.teleop .teleop-tick {
+    -fx-background-color: rgba(255, 255, 255, 0.5);
+    -fx-pref-width: 1px;
+    -fx-pref-height: 6px;
+}
+
+.teleop .teleop-tick.major {
+    -fx-background-color: white;
+    -fx-pref-height: 10px;
+}
+
+.teleop .teleop-caret {
+    -fx-background-color: #e96e38;
+    -fx-shape: "M5 0 L10 6 L0 6 Z";
+    -fx-min-width: 10px;
+    -fx-min-height: 6px;
+    -fx-max-width: 10px;
+    -fx-max-height: 6px;
+}
