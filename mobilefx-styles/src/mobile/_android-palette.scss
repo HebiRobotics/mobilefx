@@ -55,6 +55,12 @@ $light: map.merge((
   joystick-fill-active: rgba(29, 27, 32, 0.16),
   segment-border-disabled: rgba(121, 116, 126, 0.12), // outline at DisabledOutlineOpacity
   segment-fg-disabled: rgba(29, 27, 32, 0.38), // onSurface at DisabledLabelTextOpacity
+  // Compose's disabled buttons: onSurface at 0.1 under onSurfaceVariant at 0.38 on the filled ones, onSurface at 0.12
+  // under onSurface at 0.38 on the tonal one
+  button-disabled: rgba(29, 27, 32, 0.1),
+  button-fg-disabled: rgba(73, 69, 79, 0.38),
+  button-tonal-disabled: rgba(29, 27, 32, 0.12),
+  button-tonal-fg-disabled: rgba(29, 27, 32, 0.38),
   alert-field-bg: transparent, // Android's dialog fields stay outlined, it does not join them into a filled block
   alert-field-line: transparent,
   menu-separator: -color-outline-variant, // as the menus declare it, not measured
@@ -110,6 +116,10 @@ $dark: (
   joystick-fill-active: rgba(230, 224, 233, 0.24),
   segment-border-disabled: rgba(147, 143, 153, 0.12),
   segment-fg-disabled: rgba(230, 224, 233, 0.38),
+  button-disabled: rgba(230, 224, 233, 0.1),
+  button-fg-disabled: rgba(202, 196, 208, 0.38),
+  button-tonal-disabled: rgba(230, 224, 233, 0.12),
+  button-tonal-fg-disabled: rgba(230, 224, 233, 0.38),
   alert-field-bg: transparent,
   alert-field-line: transparent,
   text-menu-hairline: #48464c,

@@ -23,6 +23,7 @@ import javafx.scene.shape.Path;
 import javafx.scene.shape.VLineTo;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Card;
+import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -32,13 +33,11 @@ import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 
 import java.util.List;
-import java.util.Set;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 
 /**
- * The catalog's apps above its components, as the App Store's and Play Store's front pages: the demos as cards in two
- * columns over a still preview each, and a tap that opens the demo (catalog-apps.css)
+ * The catalog's highlight demos above its list, as the App Store's and Play Store's front pages: cards in two columns
+ * over a still preview each, and a tap that opens the demo (catalog-apps.css)
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -47,7 +46,7 @@ import java.util.stream.Collectors;
 final class CatalogApps extends VBox {
 
     CatalogApps(List<SamplerPage> demos, Consumer<SamplerPage> open) {
-        groups = demos.stream().map(SamplerPage::getGroup).collect(Collectors.toSet());
+        pages = GRID.stream().map(name -> page(demos, name)).toList();
         var grid = new GridPane();
         for (int i = 0; i < 2; i++) {
             var column = new ColumnConstraints();
@@ -55,19 +54,19 @@ final class CatalogApps extends VBox {
             grid.getColumnConstraints().add(column);
         }
         grid.getStyleClass().add("app-grid");
-        for (int i = 0; i < GRID.size(); i++) {
-            grid.add(card(page(demos, GRID.get(i)), open), i % 2, i / 2);
+        for (int i = 0; i < pages.size(); i++) {
+            grid.add(card(pages.get(i), open), i % 2, i / 2);
         }
-        getChildren().addAll(title("Apps"), grid, title("Components"));
+        getChildren().addAll(title("Demos"), grid);
         getStyleClass().add("catalog-apps");
         getStylesheets().add(STYLESHEET);
     }
 
     /**
-     * The groups of the demos that show as cards, which the list below leaves out
+     * The demos that show as cards, which the list below leaves out
      */
-    Set<String> getGroups() {
-        return groups;
+    List<SamplerPage> getPages() {
+        return pages;
     }
 
     /**
@@ -75,7 +74,7 @@ final class CatalogApps extends VBox {
      */
     static Node platforms() {
         var ios = new ToggleButton("iOS", LookMenu.IPHONE.create());
-        var android = new ToggleButton("Android", LookMenu.BUGDROID.create());
+        var android = new ToggleButton("Material", Icons.PALETTE.create());
         ios.setOnAction(event -> MobileTheme.setPlatform(MobileOs.IOS));
         android.setOnAction(event -> MobileTheme.setPlatform(MobileOs.ANDROID));
         var segments = new SegmentedControl();
@@ -95,10 +94,11 @@ final class CatalogApps extends VBox {
      * The demo's preview on a card at the top of its intro, null for a demo without one
      */
     static Node introPreview(String name) {
-        if (!GRID.contains(name)) {
+        var drawing = drawing(name);
+        if (drawing == null) {
             return null;
         }
-        var card = new Card(preview(name));
+        var card = new Card(preview(drawing));
         card.getStyleClass().add("app-intro");
         card.getStylesheets().add(STYLESHEET);
         return card;
@@ -109,9 +109,13 @@ final class CatalogApps extends VBox {
                 .orElseThrow(() -> new IllegalArgumentException("No demo " + name));
     }
 
-    private static Label title(String text) {
+    /**
+     * A section's title, the cards' and the list's below them
+     */
+    static Label title(String text) {
         var title = TextRole.TITLE_2.label(text);
         title.getStyleClass().add("app-section-title");
+        title.getStylesheets().add(STYLESHEET);
         return title;
     }
 
@@ -121,26 +125,29 @@ final class CatalogApps extends VBox {
         var description = TextRole.FOOTNOTE.label(page.getDescription());
         description.getStyleClass().add(Styles.TEXT_MUTED);
         description.setWrapText(true);
-        var card = new Card(preview(page.getName()), name, description);
+        var card = new Card(preview(drawing(page.getName())), name, description);
         card.getStyleClass().add("app-card");
         card.setAccessibleText(page.getName() + ", " + page.getDescription());
         card.setOnAction(event -> open.accept(page));
         return card;
     }
 
-    // a still drawing of what the demo shows, in the theme's colors
-    private static Node preview(String name) {
-        var drawing = switch (name) {
-            case "Teleop" -> joystick();
-            case "Live Chart" -> stepResponse();
-            case "3D viewer" -> picture(SamplePhotos.avatar("T-Series"));
-            case "Sign in" -> code();
-            case "Alerts" -> alerts();
-            case "Gallery" -> thumbnails();
-            case "Shop" -> picture(image("apps/shop/products/t-series-arm.png"));
-            case "Maps" -> streets();
-            default -> throw new IllegalArgumentException("No preview of " + name);
+    // a still drawing of what the demo shows, in the theme's colors, null for a demo without one
+    private static Node drawing(String name) {
+        return switch (name) {
+            case "Native Camera" -> joystick();
+            case "Live Charts" -> stepResponse();
+            case "3D Viewer" -> picture(SamplePhotos.avatar("T-Series"));
+            case "Sign-in Flow" -> code();
+            case "Swipe Lists" -> alerts();
+            case "Photo Viewer" -> thumbnails();
+            case "Cards & Sheets" -> picture(image("apps/shop/products/t-series-arm.png"));
+            case "Native Maps" -> streets();
+            default -> null;
         };
+    }
+
+    private static Node preview(Node drawing) {
         var preview = new StackPane(drawing);
         preview.getStyleClass().add("app-preview");
         // scaled down on a card narrower than the drawing, two columns of 154 px on a 360 dp phone (S20 round 93edc7a08)
@@ -259,11 +266,10 @@ final class CatalogApps extends VBox {
     }
 
     static final String STYLESHEET = CatalogApps.class.getResource("catalog-apps.css").toExternalForm();
-    private static final List<String> GRID = List.of("Teleop", "Maps", "Live Chart", "3D viewer", "Sign in", "Alerts",
-            "Gallery", "Shop");
+    private static final List<String> GRID = List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer");
     private static final List<String> THUMBNAILS = List.of("allegheny-river", "tready-and-maggie", "r8-under-water",
             "h25", "hexapod-lily", "t5-t8-t25");
 
-    private final Set<String> groups;
+    private final List<SamplerPage> pages;
 
 }

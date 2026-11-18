@@ -130,6 +130,8 @@ public final class ThemeTokens {
             "-color-avatar-5", "-color-avatar-6", "-color-avatar-7", "-color-avatar-8",
             "-color-avatar-1-fg", "-color-avatar-2-fg", "-color-avatar-3-fg", "-color-avatar-4-fg",
             "-color-avatar-5-fg", "-color-avatar-6-fg", "-color-avatar-7-fg", "-color-avatar-8-fg",
+            "-color-button-disabled", "-color-button-fg-disabled",
+            "-color-button-tonal-disabled", "-color-button-tonal-fg-disabled",
             "-color-edge-fade",
             "-color-edge-fade-grouped",
             "-color-joystick-fill",

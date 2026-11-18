@@ -52,6 +52,11 @@ $light: map.merge((
   joystick-fill-active: rgba(118, 118, 128, 0.2), // a held joystick's base, one step over tertiarySystemFill, not measured
   segment-border-disabled: transparent, // UISegmentedControl has no outline
   segment-fg-disabled: rgba(60, 60, 67, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
+  // Android's disabled button pairs, here the one gray of every disabled style (_controls.scss)
+  button-disabled: -color-secondary-container,
+  button-fg-disabled: -color-outline,
+  button-tonal-disabled: -color-secondary-container,
+  button-tonal-fg-disabled: -color-outline,
   menu-separator: #ebebeb, // UIMenu's group line, measured about 8 % darker than its card on iOS 27
   list-cell-selected: #d1d1d6, // systemGray4, UITableViewCell's highlight, resolved on the iPhone, iOS 27
   alert-field-bg: #d4d4d4, // UIAlertController's text fields on the alert's card, measured on the iPhone, iOS 27

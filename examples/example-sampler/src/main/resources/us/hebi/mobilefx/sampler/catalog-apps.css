@@ -12,7 +12,11 @@
   -fx-padding: 0 16px 8px 16px;
 }
 
+/* in the list below the cards, at the cards' inset over its groups */
 .app-section-title {
+  -fx-padding: 0 20px 0 20px;
+}
+.catalog-apps > .app-section-title {
   -fx-padding: 8px 4px 0 4px;
 }
 .root:ios .app-section-title {

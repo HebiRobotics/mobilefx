@@ -232,7 +232,7 @@ public class SamplerPagesTest {
         FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
         var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
-        var shell = FxTester.runAndWait(() -> demo("Gallery").openDemo(root.getContent()));
+        var shell = FxTester.runAndWait(() -> demo("Photo Viewer").openDemo(root.getContent()));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             shell.getCurrentPage().getTopAppBar().lookup(".info-button").executeAccessibleAction(AccessibleAction.FIRE);
@@ -258,7 +258,7 @@ public class SamplerPagesTest {
     public void teleopsGearShowsTheIntro() throws Exception {
         var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
         var scene = FxTester.showScene(() -> new Scene(root), 852, 393);
-        var shell = FxTester.runAndWait(() -> demo("Teleop").openDemo(root.getContent()));
+        var shell = FxTester.runAndWait(() -> demo("Native Camera").openDemo(root.getContent()));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             assertFalse(shell.getCurrentPage().isTopAppBarVisible(), "no bar to hold the gear");
@@ -280,7 +280,7 @@ public class SamplerPagesTest {
         FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
         var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
-        var shell = FxTester.runAndWait(() -> demo("Maps").openDemo(root.getContent()));
+        var shell = FxTester.runAndWait(() -> demo("Native Maps").openDemo(root.getContent()));
         FxTester.waitForEvents();
         var toggle = FxTester.runAndWait(() -> {
             shell.lookupAll(".maps-search .icon-button").stream()
@@ -321,7 +321,7 @@ public class SamplerPagesTest {
                     double width = ios ? 393 : 360;
                     double height = ios ? 852 : 800;
                     reachIntro(demo, width, height, ios ? new Insets(59, 0, 34, 0) : new Insets(24, 0, 48, 0));
-                    if (demo.getName().equals("Teleop") || demo.getName().equals("Maps")) {
+                    if (demo.getName().equals("Native Camera") || demo.getName().equals("Native Maps")) {
                         reachIntro(demo, height, width, ios ? new Insets(0, 59, 21, 59) : new Insets(24, 48, 0, 24));
                     }
                 }
@@ -496,7 +496,7 @@ public class SamplerPagesTest {
         return lines;
     }
 
-    private static final Set<String> ANIMATED = Set.of("Progress and empty states", "Live Chart");
+    private static final Set<String> ANIMATED = Set.of("Progress and empty states", "Live Charts");
 
     // past the pages' own motion when they show, then the pulses for 300 ms, about 18 with a running animation
     private static int pulsesAtRest(Scene scene) throws Exception {
@@ -623,14 +623,14 @@ public class SamplerPagesTest {
             {"Color", "Color", null},
             {"Icons", "Icons", null},
             {"Chat", "Chat", null},
-            {"Sign in", "Sign in", null},
-            {"Alerts", "Alerts", null},
-            {"Shop", "Shop", null},
-            {"Teleop", "Teleop", null},
-            {"Maps", "Maps", null},
-            {"PID controller", "Live Chart", null},
-            {"3D viewer", "3D viewer", null},
-            {"Gallery", "Gallery", null},
+            {"Sign in", "Sign-in Flow", null},
+            {"Alerts", "Swipe Lists", null},
+            {"Shop", "Cards & Sheets", null},
+            {"Teleop", "Native Camera", null},
+            {"Maps", "Native Maps", null},
+            {"PID controller", "Live Charts", null},
+            {"3D viewer", "3D Viewer", null},
+            {"Gallery", "Photo Viewer", null},
             {"Emoji", "Text rendering", "Common emoji"},
             {"Tags in rows", "Avatars and tags", "Tags in rows"},
             {"Scrolling", "Scroll panes", null},

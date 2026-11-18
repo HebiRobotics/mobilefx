@@ -137,6 +137,67 @@ public class ButtonSizesTest {
         });
     }
 
+    // the other styles take the plain button's gray too, each beats its own colors
+    @FxTest
+    public void disabledStylesGoGrayOnIos() {
+        FxTester.runAndWait(() -> {
+            var plain = disabled(null);
+            var styled = List.of(disabled(Styles.TONAL), disabled(Styles.SUCCESS), disabled(Styles.DESTRUCTIVE),
+                    disabled("button-outlined"), disabled(Styles.ELEVATED));
+            var root = new VBox(plain);
+            root.getChildren().addAll(styled);
+            var scene = new Scene(root, 393, 600);
+            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.IOS, 1));
+            root.applyCss();
+            root.layout();
+            for (Button button : styled) {
+                assertEquals(fills(plain), fills(button), button.getText());
+                assertEquals(plain.getTextFill(), button.getTextFill(), button.getText());
+                assertEquals(1, button.getOpacity(), button.getText());
+            }
+        });
+    }
+
+    // Compose's disabled buttons: one color pair for the filled styles, another for the tonal ones, no faded button
+    @FxTest
+    public void disabledButtonsTakeComposeColorsOnAndroid() {
+        FxTester.runAndWait(() -> {
+            var plain = disabled(null);
+            var tonal = disabled(Styles.TONAL);
+            var accent = disabled(Styles.ACCENT);
+            var success = disabled(Styles.SUCCESS);
+            var destructive = disabled(Styles.DESTRUCTIVE);
+            var elevated = disabled(Styles.ELEVATED);
+            var enabled = new Button("Enabled");
+            enabled.getStyleClass().add(Styles.ACCENT);
+            var root = new VBox(plain, tonal, accent, success, destructive, elevated, enabled);
+            var scene = new Scene(root, 393, 600);
+            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 1));
+            root.applyCss();
+            root.layout();
+            assertEquals(fills(plain), fills(tonal));
+            assertEquals(plain.getTextFill(), tonal.getTextFill());
+            for (Button filled : List.of(success, destructive, elevated)) {
+                assertEquals(fills(accent), fills(filled), filled.getText());
+                assertEquals(accent.getTextFill(), filled.getTextFill(), filled.getText());
+            }
+            assertNotEquals(fills(plain), fills(accent));
+            assertNotEquals(fills(enabled), fills(accent));
+            for (Button button : List.of(plain, tonal, accent, success, destructive, elevated)) {
+                assertEquals(1, button.getOpacity(), button.getText());
+            }
+        });
+    }
+
+    private static Button disabled(String style) {
+        var button = new Button(style == null ? "Plain" : style);
+        if (style != null) {
+            button.getStyleClass().add(style);
+        }
+        button.setDisable(true);
+        return button;
+    }
+
     private static List<Paint> fills(Button button) {
         return button.getBackground().getFills().stream().map(BackgroundFill::getFill).toList();
     }

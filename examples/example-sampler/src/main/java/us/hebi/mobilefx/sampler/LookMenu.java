@@ -79,7 +79,7 @@ public final class LookMenu {
             "M10 2.5h4a3.5 3.5 0 0 1 3.5 3.5v12a3.5 3.5 0 0 1 -3.5 3.5h-4a3.5 3.5 0 0 1 -3.5 -3.5v-12a3.5 3.5 0 0 1 3.5 -3.5z"
                     + "M10.5 6.25h3a0.5 0.5 0 0 1 0 1h-3a0.5 0.5 0 0 1 0 -1z");
     // the Android robot's head, our own drawing: a half dome, two antennae and two eyes
-    static final Icon BUGDROID = Icon.ofPath("bugdroid", "Android",
+    private static final Icon BUGDROID = Icon.ofPath("bugdroid", "Android",
             "M2.5 18a9.5 9.5 0 0 1 19 0zM7.25 9.8L5.5 6.5M16.75 9.8L18.5 6.5"
                     + "M7.75 14a0.75 0.75 0 1 0 1.5 0a0.75 0.75 0 1 0 -1.5 0zM14.75 14a0.75 0.75 0 1 0 1.5 0a0.75 0.75 0 1 0 -1.5 0z");
     // Material's light_mode and dark_mode, outlined

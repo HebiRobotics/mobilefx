@@ -49,6 +49,10 @@ final class CatalogIcons {
             case "Color" -> tile(PALETTE, Tint.PINK);
             case "Typography" -> tile(TEXT, Tint.INDIGO);
             case "Icons" -> tile(SHAPES, Tint.ORANGE);
+            case "Sign-in Flow" -> tile(PERSON, Tint.BLUE);
+            case "Swipe Lists" -> tile(LISTS, Tint.ORANGE);
+            case "Photo Viewer" -> tile(PHOTO, Tint.PINK);
+            case "Cards & Sheets" -> tile(CARDS, Tint.TEAL);
             case "Chat" -> tile(CHAT, Tint.GREEN);
             case "Stacked overlays" -> tile(LAYERS, Tint.PURPLE);
             case "Dialog layouts" -> tile(DIALOG, Tint.GRAY);

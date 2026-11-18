@@ -259,6 +259,10 @@ Text {
   -color-joystick-fill-active: rgba(29, 27, 32, 0.16);
   -color-segment-border-disabled: rgba(121, 116, 126, 0.12);
   -color-segment-fg-disabled: rgba(29, 27, 32, 0.38);
+  -color-button-disabled: rgba(29, 27, 32, 0.1);
+  -color-button-fg-disabled: rgba(73, 69, 79, 0.38);
+  -color-button-tonal-disabled: rgba(29, 27, 32, 0.12);
+  -color-button-tonal-fg-disabled: rgba(29, 27, 32, 0.38);
   -color-alert-field-bg: transparent;
   -color-alert-field-line: transparent;
   -color-menu-separator: -color-outline-variant;
@@ -360,6 +364,10 @@ Text {
     -color-joystick-fill-active: rgba(230, 224, 233, 0.24);
     -color-segment-border-disabled: rgba(147, 143, 153, 0.12);
     -color-segment-fg-disabled: rgba(230, 224, 233, 0.38);
+    -color-button-disabled: rgba(230, 224, 233, 0.1);
+    -color-button-fg-disabled: rgba(202, 196, 208, 0.38);
+    -color-button-tonal-disabled: rgba(230, 224, 233, 0.12);
+    -color-button-tonal-fg-disabled: rgba(230, 224, 233, 0.38);
     -color-alert-field-bg: transparent;
     -color-alert-field-line: transparent;
     -color-text-menu-hairline: #48464c;
@@ -436,6 +444,10 @@ Text {
   -color-joystick-fill-active: rgba(230, 224, 233, 0.24);
   -color-segment-border-disabled: rgba(147, 143, 153, 0.12);
   -color-segment-fg-disabled: rgba(230, 224, 233, 0.38);
+  -color-button-disabled: rgba(230, 224, 233, 0.1);
+  -color-button-fg-disabled: rgba(202, 196, 208, 0.38);
+  -color-button-tonal-disabled: rgba(230, 224, 233, 0.12);
+  -color-button-tonal-fg-disabled: rgba(230, 224, 233, 0.38);
   -color-alert-field-bg: transparent;
   -color-alert-field-line: transparent;
   -color-text-menu-hairline: #48464c;
@@ -522,6 +534,10 @@ Text {
   -color-joystick-fill-active: rgba(29, 27, 32, 0.16);
   -color-segment-border-disabled: rgba(121, 116, 126, 0.12);
   -color-segment-fg-disabled: rgba(29, 27, 32, 0.38);
+  -color-button-disabled: rgba(29, 27, 32, 0.1);
+  -color-button-fg-disabled: rgba(73, 69, 79, 0.38);
+  -color-button-tonal-disabled: rgba(29, 27, 32, 0.12);
+  -color-button-tonal-fg-disabled: rgba(29, 27, 32, 0.38);
   -color-alert-field-bg: transparent;
   -color-alert-field-line: transparent;
   -color-menu-separator: -color-outline-variant;
@@ -3745,6 +3761,89 @@ Text {
 }
 .button.elevated:disabled {
   -fx-effect: none;
+}
+
+.button:disabled, .button.tonal:disabled, .toggle-button:disabled, .toggle-button.tonal:disabled, .menu-button:disabled, .menu-button.tonal:disabled, .split-menu-button:disabled, .split-menu-button.tonal:disabled {
+  -color-button-bg: -color-button-tonal-disabled;
+  -color-button-bg-hover: -color-button-bg;
+  -color-button-bg-focused: -color-button-bg;
+  -color-button-bg-pressed: -color-button-bg;
+  -color-button-bg-selected: -color-button-bg;
+  -color-button-fg: -color-button-tonal-fg-disabled;
+  -color-button-fg-hover: -color-button-fg;
+  -color-button-fg-focused: -color-button-fg;
+  -color-button-fg-pressed: -color-button-fg;
+  -color-button-fg-selected: -color-button-fg;
+  -color-button-border: transparent;
+  -color-button-border-hover: -color-button-border;
+  -color-button-border-focused: -color-button-border;
+  -color-button-border-pressed: -color-button-border;
+  -fx-opacity: 1;
+}
+.button:disabled .icon, .button.tonal:disabled .icon, .toggle-button:disabled .icon, .toggle-button.tonal:disabled .icon, .menu-button:disabled .icon, .menu-button.tonal:disabled .icon, .split-menu-button:disabled .icon, .split-menu-button.tonal:disabled .icon {
+  -fx-border-color: -color-button-fg;
+}
+.button:default:disabled, .button.accent:disabled, .button.success:disabled, .button.destructive:disabled, .button.elevated:disabled, .toggle-button:default:disabled, .toggle-button.accent:disabled, .toggle-button.success:disabled, .toggle-button.destructive:disabled, .toggle-button.elevated:disabled, .menu-button:default:disabled, .menu-button.accent:disabled, .menu-button.success:disabled, .menu-button.destructive:disabled, .menu-button.elevated:disabled, .split-menu-button:default:disabled, .split-menu-button.accent:disabled, .split-menu-button.success:disabled, .split-menu-button.destructive:disabled, .split-menu-button.elevated:disabled {
+  -color-button-bg: -color-button-disabled;
+  -color-button-bg-hover: -color-button-bg;
+  -color-button-bg-focused: -color-button-bg;
+  -color-button-bg-pressed: -color-button-bg;
+  -color-button-bg-selected: -color-button-bg;
+  -color-button-fg: -color-button-fg-disabled;
+  -color-button-fg-hover: -color-button-fg;
+  -color-button-fg-focused: -color-button-fg;
+  -color-button-fg-pressed: -color-button-fg;
+  -color-button-fg-selected: -color-button-fg;
+  -color-button-border: transparent;
+  -color-button-border-hover: -color-button-border;
+  -color-button-border-focused: -color-button-border;
+  -color-button-border-pressed: -color-button-border;
+  -fx-opacity: 1;
+}
+.button:default:disabled .icon, .button.accent:disabled .icon, .button.success:disabled .icon, .button.destructive:disabled .icon, .button.elevated:disabled .icon, .toggle-button:default:disabled .icon, .toggle-button.accent:disabled .icon, .toggle-button.success:disabled .icon, .toggle-button.destructive:disabled .icon, .toggle-button.elevated:disabled .icon, .menu-button:default:disabled .icon, .menu-button.accent:disabled .icon, .menu-button.success:disabled .icon, .menu-button.destructive:disabled .icon, .menu-button.elevated:disabled .icon, .split-menu-button:default:disabled .icon, .split-menu-button.accent:disabled .icon, .split-menu-button.success:disabled .icon, .split-menu-button.destructive:disabled .icon, .split-menu-button.elevated:disabled .icon {
+  -fx-border-color: -color-button-fg;
+}
+.button.flat:disabled, .button.accent.flat:disabled, .button.success.flat:disabled, .button.destructive.flat:disabled, .button.button-outlined:disabled, .toggle-button.flat:disabled, .toggle-button.accent.flat:disabled, .toggle-button.success.flat:disabled, .toggle-button.destructive.flat:disabled, .toggle-button.button-outlined:disabled, .menu-button.flat:disabled, .menu-button.accent.flat:disabled, .menu-button.success.flat:disabled, .menu-button.destructive.flat:disabled, .menu-button.button-outlined:disabled, .split-menu-button.flat:disabled, .split-menu-button.accent.flat:disabled, .split-menu-button.success.flat:disabled, .split-menu-button.destructive.flat:disabled, .split-menu-button.button-outlined:disabled {
+  -color-button-bg: transparent;
+  -color-button-bg-hover: -color-button-bg;
+  -color-button-bg-focused: -color-button-bg;
+  -color-button-bg-pressed: -color-button-bg;
+  -color-button-bg-selected: -color-button-bg;
+  -color-button-fg: -color-button-fg-disabled;
+  -color-button-fg-hover: -color-button-fg;
+  -color-button-fg-focused: -color-button-fg;
+  -color-button-fg-pressed: -color-button-fg;
+  -color-button-fg-selected: -color-button-fg;
+  -color-button-border: transparent;
+  -color-button-border-hover: -color-button-border;
+  -color-button-border-focused: -color-button-border;
+  -color-button-border-pressed: -color-button-border;
+  -fx-opacity: 1;
+}
+.button.flat:disabled .icon, .button.accent.flat:disabled .icon, .button.success.flat:disabled .icon, .button.destructive.flat:disabled .icon, .button.button-outlined:disabled .icon, .toggle-button.flat:disabled .icon, .toggle-button.accent.flat:disabled .icon, .toggle-button.success.flat:disabled .icon, .toggle-button.destructive.flat:disabled .icon, .toggle-button.button-outlined:disabled .icon, .menu-button.flat:disabled .icon, .menu-button.accent.flat:disabled .icon, .menu-button.success.flat:disabled .icon, .menu-button.destructive.flat:disabled .icon, .menu-button.button-outlined:disabled .icon, .split-menu-button.flat:disabled .icon, .split-menu-button.accent.flat:disabled .icon, .split-menu-button.success.flat:disabled .icon, .split-menu-button.destructive.flat:disabled .icon, .split-menu-button.button-outlined:disabled .icon {
+  -fx-border-color: -color-button-fg;
+}
+
+.toggle-button:selected:disabled {
+  -fx-background-color: -color-button-bg;
+  -color-button-bg: -color-button-disabled;
+  -color-button-bg-hover: -color-button-bg;
+  -color-button-bg-focused: -color-button-bg;
+  -color-button-bg-pressed: -color-button-bg;
+  -color-button-bg-selected: -color-button-bg;
+  -color-button-fg: -color-button-fg-disabled;
+  -color-button-fg-hover: -color-button-fg;
+  -color-button-fg-focused: -color-button-fg;
+  -color-button-fg-pressed: -color-button-fg;
+  -color-button-fg-selected: -color-button-fg;
+  -color-button-border: transparent;
+  -color-button-border-hover: -color-button-border;
+  -color-button-border-focused: -color-button-border;
+  -color-button-border-pressed: -color-button-border;
+  -fx-opacity: 1;
+}
+.toggle-button:selected:disabled .icon {
+  -fx-border-color: -color-button-fg;
 }
 
 .button {

@@ -110,6 +110,10 @@ final class AccentSheet {
         int onSurface = n.tone(dark ? 90 : 10);
         tokens.put("joystick-fill", rgba(onSurface, dark ? 0.16 : 0.12));
         tokens.put("joystick-fill-active", rgba(onSurface, dark ? 0.24 : 0.16));
+        tokens.put("button-disabled", rgba(onSurface, 0.1));
+        tokens.put("button-fg-disabled", rgba(nv.tone(dark ? 80 : 30), 0.38));
+        tokens.put("button-tonal-disabled", rgba(onSurface, 0.12));
+        tokens.put("button-tonal-fg-disabled", rgba(onSurface, 0.38));
         return tokens;
     }
 

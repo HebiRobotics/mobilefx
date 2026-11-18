@@ -14,10 +14,11 @@ import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * The sampler's pages as Compose's Material Catalog lists its components: a list group per group, a row per page that
- * names what it shows, and a search over both, the demos as cards above the groups where it has them
+ * names what it shows, and a search over both, where it has demos the highlights as cards and the rest in sections
  *
  * @author Florian Enner
  * @since 23 Oct 2026
@@ -54,11 +55,30 @@ final class Catalog extends Page {
             if (found.isEmpty()) {
                 list.getChildren().add(new EmptyState(Icons.SEARCH, "No matches", "No page shows \"" + search.getText().strip() + "\""));
             } else if (list == rows && cards) {
-                add(list, found.stream().filter(page -> !apps.getGroups().contains(page.getGroup())).toList());
+                sections(found.stream().filter(page -> !apps.getPages().contains(page)).toList());
             } else {
                 add(list, found);
             }
         }
+        if (footer != null && rows.getChildren().getLast() instanceof ListGroup last) {
+            last.setFooter(footer);
+        }
+    }
+
+    // below the cards, each under its title: the other demos as patterns, the components by group and the styles
+    private void sections(List<SamplerPage> pages) {
+        Predicate<SamplerPage> pattern = page -> page.getGroup().equals(SamplerPages.DEMOS);
+        Predicate<SamplerPage> style = page -> page.getGroup().equals(SamplerPages.STYLES);
+        rows.getChildren().addAll(CatalogApps.title("Patterns"), group(pages.stream().filter(pattern).toList()),
+                CatalogApps.title("Components"));
+        add(rows, pages.stream().filter(pattern.or(style).negate()).toList());
+        rows.getChildren().addAll(CatalogApps.title("Styles"), group(pages.stream().filter(style).toList()));
+    }
+
+    private ListGroup group(List<SamplerPage> pages) {
+        var group = new ListGroup();
+        pages.forEach(page -> group.getRows().add(row(page)));
+        return group;
     }
 
     private void add(VBox rows, List<SamplerPage> pages) {
@@ -68,20 +88,21 @@ final class Catalog extends Page {
                 group = new ListGroup(page.getGroup());
                 rows.getChildren().add(group);
             }
-            var row = ListItem.disclosure(page.getName(), page.getDescription(), () -> {
-                search.setExpanded(false);
-                if (page.isDemo()) {
-                    page.openDemo(getContent());
-                } else {
-                    onOpen.accept(page);
-                }
-            });
-            row.setLeading(CatalogIcons.tile(page));
-            group.getRows().add(row);
+            group.getRows().add(row(page));
         }
-        if (rows == this.rows && footer != null) {
-            group.setFooter(footer);
-        }
+    }
+
+    private ListItem row(SamplerPage page) {
+        var row = ListItem.disclosure(page.getName(), page.getDescription(), () -> {
+            search.setExpanded(false);
+            if (page.isDemo()) {
+                page.openDemo(getContent());
+            } else {
+                onOpen.accept(page);
+            }
+        });
+        row.setLeading(CatalogIcons.tile(page));
+        return row;
     }
 
     /**
@@ -92,7 +113,8 @@ final class Catalog extends Page {
     }
 
     /**
-     * The demos as cards above the page's list, which leaves their group out while no search filters it
+     * The highlight demos as cards above the page's list, which leaves them out and shows the rest in sections while no
+     * search filters it
      */
     void setApps(List<SamplerPage> demos) {
         apps = new CatalogApps(demos, page -> page.openDemo(getContent()));

@@ -510,6 +510,56 @@ $badge-offset-y: 9px !default;
   }
 }
 
+// a disabled button's colors in every state, which beat a style class's own
+@mixin button-disabled($bg, $fg) {
+  -color-button-bg: $bg;
+  -color-button-bg-hover: -color-button-bg;
+  -color-button-bg-focused: -color-button-bg;
+  -color-button-bg-pressed: -color-button-bg;
+  -color-button-bg-selected: -color-button-bg;
+  -color-button-fg: $fg;
+  -color-button-fg-hover: -color-button-fg;
+  -color-button-fg-focused: -color-button-fg;
+  -color-button-fg-pressed: -color-button-fg;
+  -color-button-fg-selected: -color-button-fg;
+  -color-button-border: transparent;
+  -color-button-border-hover: -color-button-border;
+  -color-button-border-focused: -color-button-border;
+  -color-button-border-pressed: -color-button-border;
+  -fx-opacity: 1;
+
+  .icon {
+    -fx-border-color: -color-button-fg;
+  }
+}
+
+@if not $ios {
+  // Compose's disabled colors in place of AtlantaFX's faded button (androidx-main b24aac3, Button.kt:1238-1428):
+  // the tonal button's (FilledTonalButtonTokens.kt:36-46), the filled and elevated ones' (FilledButtonTokens.kt:28-42,
+  // ElevatedButtonTokens.kt:28-42), the label alone on the outlined and text ones (OutlinedButtonTokens.kt:27-30,
+  // TextButtonTokens.kt:28-31)
+  .button, .toggle-button, .menu-button, .split-menu-button {
+    &:disabled, &.tonal:disabled {
+      @include button-disabled(-color-button-tonal-disabled, -color-button-tonal-fg-disabled);
+    }
+
+    &:default:disabled, &.accent:disabled, &.success:disabled, &.destructive:disabled, &.elevated:disabled {
+      @include button-disabled(-color-button-disabled, -color-button-fg-disabled);
+    }
+
+    &.flat:disabled, &.accent.flat:disabled, &.success.flat:disabled, &.destructive.flat:disabled,
+    &.button-outlined:disabled {
+      @include button-disabled(transparent, -color-button-fg-disabled);
+    }
+  }
+
+  // a selected toggle as a filled button
+  .toggle-button:selected:disabled {
+    -fx-background-color: -color-button-bg;
+    @include button-disabled(-color-button-disabled, -color-button-fg-disabled);
+  }
+}
+
 @if $ios {
   // the stock skins in place of Android's ripple. JavaFX never resets a skin from CSS to the default, so where one
   // theme names a skin the other names one too, or a switch of the platform keeps it.
@@ -522,10 +572,11 @@ $badge-offset-y: 9px !default;
   }
 
   // UIButton.Configuration.filled disabled, gray in place of a faded tint: tertiarySystemFill under tertiaryLabel, the
-  // label alone on a flat button, measured on the iPhone, iOS 27. JavaFX weighs a pseudo-class below a style class, so
-  // accent names itself to beat AtlantaFX's .button.accent
+  // label alone on a flat button, measured on the iPhone, iOS 27, and the other styles alike, whose disabled look is not
+  // measured. JavaFX weighs a pseudo-class below a style class, so each style names itself to beat its own colors.
   .button, .toggle-button, .menu-button, .split-menu-button {
-    &:disabled, &.accent:disabled {
+    &:disabled, &.accent:disabled, &.tonal:disabled, &.success:disabled, &.destructive:disabled,
+    &.button-outlined:disabled, &.elevated:disabled {
       -color-button-bg: -color-secondary-container;
       -color-button-bg-hover: -color-button-bg;
       -color-button-bg-focused: -color-button-bg;
@@ -547,7 +598,7 @@ $badge-offset-y: 9px !default;
       }
     }
 
-    &.flat:disabled, &.accent.flat:disabled {
+    &.flat:disabled, &.accent.flat:disabled, &.success.flat:disabled, &.destructive.flat:disabled {
       -color-button-bg: transparent;
       -color-button-fg: -color-outline;
     }

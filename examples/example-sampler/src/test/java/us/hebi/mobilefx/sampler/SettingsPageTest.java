@@ -72,7 +72,7 @@ public class SettingsPageTest {
             FxTester.waitForEvents();
             var rows = rows(root);
             FxTester.runAndWait(() -> {
-                assertEquals(List.of("# Appearance", "Platform", "Light or dark", "Accent", "Android navigation", "# Motion", "Animations", "Android motion",
+                assertEquals(List.of("# Appearance", "Platform", "Light or dark", "Accent", "Material navigation", "# Motion", "Animations", "Material motion",
                         "# Developer", "Frame counter", "Outline slow paths", "Test pages", "# About", "Version", "What this app is", "Open source licenses", "Export pages..."), lines(rows), start.name());
                 assertEquals(List.of(text(start), "System", "Default", "Gestures", "System", "Standard"), values(rows), start.name());
             });
@@ -86,11 +86,11 @@ public class SettingsPageTest {
             choose(root, rows, "Accent", List.of("Default", "Orange"), "Default", "Orange");
             assertEquals(SettingsPage.FIELD_ORANGE, FxTester.runAndWait(() -> MobileTheme.getAccent()), start.name());
             var bars = FxTester.runAndWait(() -> (FakeSystemBars) root.lookup(".fake-system-bars"));
-            choose(root, rows, "Android navigation", List.of("3-button", "Gestures"), "Gestures", "3-button");
+            choose(root, rows, "Material navigation", List.of("3-button", "Gestures"), "Gestures", "3-button");
             assertEquals(NavigationMode.THREE_BUTTON, FxTester.runAndWait(() -> bars.getNavigationMode()), start.name());
             choose(root, rows, "Animations", List.of("System", "Full", "Reduced", "Cross-fade", "Off"), "System", "Off");
             assertEquals(Animations.OFF, FxTester.runAndWait(() -> MobileTheme.animationsProperty().get()), start.name());
-            choose(root, rows, "Android motion", List.of("Standard", "Expressive", "Classic (Views)"), "Standard", "Expressive");
+            choose(root, rows, "Material motion", List.of("Standard", "Expressive", "Classic (Views)"), "Standard", "Expressive");
             assertEquals(AndroidMotion.EXPRESSIVE, FxTester.runAndWait(() -> MobileTheme.androidMotionProperty().get()), start.name());
             FxTester.runAndWait(() -> {
                 assertEquals(List.of(text(other), "Dark", "Orange", "3-button", "Off", "Expressive"), values(rows), start + " the values moved");

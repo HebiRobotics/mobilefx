@@ -13,6 +13,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -126,9 +127,8 @@ public class CatalogTest {
             assertEquals(List.of("# Navigation", "Drawer and rail - Drawer, side sheet, rail on tablets"),
                     lines(rows(catalog)));
             catalog.search.setText("");
-            long components = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)
-                    && !page.getGroup().equals(SamplerPages.DEMOS)).count();
-            assertEquals(components, items(rows(catalog)).size(), "all again once it is cleared, the demos as cards");
+            long expected = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).count() - 4;
+            assertEquals(expected, items(rows(catalog)).size(), "all again once it is cleared, the highlight demos as cards");
         });
     }
 
@@ -254,7 +254,8 @@ public class CatalogTest {
         }
     }
 
-    // the apps as cards above the components, two by four, and no row of their group until a search
+    // the highlight demos as cards, two by two, no row of theirs until a search, the other demos as rows under Patterns,
+    // and the styles under a title of their own below the components
     @Test
     public void theAppsAreCardsAboveTheComponents() throws Exception {
         var root = startSampler(393, 852);
@@ -262,12 +263,18 @@ public class CatalogTest {
         FxTester.runAndWait(() -> {
             assertEquals("MobileFX", catalog.getTopAppBar().getTitle());
             assertEquals("Search apps and components", catalog.search.getPromptText());
-            assertEquals(List.of("Teleop", "Maps", "Live Chart", "3D viewer", "Sign in", "Alerts", "Gallery", "Shop"),
+            assertEquals(List.of("Native Maps", "Native Camera", "Live Charts", "3D Viewer"),
                     catalog.getContent().lookupAll(".card").stream().map(CatalogTest::cardName).toList());
-            assertFalse(lines(rows(catalog)).contains("# " + SamplerPages.DEMOS), "no row of the demos");
+            assertEquals(List.of("Demos", "Patterns", "Components", "Styles"), catalog.getContent().lookupAll(".app-section-title")
+                    .stream().map(title -> ((Label) title).getText()).toList());
+            var groups = rows(catalog).getChildren().stream().filter(ListGroup.class::isInstance).map(ListGroup.class::cast).toList();
+            assertEquals(List.of("Chat", "Swipe Lists", "Photo Viewer", "Cards & Sheets", "Sign-in Flow"), titles(groups.getFirst()));
+            assertEquals(List.of("Color", "Typography", "Icons"), titles(groups.getLast()));
+            assertNull(groups.getFirst().getHeader());
+            assertNull(groups.getLast().getHeader());
             catalog.search.setText("pid");
             var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
-            assertEquals(List.of("# " + SamplerPages.DEMOS, "Live Chart - Live PID tuning on a chart"), lines(matches));
+            assertEquals(List.of("# " + SamplerPages.DEMOS, "Live Charts - Live PID tuning on a chart"), lines(matches));
             catalog.search.setText("");
         });
     }
@@ -296,7 +303,8 @@ public class CatalogTest {
         }
     }
 
-    // the segments below the bar pick the platform and follow it when the look menu picks one
+    // the segments below the bar pick the platform and follow it when the look menu picks one, Android's as Material
+    // (App Store guideline 2.3.10)
     @Test
     public void theSegmentsSwitchThePlatformBothWays() throws Exception {
         var root = startSampler(393, 852);
@@ -304,6 +312,7 @@ public class CatalogTest {
         try {
             FxTester.runAndWait(() -> {
                 var segments = (SegmentedControl) catalog.getContent().lookup(".segmented-control");
+                assertEquals(List.of("iOS", "Material"), segments.getSegments().stream().map(ToggleButton::getText).toList());
                 assertEquals(0, segments.getSelectedIndex(), "iOS to start with");
                 segments.getSegments().get(1).fire();
                 assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
@@ -336,6 +345,10 @@ public class CatalogTest {
         } finally {
             FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
         }
+    }
+
+    private static List<String> titles(ListGroup group) {
+        return group.getRows().stream().map(row -> ((ListItem) row).getTitle()).toList();
     }
 
     private static String cardName(Node card) {
