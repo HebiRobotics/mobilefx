@@ -10,7 +10,8 @@ import org.graalvm.nativeimage.c.function.CFunction;
  * NativeViewHandle: a view of the platform below the app's, placed in scene px
  * <p>
  * Scene px are points on iOS and dp on Android. The id comes from the platform's add, which a
- * module's own natives call and hand the id back from.
+ * module's own natives call and hand the id back from. Its owner closes it once the view is no longer
+ * needed, which frees the native view.
  *
  * @author Florian Enner
  * @since 18 Nov 2026

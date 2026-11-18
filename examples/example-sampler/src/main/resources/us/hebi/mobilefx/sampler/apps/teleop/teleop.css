@@ -25,6 +25,39 @@
     -fx-padding: 0;
 }
 
+.teleop .teleop-surface.teleop-modes {
+    -fx-padding: 0 6px;
+}
+
+.teleop .teleop-battery-cell {
+    -fx-border-color: white;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 4px;
+    -fx-padding: 2px;
+    -fx-min-width: 26px;
+    -fx-min-height: 13px;
+    -fx-max-width: 26px;
+    -fx-max-height: 13px;
+}
+
+.teleop .teleop-battery-fill {
+    -fx-background-color: white;
+    -fx-background-radius: 1.5px;
+}
+
+.teleop .teleop-battery-cell:low .teleop-battery-fill {
+    -fx-background-color: -color-error;
+}
+
+.teleop .teleop-battery-nub {
+    -fx-background-color: white;
+    -fx-background-radius: 0 1.5px 1.5px 0;
+    -fx-min-width: 2px;
+    -fx-min-height: 5px;
+    -fx-max-width: 2px;
+    -fx-max-height: 5px;
+}
+
 .teleop .teleop-dot {
     -fx-background-color: #7bd88f;
     -fx-background-radius: 5px;
@@ -36,4 +69,18 @@
 
 .teleop:stopped .teleop-dot {
     -fx-background-color: -color-error;
+}
+
+.teleop .teleop-ring {
+    -fx-border-color: rgba(255, 255, 255, 0.8);
+    -fx-border-width: 2px;
+    -fx-border-radius: 32px;
+    -fx-min-width: 64px;
+    -fx-min-height: 64px;
+    -fx-max-width: 64px;
+    -fx-max-height: 64px;
+}
+
+.teleop .teleop-ring:disabled {
+    -fx-border-color: rgba(255, 255, 255, 0.4);
 }

@@ -61,6 +61,11 @@
             <groupId>us.hebi.mobile</groupId>
             <artifactId>mobile-files</artifactId>
         </dependency>
+        <!-- the Teleop app's live camera -->
+        <dependency>
+            <groupId>us.hebi.mobile</groupId>
+            <artifactId>mobile-camera</artifactId>
+        </dependency>
         <dependency>
             <groupId>${javafx.group}</groupId>
             <artifactId>javafx-controls</artifactId>

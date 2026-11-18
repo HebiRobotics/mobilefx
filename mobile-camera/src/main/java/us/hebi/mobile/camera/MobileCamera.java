@@ -176,8 +176,8 @@ public final class MobileCamera {
 
     /**
      * The preview, the whole frame letterboxed unless setPreviewFill(true), which setFrame places in
-     * scene px. One view for the app's life until its close(), then a new one. On the desktop a handle
-     * that does nothing
+     * scene px. One view for the app's life until its close(), then a new one. The caller closes it once
+     * the preview is no longer shown. On the desktop a handle that does nothing
      */
     public static synchronized NativeViewHandle getPreview() {
         if (preview == null || preview.isClosed()) {

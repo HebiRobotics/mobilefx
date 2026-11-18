@@ -57,6 +57,8 @@
             </array>
         </dict>
     </dict>
+    <key>NSCameraUsageDescription</key>
+    <string>Shows the camera under the Teleop controls.</string>
     <!-- Export compliance: the sampler opens no connection and encrypts nothing, so uploads skip the question -->
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>

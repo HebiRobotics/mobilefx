@@ -5,18 +5,21 @@ import javafx.application.ColorScheme;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobilefx.controls.Joystick;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.controls.ScreenOrientation;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.SamplerFonts;
@@ -30,7 +33,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The Teleop demo: the left stick raises the mast and the right one moves the picture, both back at rest on release, STOP holds both
- * sticks until Resume, the page keeps the phone in landscape and its picture runs under the system bars
+ * sticks until Resume, the page keeps the phone in landscape and its picture runs under the system bars. On the live camera the
+ * right stick moves a ring over it instead, Photo | Camera shows only where there is a camera, the battery only where the phone tells
+ * its level, and the screen stays on
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -81,6 +86,121 @@ public class TeleopAppTest {
     }
 
     @Test
+    public void onTheLiveCameraTheRightStickMovesTheRingUpToTheEdges() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> page.setLive(true));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var content = page.<Region>getContent().getChildrenUnmodifiable();
+            assertInstanceOf(NativeView.class, content.getFirst(), "the camera in place of the picture");
+            assertSame(page.getRing(), content.get(1), "the ring over the camera, under the controls");
+            var ring = page.getRing();
+            push(page.getCamera(), 30, -30);
+            assertTrue(ring.getTranslateX() > 0, "right moves the ring right: " + ring.getTranslateX());
+            assertTrue(ring.getTranslateY() < 0, "up moves the ring up: " + ring.getTranslateY());
+            release(page.getCamera());
+            push(page.getCamera(), 400, 0);
+            assertEquals((WIDTH - ring.getWidth()) / 2, ring.getTranslateX(), 1e-9, "at the edge at full deflection");
+            release(page.getCamera());
+            assertEquals(0, ring.getTranslateX(), 1e-9);
+            assertEquals(0, ring.getTranslateY(), 1e-9);
+        });
+    }
+
+    @Test
+    public void backOnThePictureTheRightStickPansItAgain() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> page.setLive(true));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            page.setLive(false);
+            var content = page.<Region>getContent().getChildrenUnmodifiable();
+            assertSame(page.getPicture(), content.getFirst());
+            assertFalse(content.contains(page.getRing()));
+            push(page.getCamera(), 30, -30);
+            assertTrue(page.getPicture().getTranslateX() < 0, "pans: " + page.getPicture().getTranslateX());
+            release(page.getCamera());
+        });
+    }
+
+    @Test
+    public void leavingTheSceneGoesBackToThePicture() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> page.setLive(true));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var handle = page.getPreviewHandle();
+            root.getScene().setRoot(new Group());
+            assertFalse(page.isLive());
+            assertEquals(0, page.getLive().getSelectedIndex(), "back on Photo");
+            assertSame(page.getPicture(), page.<Region>getContent().getChildrenUnmodifiable().getFirst());
+            assertTrue(handle.isClosed(), "the camera's view closed");
+            assertNull(page.getPreviewHandle());
+        });
+    }
+
+    @Test
+    public void photoClosesTheCameraForANewOneNextTime() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> page.setLive(true));
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            var first = page.getPreviewHandle();
+            var view = page.<Region>getContent().getChildrenUnmodifiable().getFirst();
+            page.getLive().setSelectedIndex(0);
+            assertTrue(first.isClosed(), "closed on Photo");
+            assertNull(page.getPreviewHandle());
+            page.setLive(true);
+            assertNotSame(first, page.getPreviewHandle());
+            assertFalse(page.getPreviewHandle().isClosed());
+            assertNotSame(view, page.<Region>getContent().getChildrenUnmodifiable().getFirst(), "a new view for it");
+        });
+    }
+
+    @Test
+    public void theSegmentsFollowTheLiveCamera() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            assertEquals(0, page.getLive().getSelectedIndex(), "Photo at first");
+            page.setLive(true);
+            assertEquals(1, page.getLive().getSelectedIndex());
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            page.getLive().setSelectedIndex(0);
+            assertFalse(page.isLive(), "Photo goes back to the picture");
+            assertSame(page.getPicture(), page.<Region>getContent().getChildrenUnmodifiable().getFirst());
+        });
+    }
+
+    @Test
+    public void noSegmentsWithoutACamera() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            assertFalse(page.getLive().isVisible());
+            assertFalse(page.getLive().isManaged());
+            assertFalse(page.getLive().getParent().isVisible(), "nor their surface");
+            assertFalse(page.isLive());
+        });
+    }
+
+    @Test
+    public void noBatteryWhileTheLevelIsUnknown() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            assertTrue(Double.isNaN(MobilePlatform.getBatteryLevel()), "the JVM does not tell");
+            assertFalse(page.getBattery().isVisible());
+            assertFalse(page.getBattery().isManaged());
+        });
+    }
+
+    @Test
+    public void keepsTheScreenOn() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> assertTrue(page.isKeepScreenOn()));
+    }
+
+    @Test
     public void stopHoldsBothSticksUntilResume() throws Exception {
         var page = show();
         FxTester.runAndWait(() -> {
@@ -88,11 +208,13 @@ public class TeleopAppTest {
             page.getStop().fire();
             assertTrue(page.getMastStick().isDisabled());
             assertTrue(page.getCamera().isDisabled());
+            assertTrue(page.getRing().isDisabled(), "the ring held with the stick");
             assertEquals("Stopped", page.getState().getText());
             assertEquals("Resume", page.getStop().getText());
             page.getStop().fire();
             assertFalse(page.getMastStick().isDisabled());
             assertFalse(page.getCamera().isDisabled());
+            assertFalse(page.getRing().isDisabled());
             assertEquals("Connected", page.getState().getText());
             assertEquals("STOP", page.getStop().getText());
         });
