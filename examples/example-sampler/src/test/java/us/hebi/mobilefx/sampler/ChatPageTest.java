@@ -2,6 +2,7 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
 import javafx.util.Duration;
@@ -128,6 +129,40 @@ public class ChatPageTest {
                 Application.setUserAgentStylesheet(MobileTheme.getStylesheet(before));
             });
         }
+    }
+
+    // the add button and the microphone on one line while the field is empty, on Android also with the field, whose
+    // height on iOS follows the system font's line
+    @Test
+    public void theComposerIsCentered() throws Exception {
+        MobileOs before = FxTester.runAndWait(MobileTheme::getPlatform);
+        try {
+            for (MobileOs os : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.runAndWait(() -> {
+                    MobileTheme.setPlatform(os);
+                    Application.setUserAgentStylesheet(MobileTheme.getStylesheet(os));
+                });
+                var page = show();
+                String mic = os == MobileOs.IOS ? ".chat-field > .inside" : ".chat-composer > .send";
+                FxTester.runAndWait(() -> {
+                    double add = centerY(page.getComposer().lookup(".chat-composer > .add"));
+                    assertEquals(add, centerY(page.getComposer().lookup(mic)), 0.5, os + " microphone");
+                    if (os == MobileOs.ANDROID) {
+                        assertEquals(add, centerY(page.getComposer().lookup(".chat-field")), 0.5, os + " field");
+                    }
+                });
+            }
+        } finally {
+            FxTester.runAndWait(() -> {
+                MobileTheme.setPlatform(before);
+                Application.setUserAgentStylesheet(MobileTheme.getStylesheet(before));
+            });
+        }
+    }
+
+    private static double centerY(Node node) {
+        var bounds = node.localToScene(node.getBoundsInLocal());
+        return bounds.getCenterY();
     }
 
     private static ChatPage show() throws Exception {

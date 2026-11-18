@@ -102,11 +102,10 @@ final class AlertsPage extends Page {
             int index = rows.indexOf(row);
             rows.remove(index);
             filter();
-            new Snackbar("Marked as done").action("Undo", () -> {
-                row.reset(false);
+            new Snackbar("Marked as done").action("Undo", () -> row.insert(() -> {
                 rows.add(index, row);
                 filter();
-            }).show(getShell());
+            })).show(getShell());
         });
     }
 

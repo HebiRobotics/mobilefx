@@ -270,7 +270,8 @@ public class Motion {
     // a section that opens or closes, SwiftUI's default spring of a DisclosureGroup (duration 0.5, no bounce) from
     // memory, on Android LONG with STANDARD for Compose's expandVertically, not measured
     static final Spring DISCLOSURE = new Spring(0.50, 1.0);
-    // a row that its list deletes slides out while its height closes, UITableView's deleteRows from memory, not measured
+    // a row that its list deletes slides out while its height closes, UITableView's deleteRows, and one that it
+    // inserts fades in while its height opens, insertRows with .fade, both from memory, not measured
     static final Duration ROW_DELETE = LONG;
     // a photo viewer's zoom after a pinch or a double tap, its drag down back or away, its show and close, not measured
     static final Spring PHOTO_ZOOM = new Spring(0.35, 1.0);
@@ -293,8 +294,8 @@ public class Motion {
     // fade through between tabs, the new one also grows a little
     static final Duration FADE_THROUGH_OUT = Duration.millis(70);
     static final Duration FADE_THROUGH_IN = Duration.millis(365);
-    // a row that its list removes fades out, then the rows below move up, RecyclerView's DefaultItemAnimator (remove
-    // 120 ms, move 250 ms in the AOSP source), not measured
+    // a row that its list removes fades out, then the rows below move up, and one that it adds fades in after they
+    // moved down, RecyclerView's DefaultItemAnimator (remove and add 120 ms, move 250 ms in the AOSP source), not measured
     static final Duration ROW_FADE = Duration.millis(120);
     static final Duration ROW_CLOSE = Duration.millis(250);
     // BottomSheetDialog's window animations and its linear dim, the Views scheme's sheet

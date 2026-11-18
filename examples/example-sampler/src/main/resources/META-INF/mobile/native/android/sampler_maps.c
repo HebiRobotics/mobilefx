@@ -59,3 +59,15 @@ void sampler_maps_set_dark(int viewId, int dark) {
     (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapsViewClass, method, (jint) viewId, (jboolean) (dark != 0));
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
+
+// NativeMap.setPadding0 in the image calls this directly
+void sampler_maps_set_padding(int viewId, double top, double right, double bottom, double left) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("setPadding", "(IDDDD)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapsViewClass, method, (jint) viewId, top, right, bottom, left);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}

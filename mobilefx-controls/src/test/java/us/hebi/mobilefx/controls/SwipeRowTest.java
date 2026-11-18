@@ -154,6 +154,55 @@ public class SwipeRowTest {
         }
     }
 
+    // an inserted row fades in while its height opens on iOS and after it opened on Android, without motion at once
+    @FxTest
+    public void insertOpensTheRowBeforeItShows() throws Exception {
+        var row = FxTester.runAndWait(() -> {
+            var created = new ListItem();
+            created.setTitle("Row");
+            return created;
+        });
+        var swipe = FxTester.runAndWait(() -> new SwipeRow(row).action(Icons.CLOSE, "Delete", () -> {
+        }, ActionStyle.DESTRUCTIVE));
+        var list = FxTester.runAndWait(() -> new VBox(swipe));
+        var scene = FxTester.showScene(() -> {
+            var created = new Scene(list, 393, 600);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            created.getPreferences().setReducedMotion(false);
+            return created;
+        }, 393, 600);
+        for (MobileOs platform : PLATFORMS) {
+            FxTester.runAndWait(() -> scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform)));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                double height = swipe.getHeight();
+                assertTrue(height > 40, platform + " row " + height + " px high");
+                list.getChildren().remove(swipe);
+                swipe.insert(() -> list.getChildren().add(swipe));
+                FxTester.advance(Duration.millis(INSERT_MID_MILLIS));
+                assertTrue(swipe.getHeight() > 0 && swipe.getHeight() < height, platform + " opening at " + swipe.getHeight() + " px");
+                if (platform == MobileOs.IOS) {
+                    assertTrue(swipe.getOpacity() > 0 && swipe.getOpacity() < 1, platform + " fading in at " + swipe.getOpacity());
+                } else {
+                    assertEquals(0, swipe.getOpacity(), platform + " not before its height opened");
+                }
+                FxTester.advance(Duration.millis(INSERT_END_MILLIS));
+                assertEquals(height, swipe.getHeight(), platform + " open");
+                assertEquals(1, swipe.getOpacity(), platform + " shown");
+                assertFalse(swipe.isMouseTransparent(), platform + " takes touches again");
+                assertTrue(FxTester.isAtRest(scene), platform + " at rest");
+
+                scene.getPreferences().setReducedMotion(true);
+                list.getChildren().remove(swipe);
+                swipe.insert(() -> list.getChildren().add(swipe));
+                FxTester.advance(Duration.millis(16));
+                assertEquals(height, swipe.getHeight(), platform + " open at once with reduced motion");
+                assertEquals(1, swipe.getOpacity(), platform + " shown at once");
+                scene.getPreferences().setReducedMotion(false);
+            });
+        }
+    }
+
     // UIKit closes the open row from the touch down anywhere else and that touch does nothing more. Android has no
     // such modal touch outside of a scrim, so there the touch also taps, scrolls or swipes what it hit.
     @FxTest
@@ -660,6 +709,9 @@ public class SwipeRowTest {
     // into UIKit's 300 ms and Material's fade of 120 ms and close of 250 ms, and well past both
     private static final int DISMISS_MID_MILLIS = 180;
     private static final int DISMISS_END_MILLIS = 300;
+    // into the opening height and past its end on both platforms
+    private static final int INSERT_MID_MILLIS = 150;
+    private static final int INSERT_END_MILLIS = 300;
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};
     // between two drags of a 120 Hz screen
     private static final long TOUCH_NANOS = 8_000_000;

@@ -5,6 +5,7 @@ import javafx.application.ColorScheme;
 import javafx.event.ActionEvent;
 import javafx.scene.AccessibleAction;
 import javafx.scene.Scene;
+import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.apps.alerts.AlertsPage.Filter;
+import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.nio.file.Path;
@@ -24,8 +26,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Alerts demo: its filters and search, Done with an Undo, an opened alert read, and pictures of the list in the
- * four themes in target/snapshots/apps
+ * The Alerts demo: its filters and search, Done with an Undo that brings the row back with motion, an opened alert
+ * read, and pictures of the list in the four themes in target/snapshots/apps
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -98,6 +100,45 @@ public class AlertsAppTest {
             assertEquals(8, page.getShown().size());
             assertSame(daisy, page.getShown().get(2), "back in its place");
         });
+    }
+
+    @FxTest
+    public void undoBringsTheRowBackWithMotion() throws Exception {
+        try {
+            for (MobileOs platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                MobileTheme.animationsProperty().set(Animations.FULL);
+                var shell = show();
+                var page = page(shell);
+                var daisy = page.getShown().get(2);
+                double height = daisy.getHeight();
+                daisy.getActions().getFirst().getOnAction().run();
+                FxTester.settle(shell.getScene());
+                assertFalse(page.getShown().contains(daisy), platform + " done");
+
+                var undo = shell.getScene().getRoot().lookup(".snackbar .action");
+                assertNotNull(undo, platform + " the snackbar with its undo");
+                undo.executeAccessibleAction(AccessibleAction.FIRE);
+                assertSame(daisy, page.getShown().get(2), platform + " back in its place");
+                FxTester.advance(Duration.millis(150));
+                assertTrue(daisy.getHeight() > 0 && daisy.getHeight() < height, platform + " opening at " + daisy.getHeight() + " px");
+                assertTrue(daisy.getOpacity() < 1, platform + " fading in at " + daisy.getOpacity());
+                FxTester.advance(Duration.millis(300));
+                assertEquals(height, daisy.getHeight(), platform + " open");
+                assertEquals(1, daisy.getOpacity(), platform + " shown");
+
+                MobileTheme.animationsProperty().set(Animations.OFF);
+                daisy.getActions().getFirst().getOnAction().run();
+                FxTester.advance(Duration.millis(16));
+                shell.getScene().getRoot().lookup(".snackbar .action").executeAccessibleAction(AccessibleAction.FIRE);
+                FxTester.advance(Duration.millis(16));
+                assertEquals(height, daisy.getHeight(), platform + " back at once without animations");
+                assertEquals(1, daisy.getOpacity(), platform.name());
+            }
+        } finally {
+            MobileTheme.animationsProperty().set(Animations.OFF);
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
     }
 
     @Test

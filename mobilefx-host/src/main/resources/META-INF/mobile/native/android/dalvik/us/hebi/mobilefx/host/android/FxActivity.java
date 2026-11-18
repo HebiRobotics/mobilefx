@@ -354,7 +354,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         sendSafeArea(true);
     }
 
-    // Top, right, bottom, left of the system bars and cutout that overlap the content view, in dp,
+    // Top, right, bottom, left of the system bars and cutout that overlap the FxView, in dp,
     // which are JavaFX px on Android
     private void sendSafeArea(final boolean always) {
         View decor = getWindow().getDecorView();
@@ -394,11 +394,11 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         }
 
         int[] location = new int[2];
-        content.getLocationInWindow(location);
+        view.getLocationInWindow(location);
         double[] values = {
                 Math.max(0, top - location[1]) / density,
-                Math.max(0, right - (decor.getWidth() - location[0] - content.getWidth())) / density,
-                Math.max(0, bottom - (decor.getHeight() - location[1] - content.getHeight())) / density,
+                Math.max(0, right - (decor.getWidth() - location[0] - view.getWidth())) / density,
+                Math.max(0, bottom - (decor.getHeight() - location[1] - view.getHeight())) / density,
                 Math.max(0, left - location[0]) / density
         };
         if (always || !Arrays.equals(values, lastSafeArea)) {
@@ -420,16 +420,18 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         Log.i(TAG, "safe area dp top, right, bottom, left " + Arrays.toString(values) + bottoms);
     }
 
-    // The keyboard's overlap of the content view in dp, the seconds and the control points of the
+    // The keyboard's overlap of the FxView in dp, the seconds and the control points of the
     // curve, the platform's IME curve (InsetsController's SYNC_IME_INTERPOLATOR). Sends only changes.
     private void sendKeyboard(WindowInsets insets, double seconds) {
         if (insets == null) {
             return;
         }
         int[] location = new int[2];
-        content.getLocationInWindow(location);
-        int below = getWindow().getDecorView().getHeight() - location[1] - content.getHeight();
-        double height = Math.max(0, insets.getInsets(WindowInsets.Type.ime()).bottom - below) / density;
+        view.getLocationInWindow(location);
+        int below = getWindow().getDecorView().getHeight() - location[1] - view.getHeight();
+        int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
+        // the FxView's whole-dp part below the window counts only under a keyboard, else it was a keyboard of its own
+        double height = ime == 0 ? 0 : Math.max(0, ime - below) / density;
         if (height != lastKeyboard) {
             lastKeyboard = height;
             nativeKeyboard(height, seconds, 0.2, 0, 0, 1);
@@ -504,6 +506,28 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             setFocusableInTouchMode(true);
             // for the fields of a form, the view itself has no value
             setImportantForAutofill(IMPORTANT_FOR_AUTOFILL_YES);
+        }
+
+        // Monocle's AndroidScreen truncates the surface to whole dp, and prism draws up from the surface's bottom,
+        // so the surface grows to whole dp past the content's right and bottom, under the bars. The height also to
+        // whole px, as prism's top edge is the dp height in px rounded down
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int width = MeasureSpec.getSize(widthMeasureSpec);
+            int height = MeasureSpec.getSize(heightMeasureSpec);
+            setMeasuredDimension((int) Math.ceil(Math.ceil(width / density) * density), wholeDpAndPx(height));
+        }
+
+        // A density of n/160 has whole px at most every 160 dp, a density not that exact keeps the ceiling
+        private int wholeDpAndPx(int px) {
+            int first = (int) Math.ceil(px / density);
+            for (int dp = first; dp < first + 160; dp++) {
+                float scaled = dp * density;
+                if (scaled == (int) scaled && (int) (scaled / density) == dp) {
+                    return (int) scaled;
+                }
+            }
+            return (int) Math.ceil(first * density);
         }
 
         @Override

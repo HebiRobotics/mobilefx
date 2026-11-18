@@ -331,6 +331,11 @@
     -fx-padding: 4px;
 }
 
+/* level with the buttons in the pill, which its padding lifts off the bottom */
+.root:android .chat-composer > .add {
+    -fx-translate-y: -4px;
+}
+
 /* the theme's padding of an Android text area is the scroll pane's, where the scrolled text clips */
 .root:android .chat-field > .text-area > .scroll-pane {
     -fx-padding: 10px 0 10px 0;

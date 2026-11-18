@@ -2,8 +2,10 @@ package us.hebi.mobilefx.sampler.apps.maps;
 
 import javafx.beans.InvalidationListener;
 import javafx.geometry.Pos;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -35,7 +37,7 @@ import java.util.Locale;
 /**
  * The platform's map under the system bars with JavaFX cards floating over it (maps.css): a search with the look's
  * palette at the top that suggests three places and moves the map to the one picked, and at the bottom end a menu of the map's types above a button that moves the map back to the
- * office
+ * office. The menu's switch keeps the map out of the system bars instead
  */
 @Reachable(resources = "maps.css")
 final class MapsPage extends Page {
@@ -66,9 +68,9 @@ final class MapsPage extends Page {
         var hybrid = type("Hybrid", NativeMap.HYBRID);
         new ToggleGroup().getToggles().addAll(standard, satellite, hybrid);
         standard.setSelected(true);
-        types.getItems().addAll(standard, satellite, hybrid);
+        types.getItems().addAll(standard, satellite, hybrid, new SeparatorMenuItem(), underBars);
         types.getStyleClass().add(Styles.BUTTON_ICON);
-        types.setAccessibleText("Map type");
+        types.setAccessibleText("Map options");
         var bottom = new VBox(12, button(types), button(recenter));
         bottom.setAlignment(Pos.BOTTOM_RIGHT);
         // touches beside the cards go to the map
@@ -76,8 +78,11 @@ final class MapsPage extends Page {
         var overlay = new BorderPane(null, searchCard, null, bottom, null);
         overlay.getStyleClass().add("maps-overlay");
         overlay.setPickOnBounds(false);
-        // the map under the system bars, the cards out of them
-        safeAreaProperty().addListener((obs, old, insets) -> StackPane.setMargin(overlay, insets));
+        // the map under the system bars, the cards and the map's logo out of them
+        safeAreaProperty().addListener((obs, old, insets) -> {
+            StackPane.setMargin(overlay, insets);
+            NativeMap.setPadding(handle, insets);
+        });
 
         content.getStyleClass().add("maps");
         content.getStylesheets().add(STYLESHEET);
@@ -97,6 +102,7 @@ final class MapsPage extends Page {
         setTopAppBarVisible(false);
         setTabBarVisible(false);
         setExtendsUnderSystemBars(true);
+        underBars.selectedProperty().bindBidirectional(extendsUnderSystemBarsProperty());
     }
 
     NativeView getMap() {
@@ -125,6 +131,10 @@ final class MapsPage extends Page {
 
     MenuButton getTypes() {
         return types;
+    }
+
+    CheckMenuItem getUnderBars() {
+        return underBars;
     }
 
     private List<Place> matches() {
@@ -175,7 +185,7 @@ final class MapsPage extends Page {
     private static final Icon RECENTER = Icon.ofPath("recenter", "Re-center", "M12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"
             + "M12 2v3M12 19v3M2 12h3M19 12h3M12 13.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z");
     // after Material's layers, two stacked sheets
-    private static final Icon LAYERS = Icon.ofPath("layers", "Map type", "M12 3l9 6-9 6-9-6zM3 14l9 6 9-6");
+    private static final Icon LAYERS = Icon.ofPath("layers", "Map options", "M12 3l9 6-9 6-9-6zM3 14l9 6 9-6");
     private static final String STYLESHEET = MapsPage.class.getResource("maps.css").toExternalForm();
     private static final List<Place> PLACES = List.of(
             new Place("HEBI Robotics", NativeMap.LATITUDE, NativeMap.LONGITUDE),
@@ -194,5 +204,6 @@ final class MapsPage extends Page {
     private final IconButton settings = new IconButton(Icons.SETTINGS, SamplerPages::showInfo);
     private final IconButton recenter = new IconButton(RECENTER, () -> NativeMap.center(handle));
     private final MenuButton types = new MenuButton(null, LAYERS.create());
+    private final CheckMenuItem underBars = new CheckMenuItem("Map under system bars");
 
 }

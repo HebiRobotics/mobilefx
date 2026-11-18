@@ -2,6 +2,7 @@ package us.hebi.mobilefx.sampler.apps.maps;
 
 import com.oracle.svm.core.annotate.Substitute;
 import com.oracle.svm.core.annotate.TargetClass;
+import javafx.geometry.Insets;
 import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CFunction;
@@ -59,6 +60,15 @@ final class NativeMap {
         }
     }
 
+    // Keeps the map's logo, attribution and controls inside the insets [scene px], nothing once it is closed. MapKit's
+    // map keeps them in its window's safe area itself
+    static void setPadding(NativeViewHandle map, Insets insets) {
+        int id = map.getId();
+        if (id != 0) {
+            setPadding0(id, insets.getTop(), insets.getRight(), insets.getBottom(), insets.getLeft());
+        }
+    }
+
     // The id of a new map around the point [deg], dark for 1, 0 on the desktop
     private static int create0(double latitudeDeg, double longitudeDeg, int dark) {
         return 0;
@@ -74,6 +84,10 @@ final class NativeMap {
 
     // Shows the map of the id dark for 1, else light
     private static void setDark0(int id, int dark) {
+    }
+
+    // Pads Google's map of the id by the insets [scene px], nothing on iOS
+    private static void setPadding0(int id, double top, double right, double bottom, double left) {
     }
 
     private NativeMap() {
@@ -101,5 +115,16 @@ final class NativeMapSubstitutions {
     @Substitute
     @CFunction("sampler_maps_set_dark")
     private static native void setDark0(int id, int dark);
+
+}
+
+// see META-INF/mobile/native/android/sampler_maps.c
+@Platforms(Platform.ANDROID.class)
+@TargetClass(NativeMap.class)
+final class NativeMapAndroid {
+
+    @Substitute
+    @CFunction("sampler_maps_set_padding")
+    private static native void setPadding0(int id, double top, double right, double bottom, double left);
 
 }

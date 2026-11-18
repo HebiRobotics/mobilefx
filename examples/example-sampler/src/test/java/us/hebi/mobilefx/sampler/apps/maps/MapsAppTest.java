@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The Maps demo: the map fills the page under the system bars, the search with the look's palette, the map type menu
  * and the re-center button float over it out of them, a touch beside the cards goes to the map, and the menu checks
- * the type picked last
+ * the type picked last. Its switch keeps the map inside the safe area
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -83,6 +83,35 @@ public class MapsAppTest {
                 assertTrue(inScene(page.getMap()).contains(card), "over the map: " + card);
             }
         });
+    }
+
+    @Test
+    public void theSwitchKeepsTheMapOutOfTheSystemBars() throws Exception {
+        try {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                FxTester.useTheme(platform, ColorScheme.LIGHT);
+                var page = show(SAFE_AREA);
+                var underBars = page.getUnderBars();
+                assertTrue(FxTester.runAndWait(underBars::isSelected), platform + " on at first");
+                assertTrue(FxTester.runAndWait(() -> page.getTypes().getItems().contains(underBars)), "in the map's menu");
+                assertEquals("Map under system bars", underBars.getText());
+
+                FxTester.runAndWait(() -> underBars.setSelected(false));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
+                    var inside = new BoundingBox(0, 59, WIDTH, HEIGHT - 59 - 34);
+                    assertEquals(inside, inScene(page.getMap()), platform + " inside the safe area");
+                    assertEquals(inside, inScene(page.getContent().lookup(".maps-overlay")), platform + " the cards with it");
+                });
+
+                FxTester.runAndWait(() -> underBars.setSelected(true));
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> assertEquals(new BoundingBox(0, 0, WIDTH, HEIGHT), inScene(page.getMap()),
+                        platform + " under the system bars again"));
+            }
+        } finally {
+            FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        }
     }
 
     @Test
@@ -152,7 +181,7 @@ public class MapsAppTest {
     public void theTypeMenuChecksThePickedType() throws Exception {
         var page = show(SAFE_AREA);
         FxTester.runAndWait(() -> {
-            var items = page.getTypes().getItems();
+            var items = page.getTypes().getItems().stream().filter(RadioMenuItem.class::isInstance).toList();
             assertEquals(List.of("Standard", "Satellite", "Hybrid"), items.stream().map(MenuItem::getText).toList());
             assertEquals(List.of("Standard"), checked(items), "standard at first");
             items.get(1).fire();

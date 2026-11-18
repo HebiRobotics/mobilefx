@@ -69,6 +69,7 @@ public class FxTester {
             throw new TimeoutException("the JavaFX toolkit did not start within " + FX_TIMEOUT_MILLIS + " ms");
         }
         runAndWait(() -> Platform.setImplicitExit(false));
+        runAndWait(FxTester::skipHeldPulses);
         started = true;
     }
 
@@ -385,6 +386,22 @@ public class FxTester {
         hold();
     }
 
+    // A pulse the toolkit posted before the hold does nothing while held. It would let go of the hold as it ends and
+    // let the toolkit's timer post the next, each moving the animations on by another 1/60 s.
+    private static void skipHeldPulses() {
+        try {
+            var toolkit = Toolkit.getToolkit();
+            var pulse = (Runnable) PULSE_RUNNABLE.get(toolkit);
+            PULSE_RUNNABLE.set(toolkit, (Runnable) () -> {
+                if (!held) {
+                    pulse.run();
+                }
+            });
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     // the toolkit posts no pulse while it believes one is running
     private static void hold() {
         try {
@@ -465,6 +482,7 @@ public class FxTester {
     private static final Field NEXT_PULSE_REQUESTED;
     private static final Field PULSE_REQUESTED;
     private static final Field PULSE_RUNNING;
+    private static final Field PULSE_RUNNABLE;
     private static boolean held;
 
     static {
@@ -475,7 +493,8 @@ public class FxTester {
             NEXT_PULSE_REQUESTED = quantum.getDeclaredField("nextPulseRequested");
             PULSE_REQUESTED = Class.forName("com.sun.javafx.tk.quantum.QuantumToolkit$PulseTask").getDeclaredField("isRunning");
             PULSE_RUNNING = quantum.getDeclaredField("pulseRunning");
-            for (var member : new AccessibleObject[]{ANIMATION_PULSE, ANIMATION_RUNNABLE, NEXT_PULSE_REQUESTED, PULSE_REQUESTED, PULSE_RUNNING}) {
+            PULSE_RUNNABLE = quantum.getDeclaredField("pulseRunnable");
+            for (var member : new AccessibleObject[]{ANIMATION_PULSE, ANIMATION_RUNNABLE, NEXT_PULSE_REQUESTED, PULSE_REQUESTED, PULSE_RUNNING, PULSE_RUNNABLE}) {
                 member.setAccessible(true);
             }
         } catch (ReflectiveOperationException e) {

@@ -323,6 +323,41 @@ public class SwipeRow extends StackPane {
         motion.play();
     }
 
+    /**
+     * Runs insertion, e.g. to put the row back into its list after an undo, and then brings it in: with -mobile-motion
+     * ios it fades in while its height opens, as UITableView's insertRows, with android its height opens and then it
+     * fades in, as RecyclerView's DefaultItemAnimator, without motion at once.
+     */
+    public void insert(Runnable insertion) {
+        motion.stop();
+        spring.set(0);
+        settle(false);
+        insertion.run();
+        if (!Motion.isOn(this) || getRow() == null) {
+            inserted();
+            return;
+        }
+        setMouseTransparent(true);
+        setOpacity(0);
+        shown.set(0);
+        if (style.get() == Motion.Scheme.ANDROID) {
+            motion = new Timeline(
+                    new KeyFrame(Motion.ROW_CLOSE, new KeyValue(shown, 1, Interpolator.EASE_BOTH), new KeyValue(opacityProperty(), 0)),
+                    new KeyFrame(Motion.ROW_CLOSE.add(Motion.ROW_FADE), new KeyValue(opacityProperty(), 1, Interpolator.EASE_BOTH)));
+        } else {
+            motion = new Timeline(new KeyFrame(Motion.ROW_DELETE, new KeyValue(opacityProperty(), 1, Interpolator.EASE_BOTH),
+                    new KeyValue(shown, 1, Interpolator.EASE_BOTH)));
+        }
+        motion.setOnFinished(event -> inserted());
+        motion.play();
+    }
+
+    private void inserted() {
+        setMouseTransparent(false);
+        setOpacity(1);
+        shown.set(1);
+    }
+
     // whole again for a list that takes it back, e.g. after an undo
     private void dismissed(Runnable removal) {
         removal.run();

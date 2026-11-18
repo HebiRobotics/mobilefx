@@ -116,6 +116,27 @@ public final class MapsView {
         });
     }
 
+    // Keeps the logo, attribution and controls of the map of the id inside the insets [dp] once it is ready, on any
+    // thread. Nothing for a surface or once closed
+    static void setPadding(final int id, final double top, final double right, final double bottom, final double left) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                final View view = MobileNativeViews.get(id);
+                if (view instanceof MapView) {
+                    ((MapView) view).getMapAsync(new OnMapReadyCallback() {
+                        @Override
+                        public void onMapReady(GoogleMap map) {
+                            float density = view.getResources().getDisplayMetrics().density;
+                            map.setPadding((int) Math.round(left * density), (int) Math.round(top * density),
+                                    (int) Math.round(right * density), (int) Math.round(bottom * density));
+                        }
+                    });
+                }
+            }
+        });
+    }
+
     // The view starts in the activity's current state, resumed, and follows it until it leaves its window, which a
     // close does, or the activity is destroyed
     private static void follow(final Activity activity, final MapView view) {

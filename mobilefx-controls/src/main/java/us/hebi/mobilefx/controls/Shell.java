@@ -723,7 +723,8 @@ public class Shell extends StackPane {
         if (height <= 0 || scene == null) {
             return height;
         }
-        double below = scene.getHeight() - localToScene(getLayoutBounds()).getMaxY();
+        // where it rests, not where the full-screen cover that comes up has it on the way
+        double below = scene.getHeight() - localToScene(getLayoutBounds()).getMaxY() + FullScreenCover.offset(this);
         return Math.max(0, height - below);
     }
 

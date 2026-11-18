@@ -394,6 +394,35 @@ public class FullScreenTest {
         }
     }
 
+    // A shell that comes up over a keyboard pads its pages as one shown at once, not also by its way up from below the
+    // screen: the 2 dp keyboard of the Android 16 phone's grown surface squeezed the demos' pages under their bars on iOS, blank
+    // until a platform switch laid them out again (Android 16 round 213ff6240)
+    @FxTest
+    public void aCoverComingUpPadsByTheKeyboardOnly() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                double atOnce = paddingOverKeyboard(platform, false);
+                assertTrue(atOnce > 0, platform.name());
+                assertEquals(atOnce, paddingOverKeyboard(platform, true), 0.01, platform.name());
+            });
+        }
+    }
+
+    // the bottom padding of the pages of a shell shown full screen while the keyboard is up, at rest after its enter
+    private static double paddingOverKeyboard(MobileOs platform, boolean motion) {
+        var root = root(platform, shell("Content"));
+        if (motion) {
+            MotionScenes.setAnimations(root.getScene(), MobileTheme.Animations.FULL);
+        }
+        root.applyKeyboard(KEYBOARD, Duration.ZERO, Motion.STANDARD);
+        var app = shell("App");
+        root.showFullScreen(app);
+        layOut(root);
+        FxTester.advance(Duration.seconds(1));
+        assertEquals(0, cover(root, 0).getTranslateY(), 0.01, platform + " at rest");
+        return ((Region) app.lookup(".pages")).getPadding().getBottom();
+    }
+
     private static void back(MobileRoot root, Shell content, String by) {
         switch (by) {
             case "root" -> assertTrue(root.back() || content.back());

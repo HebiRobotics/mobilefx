@@ -90,6 +90,16 @@ final class FullScreenCover extends StackPane {
         return false;
     }
 
+    // [px] how far the cover around the node is below its place while it comes up or leaves, 0 without one
+    static double offset(Node node) {
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (at instanceof FullScreenCover cover) {
+                return cover.getTranslateY();
+            }
+        }
+        return 0;
+    }
+
     // the page that shows below takes the phone's orientation lock and screen-on back, as on a navigation
     private void followBelow() {
         Node below = root.getContent();
