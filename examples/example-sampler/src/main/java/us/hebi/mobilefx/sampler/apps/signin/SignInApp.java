@@ -10,7 +10,7 @@ import us.hebi.mobilefx.controls.TextRole;
 
 /**
  * The Sign in demo: a work email, a one-time code sent to it, then a welcome, each step a page pushed onto the one
- * before (signin.css). Any code but 000000 signs in, nothing is sent anywhere.
+ * before (signin.css). Only 000000 signs in, nothing is sent anywhere.
  *
  * @author Florian Enner
  * @since 17 Nov 2026

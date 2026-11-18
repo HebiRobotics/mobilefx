@@ -1,4 +1,4 @@
-/* The PID controller demo (PidPage): the chart in a row under a slim header, then the settings rows. */
+/* The Live Chart demo (PidPage): the chart in a row under a slim header, then the settings rows. */
 
 .pid .chart {
     -fx-pref-width: 0;

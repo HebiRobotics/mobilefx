@@ -26,7 +26,7 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The PID controller demo: the PID settles on its setpoint and Kd damps the overshoot, auto flip flips the setpoint every 2 s,
+ * The Live Chart demo: the PID settles on its setpoint and Kd damps the overshoot, auto flip flips the setpoint every 2 s,
  * it runs from the show until Stop, leaving the page or closing the demo and runs again after a stop, a touch on the chart scrolls the page, and
  * a short chart gets fewer ticks than a large one, up to chart-fx.css's six
  *

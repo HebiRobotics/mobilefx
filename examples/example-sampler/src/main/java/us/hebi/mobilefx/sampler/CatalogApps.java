@@ -9,7 +9,6 @@ import javafx.scene.image.Image;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.StackPane;
@@ -37,9 +36,8 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
- * The catalog's apps above its components, as the App Store's and Play Store's front pages: Teleop's picture across
- * the width, the other demos as cards in two columns over a still preview each, and a tap that opens the demo
- * (catalog-apps.css)
+ * The catalog's apps above its components, as the App Store's and Play Store's front pages: the demos as cards in two
+ * columns over a still preview each, and a tap that opens the demo (catalog-apps.css)
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -59,7 +57,7 @@ final class CatalogApps extends VBox {
         for (int i = 0; i < GRID.size(); i++) {
             grid.add(card(page(demos, GRID.get(i)), open), i % 2, i / 2);
         }
-        getChildren().addAll(title("Apps"), hero(page(demos, HERO), open), grid, title("Components"));
+        getChildren().addAll(title("Apps"), grid, title("Components"));
         getStyleClass().add("catalog-apps");
         getStylesheets().add(STYLESHEET);
     }
@@ -103,27 +101,6 @@ final class CatalogApps extends VBox {
         return title;
     }
 
-    // the picture cut to the card, its text in white over a shade at the bottom
-    private static Card hero(SamplerPage page, Consumer<SamplerPage> open) {
-        var picture = new ImageRegion(SamplePhotos.photo("treadward-teleop.jpg"));
-        var shade = new Region();
-        shade.getStyleClass().add("app-hero-shade");
-        var name = TextRole.TITLE_2.label(page.getName());
-        var description = TextRole.SUBHEADLINE.label(page.getDescription());
-        description.setWrapText(true);
-        var text = new VBox(name, description);
-        text.getStyleClass().add("app-hero-text");
-        text.setMaxHeight(Region.USE_PREF_SIZE);
-        StackPane.setAlignment(text, Pos.BOTTOM_LEFT);
-        var stack = new StackPane(picture, shade, text);
-        VBox.setVgrow(stack, Priority.ALWAYS);
-        var hero = new Card(stack);
-        hero.getStyleClass().add("app-hero");
-        hero.setAccessibleText(page.getName() + ", " + page.getDescription());
-        hero.setOnAction(event -> open.accept(page));
-        return hero;
-    }
-
     private static Card card(SamplerPage page, Consumer<SamplerPage> open) {
         var name = TextRole.HEADLINE.label(page.getName());
         name.getStyleClass().add("app-name");
@@ -140,7 +117,8 @@ final class CatalogApps extends VBox {
     // a still drawing of what the demo shows, in the theme's colors
     private static Node preview(String name) {
         var preview = new StackPane(switch (name) {
-            case "PID controller" -> stepResponse();
+            case "Teleop" -> joystick();
+            case "Live Chart" -> stepResponse();
             case "3D viewer" -> picture(SamplePhotos.avatar("T-Series"));
             case "Sign in" -> code();
             case "Alerts" -> alerts();
@@ -164,6 +142,20 @@ final class CatalogApps extends VBox {
                 new HLineTo(132));
         response.getStyleClass().add("app-preview-response");
         return new Group(setpoint, response);
+    }
+
+    // the base of a stick with a chevron to each side and the accent's thumb pushed off center
+    private static Node joystick() {
+        var base = new Circle(66, 32, 28);
+        base.getStyleClass().add("app-preview-stick-base");
+        var chevrons = new Path(new MoveTo(62, 12), new LineTo(66, 8), new LineTo(70, 12),
+                new MoveTo(62, 52), new LineTo(66, 56), new LineTo(70, 52),
+                new MoveTo(46, 28), new LineTo(42, 32), new LineTo(46, 36),
+                new MoveTo(86, 28), new LineTo(90, 32), new LineTo(86, 36));
+        chevrons.getStyleClass().add("app-preview-chevrons");
+        var thumb = new Circle(71, 28, 12);
+        thumb.getStyleClass().add("app-preview-stick-thumb");
+        return new Group(base, chevrons, thumb);
     }
 
     // a grid of streets, one across it, and the accent's pin at a corner
@@ -244,9 +236,8 @@ final class CatalogApps extends VBox {
     }
 
     private static final String STYLESHEET = CatalogApps.class.getResource("catalog-apps.css").toExternalForm();
-    private static final String HERO = "Teleop";
-    private static final List<String> GRID = List.of("PID controller", "3D viewer", "Sign in", "Alerts", "Gallery", "Shop",
-            "Maps");
+    private static final List<String> GRID = List.of("Teleop", "Maps", "Live Chart", "3D viewer", "Sign in", "Alerts",
+            "Gallery", "Shop");
     private static final List<String> THUMBNAILS = List.of("allegheny-river", "tready-and-maggie", "r8-under-water",
             "h25", "hexapod-lily", "t5-t8-t25");
 

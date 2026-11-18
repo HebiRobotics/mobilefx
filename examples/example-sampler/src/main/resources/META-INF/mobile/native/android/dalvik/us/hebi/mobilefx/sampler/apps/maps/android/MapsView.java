@@ -52,30 +52,32 @@ public final class MapsView {
                         .camera(camera)
                         .mapColorScheme(MapColorScheme.FOLLOW_SYSTEM));
                 follow(activity, view);
-                view.getMapAsync(new OnMapReadyCallback() {
-                    @Override
-                    public void onMapReady(GoogleMap ready) {
-                        map = ready;
-                    }
-                });
                 return view;
             }
         });
     }
 
-    // Moves the map to the point [deg], on any thread
-    static void center(final double latitudeDeg, final double longitudeDeg) {
+    // Moves the map of the id to the point [deg] once it is ready, on any thread. Nothing for a surface or once closed
+    static void center(final int id, final double latitudeDeg, final double longitudeDeg) {
         MAIN.post(new Runnable() {
             @Override
             public void run() {
-                if (map != null) {
-                    map.animateCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(latitudeDeg, longitudeDeg), ZOOM));
+                View view = MobileNativeViews.get(id);
+                if (view instanceof MapView) {
+                    ((MapView) view).getMapAsync(new OnMapReadyCallback() {
+                        @Override
+                        public void onMapReady(GoogleMap map) {
+                            LatLng point = new LatLng(latitudeDeg, longitudeDeg);
+                            map.animateCamera(CameraUpdateFactory.newLatLngZoom(point, ZOOM));
+                        }
+                    });
                 }
             }
         });
     }
 
-    // The view starts in the activity's current state, resumed, and follows it until the activity is destroyed
+    // The view starts in the activity's current state, resumed, and follows it until it leaves its window, which a
+    // close does, or the activity is destroyed
     private static void follow(final Activity activity, final MapView view) {
         view.onCreate(null);
         view.onStart();
@@ -84,6 +86,7 @@ public final class MapsView {
         final Lifecycle lifecycle = new Lifecycle(activity, view);
         application.registerActivityLifecycleCallbacks(lifecycle);
         application.registerComponentCallbacks(lifecycle);
+        view.addOnAttachStateChangeListener(lifecycle);
     }
 
     private static boolean hasKey(Context context) {
@@ -105,8 +108,9 @@ public final class MapsView {
         return view;
     }
 
-    // MapView's lifecycle calls for one activity
-    private static final class Lifecycle implements Application.ActivityLifecycleCallbacks, ComponentCallbacks {
+    // MapView's lifecycle calls for one activity, until the view is destroyed
+    private static final class Lifecycle implements Application.ActivityLifecycleCallbacks, ComponentCallbacks,
+            View.OnAttachStateChangeListener {
 
         Lifecycle(Activity activity, MapView view) {
             this.activity = activity;
@@ -121,6 +125,7 @@ public final class MapsView {
         public void onActivityStarted(Activity activity) {
             if (activity == this.activity) {
                 view.onStart();
+                started = true;
             }
         }
 
@@ -128,6 +133,7 @@ public final class MapsView {
         public void onActivityResumed(Activity activity) {
             if (activity == this.activity) {
                 view.onResume();
+                resumed = true;
             }
         }
 
@@ -135,6 +141,7 @@ public final class MapsView {
         public void onActivityPaused(Activity activity) {
             if (activity == this.activity) {
                 view.onPause();
+                resumed = false;
             }
         }
 
@@ -142,6 +149,7 @@ public final class MapsView {
         public void onActivityStopped(Activity activity) {
             if (activity == this.activity) {
                 view.onStop();
+                started = false;
             }
         }
 
@@ -152,10 +160,7 @@ public final class MapsView {
         @Override
         public void onActivityDestroyed(Activity activity) {
             if (activity == this.activity) {
-                view.onDestroy();
-                map = null;
-                activity.getApplication().unregisterActivityLifecycleCallbacks(this);
-                activity.getApplication().unregisterComponentCallbacks(this);
+                destroy();
             }
         }
 
@@ -168,8 +173,38 @@ public final class MapsView {
             view.onLowMemory();
         }
 
+        @Override
+        public void onViewAttachedToWindow(View view) {
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+            destroy();
+        }
+
+        // Once, from the state the view is in: after a close in it, after the activity's destroy stopped
+        private void destroy() {
+            if (destroyed) {
+                return;
+            }
+            destroyed = true;
+            if (resumed) {
+                view.onPause();
+            }
+            if (started) {
+                view.onStop();
+            }
+            view.onDestroy();
+            view.removeOnAttachStateChangeListener(this);
+            activity.getApplication().unregisterActivityLifecycleCallbacks(this);
+            activity.getApplication().unregisterComponentCallbacks(this);
+        }
+
         private final Activity activity;
         private final MapView view;
+        private boolean started = true;
+        private boolean resumed = true;
+        private boolean destroyed;
 
     }
 
@@ -179,7 +214,6 @@ public final class MapsView {
     // Google's zoom level of a city block
     private static final float ZOOM = 17;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static GoogleMap map; // UI thread only
     // System.out of the image, where the other sampler: lines are
     private static final String TAG = "stdout";
 

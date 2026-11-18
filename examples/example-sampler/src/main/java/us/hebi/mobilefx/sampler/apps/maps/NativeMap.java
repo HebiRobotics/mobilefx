@@ -9,7 +9,7 @@ import us.hebi.mobile.platform.NativeViewHandle;
 
 /**
  * The platform's map at HEBI's office, MapKit's on iOS and Google's on Android, a plain surface there without Play
- * services or an API key. One for the app's life, as MobileCamera's preview.
+ * services or an API key.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -20,17 +20,17 @@ final class NativeMap {
     static final double LATITUDE = 40.4406;
     static final double LONGITUDE = -79.9959;
 
-    // The map, made on first use. On the FX thread
-    static NativeViewHandle get() {
-        if (handle == null) {
-            handle = NativeViewHandle.of(create0(LATITUDE, LONGITUDE));
-        }
-        return handle;
+    // A new map at the office, which its owner closes
+    static NativeViewHandle create() {
+        return NativeViewHandle.of(create0(LATITUDE, LONGITUDE));
     }
 
-    // Moves the map back to the office, animated
-    static void recenter() {
-        center0(LATITUDE, LONGITUDE);
+    // Moves the map back to the office, animated, nothing once it is closed
+    static void center(NativeViewHandle map) {
+        int id = map.getId();
+        if (id != 0) {
+            center0(id, LATITUDE, LONGITUDE);
+        }
     }
 
     // The id of a new map around the point [deg], 0 on the desktop
@@ -38,14 +38,12 @@ final class NativeMap {
         return 0;
     }
 
-    // Moves the map to the point [deg], nothing before the map is made
-    private static void center0(double latitudeDeg, double longitudeDeg) {
+    // Moves the map of the id to the point [deg]
+    private static void center0(int id, double latitudeDeg, double longitudeDeg) {
     }
 
     private NativeMap() {
     }
-
-    private static NativeViewHandle handle;
 
 }
 
@@ -60,6 +58,6 @@ final class NativeMapSubstitutions {
 
     @Substitute
     @CFunction("sampler_maps_center")
-    private static native void center0(double latitudeDeg, double longitudeDeg);
+    private static native void center0(int id, double latitudeDeg, double longitudeDeg);
 
 }

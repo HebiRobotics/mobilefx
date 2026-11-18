@@ -12,6 +12,7 @@ import javafx.scene.layout.Region;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -113,6 +114,21 @@ public class MapsAppTest {
     }
 
     @Test
+    public void eachPageClosesItsOwnMapWhenItLeaves() throws Exception {
+        var first = show(SAFE_AREA);
+        var second = show(SAFE_AREA);
+        FxTester.runAndWait(() -> {
+            var firstMap = handle(first);
+            var secondMap = handle(second);
+            assertNotSame(firstMap, secondMap);
+            assertFalse(secondMap.isClosed());
+            root.getScene().setRoot(new Region());
+            assertTrue(secondMap.isClosed(), "closed with its page");
+            assertFalse(firstMap.isClosed(), "the other page's map is its own");
+        });
+    }
+
+    @Test
     public void snapshotInEveryTheme() throws Exception {
         var snapshots = SnapshotWriter.toDirectory(Path.of("target", "snapshots", "apps"));
         snapshots.setScale(1);
@@ -142,6 +158,10 @@ public class MapsAppTest {
         }, WIDTH, HEIGHT);
         FxTester.waitForEvents();
         return FxTester.runAndWait(() -> (MapsPage) shell.getCurrentPage());
+    }
+
+    private static NativeViewHandle handle(MapsPage page) {
+        return (NativeViewHandle) page.getMap().getProperties().get(NativeViewHandle.class);
     }
 
     private static Bounds inScene(Node node) {

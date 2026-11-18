@@ -255,7 +255,7 @@ public class CatalogTest {
         }
     }
 
-    // the apps as cards above the components, Teleop across the width, and no row of their group until a search
+    // the apps as cards above the components, two by four, and no row of their group until a search
     @Test
     public void theAppsAreCardsAboveTheComponents() throws Exception {
         var root = startSampler(393, 852);
@@ -263,12 +263,12 @@ public class CatalogTest {
         FxTester.runAndWait(() -> {
             assertEquals("MobileFX", catalog.getTopAppBar().getTitle());
             assertEquals("Search apps and components", catalog.search.getPromptText());
-            assertEquals(List.of("Teleop", "PID controller", "3D viewer", "Sign in", "Alerts", "Gallery", "Shop", "Maps"),
+            assertEquals(List.of("Teleop", "Maps", "Live Chart", "3D viewer", "Sign in", "Alerts", "Gallery", "Shop"),
                     catalog.getContent().lookupAll(".card").stream().map(CatalogTest::cardName).toList());
             assertFalse(lines(rows(catalog)).contains("# " + SamplerPages.DEMOS), "no row of the demos");
             catalog.search.setText("pid");
             var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
-            assertEquals(List.of("# " + SamplerPages.DEMOS, "PID controller - Live PID tuning on a chart"), lines(matches));
+            assertEquals(List.of("# " + SamplerPages.DEMOS, "Live Chart - Live PID tuning on a chart"), lines(matches));
             catalog.search.setText("");
         });
     }
@@ -341,7 +341,7 @@ public class CatalogTest {
     }
 
     private static String cardName(Node card) {
-        return ((Label) card.lookup(card.getStyleClass().contains("app-hero") ? ".app-hero-text > .label" : ".app-card > .label")).getText();
+        return ((Label) card.lookup(".app-card > .label")).getText();
     }
 
     // what the app is, below the last group and not among the search's results
@@ -442,7 +442,7 @@ public class CatalogTest {
     }
 
     /**
-     * Stops a demo that runs from its show, the PID controller, so that it settles. Call on the FX thread.
+     * Stops a demo that runs from its show, the Live Chart, so that it settles. Call on the FX thread.
      */
     static void stopRunning(Shell demo) {
         if (demo.getCurrentPage().getFab() instanceof FloatingActionButton fab && "Stop".equals(fab.getText())) {

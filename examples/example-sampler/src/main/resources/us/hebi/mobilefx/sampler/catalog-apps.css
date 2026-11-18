@@ -56,37 +56,6 @@
   -fx-padding: 8px 4px 0 4px;
 }
 
-.app-hero {
-  -fx-padding: 0;
-  -fx-min-height: 196px;
-  -fx-pref-height: 196px;
-  -fx-max-height: 196px;
-}
-.app-hero .image-region,
-.app-hero-shade {
-  -fx-background-radius: 16px;
-}
-.root:android .app-hero .image-region,
-.root:android .app-hero-shade {
-  -fx-background-radius: 12px;
-}
-.app-hero-shade {
-  -fx-background-color: linear-gradient(to bottom, transparent 40%, rgba(0, 0, 0, 0.7) 100%);
-}
-.app-hero:active .app-hero-shade {
-  -fx-background-color: linear-gradient(to bottom, transparent 40%, rgba(0, 0, 0, 0.7) 100%), rgba(0, 0, 0, 0.12);
-}
-.app-hero-text {
-  -fx-padding: 16px;
-  -fx-spacing: 2px;
-}
-.app-hero-text > .label {
-  -fx-text-fill: white;
-}
-.root:ios .app-hero-text > .type-title-2 {
-  -fx-font-weight: bold;
-}
-
 .app-preview-setpoint {
   -fx-stroke: -color-outline;
   -fx-stroke-width: 2px;
@@ -96,6 +65,21 @@
   -fx-stroke-width: 2.5px;
   -fx-stroke-line-cap: round;
   -fx-stroke-line-join: round;
+}
+
+.app-preview-stick-base {
+  -fx-fill: -preview-fill;
+  -fx-stroke: -color-outline;
+  -fx-stroke-width: 2px;
+}
+.app-preview-chevrons {
+  -fx-stroke: -color-outline;
+  -fx-stroke-width: 2px;
+  -fx-stroke-line-cap: round;
+  -fx-stroke-line-join: round;
+}
+.app-preview-stick-thumb {
+  -fx-fill: -color-primary;
 }
 
 .app-preview-streets {

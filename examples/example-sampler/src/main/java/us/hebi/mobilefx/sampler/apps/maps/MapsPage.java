@@ -13,6 +13,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
@@ -78,6 +79,12 @@ final class MapsPage extends Page {
         content.getStyleClass().add("maps");
         content.getStylesheets().add(STYLESHEET);
         content.getChildren().setAll(map, overlay);
+        // the map closes with the page, which the sampler makes anew for each visit
+        content.sceneProperty().addListener((obs, old, scene) -> {
+            if (scene == null) {
+                handle.close();
+            }
+        });
         setContent(content);
         setTopAppBarVisible(false);
         setTabBarVisible(false);
@@ -114,12 +121,13 @@ final class MapsPage extends Page {
     private static final String PLACE_NAME = "HEBI Robotics";
 
     private final StackPane content = new StackPane();
-    private final NativeView map = MobileFx.nativeView(NativeMap.get());
+    private final NativeViewHandle handle = NativeMap.create();
+    private final NativeView map = MobileFx.nativeView(handle);
     private final IconButton back = new IconButton(Icons.ARROW_BACK, button -> MobileRoot.of(button).back());
     private final SearchBar search = new SearchBar();
     private final Card placeCard;
     private final Button save = new Button();
     private final BooleanProperty saved = new SimpleBooleanProperty();
-    private final IconButton recenter = new IconButton(RECENTER, NativeMap::recenter);
+    private final IconButton recenter = new IconButton(RECENTER, () -> NativeMap.center(handle));
 
 }

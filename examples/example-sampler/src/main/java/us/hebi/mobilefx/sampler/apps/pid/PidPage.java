@@ -24,7 +24,7 @@ import java.util.Locale;
 import java.util.function.DoubleConsumer;
 
 /**
- * The PID controller demo: live PID tuning after hebi-charts' example 05, the response of a simulated position loop
+ * The Live Chart demo: live PID tuning after hebi-charts' example 05, the response of a simulated position loop
  * (Simulation) over the last 5 s in a chart-fx chart above the gains, so that they tune in view of it, then the target and the plant. The
  * simulation steps at 200 Hz from the page's show until Stop is tapped or the page is left; stopped, nothing redraws.
  *
@@ -65,7 +65,7 @@ public final class PidPage extends Page {
     }
 
     PidPage() {
-        super("PID controller");
+        super("Live Chart");
 
         var xAxis = new DefaultNumericAxis("Time", "s");
         var yAxis = new DefaultNumericAxis("Position", null);

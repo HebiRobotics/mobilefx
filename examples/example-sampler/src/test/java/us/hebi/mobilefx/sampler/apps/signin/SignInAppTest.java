@@ -25,7 +25,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Sign in demo: Continue waits for a plausible email, a code signs in unless it is 000000, the resend countdown
+ * The Sign in demo: Continue waits for a plausible email, 000000 signs in and any other code shows the error, the resend countdown
  * ends in a button and leaves the scene at rest, and Start over returns to an empty first step
  *
  * @author Florian Enner
@@ -84,13 +84,13 @@ public class SignInAppTest {
     }
 
     @Test
-    public void aCodeSignsInAndStartOverEmptiesTheEmail() throws Exception {
+    public void theDemoCodeSignsInAndStartOverEmptiesTheEmail() throws Exception {
         var shell = show();
         var code = FxTester.runAndWait(() -> toCode(shell));
         FxTester.runAndWait(() -> {
             assertTrue(code.getCode().getField().isFocused(), "the keyboard up");
             assertTrue(code.getVerify().isDisabled());
-            code.getCode().getField().setText("481516");
+            code.getCode().getField().setText("000000");
             var done = assertInstanceOf(DonePage.class, shell.getCurrentPage());
             done.getStartOver().fire();
             var email = assertInstanceOf(EmailPage.class, shell.getCurrentPage());
@@ -100,16 +100,16 @@ public class SignInAppTest {
     }
 
     @Test
-    public void zerosShowTheErrorAndStay() throws Exception {
+    public void aWrongCodeShowsTheErrorAndStays() throws Exception {
         var shell = show();
         var code = FxTester.runAndWait(() -> toCode(shell));
         FxTester.runAndWait(() -> {
             assertFalse(code.getProblem().isVisible());
-            code.getCode().getField().setText("000000");
+            code.getCode().getField().setText("481516");
             assertSame(code, shell.getCurrentPage());
             assertTrue(code.getCode().isInvalid());
             assertTrue(code.getProblem().isVisible(), "the message under the boxes");
-            code.getCode().getField().setText("00000");
+            code.getCode().getField().setText("48151");
             assertFalse(code.getProblem().isVisible(), "gone on the next edit");
             assertTrue(shell.back());
             assertInstanceOf(EmailPage.class, shell.getCurrentPage());

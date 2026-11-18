@@ -240,7 +240,7 @@ public class SamplerPagesTest {
 
     // A page at rest asks for no pulse, a running animation or a layout in every pulse kept the phones pulsing at the
     // display's rate with nothing to draw. The loading page's indeterminate progress turns and its skeleton shimmers, as
-    // the platforms' do, and the PID controller runs from its show until Stop. Each page opened from its catalog, then
+    // the platforms' do, and the Live Chart runs from its show until Stop. Each page opened from its catalog, then
     // each demo open over the sampler.
     @FxTest
     public void settledPagesRestOnIos() throws Exception {
@@ -310,7 +310,7 @@ public class SamplerPagesTest {
         return lines;
     }
 
-    private static final Set<String> ANIMATED = Set.of("Progress and empty states", "PID controller");
+    private static final Set<String> ANIMATED = Set.of("Progress and empty states", "Live Chart");
 
     // past the pages' own motion when they show, then the pulses for 300 ms, about 18 with a running animation
     private static int pulsesAtRest(Scene scene) throws Exception {
@@ -441,7 +441,8 @@ public class SamplerPagesTest {
             {"Alerts", "Alerts", null},
             {"Shop", "Shop", null},
             {"Teleop", "Teleop", null},
-            {"PID controller", "PID controller", null},
+            {"Maps", "Maps", null},
+            {"PID controller", "Live Chart", null},
             {"3D viewer", "3D viewer", null},
             {"Gallery", "Gallery", null},
             {"Emoji", "Text rendering", "Common emoji"},

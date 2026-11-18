@@ -7,6 +7,7 @@ android | Dialogs and snackbars + prompt | opened
 android | Dialogs and snackbars + sheet | opened
 android | Focus and keyboard | fill-radii | .tab-pane .tab-header-area Region.indicator
 android | List variants | opacity | .list-view #virtual-flow StackPane.corner x 2
+android | Live Chart - demo | fill-radii | .text .slider Region.active-track
 android | Menus + context menu | opened
 android | Menus + menu | opacity | .context-menu .menu-rows Row.menu-item
 android | Menus + menu | opened
@@ -14,7 +15,6 @@ android | Open choice box + popup | opened
 android | Open combo box + popup | opened
 android | Open menu button + popup | opacity | .context-menu .menu-rows Row.menu-item
 android | Open menu button + popup | opened
-android | PID controller - demo | fill-radii | .text .slider Region.active-track
 android | Picker variants | opacity | .spinner .increment-arrow-button Region.increment-arrow
 android | Selection | fill-radii | .tab-pane .tab-header-area Region.indicator
 android | Selection | per-side-border | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment x 2
@@ -148,6 +148,7 @@ ios | Dialogs and snackbars + sheet | opened
 ios | Drawer and rail - Logs | opacity | .shell .frame Region.edge-fade
 ios | Gallery - demo | opacity | .shell .frame Region.edge-fade
 ios | List variants | opacity | .list-view #virtual-flow StackPane.corner x 2
+ios | Live Chart - demo | opacity | .shell .frame Region.edge-fade
 ios | Medium title scrolled - demo | opacity | .pages .page Region.top-edge-fade
 ios | Medium title scrolled - demo | opacity | .shell .frame Region.edge-fade
 ios | Menus + context menu | clip | .scene-menu .context-menu MenuRows.menu-rows
@@ -164,7 +165,6 @@ ios | Open menu button + popup | opacity | .context-menu .menu-rows Row.menu-ite
 ios | Open menu button + popup | opacity | .scroll-pane .viewport MenuButton.menu-button#open
 ios | Open menu button + popup | opened
 ios | Open search view - demo | opacity | .shell .frame Region.edge-fade
-ios | PID controller - demo | opacity | .shell .frame Region.edge-fade
 ios | Picker variants | opacity | .spinner .increment-arrow-button Region.increment-arrow
 ios | Popover compact - Logs | opacity | .shell .frame Region.edge-fade
 ios | Selection | opacity | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment

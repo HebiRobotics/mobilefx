@@ -29,7 +29,7 @@ final class CodePage extends Page {
         var headline = TextRole.TITLE_2.label("Enter the code");
         var text = new Label("We sent a 6-digit code to " + email + ". It is valid for 10 minutes.");
         text.setWrapText(true);
-        var hint = new Label("Demo: any code signs in except 000000.");
+        var hint = new Label("Demo code: 000000");
         hint.getStyleClass().add(Styles.TEXT_MUTED);
         hint.getStyleClass().addAll(TextRole.FOOTNOTE.getStyleClass());
         code.setAccessibleText("Verification code");
@@ -44,7 +44,7 @@ final class CodePage extends Page {
         verify.setOnAction(event -> verify());
         var again = new HBox(countdown, resend);
         again.getStyleClass().add("sign-in-again");
-        var content = new VBox(SignInApp.step(2), headline, text, code, problem, again, verify, hint);
+        var content = new VBox(SignInApp.step(2), headline, text, hint, code, problem, again, verify);
         content.getStyleClass().add("sign-in");
         setContent(content);
         setTabBarVisible(false);
@@ -85,9 +85,9 @@ final class CodePage extends Page {
         ticks.stop();
     }
 
-    // any code but 000000 signs in
+    // only 000000 signs in
     private void verify() {
-        if (code.getCode().equals("000000")) {
+        if (!code.getCode().equals("000000")) {
             code.setInvalid(true);
             return;
         }

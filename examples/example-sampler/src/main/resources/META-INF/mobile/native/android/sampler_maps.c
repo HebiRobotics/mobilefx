@@ -24,13 +24,13 @@ int sampler_maps_create(double latitudeDeg, double longitudeDeg) {
 }
 
 // NativeMap.center0 in the image calls this directly
-void sampler_maps_center(double latitudeDeg, double longitudeDeg) {
+void sampler_maps_center(int viewId, double latitudeDeg, double longitudeDeg) {
     int attached;
     jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("center", "(DD)V", &method, &attached);
+    JNIEnv *dalvikEnv = findDalvik("center", "(IDD)V", &method, &attached);
     if (dalvikEnv == NULL) {
         return;
     }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapsViewClass, method, latitudeDeg, longitudeDeg);
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapsViewClass, method, (jint) viewId, latitudeDeg, longitudeDeg);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
