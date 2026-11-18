@@ -60,6 +60,24 @@ public final class MobileNativeViews {
         return id;
     }
 
+    /** The view of an id, null for none and before its factory ran. On the UI thread */
+    public static View get(int id) {
+        Entry entry = entries.get(id);
+        return entry == null ? null : entry.view;
+    }
+
+    /** Whether the frame of a shown interactive view holds a point, in dp of the content frame. On the UI thread */
+    public static boolean isShownAt(double x, double y) {
+        for (Entry entry : entries.values()) {
+            double[] frame = entry.frame;
+            if (entry.view != null && entry.shown && entry.interactive && frame != null && x >= frame[0]
+                    && y >= frame[1] && x < frame[0] + frame[2] && y < frame[1] + frame[3]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // NativeViewHandle.setFrame in the image, on any of its threads
     static void setFrame(final int id, final double x, final double y, final double width, final double height) {
         afterAdd(id, new Runnable() {
@@ -83,6 +101,19 @@ public final class MobileNativeViews {
                 if (entry != null) {
                     entry.shown = shown;
                     update(id, entry);
+                }
+            }
+        });
+    }
+
+    // NativeViewHandle.setInteractive in the image, on any of its threads. Only the touches read it
+    static void setInteractive(final int id, final boolean interactive) {
+        afterAdd(id, new Runnable() {
+            @Override
+            public void run() {
+                Entry entry = entries.get(id);
+                if (entry != null) {
+                    entry.interactive = interactive;
                 }
             }
         });
@@ -169,6 +200,7 @@ public final class MobileNativeViews {
         View view;
         double[] frame;
         boolean shown = true;
+        boolean interactive = true;
     }
 
     private MobileNativeViews() {

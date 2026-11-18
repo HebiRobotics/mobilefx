@@ -24,8 +24,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * NativeView: the frame it sends in scene px snapped to device pixels and only on a move, the hole at the frame, shown
- * while visible in a showing window, the cut a root holds right above the content while the view is in it, and the
- * caches it keeps off above it
+ * while visible in a showing window, interactive sent on attach and on a change, the cut a root holds right above the
+ * content while the view is in it, and the caches it keeps off above it
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -156,12 +156,33 @@ public class NativeViewTest {
         assertEquals(16, hole.getArcHeight());
     }
 
+    @FxTest
+    public void interactiveSentOnAttachAndChange() throws Exception {
+        var view = new NativeView(handle);
+        view.setInteractive(false);
+        var parent = new Pane();
+        FxTester.showScene(() -> new Scene(parent, 300, 400), 300, 400);
+        assertEquals(List.of(), interactive, "not attached");
+        parent.getChildren().add(view);
+        assertEquals(List.of(false), interactive, "attached");
+        view.setInteractive(false);
+        view.setInteractive(true);
+        assertEquals(List.of(false, true), interactive, "changed");
+
+        parent.getChildren().clear();
+        view.setInteractive(false);
+        assertEquals(List.of(false, true), interactive, "detached");
+        parent.getChildren().add(view);
+        assertEquals(List.of(false, true, false), interactive, "attached again");
+    }
+
     private static Bounds bounds(Rectangle cut) {
         return new BoundingBox(cut.getX(), cut.getY(), cut.getWidth(), cut.getHeight());
     }
 
     private final List<Bounds> frames = new ArrayList<>();
     private final List<Boolean> shown = new ArrayList<>();
+    private final List<Boolean> interactive = new ArrayList<>();
     private final List<Rectangle> cuts = new ArrayList<>();
     private final NativeView.Handle handle = new NativeView.Handle() {
         @Override
@@ -172,6 +193,11 @@ public class NativeViewTest {
         @Override
         public void setShown(boolean shown) {
             NativeViewTest.this.shown.add(shown);
+        }
+
+        @Override
+        public void setInteractive(boolean interactive) {
+            NativeViewTest.this.interactive.add(interactive);
         }
     };
 

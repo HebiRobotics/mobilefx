@@ -38,6 +38,13 @@ public final class NativeViewHandle {
         }
     }
 
+    /** Whether a touch on the view may go to it, true by default. False gives the app every touch there at once */
+    public void setInteractive(boolean interactive) {
+        if (id != 0) {
+            setInteractive0(id, interactive ? 1 : 0);
+        }
+    }
+
     /** Removes the view, every later call does nothing */
     public void close() {
         closed = true;
@@ -50,6 +57,11 @@ public final class NativeViewHandle {
     /** True once close() was called */
     public boolean isClosed() {
         return closed;
+    }
+
+    /** The id the view was added with, which the platform's natives know it by. 0 for none and once closed */
+    public int getId() {
+        return id;
     }
 
     private NativeViewHandle(int id) {
@@ -66,6 +78,10 @@ public final class NativeViewHandle {
     }
 
     private static void setShown0(int id, int shown) {
+        MobileNatives.missing();
+    }
+
+    private static void setInteractive0(int id, int interactive) {
         MobileNatives.missing();
     }
 
@@ -87,6 +103,10 @@ final class NativeViewHandleSubstitutions {
     @Substitute
     @CFunction("mobile_platform_native_view_set_shown")
     private static native void setShown0(int id, int shown);
+
+    @Substitute
+    @CFunction("mobile_platform_native_view_set_interactive")
+    private static native void setInteractive0(int id, int interactive);
 
     @Substitute
     @CFunction("mobile_platform_native_view_close")

@@ -13,17 +13,20 @@
 @property (nonatomic) BOOL shown;
 @property (nonatomic) BOOL hasFrame;
 @property (nonatomic) BOOL visible;
+@property (nonatomic) BOOL interactive;
 @end
 
 @implementation MobilePlatformNativeView
 @end
 
-// A deferred set_frame or set_shown, the latest of each
+// A deferred set_frame, set_shown or set_interactive, the latest of each
 @interface MobilePlatformNativeViewChange : NSObject
 @property (nonatomic) CGRect frame;
 @property (nonatomic) BOOL hasFrame;
 @property (nonatomic) BOOL shown;
 @property (nonatomic) BOOL hasShown;
+@property (nonatomic) BOOL interactive;
+@property (nonatomic) BOOL hasInteractive;
 @end
 
 @implementation MobilePlatformNativeViewChange
@@ -94,6 +97,7 @@ int mobile_platform_native_view_add(UIView *(^create)(void)) {
     onMain(^{
         MobilePlatformNativeView *entry = [MobilePlatformNativeView new];
         entry.shown = YES;
+        entry.interactive = YES;
         entry.view = factory();
         factory = nil;
         if (views == nil) {
@@ -153,12 +157,33 @@ void mobile_platform_native_view_apply(id taken) {
         if (change.hasShown) {
             entry.shown = change.shown;
         }
+        if (change.hasInteractive) {
+            entry.interactive = change.interactive;
+        }
         apply(entry);
     }
 }
 
 int mobile_platform_native_view_any_shown(void) {
     return atomic_load(&visibleViews) > 0;
+}
+
+UIView *mobile_platform_native_view_get(int viewId) {
+    return views[@(viewId)].view;
+}
+
+// The latest added is the topmost, as each goes in above the ones before
+int mobile_platform_native_view_at(UIView *in, double x, double y) {
+    CGPoint point = CGPointMake(x, y);
+    int found = 0;
+    for (NSNumber *viewId in views) {
+        MobilePlatformNativeView *entry = views[viewId];
+        UIView *view = entry.view;
+        if (entry.visible && entry.interactive && viewId.intValue > found && [view pointInside:[view convertPoint:point fromView:in] withEvent:nil]) {
+            found = viewId.intValue;
+        }
+    }
+    return found;
 }
 
 // An id's add is queued before anyone knows it, so a call that misses on the main thread goes after
@@ -205,6 +230,21 @@ void mobile_platform_native_view_set_shown(int viewId, int shown) {
     withEntry(viewId, ^(MobilePlatformNativeView *entry) {
         entry.shown = shown != 0;
         apply(entry);
+    });
+}
+
+// Only the touches read it, the view stays as it is
+void mobile_platform_native_view_set_interactive(int viewId, int interactive) {
+    if (atomic_load(&deferred)) {
+        os_unfair_lock_lock(&pendingLock);
+        MobilePlatformNativeViewChange *change = pendingChange(viewId);
+        change.interactive = interactive != 0;
+        change.hasInteractive = YES;
+        os_unfair_lock_unlock(&pendingLock);
+        return;
+    }
+    withEntry(viewId, ^(MobilePlatformNativeView *entry) {
+        entry.interactive = interactive != 0;
     });
 }
 

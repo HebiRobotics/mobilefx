@@ -30,6 +30,7 @@ void mobilefx_host_safe_area(void *thread, double top, double right, double bott
 void mobilefx_host_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
 void mobilefx_host_touch(void *thread, int phase, long long nanos, double x, double y);
 void mobilefx_host_scroll_to_top(void *thread);
+int mobilefx_host_native_view_pick(void *thread, double x, double y);
 
 // Glass's, which makes JavaFX read the screens again
 extern void *jEnv;
@@ -855,6 +856,50 @@ static void placeNativeViews(UIWindow *window) {
         UIView *glassHost = weakHost;
         [glassHost.superview insertSubview:view belowSubview:glassHost];
     });
+}
+
+/* Touches of native views */
+
+// The view that the first finger of a gesture in progress went to, nil for a new gesture
+static UIView *gestureView(UIView *host, UIEvent *event) {
+    for (UITouch *touch in event.allTouches) {
+        if (touch.view != nil && touch.window == host.window && touch.phase != UITouchPhaseEnded
+                && touch.phase != UITouchPhaseCancelled) {
+            return touch.view;
+        }
+    }
+    return nil;
+}
+
+static IMP glassHostHitTest;
+
+// The first finger of a gesture goes to the native view whose hole JavaFX picks where it lands, the fingers that
+// join go where it went. The point is in the host's points, which are the scene px of the screen
+static UIView *hitTestWithNativeViews(UIView *host, SEL _cmd, CGPoint point, UIEvent *event) {
+    UIView *hit = ((UIView *(*)(id, SEL, CGPoint, UIEvent *)) glassHostHitTest)(host, _cmd, point, event);
+    if (hit == nil || event.type != UIEventTypeTouches || !mobile_platform_native_view_any_shown()) {
+        return hit;
+    }
+    UIView *gesture = gestureView(host, event);
+    if (gesture != nil) {
+        return [gesture isDescendantOfView:host] ? hit : gesture;
+    }
+    if (mobile_platform_native_view_at(host, point.x, point.y) == 0) {
+        return hit;
+    }
+    UIView *view = mobile_platform_native_view_get(mobilefx_host_native_view_pick(mobile_platform_thread(), point.x, point.y));
+    UIView *claimed = view == nil ? nil : [view hitTest:[view convertPoint:point fromView:host] withEvent:event];
+    return claimed ?: hit;
+}
+
+__attribute__((constructor)) static void glassHostLetsNativeViewsHitTest(void) {
+    Class host = objc_getClass("GlassMainView");
+    Method hitTest = class_getInstanceMethod(host, @selector(hitTest:withEvent:));
+    if (host == nil || hitTest == NULL) {
+        return;
+    }
+    glassHostHitTest = method_getImplementation(hitTest);
+    class_replaceMethod(host, @selector(hitTest:withEvent:), (IMP) hitTestWithNativeViews, method_getTypeEncoding(hitTest));
 }
 
 // HostBridge in the image calls this directly, on the thread that first used it

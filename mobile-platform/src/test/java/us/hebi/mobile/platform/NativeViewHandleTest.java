@@ -30,6 +30,7 @@ public class NativeViewHandleTest {
         view.setFrame(10, 20, 300, 200);
         view.setShown(false);
         view.setShown(true);
+        view.setInteractive(false);
         view.close();
         view.close();
     }

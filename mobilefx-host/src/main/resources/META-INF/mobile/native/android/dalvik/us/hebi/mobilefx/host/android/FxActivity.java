@@ -59,7 +59,8 @@ import java.util.List;
  * it go to the file open listeners of MobilePlatform, for which it needs the launchMode singleTask: a
  * running app then takes them in onNewIntent, in the place of a second activity in the other app's task.
  * While TalkBack runs, the nodes of the scene that ScreenReader in the image sends are virtual views of the surface.
- * The surface is translucent and on top of the window, the views of MobileNativeViews go below it.
+ * The surface is translucent and on top of the window, the views of MobileNativeViews go below it and get the
+ * gestures that JavaFX picks their holes for (FxNativeTouch).
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -507,7 +508,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
         @Override
         public boolean dispatchTouchEvent(MotionEvent event) {
-            sendTouch(event);
+            nativeTouch.dispatch(event);
             return true;
         }
 
@@ -703,7 +704,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     }
 
     // Logical coordinates, as Monocle's AndroidScreen is the window's pixels over the density
-    private void sendTouch(MotionEvent event) {
+    void sendTouch(MotionEvent event) {
         if (observing) {
             sendSamples(event);
         }
@@ -721,6 +722,20 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             ys[i] = (int) (event.getY(i) / density);
         }
         nativeTouch(count, actions, ids, xs, ys);
+    }
+
+    // HostBridge in the image, from its FX thread: the native view that the gesture waiting for it goes to, 0 for JavaFX
+    static void nativeViewPicked(final int id) {
+        final FxActivity activity = instance;
+        if (activity == null) {
+            return;
+        }
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                activity.nativeTouch.picked(id);
+            }
+        });
     }
 
     // ScreenReader in the image, from its FX thread: reports whether TalkBack explores by touch now and each change
@@ -750,6 +765,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
     // The time on the clock of SystemClock.uptimeMillis, the place in dp
     private static native void nativeTouchSample(int phase, long nanos, double x, double y);
+
+    // [dp] of the content frame, answered through nativeViewPicked
+    static native void nativePickNativeView(double x, double y);
 
     // Type, key and modifiers as in com.sun.glass.events.KeyEvent
     static native void nativeKey(int type, int key, char[] chars, int modifiers);
@@ -789,6 +807,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     private final FxTextInput textInput = new FxTextInput(this);
     private final FxReader reader = new FxReader(this);
     private final FxFrameCounter counter = new FxFrameCounter(this);
+    private final FxNativeTouch nativeTouch = new FxNativeTouch(this);
 
     // UI thread only
     private boolean observing;

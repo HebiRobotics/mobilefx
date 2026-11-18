@@ -37,6 +37,7 @@ void mobilefx_host_text_edited(void *thread, int basedOn, const jchar *chars, in
 void mobilefx_host_autofilled(void *thread, int id, const jchar *chars, int length);
 void mobilefx_host_reader(void *thread, int on);
 void mobilefx_host_reader_action(void *thread, int id, int action);
+void mobilefx_host_native_view_pick_later(void *thread, double x, double y);
 
 static jclass activityClass; // FxActivity
 
@@ -402,6 +403,15 @@ int mobilefx_host_clipboard_text(jchar *chars, int capacity) {
     (*env)->DeleteLocalRef(env, text);
     mobile_platform_detach_dalvik(env, attached);
     return length;
+}
+
+// HostBridge in the image calls this directly, on the FX thread, with the answer to nativePickNativeView
+void mobilefx_host_native_view_picked(int id) {
+    callActivity("nativeViewPicked", "(I)V", id);
+}
+
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativePickNativeView(JNIEnv *env, jclass type, jdouble x, jdouble y) {
+    mobilefx_host_native_view_pick_later(mobile_platform_thread(), x, y);
 }
 
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativeReader(JNIEnv *env, jclass type, jboolean on) {

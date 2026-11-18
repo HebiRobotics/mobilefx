@@ -22,6 +22,7 @@ void mobile_platform_add_start_param(const char *param);
 // never reused, an unknown or closed id does nothing. On any thread, the view changes on the main thread.
 void mobile_platform_native_view_set_frame(int id, double x, double y, double width, double height);
 void mobile_platform_native_view_set_shown(int id, int shown);
+void mobile_platform_native_view_set_interactive(int id, int interactive);
 void mobile_platform_native_view_close(int id);
 
 #ifdef __APPLE__
@@ -56,11 +57,11 @@ int mobile_platform_native_view_add(UIView *(^create)(void));
 // once, in the order of their ids.
 void mobile_platform_native_view_set_parent(void (^insert)(UIView *view));
 
-// Any thread, once: from now on set_frame and set_shown are kept, the latest of each per id, until a
-// host takes them. close stays immediate and drops what its id kept.
+// Any thread, once: from now on set_frame, set_shown and set_interactive are kept, the latest of each
+// per id, until a host takes them. close stays immediate and drops what its id kept.
 void mobile_platform_native_view_defer(void);
 
-// Any thread: what set_frame and set_shown kept since the last take, nil for nothing
+// Any thread: what the setters kept since the last take, nil for nothing
 id mobile_platform_native_view_take(void) NS_RETURNS_RETAINED;
 
 // Main thread: applies a take, nil does nothing and ids closed since are skipped. Each view's change nests
@@ -69,6 +70,13 @@ void mobile_platform_native_view_apply(id taken);
 
 // Any thread: whether a view is shown with a frame that is not empty
 int mobile_platform_native_view_any_shown(void);
+
+// Main thread: the view of an id, nil for none and before its create ran
+UIView *mobile_platform_native_view_get(int id);
+
+// Main thread: the id of the topmost shown interactive view at a point in another view's coordinates, 0 for
+// none
+int mobile_platform_native_view_at(UIView *view, double x, double y);
 
 // The key window of the first window scene, or its first window, nil without one. Main thread only.
 UIWindow *mobile_platform_app_window(void);

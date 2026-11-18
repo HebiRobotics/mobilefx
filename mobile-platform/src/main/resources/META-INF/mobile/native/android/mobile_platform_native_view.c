@@ -33,6 +33,17 @@ void mobile_platform_native_view_set_shown(int id, int shown) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
+void mobile_platform_native_view_set_interactive(int id, int interactive) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("setInteractive", "(IZ)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, dalvikNativeViewsClass, method, id, interactive ? JNI_TRUE : JNI_FALSE);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
 void mobile_platform_native_view_close(int id) {
     int attached;
     jmethodID method;

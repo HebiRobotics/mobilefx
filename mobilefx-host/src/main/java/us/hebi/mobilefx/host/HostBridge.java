@@ -2,11 +2,15 @@ package us.hebi.mobilefx.host;
 
 import com.oracle.svm.core.annotate.Substitute;
 import com.oracle.svm.core.annotate.TargetClass;
+import com.sun.javafx.geom.PickRay;
+import com.sun.javafx.scene.NodeHelper;
+import com.sun.javafx.scene.input.PickResultChooser;
 import javafx.animation.Interpolator;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.stage.Window;
 import javafx.util.Duration;
 import org.graalvm.nativeimage.IsolateThread;
@@ -17,13 +21,17 @@ import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.TouchSamples;
 import us.hebi.mobilefx.host.MobileFx.Keyboard;
 import us.hebi.mobilefx.host.internal.NativeViewCut;
 import us.hebi.mobilefx.host.internal.NativeViewHole;
+
+import java.util.List;
 
 /**
  * The host's side that the library and its MobileApplication use and an app does not: the reports of the safe area,
@@ -191,6 +199,54 @@ final class HostBridge {
         });
     }
 
+    /**
+     * The id of the interactive native view whose hole JavaFX picks at a point, 0 for none: the view that gets the
+     * touch going down there, for its whole gesture. The topmost showing window at the point picks, as glass gives
+     * the touch to that one. On the FX thread
+     *
+     * @param x [scene px] on the screen, which the primary stage's scene fills
+     * @param y [scene px] on the screen
+     */
+    static int pickNativeView(double x, double y) {
+        List<Window> windows = Window.getWindows();
+        for (int i = windows.size() - 1; i >= 0; i--) {
+            Window window = windows.get(i);
+            Scene scene = window.getScene();
+            double windowX = x - window.getX();
+            double windowY = y - window.getY();
+            if (scene == null || windowX < 0 || windowY < 0 || windowX >= window.getWidth() || windowY >= window.getHeight()) {
+                continue;
+            }
+            var picked = new PickResultChooser();
+            NodeHelper.pickNode(scene.getRoot(), new PickRay(windowX - scene.getX(), windowY - scene.getY(), 1,
+                    Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY), picked);
+            // the hole of a view that is not interactive is mouse transparent
+            return picked.getIntersectedNode() instanceof NativeViewHole hole && hole.getParent() instanceof NativeView view
+                    && view.getProperties().get(NativeViewHandle.class) instanceof NativeViewHandle handle ? handle.getId() : 0;
+        }
+        return 0;
+    }
+
+    // From the hit test of glass's host view in mobilefx_host.m, on iOS's main thread, which is the FX thread
+    @CEntryPoint(name = "mobilefx_host_native_view_pick")
+    static int nativeViewPick(IsolateThread thread, double x, double y) {
+        return pickNativeView(x, y);
+    }
+
+    // From Android's FxView, which holds the touch until the id is back on its UI thread
+    @CEntryPoint(name = "mobilefx_host_native_view_pick_later")
+    static void nativeViewPickLater(IsolateThread thread, double x, double y) {
+        Platform.runLater(() -> {
+            // answers also when the pick throws, FxView holds the gesture until then
+            int id = 0;
+            try {
+                id = pickNativeView(x, y);
+            } finally {
+                nativeViewPicked0(id);
+            }
+        });
+    }
+
     private static void sample(int phase, long nanos, double x, double y) {
         if (phase == TOUCH_LIFT) {
             touchLiftNanos = nanos;
@@ -253,6 +309,10 @@ final class HostBridge {
     private static void statusBarHidden0(int hidden) {
     }
 
+    // mobilefx_host.c on Android
+    private static void nativeViewPicked0(int id) {
+    }
+
 }
 
 // see META-INF/mobile/native/android/mobilefx_host.c and ios/mobilefx_host.m
@@ -263,6 +323,17 @@ final class HostBridgeSubstitutions {
     @Substitute
     @CFunction("mobilefx_host_observe")
     private static native void observe0();
+
+}
+
+// see META-INF/mobile/native/android/mobilefx_host.c
+@Platforms(ANDROID.class)
+@TargetClass(HostBridge.class)
+final class HostBridgeAndroid {
+
+    @Substitute
+    @CFunction("mobilefx_host_native_view_picked")
+    private static native void nativeViewPicked0(int id);
 
 }
 
