@@ -292,6 +292,15 @@ static void placeLayer(MobileFxSurface *target) {
         if (view == nil) {
             return;
         }
+        // GlassViewGL.m:80 makes the first view's layer opaque in any window, a transparent stage's is not
+        for (UIView *window = view.superview; window != nil; window = window.superview) {
+            if ([window isKindOfClass:objc_getClass("GlassWindow")]) {
+                if (!window.opaque) {
+                    view.layer.opaque = NO;
+                }
+                break;
+            }
+        }
         CAMetalLayer *layer = [CAMetalLayer layer];
         layer.device = metalDevice;
         layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
@@ -437,23 +446,52 @@ static void attach(MobileFxSurface *target) {
     target->attached = YES;
 }
 
-static void blit(MobileFxSurface *target, GLsync fence, id<MTLTexture> shared, int width, int height) {
+// The native views' changes since the last present, in the main thread's transaction that shows the frame with their
+// holes, so a scroll does not show the edge of a hole a frame before its view gets there
+static void presentPlaced(id<CAMetalDrawable> drawable, id taken) {
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    mobile_platform_native_view_apply(taken);
+    [drawable present];
+    [CATransaction commit];
+}
+
+// Without a synced present, e.g. before the layer is in place
+static void applyLater(id taken) {
+    if (taken != nil) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            mobile_platform_native_view_apply(taken);
+        });
+    }
+}
+
+static void blit(MobileFxSurface *target, GLsync fence, id<MTLTexture> shared, int width, int height, id taken,
+        BOOL synced) {
     [EAGLContext setCurrentContext:presenterContext];
     glClientWaitSyncAPPLE(fence, GL_SYNC_FLUSH_COMMANDS_BIT_APPLE, GL_TIMEOUT_IGNORED_APPLE);
     glDeleteSyncAPPLE(fence);
     [EAGLContext setCurrentContext:nil];
     id<MTLCommandBuffer> commands = [metalQueue commandBuffer];
     CAMetalLayer *layer = target.layer;
+    id<CAMetalDrawable> placed = nil;
     if (layer != nil) {
         if (layer.drawableSize.width != width || layer.drawableSize.height != height) {
             layer.drawableSize = CGSizeMake(width, height);
+        }
+        // every frame while a view shows, so one without a change cannot overtake one waiting for the main thread
+        if (layer.presentsWithTransaction != synced) {
+            layer.presentsWithTransaction = synced;
         }
         id<CAMetalDrawable> drawable = [layer nextDrawable];
         if (drawable != nil) {
             id<MTLBlitCommandEncoder> encoder = [commands blitCommandEncoder];
             [encoder copyFromTexture:shared toTexture:drawable.texture];
             [encoder endEncoding];
-            [commands presentDrawable:drawable];
+            if (synced) {
+                placed = drawable;
+            } else {
+                [commands presentDrawable:drawable];
+            }
         }
     }
     dispatch_semaphore_t blitted = target->blitted;
@@ -461,12 +499,23 @@ static void blit(MobileFxSurface *target, GLsync fence, id<MTLTexture> shared, i
         dispatch_semaphore_signal(blitted);
     }];
     [commands commit];
+    if (synced) {
+        if (placed != nil) {
+            [commands waitUntilScheduled];
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            presentPlaced(placed, taken);
+        });
+    }
 }
 
 static BOOL presentThroughMetal(EAGLContext *context, SEL _cmd, NSUInteger renderBuffer) {
     MobileFxSurface *target = drawing;
     drawing = nil;
+    // under Prism's render lock, which the native views' changes are made under too
+    id taken = mobile_platform_native_view_take();
     if (target == nil || target->failed) {
+        applyLater(taken);
         return ((BOOL (*)(id, SEL, NSUInteger)) eaglPresentRenderbuffer)(context, _cmd, renderBuffer);
     }
     if (!target->attached) {
@@ -494,15 +543,17 @@ static BOOL presentThroughMetal(EAGLContext *context, SEL _cmd, NSUInteger rende
         if (!target->failed && target.layer != nil) {
             attach(target);
         }
+        applyLater(taken);
         return presented;
     }
+    BOOL synced = taken != nil || mobile_platform_native_view_any_shown();
     GLsync fence = glFenceSyncAPPLE(GL_SYNC_GPU_COMMANDS_COMPLETE_APPLE, 0);
     glFlush();
     target->outstanding = YES;
     id<MTLTexture> shared = target->shared;
     int width = target->width, height = target->height;
     dispatch_async(presenter, ^{
-        blit(target, fence, shared, width, height);
+        blit(target, fence, shared, width, height, taken, synced);
     });
     return YES;
 }
@@ -523,6 +574,8 @@ __attribute__((constructor)) static void presentWithMetal(void) {
     glassDidMoveToSuperview = method_getImplementation(moved);
     class_replaceMethod(view, @selector(didMoveToSuperview), (IMP) movedWithLayer, method_getTypeEncoding(moved));
     eaglPresentRenderbuffer = method_setImplementation(present, (IMP) presentThroughMetal);
+    // EAGL presents have no transaction to put them in, so their changes stay immediate
+    mobile_platform_native_view_defer();
 }
 
 /* Screen */
@@ -788,6 +841,22 @@ static void watchStatusBar(UIWindow *window) {
     [window addSubview:statusBarTaps];
 }
 
+static __weak UIView *nativeViewsHost;
+
+// Native views go below glass's host view, and show through the holes of the transparent stage
+static void placeNativeViews(UIWindow *window) {
+    UIView *host = window.rootViewController.view;
+    if (host == nil || host == nativeViewsHost || ![host isKindOfClass:objc_getClass("GlassMainView")]) {
+        return;
+    }
+    nativeViewsHost = host;
+    __weak UIView *weakHost = host;
+    mobile_platform_native_view_set_parent(^(UIView *view) {
+        UIView *glassHost = weakHost;
+        [glassHost.superview insertSubview:view belowSubview:glassHost];
+    });
+}
+
 // HostBridge in the image calls this directly, on the thread that first used it
 void mobilefx_host_observe(void) {
     if (!NSThread.isMainThread) {
@@ -807,6 +876,7 @@ void mobilefx_host_observe(void) {
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
             watchTouches(notification.object);
             watchStatusBar(notification.object);
+            placeNativeViews(notification.object);
         }];
     }
     [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
@@ -815,6 +885,7 @@ void mobilefx_host_observe(void) {
     }];
     watchTouches(glassWindow());
     watchStatusBar(glassWindow());
+    placeNativeViews(glassWindow());
     watchSafeArea();
     sendSafeArea(YES);
 }

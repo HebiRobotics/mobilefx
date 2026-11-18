@@ -3,6 +3,7 @@
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
+#include <os/lock.h>
 #include <stdatomic.h>
 #include "mobile_platform.h"
 
@@ -11,13 +12,30 @@
 @property (nonatomic) CGRect frame;
 @property (nonatomic) BOOL shown;
 @property (nonatomic) BOOL hasFrame;
+@property (nonatomic) BOOL visible;
 @end
 
 @implementation MobilePlatformNativeView
 @end
 
+// A deferred set_frame or set_shown, the latest of each
+@interface MobilePlatformNativeViewChange : NSObject
+@property (nonatomic) CGRect frame;
+@property (nonatomic) BOOL hasFrame;
+@property (nonatomic) BOOL shown;
+@property (nonatomic) BOOL hasShown;
+@end
+
+@implementation MobilePlatformNativeViewChange
+@end
+
 static atomic_int nextId = 1;
 static NSMutableDictionary<NSNumber *, MobilePlatformNativeView *> *views; // main thread only
+static void (^insertView)(UIView *view); // main thread only
+static atomic_int visibleViews;
+static atomic_bool deferred;
+static os_unfair_lock pendingLock = OS_UNFAIR_LOCK_INIT;
+static NSMutableDictionary<NSNumber *, MobilePlatformNativeViewChange *> *pending; // under pendingLock
 
 // Now on the main thread, later from any other
 static void onMain(dispatch_block_t block) {
@@ -28,7 +46,8 @@ static void onMain(dispatch_block_t block) {
     }
 }
 
-// Snapped to the device's pixels, and hidden while not shown or empty
+// Origin and size snapped to the device's pixels apart, and hidden while not shown or empty. Nested in a caller's transaction it
+// commits with that one
 static void apply(MobilePlatformNativeView *entry) {
     UIView *view = entry.view;
     if (view == nil) {
@@ -41,12 +60,32 @@ static void apply(MobilePlatformNativeView *entry) {
         CGFloat scale = view.window.screen.scale ?: UIScreen.mainScreen.scale;
         CGFloat left = round(frame.origin.x * scale) / scale;
         CGFloat top = round(frame.origin.y * scale) / scale;
-        CGFloat right = round((frame.origin.x + frame.size.width) * scale) / scale;
-        CGFloat bottom = round((frame.origin.y + frame.size.height) * scale) / scale;
-        view.frame = CGRectMake(left, top, right - left, bottom - top);
+        CGSize size = CGSizeMake(round(frame.size.width * scale) / scale, round(frame.size.height * scale) / scale);
+        if (CGSizeEqualToSize(view.bounds.size, size) && CGAffineTransformIsIdentity(view.transform)) {
+            // a move only, as a frame write makes MKMapView refit its region
+            view.center = CGPointMake(left + size.width * view.layer.anchorPoint.x, top + size.height * view.layer.anchorPoint.y);
+        } else {
+            view.frame = CGRectMake(left, top, size.width, size.height);
+        }
     }
-    view.hidden = !entry.shown || entry.frame.size.width <= 0 || entry.frame.size.height <= 0;
+    BOOL hidden = !entry.shown || entry.frame.size.width <= 0 || entry.frame.size.height <= 0;
+    view.hidden = hidden;
+    if (entry.visible == hidden) {
+        entry.visible = !hidden;
+        atomic_fetch_add(&visibleViews, hidden ? -1 : 1);
+    }
     [CATransaction commit];
+}
+
+static void place(UIView *view) {
+    if (view == nil) {
+        return;
+    }
+    if (insertView != nil) {
+        insertView(view);
+    } else {
+        [mobile_platform_app_window() addSubview:view];
+    }
 }
 
 int mobile_platform_native_view_add(UIView *(^create)(void)) {
@@ -61,10 +100,65 @@ int mobile_platform_native_view_add(UIView *(^create)(void)) {
             views = [NSMutableDictionary dictionary];
         }
         views[@(viewId)] = entry;
-        [mobile_platform_app_window() addSubview:entry.view];
+        place(entry.view);
         apply(entry);
     });
     return viewId;
+}
+
+void mobile_platform_native_view_set_parent(void (^insert)(UIView *view)) {
+    insertView = insert;
+    for (NSNumber *viewId in [views.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
+        place(views[viewId].view);
+    }
+}
+
+void mobile_platform_native_view_defer(void) {
+    atomic_store(&deferred, true);
+}
+
+// Under pendingLock
+static MobilePlatformNativeViewChange *pendingChange(int viewId) {
+    if (pending == nil) {
+        pending = [NSMutableDictionary new];
+    }
+    MobilePlatformNativeViewChange *change = pending[@(viewId)];
+    if (change == nil) {
+        change = [MobilePlatformNativeViewChange new];
+        pending[@(viewId)] = change;
+    }
+    return change;
+}
+
+id mobile_platform_native_view_take(void) {
+    os_unfair_lock_lock(&pendingLock);
+    NSMutableDictionary *taken = pending;
+    pending = nil;
+    os_unfair_lock_unlock(&pendingLock);
+    return taken.count > 0 ? taken : nil;
+}
+
+void mobile_platform_native_view_apply(id taken) {
+    NSDictionary<NSNumber *, MobilePlatformNativeViewChange *> *changes = taken;
+    for (NSNumber *viewId in changes) {
+        MobilePlatformNativeView *entry = views[viewId];
+        if (entry == nil) {
+            continue;
+        }
+        MobilePlatformNativeViewChange *change = changes[viewId];
+        if (change.hasFrame) {
+            entry.frame = change.frame;
+            entry.hasFrame = YES;
+        }
+        if (change.hasShown) {
+            entry.shown = change.shown;
+        }
+        apply(entry);
+    }
+}
+
+int mobile_platform_native_view_any_shown(void) {
+    return atomic_load(&visibleViews) > 0;
 }
 
 // An id's add is queued before anyone knows it, so a call that misses on the main thread goes after
@@ -84,6 +178,14 @@ static void withEntry(int viewId, void (^block)(MobilePlatformNativeView *entry)
 
 // NativeViewHandle in the image calls these directly
 void mobile_platform_native_view_set_frame(int viewId, double x, double y, double width, double height) {
+    if (atomic_load(&deferred)) {
+        os_unfair_lock_lock(&pendingLock);
+        MobilePlatformNativeViewChange *change = pendingChange(viewId);
+        change.frame = CGRectMake(x, y, width, height);
+        change.hasFrame = YES;
+        os_unfair_lock_unlock(&pendingLock);
+        return;
+    }
     withEntry(viewId, ^(MobilePlatformNativeView *entry) {
         entry.frame = CGRectMake(x, y, width, height);
         entry.hasFrame = YES;
@@ -92,6 +194,14 @@ void mobile_platform_native_view_set_frame(int viewId, double x, double y, doubl
 }
 
 void mobile_platform_native_view_set_shown(int viewId, int shown) {
+    if (atomic_load(&deferred)) {
+        os_unfair_lock_lock(&pendingLock);
+        MobilePlatformNativeViewChange *change = pendingChange(viewId);
+        change.shown = shown != 0;
+        change.hasShown = YES;
+        os_unfair_lock_unlock(&pendingLock);
+        return;
+    }
     withEntry(viewId, ^(MobilePlatformNativeView *entry) {
         entry.shown = shown != 0;
         apply(entry);
@@ -99,7 +209,13 @@ void mobile_platform_native_view_set_shown(int viewId, int shown) {
 }
 
 void mobile_platform_native_view_close(int viewId) {
+    os_unfair_lock_lock(&pendingLock);
+    [pending removeObjectForKey:@(viewId)];
+    os_unfair_lock_unlock(&pendingLock);
     withEntry(viewId, ^(MobilePlatformNativeView *entry) {
+        if (entry.visible) {
+            atomic_fetch_sub(&visibleViews, 1);
+        }
         [entry.view removeFromSuperview];
         [views removeObjectForKey:@(viewId)];
     });

@@ -548,6 +548,8 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
 );
 // Compose's Image with ContentScale.Crop
 @use "mobile/image-region";
+// a platform view in the scene
+@use "mobile/native-view";
 // Compose has no page indicator, the dots of its HorizontalPager samples at Material's sizes: 8 dp dots 16 dp apart in
 // a row of the 48 dp target, from memory, not measured
 @use "mobile/page-indicator" with (

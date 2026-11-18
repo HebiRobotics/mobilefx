@@ -48,9 +48,27 @@ void mobile_platform_open_url(NSURL *url, bool inPlace);
 
 // A platform view below the app, for a NativeViewHandle. Any thread, returns the id at once, from 1
 // and never reused. create runs once on the main thread, right away when already there, and is then
-// released. The view goes into the app's window above its views until a host moves it, and a frame
-// or shown set before that is kept.
+// released. The view goes where the host's parent puts it, into the app's window above its views
+// without one, and a frame or shown set before that is kept.
 int mobile_platform_native_view_add(UIView *(^create)(void));
+
+// Main thread: from now on insert puts each view in place, views added before are inserted again at
+// once, in the order of their ids.
+void mobile_platform_native_view_set_parent(void (^insert)(UIView *view));
+
+// Any thread, once: from now on set_frame and set_shown are kept, the latest of each per id, until a
+// host takes them. close stays immediate and drops what its id kept.
+void mobile_platform_native_view_defer(void);
+
+// Any thread: what set_frame and set_shown kept since the last take, nil for nothing
+id mobile_platform_native_view_take(void) NS_RETURNS_RETAINED;
+
+// Main thread: applies a take, nil does nothing and ids closed since are skipped. Each view's change nests
+// a transaction, so inside the caller's it shows with that one's commit.
+void mobile_platform_native_view_apply(id taken);
+
+// Any thread: whether a view is shown with a frame that is not empty
+int mobile_platform_native_view_any_shown(void);
 
 // The key window of the first window scene, or its first window, nil without one. Main thread only.
 UIWindow *mobile_platform_app_window(void);

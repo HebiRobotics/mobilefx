@@ -1,0 +1,178 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.effect.DropShadow;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.BackgroundFill;
+import javafx.scene.layout.CornerRadii;
+import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * NativeView: the frame it sends in scene px snapped to device pixels and only on a move, the hole at the frame, shown
+ * while visible in a showing window, the cut a root holds right above the content while the view is in it, and the
+ * caches it keeps off above it
+ *
+ * @author Florian Enner
+ * @since 18 Nov 2026
+ */
+public class NativeViewTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxTester.startOrAttach();
+    }
+
+    @BeforeEach
+    public void installHole() {
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemHole(Rectangle::new, (hole, root) -> {
+            var cut = new Rectangle();
+            cuts.add(cut);
+            return cut;
+        }));
+    }
+
+    @AfterEach
+    public void removeHole() {
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemHole(null, null));
+    }
+
+    @FxTest
+    public void snappedFrameOnAMove() throws Exception {
+        var view = new NativeView(handle);
+        view.setPrefSize(100, 50);
+        view.setLayoutX(10.4);
+        view.setLayoutY(20);
+        view.setTranslateY(0.6);
+        var scene = FxTester.showScene(() -> new Scene(new Pane(view), 300, 400), 300, 400);
+        FxTester.layoutPulse(scene);
+        double scaleX = scene.getWindow().getRenderScaleX();
+        double scaleY = scene.getWindow().getRenderScaleY();
+        double minX = Math.round(10.4 * scaleX) / scaleX;
+        double minY = Math.round(20.6 * scaleY) / scaleY;
+        var expected = new BoundingBox(minX, minY, Math.round(100 * scaleX) / scaleX, Math.round(50 * scaleY) / scaleY);
+        assertEquals(List.of(expected), frames);
+        var hole = view.getChildrenUnmodifiable().getFirst();
+        assertEquals(expected, hole.localToScene(hole.getLayoutBounds()));
+        assertEquals(List.of(true), shown);
+        assertEquals(List.of(), cuts, "outside a root");
+
+        FxTester.layoutPulse(scene);
+        assertEquals(1, frames.size(), "not moved");
+    }
+
+    @FxTest
+    public void sameSizeAtAnyOffset() throws Exception {
+        var view = new NativeView(handle);
+        view.setPrefSize(100.5, 50.5);
+        var scene = FxTester.showScene(() -> new Scene(new Pane(view), 300, 400), 300, 400);
+        for (int i = 0; i < 8; i++) {
+            view.setTranslateY(i * 0.3);
+            FxTester.layoutPulse(scene);
+        }
+        assertEquals(1, frames.stream().map(frame -> List.of(frame.getWidth(), frame.getHeight())).distinct().count(), frames.toString());
+    }
+
+    @FxTest
+    public void shownWhileVisibleInTheScene() throws Exception {
+        var view = new NativeView(handle);
+        view.setPrefSize(100, 50);
+        var parent = new Pane(view);
+        var scene = FxTester.showScene(() -> new Scene(new Pane(parent), 300, 400), 300, 400);
+        FxTester.layoutPulse(scene);
+        parent.setVisible(false);
+        FxTester.layoutPulse(scene);
+        assertEquals(List.of(true, false), shown);
+        parent.setVisible(true);
+        FxTester.layoutPulse(scene);
+        assertEquals(List.of(true, false, true), shown);
+        assertEquals(2, frames.size(), "sent again");
+
+        parent.getChildren().clear();
+        assertEquals(List.of(true, false, true, false), shown);
+        FxTester.layoutPulse(scene);
+        assertEquals(2, frames.size());
+    }
+
+    @FxTest
+    public void cutAboveTheContent() throws Exception {
+        var view = new NativeView(handle);
+        var root = new MobileRoot();
+        var scene = FxTester.showScene(() -> new Scene(root, 300, 400), 300, 400);
+        root.setContent(view);
+        assertEquals(1, cuts.size());
+        var cut = cuts.getFirst();
+        assertSame(cut, root.getChildrenUnmodifiable().get(1), "right above the content");
+        FxTester.layoutPulse(scene);
+        assertEquals(new BoundingBox(0, 0, 300, 400), bounds(cut));
+
+        view.setTranslateX(30);
+        FxTester.layoutPulse(scene);
+        assertEquals(new BoundingBox(30, 0, 300, 400), bounds(cut));
+
+        // in the root's change of its content
+        root.setContent(null);
+        assertFalse(cut.isVisible());
+        FxTester.layoutPulse(scene);
+        assertEquals(List.of(), root.getChildrenUnmodifiable().stream().filter(node -> !(node instanceof MobileRoot.LayerRegion)).toList());
+    }
+
+    @FxTest
+    public void cardUncachedWhileAttached() throws Exception {
+        var card = new Card();
+        card.setEffect(new DropShadow());
+        FxTester.showScene(() -> new Scene(new Pane(card), 300, 400), 300, 400);
+        assertTrue(card.isCache());
+        var view = new NativeView(handle);
+        card.getChildren().add(view);
+        assertFalse(card.isCache(), "attached");
+        card.getChildren().remove(view);
+        assertTrue(card.isCache(), "removed");
+    }
+
+    @FxTest
+    public void holeFollowsTheProperties() {
+        var view = new NativeView(handle);
+        var hole = (Rectangle) view.getChildrenUnmodifiable().getFirst();
+        assertFalse(hole.isMouseTransparent());
+        view.setInteractive(false);
+        assertTrue(hole.isMouseTransparent(), "JavaFX gets the touches");
+        view.setBackground(new Background(new BackgroundFill(Color.BLACK, new CornerRadii(8), null)));
+        assertEquals(16, hole.getArcWidth());
+        assertEquals(16, hole.getArcHeight());
+    }
+
+    private static Bounds bounds(Rectangle cut) {
+        return new BoundingBox(cut.getX(), cut.getY(), cut.getWidth(), cut.getHeight());
+    }
+
+    private final List<Bounds> frames = new ArrayList<>();
+    private final List<Boolean> shown = new ArrayList<>();
+    private final List<Rectangle> cuts = new ArrayList<>();
+    private final NativeView.Handle handle = new NativeView.Handle() {
+        @Override
+        public void setFrame(double x, double y, double width, double height) {
+            frames.add(new BoundingBox(x, y, width, height));
+        }
+
+        @Override
+        public void setShown(boolean shown) {
+            NativeViewTest.this.shown.add(shown);
+        }
+    };
+
+}

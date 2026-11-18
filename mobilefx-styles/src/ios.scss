@@ -493,6 +493,8 @@
 );
 // UIImageView with scaleAspectFill
 @use "mobile/image-region";
+// a platform view in the scene
+@use "mobile/native-view";
 // UIPageControl, measured on the iOS 27 simulator: 8 pt dots 17.67 pt apart in a row of 25.67 pt, for more pages a
 // window of 8 dots whose ends taper to 6 and 3.3 pt
 @use "mobile/page-indicator" with (

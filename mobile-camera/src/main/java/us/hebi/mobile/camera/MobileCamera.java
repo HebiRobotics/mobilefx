@@ -175,14 +175,23 @@ public final class MobileCamera {
     }
 
     /**
-     * The preview, the whole frame letterboxed, which setFrame places in scene px. One view for the
-     * app's life until its close(), then a new one. On the desktop a handle that does nothing
+     * The preview, the whole frame letterboxed unless setPreviewFill(true), which setFrame places in
+     * scene px. One view for the app's life until its close(), then a new one. On the desktop a handle
+     * that does nothing
      */
     public static synchronized NativeViewHandle getPreview() {
         if (preview == null || preview.isClosed()) {
             preview = NativeViewHandle.of(preview0());
         }
         return preview;
+    }
+
+    /**
+     * Aspect fill instead of fit, the preview covered edge to edge and the frame cropped at the center,
+     * for the current preview and every later one. From any thread, on the desktop it does nothing
+     */
+    public static void setPreviewFill(boolean fill) {
+        setPreviewFill0(fill ? 1 : 0);
     }
 
     /**
@@ -378,6 +387,10 @@ public final class MobileCamera {
         MobileNatives.missing();
     }
 
+    private static void setPreviewFill0(int fill) {
+        MobileNatives.missing();
+    }
+
 }
 
 // see META-INF/mobile/native/android/mobile_camera.c and ios/mobile_camera.m
@@ -408,6 +421,10 @@ final class MobileCameraSubstitutions {
     @Substitute
     @CFunction("mobile_camera_stop_recording")
     private static native void stopRecording0();
+
+    @Substitute
+    @CFunction("mobile_camera_set_preview_fill")
+    private static native void setPreviewFill0(int fill);
 
 }
 

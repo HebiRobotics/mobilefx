@@ -7108,6 +7108,10 @@ Text {
   -fx-background-color: -color-image-region-bg;
 }
 
+.native-view {
+  -fx-background-color: -color-secondary-container;
+}
+
 .page-indicator {
   -color-page-indicator-dot: -color-outline;
   -color-page-indicator-current: -color-on-surface;

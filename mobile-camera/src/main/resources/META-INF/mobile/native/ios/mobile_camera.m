@@ -40,6 +40,7 @@ static id interruptionObserver;
 static UIView *previewView;
 static AVCaptureVideoPreviewLayer *previewLayer;
 static AVCaptureSession *previewSession; // main thread, the running session for a preview made later
+static BOOL previewFill; // main thread, setPreviewFill
 static volatile UIInterfaceOrientation interfaceOrientation = UIInterfaceOrientationPortrait;
 
 // capture queue only
@@ -319,18 +320,21 @@ void mobile_camera_stop(void) {
         return;
     }
     dispatch_async(sessionQueue, ^{
-        // From the session queue, so it reaches the main thread after the preview of a start that ran before
+        // From the session queue after stopRunning (detaching the layer while the session stops likely hung the main
+        // thread), so it reaches the main thread after the preview of a start that ran before
+        if (session != nil) {
+            @try {
+                [session stopRunning];
+            } @catch (NSException *e) {
+                NSLog(@"mobile-camera: stopRunning failed: %@ %@", e.name, e.reason);
+            }
+        }
         dispatch_async(dispatch_get_main_queue(), ^{
             previewSession = nil;
             previewLayer.session = nil;
         });
         if (session == nil) {
             return;
-        }
-        @try {
-            [session stopRunning];
-        } @catch (NSException *e) {
-            NSLog(@"mobile-camera: stopRunning failed: %@ %@", e.name, e.reason);
         }
         [NSNotificationCenter.defaultCenter removeObserver:errorObserver];
         [NSNotificationCenter.defaultCenter removeObserver:interruptionObserver];
@@ -365,6 +369,21 @@ void mobile_camera_stop(void) {
     });
 }
 
+static AVLayerVideoGravity previewGravity(void) {
+    return previewFill ? AVLayerVideoGravityResizeAspectFill : AVLayerVideoGravityResizeAspect;
+}
+
+// MobileCamera.setPreviewFill in the image calls this from any thread
+void mobile_camera_set_preview_fill(int fill) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        previewFill = fill != 0;
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
+        previewLayer.videoGravity = previewGravity();
+        [CATransaction commit];
+    });
+}
+
 // MobileCamera.getPreview in the image calls this from any thread: the id of a new preview view,
 // which shows the running session and every later one
 int mobile_camera_preview(void) {
@@ -373,7 +392,7 @@ int mobile_camera_preview(void) {
         previewView.userInteractionEnabled = NO; // touches go through to the app's view
         previewView.clipsToBounds = YES;
         previewLayer = [AVCaptureVideoPreviewLayer new];
-        previewLayer.videoGravity = AVLayerVideoGravityResizeAspect; // the whole frame, letterboxed
+        previewLayer.videoGravity = previewGravity(); // the whole frame letterboxed, or cropped to fill
         previewLayer.session = previewSession;
         [previewView.layer addSublayer:previewLayer];
         return previewView;

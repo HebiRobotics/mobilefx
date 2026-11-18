@@ -37,8 +37,10 @@ import android.view.autofill.AutofillValue;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.window.OnBackInvokedCallback;
+import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
 import us.hebi.mobile.platform.android.MobileHost;
+import us.hebi.mobile.platform.android.MobileNativeViews;
 
 import java.util.Arrays;
 import java.util.List;
@@ -57,6 +59,7 @@ import java.util.List;
  * it go to the file open listeners of MobilePlatform, for which it needs the launchMode singleTask: a
  * running app then takes them in onNewIntent, in the place of a second activity in the other app's task.
  * While TalkBack runs, the nodes of the scene that ScreenReader in the image sends are virtual views of the surface.
+ * The surface is translucent and on top of the window, the views of MobileNativeViews go below it.
  *
  * @author Florian Enner
  * @since 10 Oct 2026
@@ -80,6 +83,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         if (application == null) {
             throw new IllegalStateException("The activity needs the meta-data " + APPLICATION + " in the manifest");
         }
+        MobileNativeViews.setParent(BELOW_FX);
         if (library == null) {
             MobileHost.start(this);
         } else {
@@ -94,6 +98,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         density = getResources().getDisplayMetrics().density;
         view = new FxView();
         view.getHolder().addCallback(this);
+        // above the native views, which show where the scene is clear. Set before the surface exists, so none is recreated
+        view.setZOrderOnTop(true);
+        view.getHolder().setFormat(PixelFormat.TRANSLUCENT);
         setContentView(view);
         drawEdgeToEdge();
         MobileHost.showBarIcons(this, getResources().getConfiguration());
@@ -794,6 +801,17 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final String TAG = "mobilefx-host";
     private static final long REDRAW_AGAIN_MILLIS = 100;
+
+    // Below the FxView in the content frame, a later one above the earlier ones. Static, as MobileNativeViews keeps it
+    private static final MobileNativeViews.Parent BELOW_FX = new MobileNativeViews.Parent() {
+        @Override
+        public void add(Activity activity, View view, FrameLayout.LayoutParams params) {
+            ViewGroup content = (ViewGroup) activity.findViewById(android.R.id.content);
+            // the current activity may be another one, e.g. a permission request
+            int below = activity instanceof FxActivity ? content.indexOfChild(((FxActivity) activity).view) : -1;
+            content.addView(view, below, params);
+        }
+    };
     private static final long NANOS_PER_MILLI = 1000000;
 
     // HostBridge in the image

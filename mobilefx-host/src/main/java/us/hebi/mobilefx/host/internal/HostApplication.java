@@ -6,7 +6,9 @@ import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import us.hebi.mobile.platform.MobilePlatform.AppState;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
@@ -34,6 +36,11 @@ public final class HostApplication extends Application {
         var root = new MobileRoot();
         var size = app.desktopSize();
         stage.setScene(phone ? new Scene(root) : new Scene(root, size.getWidth(), size.getHeight()));
+        if (phone) {
+            // NativeView clears the root above the platform views below the surface
+            stage.initStyle(StageStyle.TRANSPARENT);
+            stage.getScene().setFill(Color.TRANSPARENT);
+        }
         forward(root);
         if (!phone) {
             stage.setTitle(app.desktopTitle());

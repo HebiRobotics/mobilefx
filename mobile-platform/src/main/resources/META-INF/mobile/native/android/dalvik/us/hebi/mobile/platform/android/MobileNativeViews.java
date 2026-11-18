@@ -13,8 +13,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The platform views behind NativeViewHandle in the image: a module's Android class adds one and hands
- * the id to its Java side, the image places it in dp. Each view sits in the activity's content frame,
- * after the children it had, and is removed with its activity.
+ * the id to its Java side, the image places it in dp. Each view sits where the host's Parent puts it,
+ * by default in the activity's content frame after the children it had, and is removed with its activity.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -26,6 +26,18 @@ public final class MobileNativeViews {
 
         View create(Activity activity);
 
+    }
+
+    /** Puts a new view into the activity's window, on the UI thread */
+    public interface Parent {
+
+        void add(Activity activity, View view, FrameLayout.LayoutParams params);
+
+    }
+
+    /** Where the views go that are created from now on. On the UI thread, before the image adds any */
+    public static void setParent(Parent parent) {
+        MobileNativeViews.parent = parent;
     }
 
     /**
@@ -109,8 +121,7 @@ public final class MobileNativeViews {
                     entries.remove(id);
                 }
             });
-            ViewGroup content = (ViewGroup) activity.findViewById(android.R.id.content);
-            content.addView(entry.view, new FrameLayout.LayoutParams(1, 1));
+            parent.add(activity, entry.view, new FrameLayout.LayoutParams(1, 1));
         }
         entry.view.setVisibility(entry.shown ? View.VISIBLE : View.INVISIBLE); // invisible keeps a surface
         if (entry.frame != null) {
@@ -118,13 +129,13 @@ public final class MobileNativeViews {
         }
     }
 
-    // Rounds the edges, not the size, so neighboring views snap alike
+    // Rounds origin and size apart, so a move never resizes the view
     private static void layout(View view, double[] frame) {
         float density = view.getResources().getDisplayMetrics().density;
         int left = (int) Math.round(frame[0] * density);
         int top = (int) Math.round(frame[1] * density);
-        int width = Math.max(0, (int) Math.round((frame[0] + frame[2]) * density) - left);
-        int height = Math.max(0, (int) Math.round((frame[1] + frame[3]) * density) - top);
+        int width = Math.max(0, (int) Math.round(frame[2] * density));
+        int height = Math.max(0, (int) Math.round(frame[3] * density));
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) view.getLayoutParams();
         if (params.leftMargin != left || params.topMargin != top || params.width != width || params.height != height) {
             params.leftMargin = left;
@@ -165,6 +176,12 @@ public final class MobileNativeViews {
 
     private static final AtomicInteger lastId = new AtomicInteger();
     private static final Map<Integer, Entry> entries = new HashMap<>(); // UI thread only
+    private static Parent parent = new Parent() { // UI thread only
+        @Override
+        public void add(Activity activity, View view, FrameLayout.LayoutParams params) {
+            ((ViewGroup) activity.findViewById(android.R.id.content)).addView(view, params);
+        }
+    };
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
 }

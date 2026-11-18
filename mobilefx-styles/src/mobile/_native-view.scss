@@ -1,0 +1,6 @@
+// NativeView: the desktop placeholder of a platform view, which is a transparent hole on a device.
+$color-bg: -color-secondary-container !default;
+
+.native-view {
+  -fx-background-color: $color-bg;
+}

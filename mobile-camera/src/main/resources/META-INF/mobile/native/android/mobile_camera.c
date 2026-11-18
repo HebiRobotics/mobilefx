@@ -75,6 +75,18 @@ int mobile_camera_preview(void) {
     return viewId;
 }
 
+// MobileCamera.setPreviewFill in the image calls this directly
+void mobile_camera_set_preview_fill(int fill) {
+    int attached;
+    jmethodID id;
+    JNIEnv *dalvikEnv = findDalvik("setPreviewFill", "(Z)V", &id, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, dalvikCameraClass, id, (jboolean) fill);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
 // MobileCamera.startRecording in the image calls this directly. 0 without a running camera has
 // the image report INTERNAL, which a missing Dalvik does not
 int mobile_camera_start_recording(char *path, int fps, int audio) {

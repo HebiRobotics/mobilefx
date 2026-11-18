@@ -81,6 +81,8 @@ public final class MobileFxLauncher {
         System.setProperty("com.sun.javafx.gestures.scroll", "true");
         // Monocle passes a move under this radius as stationary, 20 pixels by default
         System.setProperty("monocle.input.touchRadius", "1");
+        // MonocleGLDrawable clears to transparent instead of black after the swap, for the native views below
+        System.setProperty("com.sun.javafx.transparentFramebuffer", "true");
         // Text above the limit, 80 device px by default, is filled as paths every frame, M3's display sizes pass it at 3x
         if (System.getProperty("prism.fontSizeLimit") == null) {
             System.setProperty("prism.fontSizeLimit", "200");

@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.host;
 
+import com.sun.javafx.tk.quantum.QuantumToolkit;
 import javafx.animation.Interpolator;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
@@ -20,9 +21,11 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.AppState;
+import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobile.settings.MobileSettings;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.NativeView;
 
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -45,6 +48,35 @@ public final class MobileFx {
 
     public static ReadOnlyObjectProperty<AppState> appStateProperty() {
         return appState.getReadOnlyProperty();
+    }
+
+    /**
+     * A NativeView of the platform's view, e.g. MobileCamera.getPreview() of mobile-camera; closing the handle stays the app's
+     */
+    public static NativeView nativeView(NativeViewHandle view) {
+        return new NativeView(new NativeView.Handle() {
+            @Override
+            public void setFrame(double x, double y, double width, double height) {
+                betweenRenders(() -> view.setFrame(x, y, width, height));
+            }
+
+            @Override
+            public void setShown(boolean shown) {
+                betweenRenders(() -> view.setShown(shown));
+            }
+        });
+    }
+
+    // On iOS between two renders, so the next present takes the change along with the frame that shows it
+    private static void betweenRenders(Runnable change) {
+        if (MobilePlatform.isIos()) {
+            QuantumToolkit.runWithRenderLock(() -> {
+                change.run();
+                return null;
+            });
+        } else {
+            change.run();
+        }
     }
 
     /**

@@ -21,6 +21,7 @@ import android.media.MediaRecorder;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.util.Range;
@@ -102,6 +103,19 @@ public final class DalvikCamera {
         });
     }
 
+    // Fill or fit for the shown preview and every later one
+    static void setPreviewFill(boolean fill) {
+        previewFill = fill;
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                if (previewView != null) {
+                    previewView.updateTransform();
+                }
+            }
+        });
+    }
+
     /**
      * Without the microphone permission the video has no audio, nativeStarted says so
      *
@@ -166,7 +180,8 @@ public final class DalvikCamera {
 
     /* UI thread */
 
-    // Shows the shared texture, the whole frame letterboxed for the display's rotation
+    // Shows the shared texture, the whole frame letterboxed or cropped to fill, for the display's
+    // rotation
     private static final class PreviewView extends TextureView {
 
         PreviewView(Context context) {
@@ -199,23 +214,36 @@ public final class DalvikCamera {
             if (getSurfaceTexture() != texture()) {
                 setSurfaceTexture(texture());
             }
+            previewView = this;
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (previewView == this) {
+                previewView = null;
+            }
+            super.onDetachedFromWindow();
         }
 
         @Override
         protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
             super.onSizeChanged(width, height, oldWidth, oldHeight);
+            updateTransform();
+        }
+
+        void updateTransform() {
             Display display = getDisplay();
-            if (width > 0 && height > 0 && display != null) {
-                setTransform(fitTransform(width, height, display.getRotation()));
+            if (getWidth() > 0 && getHeight() > 0 && display != null) {
+                setTransform(previewTransform(getWidth(), getHeight(), display.getRotation(), previewFill));
             }
         }
 
     }
 
-    // Aspect fit of the camera image, the whole frame letterboxed, which the SurfaceTexture shows
-    // upright for portrait but stretched to the view, and not rotated for the display. After
-    // Google's Camera2Basic, which fills.
-    private static Matrix fitTransform(int width, int height, int rotation) {
+    // Aspect fit of the camera image, the whole frame letterboxed, or with fill aspect fill, cropped at
+    // the center. The SurfaceTexture shows it upright for portrait but stretched to the view, and not
+    // rotated for the display. After Google's Camera2Basic, which fills.
+    private static Matrix previewTransform(int width, int height, int rotation, boolean fill) {
         Matrix matrix = new Matrix();
         float cx = width / 2f;
         float cy = height / 2f;
@@ -224,11 +252,15 @@ public final class DalvikCamera {
             RectF buffer = new RectF(0, 0, HEIGHT, WIDTH);
             buffer.offset(cx - buffer.centerX(), cy - buffer.centerY());
             matrix.setRectToRect(view, buffer, Matrix.ScaleToFit.FILL);
-            float scale = Math.min((float) height / HEIGHT, (float) width / WIDTH);
+            float byHeight = (float) height / HEIGHT;
+            float byWidth = (float) width / WIDTH;
+            float scale = fill ? Math.max(byHeight, byWidth) : Math.min(byHeight, byWidth);
             matrix.postScale(scale, scale, cx, cy);
             matrix.postRotate(90 * (rotation - 2), cx, cy);
         } else {
-            float scale = Math.min((float) width / HEIGHT, (float) height / WIDTH);
+            float byWidth = (float) width / HEIGHT;
+            float byHeight = (float) height / WIDTH;
+            float scale = fill ? Math.max(byWidth, byHeight) : Math.min(byWidth, byHeight);
             matrix.setScale(HEIGHT * scale / width, WIDTH * scale / height, cx, cy);
             if (rotation == Surface.ROTATION_180) {
                 matrix.postRotate(180, cx, cy);
@@ -563,6 +595,8 @@ public final class DalvikCamera {
 
     private static volatile DalvikCamera instance;
     private static SurfaceTexture texture; // texture()
+    private static volatile boolean previewFill; // setPreviewFill()
+    private static PreviewView previewView; // UI thread, the attached one
 
     private static final String TAG = "mobile-camera";
     private static final Object RECORD = "record";
