@@ -22,6 +22,8 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.TouchSamples;
 import us.hebi.mobilefx.host.MobileFx.Keyboard;
+import us.hebi.mobilefx.host.internal.NativeViewCut;
+import us.hebi.mobilefx.host.internal.NativeViewHole;
 
 /**
  * The host's side that the library and its MobileApplication use and an app does not: the reports of the safe area,
@@ -131,11 +133,12 @@ final class HostBridge {
             MobileTheme.Host.setSystemFrameNanos(HostBridge::getFrameNanos);
             MobileTheme.Host.setSystemStatusBarHidden(HostBridge::setStatusBarHidden);
         }
-        // TextInput watches the phones' scenes only
+        // TextInput watches the phones' scenes only, and only they have native views below the stage
         if (MobilePlatform.isAndroid() || MobilePlatform.isIos()) {
             MobileTheme.Host.setSystemShowKeyboard(HostBridge::showKeyboard);
             MobileTheme.Host.setSystemHideKeyboard(HostBridge::hideKeyboard);
             MobileTheme.Host.setSystemKeyboardOwner(keyboardOwnerProperty());
+            MobileTheme.Host.setSystemHole(NativeViewHole::new, NativeViewCut::new);
         }
         MobileTheme.Host.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
         MobileTheme.Host.setSystemHaptics(kind -> MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name())));

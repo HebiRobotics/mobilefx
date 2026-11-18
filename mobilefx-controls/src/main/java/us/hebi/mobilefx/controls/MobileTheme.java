@@ -25,6 +25,7 @@ import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.PopupControl;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import javafx.stage.Modality;
 import javafx.stage.PopupWindow;
@@ -486,6 +487,21 @@ public final class MobileTheme {
         return systemDateTimePatterns == null ? null : systemDateTimePatterns.apply(dateStyle, timeStyle);
     }
 
+    // the host's, else a transparent rectangle
+    static Rectangle newHole() {
+        if (systemHole != null) {
+            return systemHole.get();
+        }
+        Rectangle hole = new Rectangle();
+        hole.setFill(Color.TRANSPARENT);
+        return hole;
+    }
+
+    // the host's, else null
+    static Rectangle newCut(Rectangle hole, MobileRoot root) {
+        return systemCut == null ? null : systemCut.apply(hole, root);
+    }
+
     /**
      * What the controls tell by touch where the platform's own controls do, e.g. a tick for each row of a
      * wheel picker on iOS. The names are those of MobilePlatform.Haptic of mobile-platform
@@ -783,6 +799,21 @@ public final class MobileTheme {
             }
         }
 
+        /**
+         * The hole a native view shows the platform's view through and its cut, which need JavaFX's renderer
+         * internals (NativeViewHole and NativeViewCut of mobilefx-host). Read when a native view joins a scene.
+         *
+         * @param hole makes a rectangle that erases what the scene drew below it. Null for a transparent rectangle, as
+         *             on the desktop
+         * @param cut  makes, for a hole and the root it shows under, a rectangle the root holds that erases the hole's
+         *             shape from the frame where an ancestor renders the hole into a texture. Null for none, as on the
+         *             desktop
+         */
+        public static void setSystemHole(Supplier<Rectangle> hole, BiFunction<Rectangle, MobileRoot, Rectangle> cut) {
+            systemHole = hole;
+            systemCut = cut;
+        }
+
         private Host() {
         }
 
@@ -972,6 +1003,8 @@ public final class MobileTheme {
     private static ScreenOrientation orientationLock = ScreenOrientation.ANY;
     private static Consumer<Boolean> systemKeepScreenOn;
     private static boolean keepScreenOn;
+    private static Supplier<Rectangle> systemHole;
+    private static BiFunction<Rectangle, MobileRoot, Rectangle> systemCut;
     private static final InvalidationListener systemListener = obs -> followScheme();
     private static final ChangeListener<Number> fontScaleListener = (obs, old, value) -> {
         if (installed) {

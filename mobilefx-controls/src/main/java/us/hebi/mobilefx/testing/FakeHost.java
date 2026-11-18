@@ -8,6 +8,7 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.shape.Rectangle;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.MobileTheme.Haptic;
 import us.hebi.mobilefx.controls.MobileTheme.Host;
@@ -41,6 +42,7 @@ public final class FakeHost implements AutoCloseable {
         Host.setSystemKeepScreenOn(keepScreenOnStates::add);
         Host.setSystemAppearance(systemAppearances::add);
         Host.setSystemStatusBarHidden(statusBarHiddenStates::add);
+        Host.setSystemHole(() -> add(holes, new Rectangle()), (hole, root) -> add(cuts, new Rectangle()));
     }
 
     /**
@@ -150,6 +152,20 @@ public final class FakeHost implements AutoCloseable {
         return statusBarHiddenStates;
     }
 
+    /**
+     * The holes made for native views, plain rectangles
+     */
+    public List<Rectangle> getHoles() {
+        return holes;
+    }
+
+    /**
+     * The cuts made for the holes, plain rectangles
+     */
+    public List<Rectangle> getCuts() {
+        return cuts;
+    }
+
     @Override
     public void close() {
         Host.setSystemHaptics(null);
@@ -159,6 +175,7 @@ public final class FakeHost implements AutoCloseable {
         Host.setSystemKeepScreenOn(null);
         Host.setSystemAppearance(null);
         Host.setSystemStatusBarHidden(null);
+        Host.setSystemHole(null, null);
         if (touchSet) {
             Host.setSystemTouch(null);
         }
@@ -179,6 +196,11 @@ public final class FakeHost implements AutoCloseable {
         }
     }
 
+    private static Rectangle add(List<Rectangle> made, Rectangle rectangle) {
+        made.add(rectangle);
+        return rectangle;
+    }
+
     // the recorded lists stay mutable, so a test can clear one to start over
     private final List<Haptic> haptics = new ArrayList<>();
     private final List<Node> shownKeyboards = new ArrayList<>();
@@ -187,6 +209,8 @@ public final class FakeHost implements AutoCloseable {
     private final List<Boolean> keepScreenOnStates = new ArrayList<>();
     private final List<Appearance> systemAppearances = new ArrayList<>();
     private final List<Boolean> statusBarHiddenStates = new ArrayList<>();
+    private final List<Rectangle> holes = new ArrayList<>();
+    private final List<Rectangle> cuts = new ArrayList<>();
     private TouchSamples touch;
     private boolean touchSet;
     private ObjectProperty<Insets> safeArea;
