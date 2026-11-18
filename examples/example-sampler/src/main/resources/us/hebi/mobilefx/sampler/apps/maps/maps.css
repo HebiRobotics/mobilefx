@@ -1,0 +1,15 @@
+/* The Maps demo (MapsPage): elevated cards over the platform's map, the search one low around its field, the
+   re-center one round around its icon button. */
+
+.maps-overlay {
+    -fx-padding: 16px;
+}
+
+.maps .card.maps-search {
+    -fx-padding: 4px 8px 4px 4px;
+}
+
+.maps .card.maps-button {
+    -fx-padding: 0;
+    -fx-background-radius: 24px;
+}

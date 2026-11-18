@@ -5,6 +5,8 @@
         android:label="MobileFX"
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true">
+        <!-- the Maps app's Google map, a plain surface while the key is empty -->
+        <meta-data android:name="com.google.android.geo.API_KEY" android:value="${mapsApiKey}" />
         <activity android:name="us.hebi.mobilefx.host.android.FxActivity">
             <meta-data android:name="us.hebi.mobilefx.application" android:value="us.hebi.mobilefx.sampler.Sampler" />
         </activity>

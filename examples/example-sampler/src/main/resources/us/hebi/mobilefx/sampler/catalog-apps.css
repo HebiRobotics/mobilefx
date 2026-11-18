@@ -98,6 +98,16 @@
   -fx-stroke-line-join: round;
 }
 
+.app-preview-streets {
+  -fx-stroke: -preview-fill;
+  -fx-stroke-width: 6px;
+}
+.app-preview-pin {
+  -fx-fill: -color-primary;
+  -fx-stroke: -preview-fill;
+  -fx-stroke-width: 2px;
+}
+
 .app-preview-picture {
   -color-image-region-bg: transparent;
 }

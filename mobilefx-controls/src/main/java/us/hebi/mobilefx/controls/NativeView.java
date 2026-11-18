@@ -39,6 +39,8 @@ public class NativeView extends Region {
 
         void setShown(boolean shown);
 
+        void setInteractive(boolean interactive);
+
     }
 
     public NativeView(Handle view) {
@@ -79,6 +81,7 @@ public class NativeView extends Region {
 
     private void attach(Scene scene) {
         scene.addPostLayoutPulseListener(pulse);
+        view.setInteractive(isInteractive());
         holds = CacheHolds.hold(this);
         root = MobileRoot.of(this);
         cut = root == null ? null : MobileTheme.newCut(hole, root);
@@ -193,6 +196,9 @@ public class NativeView extends Region {
         @Override
         protected void invalidated() {
             hole.setMouseTransparent(!get());
+            if (getScene() != null) {
+                view.setInteractive(get());
+            }
         }
     };
     private final Runnable pulse = this::pulse;

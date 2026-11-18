@@ -1,0 +1,36 @@
+// Android natives of NativeMap, linked into the image. The map is Dalvik's (MapsView in the dalvik directory).
+
+#include <jni.h>
+#include "mobile_platform.h"
+
+static jclass mapsViewClass; // a global ref in Dalvik
+
+static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *id, int *attached) {
+    return mobile_platform_find_dalvik("us.hebi.mobilefx.sampler.apps.maps.android.MapsView", &mapsViewClass, method,
+            signature, id, attached);
+}
+
+// NativeMap.create0 in the image calls this directly: the id of a new map, 0 without Dalvik
+int sampler_maps_create(double latitudeDeg, double longitudeDeg) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("create", "(DD)I", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return 0;
+    }
+    jint viewId = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, mapsViewClass, method, latitudeDeg, longitudeDeg);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    return viewId;
+}
+
+// NativeMap.center0 in the image calls this directly
+void sampler_maps_center(double latitudeDeg, double longitudeDeg) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("center", "(DD)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapsViewClass, method, latitudeDeg, longitudeDeg);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}

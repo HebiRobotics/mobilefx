@@ -14,8 +14,10 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
 import javafx.scene.shape.CubicCurveTo;
 import javafx.scene.shape.HLineTo;
+import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.VLineTo;
@@ -144,6 +146,7 @@ final class CatalogApps extends VBox {
             case "Alerts" -> alerts();
             case "Gallery" -> thumbnails();
             case "Shop" -> picture(image("apps/shop/products/t-series-arm.png"));
+            case "Maps" -> streets();
             default -> throw new IllegalArgumentException("No preview of " + name);
         });
         preview.getStyleClass().add("app-preview");
@@ -161,6 +164,16 @@ final class CatalogApps extends VBox {
                 new HLineTo(132));
         response.getStyleClass().add("app-preview-response");
         return new Group(setpoint, response);
+    }
+
+    // a grid of streets, one across it, and the accent's pin at a corner
+    private static Node streets() {
+        var streets = new Path(new MoveTo(0, 18), new HLineTo(132), new MoveTo(0, 46), new HLineTo(132),
+                new MoveTo(34, 0), new VLineTo(64), new MoveTo(94, 0), new VLineTo(64), new MoveTo(0, 64), new LineTo(132, 0));
+        streets.getStyleClass().add("app-preview-streets");
+        var pin = new Circle(94, 18, 7);
+        pin.getStyleClass().add("app-preview-pin");
+        return new Group(streets, pin);
     }
 
     private static Node picture(Image image) {
@@ -232,7 +245,8 @@ final class CatalogApps extends VBox {
 
     private static final String STYLESHEET = CatalogApps.class.getResource("catalog-apps.css").toExternalForm();
     private static final String HERO = "Teleop";
-    private static final List<String> GRID = List.of("PID controller", "3D viewer", "Sign in", "Alerts", "Gallery", "Shop");
+    private static final List<String> GRID = List.of("PID controller", "3D viewer", "Sign in", "Alerts", "Gallery", "Shop",
+            "Maps");
     private static final List<String> THUMBNAILS = List.of("allegheny-river", "tready-and-maggie", "r8-under-water",
             "h25", "hexapod-lily", "t5-t8-t25");
 

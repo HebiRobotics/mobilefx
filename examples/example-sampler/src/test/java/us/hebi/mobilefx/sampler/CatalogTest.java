@@ -263,7 +263,7 @@ public class CatalogTest {
         FxTester.runAndWait(() -> {
             assertEquals("MobileFX", catalog.getTopAppBar().getTitle());
             assertEquals("Search apps and components", catalog.search.getPromptText());
-            assertEquals(List.of("Teleop", "PID controller", "3D viewer", "Sign in", "Alerts", "Gallery", "Shop"),
+            assertEquals(List.of("Teleop", "PID controller", "3D viewer", "Sign in", "Alerts", "Gallery", "Shop", "Maps"),
                     catalog.getContent().lookupAll(".card").stream().map(CatalogTest::cardName).toList());
             assertFalse(lines(rows(catalog)).contains("# " + SamplerPages.DEMOS), "no row of the demos");
             catalog.search.setText("pid");

@@ -16,6 +16,8 @@ android {
         targetSdk = 36
         versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(1)
         versionName = providers.gradleProperty("versionName").getOrElse("0.0.0-dev")
+        // The Maps app's Google Maps key, a -P property, ~/.gradle/gradle.properties or the environment, never in the repo
+        manifestPlaceholders["mapsApiKey"] = setting("mapsApiKey", "GMAPS_API_KEY") ?: ""
     }
 
     signingConfigs {
@@ -44,4 +46,6 @@ android {
 dependencies {
     // mvn -Pandroid package -pl examples/example-sampler -am writes it for app.name Sampler: libsampler.so, the modules' Android classes and permissions
     implementation(files("../../target/sampler.aar"))
+    // the Maps app's map, maps.version in the Maven pom
+    implementation("com.google.android.gms:play-services-maps:20.1.0")
 }

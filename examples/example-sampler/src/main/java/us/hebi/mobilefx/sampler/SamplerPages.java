@@ -133,6 +133,7 @@ import us.hebi.mobilefx.sampler.apps.shop.ShopPage;
 import us.hebi.mobilefx.sampler.apps.signin.SignInApp;
 import us.hebi.mobilefx.sampler.apps.gallery.GalleryPage;
 import us.hebi.mobilefx.sampler.apps.pid.PidPage;
+import us.hebi.mobilefx.sampler.apps.maps.MapsApp;
 import us.hebi.mobilefx.sampler.apps.teleop.TeleopApp;
 import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
 
@@ -416,6 +417,10 @@ public class SamplerPages {
                         "Hold the left joystick to drive, the right one pans the camera",
                         "Mast routes the left joystick to the mast",
                         "STOP holds both joysticks until Resume").hebi(),
+                new SamplerPage(DEMOS, "Maps", "JavaFX cards over the platform's map", MapsApp::create,
+                        "The map is the platform's own, the search and the cards over it are JavaFX",
+                        "Save names the place in a snackbar over the map",
+                        "The button above the card moves the map back to the office").hebi(),
                 new SamplerPage(DEMOS, "PID controller", "Live PID tuning on a chart", PidPage::create,
                         "Run starts the simulation, Stop or leaving the page ends it",
                         "Raise Kp, then Kd, and watch the overshoot",
