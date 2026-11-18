@@ -34,3 +34,15 @@ void sampler_maps_center(int viewId, double latitudeDeg, double longitudeDeg) {
     (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapsViewClass, method, (jint) viewId, latitudeDeg, longitudeDeg);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
+
+// NativeMap.setType0 in the image calls this directly
+void sampler_maps_set_type(int viewId, int type) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("setType", "(II)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapsViewClass, method, (jint) viewId, (jint) type);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}

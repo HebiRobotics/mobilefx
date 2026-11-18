@@ -6,6 +6,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.CornerRadii;
@@ -14,6 +15,7 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Transform;
 import javafx.stage.Window;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -72,6 +74,29 @@ public class NativeView extends Region {
 
     public final void setInteractive(boolean value) {
         interactive.set(value);
+    }
+
+    /** Hides the holes and cuts of the views in the node for a snapshot, shown again by the returned restore */
+    static Runnable hideHoles(Node node) {
+        var hidden = new ArrayList<Node>();
+        hideHoles(node, hidden);
+        return () -> hidden.forEach(shape -> shape.setVisible(true));
+    }
+
+    private static void hideHoles(Node node, List<Node> hidden) {
+        if (node instanceof NativeView view) {
+            for (Node shape : new Node[]{view.hole, view.cut}) {
+                if (shape != null && shape.isVisible()) {
+                    shape.setVisible(false);
+                    hidden.add(shape);
+                }
+            }
+        }
+        if (node instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                hideHoles(child, hidden);
+            }
+        }
     }
 
     // the hole is placed per pulse

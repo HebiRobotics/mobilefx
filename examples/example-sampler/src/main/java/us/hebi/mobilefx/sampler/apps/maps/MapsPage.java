@@ -1,11 +1,9 @@
 package us.hebi.mobilefx.sampler.apps.maps;
 
-import javafx.beans.binding.Bindings;
-import javafx.beans.property.BooleanProperty;
-import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.Pos;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -24,12 +22,13 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SearchBar;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
-import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.host.MobileFx;
+import us.hebi.mobilefx.sampler.LookMenu;
 
 /**
- * The platform's map under the system bars with JavaFX cards floating over it (maps.css): a search at the top, the
- * place at the bottom with Save, which tells in a snackbar, and above it a button that moves the map back to the place
+ * The platform's map under the system bars with JavaFX cards floating over it (maps.css): a search with the look's
+ * palette at the top, and at the bottom end a menu of the map's types above a button that moves the map back to the
+ * office
  */
 @Reachable(resources = "maps.css")
 final class MapsPage extends Page {
@@ -40,35 +39,22 @@ final class MapsPage extends Page {
         search.setPromptText("Search Maps");
         search.getEditor().setOnAction(event -> Snackbar.show(search, "Search is not part of this demo"));
         HBox.setHgrow(search, Priority.ALWAYS);
-        var field = new HBox(4, back, search);
+        var field = new HBox(4, back, search, look);
         field.setAlignment(Pos.CENTER_LEFT);
         var searchCard = new Card(Card.Kind.ELEVATED, field);
         searchCard.getStyleClass().add("maps-search");
 
-        var address = TextRole.SUBHEADLINE.label("Pittsburgh, Pennsylvania");
-        address.getStyleClass().add(Styles.TEXT_MUTED);
-        var text = new VBox(2, TextRole.HEADLINE.label(PLACE_NAME), address);
-        text.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(text, Priority.ALWAYS);
-        save.getStyleClass().add(Styles.ACCENT);
-        save.textProperty().bind(Bindings.when(saved).then("Saved").otherwise("Save"));
-        save.setOnAction(event -> {
-            saved.set(!saved.get());
-            if (saved.get()) {
-                new Snackbar("Saved " + PLACE_NAME).action("Undo", () -> saved.set(false)).show(save);
-            }
-        });
-        var row = new HBox(12, text, save);
-        row.setAlignment(Pos.CENTER_LEFT);
-        placeCard = new Card(Card.Kind.ELEVATED, row);
-        placeCard.getStyleClass().add("maps-place");
-
-        var recenterCard = new Card(Card.Kind.ELEVATED, recenter);
-        recenterCard.getStyleClass().add("maps-button");
-        recenterCard.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        var bottom = new VBox(12, recenterCard, placeCard);
+        var standard = type("Standard", NativeMap.STANDARD);
+        var satellite = type("Satellite", NativeMap.SATELLITE);
+        var hybrid = type("Hybrid", NativeMap.HYBRID);
+        new ToggleGroup().getToggles().addAll(standard, satellite, hybrid);
+        standard.setSelected(true);
+        types.getItems().addAll(standard, satellite, hybrid);
+        types.getStyleClass().add(Styles.BUTTON_ICON);
+        types.setAccessibleText("Map type");
+        var bottom = new VBox(12, button(types), button(recenter));
         bottom.setAlignment(Pos.BOTTOM_RIGHT);
-        // touches between the cards go to the map
+        // touches beside the cards go to the map
         bottom.setPickOnBounds(false);
         var overlay = new BorderPane(null, searchCard, null, bottom, null);
         overlay.getStyleClass().add("maps-overlay");
@@ -99,16 +85,33 @@ final class MapsPage extends Page {
         return search;
     }
 
-    Card getPlaceCard() {
-        return placeCard;
-    }
-
-    Button getSave() {
-        return save;
+    MenuButton getLook() {
+        return look;
     }
 
     IconButton getRecenter() {
         return recenter;
+    }
+
+    MenuButton getTypes() {
+        return types;
+    }
+
+    private RadioMenuItem type(String name, int type) {
+        var item = new RadioMenuItem(name);
+        item.setOnAction(event -> {
+            NativeMap.setType(handle, type);
+            item.setSelected(true);
+        });
+        return item;
+    }
+
+    // a small round card around the button
+    private static Card button(Region button) {
+        var card = new Card(Card.Kind.ELEVATED, button);
+        card.getStyleClass().add("maps-button");
+        card.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        return card;
     }
 
     // Material's location_on, SF Symbols' mappin
@@ -117,17 +120,17 @@ final class MapsPage extends Page {
     // Material's my_location, a ring with four ticks around its center
     private static final Icon RECENTER = Icon.ofPath("recenter", "Re-center", "M12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"
             + "M12 2v3M12 19v3M2 12h3M19 12h3M12 13.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z");
+    // after Material's layers, two stacked sheets
+    private static final Icon LAYERS = Icon.ofPath("layers", "Map type", "M12 3l9 6-9 6-9-6zM3 14l9 6 9-6");
     private static final String STYLESHEET = MapsPage.class.getResource("maps.css").toExternalForm();
-    private static final String PLACE_NAME = "HEBI Robotics";
 
     private final StackPane content = new StackPane();
     private final NativeViewHandle handle = NativeMap.create();
     private final NativeView map = MobileFx.nativeView(handle);
     private final IconButton back = new IconButton(Icons.ARROW_BACK, button -> MobileRoot.of(button).back());
     private final SearchBar search = new SearchBar();
-    private final Card placeCard;
-    private final Button save = new Button();
-    private final BooleanProperty saved = new SimpleBooleanProperty();
+    private final MenuButton look = LookMenu.create();
     private final IconButton recenter = new IconButton(RECENTER, () -> NativeMap.center(handle));
+    private final MenuButton types = new MenuButton(null, LAYERS.create());
 
 }

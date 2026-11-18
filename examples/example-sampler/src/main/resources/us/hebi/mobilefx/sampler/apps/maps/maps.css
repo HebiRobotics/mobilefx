@@ -1,5 +1,5 @@
 /* The Maps demo (MapsPage): elevated cards over the platform's map, the search one low around its field, the
-   re-center one round around its icon button. */
+   map type and re-center ones round around their icon buttons. */
 
 .maps-overlay {
     -fx-padding: 16px;

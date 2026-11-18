@@ -111,6 +111,43 @@ public class SnapshotWriterTest {
     }
 
     @FxTest
+    public void hidesNativeViewHoles() throws Exception {
+        var hole = new Rectangle[1];
+        try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("native-view"))) {
+            FxTester.runAndWait(() -> {
+                var view = new NativeView(new NativeView.Handle() {
+                    @Override
+                    public void setFrame(double x, double y, double width, double height) {
+                    }
+
+                    @Override
+                    public void setShown(boolean shown) {
+                    }
+
+                    @Override
+                    public void setInteractive(boolean interactive) {
+                    }
+                });
+                view.setPrefSize(10, 10);
+                view.relocate(10, 5);
+                // the desktop's hole is transparent, red shows where it would cut
+                hole[0] = (Rectangle) view.getChildrenUnmodifiable().getFirst();
+                hole[0].setFill(Color.RED);
+                hole[0].setWidth(10);
+                hole[0].setHeight(10);
+                var page = new Pane(view);
+                page.setBackground(Background.fill(Color.WHITE));
+                new Scene(page, 30, 20);
+                snapshots.setScale(1);
+                snapshots.write("page", page);
+            });
+        }
+        var pixels = new Image(ROOT.resolve("native-view/page.png").toUri().toString()).getPixelReader();
+        assertEquals(Color.WHITE, pixels.getColor(15, 10));
+        assertTrue(hole[0].isVisible(), "restored");
+    }
+
+    @FxTest
     public void cutsAWideNodeToItsScene() throws Exception {
         try (var snapshots = SnapshotWriter.toDirectory(ROOT.resolve("wide"))) {
             FxTester.runAndWait(() -> {

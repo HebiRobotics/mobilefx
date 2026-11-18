@@ -25,3 +25,24 @@ void sampler_maps_center(int viewId, double latitudeDeg, double longitudeDeg) {
               animated:YES];
     });
 }
+
+// NativeMap.setType0 in the image calls this from any thread: 1 satellite, 2 hybrid, else standard, as
+// preferredConfiguration from iOS 16 and mapType before it
+void sampler_maps_set_type(int viewId, int type) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MKMapView *map = (MKMapView *) mobile_platform_native_view_get(viewId);
+        if (@available(iOS 16.0, *)) {
+            switch (type) {
+                case 1: map.preferredConfiguration = [[MKImageryMapConfiguration alloc] init]; break;
+                case 2: map.preferredConfiguration = [[MKHybridMapConfiguration alloc] init]; break;
+                default: map.preferredConfiguration = [[MKStandardMapConfiguration alloc] init]; break;
+            }
+        } else {
+            switch (type) {
+                case 1: map.mapType = MKMapTypeSatellite; break;
+                case 2: map.mapType = MKMapTypeHybrid; break;
+                default: map.mapType = MKMapTypeStandard; break;
+            }
+        }
+    });
+}

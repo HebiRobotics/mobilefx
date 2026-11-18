@@ -6,6 +6,11 @@
     -fx-min-height: 280px;
 }
 
+/* the segmented control inset as the grouped rows */
+.pid .tabs {
+    -fx-padding: 8px 16px;
+}
+
 /* the setpoint as a reference in the muted text color, the state in the accent, as one series in Swift Charts */
 .pid .chart .dataset.default-color0 {
     -color-dataset: -color-on-surface-variant;

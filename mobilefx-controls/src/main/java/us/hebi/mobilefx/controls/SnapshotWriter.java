@@ -140,7 +140,12 @@ public final class SnapshotWriter implements AutoCloseable {
     public void write(String name, Node node) {
         checkFxThread();
         double scale = scale(node);
-        write(path(name, scale), node, scale, fill);
+        var restore = NativeView.hideHoles(node);
+        try {
+            write(path(name, scale), node, scale, fill);
+        } finally {
+            restore.run();
+        }
     }
 
     private static void checkFxThread() {

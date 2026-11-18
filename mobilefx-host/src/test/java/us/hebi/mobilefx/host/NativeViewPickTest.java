@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.host;
 
 import javafx.scene.Scene;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.Pane;
 import javafx.scene.shape.Rectangle;
 import org.junit.jupiter.api.AfterEach;
@@ -74,6 +75,24 @@ public class NativeViewPickTest {
         });
     }
 
+    @Test
+    public void touchOnTheViewTakesTheFocusFromAText() throws Exception {
+        var root = show();
+        FxTester.runAndWait(() -> {
+            var field = new TextField();
+            field.relocate(50, 20);
+            root.getChildren().add(field);
+            FxTester.layoutPulse(scene);
+            field.requestFocus();
+            assertEquals(0, touch(20, 120), "outside");
+            assertTrue(field.isFocused(), "outside");
+            assertEquals(7, touch(100, 120));
+            assertFalse(field.isFocused());
+            assertEquals(7, touch(100, 120), "hit tested again");
+            assertSame(root, scene.getFocusOwner());
+        });
+    }
+
     private Pane show() throws Exception {
         view = FxTester.runAndWait(() -> MobileFx.nativeView(NativeViewHandle.of(7)));
         view.setLayoutX(50);
@@ -88,6 +107,10 @@ public class NativeViewPickTest {
     // a point of the scene on the screen
     private int pick(double x, double y) {
         return HostBridge.pickNativeView(scene.getWindow().getX() + scene.getX() + x, scene.getWindow().getY() + scene.getY() + y);
+    }
+
+    private int touch(double x, double y) {
+        return HostBridge.touchNativeView(scene.getWindow().getX() + scene.getX() + x, scene.getWindow().getY() + scene.getY() + y);
     }
 
     private NativeView view;

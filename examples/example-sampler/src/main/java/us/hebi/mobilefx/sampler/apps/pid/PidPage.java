@@ -18,6 +18,7 @@ import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 
 import java.util.Locale;
@@ -25,7 +26,8 @@ import java.util.function.DoubleConsumer;
 
 /**
  * The Live Chart demo: live PID tuning after hebi-charts' example 05, the response of a simulated position loop
- * (Simulation) over the last 5 s in a chart-fx chart above the gains, so that they tune in view of it, then the target and the plant. The
+ * (Simulation) over the last 5 s in a chart-fx chart above a segmented control that picks the gains, the target or the plant
+ * to show below it, so that they tune in view of the chart. The
  * simulation steps at 200 Hz from the page's show until Stop is tapped or the page is left; stopped, nothing redraws.
  *
  * @author Florian Enner
@@ -97,7 +99,16 @@ public final class PidPage extends Page {
                 slider("Damping", 0, 5, 1, simulation::setDamping),
                 slider("Stiffness", 0, 20, 0, simulation::setStiffness));
 
-        var content = new VBox(new ListGroup(null, header, response), gains, targetGroup, system);
+        var groups = new ListGroup[]{gains, targetGroup, system};
+        var content = new VBox(new ListGroup(null, header, response), tabs, gains);
+        segments.setMaxWidth(Double.MAX_VALUE);
+        tabs.getStyleClass().add("tabs");
+        segments.setSelectedIndex(0);
+        segments.selectedIndexProperty().addListener((obs, old, index) -> {
+            if (index.intValue() >= 0) {
+                content.getChildren().set(2, groups[index.intValue()]);
+            }
+        });
         content.getStyleClass().add("pid");
         setContent(Page.groupedScrollPane(content));
         setFab(run);
@@ -124,6 +135,10 @@ public final class PidPage extends Page {
 
     FloatingActionButton getRun() {
         return run;
+    }
+
+    SegmentedControl getSegments() {
+        return segments;
     }
 
     Slider getSetpoint() {
@@ -215,6 +230,8 @@ public final class PidPage extends Page {
     private final Trace target = new Trace("Setpoint", WINDOW_SAMPLES);
     private final Trace state = new Trace("State", WINDOW_SAMPLES);
     private final XYChart chart;
+    private final SegmentedControl segments = new SegmentedControl("Gains", "Target", "System");
+    private final VBox tabs = new VBox(segments);
     private final Slider setpoint = new Slider(-5, 5, 1);
     private final BooleanProperty autoFlip = new SimpleBooleanProperty(true);
     private final BooleanProperty iClamp = new SimpleBooleanProperty(true);

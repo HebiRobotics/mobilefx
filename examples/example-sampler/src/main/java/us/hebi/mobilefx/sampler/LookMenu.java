@@ -23,9 +23,9 @@ import java.util.ArrayList;
  * @author Florian Enner
  * @since 13 Nov 2026
  */
-final class LookMenu {
+public final class LookMenu {
 
-    static MenuButton create() {
+    public static MenuButton create() {
         var ios = new RadioMenuItem("iOS", IPHONE.create());
         var android = new RadioMenuItem("Android", BUGDROID.create());
         var light = new RadioMenuItem("Light", SUN.create());

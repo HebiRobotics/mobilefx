@@ -20,6 +20,11 @@ final class NativeMap {
     static final double LATITUDE = 40.4406;
     static final double LONGITUDE = -79.9959;
 
+    // the map's types, MapKit's configurations and Google's MAP_TYPE_NORMAL, SATELLITE and HYBRID
+    static final int STANDARD = 0;
+    static final int SATELLITE = 1;
+    static final int HYBRID = 2;
+
     // A new map at the office, which its owner closes
     static NativeViewHandle create() {
         return NativeViewHandle.of(create0(LATITUDE, LONGITUDE));
@@ -33,6 +38,14 @@ final class NativeMap {
         }
     }
 
+    // Shows the map as the type, nothing once it is closed
+    static void setType(NativeViewHandle map, int type) {
+        int id = map.getId();
+        if (id != 0) {
+            setType0(id, type);
+        }
+    }
+
     // The id of a new map around the point [deg], 0 on the desktop
     private static int create0(double latitudeDeg, double longitudeDeg) {
         return 0;
@@ -40,6 +53,10 @@ final class NativeMap {
 
     // Moves the map of the id to the point [deg]
     private static void center0(int id, double latitudeDeg, double longitudeDeg) {
+    }
+
+    // Shows the map of the id as the type
+    private static void setType0(int id, int type) {
     }
 
     private NativeMap() {
@@ -59,5 +76,9 @@ final class NativeMapSubstitutions {
     @Substitute
     @CFunction("sampler_maps_center")
     private static native void center0(int id, double latitudeDeg, double longitudeDeg);
+
+    @Substitute
+    @CFunction("sampler_maps_set_type")
+    private static native void setType0(int id, int type);
 
 }

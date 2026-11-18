@@ -2,6 +2,8 @@ package us.hebi.mobilefx.sampler.apps.pid;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.StackPane;
@@ -9,6 +11,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -22,6 +25,8 @@ import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -134,6 +139,36 @@ public class PidAppTest {
         Touch.swipe(page.getChart(), 0, -200, Duration.seconds(0.5));
         FxTester.settle(page.getChart().getScene());
         assertTrue(scroll.getVvalue() > 0, "scrolled to " + scroll.getVvalue());
+    }
+
+    @FxTest
+    public void theSegmentedControlShowsOneGroupUnderTheChart() throws Exception {
+        var page = (PidPage) show().getCurrentPage();
+        page.getRun().fire();
+        var content = ((ScrollPane) page.getContent()).getContent();
+        assertEquals(0, page.getSegments().getSelectedIndex());
+        assertEquals(List.of("Position loop", "Kp", "Ki", "Kd", "i Clamp"), titles(content));
+        FxTester.runAndWait(() -> page.getSegments().setSelectedIndex(1));
+        assertEquals(List.of("Position loop", "Setpoint", "Auto flip"), titles(content));
+        FxTester.runAndWait(() -> page.getSegments().setSelectedIndex(2));
+        assertEquals(List.of("Position loop", "Mass", "Damping", "Stiffness"), titles(content));
+        FxTester.runAndWait(() -> page.getSegments().setSelectedIndex(0));
+        assertEquals(List.of("Position loop", "Kp", "Ki", "Kd", "i Clamp"), titles(content));
+    }
+
+    private static List<String> titles(Node root) {
+        var titles = new ArrayList<String>();
+        collectTitles(root, titles);
+        return titles;
+    }
+
+    private static void collectTitles(Node node, List<String> titles) {
+        if (node instanceof ListItem item && item.getTitle() != null && !item.getTitle().isEmpty()) {
+            titles.add(item.getTitle());
+        }
+        if (node instanceof Parent parent) {
+            parent.getChildrenUnmodifiable().forEach(child -> collectTitles(child, titles));
+        }
     }
 
     @FxTest

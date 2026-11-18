@@ -208,6 +208,24 @@ final class HostBridge {
      * @param y [scene px] on the screen
      */
     static int pickNativeView(double x, double y) {
+        return idOf(pickedView(x, y));
+    }
+
+    // pickNativeView for a touch going down: one that goes to a view takes the focus from a text, which hides the
+    // keyboard, as the root takes it when the keyboard goes (MobileRoot.blurOnKeyboardHide). iOS hit tests a touch
+    // more than once
+    static int touchNativeView(double x, double y) {
+        NativeView view = pickedView(x, y);
+        int id = idOf(view);
+        Scene scene = view == null ? null : view.getScene();
+        if (id != 0 && scene != null && TextInput.textOf(scene.getFocusOwner()) != null) {
+            scene.getRoot().requestFocus();
+        }
+        return id;
+    }
+
+    // the view whose hole the topmost showing window at the point picks, null for none
+    private static NativeView pickedView(double x, double y) {
         List<Window> windows = Window.getWindows();
         for (int i = windows.size() - 1; i >= 0; i--) {
             Window window = windows.get(i);
@@ -221,16 +239,19 @@ final class HostBridge {
             NodeHelper.pickNode(scene.getRoot(), new PickRay(windowX - scene.getX(), windowY - scene.getY(), 1,
                     Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY), picked);
             // the hole of a view that is not interactive is mouse transparent
-            return picked.getIntersectedNode() instanceof NativeViewHole hole && hole.getParent() instanceof NativeView view
-                    && view.getProperties().get(NativeViewHandle.class) instanceof NativeViewHandle handle ? handle.getId() : 0;
+            return picked.getIntersectedNode() instanceof NativeViewHole hole && hole.getParent() instanceof NativeView view ? view : null;
         }
-        return 0;
+        return null;
+    }
+
+    private static int idOf(NativeView view) {
+        return view != null && view.getProperties().get(NativeViewHandle.class) instanceof NativeViewHandle handle ? handle.getId() : 0;
     }
 
     // From the hit test of glass's host view in mobilefx_host.m, on iOS's main thread, which is the FX thread
     @CEntryPoint(name = "mobilefx_host_native_view_pick")
     static int nativeViewPick(IsolateThread thread, double x, double y) {
-        return pickNativeView(x, y);
+        return touchNativeView(x, y);
     }
 
     // From Android's FxView, which holds the touch until the id is back on its UI thread
@@ -240,7 +261,7 @@ final class HostBridge {
             // answers also when the pick throws, FxView holds the gesture until then
             int id = 0;
             try {
-                id = pickNativeView(x, y);
+                id = touchNativeView(x, y);
             } finally {
                 nativeViewPicked0(id);
             }

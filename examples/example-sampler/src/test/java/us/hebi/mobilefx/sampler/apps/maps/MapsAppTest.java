@@ -2,12 +2,13 @@ package us.hebi.mobilefx.sampler.apps.maps;
 
 import javafx.application.Application;
 import javafx.application.ColorScheme;
-import javafx.event.ActionEvent;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.RadioMenuItem;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -18,19 +19,20 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
-import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.SamplerFonts;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
 
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Maps demo: the map fills the page under the system bars, the search and the place cards float over it out of
- * them, a touch between the cards goes to the map, and Save shows its snackbar over the map
+ * The Maps demo: the map fills the page under the system bars, the search with the look's palette, the map type menu
+ * and the re-center button float over it out of them, a touch beside the cards goes to the map, and the menu checks
+ * the type picked last
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -66,13 +68,14 @@ public class MapsAppTest {
             var overlay = content.lookup(".maps-overlay");
             assertEquals(new BoundingBox(0, 59, WIDTH, HEIGHT - 59 - 34), inScene(overlay));
             var search = inScene(page.getSearch().getParent().getParent());
-            var place = inScene(page.getPlaceCard());
-            var recenter = inScene(page.getRecenter());
+            var recenter = inScene(page.getRecenter().getParent());
             assertEquals(59 + 16, search.getMinY(), 1e-9, "the search below the status bar");
-            assertEquals(HEIGHT - 34 - 16, place.getMaxY(), 1e-9, "the place above the home indicator");
-            assertTrue(recenter.getMaxY() <= place.getMinY(), "the re-center button above the place: " + recenter);
-            assertEquals(place.getMaxX(), inScene(page.getRecenter().getParent()).getMaxX(), 1e-9, "at the place's end");
-            for (Bounds card : new Bounds[]{search, place, recenter}) {
+            assertEquals(HEIGHT - 34 - 16, recenter.getMaxY(), 1e-9, "the re-center button above the home indicator");
+            assertEquals(WIDTH - 16, recenter.getMaxX(), 1e-9, "at the end");
+            var types = inScene(page.getTypes().getParent());
+            assertTrue(types.getMaxY() <= recenter.getMinY(), "the map types above the re-center button: " + types);
+            assertEquals(recenter.getMaxX(), types.getMaxX(), 1e-9, "at the same end");
+            for (Bounds card : new Bounds[]{search, types, recenter}) {
                 assertTrue(inScene(page.getMap()).contains(card), "over the map: " + card);
             }
         });
@@ -91,25 +94,31 @@ public class MapsAppTest {
     }
 
     @Test
-    public void saveShowsItsSnackbarOverTheMap() throws Exception {
+    public void thePaletteSitsInTheSearchCard() throws Exception {
         var page = show(SAFE_AREA);
         FxTester.runAndWait(() -> {
-            assertEquals("Save", page.getSave().getText());
-            page.getSave().fire();
-            assertEquals("Saved", page.getSave().getText());
+            var look = page.getLook();
+            assertTrue(look.getStyleClass().contains("look-menu"), "the sampler's look menu");
+            assertTrue(isIn(look, page.getSearch().getParent().getParent()), "in the search card");
+            var search = inScene(page.getSearch());
+            assertTrue(inScene(look).getMinX() >= search.getMaxX(), "after the field: " + inScene(look));
+            assertFalse(look.getItems().isEmpty());
         });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
-            var snackbar = (Snackbar) root.lookup(".snackbar");
-            assertNotNull(snackbar, "the snackbar");
-            assertEquals("Saved HEBI Robotics", snackbar.getMessage());
-            var bar = inScene(snackbar.lookup(".bar"));
-            assertTrue(inScene(page.getMap()).contains(bar), "over the map: " + bar);
-            var picked = Touch.tap(root.getScene(), bar.getMinX() + 4, bar.getCenterY());
-            assertTrue(isIn(picked, snackbar), "the snackbar on top, not " + picked);
+    }
 
-            snackbar.getOnAction().handle(new ActionEvent());
-            assertEquals("Save", page.getSave().getText(), "undone");
+    @Test
+    public void theTypeMenuChecksThePickedType() throws Exception {
+        var page = show(SAFE_AREA);
+        FxTester.runAndWait(() -> {
+            var items = page.getTypes().getItems();
+            assertEquals(List.of("Standard", "Satellite", "Hybrid"), items.stream().map(MenuItem::getText).toList());
+            assertEquals(List.of("Standard"), checked(items), "standard at first");
+            items.get(1).fire();
+            assertEquals(List.of("Satellite"), checked(items));
+            items.get(2).fire();
+            assertEquals(List.of("Hybrid"), checked(items));
+            items.get(2).fire();
+            assertEquals(List.of("Hybrid"), checked(items), "still checked when picked again");
         });
     }
 
@@ -162,6 +171,10 @@ public class MapsAppTest {
 
     private static NativeViewHandle handle(MapsPage page) {
         return (NativeViewHandle) page.getMap().getProperties().get(NativeViewHandle.class);
+    }
+
+    private static List<String> checked(List<MenuItem> items) {
+        return items.stream().filter(item -> ((RadioMenuItem) item).isSelected()).map(MenuItem::getText).toList();
     }
 
     private static Bounds inScene(Node node) {

@@ -76,6 +76,26 @@ public final class MapsView {
         });
     }
 
+    // Shows the map of the id as the type once it is ready, on any thread: 1 satellite, 2 hybrid, else normal. Nothing
+    // for a surface or once closed
+    static void setType(final int id, final int type) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                View view = MobileNativeViews.get(id);
+                if (view instanceof MapView) {
+                    ((MapView) view).getMapAsync(new OnMapReadyCallback() {
+                        @Override
+                        public void onMapReady(GoogleMap map) {
+                            map.setMapType(type == 1 ? GoogleMap.MAP_TYPE_SATELLITE
+                                    : type == 2 ? GoogleMap.MAP_TYPE_HYBRID : GoogleMap.MAP_TYPE_NORMAL);
+                        }
+                    });
+                }
+            }
+        });
+    }
+
     // The view starts in the activity's current state, resumed, and follows it until it leaves its window, which a
     // close does, or the activity is destroyed
     private static void follow(final Activity activity, final MapView view) {
