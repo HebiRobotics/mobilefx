@@ -390,7 +390,7 @@ public class CatalogTest {
         var root = startSampler(393, 852);
         var split = split(root);
         var shell = (Shell) root.getContent();
-        open(split, "Tabs and pages");
+        open(split, "Adaptive navigation");
         var demo = openDemo(root);
         var demoRoot = FxTester.runAndWait(demo::getCurrentPage);
         FxTester.runAndWait(() -> {
@@ -416,7 +416,7 @@ public class CatalogTest {
     @Test
     public void theShellDemosAddShowsASnackbar() throws Exception {
         var root = startSampler(393, 852);
-        open(split(root), "Tabs and pages");
+        open(split(root), "Adaptive navigation");
         var demo = openDemo(root);
         FxTester.runAndWait(() -> {
             var add = (IconButton) demo.getCurrentPage().getTopAppBar().lookup(".fab-action");

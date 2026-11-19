@@ -41,11 +41,9 @@ final class CatalogIcons {
             case "Cards and sections" -> tile(CARDS, Tint.PURPLE);
             case "Carousels" -> tile(CAROUSEL, Tint.PINK);
             case "Progress and empty states" -> tile(Icons.REFRESH, Tint.TEAL);
-            case "Tabs and pages" -> tile(SHELL, Tint.BLUE);
             case "Top app bars" -> tile(BARS, Tint.INDIGO);
             case "Adaptive navigation" -> tile(DRAWER, Tint.GREEN);
             case "Dialogs and snackbars" -> tile(DIALOG, Tint.RED);
-            case "Sheets and popovers" -> tile(SHEET_DETENTS, Tint.INDIGO);
             case "Color" -> tile(PALETTE, Tint.PINK);
             case "Typography" -> tile(TEXT, Tint.INDIGO);
             case "Icons" -> tile(SHAPES, Tint.ORANGE);
@@ -148,13 +146,10 @@ final class CatalogIcons {
     private static final Icon CAROUSEL = Icon.ofPath("carousel", "Carousel",
             "M9 5h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM3 7v10M21 7v10");
     // a window over its tab bar of three items, and a sheet below its full detent
-    private static final Icon SHELL = Icon.ofPath("shell", "Tabs and pages",
+    private static final Icon SHELL = Icon.ofPath("shell", "Shell",
             "M5.5 4h13a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-11a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M3 14h18M7.5 17.5a.5 .5 0 1 1 0-1 .5 .5 0 0 1 0 1zM12 17.5a.5 .5 0 1 1 0-1 .5 .5 0 0 1 0 1z"
                     + "M16.5 17.5a.5 .5 0 1 1 0-1 .5 .5 0 0 1 0 1z");
-    private static final Icon SHEET_DETENTS = Icon.ofPath("sheet_detents", "Sheet detents",
-            "M3 21v-6.5a2.5 2.5 0 0 1 2.5 -2.5h13a2.5 2.5 0 0 1 2.5 2.5v6.5M10.5 15h3"
-                    + "M5 9.5v-2a2.5 2.5 0 0 1 2.5 -2.5h9a2.5 2.5 0 0 1 2.5 2.5v2");
     // a top bar with its title over lines of content
     private static final Icon BARS = Icon.ofPath("bars", "Top app bars",
             "M6 4h12a3 3 0 0 1 3 3v3h-18v-3a3 3 0 0 1 3 -3zM7 7h6M3 14.5h18M3 19h12");

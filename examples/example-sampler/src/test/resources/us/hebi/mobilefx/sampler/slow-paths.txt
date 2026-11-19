@@ -53,6 +53,7 @@ android | [disabled] | opacity | .list-item .trailing Switch.toggle-button.switc
 android | [disabled] | opacity | .list-item .trailing Tag.label.tag.type-badge.error
 android | [disabled] | opacity | .list-item .trailing Tag.label.tag.type-badge.ok
 android | [disabled] | opacity | .page .text-input Label.label.floating-label
+android | [disabled] | opacity | .page .viewer3d AssistChip.button.chip.assist.type-chip.elevated
 android | [disabled] | opacity | .pages .page TextField.text-input.text-field
 android | [disabled] | opacity | .scroll-pane .viewport AssistChip.button.chip.assist.type-chip
 android | [disabled] | opacity | .scroll-pane .viewport AssistChip.button.chip.assist.type-chip.elevated
@@ -141,7 +142,6 @@ ios | Photo Viewer - demo | opacity | .shell .frame Region.edge-fade
 ios | Picker variants | opacity | .spinner .increment-arrow-button Region.increment-arrow
 ios | Popover compact - Logs | opacity | .shell .frame Region.edge-fade
 ios | Selection | opacity | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
-ios | Sheets and popovers - Logs | opacity | .shell .frame Region.edge-fade
 ios | Shell navigation - Large title | opacity | .shell .frame Region.edge-fade
 ios | Shell navigation - Second | opacity | .shell .frame Region.edge-fade
 ios | Shell navigation - demo + action sheet | opened
@@ -152,8 +152,6 @@ ios | Stacked overlays - demo + popover | opened
 ios | Stacked overlays - demo + side sheet | opened
 ios | Swipe Lists - demo | opacity | .shell .frame Region.edge-fade
 ios | Tab bar list - demo | opacity | .shell .frame Region.edge-fade
-ios | Tabs and pages - Logs | opacity | .shell .frame Region.edge-fade
-ios | Tabs and pages - Modules | opacity | .shell .frame Region.edge-fade
 ios | Text fields | opacity | .scroll-pane .viewport TextField.text-input.text-field
 ios | Tips + popup | opened
 ios | [disabled] | opacity | .actions .icon-button Label.label.title.type-body
@@ -184,6 +182,7 @@ ios | [disabled] | opacity | .list-item .trailing Slider.slider
 ios | [disabled] | opacity | .list-item .trailing Switch.toggle-button.switch
 ios | [disabled] | opacity | .list-item .trailing Tag.label.tag.type-badge.error
 ios | [disabled] | opacity | .list-item .trailing Tag.label.tag.type-badge.ok
+ios | [disabled] | opacity | .page .viewer3d AssistChip.button.chip.assist.type-chip.elevated
 ios | [disabled] | opacity | .pages .page TextField.text-input.text-field
 ios | [disabled] | opacity | .scroll-pane .viewport AssistChip.button.chip.assist.type-chip
 ios | [disabled] | opacity | .scroll-pane .viewport AssistChip.button.chip.assist.type-chip.elevated

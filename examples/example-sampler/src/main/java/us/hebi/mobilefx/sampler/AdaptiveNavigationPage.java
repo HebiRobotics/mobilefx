@@ -9,11 +9,14 @@ import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.NavigationDrawer;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SideSheet;
 import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.controls.Tag;
+import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplePage;
 
 import java.util.HashMap;
@@ -21,12 +24,16 @@ import java.util.HashMap;
 import static us.hebi.mobilefx.sampler.SamplerPages.GROUPS;
 import static us.hebi.mobilefx.sampler.SamplerPages.LOGS;
 import static us.hebi.mobilefx.sampler.SamplerPages.MODULE;
+import static us.hebi.mobilefx.sampler.SamplerPages.RECORDINGS;
+import static us.hebi.mobilefx.sampler.SamplerPages.ROBOT_MODULES;
+import static us.hebi.mobilefx.sampler.SamplerPages.ROSTER;
 import static us.hebi.mobilefx.sampler.SamplerPages.logsPage;
 import static us.hebi.mobilefx.sampler.SamplerPages.undoSnackbar;
 
 /**
  * A robot app's destinations as tabs by width: the tab bar on a phone, the iPad's tab sidebar and Material's expanded
- * rail on a tablet, filters in a side sheet, and from the intro a navigation drawer, modal or beside the pages
+ * rail on a tablet, filters in a side sheet, a group's page under pinned headers, the logs under a large title, and from
+ * the intro a navigation drawer, modal or beside the pages
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -54,10 +61,11 @@ final class AdaptiveNavigationPage {
         modules.getTopAppBar().getActions().setAll(filters);
         modules.setFab(new FloatingActionButton(Icons.ADD, () -> undoSnackbar("Module added").show(shell)));
         var groups = new SamplePage("Groups", 0);
-        for (String[] group : new String[][]{{"Arm", "6 modules"}, {"Gripper", "1 module"}, {"Mobile base", "4 modules"}}) {
-            var row = new ListItem(group[0], group[1]);
-            row.setAccessory(ListItem.Accessory.DISCLOSURE);
-            groups.content.getChildren().add(row);
+        for (int i = 0; i < ROSTER.length; i++) {
+            String[] group = ROBOT_MODULES[i];
+            String status = ROSTER[i][2];
+            groups.content.getChildren().add(ListItem.disclosure(group[0], (group.length - 1) + " modules",
+                    () -> shell.push(groupPage(group, status))));
         }
         var settings = new SamplePage("Settings", 0);
         for (String[] setting : new String[][]{{"Network", "Wi-Fi, 10.0.0.0/24"}, {"Units", "Degrees, newton meters"},
@@ -68,7 +76,9 @@ final class AdaptiveNavigationPage {
         }
         var drawer = new NavigationDrawer("Robot lab");
         var items = new HashMap<Shell.Tab, NavigationDrawer.Item>();
-        Page[] pages = {modules, groups, logsPage(), settings};
+        var logs = logsPage();
+        logs.getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
+        Page[] pages = {modules, groups, logs, settings};
         Icon[] icons = {MODULE, GROUPS, LOGS, Icons.SETTINGS};
         for (int i = 0; i < pages.length; i++) {
             String title = pages[i].getTopAppBar().getTitle();
@@ -94,6 +104,32 @@ final class AdaptiveNavigationPage {
             beside.disableProperty().bind(withDrawer.not());
             return new ListGroup(null, ListItem.toggle("Drawer", withDrawer), beside);
         });
+    }
+
+    // a group's modules and its logs under headers that pin to the top, as UITableView's plain style and Compose's
+    // stickyHeader
+    private static Page groupPage(String[] group, String status) {
+        var page = new SamplePage(group[0], 0);
+        var modules = new ListSection("Modules");
+        modules.setSticky(true);
+        page.content.getChildren().add(modules);
+        boolean connected = status.equals("Connected");
+        for (int i = 1; i < group.length; i++) {
+            var row = new ListItem(group[i], status);
+            row.setTrailing(connected ? new Tag(Tag.Kind.OK, "OK") : new Tag(Tag.Kind.ERROR, "ERR"));
+            page.content.getChildren().add(row);
+        }
+        var logs = new ListSection("Logs");
+        logs.setSticky(true);
+        page.content.getChildren().add(logs);
+        for (String[] log : RECORDINGS) {
+            if (log[0].startsWith(group[0] + ",")) {
+                var row = new ListItem(log[0], log[1]);
+                row.setAccessory(ListItem.Accessory.DISCLOSURE);
+                page.content.getChildren().add(row);
+            }
+        }
+        return page;
     }
 
     private static SideSheet filtersSheet() {

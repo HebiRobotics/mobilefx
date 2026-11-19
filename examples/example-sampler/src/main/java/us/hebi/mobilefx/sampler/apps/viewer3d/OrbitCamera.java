@@ -39,7 +39,7 @@ final class OrbitCamera {
         var back = new Translate();
         back.zProperty().bind(this.distance.negate());
         camera.getTransforms().setAll(center, turn, tilt, back);
-        jump();
+        jump(azimuth, elevation, distance);
     }
 
     PerspectiveCamera getCamera() {
@@ -91,33 +91,42 @@ final class OrbitCamera {
 
     /** Back to the home view, on the shorter way around */
     void reset() {
-        stop();
-        azimuth.set(homeAzimuth + Math.IEEEremainder(azimuth.get() - homeAzimuth, 360));
-        if (MobileTheme.getAnimations() == MobileTheme.Animations.OFF) {
-            jump();
-            return;
-        }
-        animation = new Timeline(new KeyFrame(RESET,
-                new KeyValue(pivotX, homePivot.getX(), Interpolator.EASE_BOTH),
-                new KeyValue(pivotY, homePivot.getY(), Interpolator.EASE_BOTH),
-                new KeyValue(pivotZ, homePivot.getZ(), Interpolator.EASE_BOTH),
-                new KeyValue(azimuth, homeAzimuth, Interpolator.EASE_BOTH),
-                new KeyValue(elevation, homeElevation, Interpolator.EASE_BOTH),
-                new KeyValue(distance, homeDistance, Interpolator.EASE_BOTH)));
-        animation.setOnFinished(event -> animation = null);
-        animation.play();
+        moveTo(homeAzimuth, homeElevation, homeDistance, RESET, Interpolator.EASE_BOTH);
+    }
+
+    /** To the angles around the home pivot at the same distance, on the shorter way around */
+    void turnTo(double azimuth, double elevation) {
+        moveTo(azimuth, elevation, distance.get(), TURN, Interpolator.EASE_OUT);
     }
     boolean isAnimating() {
         return animation != null;
     }
 
-    private void jump() {
+    private void moveTo(double toAzimuth, double toElevation, double toDistance, Duration duration, Interpolator curve) {
+        stop();
+        azimuth.set(toAzimuth + Math.IEEEremainder(azimuth.get() - toAzimuth, 360));
+        if (MobileTheme.getAnimations() == MobileTheme.Animations.OFF) {
+            jump(toAzimuth, toElevation, toDistance);
+            return;
+        }
+        animation = new Timeline(new KeyFrame(duration,
+                new KeyValue(pivotX, homePivot.getX(), curve),
+                new KeyValue(pivotY, homePivot.getY(), curve),
+                new KeyValue(pivotZ, homePivot.getZ(), curve),
+                new KeyValue(azimuth, toAzimuth, curve),
+                new KeyValue(elevation, toElevation, curve),
+                new KeyValue(distance, toDistance, curve)));
+        animation.setOnFinished(event -> animation = null);
+        animation.play();
+    }
+
+    private void jump(double toAzimuth, double toElevation, double toDistance) {
         pivotX.set(homePivot.getX());
         pivotY.set(homePivot.getY());
         pivotZ.set(homePivot.getZ());
-        azimuth.set(homeAzimuth);
-        elevation.set(homeElevation);
-        distance.set(homeDistance);
+        azimuth.set(toAzimuth);
+        elevation.set(toElevation);
+        distance.set(toDistance);
     }
     private void stop() {
         if (animation != null) {
@@ -138,6 +147,7 @@ final class OrbitCamera {
     static final double MAX_DISTANCE = 1200;
     private static final double DEGREES_PER_PIXEL = 0.4;
     private static final Duration RESET = Duration.millis(350);
+    private static final Duration TURN = Duration.millis(300);
 
     private final PerspectiveCamera camera = new PerspectiveCamera(true);
     private final DoubleProperty pivotX = new SimpleDoubleProperty();

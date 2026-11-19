@@ -167,8 +167,7 @@ public class OverlaysPageTest {
     // its shell
     @Test
     public void demosShowTheirOverlaysOnTheRoot() {
-        String[][] pages = {{"Adaptive navigation", ".side-sheet", "Filters"}, {"Sheets and popovers", ".scene-popover", "Filters"},
-                {"Popover compact", ".overlay .popover-sheet", null}};
+        String[][] pages = {{"Adaptive navigation", ".side-sheet", "Filters"}, {"Popover compact", ".overlay .popover-sheet", null}};
         for (String[] page : pages) {
             FxTester.runAndWait(() -> {
                 var sample = SamplerPages.all().stream().filter(each -> each.getName().equals(page[0])).findFirst().orElseThrow();
@@ -187,6 +186,29 @@ public class OverlaysPageTest {
                 root.applyCss();
                 assertNotNull(root.lookup(page[1]), page[0] + " on the root");
                 assertNull(shell.lookup(page[1]), page[0] + " not in the shell");
+            });
+        }
+    }
+
+    // the dialogs page's popover at a tablet's width, a bubble on the root over the page on both platforms
+    @Test
+    public void dialogsPagePopoverIsABubbleOnATablet() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var content = SamplerPages.all().stream().filter(each -> each.getName().equals("Dialogs and snackbars"))
+                        .findFirst().orElseThrow().create();
+                var root = new MobileRoot(content);
+                var scene = new Scene(root, SamplerPages.TABLET_WIDTH, 700);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                scene.getPreferences().setReducedMotion(true);
+                root.resize(SamplerPages.TABLET_WIDTH, 700);
+                root.applyCss();
+                root.layout();
+                Find.byText(content, "Popover", Button.class).fire();
+                root.applyCss();
+                assertNotNull(root.lookup(".scene-popover"), platform + " on the root");
+                assertNull(content.lookup(".scene-popover"), platform + " not in the page");
+                assertNull(root.lookup(".popover-sheet"), platform + " not a sheet");
             });
         }
     }

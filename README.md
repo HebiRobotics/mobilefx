@@ -22,9 +22,9 @@ The below screenshots show the main screen of the sampler application rendered i
 
 And a few of its pages:
 
-| Chat | Carousels | Date and time | Sheets |
-|---|---|---|---|
-| <img src="docs/images/chat-ios-dark.png" width="200" alt="Chat page in the iOS dark theme"> | <img src="docs/images/carousels-ios-light.png" width="200" alt="Carousels page in the iOS light theme"> | <img src="docs/images/date-and-time-android-light.png" width="200" alt="Date and time page in the Android light theme"> | <img src="docs/images/sheets-and-popovers-demo-android-dark.png" width="200" alt="Sheet demo in the Android dark theme"> |
+| Chat | Carousels | Date and time |
+|---|---|---|
+| <img src="docs/images/chat-ios-dark.png" width="200" alt="Chat page in the iOS dark theme"> | <img src="docs/images/carousels-ios-light.png" width="200" alt="Carousels page in the iOS light theme"> | <img src="docs/images/date-and-time-android-light.png" width="200" alt="Date and time page in the Android light theme"> |
 
 *Exported from the sampler on a Galaxy S20 and an iPhone 14 Pro.*
 

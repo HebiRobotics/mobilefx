@@ -183,8 +183,6 @@ The caret, the selection handles, the magnifier and the edit menu come with the 
 
 <img src="images/dialogs-and-snackbars-ios-light.png" width="240" alt="Dialogs and snackbars page on an iPhone"> <img src="images/dialogs-and-snackbars-android-light.png" width="240" alt="Dialogs and snackbars page on an Android phone">
 
-<img src="images/sheets-and-popovers-demo-ios-light.png" width="240" alt="A bottom sheet on an iPhone"> <img src="images/sheets-and-popovers-demo-android-dark.png" width="240" alt="A bottom sheet on an Android phone">
-
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|
 | `SceneDialog` | `UIAlertController` as an alert | `alert` | `AlertDialog`, `BasicAlertDialog` | `AlertDialog` / `CupertinoAlertDialog` | takes a JavaFX `DialogPane`, also with fields |

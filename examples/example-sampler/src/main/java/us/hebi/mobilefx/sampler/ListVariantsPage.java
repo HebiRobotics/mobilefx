@@ -102,7 +102,7 @@ final class ListVariantsPage {
         }
         var scroll = new ScrollPane(lines);
         scroll.setPrefHeight(112);
-        var fullPage = TextRole.CAPTION_1.label("Sticky headers on a full page: the Tabs and pages demo's Second tab");
+        var fullPage = TextRole.CAPTION_1.label("Sticky headers on a full page: a group's page in the Adaptive navigation demo");
         fullPage.getStyleClass().add(Styles.TEXT_MUTED);
         fullPage.setWrapText(true);
         // wider than a phone, for the bar of a sideways scroll

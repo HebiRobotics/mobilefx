@@ -281,15 +281,12 @@ public class SamplerPages {
                 new SamplerPage(CONTENT, "Cards and sections", "Cards, titled panes, accordion", CardsPage::create),
                 new SamplerPage(CONTENT, "Carousels", "Carousels, pager, page indicator", CarouselsPage::create),
                 new SamplerPage(CONTENT, "Progress and empty states", "Progress, skeletons, empty states", ProgressPage::create),
-                demo(NAVIGATION, "Tabs and pages", "Tab bar, pushed pages, large title", TabsAndPagesPage::create),
                 new SamplerPage(NAVIGATION, "Top app bars", "Titles, actions, selection mode", TopAppBarsPage::create),
                 demo(NAVIGATION, "Adaptive navigation", "Tabs, rail, sidebar and a drawer by width",
                         AdaptiveNavigationPage::create, AdaptiveNavigationPage.WIDTH),
-                new SamplerPage(DIALOGS, "Dialogs and snackbars", "Alerts, dialogs, tooltip, snackbar",
+                new SamplerPage(DIALOGS, "Dialogs and snackbars", "Alerts, dialogs, sheets, popover, snackbar",
                         DialogsPage::create),
                 new SamplerPage(DIALOGS, "Tips", "Rich tooltips with an action and a caret", TipsPage::create),
-                demo(DIALOGS, "Sheets and popovers", "Bottom sheets, detents, popover", SheetsAndPopoversPage::create,
-                        TABLET_WIDTH),
                 new SamplerPage(STYLES, "Color", "The theme's colors by role", ColorPage::create),
                 new SamplerPage(STYLES, "Typography", "The platform's text styles", TypographyPage::create),
                 new SamplerPage(STYLES, "Icons", "The built-in icons by name", IconsPage::create),
@@ -318,7 +315,7 @@ public class SamplerPages {
                 new SamplerPage(CHECKS, "Dialog layouts", "Long actions and sign-in fields in dialogs", DialogsPage::dialogLayouts),
                 demo(CHECKS, "Stacked overlays", "Sheets, dialog and popover over each other", DialogsPage::stackedOverlays),
                 demo(CHECKS, "Keyboard pan", "Fields under the keyboard on a fixed page", KeyboardPage::keyboardPan),
-                demo(CHECKS, "Popover compact", "Popover as a sheet at phone width", SheetsAndPopoversPage::popoverCompact),
+                demo(CHECKS, "Popover compact", "Popover as a sheet at phone width", DialogsPage::popoverCompact),
                 demo(CHECKS, "Medium title scrolled", "Medium title scrolled into the bar", ShellNavigationPage::mediumTitleScrolled),
                 demo(CHECKS, "Tab bar list", "List view under the tab bar", ShellNavigationPage::tabBarList),
                 demo(CHECKS, "Shell navigation", "Push, action sheets, tab bar, bars, search", ShellNavigationPage::create),
@@ -428,15 +425,7 @@ public class SamplerPages {
     // the robots' recordings, newest first
     static Page logsPage() {
         var page = new SamplePage("Logs", 0);
-        for (String[] log : new String[][]{{"Arm, pick and place", "Today 14:02, 3 min"}, {"Mobile base, hallway", "Today 11:40, 12 min"},
-                {"Arm, calibration", "Yesterday 16:15, 1 min"}, {"Gripper, grip force", "Yesterday 09:30, 5 min"},
-                {"Arm, pick and place", "Tuesday 15:20, 4 min"}, {"Mobile base, docking", "Tuesday 10:05, 2 min"},
-                {"Arm, step response", "Monday 17:45, 1 min"}, {"Gripper, slip test", "Monday 13:10, 6 min"},
-                {"Mobile base, hallway", "Monday 09:00, 15 min"}, {"Arm, calibration", "Nov 6, 1 min"},
-                {"Arm, pick and place", "Nov 5, 8 min"}, {"Gripper, grip force", "Nov 5, 4 min"},
-                {"Mobile base, docking", "Nov 4, 3 min"}, {"Arm, trajectory", "Nov 3, 2 min"},
-                {"Mobile base, hallway", "Nov 3, 11 min"}, {"Gripper, slip test", "Oct 31, 5 min"},
-                {"Arm, calibration", "Oct 30, 1 min"}, {"Arm, step response", "Oct 29, 1 min"}}) {
+        for (String[] log : RECORDINGS) {
             var row = new ListItem(log[0], log[1]);
             row.setAccessory(ListItem.Accessory.DISCLOSURE);
             page.content.getChildren().add(row);
@@ -531,6 +520,17 @@ public class SamplerPages {
             {"Arm", "Arm base", "Shoulder", "Elbow", "Wrist 1", "Wrist 2", "Wrist 3"},
             {"Gripper", "Gripper", "Gripper camera"},
             {"Mobile base", "Wheel front left", "Wheel front right", "Wheel rear left", "Wheel rear right", "Camera mast", "Lift"}};
+
+    // the logs: robot and what, when and how long
+    static final String[][] RECORDINGS = {{"Arm, pick and place", "Today 14:02, 3 min"}, {"Mobile base, hallway", "Today 11:40, 12 min"},
+            {"Arm, calibration", "Yesterday 16:15, 1 min"}, {"Gripper, grip force", "Yesterday 09:30, 5 min"},
+            {"Arm, pick and place", "Tuesday 15:20, 4 min"}, {"Mobile base, docking", "Tuesday 10:05, 2 min"},
+            {"Arm, step response", "Monday 17:45, 1 min"}, {"Gripper, slip test", "Monday 13:10, 6 min"},
+            {"Mobile base, hallway", "Monday 09:00, 15 min"}, {"Arm, calibration", "Nov 6, 1 min"},
+            {"Arm, pick and place", "Nov 5, 8 min"}, {"Gripper, grip force", "Nov 5, 4 min"},
+            {"Mobile base, docking", "Nov 4, 3 min"}, {"Arm, trajectory", "Nov 3, 2 min"},
+            {"Mobile base, hallway", "Nov 3, 11 min"}, {"Gripper, slip test", "Oct 31, 5 min"},
+            {"Arm, calibration", "Oct 30, 1 min"}, {"Arm, step response", "Oct 29, 1 min"}};
 
     // a module's housing with its output, a stack of groups and a log's lines, in the 24x24 box and stroke of the
     // built-in icons

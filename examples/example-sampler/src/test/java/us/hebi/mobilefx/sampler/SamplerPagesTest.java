@@ -151,18 +151,18 @@ public class SamplerPagesTest {
         var sent = new ArrayList<String>();
         Node last = null;
         String shown = null;
-        for (String name : List.of("Tabs and pages", "Buttons", "Text fields", "Text fields", "Buttons")) {
+        for (String name : List.of("Adaptive navigation", "Buttons", "Text fields", "Text fields", "Buttons")) {
             if (!name.equals(shown)) {
                 CatalogTest.open(split, name);
                 shown = name;
                 FxTester.waitForEvents();
             }
             var page = FxTester.runAndWait(shell::getCurrentPage);
-            if (name.equals("Tabs and pages")) {
+            if (name.equals("Adaptive navigation")) {
                 var demo = CatalogTest.openDemo(root);
                 FxTester.runAndWait(() -> {
                     var demoPane = paneOf(demo.getCurrentPage().getTopAppBar());
-                    assertEquals("Robots", demoPane.queryAccessibleAttribute(AccessibleAttribute.TEXT), "the demo's page");
+                    assertEquals("Modules", demoPane.queryAccessibleAttribute(AccessibleAttribute.TEXT), "the demo's page");
                     root.hideFullScreen(demo);
                 });
                 continue;
@@ -486,7 +486,7 @@ public class SamplerPagesTest {
             var root = FxTester.runAndWait(() -> new MobileRoot());
             var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
             FxTester.waitForEvents();
-            for (String name : List.of("Selection", "Pickers", "Sliders and joysticks", "Progress and empty states", "Date and time", "Sheets and popovers")) {
+            for (String name : List.of("Selection", "Pickers", "Sliders and joysticks", "Progress and empty states", "Date and time", "Popover compact")) {
                 var frames = new ArrayList<List<String>>();
                 var sample = SamplerPages.all().stream().filter(page -> page.getName().equals(name)).findFirst().orElseThrow();
                 var shown = new Node[1];
@@ -643,10 +643,10 @@ public class SamplerPagesTest {
             {"Text", "Text rendering", null},
             {"Screen reader", "Screen reader", null},
             {"Keyboard pan", "Keyboard pan", null},
-            {"Popover", "Sheets and popovers", null},
+            {"Popover", "Dialogs and snackbars", "Detents and popover"},
             {"Popover compact", "Popover compact", null},
             {"Photo viewer", "Photo Viewer", null},
-            {"Sheet detents", "Sheets and popovers", "Sheet with two detents"},
+            {"Sheet detents", "Dialogs and snackbars", "Detents and popover"},
             {"Wide shell", "Adaptive navigation", null},
             {"Tablet chrome", "Adaptive navigation", null},
             {"Tablet tabs", "Adaptive navigation", null},
@@ -655,7 +655,8 @@ public class SamplerPagesTest {
             {"Open search view", "Open search view", null},
             {"FXML", "FXML", null},
             // pages since the groups
-            {"Tabs and pages", "Tabs and pages", null},
+            {"Tabs and pages", "Adaptive navigation", null},
+            {"Sheets and popovers", "Dialogs and snackbars", "Detents and popover"},
             {"Input masks", "Input masks", null},
             {"Typography", "Typography", null},
             {"Color", "Color", null},

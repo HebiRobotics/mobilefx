@@ -3,12 +3,14 @@ package us.hebi.mobilefx.sampler.apps.viewer3d;
 import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.event.Event;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
+import javafx.scene.shape.DrawMode;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -29,7 +31,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The 3D viewer demo: the T8 loads with its materials, a finger turns it within the elevation's range, the wheel and
- * a pinch zoom within the distance's, a double tap goes back home, and nothing moves at rest
+ * a pinch zoom within the distance's, a double tap goes back home, the presets turn it at its distance until a finger
+ * does, the wireframe draws its parts in lines, the summary opens the specs, a drag on the controls leaves it alone,
+ * and nothing moves at rest
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -114,11 +118,77 @@ public class Viewer3dAppTest {
             drag(page, 500, 40);
             orbit.pan(30, 10, 390);
             scroll(page, 80);
-            Touch.doubleTap(page.getView(), 20, 20);
+            doubleTap(page);
             assertEquals(pivot, orbit.getPivot());
             assertEquals(azimuth, orbit.getAzimuth(), 1e-9);
             assertEquals(elevation, orbit.getElevation());
             assertEquals(distance, orbit.getDistance());
+        });
+    }
+
+    @Test
+    public void thePresetsTurnItUntilAFingerDoes() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            var orbit = page.getOrbit();
+            var presets = page.getPresets();
+            assertEquals(2, presets.getSelectedIndex(), "Iso is the home view");
+            var pivot = orbit.getPivot();
+            orbit.pan(30, 10, 390);
+            scroll(page, 80);
+            double distance = orbit.getDistance();
+            Touch.tap(presets.getSegments().get(1));
+            assertEquals(0, orbit.getAzimuth(), 1e-9);
+            assertEquals(OrbitCamera.MAX_ELEVATION, orbit.getElevation());
+            assertEquals(distance, orbit.getDistance(), "the presets keep the distance");
+            assertEquals(pivot, orbit.getPivot());
+            Touch.tap(presets.getSegments().get(0));
+            assertEquals(0, orbit.getAzimuth(), 1e-9);
+            assertEquals(0, orbit.getElevation());
+            assertEquals(0, presets.getSelectedIndex());
+
+            drag(page, 60, 30);
+            assertEquals(-1, presets.getSelectedIndex(), "a turn by hand is no preset");
+            doubleTap(page);
+            assertEquals(2, presets.getSelectedIndex());
+        });
+    }
+
+    @Test
+    public void theWireframeDrawsThePartsInLines() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            page.getWireframe().fire();
+            assertTrue(page.getParts().stream().allMatch(part -> part.getDrawMode() == DrawMode.LINE));
+            page.getWireframe().fire();
+            assertTrue(page.getParts().stream().allMatch(part -> part.getDrawMode() == DrawMode.FILL));
+        });
+    }
+
+    @Test
+    public void theSummaryOpensTheSpecs() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> page.getSummary().fire());
+        FxTester.waitForEvents();
+        assertTrue(FxTester.runAndWait(() -> page.getSpecs().isShowing()));
+        FxTester.runAndWait(() -> page.getSpecs().hide());
+        FxTester.waitForEvents();
+    }
+
+    @Test
+    public void aDragOnTheControlsLeavesItAlone() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            var orbit = page.getOrbit();
+            double azimuth = orbit.getAzimuth();
+            for (Node control : List.of(page.getPresets().getParent(), page.getSummary())) {
+                var at = control.localToScene(control.getLayoutBounds().getCenterX(), control.getLayoutBounds().getCenterY());
+                Touch.press(control.getScene(), at.getX(), at.getY());
+                Touch.drag(control.getScene(), at.getX() + 60, at.getY());
+                Touch.release(control.getScene(), at.getX() + 60, at.getY());
+            }
+            assertEquals(azimuth, orbit.getAzimuth());
+            assertEquals(2, page.getPresets().getSelectedIndex());
         });
     }
 
@@ -134,7 +204,7 @@ public class Viewer3dAppTest {
             FxTester.settle(scene);
             MobileTheme.animationsProperty().set(Animations.FULL);
             try {
-                Touch.doubleTap(page.getView(), 20, 20);
+                doubleTap(page);
                 assertTrue(orbit.isAnimating(), "the way back home is animated");
                 FxTester.settle(scene);
                 assertFalse(orbit.isAnimating());
@@ -183,6 +253,12 @@ public class Viewer3dAppTest {
         Touch.drag(view.getScene(), center.getX() + dx / 2, center.getY() + dy / 2);
         Touch.drag(view.getScene(), center.getX() + dx, center.getY() + dy);
         Touch.release(view.getScene(), center.getX() + dx, center.getY() + dy);
+    }
+
+    // on the view's middle, clear of the controls
+    private static void doubleTap(ViewerPage page) {
+        var view = page.getView();
+        Touch.doubleTap(view, view.getWidth() / 2, view.getHeight() / 2);
     }
 
     private static void scroll(ViewerPage page, double deltaY) {
