@@ -40,13 +40,10 @@ final class CatalogIcons {
             case "Avatars and tags" -> tile(PERSON, Tint.TEAL);
             case "Cards and sections" -> tile(CARDS, Tint.PURPLE);
             case "Carousels" -> tile(CAROUSEL, Tint.PINK);
-            case "Photos" -> tile(PHOTO, Tint.ORANGE);
             case "Progress and empty states" -> tile(Icons.REFRESH, Tint.TEAL);
             case "Tabs and pages" -> tile(SHELL, Tint.BLUE);
             case "Top app bars" -> tile(BARS, Tint.INDIGO);
-            case "Drawer and rail" -> tile(DRAWER, Tint.GREEN);
-            case "Tablet chrome" -> tile(DRAWER, Tint.TEAL);
-            case "Tablet tabs" -> tile(DRAWER, Tint.BLUE);
+            case "Adaptive navigation" -> tile(DRAWER, Tint.GREEN);
             case "Dialogs and snackbars" -> tile(DIALOG, Tint.RED);
             case "Sheets and popovers" -> tile(SHEET_DETENTS, Tint.INDIGO);
             case "Color" -> tile(PALETTE, Tint.PINK);

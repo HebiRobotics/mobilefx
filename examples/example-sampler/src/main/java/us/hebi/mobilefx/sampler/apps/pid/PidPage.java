@@ -39,7 +39,8 @@ import java.util.function.DoubleConsumer;
  * The Live Chart demo: live PID tuning after hebi-charts' example 05, the response of a simulated position loop
  * (Simulation) over the last 5 s in a chart-fx chart above a segmented control that picks the gains, the target or the plant
  * to show below it, so that they tune in view of the chart, in landscape with the chart on the left and the controls scrolling on the right. The
- * simulation steps at 200 Hz from the page's show until Stop is tapped or the page is left; stopped, nothing redraws.
+ * chart opens on a finished run with the default gains; Run steps a fresh one at 200 Hz until Stop is tapped, pausing
+ * while the page is left; stopped, nothing redraws.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -154,6 +155,8 @@ public final class PidPage extends Page {
         setContent(layout);
         setScroller(scroll);
         setFab(run);
+        // a finished run in the chart from the start, which Run replaces
+        sample(WINDOW_SAMPLES * DT);
         // a closed demo or a hidden window gives no onHide
         showing = chart.sceneProperty().flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
         showing.addListener(obs -> update());
@@ -161,13 +164,13 @@ public final class PidPage extends Page {
 
     @Override
     public void onShow() {
-        wanted = true;
+        shown = true;
         update();
     }
 
     @Override
     public void onHide() {
-        wanted = false;
+        shown = false;
         update();
     }
 
@@ -200,9 +203,9 @@ public final class PidPage extends Page {
         update();
     }
 
-    // runs while wanted and in a showing window, the button names what a tap does
+    // runs while wanted, shown and in a showing window, the button names what a tap does
     private void update() {
-        boolean run = wanted && showing.getValue();
+        boolean run = wanted && shown && showing.getValue();
         if (run && timer == null) {
             start();
         } else if (!run && timer != null) {
@@ -305,6 +308,7 @@ public final class PidPage extends Page {
     private final Button columnRun = new Button();
     private final ObservableValue<Boolean> showing;
     private boolean wanted;
+    private boolean shown;
     private AnimationTimer timer;
 
 }

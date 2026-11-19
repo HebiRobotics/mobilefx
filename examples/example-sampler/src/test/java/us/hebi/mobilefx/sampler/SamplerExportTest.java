@@ -161,7 +161,7 @@ public class SamplerExportTest {
             var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
             for (String style : List.of("ios-light", "android-dark")) {
                 assertTrue(pages.contains(style + "/settings.png"), style);
-                assertTrue(pages.contains(style + "/components.png"), style);
+                assertTrue(pages.contains(style + "/sampler.png"), style);
                 for (var page : SamplerPages.all()) {
                     String name = style + "/" + SamplerExport.fileName(page.getName()) + ".png";
                     assertEquals(!page.getGroup().equals(SamplerPages.CHECKS), pages.contains(name), name);
@@ -214,7 +214,7 @@ public class SamplerExportTest {
             var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
             var all = new ArrayList<>(SamplerPages.all().stream().map(page -> SamplerExport.fileName(page.getName())).toList());
             all.add("settings");
-            all.add("components");
+            all.add("sampler");
             for (String page : all) {
                 String name = page + ".png";
                 assertTrue(pages.contains("android-dark/" + name), name);
@@ -229,8 +229,8 @@ public class SamplerExportTest {
             // the whole rows, not what the scroll shows of them
             var settings = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/settings.png")))));
             assertTrue(settings.getHeight() > height, "settings " + settings.getHeight() + " over " + height);
-            var catalog = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/components.png")))));
-            assertTrue(catalog.getHeight() > height, "components " + catalog.getHeight() + " over " + height);
+            var catalog = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/sampler.png")))));
+            assertTrue(catalog.getHeight() > height, "sampler " + catalog.getHeight() + " over " + height);
             for (var page : DEMOS) {
                 String name = SamplerExport.fileName(page.getName() + " - demo") + ".png";
                 assertTrue(pages.contains("android-dark/" + name), name);
@@ -533,7 +533,7 @@ public class SamplerExportTest {
                 for (String size : List.of("smallest", "default", "large", "larger", "largest")) {
                     for (String style : SamplerExport.STYLES) {
                         assertTrue(pages.contains(size + "/" + style + "/settings.png"), size + "/" + style);
-                        assertTrue(pages.contains(size + "/" + style + "/components.png"), size + "/" + style);
+                        assertTrue(pages.contains(size + "/" + style + "/sampler.png"), size + "/" + style);
                         for (var page : CATALOG) {
                             String name = size + "/" + style + "/" + SamplerExport.fileName(page.getName()) + ".png";
                             assertTrue(pages.contains(name), name);
@@ -577,7 +577,7 @@ public class SamplerExportTest {
         try (var file = new ZipFile(zip.toFile())) {
             var manifest = new String(file.getInputStream(file.getEntry("snapshots.json")).readAllBytes(), StandardCharsets.UTF_8);
             assertTrue(manifest.contains("    \"safeArea\": \"59,0,34,0\",\n"), manifest);
-            var entry = file.stream().filter(e -> e.getName().startsWith("screen/android-dark/components")).findFirst().orElseThrow();
+            var entry = file.stream().filter(e -> e.getName().startsWith("screen/android-dark/sampler")).findFirst().orElseThrow();
             var image = new Image(file.getInputStream(entry));
             double scale = image.getWidth() / SamplerPages.PHONE_WIDTH;
             var pixels = image.getPixelReader();

@@ -61,7 +61,7 @@ final class ChatPage extends Page {
     }
 
     ChatPage() {
-        super("HEBI Support");
+        super("Chat");
         var avatar = new Avatar("HEBI Support");
         avatar.setSize(Avatar.Size.SMALL);
         getTopAppBar().setTitleGraphic(avatar);

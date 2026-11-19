@@ -54,7 +54,7 @@ import java.util.function.Supplier;
  * documents directory, whole as &lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png as SamplerSnapshotTest names them and as
  * the screen with the system's bars drawn ({@link SystemBarsPreview}, iOS's without the home indicator as in its own
  * screenshots), if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png, the Settings tab as settings and
- * the catalog as components. A demo is also opened and written as &lt;page&gt;-demo from the root, its whole page
+ * the Sampler tab's catalog as sampler. A demo is also opened and written as &lt;page&gt;-demo from the root, its whole page
  * without the bars, once the screen keeps to its lock, its intro only in dev mode, and a snackbar then shares the zip. At the start in dev mode, if the app or its image names a zip that is not
  * in the documents directory yet, the same without the sheet into that zip at each text size, as &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
  *
@@ -445,8 +445,8 @@ final class SamplerExport {
                     return;
                 }
                 var split = (ListDetailPage) shell.getCurrentPage();
-                write(style, "components", ((Catalog) split.getList()).getTop());
-                log(directory(style), "components", catalogNanos);
+                write(style, "sampler", ((Catalog) split.getList()).getTop());
+                log(directory(style), "sampler", catalogNanos);
                 written++;
                 next();
             });

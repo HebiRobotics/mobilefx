@@ -42,7 +42,7 @@ final class AlertsPage extends Page {
         super("Swipe Lists");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         getTopAppBar().setSearch(search);
-        search.setPromptText("Search robots and alerts");
+        search.setPromptText("Search swipe lists");
         search.textProperty().addListener((obs, old, text) -> filter());
         filters.setMaxWidth(Double.MAX_VALUE);
         filters.setSelectedIndex(Filter.ALL.ordinal());

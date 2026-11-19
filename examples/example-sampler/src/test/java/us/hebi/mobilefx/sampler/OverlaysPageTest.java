@@ -167,7 +167,7 @@ public class OverlaysPageTest {
     // its shell
     @Test
     public void demosShowTheirOverlaysOnTheRoot() {
-        String[][] pages = {{"Drawer and rail", ".navigation-drawer", null}, {"Sheets and popovers", ".scene-popover", "Filters"},
+        String[][] pages = {{"Adaptive navigation", ".side-sheet", "Filters"}, {"Sheets and popovers", ".scene-popover", "Filters"},
                 {"Popover compact", ".overlay .popover-sheet", null}};
         for (String[] page : pages) {
             FxTester.runAndWait(() -> {

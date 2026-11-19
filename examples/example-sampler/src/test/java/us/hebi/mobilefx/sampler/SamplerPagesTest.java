@@ -205,10 +205,16 @@ public class SamplerPagesTest {
         FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
         var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
-        var sample = SamplerPages.all().stream().filter(page -> page.getName().equals("Drawer and rail")).findFirst().orElseThrow();
-        var shell = FxTester.runAndWait(() -> sample.openDemo(root.getContent()));
+        var shell = FxTester.runAndWait(() -> demo("Adaptive navigation").openDemo(root.getContent()));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
+            introSwitches(root, shell).getFirst().fire();
+            ((BottomSheet) root.lookup(".bottom-sheet")).hide();
+            FxTester.finishTransitions();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertNotNull(shell.getDrawer(), "the drawer");
             var bar = shell.getCurrentPage().getTopAppBar();
             var close = bar.getActions().stream().filter(action -> action.getStyleClass().contains("close-button"))
                     .findFirst().orElseThrow();
@@ -216,6 +222,52 @@ public class SamplerPagesTest {
             assertTrue(bar.getActions().stream().anyMatch(action -> !action.isVisible()), "an action in the overflow");
             scene.getWindow().hide();
         });
+    }
+
+    // Adaptive navigation's intro adds the drawer to the open demo and tiles it beside the pages, which it can only while
+    // the drawer is on, and takes it away again
+    @Test
+    public void adaptiveNavigationsIntroSetsUpTheDrawer() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
+            var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
+            var scene = FxTester.showScene(() -> new Scene(root), 1210, 834);
+            var shell = FxTester.runAndWait(() -> demo("Adaptive navigation").openDemo(root.getContent()));
+            FxTester.waitForEvents();
+            var switches = FxTester.runAndWait(() -> {
+                assertNull(shell.getDrawer(), platform + " tabs only");
+                var both = introSwitches(root, shell);
+                assertTrue(both.getLast().isDisabled(), platform + " beside the pages without a drawer");
+                both.getFirst().fire();
+                return both;
+            });
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                assertNotNull(shell.getDrawer(), platform + " the drawer");
+                assertFalse(shell.isDrawerTiled(), platform + " modal");
+                assertFalse(switches.getLast().isDisabled(), platform + " beside the pages with the drawer");
+                switches.getLast().fire();
+            });
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                assertTrue(shell.isDrawerTiled(), platform + " beside the pages");
+                switches.getFirst().fire();
+            });
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                assertNull(shell.getDrawer(), platform + " off again");
+                assertTrue(switches.getLast().isDisabled(), platform + " beside the pages off again");
+                scene.getWindow().hide();
+            });
+        }
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
+    }
+
+    // the switches of the open demo's intro, which its info button shows
+    private static List<Switch> introSwitches(MobileRoot root, Shell shell) {
+        SamplerPages.showInfo(shell);
+        FxTester.finishTransitions();
+        return root.lookupAll(".bottom-sheet .switch").stream().map(Switch.class::cast).toList();
     }
 
     // a demo's info shows its preview on top and what it shows below, nothing else, and Maps its Show layers after
@@ -480,7 +532,7 @@ public class SamplerPagesTest {
         return lines;
     }
 
-    private static final Set<String> ANIMATED = Set.of("Progress and empty states", "Live Charts");
+    private static final Set<String> ANIMATED = Set.of("Progress and empty states");
 
     // past the pages' own motion when they show, then the pulses for 300 ms, about 18 with a running animation
     private static int pulsesAtRest(Scene scene) throws Exception {
@@ -581,8 +633,8 @@ public class SamplerPagesTest {
             {"Library forms", "Dialogs and snackbars", "Sheets"},
             {"Library forms", "Progress and empty states", "EmptyState"},
             {"Shell", "Shell navigation", null},
-            {"Navigation drawer", "Drawer and rail", null},
-            {"Side sheet", "Drawer and rail", "Modules"},
+            {"Navigation drawer", "Adaptive navigation", null},
+            {"Side sheet", "Adaptive navigation", "Modules"},
             // the bottom app bar's and the search's pages are pushed from the large title's tab
             {"Bottom app bar", "Shell navigation", "Large title"},
             {"Large title", "Shell navigation", "Large title"},
@@ -593,11 +645,11 @@ public class SamplerPagesTest {
             {"Keyboard pan", "Keyboard pan", null},
             {"Popover", "Sheets and popovers", null},
             {"Popover compact", "Popover compact", null},
-            {"Photo viewer", "Photos", null},
+            {"Photo viewer", "Photo Viewer", null},
             {"Sheet detents", "Sheets and popovers", "Sheet with two detents"},
-            {"Wide shell", "Drawer and rail", null},
-            {"Tablet chrome", "Tablet chrome", null},
-            {"Tablet tabs", "Tablet tabs", null},
+            {"Wide shell", "Adaptive navigation", null},
+            {"Tablet chrome", "Adaptive navigation", null},
+            {"Tablet tabs", "Adaptive navigation", null},
             {"Edit menu", "Edit menu", null},
             {"Search", "Shell navigation", "Large title"},
             {"Open search view", "Open search view", null},

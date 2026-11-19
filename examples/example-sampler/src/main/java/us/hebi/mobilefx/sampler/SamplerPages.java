@@ -75,7 +75,7 @@ public class SamplerPages {
             this.group = group;
             this.name = name;
             this.description = description;
-            this.content = () -> intro(null);
+            this.content = () -> intro(null, null);
             this.width = width;
             this.demo = demo;
         }
@@ -131,12 +131,13 @@ public class SamplerPages {
             var root = MobileRoot.of(from);
             var shell = demo.get();
             var layers = surfaces == null ? null : new ShowLayers(shell, surfaces).showingProperty();
+            var settings = shell.getProperties().get(SETTINGS) instanceof Supplier<?> made ? made : null;
             Runnable info = () -> {
                 // one overlay at a time: the drawer that the demo opened with closes for the intro
                 shell.hideDrawer();
                 // whole at its large detent, which Material's medium one cut in half below half the screen
                 var sheet = new BottomSheet(name);
-                sheet.scrollArea(intro(layers));
+                sheet.scrollArea(intro(layers, settings == null ? null : (Node) settings.get()));
                 // the intro's grouped background behind the title too, as a sheet of inset-grouped sections on iOS
                 sheet.getStyleClass().add(Styles.GROUPED);
                 sheet.show(shell);
@@ -153,8 +154,8 @@ public class SamplerPages {
             return shell;
         }
 
-        // the demo's preview, what it shows, and the open demo's layers where given
-        private Region intro(BooleanProperty layers) {
+        // the demo's preview, what it shows, and the open demo's layers and settings where given
+        private Region intro(BooleanProperty layers, Node settings) {
             var intro = new VBox();
             var preview = CatalogApps.introPreview(name);
             if (preview != null) {
@@ -166,6 +167,9 @@ public class SamplerPages {
             intro.getChildren().add(about);
             if (layers != null) {
                 intro.getChildren().add(new ListGroup(null, ListItem.toggle("Show layers", layers)));
+            }
+            if (settings != null) {
+                intro.getChildren().add(settings);
             }
             intro.getStyleClass().add(Styles.GROUPED);
             return intro;
@@ -248,7 +252,13 @@ public class SamplerPages {
         return new SamplerPage(group, name, description, width, demo);
     }
 
-    // what a demo opens over itself as it shows, e.g. its drawer
+    // the open demo's settings below its intro, made anew for each sheet, e.g. its drawer
+    static Shell settings(Shell shell, Supplier<Node> settings) {
+        shell.getProperties().put(SETTINGS, settings);
+        return shell;
+    }
+
+    // what a demo opens over itself as it shows, e.g. its popover
     static Shell opening(Shell shell, Runnable opened) {
         shell.getProperties().put(OPENED, opened);
         return shell;
@@ -270,16 +280,11 @@ public class SamplerPages {
                 new SamplerPage(CONTENT, "Avatars and tags", "Avatars, avatar group, status tags", AvatarsPage::create),
                 new SamplerPage(CONTENT, "Cards and sections", "Cards, titled panes, accordion", CardsPage::create),
                 new SamplerPage(CONTENT, "Carousels", "Carousels, pager, page indicator", CarouselsPage::create),
-                new SamplerPage(CONTENT, "Photos", "Thumbnails and a zoomable viewer", PhotosPage::create),
                 new SamplerPage(CONTENT, "Progress and empty states", "Progress, skeletons, empty states", ProgressPage::create),
                 demo(NAVIGATION, "Tabs and pages", "Tab bar, pushed pages, large title", TabsAndPagesPage::create),
                 new SamplerPage(NAVIGATION, "Top app bars", "Titles, actions, selection mode", TopAppBarsPage::create),
-                demo(NAVIGATION, "Drawer and rail", "Drawer, side sheet, rail on tablets", DrawerAndRailPage::create,
-                        TABLET_WIDTH),
-                demo(NAVIGATION, "Tablet chrome", "Drawer beside the pages in landscape", TabletChromePage::create,
-                        TabletChromePage.WIDTH),
-                demo(NAVIGATION, "Tablet tabs", "Tabs beside the pages in landscape", TabletChromePage::createTabs,
-                        TabletChromePage.WIDTH),
+                demo(NAVIGATION, "Adaptive navigation", "Tabs, rail, sidebar and a drawer by width",
+                        AdaptiveNavigationPage::create, AdaptiveNavigationPage.WIDTH),
                 new SamplerPage(DIALOGS, "Dialogs and snackbars", "Alerts, dialogs, tooltip, snackbar",
                         DialogsPage::create),
                 new SamplerPage(DIALOGS, "Tips", "Rich tooltips with an action and a caret", TipsPage::create),
@@ -513,6 +518,7 @@ public class SamplerPages {
     private static final String OPENED = "sampler-opened";
     private static final String SHOW_INFO = "sampler-show-info";
     private static final String CLOSE_PINNED = "sampler-close-pinned";
+    private static final String SETTINGS = "sampler-settings";
 
     // the demo's robots: name, family and firmware, status
     static final String[][] ROSTER = {

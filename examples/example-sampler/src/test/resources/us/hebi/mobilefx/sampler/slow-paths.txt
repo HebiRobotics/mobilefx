@@ -111,6 +111,7 @@ android | [pressed] | fill-radii | .large-title-content .segmented-control Toggl
 android | [pressed] | fill-radii | .tabs .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
+ios | Adaptive navigation - Logs | opacity | .shell .frame Region.edge-fade
 ios | Cards & Sheets - demo | opacity | .shell .frame Region.edge-fade
 ios | Catalog | opacity | .shell .frame Region.edge-fade
 ios | Date and time pickers + popup | opened
@@ -118,7 +119,6 @@ ios | Dialogs and snackbars + alert | opened
 ios | Dialogs and snackbars + choice dialog | opened
 ios | Dialogs and snackbars + prompt | opened
 ios | Dialogs and snackbars + sheet | opened
-ios | Drawer and rail - Logs | opacity | .shell .frame Region.edge-fade
 ios | List variants | opacity | .list-view #virtual-flow StackPane.corner x 2
 ios | Live Charts - demo | opacity | .shell .frame Region.edge-fade
 ios | Medium title scrolled - demo | opacity | .pages .page Region.top-edge-fade
