@@ -2,11 +2,11 @@
 // mobilefx-controls and their transitions
 @use "sass:list";
 @use "sass:math";
-@use "settings/config" as cfg;
-@use "settings/icons";
+@use "config" as cfg;
+@use "icons";
 @use "type" as *;
 @use "shape";
-@use "components/button";
+@use "button";
 
 @use "platform";
 

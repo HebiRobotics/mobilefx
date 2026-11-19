@@ -4,7 +4,7 @@
 @use "mobile/android-palette" as palette;
 @use "mobile/platform" with ($platform: android, $min-target: 48px);
 
-@forward "settings/config" with (
+@forward "mobile/config" with (
   $font-default: 16px,
   $padding-x: 16px,
   $padding-y: 10px,
@@ -22,7 +22,7 @@
 );
 
 // AtlantaFX's defaults of the text nodes and its text colors, before the type roles
-@use "general/text";
+@use "mobile/text";
 @use "mobile/type" with (
   $medium-font-family: "Roboto Medium",
   $medium-font-weight: normal

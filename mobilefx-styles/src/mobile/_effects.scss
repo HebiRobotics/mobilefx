@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MIT
+
+@use "sass:string";
+
+// Adds shadow effect to popup menus.
+@mixin shadow($color, $radius, $spread: 0.5, $offsetX: 0, $offsetY: 2) {
+  -fx-effect: string.unquote("dropshadow(three-pass-box, #{$color}, #{$radius}, #{$spread}, #{$offsetX}, #{$offsetY})");
+}

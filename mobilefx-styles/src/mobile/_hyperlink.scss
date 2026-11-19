@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MIT
+
+@use "config" as cfg;
+
+$color-fg:         -color-hyperlink-text;
+// a link has no visited color and keeps the link color while pressed
+$color-fg-visited: -color-hyperlink-text;
+$color-fg-armed:   -color-hyperlink-text;
+
+.hyperlink {
+
+  -color-link-fg:         $color-fg;
+  -color-link-fg-visited: $color-fg-visited;
+  -color-link-fg-armed:   $color-fg-armed;
+
+  -fx-cursor: hand;
+  -fx-underline: true;
+  -fx-text-fill: -color-link-fg;
+
+  &:visited {
+    -fx-text-fill: -color-link-fg-visited;
+  }
+
+  &:armed {
+    -fx-text-fill: -color-link-fg-armed;
+    -fx-underline: false;
+  }
+
+  &:disabled {
+    -fx-opacity: cfg.$opacity-disabled;
+  }
+
+  &:show-mnemonics>.mnemonic-underline {
+    -fx-stroke: -fx-text-fill;
+  }
+}

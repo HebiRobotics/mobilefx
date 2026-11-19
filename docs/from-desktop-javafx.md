@@ -68,7 +68,7 @@ Because of the image, test on the desktop JVM for behavior and on a phone for wh
 
 ## Controls that behave differently
 
-- `TableView` and `TreeView` are restyled but keep JavaFX's skins: no fling, no edge effect. A phone rarely has room for a table. A `ListView` of `ListItem`s, with the secondary columns as a subtitle or a value, is the usual form.
+- `TableView` and `TreeView` are styled but keep JavaFX's skins: no fling, no edge effect. `TreeTableView` is not styled. A phone rarely has room for a table. A `ListView` of `ListItem`s, with the secondary columns as a subtitle or a value, is the usual form.
 - `Spinner` is a stepper with minus and plus, as `UIStepper`.
 - `RadioButton` on iOS is a row with a checkmark, as wide as its parent allows.
 - `TabPane` is the tabs inside a page. The app's main tabs are the `Shell`'s.

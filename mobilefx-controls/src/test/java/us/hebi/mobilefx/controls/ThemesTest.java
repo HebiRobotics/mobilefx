@@ -115,8 +115,9 @@ public class ThemesTest {
         var androidOnly = new TreeSet<>(declared.get(1));
         androidOnly.removeAll(declared.get(0));
         assertEquals(Set.of(), iosOnly, "only in ios.css");
-        // the navigation bar's label and the selected tonal icon toggle in M3's secondary, which iOS does not read
-        assertEquals(Set.of("-color-on-secondary", "-color-secondary", "-color-selection-control-inside", "-color-tab-label-selected"), androidOnly, "only in android.css");
+        // the navigation bar's label and the selected tonal icon toggle in M3's secondary and the chat composer's tertiary roles, which iOS does not read
+        assertEquals(Set.of("-color-on-secondary", "-color-secondary", "-color-selection-control-inside", "-color-tab-label-selected",
+                "-color-tertiary", "-color-on-tertiary", "-color-tertiary-container", "-color-on-tertiary-container"), androidOnly, "only in android.css");
     }
 
     // the role table of mobilefx-styles/README.md is the roles on the root, the control tokens and tints aside

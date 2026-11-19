@@ -1,152 +1,25 @@
-// AtlantaFX's components, configured for a platform. Their $darkMode choices become the mode tokens
-// of _palette.scss, so a single stylesheet serves light and dark.
-// Their desktop size classes stay out ($use-sizes in the platform's config): neither platform has a small or large
-// text field, combo or choice box, slider, progress bar or separator, and _controls.scss sizes the buttons alone.
-//
-// The components read Material 3's roles and our control tokens in place of AtlantaFX's names, renamed in the
-// partials where both themes keep the value:
-//   accent, accent-fg, accent-emphasis -> primary        fg-default -> on-surface
-//   fg-on-accent, fg-emphasis -> on-primary              fg-muted -> on-surface-variant
-//   accent-subtle -> primary-container                   bg-page -> surface
-//   fg-on-accent-subtle -> on-primary-container          bg-default -> list-cell
-//   accent-muted -> inverse-primary                      bg-overlay -> surface-container
-//   neutral-muted -> secondary-container                 card-bg -> surface-container-highest
-//   fg-on-neutral-muted -> on-secondary-container        card-bg-elevated -> card-elevated
-//   neutral-emphasis-plus -> inverse-surface             shadow-default -> shadow
-//   danger-emphasis -> error                             bg-pressed -> pressed
-//   fg-on-danger -> on-error                             field-border -> text-field-border
-//   success-emphasis -> success                          fg-placeholder -> text-field-placeholder
-//   fg-on-success -> on-success                          link -> hyperlink-text
-//   warning-emphasis -> warning                          light, dark -> #ffffff, #000000
-@use "platform";
+// Loads the partials derived from AtlantaFX's components in their order and forwards the variables the platforms
+// set, as button-*, combo-box-*, segment-*, slider-* and tab-*.
 
-$ios: platform.$ios;
-// the colors and sizes that differ by platform, iOS's by default
-$button-fg: -color-primary !default;
-$combo-box-arrow-fg: -color-primary !default;
-$segment-bg: -color-secondary-container !default;
-$segment-border: transparent !default;
-$segment-bg-selected: -color-surface-container !default;
-$segment-fg-selected: -color-on-surface !default;
-$slider-thumb: #ffffff !default;
-$slider-thumb-outline: -color-outline-variant !default;
-$slider-thumb-sizes: ("medium-h": 13px, "medium-w": 13px) !default;
-$slider-thumb-outline-width: 0.5px !default;
-$slider-thumb-shadow: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6px, 0, 0, 2) !default;
-$tab-fg: -color-on-surface !default;
-$tab-fg-selected: -color-on-surface !default;
-
-// UIButton's gray style with the tint as text on iOS, Material's filled tonal button on Android, filled
-// for default, success and danger, text only for flat. No border, focus ring or hover, a touch leaves
-// :hover on the last tapped button.
-@forward "components/button" as button-* with (
-  $color-bg: -color-secondary-container,
-  $color-fg: $button-fg,
-  $color-border: transparent,
-  $color-bg-hover: -color-button-bg,
-  $color-border-focused: -color-button-border,
-  $color-bg-pressed: -color-button-bg,
-  $color-accent-fg: -color-on-primary,
-  $color-accent-fg-hover: -color-on-primary,
-  $color-accent-fg-focused: -color-on-primary,
-  $color-accent-fg-pressed: -color-on-primary,
-  $color-accent-bg-focused: -color-primary,
-  $color-success-bg-focused: -color-success,
-  $color-danger-bg-focused: -color-error,
-  $color-success-fg: -color-on-success,
-  $color-success-fg-hover: -color-on-success,
-  $color-success-fg-focused: -color-on-success,
-  $color-success-fg-pressed: -color-on-success,
-  $color-danger-fg: -color-on-error,
-  $color-danger-fg-hover: -color-on-error,
-  $color-danger-fg-focused: -color-on-error,
-  $color-danger-fg-pressed: -color-on-error,
-  $color-flat-fg: -color-primary,
-  $color-flat-bg-hover: transparent,
-  $color-flat-success-bg-hover: transparent,
-  $color-flat-danger-bg-hover: transparent,
-  $opacity-hover: 1,
-  $use-shadow: false
-);
-
-@forward "components/checkbox" as checkbox-* with (
-  $color-box-indeterminate: -color-primary,
-  $color-border-indeterminate: -color-primary,
-  $color-mark-selected: -color-on-primary,
-  $color-mark-indeterminate: -color-on-primary
-);
-
-// UIKit's pull-down buttons mark the menu with chevron.up.chevron.down in the tint
-@forward "components/combo-box" as combo-box-* with (
-  $color-arrow-button-fg: $combo-box-arrow-fg,
-  $color-list-bg-hover: -color-pressed,
-  $color-list-bg-selected: -color-secondary-container,
-  $use-alt-icon: $ios
-);
-
-@forward "components/data" as data-* with (
-  $color-cell-bg-selected: -color-list-cell-selected,
-  $color-cell-border: -color-outline-variant
-);
-// no desktop icon in an Alert, a TextInputDialog or a ChoiceDialog, an app's own graphic stays
-@forward "components/dialog" as dialog-* with (
-  $image-info: none,
-  $image-warning: none,
-  $image-error: none,
-  $image-confirm: none
-);
-
-// a link has no visited color and keeps the link color while pressed
-@forward "components/hyperlink" as hyperlink-* with (
-  $color-fg-visited: -color-hyperlink-text,
-  $color-fg-armed: -color-hyperlink-text
-);
-
-@forward "components/menu" as menu-* with (
-  $color-menubar-bg-hover: -color-pressed,
-  $color-menuitem-bg-hover: -color-pressed
-);
-
-// UISegmentedControl's gray track and white indicator, Material's outline and tonal indicator
-@forward "components/segmented-control" as segmented-control-* with (
-  $color-bg: $segment-bg,
-  $color-fg: -color-on-surface,
-  $color-border: $segment-border,
-  $color-fg-hover: -color-on-surface,
-  $color-bg-selected: $segment-bg-selected,
-  $color-fg-selected: $segment-fg-selected,
-  $color-border-selected: transparent
-);
-
-// UISlider's white knob with a shadow over a thin track, Material's knob in the primary color
-@forward "components/slider" as slider-* with (
-  $color-thumb: $slider-thumb,
-  $color-thumb-border: $slider-thumb-outline,
-  $thumb-size: $slider-thumb-sizes,
-  $thumb-border-width: $slider-thumb-outline-width,
-  $thumb-effect: $slider-thumb-shadow
-);
-
-@forward "components/spinner" as spinner-* with (
-  $color-button-hover: -color-secondary-container
-);
-
-// Material 3's primary tabs with the selected label in the accent on Android, a segmented control on
-// iOS (_tab-pane.scss). No hover, the indicator of IndicatorTabPaneSkin marks the selected tab.
-@forward "components/tab-pane" as tab-pane-* with (
-  $color-fg: $tab-fg,
-  $color-border: -color-outline-variant,
-  $color-separator: -color-surface-container-highest,
-  $color-tb-bg-hover: transparent,
-  $color-tb-border-hover: transparent,
-  $color-tb-bg-selected: transparent,
-  $color-tb-border-selected: transparent,
-  $color-tb-fg-selected: $tab-fg-selected,
-  $color-lr-bg-selected: -color-pressed
-);
-
-@forward "components/toggle-button" as toggle-button-* with (
-  $color-fg-selected: -color-on-primary
-);
-
-@use "components";
+@forward "button" as button-*;
+@use "checkbox";
+@forward "combo-box" as combo-box-*;
+@use "data";
+@use "dialog";
+@use "hyperlink";
+@use "menu-base";
+@forward "segmented-control-base" as segment-*;
+@forward "slider" as slider-*;
+@use "spinner";
+@forward "tab-pane-base" as tab-*;
+@use "toggle-button";
+@use "accordion";
+@use "date-picker";
+@use "label";
+@use "menu-button";
+@use "progress-base";
+@use "radio";
+@use "scrolling";
+@use "separator";
+@use "text-input";
+@use "titled-pane-base";

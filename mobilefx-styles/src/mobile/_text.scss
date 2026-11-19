@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MIT
+
+@use "config" as cfg;
+
+// text nodes
+.text {
+  // enable LCD text rendering
+  -fx-font-smoothing-type: lcd;
+
+  // adjust text alignment within the bounds of text nodes,
+  // so that the text is always vertically centered within the bounds
+  -fx-bounds-type: logical_vertical_center;
+}
+
+// default text color
+Text {
+  -fx-fill: -color-on-surface;
+}
+
+// text color
+.text.accent {
+  -fx-fill: -color-primary;
+}
+.text.success {
+  -fx-fill: -color-success;
+}
+.text.warning {
+  -fx-fill: -color-warning;
+}
+.text.error {
+  -fx-fill: -color-error;
+}
+.text-muted {
+  -fx-fill: -color-on-surface-variant;
+}
+.text-subtle {
+  -fx-fill: -color-outline;
+}

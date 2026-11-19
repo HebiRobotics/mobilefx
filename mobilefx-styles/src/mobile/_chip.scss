@@ -6,7 +6,7 @@
 // elevated is Compose's elevated chips on Android, a fill without the outline over a shadow, iOS and InputChip ignore it. MenuChip
 // is a MenuButton with the classes chip and menu-chip, a filter chip with its menu's arrow at the end.
 @use "sass:math";
-@use "settings/icons";
+@use "icons";
 @use "type" as *;
 @use "shape";
 

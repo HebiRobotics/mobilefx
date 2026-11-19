@@ -85,7 +85,7 @@ public class TextRoleTest {
         assertEquals(List.of(), problems);
     }
 
-    // A role wins over AtlantaFX's size classes (text-caption, title-1, ...) on the same node, as theirs come first
+    // A size class (.text-*, .title-*) with a font size never comes after the first role, so a role on the same node wins
     @FxTest
     public void rolesFollowSizeClasses() throws IOException {
         for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
@@ -203,9 +203,7 @@ public class TextRoleTest {
             ".avatar.small:long > .initials",
             ".avatar.medium:long > .initials",
             ".avatar.large:long > .initials",
-            ".tooltip",
             ".text-input .context-menu",
-            ".rich-text-area .context-menu",
             ".pagination > .pagination-control > .control-box > .left-arrow-button, "
                     + ".pagination > .pagination-control > .control-box > .right-arrow-button");
     private static final Pattern SIZE_CLASS = Pattern.compile("\\.(text|title)-[\\w-]+");

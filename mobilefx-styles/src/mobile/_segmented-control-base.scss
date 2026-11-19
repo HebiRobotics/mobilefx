@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: MIT
+
+@use "config" as cfg;
+
+// UISegmentedControl's gray track and white indicator, Material's outline and tonal indicator
+// the colors that differ by platform, iOS's by default
+$bg: -color-secondary-container !default;
+$border: transparent !default;
+$bg-selected: -color-surface-container !default;
+$fg-selected: -color-on-surface !default;
+
+$color-bg:       $bg;
+$color-fg:       -color-on-surface;
+$color-border:   $border;
+
+$color-fg-hover:        -color-on-surface;
+$color-bg-selected:     $bg-selected;
+$color-fg-selected:     $fg-selected;
+$color-border-selected: transparent;
+
+$background-padding-x:  5px;
+$background-padding-y:  5px;
+
+$background-border-width:  cfg.$border-width;
+$indicator-border-width:   cfg.$border-width;
+
+$label-padding-x:  cfg.$padding-x;
+$label-padding-y:  cfg.$padding-y;
+$label-spacing:    5px;
+
+.segmented-control {
+  -color-segment-bg:              $color-bg;
+  -color-segment-fg:              $color-fg;
+  -color-segment-border:          $color-border;
+  -color-segment-fg-hover:        $color-fg-hover;
+  -color-segment-bg-selected:     $color-bg-selected;
+  -color-segment-fg-selected:     $color-fg-selected;
+  -color-segment-border-selected: $color-border-selected;
+
+  >.root-container {
+    >.background {
+      -fx-background-color: -color-segment-border, -color-segment-bg;
+      -fx-background-insets: 0, $background-border-width;
+      -fx-background-radius: cfg.$border-radius;
+
+      >.indicator {
+        -fx-background-color: -color-segment-bg-selected;
+        -fx-background-radius: cfg.$border-radius;
+        -fx-border-width: $indicator-border-width;
+        -fx-border-color: -color-segment-border-selected;
+        -fx-border-radius: cfg.$border-radius;
+      }
+    }
+
+    >.labels {
+      -fx-background-color: transparent;
+      -fx-padding: $background-padding-y $background-padding-x $background-padding-y $background-padding-x;
+      -fx-spacing: $label-spacing;
+      -fx-alignment: CENTER-LEFT;
+
+      >.toggle-label {
+        -fx-font-size: 1em;
+        -fx-text-fill: -color-segment-fg;
+        -fx-padding: $label-padding-y $label-padding-x $label-padding-y $label-padding-x;
+
+        &:hover {
+          -fx-text-fill: -color-segment-fg-hover;
+        }
+
+        &:selected {
+          -fx-text-fill: -color-segment-fg-selected;
+        }
+      }
+    }
+  }
+
+  &:disabled {
+    -fx-opacity: cfg.$opacity-disabled;
+  }
+}

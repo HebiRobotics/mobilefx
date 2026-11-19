@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: MIT
+
+@use "config" as cfg;
+
+$padding-x: 1em;
+$padding-y: 1em;
+
+// no desktop icon in an Alert, a TextInputDialog or a ChoiceDialog, an app's own graphic stays
+$image-info:    none;
+$image-warning: none;
+$image-error:   none;
+$image-confirm: none;
+
+.dialog-pane {
+  -fx-max-width: 600px;
+
+  >.button-bar>.container {
+    -fx-padding: calc($padding-y * 2) $padding-x $padding-y $padding-x;
+
+    >.details-button {
+      -fx-padding: 0;
+      -fx-alignment: BASELINE_LEFT;
+      -fx-focus-traversable: false;
+      -fx-text-fill: -color-on-surface;
+
+      &:hover {
+        -fx-underline: true;
+      }
+    }
+  }
+
+  >.content {
+    &.label {
+      -fx-alignment: TOP_LEFT;
+    }
+  }
+
+  &:header {
+    >.header-panel {
+      -fx-padding: $padding-y $padding-x $padding-y $padding-x;
+      -fx-background-insets: 0, 0 0 cfg.$border-width 0;
+
+      >.label {
+        -fx-wrap-text: true;
+      }
+
+      >.graphic-container {
+        // this prevents the text in the header running directly into the graphic
+        -fx-padding: 0 0 0 $padding-x;
+      }
+    }
+  }
+
+  &.information>.header-panel {
+    >.label {
+      -fx-text-fill: -color-on-surface;
+    }
+  }
+
+  &.warning>.header-panel {
+    >.label {
+      -fx-text-fill: -color-on-surface;
+    }
+  }
+
+  &.error>.header-panel {
+    >.label {
+      -fx-text-fill: -color-on-surface;
+    }
+  }
+}
+
+.alert.information.dialog-pane {
+  -fx-graphic: $image-info;
+}
+
+.alert.warning.dialog-pane {
+  -fx-graphic: $image-warning;
+}
+
+.alert.error.dialog-pane {
+  -fx-graphic: $image-error;
+}
+
+.alert.confirmation.dialog-pane,
+.text-input-dialog.dialog-pane,
+.choice-dialog.dialog-pane {
+  -fx-graphic: $image-confirm;
+}

@@ -2,7 +2,7 @@
 // default and dark under prefers-color-scheme, so one stylesheet follows the scene's color scheme.
 // AtlantaFX compiles a theme per mode instead.
 @use "sass:map";
-@use "settings/config" as cfg;
+@use "config" as cfg;
 @use "palette";
 @use "type" as *;
 
@@ -50,13 +50,6 @@ $font-family: "System" !default;
 
 .light-scheme {
   @include tokens($light, palette.$mode-light);
-}
-
-// font icons
-.ikonli-font-icon {
-  -fx-icon-color: -color-on-surface;
-  -fx-fill: -color-on-surface;
-  -fx-icon-size: cfg.$icon-size;
 }
 
 // Hide mnemonic stroke by default. It can only appear when user holds

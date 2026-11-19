@@ -53,9 +53,6 @@ public final class Styles {
     /** A button or any other region as wide as its parent lets it */
     public static final String FILL_WIDTH = "fill-width";
 
-    /** A list, table or tree view without its border, edge to edge with the page */
-    public static final String EDGE_TO_EDGE = "edge-to-edge";
-
     /** A card grid of photos with hairline gaps, as iOS Photos and Google Photos */
     public static final String PHOTOS = "photos";
 

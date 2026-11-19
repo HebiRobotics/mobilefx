@@ -82,7 +82,7 @@ An uncaught exception on the FX thread prints its stack trace to `System.err` an
 
 **Emoji made of several parts show side by side, or Arabic letters are not joined.** On Android 9 to 11, see [Limitations](limitations.md).
 
-**A `TableView` scrolls without a fling.** It keeps JavaFX's own skin. Use a `ListView` with `ListItem` cells where a list will do.
+**A `TableView` or `TreeView` scrolls without a fling.** Both keep JavaFX's own skins. Use a `ListView` with `ListItem` cells where a list will do.
 
 **Android's back closes the app instead of a view of the app.** `MobileApplication.back` closes the library's overlays and pops the shell's pages. A view the app shows by its own means handles back in an override of `back(root)` that returns true when it went back itself.
 

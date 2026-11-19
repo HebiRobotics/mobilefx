@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: MIT
+
+@use "config" as cfg;
+@use "effects";
+@use "icons";
+
+$padding-x:       20px;
+$padding-y:       10px;
+
+$margin-arrow:         10px;
+$margin-content:       20px;
+
+.titled-pane {
+  -fx-background-color: -color-list-cell;
+  -fx-text-fill: -color-on-surface;
+  -fx-effect: none;
+
+  >.title {
+    >.arrow-button {
+      -fx-background-insets: 0;
+      -fx-background-radius: 0;
+
+      >.arrow {
+        @include icons.get("expand-more", false);
+        -fx-background-color: -color-on-surface;
+        -fx-padding: 4px 5px 4px 5px;
+      }
+    }
+  }
+
+  >.content {
+    -fx-border-width: 0 cfg.$border-width cfg.$border-width cfg.$border-width;
+    -fx-border-radius: 0 0 cfg.$border-radius cfg.$border-radius;
+    -fx-background-radius: 0 0 cfg.$border-radius cfg.$border-radius;
+
+    -fx-alignment: TOP_LEFT;
+  }
+
+  // if TitledPane is disabled, its elevation should also be removed,
+  // otherwise background color will be different due -fx-opacity and
+  // -fx-effect applied at the same time
+  &:disabled {
+    // opacity shouldn't be applied to the titled pane borders,
+    // otherwise disabled accordion blocks would look weird
+    >.title > *,
+    >.content > * {
+      -fx-opacity: cfg.$opacity-disabled;
+
+      // prevent opacity from being applied twice
+      *:disabled {
+        -fx-opacity: 1;
+      }
+    }
+  }
+
+  &.interactive:hover {
+    @include effects.shadow(cfg.$elevation-color, cfg.$elevation-interactive);
+  }
+
+  &:show-mnemonics>.mnemonic-underline {
+    -fx-stroke: -color-on-surface;
+  }
+}

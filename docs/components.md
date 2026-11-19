@@ -246,7 +246,7 @@ The two stylesheets pick the skin of every control with `-fx-skin`. A stock cont
 | `ScrollPane` | `ScrollingScrollPaneSkin` | `ScrollingScrollPaneSkin` |
 | `DialogPane` | `CupertinoButtonBarSkin` for its buttons | `MaterialButtonBarSkin` |
 
-`TableView` and `TreeView` are restyled but keep JavaFX's skins, so they scroll with the stock pan and have no fling. `Pagination` is styled for iOS only, since `Pager` and `PageIndicator` are the mobile forms. `ToolBar`, `SplitPane`, `ColorPicker`, `TreeTableView` and `MenuBar` are not styled: `TopAppBar` and `BottomAppBar`, `ListDetailPage` and `ColorGrid` take their places. A view that uses them anyway can add `theme/third-party/modena-compat.css`, which maps Modena's colors to the theme's, so they show in the theme's colors with Modena's shapes.
+`TableView` and `TreeView` are styled but keep JavaFX's skins, so they scroll with the stock pan and have no fling. `Pagination` is styled for iOS only, since `Pager` and `PageIndicator` are the mobile forms. `ToolBar`, `SplitPane`, `ColorPicker`, `TreeTableView` and `MenuBar` are not styled: `TopAppBar` and `BottomAppBar`, `ListDetailPage` and `ColorGrid` take their places. A view that uses them anyway can add `theme/third-party/modena-compat.css`, which maps Modena's colors to the theme's, so they show in the theme's colors with Modena's shapes.
 
 ## Not covered yet
 
@@ -255,7 +255,7 @@ The controls cover what a phone app is commonly made of in both toolkits, not ev
 - Chrome for tablets and foldables: the wide navigation rail, the permanent and dismissible drawers, a side sheet that is not modal. The rail itself is there, the `Shell` shows it from the medium width on.
 - A step indicator for wizards. `Spinner` is the stepper of `UIStepper`, not Material's.
 - A date range picker, a combined date and time picker and a countdown timer.
-- A data table. `TableView` keeps JavaFX's skin.
+- A data table. `TableView` is styled but keeps JavaFX's skin, and `TreeTableView` is not styled.
 - Material 3 Expressive: wavy progress, the loading indicator, button groups, split button layouts, floating toolbars.
 - Rich tooltips and coach marks.
 - SwiftUI's `PasteButton`, which pastes without the system's prompt to allow the paste.

@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: MIT
+
+@use "config" as cfg;
+@use "icons";
+
+$color-box:                  -color-surface;
+$color-box-hover:            -color-surface-container-low;
+$color-box-selected:         -color-primary;
+$color-box-indeterminate:    -color-primary;
+
+$color-border:               -color-outline;
+$color-border-hover:         -color-outline;
+$color-border-selected:      -color-primary;
+$color-border-indeterminate: -color-primary;
+
+$color-mark-selected:        -color-on-primary;
+$color-mark-indeterminate:   -color-on-primary;
+
+$border-width:        1.5px;
+// $border-color:        -color-outline !default;
+// $indeterminate-color: -color-on-surface-variant !default;
+
+.check-box {
+
+  // applied to label
+  -fx-text-fill: -color-on-surface;
+  -fx-label-padding: 0 cfg.$checkbox-label-padding 0 cfg.$graphic-gap;
+  -fx-alignment: CENTER-LEFT;
+
+  >.box {
+    -fx-background-insets: 0, $border-width;
+    -fx-alignment: CENTER;
+
+    >.mark {
+      -fx-background-color: $color-box; // mark is hidden
+      @include icons.get("check", true);
+      -fx-min-height: cfg.$checkbox-mark-size;
+      -fx-max-height: cfg.$checkbox-mark-size;
+      -fx-min-width:  cfg.$checkbox-mark-size;
+      -fx-max-width:  cfg.$checkbox-mark-size;
+    }
+  }
+
+  &:indeterminate {
+    >.box {
+      >.mark {
+        -fx-background-color: $color-mark-indeterminate;
+        @include icons.get("minus", false);
+      }
+    }
+  }
+
+  &:disabled {
+    -fx-opacity: cfg.$opacity-disabled;
+
+    >.box {
+      -fx-opacity: cfg.$opacity-disabled;
+    }
+  }
+
+  &:selected {
+    >.box {
+      >.mark {
+        -fx-background-color: $color-mark-selected;
+      }
+    }
+  }
+
+  &:show-mnemonics>.mnemonic-underline {
+    -fx-stroke: -color-on-surface-variant;
+  }
+}

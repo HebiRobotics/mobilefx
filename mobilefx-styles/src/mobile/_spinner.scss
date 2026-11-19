@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: MIT
+
+@use "config" as cfg;
+
+$color-button-bg:    -color-surface-container-low;
+$color-button-fg:    -color-on-surface;
+$color-button-hover: -color-secondary-container;
+
+.spinner {
+  -fx-background-color: -color-surface;
+  -fx-background-radius: cfg.$border-radius;
+  -fx-border-color:  -color-outline;
+  -fx-border-radius: cfg.$border-radius;
+  -fx-border-width:  cfg.$border-width;
+
+  >.text-field {
+    -fx-background-radius: cfg.$border-radius 0 0 cfg.$border-radius;
+    -fx-background-insets: 0;
+    // align spinner (uses border) and text input height (uses background insets)
+    -fx-padding: calc(cfg.$padding-y - cfg.$border-width)
+                 calc(cfg.$padding-x - cfg.$border-width)
+                 calc(cfg.$padding-y - cfg.$border-width)
+                 calc(cfg.$padding-x - cfg.$border-width);
+  }
+
+  >.increment-arrow-button {
+    -fx-background-insets: 0;
+    -fx-background-radius: 0 cfg.$border-radius 0 0;
+
+    >.increment-arrow {
+      -fx-background-color: $color-button-fg;
+      -fx-background-insets: 0;
+    }
+  }
+
+  >.decrement-arrow-button {
+    -fx-background-insets: -1 0 0 0;
+    -fx-background-radius: 0 0 cfg.$border-radius 0;
+
+    >.decrement-arrow {
+      -fx-background-color: $color-button-fg;
+      -fx-background-insets: 0;
+    }
+  }
+
+  &:disabled {
+    -fx-opacity: cfg.$opacity-disabled;
+  }
+
+  &:focused,
+  &:contains-focus {
+    &:focused {
+      -fx-border-color: -color-primary;
+    }
+  }
+}

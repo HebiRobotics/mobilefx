@@ -3,11 +3,13 @@ package us.hebi.mobilefx.host.internal;
 import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.geometry.Insets;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
@@ -27,7 +29,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Escape is the desktop's system back: the app's back goes instead of the root's and the shell's own Escape, and
- * not for a press that a focused control took. The desktop's mobilefx.safeArea takes a preset or four edges
+ * not for a press that a focused control took. The desktop's mobilefx.safeArea takes a preset or four edges.
+ * The Android stage covers the screen from its first layout, not first at the scene's preferred size
  *
  * @author Florian Enner
  * @since 18 Oct 2026
@@ -112,6 +115,24 @@ public class HostApplicationTest {
         assertTrue(unknown.getMessage().contains("iphone, android-tall or top,right,bottom,left"), unknown.getMessage());
         assertThrows(IllegalArgumentException.class, () -> HostApplication.safeArea("59,0,34"));
         assertThrows(IllegalArgumentException.class, () -> HostApplication.safeArea("59,0,34,a"));
+    }
+
+    @Test
+    public void androidStageCoversTheScreenBeforeItShows() {
+        List<Double> widths = onFx(() -> {
+            // the sampler's preferred size on the S20
+            var content = new Region();
+            content.setPrefSize(660, 2762);
+            var root = new MobileRoot(content);
+            var laidOut = new ArrayList<Double>();
+            root.widthProperty().addListener((obs, old, width) -> laidOut.add(width.doubleValue()));
+            stage = new Stage();
+            HostApplication.coverScreen(stage, root, new Rectangle2D(0, 0, 360, 800));
+            stage.show();
+            assertEquals(new Rectangle2D(0, 0, 360, 800), new Rectangle2D(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight()));
+            return laidOut;
+        });
+        assertEquals(List.of(360.0), widths, "never at the preferred width");
     }
 
     private static void press(Node target, KeyCode key) {

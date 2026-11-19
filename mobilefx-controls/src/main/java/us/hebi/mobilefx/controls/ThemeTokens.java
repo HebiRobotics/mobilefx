@@ -156,6 +156,7 @@ public final class ThemeTokens {
             "-color-tag-ok-fg",
             "-color-tag-warning",
             "-color-tag-warning-fg",
+            "-color-tertiary", "-color-on-tertiary", "-color-tertiary-container", "-color-on-tertiary-container",
             "-color-text-menu-bg",
             "-color-text-menu-hairline",
             "-color-text-menu-pressed");

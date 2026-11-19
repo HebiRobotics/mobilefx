@@ -83,10 +83,10 @@ $scopes-spacing: 8px !default;
       -fx-skin: "us.hebi.mobilefx.controls.CaretTextFieldSkin";
       -fx-min-height: 0;
       -fx-padding: 0;
-      @include type(body);
       @if $text-medium {
         @include medium;
       }
+      @include type(body);
 
       &, &:focused {
         -fx-background-color: transparent;

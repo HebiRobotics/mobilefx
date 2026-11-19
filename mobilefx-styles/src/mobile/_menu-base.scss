@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: MIT
+
+@use "sass:map";
+@use "config" as cfg;
+@use "effects";
+@use "icons";
+
+$color-menuitem-bg:       -color-surface-container;
+$color-menuitem-bg-hover: -color-pressed;
+$color-menuitem-fg:       -color-on-surface;
+$color-menuitem-fg-hover: -color-on-surface;
+
+$separator-padding:       map.get(cfg.$separators, "small");
+
+///////////////////////////////////////////////////////////////////////////////
+//  Menu                                                                     //
+///////////////////////////////////////////////////////////////////////////////
+
+.menu {
+  -fx-background-color: transparent;
+
+  >.right-container {
+    >.arrow {
+      @include icons.get("chevron-right", false);
+      -fx-background-color: -color-on-surface-variant;
+    }
+  }
+
+  // #javafx-bug Not possible to maintain hover font color here due to commented
+  //             styles applied always, even when menu is under cursor.
+  // &:hover {
+  //   .menu-up-arrow,
+  //   .menu-down-arrow {
+  //     -fx-background-color: $color-menuitem-fg-hover;
+  //   }
+  // }
+}
+
+// vertical (scroll) arrows appear if menu height exceeds container size
+.menu-up-arrow {
+  @include icons.get("arrow-drop-up", true);
+  -fx-background-color: -color-on-surface-variant;
+  -fx-padding: 3px 4px 3px 4px;
+}
+
+.menu-down-arrow {
+  @include icons.get("arrow-drop-down", true);
+  -fx-background-color: -color-on-surface-variant;
+  -fx-padding: 3px 4px 3px 4px;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+//  MenuItem                                                                 //
+///////////////////////////////////////////////////////////////////////////////
+
+.menu-item {
+  -fx-background-color: $color-menuitem-bg;
+  -fx-padding: cfg.$menu-padding-y cfg.$menu-padding-x cfg.$menu-padding-y cfg.$menu-padding-x;
+  -fx-background-radius: cfg.$popup-radius;
+
+  >.graphic-container {
+    -fx-padding: 0 cfg.$graphic-gap 0 0;
+  }
+
+  // affects both menu and hotkey labels text
+  >.label {
+    -fx-padding: 0 1em 0 0;
+    -fx-text-fill: -color-on-surface;
+  }
+
+  // left container is for checkbox and radio icons
+  >.left-container {
+    -fx-padding: 0 1em 0 0;
+  }
+
+  // right container is for submenu indication,
+  // note that hotkey is only displayed when submenu isn't present
+  >.right-container {
+    -fx-padding: 0 0 0 0.5em;
+  }
+
+  &:focused {
+    -fx-background-color: $color-menuitem-bg-hover, $color-menuitem-bg-hover;
+
+    >.label {
+      -fx-text-fill: $color-menuitem-fg-hover;
+    }
+
+    >.right-container >.arrow {
+      -fx-background-color: $color-menuitem-fg-hover;
+    }
+  }
+
+  &:disabled {
+    -fx-opacity: cfg.$opacity-disabled;
+  }
+}
+
+.radio-menu-item:checked>.left-container>.radio,
+.check-menu-item:checked>.left-container>.check {
+  @include icons.get("check", true);
+  -fx-background-color: -color-on-surface-variant;
+  -fx-min-height: cfg.$checkbox-mark-size;
+  -fx-min-width:  cfg.$checkbox-mark-size;
+  -fx-max-height: cfg.$checkbox-mark-size;
+  -fx-max-width:  cfg.$checkbox-mark-size;
+}
+
+.radio-menu-item:hover:checked>.left-container>.radio,
+.radio-menu-item:focused:checked>.left-container>.radio,
+.check-menu-item:hover:checked>.left-container>.check,
+.check-menu-item:focused:checked>.left-container>.check {
+  -fx-background-color: $color-menuitem-fg-hover;
+}
+
+.caption-menu-item {
+  -fx-padding: cfg.$menu-padding-y cfg.$menu-padding-x cfg.$menu-padding-y cfg.$menu-padding-x;
+
+  &:hover,
+  &:focused,
+  &:pressed {
+    -fx-background-color: transparent;
+
+    >.label {
+      -fx-text-fill: -color-on-surface-variant;
+    }
+  }
+
+  >.label {
+    -fx-text-fill: -color-on-surface-variant;
+
+    >.text {
+      -fx-font-weight: bold;
+    }
+  }
+}
+
+///////////////////////////////////////////////////////////////////////////////
+//  PopupMenu                                                                //
+///////////////////////////////////////////////////////////////////////////////
+
+.context-menu {
+  // no idea what's that thing and how to trigger its appearance
+  >.scroll-arrow {
+    -fx-padding: 0.5em;
+    -fx-background-color: transparent;
+
+    &:hover {
+      -fx-background-color: $color-menuitem-bg-hover;
+      -fx-text-fill: $color-menuitem-fg-hover;
+    }
+  }
+}
+
+///////////////////////////////////////////////////////////////////////////////
+//  Mnemonics                                                                //
+///////////////////////////////////////////////////////////////////////////////
+
+.context-menu:show-mnemonics>.mnemonic-underline,
+.menu:show-mnemonics>.mnemonic-underline,
+.menu-item>.label:show-mnemonics>.mnemonic-underline {
+  -fx-stroke: -color-on-surface;
+}

@@ -7,8 +7,8 @@
 // a ComboBox's list scrolls without closing and is a UIMenu on iOS too, where both lie over the box. The closed
 // box of both is as wide as -mobile-width says.
 @use "sass:math";
-@use "settings/config" as cfg;
-@use "settings/icons";
+@use "config" as cfg;
+@use "icons";
 @use "type" as *;
 @use "shape";
 
@@ -47,7 +47,7 @@ $title-font-weight: null !default;
 $title-padding-bottom: 0 !default;
 $title-role: title-small !default;
 $title-color: -color-on-surface-variant !default;
-// a submenu's row: the glyph at its end from settings/icons, at its own size where that is set
+// a submenu's row: the glyph at its end from _icons.scss, at its own size where that is set
 $submenu-arrow: "chevron-right" !default;
 $submenu-arrow-size: null !default;
 // the row above a submenu's items that leads back: its glyph (Icons.BACK, Icons.ARROW_BACK) from the rows' start,

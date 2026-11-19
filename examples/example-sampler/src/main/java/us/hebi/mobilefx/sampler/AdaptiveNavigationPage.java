@@ -133,7 +133,10 @@ final class AdaptiveNavigationPage {
     }
 
     private static SideSheet filtersSheet() {
-        return new SideSheet("Filters", new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply")));
+        var apply = new Button("Apply");
+        var sheet = new SideSheet("Filters", new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), apply));
+        apply.setOnAction(event -> sheet.hide());
+        return sheet;
     }
 
     private AdaptiveNavigationPage() {

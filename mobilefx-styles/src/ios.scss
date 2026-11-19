@@ -5,7 +5,7 @@
 @use "mobile/ios-palette" as palette;
 @use "mobile/platform" with ($platform: ios);
 
-@forward "settings/config" with (
+@forward "mobile/config" with (
   $font-default: 17px,
   $padding-x: 14px,
   $padding-y: 10px,
@@ -21,7 +21,7 @@
 );
 
 // AtlantaFX's defaults of the text nodes and its text colors, before the type roles
-@use "general/text";
+@use "mobile/text";
 @use "mobile/type";
 @use "mobile/root" with (
   $light: palette.$light,

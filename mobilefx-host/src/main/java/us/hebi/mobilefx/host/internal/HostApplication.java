@@ -3,10 +3,12 @@ package us.hebi.mobilefx.host.internal;
 import javafx.application.Application;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Insets;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.paint.Color;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import us.hebi.mobile.platform.MobilePlatform.AppState;
@@ -35,7 +37,13 @@ public final class HostApplication extends Application {
 
         var root = new MobileRoot();
         var size = app.desktopSize();
-        stage.setScene(phone ? new Scene(root) : new Scene(root, size.getWidth(), size.getHeight()));
+        if (!phone) {
+            stage.setScene(new Scene(root, size.getWidth(), size.getHeight()));
+        } else if (MobileOs.current() == MobileOs.ANDROID) {
+            coverScreen(stage, root, Screen.getPrimary().getBounds());
+        } else {
+            stage.setScene(new Scene(root));
+        }
         if (phone) {
             // NativeView clears the root above the platform views below the surface
             stage.initStyle(StageStyle.TRANSPARENT);
@@ -64,6 +72,15 @@ public final class HostApplication extends Application {
                 root.applyKeyboard(keyboard.overlap(), keyboard.duration(), keyboard.curve()));
         MobileFx.setBackHandler(() -> app.back(root));
         MobileFx.appStateProperty().addListener((obs, old, state) -> changed(old, state));
+    }
+
+    // Monocle makes the focused window full screen only when the surface is redrawn (MonocleWindowManager.repaintFromNative),
+    // a first launch's redraws can all come before the stage shows and leave it at the scene's preferred size.
+    // A scene without a size of its own is laid out at that size once even when the stage has one
+    static void coverScreen(Stage stage, MobileRoot root, Rectangle2D screen) {
+        stage.setScene(new Scene(root, screen.getWidth(), screen.getHeight()));
+        stage.setX(screen.getMinX());
+        stage.setY(screen.getMinY());
     }
 
     // The desktop's system back, ahead of the Escape of the root and the shell, which go back without the app.

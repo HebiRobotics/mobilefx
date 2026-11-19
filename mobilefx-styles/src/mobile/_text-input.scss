@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: MIT
+
+@use "config" as cfg;
+
+$color-bg: -color-surface;
+$color-fg: -color-on-surface;
+$color-border: -color-outline;
+
+$color-bg-focused: -color-surface;
+$color-border-focused: -color-primary;
+
+$color-bg-readonly:  -color-surface-container-low;
+$color-bg-highlight: -color-primary-container;
+$color-fg-highlight: -color-on-surface;
+
+// not exposed as looked-up color variables
+$color-fg-placeholder: -color-outline;
+$color-fg-password: -color-on-surface-variant;
+
+.text-input {
+
+  -color-input-bg: $color-bg;
+  -color-input-fg: $color-fg;
+  -color-input-border: $color-border;
+
+  -color-input-bg-focused: $color-bg-focused;
+  -color-input-border-focused: $color-border-focused;
+
+  -color-input-bg-readonly:  $color-bg-readonly;
+  -color-input-bg-highlight: $color-bg-highlight;
+  -color-input-fg-highlight: $color-fg-highlight;
+
+  -fx-background-color: -color-input-border, -color-input-bg;
+  -fx-background-insets: 0, cfg.$border-width;
+  -fx-background-radius: cfg.$border-radius, cfg.$inner-border-radius;
+  -fx-text-fill: -color-input-fg;
+
+  -fx-highlight-text-fill: -color-input-fg-highlight;
+
+  -fx-padding: cfg.$padding-y cfg.$padding-x cfg.$padding-y cfg.$padding-x;
+  -fx-cursor: text;
+
+  &:focused {
+    -fx-background-color: -color-input-border-focused, -color-input-bg-focused;
+  }
+
+  &:disabled {
+    -fx-opacity: cfg.$opacity-disabled;
+
+    // prevent opacity being applied twice
+    &>.scroll-pane {
+      -fx-opacity: 1.0;
+    }
+  }
+
+  &:readonly {
+    -fx-background-color: -color-input-border, -color-input-bg-readonly;
+  }
+
+  &:readonly:focused {
+    -fx-background-color: -color-input-border-focused, -color-input-bg-readonly;
+  }
+
+  .context-menu {
+    // prevent context menu from inheriting text inputs font properties
+    -fx-font-size: cfg.$font-default;
+    -fx-font-weight: normal;
+
+    .menu-item {
+      // There's some #javafx-bug here. Setting this e.g. to 'hand' works as expected
+      // but 'default' changes nothing and cursor still has the 'text' shape.
+      -fx-cursor: default;
+    }
+  }
+}
+
+.text-field {
+  @if cfg.$use-sizes {
+    &.small {
+      -fx-padding: cfg.$padding-y-small cfg.$padding-x-small cfg.$padding-y-small cfg.$padding-x-small;
+      -fx-font-size: cfg.$font-small;
+    }
+
+    &.large {
+      -fx-padding: cfg.$padding-y-large cfg.$padding-x-large cfg.$padding-y-large cfg.$padding-x-large;
+      -fx-font-size: cfg.$font-title-4;
+    }
+  }
+}
+
+.text-area {
+  // scroll pane offset to avoid overlapping input borders
+  -fx-padding: 2px;
+  -fx-cursor: default;
+
+  .content {
+    -fx-cursor: text;
+    -fx-padding: cfg.$padding-y cfg.$padding-x cfg.$padding-y cfg.$padding-x;
+  }
+}
+
+.password-field {
+  -fx-text-fill: $color-fg-password;
+}

@@ -1,0 +1,274 @@
+// SPDX-License-Identifier: MIT
+
+@use "config" as cfg;
+@use "effects";
+@use "icons";
+
+// Material 3's primary tabs with the selected label in the accent on Android, a segmented control on
+// iOS (_tab-pane.scss). No hover, the indicator of IndicatorTabPaneSkin marks the selected tab.
+// the colors that differ by platform, iOS's by default
+$fg: -color-on-surface !default;
+$fg-selected: -color-on-surface !default;
+
+$color-bg:        -color-surface;
+$color-fg:        $fg;
+$color-border:    -color-outline-variant;
+$color-separator: -color-surface-container-highest;
+
+// horizontal tabs (tb = top+bottom)
+$color-tb-bg-hover:     transparent;
+$color-tb-fg-hover:     -color-on-surface;
+$color-tb-border-hover: transparent;
+
+$color-tb-bg-selected:     transparent;
+$color-tb-fg-selected:     $fg-selected;
+$color-tb-border-selected: transparent;
+
+// vertical tabs (lr = left+right)
+$color-lr-bg-hover:     -color-surface-container-low;
+$color-lr-fg-hover:     -color-on-surface;
+$color-lr-border-hover: -color-outline;
+
+$color-lr-bg-selected:     -color-pressed;
+$color-lr-fg-selected:     -color-on-surface;
+$color-lr-border-selected: -color-outline;
+
+$tab-padding-x:       0.6em;
+$tab-padding-y:       0.3em;
+
+$tab-tb-label-padding-x:       0.4em;
+$tab-tb-label-padding-y:       0.4em;
+
+$tab-lr-label-padding-x:       0.4em;
+$tab-lr-label-padding-y:       0.2em;
+
+$header-border-width: 2px;
+
+// floating tabs
+$color-float-header-area: -color-surface-container-highest;
+
+$color-float-bg:     -color-surface-container-highest;
+$color-float-border: -color-outline;
+
+$color-float-bg-selected:     -color-surface;
+$color-float-fg-selected:     -color-on-surface;
+$color-float-border-selected: -color-outline;
+
+$tab-float-label-padding-x:       0.6em;
+$tab-float-label-padding-y:       0.6em;
+
+$header-float-border-width: 1px;
+$tab-float-spacing:         3px;
+$tab-float-width:           150px;
+
+.tab-pane {
+  -color-tab-bg-selected:     $color-tb-bg-selected;
+  -color-tab-fg-selected:     $color-tb-fg-selected;
+  -color-tab-border-selected: $color-tb-border-selected;
+
+  >.tab-header-area {
+    -fx-background-insets: 0;
+    -fx-background-color: $color-bg;
+    -fx-alignment: CENTER;
+
+    >.tab-header-background {
+      -fx-background-color: $color-border, $color-bg;
+    }
+
+    >.headers-region {
+      >.tab {
+        -fx-background-insets: 0 0 0 0, 0 0 $header-border-width 0;
+        -fx-background-color: transparent, transparent;
+
+        >.tab-container {
+          >.tab-label {
+            -fx-alignment: CENTER;
+            -fx-text-fill: $color-fg;
+
+            >* {
+              -fx-fill: $color-fg;
+              -fx-icon-color: $color-fg;
+            }
+          }
+
+          >.tab-close-button {
+            -fx-background-color: $color-fg;
+            -fx-shape: "M 0,0 H1 L 4,3 7,0 H8 V1 L 5,4 8,7 V8 H7 L 4,5 1,8 H0 V7 L 3,4 0,1 Z";
+            -fx-scale-shape: false;
+
+            // Close button implemented as a single StackPane that transformed to the close icon via SVG path.
+            // Since there's no any wrapper around it, it's impossible to create background color hover effect.
+            // We can only manipulate icon color or scale or cursor.
+            &:hover {
+              -fx-cursor: hand;
+              -fx-scale-x: 1.1;
+              -fx-scale-y: 1.1;
+            }
+          }
+        }
+
+        &:hover {
+          -fx-background-color: $color-tb-border-hover, $color-tb-bg-hover;
+        }
+
+        &:top:selected,
+        &:bottom:selected {
+          -fx-background-color: -color-tab-border-selected, -color-tab-bg-selected;
+
+          >.tab-container {
+            >.tab-label {
+              -fx-fill: -color-tab-fg-selected;
+              -fx-text-fill: -color-tab-fg-selected;
+
+              >* {
+                -fx-fill: -color-tab-fg-selected;
+                -fx-icon-color: -color-tab-fg-selected;
+              }
+            }
+
+            >.tab-close-button {
+              -fx-background-color: -color-tab-fg-selected;
+            }
+          }
+        }
+
+        // order matters, as JavaFX CSS doesn't support not() selector,
+        // 'disabled' have to be applied after 'hover' and 'selected'
+        &:disabled {
+          -fx-background-color: $color-border, $color-bg;
+
+          >.tab-container {
+            -fx-opacity: cfg.$opacity-disabled;
+          }
+        }
+
+        // vertical tabs
+        &:left,
+        &:right {
+          >.tab-container {
+            >.tab-label {
+              -fx-padding: $tab-lr-label-padding-y $tab-lr-label-padding-x $tab-lr-label-padding-y $tab-lr-label-padding-x;
+            }
+          }
+
+          &:hover {
+            -fx-background-color: $color-lr-border-hover, $color-lr-bg-hover;
+
+            >.tab-container {
+              >.tab-label {
+                -fx-text-fill: $color-lr-fg-hover;
+              }
+
+              >.tab-close-button {
+                -fx-background-color: $color-lr-fg-hover;
+              }
+            }
+          }
+
+          &:selected {
+            -fx-background-color: -color-tab-border-selected, -color-tab-bg-selected;
+
+            >.tab-container {
+              >.tab-label {
+                -fx-fill: -color-tab-fg-selected;
+                -fx-text-fill: -color-tab-fg-selected;
+
+                >* {
+                  -fx-fill: -color-tab-fg-selected;
+                  -fx-icon-color: -color-tab-fg-selected;
+                }
+              }
+
+              >.tab-close-button {
+                -fx-background-color: -color-tab-fg-selected;
+              }
+            }
+          }
+
+          // order matters, because JavaFX CSS doesn't support not() selector,
+          // 'disabled' have to be applied after 'hover' and 'selected'
+          &:disabled {
+            -fx-background-color: transparent;
+          }
+        }
+      }
+    }
+
+    >.control-buttons-tab>.container {
+      >.tab-down-button {
+        -fx-padding: 1em;
+
+        &:disabled {
+          -fx-opacity: cfg.$opacity-disabled;
+        }
+
+        >.arrow {
+          @include icons.get("arrow-drop-down", false);
+          -fx-background-color: $color-fg;
+        }
+      }
+    }
+  }
+
+  // TabPane.STYLE_CLASS_FLOATING or Styles.TABS_FLOATING
+  &.floating {
+    -color-tab-bg-selected:     $color-float-bg-selected;
+    -color-tab-fg-selected:     $color-float-fg-selected;
+    -color-tab-border-selected: $color-float-border-selected;
+
+    >.tab-header-area {
+      -fx-background-color: $color-float-border, $color-float-header-area;
+      -fx-background-insets: 0, 0 0 $header-float-border-width 0;
+
+      // NOTE: Floating TabPane doesn't have '.tab-header-background'.
+
+      >.headers-region {
+        >.tab {
+          -fx-background-insets: 0;
+          -fx-background-color: transparent;
+          -fx-padding: $tab-padding-y 0 $tab-padding-y $tab-float-spacing;
+
+          >.tab-container {
+            -fx-background-color: $color-separator, $color-float-bg;
+            -fx-background-radius: cfg.$border-radius, 0;
+            -fx-background-insets: 0, 0 1 0 0;
+            -fx-border-radius: cfg.$border-radius;
+            // an ugly hack to create right padding for the close button
+            // sadly, it's not possible other way
+            -fx-border-width: cfg.$border-width, 0 3px 0 0;
+            -fx-border-color: transparent, transparent;
+
+            >.tab-label {
+              -fx-padding: $tab-float-label-padding-y $tab-float-label-padding-x $tab-float-label-padding-y $tab-float-label-padding-x;
+              -fx-min-width: $tab-float-width;
+              -fx-pref-width: $tab-float-width;
+              -fx-alignment: CENTER_LEFT;
+            }
+          }
+
+          &:hover,
+          &:selected {
+            >.tab-container {
+              -fx-background-color: -color-tab-bg-selected;
+              -fx-border-color: -color-tab-border-selected, transparent;
+
+            >.tab-label {
+                -fx-fill: -color-tab-fg-selected;
+                -fx-text-fill: -color-tab-fg-selected;
+
+                >* {
+                  -fx-fill: -color-tab-fg-selected;
+                  -fx-icon-color: -color-tab-fg-selected;
+                }
+              }
+
+              >.tab-close-button {
+                -fx-background-color: -color-tab-fg-selected;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

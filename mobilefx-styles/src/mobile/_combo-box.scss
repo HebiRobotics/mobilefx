@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: MIT
+
+@use "config" as cfg;
+@use "effects";
+@use "icons";
+@use "platform";
+
+// UIKit's pull-down buttons mark the menu with chevron.up.chevron.down in the tint
+// the colors that differ by platform, iOS's by default
+$arrow-fg: -color-primary !default;
+
+$color-arrow-button-fg:  $arrow-fg;
+$color-list-bg:          -color-list-cell;
+$color-list-bg-hover:    -color-pressed;
+$color-list-bg-selected: -color-secondary-container;
+$color-list-fg:          -color-on-surface;
+$color-list-fg-hover:    -color-on-surface;
+$color-list-fg-selected: -color-on-surface;
+$use-alt-icon:           platform.$ios;
+
+@mixin _arrow($is-alt: false) {
+  @if $use-alt-icon {
+    $is-alt: not $is-alt;
+  }
+
+  @if $is-alt {
+    @include icons.get("unfold-more", false);
+  }
+  @else {
+    @include icons.get("arrow-drop-down", false);
+  }
+}
+
+@mixin _combo-box-base() {
+  -fx-background-color: -color-outline, -color-list-cell;
+  -fx-background-insets: 0, cfg.$border-width;
+  -fx-background-radius: cfg.$border-radius, cfg.$inner-border-radius;
+  -fx-text-fill: -color-on-surface;
+  -fx-alignment: CENTER;
+  -fx-content-display: LEFT;
+
+  &:disabled {
+    -fx-opacity: cfg.$opacity-disabled;
+  }
+
+  &:focused {
+    -fx-background-color: -color-primary, -color-list-cell;
+  }
+}
+
+///////////////////////////////////////////////////////////////////////////////
+//  ComboBox                                                                 //
+///////////////////////////////////////////////////////////////////////////////
+
+// .combo-box-base is only applied to the ComboBox, ColorPicker and DatePicker,
+// it's not applied to the ChoiceBox
+.combo-box-base {
+
+  @include _combo-box-base();
+
+  >.arrow-button {
+    -fx-padding: cfg.$padding-y cfg.$padding-x cfg.$padding-y cfg.$padding-x;
+
+    >.arrow {
+      @include _arrow();
+      -fx-background-color: $color-arrow-button-fg;
+    }
+  }
+
+  >.text-field {
+    -fx-background-insets: 0, cfg.$border-width 0 cfg.$border-width cfg.$border-width;
+    -fx-background-radius: cfg.$border-radius 0 0 cfg.$border-radius, cfg.$inner-border-radius 0 0  cfg.$inner-border-radius;
+  }
+}
+
+.combo-box {
+
+  // customize the ListCell that appears in the ComboBox button itself
+  >.list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-on-surface;
+    -fx-padding: cfg.$padding-y cfg.$padding-x cfg.$padding-y cfg.$padding-x;
+    -fx-graphic-text-gap: cfg.$graphic-gap;
+  }
+
+  @if cfg.$use-sizes {
+    &.small {
+      >.list-cell {
+        -fx-padding: cfg.$padding-y-small cfg.$padding-x-small cfg.$padding-y-small cfg.$padding-x-small;
+        -fx-font-size: cfg.$font-small;
+      }
+
+      >.text-field {
+        -fx-padding: cfg.$padding-y-small cfg.$padding-x-small cfg.$padding-y-small cfg.$padding-x-small;
+        -fx-font-size: cfg.$font-small;
+      }
+    }
+
+    &.large {
+      >.list-cell {
+        -fx-padding: cfg.$padding-y-large cfg.$padding-x-large cfg.$padding-y-large cfg.$padding-x-large;
+        -fx-font-size: cfg.$font-title-4;
+      }
+
+      >.text-field {
+        -fx-padding: cfg.$padding-y-large cfg.$padding-x-large cfg.$padding-y-large cfg.$padding-x-large;
+        -fx-font-size: cfg.$font-title-4;
+      }
+    }
+  }
+}
+
+.combo-box-popup {
+  >.list-view {
+    -fx-border-radius: cfg.$border-radius, cfg.$inner-border-radius;
+
+    >.virtual-flow {
+      >.clipped-container {
+        >.sheet {
+          >.list-cell {
+            -fx-graphic-text-gap: cfg.$graphic-gap;
+
+            &:filled:hover {
+              -fx-text-fill: $color-list-fg-hover;
+            }
+          }
+        }
+      }
+    }
+
+    // placeholder is shown to the user when the ComboBox has no content to show
+    >.placeholder {
+      >.label {
+        -fx-text-fill: -color-on-surface-variant;
+      }
+    }
+  }
+}
+
+///////////////////////////////////////////////////////////////////////////////
+//  ChoiceBox                                                                //
+///////////////////////////////////////////////////////////////////////////////
+
+.choice-box {
+
+  @include _combo-box-base();
+
+  -fx-padding: cfg.$padding-y cfg.$padding-x cfg.$padding-y cfg.$padding-x;
+
+  >.label {
+    -fx-text-fill: -color-on-surface;
+  }
+
+  >.open-button {
+
+    >.arrow {
+      @include _arrow();
+      -fx-background-color: $color-arrow-button-fg;
+    }
+  }
+
+  &:disabled {
+    >.label {
+      -fx-opacity: 1;
+    }
+  }
+
+  @if cfg.$use-sizes {
+    &.small {
+      -fx-padding: cfg.$padding-y-small cfg.$padding-x-small cfg.$padding-y-small cfg.$padding-x-small;
+
+      >.label {
+        -fx-font-size: cfg.$font-small;
+      }
+    }
+
+    &.large {
+      -fx-padding: cfg.$padding-y-large cfg.$padding-x-large cfg.$padding-y-large cfg.$padding-x-large;
+
+      >.label {
+        -fx-font-size: cfg.$font-title-4;
+      }
+    }
+  }
+}

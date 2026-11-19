@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MIT
+
+@use "config" as cfg;
+
+.label {
+  -fx-text-fill: -color-on-surface;
+
+  &:disabled {
+    -fx-opacity: cfg.$opacity-disabled;
+  }
+
+  &:show-mnemonics>.mnemonic-underline {
+    -fx-stroke: -color-on-surface;
+  }
+
+  &.accent {
+    -fx-text-fill: -color-primary;
+  }
+
+  &.success {
+    -fx-text-fill: -color-success;
+  }
+
+  &.warning {
+    -fx-text-fill: -color-warning;
+  }
+
+  &.error {
+    -fx-text-fill: -color-error;
+  }
+
+  &.text-muted {
+    -fx-text-fill: -color-on-surface-variant;
+  }
+
+  &.text-subtle {
+    -fx-text-fill: -color-outline;
+  }
+}

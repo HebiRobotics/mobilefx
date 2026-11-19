@@ -6,7 +6,7 @@
 // sizes of _segmented-control.scss): a gray track with a raised indicator over the whole tab, a pressed
 // tab dims. The track and the indicator are -color-tab-track and -color-tab-indicator.
 @use "type" as *;
-@use "components/segmented-control" as segment;
+@use "segmented-control-base" as segment;
 
 @use "platform";
 

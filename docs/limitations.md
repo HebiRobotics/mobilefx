@@ -18,7 +18,7 @@ The text follows the system's text size, Dynamic Type on iOS and the font scale 
 
 On Android, emoji and the characters that the app's font lacks, such as Chinese or Japanese, come from Android's own fonts. An emoji made of several, such as a family, a skin tone, a flag or a keycap, is one emoji from Android 12 on and shows its parts side by side on Android 9 to 11. Scripts that join or reorder their letters, such as Arabic, Hebrew, Thai or Devanagari, are laid out by Android's own shaper from Android 12 on. On Android 9 to 11 they are drawn a character at a time, in the right order but with their letters unjoined and marks that may sit off.
 
-`TableView` keeps JavaFX's own skin. On a phone it moves with the stock pan of a touch screen, without the fling, the bounce and the stretch that lists and scroll panes have.
+`TableView` and `TreeView` are styled but keep JavaFX's own skins, and `TreeTableView` is not styled. On a phone they move with the stock pan of a touch screen, without the fling, the bounce and the stretch that lists and scroll panes have.
 
 ## Screen reader deviations from native
 

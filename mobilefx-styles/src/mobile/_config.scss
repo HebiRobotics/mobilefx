@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: MIT
+
+@use "sass:math";
+@use "sass:map";
+
+$darkMode:           false;
+
+$font-default:           14px  !default; // ~= 11pt
+$font-family-serif:      serif;
+$font-family-sans-serif: sans-serif;
+$font-family-monospace:  monospace;
+$font-title-1:           2em;
+$font-title-2:           1.75em;
+$font-title-3:           1.5em;
+$font-title-4:           1.25em;
+$font-small:             0.8em;
+
+$padding-x:       12px !default;
+$padding-x-small: calc($padding-x / 1.4);
+$padding-x-large: calc($padding-x * 1.4);
+$padding-y:       8px  !default;
+$padding-y-small: calc($padding-y / 1.4);
+$padding-y-large: calc($padding-y * 1.4);
+$graphic-gap:     6px;
+
+// Most components use background insets to draw its borders due to
+// performance reasons.
+$border-width:   1px;
+$border-radius:  4px !default;
+$inner-border-radius: math.max($border-radius - $border-width, 0);
+
+$opacity-disabled: 0.4;
+
+// the size classes small and large of buttons, fields, sliders, progress bars and separators
+$use-sizes: true !default;
+
+// elevation (level : radius)
+$elevation: (1: 2px, 2: 8px, 3: 16px, 4: 20px);
+$elevation-color:       -color-shadow;
+$elevation-interactive: map.get($elevation, 2);
+
+// check box, radio button
+$checkbox-mark-size:   0.75em !default;
+$checkbox-mark-padding-y: 3px;
+$checkbox-mark-padding-x: 4px;
+$checkbox-label-padding:  2px;
+
+// menu
+$popup-padding-x:     5px;
+$popup-padding-y:     5px;
+$popup-shadow-radius: if($darkMode, 8px, 6px);
+$popup-shadow-spread: if($darkMode, 0.6, 0.3);
+$popup-radius:        5px;
+$menubar-padding-x:   4px;
+$menubar-padding-y:   4px;
+$menu-padding-x:      $padding-x;
+$menu-padding-y:      6px;
+
+// separators
+$separators: ("small": 0.25em, "medium": 0.75em, "large": 1.5em);
+
+// scroll bars
+$scrollbar-color-track: -color-surface-container-highest;
+$scrollbar-color-thumb: -color-on-surface-variant;
+$scrollbar-opacity-inactive: 0.5;
+$scrollbar-opacity-disabled: 0.25;

@@ -285,9 +285,12 @@ final class DialogsPage {
     }
 
     private static Popover filtersPopover() {
-        var content = new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply"));
+        var apply = new Button("Apply");
+        var content = new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), apply);
         content.setPadding(new Insets(16));
-        return new Popover(content);
+        var popover = new Popover(content);
+        apply.setOnAction(event -> popover.hide());
+        return popover;
     }
 
     // The look of the snackbar, also with its dismiss action, without its overlay. Within the page's margins, the bar
