@@ -1,0 +1,87 @@
+package us.hebi.mobilefx.sampler;
+
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.layout.VBox;
+import us.hebi.mobilefx.controls.FloatingActionButton;
+import us.hebi.mobilefx.controls.Icon;
+import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.NavigationDrawer;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.SideSheet;
+import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.sampler.SamplerPages.SamplePage;
+
+import java.util.HashMap;
+
+import static us.hebi.mobilefx.sampler.SamplerPages.GROUPS;
+import static us.hebi.mobilefx.sampler.SamplerPages.LOGS;
+import static us.hebi.mobilefx.sampler.SamplerPages.MODULE;
+import static us.hebi.mobilefx.sampler.SamplerPages.logsPage;
+import static us.hebi.mobilefx.sampler.SamplerPages.opening;
+import static us.hebi.mobilefx.sampler.SamplerPages.undoSnackbar;
+
+/**
+ * A robot app's destinations in a navigation drawer, filters in a side sheet and the rail on a tablet
+ *
+ * @author Florian Enner
+ * @since 19 Nov 2026
+ */
+final class DrawerAndRailPage {
+
+    // A robot app's destinations in a navigation drawer, open for the snapshots, filters in a side sheet from the end
+    // edge, and on a tablet the tabs on Material's navigation rail with the FAB on top, iOS keeps its tab bar
+    static Shell create() {
+        var shell = new Shell();
+        var modules = new SamplePage("Modules", 0);
+        for (String[] module : new String[][]{{"Arm base", "T8-16, firmware 2.4.1", "34 °C"}, {"Shoulder", "T8-16, firmware 2.4.1", "38 °C"},
+                {"Elbow", "T8-9, firmware 2.4.1", "36 °C"}, {"Wrist 1", "T5-1, firmware 2.4.1", "31 °C"},
+                {"Wrist 2", "T5-1, firmware 2.4.1", "30 °C"}, {"Gripper", "T5-1, firmware 2.4.1", "Not responding"}}) {
+            var row = new ListItem(module[0], module[1]);
+            row.setValue(module[2]);
+            modules.content.getChildren().add(row);
+        }
+        var filters = new Button("Filters");
+        filters.getStyleClass().add(Styles.FLAT);
+        filters.setOnAction(event -> filtersSheet().show(shell));
+        modules.getTopAppBar().getActions().setAll(filters);
+        modules.setFab(new FloatingActionButton(Icons.ADD, () -> undoSnackbar("Module added").show(shell)));
+        var groups = new SamplePage("Groups", 0);
+        for (String[] group : new String[][]{{"Arm", "6 modules"}, {"Gripper", "1 module"}, {"Mobile base", "4 modules"}}) {
+            var row = new ListItem(group[0], group[1]);
+            row.setAccessory(ListItem.Accessory.DISCLOSURE);
+            groups.content.getChildren().add(row);
+        }
+        var settings = new SamplePage("Settings", 0);
+        for (String[] setting : new String[][]{{"Network", "Wi-Fi, 10.0.0.0/24"}, {"Units", "Degrees, newton meters"},
+                {"Feedback", "100 Hz"}, {"About", "Version 1.4.0"}}) {
+            var row = new ListItem(setting[0], setting[1]);
+            row.setAccessory(ListItem.Accessory.DISCLOSURE);
+            settings.content.getChildren().add(row);
+        }
+        var drawer = new NavigationDrawer("Robot lab");
+        var items = new HashMap<Shell.Tab, NavigationDrawer.Item>();
+        Page[] pages = {modules, groups, logsPage(), settings};
+        Icon[] icons = {MODULE, GROUPS, LOGS, Icons.SETTINGS};
+        for (int i = 0; i < pages.length; i++) {
+            String title = pages[i].getTopAppBar().getTitle();
+            var tab = shell.addTab(title, icons[i], pages[i]);
+            items.put(tab, drawer.addItem(title, icons[i], () -> shell.select(tab)));
+        }
+        drawer.select(items.get(shell.getSelectedTab()));
+        // also after a tap on a tab
+        shell.selectedTabProperty().addListener((obs, old, tab) -> drawer.select(items.get(tab)));
+        shell.setDrawer(drawer);
+        return opening(shell, shell::showDrawer);
+    }
+
+    private static SideSheet filtersSheet() {
+        return new SideSheet("Filters", new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply")));
+    }
+
+    private DrawerAndRailPage() {
+    }
+
+}

@@ -12,7 +12,7 @@ import us.hebi.mobilefx.controls.ColorGrid;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.WheelPicker;
 
-import java.util.stream.IntStream;
+import java.util.stream.IntStream;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.OPEN;
 import static us.hebi.mobilefx.sampler.SamplerPages.column;

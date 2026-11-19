@@ -15,7 +15,8 @@ import us.hebi.mobilefx.controls.OneTimeCodeField;
 import us.hebi.mobilefx.controls.SearchBar;
 import us.hebi.mobilefx.controls.Styles;
 
-import java.util.List;
+import java.util.List;
+import java.util.stream.IntStream;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
 import static us.hebi.mobilefx.sampler.SamplerPages.joined;
@@ -119,6 +120,15 @@ final class TextFieldsPage {
         var phone = new FormField("Phone", "+41 79 123 45 67");
         InputMasks.install(phone.getField(), InputMasks.phone());
         return column(section("InputMasks: card, IBAN, phone"), card, iban, phone);
+    }
+
+    // MotionRef's NestedText with its tall text view: a field at the page's top, where the edit menu has no room above
+    // it, and a 600 pt area, whose Select All with the keyboard up has room neither above nor below
+    static Region editMenu() {
+        var area = new TextArea(String.join("\n", IntStream.rangeClosed(1, 60).mapToObj(i -> "Text line " + i).toList()));
+        area.setMinHeight(600);
+        area.setMaxHeight(600);
+        return column(new TextField("Text field"), area);
     }
 
     private static Region forms() {

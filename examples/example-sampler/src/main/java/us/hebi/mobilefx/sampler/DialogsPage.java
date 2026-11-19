@@ -1,0 +1,242 @@
+package us.hebi.mobilefx.sampler;
+
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import us.hebi.mobilefx.controls.ActionSheet;
+import us.hebi.mobilefx.controls.ActionStyle;
+import us.hebi.mobilefx.controls.BottomSheet;
+import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.InputTraits;
+import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.ListSection;
+import us.hebi.mobilefx.controls.MobileRoot;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Popover;
+import us.hebi.mobilefx.controls.SceneDialog;
+import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.SideSheet;
+import us.hebi.mobilefx.controls.Snackbar;
+import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.sampler.SamplerPages.SamplePage;
+
+import static us.hebi.mobilefx.sampler.SamplerPages.chip;
+import static us.hebi.mobilefx.sampler.SamplerPages.closeWithPage;
+import static us.hebi.mobilefx.sampler.SamplerPages.column;
+import static us.hebi.mobilefx.sampler.SamplerPages.flow;
+import static us.hebi.mobilefx.sampler.SamplerPages.joined;
+import static us.hebi.mobilefx.sampler.SamplerPages.nameField;
+import static us.hebi.mobilefx.sampler.SamplerPages.section;
+import static us.hebi.mobilefx.sampler.SamplerPages.undoSnackbar;
+
+/**
+ * Dialogs, sheets and snackbars, and the checks of dialog layouts and of overlays over one another
+ *
+ * @author Florian Enner
+ * @since 19 Nov 2026
+ */
+final class DialogsPage {
+
+    static Region create() {
+        return joined(new ListSection("Dialogs"), overlays(), new ListSection("Sheets"), sheets(),
+                new ListSection("Snackbars"), snackbars(), new ListSection("Custom content in a sheet"), sheetContent());
+    }
+
+    private static Region overlays() {
+        var withTooltip = new Button("Hold for a tooltip");
+        withTooltip.setTooltip(new Tooltip("A tooltip"));
+        // the look of a tooltip and a dialog without their windows, so the snapshots show them, the dialog as
+        // SceneDialog.confirm's destructive one
+        var tooltip = new Label("A tooltip");
+        tooltip.getStyleClass().add("tooltip");
+        // JavaFX's DialogPane has no content bias, so a parent sizes it at prefHeight(-1), and outside a Dialog its
+        // layoutChildren then grows it past its slot
+        var pane = new DialogPane() {
+            @Override
+            public Orientation getContentBias() {
+                return Orientation.HORIZONTAL;
+            }
+        };
+        pane.setHeaderText("Delete item?");
+        pane.setContentText("This cannot be undone.");
+        var deleteType = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
+        pane.getButtonTypes().addAll(deleteType, ButtonType.CANCEL);
+        var deleteButton = (Button) pane.lookupButton(deleteType);
+        deleteButton.getStyleClass().add(Styles.DESTRUCTIVE);
+        deleteButton.setDefaultButton(false);
+        var cancelButton = (Button) pane.lookupButton(ButtonType.CANCEL);
+        cancelButton.getStyleClass().add("cancel");
+        cancelButton.setDefaultButton(true);
+        var update = new Button("Open a dialog");
+        update.setOnAction(event -> {
+            var dialog = new Dialog<ButtonType>();
+            dialog.setTitle("Dialog");
+            dialog.setHeaderText("A dialog");
+            dialog.setContentText("Its content, with the buttons below.");
+            dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            // in the scene as on a phone, which has no windows
+            closeWithPage(update, SceneDialog.show(dialog, update, result -> {
+            }));
+        });
+        // an app's Alert in the scene
+        var alert = new Button("Open an alert");
+        alert.setOnAction(event -> closeWithPage(alert, SceneDialog.show(
+                new Alert(Alert.AlertType.CONFIRMATION, "Its content, with the buttons below."),
+                alert, result -> {
+                })));
+        var delete = new Button("Delete");
+        delete.setOnAction(event -> closeWithPage(delete, SceneDialog.confirm(delete, "Destructive", "Body text",
+                "Delete", null, () -> System.out.println("sampler: deleted"), ActionStyle.DESTRUCTIVE)));
+        var rename = new Button("Rename");
+        rename.setOnAction(event -> closeWithPage(rename, SceneDialog.prompt(rename, "Prompt", "Name", "Text",
+                text -> System.out.println("sampler: renamed to " + text))));
+        var secure = new Button("Password");
+        secure.setOnAction(event -> closeWithPage(secure, SceneDialog.securePrompt(secure, "Secure prompt", "Password",
+                text -> System.out.println("sampler: signed in"))));
+        var message = new Button("Message");
+        message.setOnAction(event -> closeWithPage(message, SceneDialog.alert(message, "Message", "Saved",
+                result -> System.out.println("sampler: dismissed with " + result))));
+        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), pane,
+                flow(update, alert, delete, rename, secure, message));
+    }
+
+    // Dialogs in roots of their own, so each shows in the place of the sample over its scrim: plain, with two actions
+    // that do not fit side by side, and with fields
+    static Region dialogLayouts() {
+        // a root of its own, so the dialog shows in the place of the sample
+        var host = new MobileRoot();
+        host.setPrefHeight(300);
+        SceneDialog.alert(host, "SceneDialog", "In the scene over a scrim, instead of a window.", ButtonType.OK, ButtonType.CANCEL);
+        // two actions that do not fit side by side, which stack on iOS
+        var longActions = new MobileRoot();
+        longActions.setPrefHeight(300);
+        SceneDialog.confirm(longActions, "Long actions", "Two that do not fit side by side.", "Delete all downloaded files",
+                null, () -> {
+                }, ActionStyle.DESTRUCTIVE);
+        // text fields in the content, one group on iOS, a login the system fills in
+        var user = new TextField();
+        user.setPromptText("User name");
+        InputTraits.setContentType(user, InputTraits.ContentType.USERNAME);
+        var password = new PasswordField();
+        password.setPromptText("Password");
+        var fields = new VBox(user, password);
+        fields.getStyleClass().add("alert-fields");
+        var signIn = new DialogPane();
+        signIn.setHeaderText("Sample sign-in");
+        signIn.setContent(fields);
+        signIn.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        var withFields = new MobileRoot();
+        withFields.setPrefHeight(300);
+        new SceneDialog(signIn).show(withFields, result -> {
+        });
+        return column(section("SceneDialog"), host, longActions, withFields);
+    }
+
+    // Overlays over one another and with a text field for the keyboard, each from a row of a shell's page so that
+    // back and the keyboard go through the root: a snackbar, a sheet that opens a dialog and a snackbar over
+    // itself, a dialog, a popover, which is a sheet on a phone, and a side sheet. The rows fit both phones
+    // without scrolling.
+    static Shell stackedOverlays() {
+        var shell = new Shell();
+        var snackbar = new ListItem("Snackbar");
+        snackbar.setOnAction(event -> undoSnackbar("Arm deleted").show(shell));
+        var sheet = new ListItem("Sheet with field");
+        sheet.setOnAction(e -> {
+            var name = nameField();
+            VBox.setMargin(name, new Insets(0, 20, 12, 20));
+            var over = new Button("Snackbar");
+            over.setOnAction(event -> undoSnackbar("Over the sheet").show(shell));
+            var content = new BottomSheet("Sheet with field").message("The keyboard lifts the sheet.");
+            content.getChildren().add(name);
+            content.buttons(alertButton(shell), over).show(shell);
+        });
+        var dialog = new ListItem("Dialog with field");
+        dialog.setOnAction(event -> {
+            var pane = new DialogPane();
+            pane.setHeaderText("Dialog with field");
+            // in a pane, which takes the dialog's content padding around the field
+            pane.setContent(new VBox(nameField()));
+            pane.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+            new SceneDialog(pane).show(shell, result -> {
+            });
+        });
+        var bubble = new VBox(8, new Label("A popover"), alertButton(shell));
+        bubble.setPadding(new Insets(16));
+        var popover = new Popover(bubble);
+        var pointed = new ListItem("Popover");
+        pointed.setOnAction(event -> popover.show(pointed));
+        var side = new ListItem("Side sheet");
+        side.setOnAction(event -> new SideSheet("Side sheet", new VBox(nameField())).show(shell));
+        var rows = new VBox(snackbar, sheet, dialog, pointed, side);
+        shell.addTab("First", Icons.CHECK, new Page("Stacked overlays", rows));
+        shell.addTab("Second", Icons.REFRESH, new SamplePage("Second"));
+        return shell;
+    }
+
+    // opens a dialog over what shows the button
+    private static Button alertButton(Shell shell) {
+        var alert = new Button("Alert");
+        alert.setOnAction(event -> SceneDialog.alert(shell, "Alert", "Over what opened it.", ButtonType.OK, ButtonType.CANCEL));
+        return alert;
+    }
+
+    // the look of the sheets without their overlays, so the snapshots show them
+    private static Region sheets() {
+        var sheet = new BottomSheet("Bottom sheet")
+                .section("Section header")
+                .action(Icons.REFRESH, "Action with detail", "Detail", () -> {
+                })
+                .action(Icons.EDIT, "Action", () -> {
+                })
+                .action(Icons.CLOSE, "Destructive action", () -> {
+                }, ActionStyle.DESTRUCTIVE);
+        var actions = new ActionSheet("Action sheet", "Message")
+                .action("Action", () -> {
+                })
+                .action("Destructive action", () -> {
+                }, ActionStyle.DESTRUCTIVE);
+        var content = new VBox(16, sheet, actions);
+        return content;
+    }
+
+    // The look of the snackbar, also with its dismiss action, without its overlay. Within the page's margins, the bar
+    // keeps 8 px of its own to the screen's sides on iOS and 16 on Android.
+    private static Region snackbars() {
+        var snackbar = new Snackbar("Snackbar with action").action("Undo", () -> {
+        });
+        var dismissible = new Snackbar("Snackbar with dismiss").action("View", () -> {
+        });
+        dismissible.setDismissAction(true);
+        var content = new VBox(snackbar, dismissible);
+        content.setPadding(new Insets(0, 8, 0, 8));
+        return content;
+    }
+
+    // a sheet whose content is the app's own, chips to filter by
+    private static Region sheetContent() {
+        var open = new Button("Chips in a sheet");
+        open.setOnAction(event -> {
+            var chips = new FlowPane(8, 8, chip("Actuators", true), chip("I/O boards", false), chip("Grippers", true),
+                    chip("Cameras", false), chip("Mobile bases", false), chip("Arms", false), chip("Sensors", false));
+            chips.setPadding(new Insets(8, 16, 8, 16));
+            new BottomSheet("Chips").content(chips).show(open);
+        });
+        return column(open);
+    }
+
+    private DialogsPage() {
+    }
+
+}

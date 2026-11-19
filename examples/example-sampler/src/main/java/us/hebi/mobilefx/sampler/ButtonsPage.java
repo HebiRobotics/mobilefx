@@ -20,7 +20,7 @@ import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.Styles;
 
 import java.util.ArrayList;
-import java.util.List;
+import java.util.List;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
 import static us.hebi.mobilefx.sampler.SamplerPages.disabled;

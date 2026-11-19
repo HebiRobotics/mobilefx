@@ -1,0 +1,74 @@
+package us.hebi.mobilefx.sampler;
+
+import javafx.geometry.Insets;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import us.hebi.mobilefx.controls.BottomSheet;
+import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.SceneDialog;
+import us.hebi.mobilefx.controls.Shell;
+
+import static us.hebi.mobilefx.sampler.SamplerPages.closeWithPage;
+import static us.hebi.mobilefx.sampler.SamplerPages.column;
+import static us.hebi.mobilefx.sampler.SamplerPages.nameField;
+import static us.hebi.mobilefx.sampler.SamplerPages.section;
+import static us.hebi.mobilefx.sampler.SamplerPages.titleShell;
+
+/**
+ * A fixed page that pans for the keyboard, and the focus and keyboard kept through a dialog and tabs
+ *
+ * @author Florian Enner
+ * @since 19 Nov 2026
+ */
+final class KeyboardPage {
+
+    // a field above a dialog's button and a tab pane, which keep the focus and the keyboard through a tap on the button,
+    // on a tab or on a tab's blank
+    static Region focusAndKeyboard() {
+        var field = new TextField();
+        field.setPromptText("Focus, then open the dialog");
+        var dialog = new Button("Open a dialog");
+        dialog.setOnAction(event -> closeWithPage(dialog, SceneDialog.confirm(dialog, "A dialog", "Over a focused field.",
+                () -> System.out.println("sampler: confirmed"))));
+        var tabsField = new TextField();
+        tabsField.setPromptText("Focus, then tap a tab");
+        var tabs = new TabPane(new Tab("First", new Label("The first tab")), new Tab("Second", new Label("The second tab")),
+                new Tab("Third"));
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        tabs.setPrefHeight(120);
+        return column(section("Dialog over the keyboard"), field, dialog, section("Tabs beside a focused field"), tabsField, tabs);
+    }
+
+    // A page that cannot scroll, which Android moves up bars and all for the field that the keyboard covers and
+    // UIKit leaves in place. The first field stays above the keyboard of both phones. The margin above Name puts Note
+    // under the iPhone's keyboard, the space under the S20's, where Note's bottom lies above the tab bar and the pan by
+    // that overlap leaves Name below the status bar: Name to Note 434 dp at most, the S20's 458 less its status bar.
+    // The rows open a sheet and a dialog over the focused field, which has the focus back when they close, on Android
+    // with the keyboard left down.
+    static Shell keyboardPan() {
+        var name = nameField();
+        VBox.setMargin(name, new Insets(32, 16, 16, 16));
+        var note = new TextField();
+        note.setPromptText("Note");
+        VBox.setMargin(note, new Insets(16));
+        var sheet = new ListItem("Sheet", "Over the focused field");
+        var dialog = new ListItem("Dialog", "Over the focused field");
+        var space = new Region();
+        space.setMinHeight(125);
+        var rows = new VBox(name, sheet, dialog, space, note);
+        var shell = titleShell(new Page("Keyboard pan", rows));
+        sheet.setOnAction(event -> new BottomSheet("Sheet").message("The field has the focus back when it closes.").show(shell));
+        dialog.setOnAction(event -> SceneDialog.alert(shell, "Dialog", "The field has the focus back when it closes."));
+        return shell;
+    }
+
+    private KeyboardPage() {
+    }
+
+}

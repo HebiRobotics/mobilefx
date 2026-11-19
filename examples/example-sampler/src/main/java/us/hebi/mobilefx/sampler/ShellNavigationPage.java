@@ -1,0 +1,238 @@
+package us.hebi.mobilefx.sampler;
+
+import javafx.geometry.Insets;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.ListView;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
+import us.hebi.mobilefx.controls.ActionSheet;
+import us.hebi.mobilefx.controls.ActionStyle;
+import us.hebi.mobilefx.controls.BottomAppBar;
+import us.hebi.mobilefx.controls.FloatingActionButton;
+import us.hebi.mobilefx.controls.IconButton;
+import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.ListSection;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.SearchBar;
+import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.controls.Switch;
+import us.hebi.mobilefx.controls.TopAppBar;
+import us.hebi.mobilefx.sampler.SamplerPages.SamplePage;
+
+import java.util.List;
+import java.util.Locale;
+
+import static us.hebi.mobilefx.sampler.SamplerPages.titleShell;
+import static us.hebi.mobilefx.sampler.SamplerPages.undoSnackbar;
+
+/**
+ * A shell's pushed pages, action sheets, tabs, bars and search, and the checks of its bars
+ *
+ * @author Florian Enner
+ * @since 19 Nov 2026
+ */
+final class ShellNavigationPage {
+
+    // The first page's FAB is the last action of the top bar on iOS. Its last row pushes a page, which iOS's swipe
+    // from the left edge leaves, the row before it opens an action sheet without a source and the button in its bar
+    // one from the button. As an app's, its overlays show on the root of the window. Three tabs, as many as fit
+    // Material's rail with the FAB on a phone in landscape.
+    static Shell create() {
+        var shell = sampleShell(true, sectionedPage("Second"));
+        var first = (SamplePage) shell.getCurrentPage();
+        var centered = new ListItem("Action sheet without a source");
+        centered.setOnAction(event -> {
+            var sheet = actionSheet();
+            sheet.setCentered(true);
+            sheet.show(shell);
+        });
+        var push = ListItem.disclosure("Push a page", () -> shell.push(new SamplePage("Pushed")));
+        var minimize = ListItem.toggle("Minimize the tab bar on scroll", shell.tabBarMinimizesOnScrollProperty());
+        var selectedOnly = new Switch();
+        selectedOnly.setSelected(!shell.isAlwaysShowTabLabels());
+        selectedOnly.selectedProperty().addListener((observable, was, is) -> shell.setAlwaysShowTabLabels(!is));
+        var label = ListItem.control("Show only the selected tab's label", selectedOnly);
+        first.content.getChildren().addAll(centered, push, minimize, label);
+        var actions = new Button("Actions");
+        actions.getStyleClass().add(Styles.FLAT);
+        actions.setOnAction(event -> actionSheet().show(actions));
+        first.getTopAppBar().getActions().setAll(actions);
+        addBarsTab(shell);
+        return shell;
+    }
+
+    private static ActionSheet actionSheet() {
+        return new ActionSheet("ActionSheet", "Arm, 3 modules")
+                .action("Share", () -> {
+                })
+                .action("Delete", () -> {
+                }, ActionStyle.DESTRUCTIVE);
+    }
+
+    // badges: a dot on the first tab and a count on the second
+    private static Shell sampleShell(boolean badges, Page second) {
+        var first = new SamplePage("First");
+        var shell = new Shell();
+        first.setFab(new FloatingActionButton(Icons.ADD, () -> undoSnackbar("Module added").show(shell)));
+        var firstTab = shell.addTab("First", Icons.CHECK, first);
+        var secondTab = shell.addTab("Second", Icons.REFRESH, second);
+        if (badges) {
+            firstTab.setBadge("");
+            secondTab.setBadge("3");
+        }
+        return shell;
+    }
+
+    // A plain list in sections whose headers pin at the top while their rows scroll under them, as UITableView's plain
+    // style and Compose's stickyHeader
+    private static SamplePage sectionedPage(String title) {
+        var page = new SamplePage(title, 0);
+        for (String section : new String[]{"Actuators", "I/O boards", "Grippers", "Cameras"}) {
+            var header = new ListSection(section);
+            header.setSticky(true);
+            page.content.getChildren().add(header);
+            for (int i = 1; i <= 6; i++) {
+                var row = new ListItem();
+                row.setTitle(section + " " + i);
+                row.setSubtitle("A row under a pinned header");
+                page.content.getChildren().add(row);
+            }
+        }
+        return page;
+    }
+
+    // The bars of a shell on a tab over its tab bar: UINavigationBar's large title on iOS and Material 3's large top app
+    // bar on Android, with rows that push the bottom app bar's page, a toolbar on iOS with the FAB's action as its last
+    // button, a page whose bar scrolls away on Android (enterAlways), as the bottom app bar does (exitAlways), and the
+    // search's page; on the tab the extended FAB, over Android's tab bar, where it collapses to its icon as the rows
+    // scroll, and as its icon alone in iOS's top bar after the overflow menu, the text as its accessible text.
+    private static void addBarsTab(Shell shell) {
+        // enough rows to scroll under the bar
+        var toolbar = new SamplePage("Bottom app bar", 30);
+        var bottomBar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+        }), new IconButton(Icons.REFRESH, () -> {
+        }), new IconButton(Icons.CHECK, () -> {
+        }));
+        bottomBar.setScrollBehavior(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
+        toolbar.setBottomBar(bottomBar);
+        toolbar.setFab(new FloatingActionButton(Icons.ADD, () -> {
+        }));
+        var modules = new ScrollPage("Modules", TopAppBar.TitleSize.LARGE);
+        var record = new FloatingActionButton(Icons.ADD, "Record", () -> {
+        });
+        record.setCollapsesOnScroll(true);
+        modules.setFab(record);
+        modules.getTopAppBar().getOverflowItems().addAll(new CheckMenuItem("Camera"), new CheckMenuItem("Microphone"),
+                new MenuItem("Export all"));
+        var entering = new ScrollPage("Enter always", TopAppBar.TitleSize.SMALL);
+        entering.getTopAppBar().setScrollBehavior(TopAppBar.ScrollBehavior.ENTER_ALWAYS);
+        var push = ListItem.disclosure("With a bottom app bar", () -> shell.push(toolbar));
+        var pushEntering = ListItem.disclosure("With a bar that enters always", () -> shell.push(entering));
+        var search = new SearchPage();
+        var pushSearch = ListItem.disclosure("With a search bar", () -> shell.push(search));
+        modules.rows.getChildren().addAll(0, List.of(push, pushEntering, pushSearch));
+        var updates = new IconButton(Icons.REFRESH, () -> {
+        });
+        updates.setBadge("12");
+        modules.getTopAppBar().getActions().setAll(updates);
+        shell.addTab("Large title", Icons.CALENDAR, modules);
+    }
+
+    // scrolled past the title, which shows in the bar
+    static Shell mediumTitleScrolled() {
+        var page = new ScrollPage("Modules", TopAppBar.TitleSize.MEDIUM);
+        page.scroll.setVvalue(0.25);
+        return titleShell(page);
+    }
+
+    // a ListView as the page, whose rows run on under UITabBar's capsule as the large title's ScrollPane does
+    static Shell tabBarList() {
+        var list = new ListView<String>();
+        for (int i = 1; i <= 100; i++) {
+            list.getItems().add("Row " + i);
+        }
+        return titleShell(new Page("Rows", list));
+    }
+
+    // the search active with a query, which the snapshots show
+    static Shell openSearchView() {
+        var page = new SearchPage();
+        page.search.setText("Module 1");
+        page.search.setExpanded(true);
+        return titleShell(page);
+    }
+
+    private static class ScrollPage extends Page {
+
+        ScrollPage(String title, TopAppBar.TitleSize size) {
+            super(title);
+            getTopAppBar().setTitleSize(size);
+            rows = new VBox();
+            for (int i = 1; i <= 20; i++) {
+                var row = new ListItem();
+                row.setTitle("Module " + i);
+                row.setSubtitle("A row that scrolls under the title");
+                rows.getChildren().add(row);
+            }
+            // under the keyboard until the shell lifts the page
+            var note = new TextField();
+            note.setPromptText("Note");
+            VBox.setMargin(note, new Insets(16));
+            rows.getChildren().add(note);
+            scroll = Page.scrollPane(rows);
+            setContent(scroll);
+        }
+
+        final VBox rows;
+        final ScrollPane scroll;
+
+    }
+
+    // A page of modules with a search bar in its app bar, whose results are the modules that match: Compose's
+    // AppBarWithSearch and full screen search view on Android, UISearchController stacked below the large title and
+    // over the lifted page once there is text on iOS
+    private static class SearchPage extends Page {
+
+        SearchPage() {
+            super("Modules");
+            var rows = new VBox();
+            for (int i = 1; i <= 20; i++) {
+                rows.getChildren().add(new ListItem("Module " + i, "A row of the page"));
+            }
+            var matches = new VBox();
+            var results = Page.scrollPane(matches);
+            search.setPromptText("Search modules");
+            search.getScopes().setAll("All", "Connected", "Offline");
+            search.setResults(results);
+            search.textProperty().addListener(obs -> match(matches));
+            match(matches);
+            getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
+            getTopAppBar().setSearch(search);
+            setContent(Page.scrollPane(rows));
+        }
+
+        private void match(VBox matches) {
+            String query = search.getText().strip().toLowerCase(Locale.ROOT);
+            matches.getChildren().clear();
+            for (int i = 1; i <= 20; i++) {
+                if (("module " + i).contains(query)) {
+                    var row = new ListItem("Module " + i, "Connected");
+                    row.setAccessory(ListItem.Accessory.DISCLOSURE);
+                    matches.getChildren().add(row);
+                }
+            }
+        }
+
+        final SearchBar search = new SearchBar();
+
+    }
+
+    private ShellNavigationPage() {
+    }
+
+}

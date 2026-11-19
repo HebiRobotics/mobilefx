@@ -24,7 +24,7 @@ import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.Switch;
 
 import java.util.Arrays;
-import java.util.List;
+import java.util.List;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.chip;
 import static us.hebi.mobilefx.sampler.SamplerPages.column;

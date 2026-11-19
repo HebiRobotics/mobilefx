@@ -16,7 +16,7 @@ import us.hebi.mobilefx.controls.WheelDatePicker;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.FormatStyle;
+import java.time.format.FormatStyle;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.OPEN;
 import static us.hebi.mobilefx.sampler.SamplerPages.closeWithPage;
