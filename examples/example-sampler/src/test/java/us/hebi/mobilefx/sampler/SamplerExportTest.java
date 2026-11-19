@@ -43,9 +43,9 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -58,7 +58,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * status bar over the safe area's top or without it when unchecked, the scrolled Settings tab under the bar of its
  * style, not the live one's, and the demos opened over the root, their whole pages without the bars the sampler shows
  * live on an iPhone under the Android theme and on the desktop, then the theme
- * as it was and no demo left showing, the look's settings in its info, and the next sheet with the last export's picks.
+ * as it was and no demo left showing, the look's settings in its info, the store build's without the demos' intros,
+ * and the next sheet with the last export's picks.
  * At the start the catalog's pages in every style at every text size into the zip the property names, once, and
  * nothing for a name with a path
  *
@@ -187,13 +188,15 @@ public class SamplerExportTest {
             check(sheet, "Test pages").setSelected(true);
         });
         var window = FxTester.runAndWait(() -> root.getScene().getWindow());
-        var last = new AtomicReference<ScreenOrientation>();
         var turns = new AtomicInteger();
-        FxTester.runAndWait(() -> MobileTheme.Host.setSystemOrientationLock(lock -> turn(window, lock, last, turns)));
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemOrientationLock(lock -> turn(window, lock, turns)));
         Path zip;
+        boolean turning = SamplerExport.turns;
+        SamplerExport.turns = true;
         try {
             zip = export(root, FxTester.runAndWait(() -> (Button) sheet.lookup(".buttons .button")));
         } finally {
+            SamplerExport.turns = turning;
             FxTester.runAndWait(() -> MobileTheme.Host.setSystemOrientationLock(host.getOrientationLocks()::add));
         }
 
@@ -233,13 +236,15 @@ public class SamplerExportTest {
                 assertTrue(pages.contains("android-dark/" + name), name);
                 assertTrue(pages.contains("screen/android-dark/" + name), name);
                 var image = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("android-dark/" + name)))));
-                assertEquals(width + "x" + height, (int) image.getWidth() + "x" + (int) image.getHeight(), name);
+                // a landscape demo's once the phone turned to it
+                String size = LANDSCAPE_DEMOS.contains(page.getName()) ? height + "x" + width : width + "x" + height;
+                assertEquals(size, (int) image.getWidth() + "x" + (int) image.getHeight(), name);
                 // the demo's whole page is the screen, but for the drawn status bar
                 var screen = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf("screen/android-dark/" + name)))));
                 int band = (int) Math.round(26 * scale);
                 int changed = 0;
-                for (int y = 0; y < height; y++) {
-                    for (int x = 0; x < width; x++) {
+                for (int y = 0; y < image.getHeight(); y++) {
+                    for (int x = 0; x < image.getWidth(); x++) {
                         int before = image.getPixelReader().getArgb(x, y);
                         int after = screen.getPixelReader().getArgb(x, y);
                         if (y >= band) {
@@ -254,6 +259,70 @@ public class SamplerExportTest {
                 assertTrue(changed > 100, name + " changed " + changed);
             }
             assertEquals(2 * (2 + SamplerPages.all().size() + DEMOS.size()) + 1, names.size());
+        }
+    }
+
+    // a landscape demo at the turned size on the desktop, where nothing turns, and the window at its own size again after
+    @Test
+    public void exportsALandscapeDemoTurnedOnTheDesktop() throws Exception {
+        SamplerExport.directory = directory;
+        var root = startAndroidDark();
+        var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".buttons .button")));
+
+        FxTester.runAndWait(() -> assertEquals("393.0x852.0", root.getScene().getWidth() + "x" + root.getScene().getHeight()));
+        try (var file = new ZipFile(zip.toFile())) {
+            var names = file.stream().map(ZipEntry::getName).toList();
+            var pages = names.stream().map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
+            for (var page : CATALOG_DEMOS) {
+                String name = "android-dark/" + SamplerExport.fileName(page.getName() + " - demo") + ".png";
+                assertTrue(pages.contains(name), name);
+                var image = new Image(file.getInputStream(file.getEntry(names.get(pages.indexOf(name)))));
+                assertEquals(LANDSCAPE_DEMOS.contains(page.getName()), image.getWidth() > image.getHeight(),
+                        name + " " + image.getWidth() + "x" + image.getHeight());
+            }
+        }
+    }
+
+    // a phone that does not turn to a demo's landscape leaves the demo out, not cut off in portrait
+    @Test
+    public void skipsALandscapeDemoWhenThePhoneDoesNotTurn() throws Exception {
+        SamplerExport.directory = directory;
+        var root = startAndroidDark();
+        var button = FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".buttons .button"));
+        boolean turning = SamplerExport.turns;
+        SamplerExport.turns = true;
+        Path zip;
+        try {
+            zip = export(root, button);
+        } finally {
+            SamplerExport.turns = turning;
+        }
+
+        try (var file = new ZipFile(zip.toFile())) {
+            var pages = file.stream().map(ZipEntry::getName).map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
+            for (var page : CATALOG_DEMOS) {
+                String name = "android-dark/" + SamplerExport.fileName(page.getName() + " - demo") + ".png";
+                assertEquals(!LANDSCAPE_DEMOS.contains(page.getName()), pages.contains(name), name);
+            }
+        }
+    }
+
+    // the store build's export only what looks good: a demo's whole page, not the intro that its info button shows
+    @Test
+    public void leavesTheDemosIntrosOutOfTheStoreBuild() throws Exception {
+        SamplerExport.directory = directory;
+        var root = startAndroidDark(new Sampler(MobileOs.current(), false));
+        var zip = export(root, FxTester.runAndWait(() -> (Button) showSheet(root).lookup(".buttons .button")));
+
+        try (var file = new ZipFile(zip.toFile())) {
+            var pages = file.stream().map(ZipEntry::getName).map(name -> name.replaceAll("@[0-9.]+x\\.png$", ".png")).toList();
+            for (var page : CATALOG) {
+                String name = "android-dark/" + SamplerExport.fileName(page.getName()) + ".png";
+                assertEquals(!page.isDemo(), pages.contains(name), name);
+                String demo = "android-dark/" + SamplerExport.fileName(page.getName() + " - demo") + ".png";
+                assertEquals(page.isDemo(), pages.contains(demo), demo);
+            }
+            assertEquals(2 + CATALOG.size() + 1, pages.size());
         }
     }
 
@@ -585,6 +654,14 @@ public class SamplerExportTest {
     }
 
     private static MobileRoot startAndroidDark(MobileOs system, Insets safeArea) throws Exception {
+        return startAndroidDark(new Sampler(system), safeArea);
+    }
+
+    private static MobileRoot startAndroidDark(Sampler sampler) throws Exception {
+        return startAndroidDark(sampler, new Insets(26, 0, 0, 0));
+    }
+
+    private static MobileRoot startAndroidDark(Sampler sampler, Insets safeArea) throws Exception {
         FxTester.runAndWait(() -> {
             MobileTheme.setPlatform(MobileOs.ANDROID);
             MobileTheme.setAppearance(Appearance.DARK);
@@ -594,7 +671,7 @@ public class SamplerExportTest {
             host = FakeHost.install();
             host.setSafeArea(safeArea);
         });
-        return CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852, system);
+        return CatalogTest.startSampler(SamplerPages.PHONE_WIDTH, 852, sampler);
     }
 
     private static BottomSheet showSheet(MobileRoot root) throws Exception {
@@ -620,29 +697,25 @@ public class SamplerExportTest {
                 .filter(row -> title.equals(row.getTitle())).findFirst().orElseThrow().getTrailing();
     }
 
-    // the phone turns to a demo's landscape lock only once the demo let go of it, in the pulse that lays out the next
-    // page before it is written, and back a few pulses later, as an S20 did. It stays where it is under ANY, as a phone
-    // held sideways or lying flat
-    private static void turn(Window window, ScreenOrientation lock, AtomicReference<ScreenOrientation> last,
-            AtomicInteger turns) {
-        if (last.getAndSet(lock) != ScreenOrientation.LANDSCAPE || lock != ScreenOrientation.PORTRAIT) {
+    // the phone turns to a lock a few pulses after it, as an S20 turned back from a demo's landscape. It stays where it
+    // is under ANY, as a phone held sideways or lying flat
+    private static void turn(Window window, ScreenOrientation lock, AtomicInteger turns) {
+        if (lock != ScreenOrientation.LANDSCAPE && lock != ScreenOrientation.PORTRAIT) {
             return;
         }
         var scene = window.getScene();
         scene.addPreLayoutPulseListener(new Runnable() {
             @Override
             public void run() {
-                if (pulses++ == 0) {
-                    swap(window);
-                    turns.incrementAndGet();
-                }
-                if (pulses < 4) {
+                if (pulses++ < 4) {
                     Platform.requestNextPulse();
                     return;
                 }
                 scene.removePreLayoutPulseListener(this);
-                swap(window);
-                turns.incrementAndGet();
+                if ((lock == ScreenOrientation.LANDSCAPE) != window.getWidth() > window.getHeight()) {
+                    swap(window);
+                    turns.incrementAndGet();
+                }
             }
 
             int pulses;
@@ -670,6 +743,8 @@ public class SamplerExportTest {
     private static final List<SamplerPage> CATALOG = SamplerPages.all().stream()
             .filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();
     private static final List<SamplerPage> CATALOG_DEMOS = CATALOG.stream().filter(SamplerPage::isDemo).toList();
+    // the demos that lock the phone to landscape
+    private static final Set<String> LANDSCAPE_DEMOS = Set.of("Native Camera", "Orientation lock");
     // its antialiased SubScene comes out a little different in each snapshot on the GPU, where meshes meet
     private static final String MSAA_DEMO = SamplerExport.fileName("3D viewer - demo") + ".png";
 

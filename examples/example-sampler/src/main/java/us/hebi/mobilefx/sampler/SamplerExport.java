@@ -44,6 +44,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -54,7 +55,7 @@ import java.util.function.Supplier;
  * the screen with the system's bars drawn ({@link SystemBarsPreview}, iOS's without the home indicator as in its own
  * screenshots), if picked, as screen/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png, the Settings tab as settings and
  * the catalog as components. A demo is also opened and written as &lt;page&gt;-demo from the root, its whole page
- * without the bars, and a snackbar then shares the zip. At the start in dev mode, if the app or its image names a zip that is not
+ * without the bars, once the screen keeps to its lock, its intro only in dev mode, and a snackbar then shares the zip. At the start in dev mode, if the app or its image names a zip that is not
  * in the documents directory yet, the same without the sheet into that zip at each text size, as &lt;size&gt;/&lt;style&gt;/&lt;page&gt;@&lt;scale&gt;x.png.
  *
  * @author Florian Enner
@@ -367,9 +368,12 @@ final class SamplerExport {
                         atRunSize(this::next);
                         return;
                     }
-                    write(style, fileName(page.getName()), content);
-                    log(directory(style), fileName(page.getName()), pageNanos);
-                    written++;
+                    // a demo's page is the intro that its info button shows, a store build's export has its whole page alone
+                    if (!page.isDemo() || dev) {
+                        write(style, fileName(page.getName()), content);
+                        log(directory(style), fileName(page.getName()), pageNanos);
+                        written++;
+                    }
                     if (!page.isDemo()) {
                         index++;
                         atRunSize(this::next);
@@ -377,18 +381,27 @@ final class SamplerExport {
                     }
                     long demoNanos = System.nanoTime();
                     var demo = page.openDemo(content);
-                    afterPulse(() -> {
+                    afterPulse(() -> atLock(fileName(page.getName() + " - demo"), 0, turned -> {
                         try {
-                            // a demo's whole page is the screen
-                            write(style, fileName(page.getName() + " - demo"), shell.getScene().getRoot());
+                            if (turned) {
+                                // a demo's whole page is the screen
+                                write(style, fileName(page.getName() + " - demo"), shell.getScene().getRoot());
+                            }
                         } finally {
                             MobileRoot.of(content).hideFullScreen(demo);
+                            if (swapped) {
+                                shell.getScene().getWindow().setWidth(width);
+                                shell.getScene().getWindow().setHeight(height);
+                                swapped = false;
+                            }
                         }
-                        log(directory(style), fileName(page.getName() + " - demo"), demoNanos);
-                        written++;
+                        if (turned) {
+                            log(directory(style), fileName(page.getName() + " - demo"), demoNanos);
+                            written++;
+                        }
                         index++;
                         atRunSize(this::next);
-                    });
+                    }));
                 });
             } catch (RuntimeException e) {
                 finish(e);
@@ -531,6 +544,29 @@ final class SamplerExport {
             window.heightProperty().addListener(turned);
         }
 
+        // Once the screen keeps to the lock of the page that shows, true. A phone turns a while after the lock, false
+        // if it did not within TURN_PULSES, and the desktop's window, where nothing turns, takes the turned size here
+        private void atLock(String name, int pulses, Consumer<Boolean> action) {
+            var window = shell.getScene().getWindow();
+            var lock = MobileTheme.getAppliedOrientationLock();
+            boolean landscape = lock == ScreenOrientation.LANDSCAPE || lock == ScreenOrientation.LANDSCAPE_LEFT;
+            if (!landscape && lock != ScreenOrientation.PORTRAIT || landscape == window.getWidth() > window.getHeight()) {
+                action.accept(true);
+            } else if (!turns) {
+                double turnedWidth = window.getHeight();
+                window.setHeight(window.getWidth());
+                window.setWidth(turnedWidth);
+                swapped = true;
+                afterPulse(() -> action.accept(true));
+            } else if (pulses == TURN_PULSES) {
+                Sampler.log("sampler: export skips " + name + ", the screen did not turn to " + lock + " in " + pulses
+                        + " pulses");
+                action.accept(false);
+            } else {
+                afterPulse(() -> atLock(name, pulses + 1, action));
+            }
+        }
+
         private boolean isAtRunSize() {
             var window = shell.getScene().getWindow();
             return window.getWidth() == width && window.getHeight() == height;
@@ -642,6 +678,8 @@ final class SamplerExport {
         private int written;
         private boolean pushed;
         private boolean finished;
+        // the desktop's window at the turned size of a demo's lock, see atLock
+        private boolean swapped;
 
     }
 
@@ -663,6 +701,12 @@ final class SamplerExport {
 
     // the phone's screen, a test's own in its place
     static Supplier<Rectangle2D> screen = () -> Screen.getPrimary().getBounds();
+
+    // whether the screen turns to a page's lock, a phone's does, a test's own in its place
+    static boolean turns = MobileOs.current() != MobileOs.DESKTOP;
+
+    // [pulses] that a phone has to turn to a demo's lock, 2 s at 60 Hz
+    private static final int TURN_PULSES = 120;
 
     private SamplerExport() {
     }

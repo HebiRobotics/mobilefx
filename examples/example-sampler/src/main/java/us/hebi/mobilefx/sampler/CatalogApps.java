@@ -20,6 +20,8 @@ import javafx.scene.shape.HLineTo;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
+import javafx.scene.shape.Polygon;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.VLineTo;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Card;
@@ -135,14 +137,14 @@ final class CatalogApps extends VBox {
     // a still drawing of what the demo shows, in the theme's colors, null for a demo without one
     private static Node drawing(String name) {
         return switch (name) {
-            case "Native Camera" -> joystick();
+            case "Native Camera" -> aperture();
             case "Live Charts" -> stepResponse();
             case "3D Viewer" -> picture(SamplePhotos.avatar("T-Series"));
             case "Sign-in Flow" -> code();
             case "Swipe Lists" -> alerts();
             case "Photo Viewer" -> thumbnails();
             case "Cards & Sheets" -> picture(image("apps/shop/products/t-series-arm.png"));
-            case "Native Maps" -> streets();
+            case "Native Maps" -> parkAndWater();
             default -> null;
         };
     }
@@ -174,28 +176,58 @@ final class CatalogApps extends VBox {
         return new Group(setpoint, response);
     }
 
-    // the base of a stick with a chevron to each side and the accent's thumb pushed off center
-    private static Node joystick() {
-        var base = new Circle(66, 32, 28);
-        base.getStyleClass().add("app-preview-stick-base");
-        var chevrons = new Path(new MoveTo(62, 12), new LineTo(66, 8), new LineTo(70, 12),
-                new MoveTo(62, 52), new LineTo(66, 56), new LineTo(70, 52),
-                new MoveTo(46, 28), new LineTo(42, 32), new LineTo(46, 36),
-                new MoveTo(86, 28), new LineTo(90, 32), new LineTo(86, 36));
-        chevrons.getStyleClass().add("app-preview-chevrons");
-        var thumb = new Circle(71, 28, 12);
-        thumb.getStyleClass().add("app-preview-stick-thumb");
-        return new Group(base, chevrons, thumb);
+    // a lens ring with six blades around the accent's opening
+    private static Node aperture() {
+        double cx = 66, cy = 32, ring = 28, blade = 26, hole = 10;
+        var lens = new Circle(cx, cy, ring);
+        lens.getStyleClass().add("app-preview-lens");
+        var opening = new Polygon();
+        var blades = new Path();
+        for (int i = 0; i < 6; i++) {
+            double a0 = Math.toRadians(i * 60 + 30);
+            double a1 = Math.toRadians(i * 60 + 90);
+            double x0 = hole * Math.cos(a0), y0 = hole * Math.sin(a0);
+            double x1 = hole * Math.cos(a1), y1 = hole * Math.sin(a1);
+            opening.getPoints().addAll(cx + x0, cy + y0);
+            // the edge continued past its second corner out to the blades' circle
+            double dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+            dx /= len;
+            dy /= len;
+            double b = x1 * dx + y1 * dy;
+            double t = -b + Math.sqrt(b * b - (x1 * x1 + y1 * y1 - blade * blade));
+            blades.getElements().addAll(new MoveTo(cx + x0, cy + y0), new LineTo(cx + x1 + t * dx, cy + y1 + t * dy));
+        }
+        opening.getStyleClass().add("app-preview-opening");
+        blades.getStyleClass().add("app-preview-blades");
+        return new Group(lens, blades, opening);
     }
 
-    // a grid of streets, one across it, and the accent's pin at a corner
-    private static Node streets() {
-        var streets = new Path(new MoveTo(0, 18), new HLineTo(132), new MoveTo(0, 46), new HLineTo(132),
-                new MoveTo(34, 0), new VLineTo(64), new MoveTo(94, 0), new VLineTo(64), new MoveTo(0, 64), new LineTo(132, 0));
-        streets.getStyleClass().add("app-preview-streets");
+    // a map tile of blocks with the streets as lighter gaps, the left blocks a park, one water and the accent's pin
+    private static Node parkAndWater() {
+        var tile = new Rectangle(0, 0, 132, 64);
+        tile.setArcWidth(4);
+        tile.setArcHeight(4);
+        tile.getStyleClass().add("app-preview-tile");
+        var blocks = new Group();
+        double[] xs = {0, 31, 37, 91, 97, 132};
+        double[] ys = {0, 15, 21, 43, 49, 64};
+        for (int i = 0; i < xs.length; i += 2) {
+            for (int j = 0; j < ys.length; j += 2) {
+                blocks.getChildren().add(block(xs[i], ys[j], xs[i + 1], ys[j + 1]));
+            }
+        }
+        blocks.getStyleClass().add("app-preview-blocks");
+        var park = new Group(block(0, 0, 31, 15), block(0, 21, 31, 43));
+        park.getStyleClass().add("app-preview-park");
+        var water = block(97, 49, 132, 64);
+        water.getStyleClass().add("app-preview-water");
+        // the diagonal street as a band cut off at the tile's edges and corners, so the tile needs no rounded clip
+        double half = 3 * Math.hypot(1, 64.0 / 132), run = half * 132 / 64;
+        var street = new Polygon(0, 64 - half, 0, 62, 2, 64, run, 64, 132, half, 132, 2, 130, 0, 132 - run, 0);
+        street.getStyleClass().add("app-preview-tile-street");
         var pin = new Circle(94, 18, 7);
         pin.getStyleClass().add("app-preview-pin");
-        return new Group(streets, pin);
+        return new Group(tile, blocks, park, water, street, pin);
     }
 
     private static Node picture(Image image) {
@@ -259,6 +291,13 @@ final class CatalogApps extends VBox {
         }
         grid.getStyleClass().add("app-preview-thumbnails");
         return grid;
+    }
+
+    private static Rectangle block(double x0, double y0, double x1, double y1) {
+        var block = new Rectangle(x0, y0, x1 - x0, y1 - y0);
+        block.setArcWidth(4);
+        block.setArcHeight(4);
+        return block;
     }
 
     private static Image image(String path) {

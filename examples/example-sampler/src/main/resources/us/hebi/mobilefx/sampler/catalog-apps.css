@@ -85,6 +85,24 @@
   -fx-background-radius: 8px;
 }
 
+/* the map's streets and the blocks between them */
+.app-card, .app-intro {
+  -map-street: -preview-fill;
+  -map-block: -color-surface-container-high;
+}
+.root:dark .app-card, .root:dark .app-intro {
+  -map-street: -color-list-cell-selected;
+  -map-block: -color-list-cell;
+}
+.root:android .app-card, .root:android .app-intro {
+  -map-street: -color-surface;
+  -map-block: -color-surface-container-highest;
+}
+.root:android:dark .app-card, .root:android:dark .app-intro {
+  -map-street: -color-outline-variant;
+  -map-block: -color-surface-container-high;
+}
+
 .app-preview-setpoint {
   -fx-stroke: -color-outline;
   -fx-stroke-width: 2px;
@@ -96,24 +114,36 @@
   -fx-stroke-line-join: round;
 }
 
-.app-preview-stick-base {
+.app-preview-lens {
   -fx-fill: -preview-fill;
   -fx-stroke: -color-outline;
   -fx-stroke-width: 2px;
 }
-.app-preview-chevrons {
+.app-preview-blades {
   -fx-stroke: -color-outline;
-  -fx-stroke-width: 2px;
+  -fx-stroke-width: 1.5px;
   -fx-stroke-line-cap: round;
-  -fx-stroke-line-join: round;
 }
-.app-preview-stick-thumb {
+.app-preview-opening {
   -fx-fill: -color-primary;
 }
 
-.app-preview-streets {
-  -fx-stroke: -preview-fill;
-  -fx-stroke-width: 6px;
+.app-preview-tile {
+  -fx-fill: -map-street;
+}
+.app-preview-blocks > * {
+  -fx-fill: -map-block;
+}
+.app-preview-tile-street {
+  -fx-fill: -map-street;
+}
+.app-preview-park > * {
+  -fx-fill: -color-tint-green;
+  -fx-opacity: 0.35;
+}
+.app-preview-water {
+  -fx-fill: -color-tint-blue;
+  -fx-opacity: 0.35;
 }
 .app-preview-pin {
   -fx-fill: -color-primary;

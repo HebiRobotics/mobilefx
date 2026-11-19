@@ -14,6 +14,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
@@ -217,24 +218,35 @@ public class SamplerPagesTest {
         });
     }
 
-    // a demo's info shows its preview and its steps with an icon each
+    // a demo's info shows its preview on top and what it shows below, nothing else, and Maps its Show layers after
     @Test
-    public void aDemosInfoShowsItsPreviewAndSteps() throws Exception {
+    public void aDemosInfoShowsItsPreviewAndDescription() throws Exception {
         FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
         var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
-        var shell = FxTester.runAndWait(() -> demo("Photo Viewer").openDemo(root.getContent()));
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
-            shell.getCurrentPage().getTopAppBar().lookup(".info-button").executeAccessibleAction(AccessibleAction.FIRE);
-            FxTester.finishTransitions();
-        });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> {
-            assertNotNull(root.lookup(".bottom-sheet .app-intro .app-preview"), "the preview");
-            assertNotNull(((ListItem) root.lookup(".bottom-sheet .list-item")).getLeading(), "an icon before the step");
-            scene.getWindow().hide();
-        });
+        for (String name : List.of("Photo Viewer", "Native Maps")) {
+            var page = demo(name);
+            var shell = FxTester.runAndWait(() -> page.openDemo(root.getContent()));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> SamplerPages.showInfo(shell));
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                var sheet = root.lookupAll(".bottom-sheet").stream().filter(node -> ((BottomSheet) node).isShowing())
+                        .findFirst().orElseThrow();
+                var intro = ((VBox) ((ScrollPane) sheet.lookup(".sheet-list")).getContent()).getChildren();
+                assertNotNull(intro.get(0).lookup(".app-intro .app-preview"), name + " the preview");
+                assertEquals(page.getDescription(), ((Label) intro.get(1)).getText(), name);
+                var rows = intro.subList(2, intro.size()).stream()
+                        .flatMap(group -> group.lookupAll(".list-item").stream())
+                        .map(row -> ((ListItem) row).getTitle()).toList();
+                assertEquals(name.equals("Native Maps") ? List.of("Show layers") : List.of(), rows, name);
+                ((BottomSheet) sheet).hide();
+                FxTester.finishTransitions();
+                root.hideFullScreen(shell);
+            });
+            FxTester.waitForEvents();
+        }
+        FxTester.runAndWait(() -> scene.getWindow().hide());
     }
 
     // Teleop hides its top bar, so its own gear shows the intro
@@ -350,7 +362,8 @@ public class SamplerPagesTest {
         }
         FxTester.runAndWait(() -> {
             var groups = ((Region) list.getContent()).getChildrenUnmodifiable();
-            var last = sceneBounds(((ListGroup) groups.getLast()).getRows().getLast());
+            // the description where no Show layers follows it
+            var last = sceneBounds(groups.getLast() instanceof ListGroup group ? group.getRows().getLast() : groups.getLast());
             var shown = sceneBounds(list);
             assertTrue(last.getMinY() >= shown.getMinY() && last.getMaxY() <= shown.getMaxY(),
                     what + " the last row at " + last + " in the list at " + shown);

@@ -42,7 +42,6 @@ import us.hebi.mobilefx.sampler.apps.teleop.TeleopApp;
 import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -68,32 +67,16 @@ public class SamplerPages {
             this.description = description;
             this.content = content;
             this.width = width;
-            tries = List.of();
             demo = null;
         }
 
-        // a demo, an app of its own that its page opens full screen
-        SamplerPage(String group, String name, String description, Supplier<Shell> demo, String... tries) {
-            this(group, name, description, demo, PHONE_WIDTH, tries);
-        }
-
-        SamplerPage(String group, String name, String description, Supplier<Shell> demo, double width, String... tries) {
-            this(group, name, description, demo, width, Arrays.stream(tries).map(text -> new Try(Icons.CHECK_CIRCLE, text))
-                    .toArray(Try[]::new));
-        }
-
-        // a demo whose steps to try each have an icon
-        SamplerPage(String group, String name, String description, Supplier<Shell> demo, Try... tries) {
-            this(group, name, description, demo, PHONE_WIDTH, tries);
-        }
-
-        SamplerPage(String group, String name, String description, Supplier<Shell> demo, double width, Try... tries) {
+        // see SamplerPages.demo
+        private SamplerPage(String group, String name, String description, double width, Supplier<Shell> demo) {
             this.group = group;
             this.name = name;
             this.description = description;
             this.content = () -> intro(null);
             this.width = width;
-            this.tries = List.of(tries);
             this.demo = demo;
         }
 
@@ -170,7 +153,7 @@ public class SamplerPages {
             return shell;
         }
 
-        // the demo's preview, what it shows, what to check in it, and the open demo's layers where given
+        // the demo's preview, what it shows, and the open demo's layers where given
         private Region intro(BooleanProperty layers) {
             var intro = new VBox();
             var preview = CatalogApps.introPreview(name);
@@ -180,13 +163,7 @@ public class SamplerPages {
             var about = new Label(description);
             about.setWrapText(true);
             about.setPadding(preview == null ? new Insets(16) : new Insets(0, 16, 0, 16));
-            var steps = new ListGroup("Try");
-            for (Try step : tries) {
-                var row = new ListItem(step.text());
-                row.setLeading(step.icon().create());
-                steps.getRows().add(row);
-            }
-            intro.getChildren().addAll(about, steps);
+            intro.getChildren().add(about);
             if (layers != null) {
                 intro.getChildren().add(new ListGroup(null, ListItem.toggle("Show layers", layers)));
             }
@@ -204,7 +181,6 @@ public class SamplerPages {
         private final String description;
         private final Supplier<Region> content;
         private final double width;
-        private final List<Try> tries;
         // null for a demo without native views
         private List<String> surfaces;
         // null for a page that is no demo
@@ -263,8 +239,13 @@ public class SamplerPages {
         }
     }
 
-    // one step to try in a demo
-    record Try(Icon icon, String text) {
+    // a demo, an app of its own that its page opens full screen
+    static SamplerPage demo(String group, String name, String description, Supplier<Shell> demo) {
+        return demo(group, name, description, demo, PHONE_WIDTH);
+    }
+
+    static SamplerPage demo(String group, String name, String description, Supplier<Shell> demo, double width) {
+        return new SamplerPage(group, name, description, width, demo);
     }
 
     // what a demo opens over itself as it shows, e.g. its drawer
@@ -291,69 +272,33 @@ public class SamplerPages {
                 new SamplerPage(CONTENT, "Carousels", "Carousels, pager, page indicator", CarouselsPage::create),
                 new SamplerPage(CONTENT, "Photos", "Thumbnails and a zoomable viewer", PhotosPage::create),
                 new SamplerPage(CONTENT, "Progress and empty states", "Progress, skeletons, empty states", ProgressPage::create),
-                new SamplerPage(NAVIGATION, "Tabs and pages", "Tab bar, pushed pages, large title", TabsAndPagesPage::create,
-                        "Tap a robot, then swipe back from the left edge",
-                        "Scroll Modules: each robot's header stays on top",
-                        "Scroll Logs: the title moves up into the bar"),
+                demo(NAVIGATION, "Tabs and pages", "Tab bar, pushed pages, large title", TabsAndPagesPage::create),
                 new SamplerPage(NAVIGATION, "Top app bars", "Titles, actions, selection mode", TopAppBarsPage::create),
-                new SamplerPage(NAVIGATION, "Drawer and rail", "Drawer, side sheet, rail on tablets",
-                        DrawerAndRailPage::create, TABLET_WIDTH,
-                        "Pick Logs in the drawer, then open it again by its menu button or a swipe from the start edge",
-                        "Filters opens a side sheet from the end edge",
-                        "On a tablet, Android shows the destinations on Material's rail with the FAB on top"),
-                new SamplerPage(NAVIGATION, "Tablet chrome", "Drawer beside the pages in landscape", TabletChromePage::create,
-                        TabletChromePage.WIDTH, "Pick Logs in the drawer, which stays beside the pages"),
-                new SamplerPage(NAVIGATION, "Tablet tabs", "Tabs beside the pages in landscape", TabletChromePage::createTabs,
-                        TabletChromePage.WIDTH, "Hide the sidebar with its button and show it again from the tab bar at the top"),
+                demo(NAVIGATION, "Drawer and rail", "Drawer, side sheet, rail on tablets", DrawerAndRailPage::create,
+                        TABLET_WIDTH),
+                demo(NAVIGATION, "Tablet chrome", "Drawer beside the pages in landscape", TabletChromePage::create,
+                        TabletChromePage.WIDTH),
+                demo(NAVIGATION, "Tablet tabs", "Tabs beside the pages in landscape", TabletChromePage::createTabs,
+                        TabletChromePage.WIDTH),
                 new SamplerPage(DIALOGS, "Dialogs and snackbars", "Alerts, dialogs, tooltip, snackbar",
                         DialogsPage::create),
                 new SamplerPage(DIALOGS, "Tips", "Rich tooltips with an action and a caret", TipsPage::create),
-                new SamplerPage(DIALOGS, "Sheets and popovers", "Bottom sheets, detents, popover",
-                        SheetsAndPopoversPage::create, TABLET_WIDTH,
-                        "Filters opens a popover that points at it on a tablet, a bottom sheet on a phone",
-                        "Sheet with two detents opens a sheet halfway, drag it up for the whole list",
-                        "Drag Nearby modules up from the bottom of the page and back down"),
+                demo(DIALOGS, "Sheets and popovers", "Bottom sheets, detents, popover", SheetsAndPopoversPage::create,
+                        TABLET_WIDTH),
                 new SamplerPage(STYLES, "Color", "The theme's colors by role", ColorPage::create),
                 new SamplerPage(STYLES, "Typography", "The platform's text styles", TypographyPage::create),
                 new SamplerPage(STYLES, "Icons", "The built-in icons by name", IconsPage::create),
-                new SamplerPage(DEMOS, "Chat", "Bubbles, a photo, typing and receipts", ChatPage::create,
-                        new Try(Icons.SEND, "Send a message: it is delivered and read, then Support types an answer"),
-                        new Try(Icons.IMAGE, "Tap the photo for the viewer"),
-                        new Try(Icons.EMOJI, "Add and the camera send a photo, the emoji button types a thumbs up"),
-                        new Try(Icons.ARROW_CIRCLE_UP, "Scroll up, then send: the list goes back to the newest message")),
-                new SamplerPage(DEMOS, "Swipe Lists", "Search, filters, swipe rows, pull to refresh", AlertsApp::create,
-                        new Try(Icons.DONE_ALL, "Swipe a row left for Done, right for Read or Unread, Undo brings it back"),
-                        new Try(Icons.REFRESH, "Pull down for a new alert"),
-                        new Try(Icons.SEARCH, "Search a robot, or filter by Unread and Faults")),
-                new SamplerPage(DEMOS, "Photo Viewer", "Albums of square thumbnails, the photo viewer", GalleryPage::create,
-                        new Try(Icons.IMAGE, "Tap a picture for the viewer, swipe for the next"),
-                        new Try(Icons.ZOOM, "Pinch or double tap zooms, drag down closes"),
-                        new Try(Icons.FOLDER, "All shows every picture in one grid")),
-                new SamplerPage(DEMOS, "Cards & Sheets", "Chips, cards in a grid, a product sheet", ShopPage::create,
-                        new Try(Icons.FOLDER, "Pick a collection, then a product"),
-                        new Try(Icons.SEND, "Choose a variant and a quantity and request a quote")),
-                new SamplerPage(DEMOS, "Sign-in Flow", "Email, a one-time code, the keyboard", SignInApp::create,
-                        new Try(Icons.KEYBOARD, "Continue is enabled once the email looks like one"),
-                        new Try(Icons.CHECK, "000000 signs in, any other code shows the error"),
-                        new Try(Icons.SCHEDULE, "Wait for the countdown, then send the code again")),
-                new SamplerPage(DEMOS, "Native Maps", "JavaFX cards over the platform's map", MapsApp::create,
-                        new Try(Icons.INFO, "The map is the platform's own, the search and the cards over it are JavaFX"),
-                        new Try(Icons.IMAGE, "The layers button shows the map as Standard, Satellite or Hybrid"),
-                        new Try(Icons.HOME, "The button at the bottom moves the map back to the office"))
+                demo(DEMOS, "Chat", "Bubbles, a photo, typing and receipts", ChatPage::create),
+                demo(DEMOS, "Swipe Lists", "Search, filters, swipe rows, pull to refresh", AlertsApp::create),
+                demo(DEMOS, "Photo Viewer", "Albums of square thumbnails, the photo viewer", GalleryPage::create),
+                demo(DEMOS, "Cards & Sheets", "Chips, cards in a grid, a product sheet", ShopPage::create),
+                demo(DEMOS, "Sign-in Flow", "Email, a one-time code, the keyboard", SignInApp::create),
+                demo(DEMOS, "Native Maps", "JavaFX cards over the platform's map", MapsApp::create)
                         .layers("maps-search", "maps-button"),
-                new SamplerPage(DEMOS, "Native Camera", "Joysticks over a camera picture, landscape", TeleopApp::create,
-                        new Try(Icons.CAMERA, "Hold the left joystick to drive, the right one pans the camera"),
-                        new Try(Icons.SWAP_VERT, "Mast routes the left joystick to the mast"),
-                        new Try(Icons.STOP, "STOP holds both joysticks until Resume"))
+                demo(DEMOS, "Native Camera", "Joysticks over a camera picture, landscape", TeleopApp::create)
                         .layers("teleop-surface"),
-                new SamplerPage(DEMOS, "Live Charts", "Live PID tuning on a chart", PidPage::create,
-                        new Try(Icons.PLAY, "Run starts the simulation, Stop or leaving the page ends it"),
-                        new Try(Icons.SETTINGS, "Raise Kp, then Kd, and watch the overshoot"),
-                        new Try(Icons.SWAP_VERT, "Turn off Auto flip and drag the setpoint")),
-                new SamplerPage(DEMOS, "3D Viewer", "An actuator to turn, move and zoom", Viewer3dApp::create,
-                        new Try(Icons.REFRESH, "One finger turns it, two fingers move it"),
-                        new Try(Icons.ZOOM, "Pinch or the wheel zooms"),
-                        new Try(Icons.HOME, "Double tap or the home button goes back")),
+                demo(DEMOS, "Live Charts", "Live PID tuning on a chart", PidPage::create),
+                demo(DEMOS, "3D Viewer", "An actuator to turn, move and zoom", Viewer3dApp::create),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", PickersPage::openChoiceBox),
                 new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", MenusPage::openMenuButton),
                 new SamplerPage(CHECKS, "Open combo box", "Combo box with its list open", PickersPage::openComboBox),
@@ -366,48 +311,18 @@ public class SamplerPages {
                         ListVariantsPage::create),
                 new SamplerPage(CHECKS, "Long list","A list view of 200 rows", ListVariantsPage::longList),
                 new SamplerPage(CHECKS, "Dialog layouts", "Long actions and sign-in fields in dialogs", DialogsPage::dialogLayouts),
-                new SamplerPage(CHECKS, "Stacked overlays", "Sheets, dialog and popover over each other", DialogsPage::stackedOverlays,
-                        "The sheet opens an alert and a snackbar over itself",
-                        "Focus a field in the sheet, the dialog or the side sheet: each stays above the keyboard",
-                        "Back closes the overlay that was shown last",
-                        "The popover is a sheet on a phone"),
-                new SamplerPage(CHECKS, "Keyboard pan", "Fields under the keyboard on a fixed page", KeyboardPage::keyboardPan,
-                        "Focus Note: Android pans the page up bars and all, iOS leaves it under the keyboard",
-                        "Sheet and Dialog over the focused field give it the focus back, on Android without the keyboard"),
-                new SamplerPage(CHECKS, "Popover compact", "Popover as a sheet at phone width", SheetsAndPopoversPage::popoverCompact,
-                        "The popover opens with the demo as a bottom sheet"),
-                new SamplerPage(CHECKS, "Medium title scrolled", "Medium title scrolled into the bar", ShellNavigationPage::mediumTitleScrolled,
-                        "The title shows in the bar, scrolling up brings the medium title back"),
-                new SamplerPage(CHECKS, "Tab bar list", "List view under the tab bar", ShellNavigationPage::tabBarList,
-                        "The rows run on under the tab bar, under iOS's floating capsule"),
-                new SamplerPage(CHECKS, "Shell navigation", "Push, action sheets, tab bar, bars, search", ShellNavigationPage::create,
-                        "Push a page and go back by its button, the swipe from the left edge on iOS or back on Android",
-                        "Actions in the bar: a popover below it on iOS, a sheet on Android",
-                        "Back with an action sheet open closes the sheet first",
-                        "A tap on the selected tab goes back to its first page",
-                        "Scroll the second tab: each section's header pins at the top until the next pushes it up",
-                        "Minimize the tab bar and scroll the second tab: iOS shrinks it to one tab, Android hides it",
-                        "Scroll the large title up into the bar",
-                        "The extended FAB over Android's tab bar, a titled item in iOS's top bar",
-                        "Focus Note at the end of the large title's list, the keyboard lifts it",
-                        "Push the page with a bottom app bar: on Android its FAB above the bar goes down with it, on iOS the FAB's action joins the toolbar",
-                        "Push the page whose bar enters always and scroll it: its bar leaves and comes back on Android",
-                        "Push the page with a search bar and tap it: a full screen search on Android, UISearchController on iOS",
-                        "Type to filter the modules, the scopes narrow them",
-                        "Back or Cancel ends the search before the page",
-                        "Close, or back on the first tab, leaves the demo"),
-                new SamplerPage(CHECKS, "Orientation lock", "Landscape pages, screen on, a portrait cover",
-                        OrientationLockPage::create,
-                        "The demo turns to landscape and stays there as its pages push each other",
-                        "The second page keeps the screen on, back from it lets the screen dim again",
-                        "The portrait cover turns the phone to portrait, closing it turns back to landscape",
-                        "Close leaves the demo, and the sampler turns as the phone is held again"),
+                demo(CHECKS, "Stacked overlays", "Sheets, dialog and popover over each other", DialogsPage::stackedOverlays),
+                demo(CHECKS, "Keyboard pan", "Fields under the keyboard on a fixed page", KeyboardPage::keyboardPan),
+                demo(CHECKS, "Popover compact", "Popover as a sheet at phone width", SheetsAndPopoversPage::popoverCompact),
+                demo(CHECKS, "Medium title scrolled", "Medium title scrolled into the bar", ShellNavigationPage::mediumTitleScrolled),
+                demo(CHECKS, "Tab bar list", "List view under the tab bar", ShellNavigationPage::tabBarList),
+                demo(CHECKS, "Shell navigation", "Push, action sheets, tab bar, bars, search", ShellNavigationPage::create),
+                demo(CHECKS, "Orientation lock", "Landscape pages, screen on, a portrait cover", OrientationLockPage::create),
                 new SamplerPage(CHECKS, "Text rendering", "Font sizes, weights, scripts and emoji", TextRenderingPage::create),
                 new SamplerPage(CHECKS, "Input masks", "Card number, IBAN and phone masks", TextFieldsPage::inputMasks),
                 new SamplerPage(CHECKS, "Edit menu", "Text field and a tall text area", TextFieldsPage::editMenu),
                 new SamplerPage(CHECKS, "Screen reader", "Button, switch, text field and list view", ScreenReaderPage::create),
-                new SamplerPage(CHECKS, "Open search view", "Search view open with a query", ShellNavigationPage::openSearchView,
-                        "The search opens with the demo, with a query"),
+                demo(CHECKS, "Open search view", "Search view open with a query", ShellNavigationPage::openSearchView),
                 new SamplerPage(CHECKS, "Scroll panes", "Sticky lines and a sideways strip", ListVariantsPage::scrolling),
                 new SamplerPage(CHECKS, "Focus and keyboard", "A dialog and tabs beside a focused field", KeyboardPage::focusAndKeyboard),
                 new SamplerPage(CHECKS, "Bars, rows and fields", "Title graphics, long rows, placeholders",
