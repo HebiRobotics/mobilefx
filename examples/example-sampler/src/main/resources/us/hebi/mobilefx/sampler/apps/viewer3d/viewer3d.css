@@ -10,7 +10,7 @@
     -viewer-surface-color: -color-surface;
 }
 
-/* the card of the presets and the wireframe toggle, tight around them */
+/* the card of the presets and the turntable toggle, tight around them */
 .viewer3d .card.viewer3d-controls {
     -fx-padding: 8px;
 }

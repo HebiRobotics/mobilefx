@@ -1,10 +1,13 @@
 package us.hebi.mobilefx.sampler.apps.viewer3d;
 
+import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Point3D;
 import javafx.scene.PerspectiveCamera;
@@ -98,8 +101,31 @@ final class OrbitCamera {
     void turnTo(double azimuth, double elevation) {
         moveTo(azimuth, elevation, distance.get(), TURN, Interpolator.EASE_OUT);
     }
+
+    /** Circles the pivot at a steady pace until anything else moves it or {@link #stop()} */
+    void spin() {
+        stop();
+        animation = new Timeline(new KeyFrame(SPIN, new KeyValue(azimuth, azimuth.get() + 360, Interpolator.LINEAR)));
+        animation.setCycleCount(Animation.INDEFINITE);
+        animation.play();
+        spinning.set(true);
+    }
+
+    ReadOnlyBooleanProperty spinningProperty() {
+        return spinning.getReadOnlyProperty();
+    }
+
     boolean isAnimating() {
         return animation != null;
+    }
+
+    /** Leaves a move or the spin where it is */
+    void stop() {
+        if (animation != null) {
+            animation.stop();
+            animation = null;
+        }
+        spinning.set(false);
     }
 
     private void moveTo(double toAzimuth, double toElevation, double toDistance, Duration duration, Interpolator curve) {
@@ -128,18 +154,13 @@ final class OrbitCamera {
         elevation.set(toElevation);
         distance.set(toDistance);
     }
-    private void stop() {
-        if (animation != null) {
-            animation.stop();
-            animation = null;
-        }
-    }
 
     private static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
     }
 
-    // [deg] the view's width and the elevation's range, [deg/px] of a drag, [scene units] the distance's range
+    // [deg] the view's width and the elevation's range, [deg/px] of a drag, [scene units] the distance's range, a turn
+    // of the spin
     static final double FIELD_OF_VIEW = 40;
     static final double MIN_ELEVATION = -5;
     static final double MAX_ELEVATION = 85;
@@ -148,6 +169,7 @@ final class OrbitCamera {
     private static final double DEGREES_PER_PIXEL = 0.4;
     private static final Duration RESET = Duration.millis(350);
     private static final Duration TURN = Duration.millis(300);
+    private static final Duration SPIN = Duration.seconds(12);
 
     private final PerspectiveCamera camera = new PerspectiveCamera(true);
     private final DoubleProperty pivotX = new SimpleDoubleProperty();
@@ -160,6 +182,7 @@ final class OrbitCamera {
     private final double homeAzimuth;
     private final double homeElevation;
     private final double homeDistance;
+    private final ReadOnlyBooleanWrapper spinning = new ReadOnlyBooleanWrapper();
     private Timeline animation;
 
 }

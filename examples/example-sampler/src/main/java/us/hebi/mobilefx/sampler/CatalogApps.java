@@ -14,6 +14,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Arc;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.CubicCurveTo;
 import javafx.scene.shape.HLineTo;
@@ -139,7 +140,7 @@ final class CatalogApps extends VBox {
         return switch (name) {
             case "Native Camera" -> aperture();
             case "Live Charts" -> stepResponse();
-            case "3D Viewer" -> picture(SamplePhotos.avatar("T-Series"));
+            case "3D Viewer" -> cubeInOrbit();
             case "Sign-in Flow" -> code();
             case "Swipe Lists" -> alerts();
             case "Photo Viewer" -> thumbnails();
@@ -228,6 +229,33 @@ final class CatalogApps extends VBox {
         var pin = new Circle(94, 18, 7);
         pin.getStyleClass().add("app-preview-pin");
         return new Group(tile, blocks, park, water, street, pin);
+    }
+
+    // an isometric cube in the accent's orbit, the orbit's back half behind it and its front half with the arrow before
+    private static Node cubeInOrbit() {
+        double cx = 66, cy = 34, rx = 58, ry = 15;
+        var back = new Arc(cx, cy, rx, ry, 0, 180);
+        var front = new Arc(cx, cy, rx, ry, 200, 135);
+        back.getStyleClass().add("app-preview-orbit");
+        front.getStyleClass().add("app-preview-orbit");
+        // the arrow at 335 degrees, pointing on along the ellipse
+        double a = Math.toRadians(335);
+        double px = cx + rx * Math.cos(a), py = cy - ry * Math.sin(a);
+        double tx = -rx * Math.sin(a), ty = -ry * Math.cos(a), length = Math.hypot(tx, ty);
+        tx /= length;
+        ty /= length;
+        var head = new Polygon(px + 6 * tx, py + 6 * ty, px - 2 * tx - 4.5 * ty, py - 2 * ty + 4.5 * tx,
+                px - 2 * tx + 4.5 * ty, py - 2 * ty - 4.5 * tx);
+        head.getStyleClass().add("app-preview-orbit-head");
+        // the faces of a cube with its bottom front corner at x, y and edges s long
+        double x = 66, y = 55, s = 22, dx = s * Math.cos(Math.toRadians(30)), dy = s / 2;
+        var left = new Polygon(x, y, x - dx, y - dy, x - dx, y - dy - s, x, y - s);
+        left.getStyleClass().add("app-preview-cube-left");
+        var right = new Polygon(x, y, x + dx, y - dy, x + dx, y - dy - s, x, y - s);
+        right.getStyleClass().add("app-preview-cube-right");
+        var top = new Polygon(x, y - s, x - dx, y - dy - s, x, y - 2 * dy - s, x + dx, y - dy - s);
+        top.getStyleClass().add("app-preview-cube-top");
+        return new Group(back, left, right, top, front, head);
     }
 
     private static Node picture(Image image) {

@@ -42,7 +42,7 @@ The colors are looked-up colors named after Material 3's color roles, the same n
 | `-color-shadow` | the color of shadows | a light gray, black in dark |
 | `-color-pressed` | the overlay on a control while it is pressed | black at 8 %, white at 10 % in dark, the same on Android |
 
-Android also defines `-color-secondary` and `-color-on-secondary`, under a selected tonal icon toggle and for the navigation bar's selected label. iOS does not define them: its selected tonal toggle is on-surface-variant under inverse-on-surface and its tab bar's selected label is the primary.
+Android also defines `-color-secondary` and `-color-on-secondary`, under a selected tonal icon toggle and for the navigation bar's selected label, and Material's tertiary roles (`-color-tertiary`, `-color-tertiary-container` and their `on-` colors), which follow the accent as the others do. iOS does not define them: its selected tonal toggle is on-surface-variant under inverse-on-surface and its tab bar's selected label is the primary.
 
 Material 3's other roles are not defined: `-color-surface-dim`, `-color-surface-bright`, `-color-surface-container-lowest`, `-color-surface-tint`, the tertiary roles, `-color-error-container` and `-color-on-error-container`. No control of the library uses them. An app that needs one defines it in its own stylesheet, for both platforms and in dark.
 

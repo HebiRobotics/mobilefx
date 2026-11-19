@@ -1,5 +1,5 @@
-/* The Shop demo (ShopPage): chips over a grid of two columns of cards, and the product's sheet. The pictures sit on
-   white in both schemes, as the shop's photos have a white background and the renders none. */
+/* The Shop demo (ShopPage): chips over a grid of two columns of cards, and the product's sheet. The pictures are
+   cut-outs, on white in the light scheme and on the raised surface in the dark one, as Apple's store shows them. */
 
 .shop-content {
     -fx-spacing: 12px;
@@ -16,6 +16,10 @@
     -fx-background-radius: 8px;
     -fx-padding: 8px;
     -fx-pref-height: 128px;
+}
+
+.root:dark .shop-picture {
+    -color-image-region-bg: -color-surface-container-high;
 }
 
 .shop-details {

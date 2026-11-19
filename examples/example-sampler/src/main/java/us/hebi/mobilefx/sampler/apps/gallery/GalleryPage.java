@@ -5,6 +5,9 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.Gestures;
@@ -13,8 +16,8 @@ import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PhotoViewer;
-import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 import us.hebi.mobilefx.controls.TopAppBar;
 import us.hebi.mobilefx.sampler.apps.gallery.Albums.Album;
@@ -24,7 +27,8 @@ import java.util.List;
 
 /**
  * The Gallery demo: the pictures as square thumbnails by album or all in one grid, three columns on a phone and more
- * on wider screens, and a tapped one full screen in the PhotoViewer among the others of its grid
+ * on wider screens, and a tapped one full screen in the PhotoViewer among the others of its grid. The grid runs under
+ * the status bar and the home indicator as the Photos app's, the albums or all switch in a menu in the bar
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -40,17 +44,24 @@ public final class GalleryPage extends Page {
     GalleryPage() {
         super("Photo Viewer");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
-        mode.setSelectedIndex(0);
-        mode.selectedIndexProperty().addListener(obs -> fill());
+        var group = new ToggleGroup();
+        albums.setToggleGroup(group);
+        all.setToggleGroup(group);
+        albums.setSelected(true);
+        group.selectedToggleProperty().addListener(obs -> fill());
         fill();
-        var top = new HBox(mode);
-        top.setAlignment(Pos.CENTER);
-        top.setPadding(new Insets(4, 16, 8, 16));
-        setContent(Page.scrollPane(new VBox(top, sections)));
+        var menu = new MenuButton(null, Icons.FILTER.create(), albums, all);
+        menu.getStyleClass().add(Styles.BUTTON_ICON);
+        menu.setAccessibleText("Show albums or all");
+        getTopAppBar().getActions().add(menu);
+        var scroller = Page.scrollPane(sections);
+        setContent(scroller);
+        setScroller(scroller);
+        setExtendsUnderSystemBars(true);
     }
 
-    SegmentedControl getMode() {
-        return mode;
+    RadioMenuItem getAll() {
+        return all;
     }
 
     VBox getSections() {
@@ -64,7 +75,7 @@ public final class GalleryPage extends Page {
     // a header and a grid for each album, or one grid of all pictures
     private void fill() {
         sections.getChildren().clear();
-        if (mode.getSelectedIndex() == ALL) {
+        if (all.isSelected()) {
             sections.getChildren().add(grid(Albums.photos()));
             return;
         }
@@ -106,9 +117,8 @@ public final class GalleryPage extends Page {
         return bar;
     }
 
-    private static final int ALL = 1;
-
-    private final SegmentedControl mode = new SegmentedControl("Albums", "All");
+    private final RadioMenuItem albums = new RadioMenuItem("Albums");
+    private final RadioMenuItem all = new RadioMenuItem("All");
     private final VBox sections = new VBox();
     private PhotoViewer viewer;
 

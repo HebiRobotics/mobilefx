@@ -73,7 +73,7 @@ public class GalleryAppTest {
                     .filter(Label.class::isInstance).map(header -> ((Label) header).getText()).toList());
             assertEquals(List.of(6, 5, 4), children.stream()
                     .filter(SquareGrid.class::isInstance).map(grid -> ((SquareGrid) grid).getChildren().size()).toList());
-            page.getMode().getSegments().get(1).fire();
+            page.getAll().setSelected(true);
             assertEquals(1, children.size(), "one flat grid");
             assertEquals(15, ((SquareGrid) children.getFirst()).getChildren().size());
         });

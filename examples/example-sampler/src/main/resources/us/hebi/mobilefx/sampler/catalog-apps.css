@@ -128,6 +128,33 @@
   -fx-fill: -color-primary;
 }
 
+.app-preview-orbit {
+  -fx-fill: transparent;
+  -fx-stroke: -color-primary;
+  -fx-stroke-width: 2.5px;
+  -fx-stroke-line-cap: round;
+}
+.app-preview-orbit-head {
+  -fx-fill: -color-primary;
+}
+.app-preview-cube-top, .app-preview-cube-left, .app-preview-cube-right {
+  -fx-stroke: -color-outline;
+  -fx-stroke-width: 1.5px;
+  -fx-stroke-line-join: round;
+}
+.app-preview-cube-top {
+  -fx-fill: -preview-fill;
+}
+.app-preview-cube-left {
+  -fx-fill: -color-outline-variant;
+}
+.app-preview-cube-right {
+  -fx-fill: derive(-color-outline-variant, 35%);
+}
+.root:dark .app-preview-cube-right {
+  -fx-fill: derive(-color-outline-variant, -25%);
+}
+
 .app-preview-tile {
   -fx-fill: -map-street;
 }

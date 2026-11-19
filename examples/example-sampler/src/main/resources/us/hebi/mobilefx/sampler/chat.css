@@ -327,17 +327,9 @@
     -fx-border-width: 2;
 }
 
-/* Material's baseline tertiary container, which the theme has no role for, under the empty send button */
 .root:android .chat-composer {
     -fx-padding: 8px;
     -fx-spacing: 8px;
-    -color-tertiary-container: #ffd8e4;
-    -color-on-tertiary-container: #31111d;
-}
-
-.root:android:dark .chat-composer {
-    -color-tertiary-container: #633b48;
-    -color-on-tertiary-container: #ffd8e4;
 }
 
 .root:android .chat-composer .icon-button {

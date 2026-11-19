@@ -10,7 +10,7 @@ import javafx.scene.input.PickResult;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
-import javafx.scene.shape.DrawMode;
+import javafx.scene.layout.Pane;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -32,8 +32,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The 3D viewer demo: the T8 loads with its materials, a finger turns it within the elevation's range, the wheel and
  * a pinch zoom within the distance's, a double tap goes back home, the presets turn it at its distance until a finger
- * does, the wireframe draws its parts in lines, the summary opens the specs, a drag on the controls leaves it alone,
- * and nothing moves at rest
+ * does, the turntable spins it until anything else moves it, the summary opens the specs, a drag on the controls
+ * leaves it alone, and nothing moves at rest
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -155,13 +155,35 @@ public class Viewer3dAppTest {
     }
 
     @Test
-    public void theWireframeDrawsThePartsInLines() throws Exception {
+    public void theTurntableSpinsUntilAnythingElseMovesIt() throws Exception {
         var page = show();
         FxTester.runAndWait(() -> {
-            page.getWireframe().fire();
-            assertTrue(page.getParts().stream().allMatch(part -> part.getDrawMode() == DrawMode.LINE));
-            page.getWireframe().fire();
-            assertTrue(page.getParts().stream().allMatch(part -> part.getDrawMode() == DrawMode.FILL));
+            var orbit = page.getOrbit();
+            var turntable = page.getTurntable();
+            turntable.fire();
+            assertTrue(orbit.spinningProperty().get());
+            assertEquals(-1, page.getPresets().getSelectedIndex(), "a spin is no preset");
+            turntable.fire();
+            assertFalse(orbit.spinningProperty().get());
+            assertFalse(orbit.isAnimating());
+
+            turntable.fire();
+            drag(page, 60, 30);
+            assertFalse(orbit.spinningProperty().get(), "a finger stops it");
+            assertFalse(turntable.isSelected());
+
+            turntable.fire();
+            Touch.tap(page.getPresets().getSegments().get(0));
+            assertFalse(orbit.spinningProperty().get(), "a preset stops it");
+            assertFalse(turntable.isSelected());
+
+            turntable.fire();
+            doubleTap(page);
+            assertFalse(orbit.spinningProperty().get(), "going home stops it");
+
+            turntable.fire();
+            ((Pane) page.getView().getParent()).getChildren().remove(page.getView());
+            assertFalse(orbit.isAnimating(), "leaving the page stops it");
         });
     }
 

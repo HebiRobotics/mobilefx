@@ -56,6 +56,9 @@ public class AccentSheetTest {
         assertBaseline("#625b71", light.get("secondary"));
         assertBaseline("#ffffff", light.get("on-secondary"));
         assertBaseline("#1d192b", light.get("on-secondary-container"));
+        assertBaseline("#7d5260", light.get("tertiary"));
+        assertBaseline("#ffd8e4", light.get("tertiary-container"));
+        assertBaseline("#31111d", light.get("on-tertiary-container"));
         assertEquals("#fdf7ff", light.get("surface"));
         assertEquals("#1d1b20", light.get("on-surface"));
         assertBaseline("#f5eff7", light.get("inverse-on-surface"));
@@ -67,6 +70,9 @@ public class AccentSheetTest {
         assertBaseline("#ccc2dc", dark.get("secondary"));
         assertBaseline("#332d41", dark.get("on-secondary"));
         assertBaseline("#e8def8", dark.get("on-secondary-container"));
+        assertBaseline("#efb8c8", dark.get("tertiary"));
+        assertBaseline("#492532", dark.get("on-tertiary"));
+        assertBaseline("#633b48", dark.get("tertiary-container"));
         assertEquals("#141218", dark.get("surface"));
         assertEquals("#e6e0e9", dark.get("on-surface"));
         assertBaseline("#322f35", dark.get("inverse-on-surface"));

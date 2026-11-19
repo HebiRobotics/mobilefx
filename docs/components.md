@@ -143,7 +143,7 @@ The caret, the selection handles, the magnifier and the edit menu come with the 
 
 <img src="images/components/cards-and-sections-ios.png" width="240" alt="Cards and sections page, iOS theme"> <img src="images/components/cards-and-sections-android.png" width="240" alt="Cards and sections page, Android theme">
 
-<img src="images/components/avatars-and-tags-ios.png" width="240" alt="Avatars and tags page, iOS theme"> <img src="images/components/photos-android.png" width="240" alt="Photos page, Android theme">
+<img src="images/components/avatars-and-tags-ios.png" width="240" alt="Avatars and tags page, iOS theme"> <img src="images/components/avatars-and-tags-android.png" width="240" alt="Avatars and tags page, Android theme">
 
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|

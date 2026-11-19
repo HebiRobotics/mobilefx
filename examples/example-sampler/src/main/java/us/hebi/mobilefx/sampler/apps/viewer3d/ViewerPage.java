@@ -21,7 +21,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.PhongMaterial;
 import javafx.scene.shape.CullFace;
-import javafx.scene.shape.DrawMode;
 import javafx.scene.shape.MeshView;
 import javafx.scene.shape.TriangleMesh;
 import javafx.scene.transform.Rotate;
@@ -46,8 +45,8 @@ import java.util.Locale;
  * The T8 actuator standing on a floor grid in a 3D view over the page's surface (viewer3d.css): one finger or the mouse
  * turns it, two fingers, the secondary button or shift move it, a pinch or the wheel zooms, and a double tap or the
  * home button goes back to the home view. A card at the bottom turns it to the Front, Top or Iso preset at its
- * distance, Iso being the home view, until a finger turns it, and draws its parts as a wireframe. A chip at the top
- * opens a sheet of its specs. The controls are the platform's, so iOS and Android differ in the stylesheets only
+ * distance, Iso being the home view, until a finger turns it, and spins it as a turntable until anything else moves
+ * it or the page is left. A chip at the top opens a sheet of its specs. The controls are the platform's, so iOS and Android differ in the stylesheets only
  */
 @Reachable(resources = {"viewer3d.css", "t8-actuator.mesh"})
 final class ViewerPage extends Page {
@@ -80,11 +79,18 @@ final class ViewerPage extends Page {
             presets.getSegments().add(segment);
         }
         presets.setSelectedIndex(HOME_PRESET);
-        wireframe.setToggleable(true);
-        wireframe.setAccessibleText("Wireframe");
-        wireframe.selectedProperty().addListener((obs, old, lines) ->
-                parts.forEach(part -> part.setDrawMode(lines ? DrawMode.LINE : DrawMode.FILL)));
-        var row = new HBox(8, presets, wireframe);
+        turntable.setToggleable(true);
+        turntable.setAccessibleText("Turntable");
+        turntable.selectedProperty().addListener((obs, old, on) -> {
+            if (on && !orbit.spinningProperty().get()) {
+                orbit.spin();
+                presets.setSelectedIndex(-1);
+            } else if (!on) {
+                orbit.stop();
+            }
+        });
+        orbit.spinningProperty().addListener((obs, old, on) -> turntable.setSelected(on));
+        var row = new HBox(8, presets, turntable);
         row.setAlignment(Pos.CENTER);
         var controls = new Card(Card.Kind.ELEVATED, row);
         controls.getStyleClass().add("viewer3d-controls");
@@ -111,6 +117,11 @@ final class ViewerPage extends Page {
         content.addEventHandler(TouchEvent.ANY, this::touched);
         content.addEventHandler(ScrollEvent.SCROLL, this::scrolled);
         content.addEventHandler(ZoomEvent.ZOOM, this::zoomed);
+        content.sceneProperty().addListener((obs, old, scene) -> {
+            if (scene == null) {
+                orbit.stop();
+            }
+        });
 
         var reset = new IconButton(Icons.HOME, this::reset);
         reset.setAccessibleText("Reset view");
@@ -122,10 +133,6 @@ final class ViewerPage extends Page {
         return orbit;
     }
 
-    List<MeshView> getParts() {
-        return parts;
-    }
-
     StackPane getView() {
         return content;
     }
@@ -134,8 +141,8 @@ final class ViewerPage extends Page {
         return presets;
     }
 
-    IconButton getWireframe() {
-        return wireframe;
+    IconButton getTurntable() {
+        return turntable;
     }
 
     AssistChip getSummary() {
@@ -326,14 +333,14 @@ final class ViewerPage extends Page {
     private static final String[] PRESETS = {"Front", "Top", "Iso"};
     private static final double[][] PRESET_ANGLES = {{0, 0}, {0, OrbitCamera.MAX_ELEVATION}, {HOME_AZIMUTH, HOME_ELEVATION}};
     private static final int HOME_PRESET = 2;
-    // after SF Symbols' cube, the edges of a box
-    private static final Icon WIREFRAME = Icon.ofPath("wireframe", "Wireframe", "M12 3l8 4.5v9L12 21l-8-4.5v-9z"
-            + "M4 7.5l8 4.5 8-4.5M12 12v9");
+    // after SF Symbols' rotate.3d, an arrow circling an upright axis
+    private static final Icon TURNTABLE = Icon.ofPath("turntable", "Turntable", "M17.2 17.3A9 4 0 1 1 21 14"
+            + "M18.5 12.5l2.5 2 2-2.5M12 3v11");
 
     private final List<MeshView> parts = MeshFile.load(ViewerPage.class, "t8-actuator.mesh");
     private final PhongMaterial gridMaterial = new PhongMaterial(Color.BLACK);
     private final SegmentedControl presets = new SegmentedControl();
-    private final IconButton wireframe = new IconButton(WIREFRAME, () -> {});
+    private final IconButton turntable = new IconButton(TURNTABLE, () -> {});
     private final AssistChip summary = new AssistChip();
     private final BottomSheet specs;
     private final OrbitCamera orbit;

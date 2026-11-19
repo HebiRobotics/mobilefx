@@ -74,12 +74,14 @@ final class AccentSheet {
     }
 
     // the roles of _android-palette.scss, primary at the seed's own chroma as SchemeFidelity, so a brand color keeps
-    // its saturation, secondary 16, neutral 6 and neutral variant 8 as SchemeTonalSpot
+    // its saturation, secondary 16, tertiary 24 at the hue turned by 60, neutral 6 and neutral variant 8 as
+    // SchemeTonalSpot
     private static Map<String, String> android(boolean dark, int seed) {
         var hct = Hct.fromInt(seed);
         double hue = hct.getHue();
         var p = TonalPalette.fromHueAndChroma(hue, hct.getChroma());
         var s = TonalPalette.fromHueAndChroma(hue, 16);
+        var t = TonalPalette.fromHueAndChroma((hue + 60) % 360, 24);
         var n = TonalPalette.fromHueAndChroma(hue, 6);
         var nv = TonalPalette.fromHueAndChroma(hue, 8);
         var tokens = new LinkedHashMap<String, String>();
@@ -92,6 +94,10 @@ final class AccentSheet {
         tokens.put("on-secondary", hex(s.tone(dark ? 20 : 100)));
         tokens.put("secondary-container", hex(s.tone(dark ? 30 : 90)));
         tokens.put("on-secondary-container", hex(s.tone(dark ? 90 : 10)));
+        tokens.put("tertiary", hex(t.tone(dark ? 80 : 40)));
+        tokens.put("on-tertiary", hex(t.tone(dark ? 20 : 100)));
+        tokens.put("tertiary-container", hex(t.tone(dark ? 30 : 90)));
+        tokens.put("on-tertiary-container", hex(t.tone(dark ? 90 : 10)));
         tokens.put("tab-label-selected", hex(s.tone(dark ? 80 : 40)));
         tokens.put("on-surface", hex(n.tone(dark ? 90 : 10)));
         tokens.put("on-surface-variant", hex(nv.tone(dark ? 80 : 30)));

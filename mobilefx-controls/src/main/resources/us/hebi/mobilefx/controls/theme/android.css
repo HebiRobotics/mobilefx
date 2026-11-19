@@ -236,6 +236,10 @@ Text {
   -color-on-secondary: #ffffff;
   -color-secondary-container: #e8def8;
   -color-on-secondary-container: #1d192b;
+  -color-tertiary: #7d5260;
+  -color-on-tertiary: #ffffff;
+  -color-tertiary-container: #ffd8e4;
+  -color-on-tertiary-container: #31111d;
   -color-inverse-surface: #322f35;
   -color-inverse-on-surface: #f5eff7;
   -color-inverse-primary: #d0bcff;
@@ -368,6 +372,10 @@ Text {
     -color-on-secondary: #332d41;
     -color-secondary-container: #4a4458;
     -color-on-secondary-container: #e8def8;
+    -color-tertiary: #efb8c8;
+    -color-on-tertiary: #492532;
+    -color-tertiary-container: #633b48;
+    -color-on-tertiary-container: #ffd8e4;
     -color-inverse-surface: #e6e0e9;
     -color-inverse-on-surface: #322f35;
     -color-inverse-primary: #6750a4;
@@ -455,6 +463,10 @@ Text {
   -color-on-secondary: #332d41;
   -color-secondary-container: #4a4458;
   -color-on-secondary-container: #e8def8;
+  -color-tertiary: #efb8c8;
+  -color-on-tertiary: #492532;
+  -color-tertiary-container: #633b48;
+  -color-on-tertiary-container: #ffd8e4;
   -color-inverse-surface: #e6e0e9;
   -color-inverse-on-surface: #322f35;
   -color-inverse-primary: #6750a4;
@@ -542,6 +554,10 @@ Text {
   -color-on-secondary: #ffffff;
   -color-secondary-container: #e8def8;
   -color-on-secondary-container: #1d192b;
+  -color-tertiary: #7d5260;
+  -color-on-tertiary: #ffffff;
+  -color-tertiary-container: #ffd8e4;
+  -color-on-tertiary-container: #31111d;
   -color-inverse-surface: #322f35;
   -color-inverse-on-surface: #f5eff7;
   -color-inverse-primary: #d0bcff;

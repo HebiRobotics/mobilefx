@@ -11,7 +11,7 @@ import java.util.List;
  * @author Florian Enner
  * @since 17 Nov 2026
  */
-@Reachable(resources = {"products/*.jpg", "products/*.png"})
+@Reachable(resources = "products/*.png")
 final class Products {
 
     enum Collection {
@@ -54,10 +54,10 @@ final class Products {
             product("R-Series Actuator", Collection.ACTUATORS, "r-series.png",
                     "The T-Series sealed to IP67, for robots that work in wet, dirty or outdoor environments.",
                     "R8-3", "R8-9", "R8-16", "R25-8", "R25-20", "R25-40"),
-            product("H-Series Actuator", Collection.ACTUATORS, "h-series.jpg",
+            product("H-Series Actuator", Collection.ACTUATORS, "h-series.png",
                     "Precision and torque for custom robots in rugged, challenging environments.",
                     "H25-45", "H25-90", "H25-140"),
-            product("Aluminum Tube", Collection.BRACKETS, "tube.jpg",
+            product("Aluminum Tube", Collection.BRACKETS, "tube.png",
                     "Tubing with index holes that mount modules and accessories accurately along an arm.",
                     "150 mm", "300 mm", "500 mm"),
             product("Light 90-Degree Bracket", Collection.BRACKETS, "light-bracket.png",
@@ -65,9 +65,9 @@ final class Products {
             product("H25 Arm Link", Collection.BRACKETS, "h25-arm-link.png",
                     "Heavy duty links that connect to each other or to H25 actuators to make custom arms.",
                     "100 mm", "150 mm", "200 mm", "300 mm"),
-            product("I/O Board", Collection.ELECTRICAL, "io-board.jpg",
+            product("I/O Board", Collection.ELECTRICAL, "io-board.png",
                     "Brings load cells, pressure sensors, limit switches and other low-level sensors into HEBI's APIs."),
-            product("Gripper", Collection.ELECTRICAL, "gripper.jpg",
+            product("Gripper", Collection.ELECTRICAL, "gripper.png",
                     "A lightweight two-finger gripper with continuous rotation and customizable fingers."),
             product("Tready", Collection.MOBILE, "tready.png",
                     "A tracked flipper base that climbs stairs, crosses uneven terrain and reaches confined spaces."),
