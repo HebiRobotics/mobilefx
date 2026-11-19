@@ -86,6 +86,7 @@ public class SamplerExportTest {
             MobileTheme.setAppearance(Appearance.SYSTEM);
             MobileTheme.setAnimations(Animations.SYSTEM);
             MobileTheme.setAccent(null);
+            List.copyOf(Window.getWindows()).forEach(Window::hide);
             Application.setUserAgentStylesheet(null);
         });
     }

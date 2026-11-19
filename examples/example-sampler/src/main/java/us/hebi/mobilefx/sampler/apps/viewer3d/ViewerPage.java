@@ -1,21 +1,18 @@
 package us.hebi.mobilefx.sampler.apps.viewer3d;
 
+import javafx.beans.InvalidationListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Point3D;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
-import javafx.scene.SceneAntialiasing;
-import javafx.scene.SubScene;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
 import javafx.scene.input.ZoomEvent;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
-import javafx.scene.paint.Paint;
 import javafx.scene.paint.PhongMaterial;
 import javafx.scene.shape.CullFace;
 import javafx.scene.shape.MeshView;
@@ -50,22 +47,21 @@ final class ViewerPage extends Page {
 
         // no lights, so that JavaFX's default light at the camera shades it as in Scope
         var world = new Group(model, grid(center));
-        view = new SubScene(world, 1, 1, true, SceneAntialiasing.BALANCED);
+        view = new ViewerScene(world);
         view.setFill(Color.TRANSPARENT);
         view.setCamera(orbit.getCamera());
         view.setManaged(false);
 
-        swatch.getStyleClass().add("viewer3d-grid");
-        swatch.setManaged(false);
-        swatch.backgroundProperty().addListener(obs -> takeGridColor());
-        content.backgroundProperty().addListener(obs -> takeGridColor());
+        InvalidationListener colors = obs -> takeGridColor();
+        view.gridColorProperty().addListener(colors);
+        view.surfaceColorProperty().addListener(colors);
 
         var part = new Tag(Tag.Kind.MUTED, "A-2475");
         StackPane.setAlignment(part, Pos.BOTTOM_LEFT);
         StackPane.setMargin(part, new Insets(16));
         content.getStyleClass().add("viewer3d");
         content.getStylesheets().add(STYLESHEET);
-        content.getChildren().setAll(swatch, view, part);
+        content.getChildren().setAll(view, part);
         content.addEventHandler(MouseEvent.MOUSE_PRESSED, this::pressed);
         content.addEventHandler(MouseEvent.MOUSE_DRAGGED, this::dragged);
         content.addEventHandler(MouseEvent.MOUSE_RELEASED, this::released);
@@ -175,18 +171,13 @@ final class ViewerPage extends Page {
 
     // an unlit color, so that the floor shows as the theme's at any angle, a translucent one over the surface
     private void takeGridColor() {
-        if (fill(swatch) instanceof Color line && fill(content) instanceof Color surface) {
-            var pixel = new WritableImage(1, 1);
-            var opaque = Color.color(line.getRed(), line.getGreen(), line.getBlue());
-            pixel.getPixelWriter().setColor(0, 0, surface.interpolate(opaque, line.getOpacity()));
-            gridMaterial.setSelfIlluminationMap(pixel);
-        }
+        var line = view.gridColorProperty().get();
+        var pixel = new WritableImage(1, 1);
+        var opaque = Color.color(line.getRed(), line.getGreen(), line.getBlue());
+        pixel.getPixelWriter().setColor(0, 0, view.surfaceColorProperty().get().interpolate(opaque, line.getOpacity()));
+        gridMaterial.setSelfIlluminationMap(pixel);
     }
 
-    private static Paint fill(Region region) {
-        var background = region.getBackground();
-        return background == null || background.getFills().isEmpty() ? null : background.getFills().get(0).getFill();
-    }
     // thin quads on the floor around the model's middle, just below it so that its base does not fight them
     private MeshView grid(Point3D center) {
         var mesh = new TriangleMesh();
@@ -232,9 +223,8 @@ final class ViewerPage extends Page {
 
     private final List<MeshView> parts = MeshFile.load(ViewerPage.class, "t8-actuator.mesh");
     private final PhongMaterial gridMaterial = new PhongMaterial(Color.BLACK);
-    private final Region swatch = new Region();
     private final OrbitCamera orbit;
-    private final SubScene view;
+    private final ViewerScene view;
     private final StackPane content = new StackPane() {
         @Override
         protected void layoutChildren() {

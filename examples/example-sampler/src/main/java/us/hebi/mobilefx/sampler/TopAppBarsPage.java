@@ -166,7 +166,7 @@ final class TopAppBarsPage {
         details.setOnAction(event -> new BottomSheet("Sheet").message("In the scheme of its button.").show(details));
         var snapshot = new Button("Snackbar");
         snapshot.setOnAction(event -> Snackbar.show(snapshot, "In the scheme of its button"));
-        var label = new Label("Inside dark-scheme");
+        var label = new Label("In a dark container");
         label.getStyleClass().add(Styles.TEXT_MUTED);
         var dark = SamplerPages.column(label, SamplerPages.flow(menu, details, snapshot));
         dark.getStyleClass().add(Styles.DARK_SCHEME);

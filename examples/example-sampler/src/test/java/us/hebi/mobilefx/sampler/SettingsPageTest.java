@@ -73,7 +73,7 @@ public class SettingsPageTest {
             var rows = rows(root);
             FxTester.runAndWait(() -> {
                 assertEquals(List.of("# Appearance", "Platform", "Light or dark", "Accent", "Material navigation", "# Motion", "Animations", "Material motion",
-                        "# Developer", "Frame counter", "Outline slow paths", "Test pages", "# About", "Version", "What this app is", "Open source licenses", "Export pages..."), lines(rows), start.name());
+                        "# Developer", "Frame counter", "Outline slow paths", "Test pages", "# About", "Version", "About", "Open source licenses", "Export pages..."), lines(rows), start.name());
                 assertEquals(List.of(text(start), "System", "Default", "Gestures", "System", "Standard"), values(rows), start.name());
             });
             choose(root, rows, "Platform", List.of("iOS", "Material"), text(start), text(other));
@@ -121,7 +121,7 @@ public class SettingsPageTest {
             assertEquals("Single-behavior pages that the automated tests open. Some look bare on purpose.",
                     ((Label) developer.getChildren().getLast()).getText());
             assertFalse(row(rows, "Version").getValue().isEmpty());
-            row(rows, "What this app is").fireEvent(new ActionEvent());
+            row(rows, "About").fireEvent(new ActionEvent());
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {

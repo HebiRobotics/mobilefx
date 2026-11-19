@@ -23,6 +23,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.testing.FakeSystemBars;
 import us.hebi.mobilefx.testing.FxTester;
 
@@ -49,7 +50,8 @@ public class SamplerPageSwitchTest {
             var root = new MobileRoot();
             stage = new Stage();
             stage.setScene(new Scene(root, 420, 900));
-            new Sampler().start(root);
+            // without the app's saved appearance, which would write the desktop's settings
+            new Sampler(MobileOs.current(), MobileFx::safeAreaProperty).start(root);
             stage.show();
             // the tab's root, the catalog beside or below the page
             split = (ListDetailPage) ((Shell) root.getContent()).getCurrentPage();

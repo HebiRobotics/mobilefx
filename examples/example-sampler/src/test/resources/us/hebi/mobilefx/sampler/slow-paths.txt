@@ -22,6 +22,8 @@ android | Shell navigation - demo + bar actions | opened
 android | Stacked overlays - demo + dialog with field | opened
 android | Stacked overlays - demo + popover | opened
 android | Stacked overlays - demo + side sheet | opened
+android | Tables and trees | opacity | .table-view #virtual-flow VirtualScrollBar.scroll-bar
+android | Tables and trees | opacity | .tree-view #virtual-flow VirtualScrollBar.scroll-bar
 android | Text fields | opacity | .scroll-pane .viewport TextField.text-input.text-field
 android | [disabled] | opacity | .alert-fields .text-input Label.label.floating-label
 android | [disabled] | opacity | .box .text-input Label.label.floating-label
@@ -68,6 +70,7 @@ android | [disabled] | opacity | .scroll-pane .viewport PasswordField.text-input
 android | [disabled] | opacity | .scroll-pane .viewport PasswordField.text-input.text-field.password-field.filled
 android | [disabled] | opacity | .scroll-pane .viewport ProgressBar.progress-bar
 android | [disabled] | opacity | .scroll-pane .viewport RadioButton.radio-button
+android | [disabled] | opacity | .scroll-pane .viewport Slider.slider
 android | [disabled] | opacity | .scroll-pane .viewport Switch.toggle-button.switch
 android | [disabled] | opacity | .scroll-pane .viewport TextField.text-input.text-field
 android | [disabled] | opacity | .scroll-pane .viewport TextField.text-input.text-field.filled
@@ -149,6 +152,8 @@ ios | Stacked overlays - demo + popover | opened
 ios | Stacked overlays - demo + side sheet | opened
 ios | Swipe Lists - demo | opacity | .shell .frame Region.edge-fade
 ios | Tab bar list - demo | opacity | .shell .frame Region.edge-fade
+ios | Tables and trees | opacity | .table-view #virtual-flow VirtualScrollBar.scroll-bar
+ios | Tables and trees | opacity | .tree-view #virtual-flow VirtualScrollBar.scroll-bar
 ios | Tabs and pages - Logs | opacity | .shell .frame Region.edge-fade
 ios | Tabs and pages - Modules | opacity | .shell .frame Region.edge-fade
 ios | Text fields | opacity | .scroll-pane .viewport TextField.text-input.text-field
@@ -199,6 +204,7 @@ ios | [disabled] | opacity | .scroll-pane .viewport PasswordField.text-input.tex
 ios | [disabled] | opacity | .scroll-pane .viewport PasswordField.text-input.text-field.password-field.filled
 ios | [disabled] | opacity | .scroll-pane .viewport ProgressBar.progress-bar
 ios | [disabled] | opacity | .scroll-pane .viewport RadioButton.radio-button
+ios | [disabled] | opacity | .scroll-pane .viewport Slider.slider
 ios | [disabled] | opacity | .scroll-pane .viewport Switch.toggle-button.switch
 ios | [disabled] | opacity | .scroll-pane .viewport TextField.text-input.text-field
 ios | [disabled] | opacity | .scroll-pane .viewport TextField.text-input.text-field.filled

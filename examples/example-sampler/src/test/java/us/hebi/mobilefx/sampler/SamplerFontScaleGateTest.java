@@ -9,6 +9,7 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.TextRole;
@@ -102,7 +103,8 @@ public class SamplerFontScaleGateTest {
     }
 
     private static void walk(String page, Node node, Map<String, Double> sizes, Map<String, TextRole> roles) {
-        if (!node.isVisible() || node instanceof TextInputControl) {
+        // an avatar's initials keep their size as the monogram (_avatar.scss)
+        if (!node.isVisible() || node instanceof TextInputControl || node instanceof Avatar) {
             return;
         }
         if (node instanceof Text text && text.getText() != null && !text.getText().isEmpty()) {

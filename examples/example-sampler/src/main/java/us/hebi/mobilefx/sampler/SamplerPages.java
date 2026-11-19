@@ -6,6 +6,8 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -46,12 +48,16 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
+import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -74,6 +80,7 @@ import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.Carousel;
 import us.hebi.mobilefx.controls.ChipGroup;
 import us.hebi.mobilefx.controls.ColorGrid;
+import us.hebi.mobilefx.controls.DatePickerDialog;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.FilterChip;
 import us.hebi.mobilefx.controls.FloatingActionButton;
@@ -138,6 +145,8 @@ import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -146,6 +155,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
@@ -427,6 +437,7 @@ public class SamplerPages {
                         () -> refreshing(joined(sticky("Rows with tags"), statusRows(), sticky("Disclosure and switch"),
                                 connectionRows(), sticky("Checkmarks"), unitRows(), sticky("Swipe and reorder"), swipeAndReorder(),
                                 sticky("Index"), sectionIndex()))),
+                new SamplerPage(CONTENT, "Tables and trees", "Table view and tree view", SamplerPages::tablesAndTrees),
                 new SamplerPage(CONTENT, "Avatars and tags", "Avatars, avatar group, status tags",
                         () -> joined(new ListSection("Avatars"), avatars(), new ListSection("Tags in rows"), tagRows())),
                 new SamplerPage(CONTENT, "Cards and sections", "Cards, titled panes, accordion",
@@ -671,11 +682,11 @@ public class SamplerPages {
         var large = new Button("Large");
         large.getStyleClass().addAll(Styles.ACCENT, Styles.LARGE);
         var page = new ArrayList<Node>(List.of(
-                section("Button"), pickerRow("Standard", new Button("Standard")), pickerRow("Default", defaultButton),
-                pickerRow("Accent", accent), pickerRow("Success", success), pickerRow("Destructive", destructive),
-                pickerRow("Flat", flat),
-                pickerRow("Tonal", tonal), pickerRow("Elevated", elevated), pickerRow("Outlined", outlined),
-                pickerRow("Busy", busy("Submit")),
+                section("Button"), ListItem.control("Standard", new Button("Standard")), ListItem.control("Default", defaultButton),
+                ListItem.control("Accent", accent), ListItem.control("Success", success), ListItem.control("Destructive", destructive),
+                ListItem.control("Flat", flat),
+                ListItem.control("Tonal", tonal), ListItem.control("Elevated", elevated), ListItem.control("Outlined", outlined),
+                ListItem.control("Busy", busy("Submit")),
                 section("Disabled"), flow(disabled(null, "Standard"), disabled(Styles.ACCENT, "Accent"),
                         disabled(Styles.SUCCESS, "Success"), disabled(Styles.DESTRUCTIVE, "Destructive"),
                         disabled(Styles.FLAT, "Flat"), disabled(Styles.TONAL, "Tonal"),
@@ -699,7 +710,7 @@ public class SamplerPages {
                 }
                 pair.getChildren().add(button);
             }
-            page.add(pickerRow(variant[1], pair));
+            page.add(ListItem.control(variant[1], pair));
         }
         page.addAll(List.of(section("FloatingActionButton"),
                 flow(fab(FloatingActionButton.Size.SMALL), fab(FloatingActionButton.Size.REGULAR), fab(FloatingActionButton.Size.MEDIUM),
@@ -888,7 +899,7 @@ public class SamplerPages {
                 section("CheckBox"), indeterminate, checked, new CheckBox("Unchecked"),
                 section("RadioButton"), selected, unselected,
                 section("ToggleButton in a group"), flow(selectedToggle, unselectedToggle),
-                section("Switch"), pickerRow("On", on), pickerRow("Off", new Switch()),
+                section("Switch"), ListItem.control("On", on), ListItem.control("Off", new Switch()),
                 section("SegmentedControl"), segments, ends, views,
                 section("SegmentedControl with icons"), modes, icons,
                 section("TabPane"), tabs,
@@ -919,7 +930,25 @@ public class SamplerPages {
         return column(
                 section("Slider"), ListItem.slider("Slider", new Slider(0, 100, 40), SamplerPages::percent),
                 ListItem.slider("Slider with ticks", force, SamplerPages::percent),
-                section("RangeSlider"), range);
+                section("RangeSlider"), range,
+                section("Vertical slider"), verticalSliders());
+    }
+
+    // three levels side by side, each above its value
+    private static Region verticalSliders() {
+        var levels = new HBox(32);
+        levels.setPadding(new Insets(8, 16, 8, 16));
+        for (var value : new double[]{30, 60, 85}) {
+            var slider = new Slider(0, 100, value);
+            slider.setOrientation(Orientation.VERTICAL);
+            slider.setPrefHeight(180);
+            var label = new Label();
+            label.textProperty().bind(slider.valueProperty().map(v -> percent(v.doubleValue())));
+            var level = new VBox(8, slider, label);
+            level.setAlignment(Pos.CENTER);
+            levels.getChildren().add(level);
+        }
+        return levels;
     }
 
     private static String percent(double value) {
@@ -939,7 +968,7 @@ public class SamplerPages {
         }
         var scanning = ListItem.control("Indeterminate", running);
         return column(
-                section("ProgressBar"), reading("Determinate", "40%"), bar, scanning, indeterminateBar,
+                section("ProgressBar"), reading("Determinate", "40 %"), bar, scanning, indeterminateBar,
                 section("ProgressIndicator"), flow(new ProgressIndicator(0.6), indeterminateIndicator));
     }
 
@@ -1028,8 +1057,8 @@ public class SamplerPages {
         var rows = new VBox();
         for (int i = 0; i < 3; i++) {
             var row = new ListItem();
-            row.setTitle("Row title");
-            row.setSubtitle("Row subtitle");
+            row.setTitle(ROSTER[i][0]);
+            row.setSubtitle(ROSTER[i][1]);
             row.setLeading(Icons.CHECK.create());
             rows.getChildren().add(row);
         }
@@ -1044,13 +1073,13 @@ public class SamplerPages {
         var again = briefly();
         again.selectedProperty().addListener((obs, was, on) -> state.getChildren().setAll(on ? spinner : search));
         var searching = ListItem.control("Searching", again);
-        var empty = new EmptyState(Icons.SCHEDULE, "EmptyState", "Nothing to show yet.");
+        var empty = new EmptyState(Icons.SCHEDULE, "No logs yet", "Nothing to show yet.");
         var retry = new Button("Try again");
         retry.getStyleClass().add(Styles.FLAT);
         retry.setOnAction(event -> System.out.println("sampler: try again"));
-        var offline = new EmptyState(Icons.REFRESH, "EmptyState with an action", "Nothing to show yet.");
+        var offline = new EmptyState(Icons.REFRESH, "Can't reach the robot", "Nothing to show yet.");
         offline.setAction(retry);
-        return column(section("Skeleton"), loading, skeleton, section("EmptyState.loading() and search()"), searching, state,
+        return column(section("Skeleton"), loading, skeleton, section("Search without results"), searching, state,
                 section("EmptyState"), empty, section("EmptyState with an action"), offline);
     }
 
@@ -1067,9 +1096,10 @@ public class SamplerPages {
         var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three"));
         choice.getSelectionModel().select(0);
         return column(
-                section("ComboBox"), pickerRow("ComboBox", combo), pickerRow("Tall list", tall), pickerRow("Editable", editable),
-                section("ChoiceBox"), pickerRow("ChoiceBox", choice),
-                section("Spinner"), pickerRow("Spinner", new Spinner<>(0, 10, 3)),
+                section("ComboBox"), ListItem.control("ComboBox", combo), ListItem.control("Tall list", tall),
+                ListItem.control("Editable", editable),
+                section("ChoiceBox"), ListItem.control("ChoiceBox", choice),
+                section("Spinner"), ListItem.control("Spinner", new Spinner<>(0, 10, 3)),
                 section("WheelPicker"), wheels(),
                 section("ColorGrid"), colors());
     }
@@ -1083,20 +1113,30 @@ public class SamplerPages {
         editableSpinner.setEditable(true);
         return column(
                 section("ComboBox"), editable,
-                section("Spinner"), pickerRow("At the maximum", new Spinner<>(0, 10, 10)), pickerRow("Typed", editableSpinner),
+                section("Spinner"), ListItem.control("At the maximum", new Spinner<>(0, 10, 10)), ListItem.control("Typed", editableSpinner),
                 new Spinner<Integer>(0, 10, 3));
     }
 
     // a form's row with the picker at its trailing edge
-    private static ListItem pickerRow(String title, Node picker) {
-        return ListItem.control(title, picker);
-    }
-
     private static Region dateAndTime() {
+        var date = new SimpleObjectProperty<>(LocalDate.of(2026, 11, 3));
+        var picked = new ListItem("Picked");
+        picked.subtitleProperty().bind(date.map(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)::format));
+        var pick = new Button("Pick a date");
+        pick.setOnAction(event -> {
+            var dialog = new DatePickerDialog(date.get());
+            dialog.show(pick, result -> {
+                if (result == ButtonType.OK) {
+                    date.set(dialog.getValue());
+                }
+            });
+            closeWithPage(pick, dialog);
+        });
         return column(
                 section("TimePicker, the locale's clock"), new TimePicker(LocalTime.of(9, 40)),
                 section("WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
-                section("DatePicker"), new DatePicker(LocalDate.of(2026, 12, 31)));
+                section("DatePicker"), new DatePicker(LocalDate.of(2026, 12, 31)),
+                section("DatePickerDialog"), pick, picked);
     }
 
     private static Region calendar() {
@@ -1171,7 +1211,7 @@ public class SamplerPages {
                 disabled, new SeparatorMenuItem(), delete);
         menu.getStyleClass().add(Styles.BUTTON_ICON);
         Icons.bindOverflow(menu);
-        var row = listItem("Row with a menu", "Trailing menu button", ListItem.Accessory.NONE);
+        var row = new ListItem("Row with a menu", "Trailing menu button");
         row.setTrailing(menu);
         var content = new VBox(row);
         return content;
@@ -1453,9 +1493,9 @@ public class SamplerPages {
     // without scrolling.
     private static Shell stackedOverlays() {
         var shell = new Shell();
-        var snackbar = listItem("Snackbar", null, ListItem.Accessory.NONE);
+        var snackbar = new ListItem("Snackbar");
         snackbar.setOnAction(event -> undoSnackbar("Arm deleted").show(shell));
-        var sheet = listItem("Sheet with field", null, ListItem.Accessory.NONE);
+        var sheet = new ListItem("Sheet with field");
         sheet.setOnAction(e -> {
             var name = nameField();
             VBox.setMargin(name, new Insets(0, 20, 12, 20));
@@ -1465,7 +1505,7 @@ public class SamplerPages {
             content.getChildren().add(name);
             content.buttons(alertButton(shell), over).show(shell);
         });
-        var dialog = listItem("Dialog with field", null, ListItem.Accessory.NONE);
+        var dialog = new ListItem("Dialog with field");
         dialog.setOnAction(event -> {
             var pane = new DialogPane();
             pane.setHeaderText("Dialog with field");
@@ -1478,9 +1518,9 @@ public class SamplerPages {
         var bubble = new VBox(8, new Label("A popover"), alertButton(shell));
         bubble.setPadding(new Insets(16));
         var popover = new Popover(bubble);
-        var pointed = listItem("Popover", null, ListItem.Accessory.NONE);
+        var pointed = new ListItem("Popover");
         pointed.setOnAction(event -> popover.show(pointed));
-        var side = listItem("Side sheet", null, ListItem.Accessory.NONE);
+        var side = new ListItem("Side sheet");
         side.setOnAction(event -> new SideSheet("Side sheet", new VBox(nameField())).show(shell));
         var rows = new VBox(snackbar, sheet, dialog, pointed, side);
         shell.addTab("First", Icons.CHECK, new Page("Stacked overlays", rows));
@@ -1508,11 +1548,11 @@ public class SamplerPages {
 
     // rows with their state at the end: one warm, one in fault and one switched off
     private static Region tagRows() {
-        var shoulder = listItem("Row", "OK and warning tags", ListItem.Accessory.NONE);
+        var shoulder = new ListItem("Row", "OK and warning tags");
         shoulder.setTrailing(new HBox(6, new Tag(Tag.Kind.OK, "OK"), new Tag(Tag.Kind.WARNING, "40 °C")));
-        var elbow = listItem("Row", "Error tag", ListItem.Accessory.NONE);
+        var elbow = new ListItem("Row", "Error tag");
         elbow.setTrailing(new Tag(Tag.Kind.ERROR, "ERR"));
-        var wrist = listItem("Row", "Muted tag", ListItem.Accessory.NONE);
+        var wrist = new ListItem("Row", "Muted tag");
         wrist.setTrailing(new Tag(Tag.Kind.MUTED, "OFF"));
         var content = new VBox(shoulder, elbow, wrist);
         return content;
@@ -1521,7 +1561,7 @@ public class SamplerPages {
     // A row that swipes either way, and UITableView's reorder in its editing state, on Android the drag handle as a
     // borrowed idiom: five of the eight rows, so a lifted one scrolls the rest in at the edge
     private static Region swipeAndReorder() {
-        var swipeContent = listItem("SwipeRow", "Drag it either way", ListItem.Accessory.NONE);
+        var swipeContent = new ListItem("SwipeRow", "Drag it either way");
         // a stock button that a swipe from it must not fire
         var open = new Button("Open");
         open.getStyleClass().add(Styles.FLAT);
@@ -1556,7 +1596,7 @@ public class SamplerPages {
             sections.add(header);
             rows.getChildren().add(header);
             for (int i = 1; i <= 4; i++) {
-                rows.getChildren().add(listItem(letter + " " + i, null, ListItem.Accessory.NONE));
+                rows.getChildren().add(new ListItem(letter + " " + i));
             }
         }
         var scroll = new ScrollPane(rows);
@@ -1631,7 +1671,8 @@ public class SamplerPages {
         for (String name : SamplePhotos.ACTUATORS) {
             actuators.getChildren().add(avatar(name));
         }
-        var robot = listItem("Treadward", "Avatar in a row", ListItem.Accessory.DISCLOSURE);
+        var robot = new ListItem("Treadward", "Avatar in a row");
+        robot.setAccessory(ListItem.Accessory.DISCLOSURE);
         robot.setLeading(avatar("Treadward"));
         var group = new AvatarGroup(SamplePhotos.captions().stream().map(SamplerPages::avatar).toArray(Avatar[]::new));
         return column(
@@ -1674,36 +1715,41 @@ public class SamplerPages {
     private static Region connectionRows() {
         var network = new Label("Value");
         network.getStyleClass().add(Styles.TEXT_MUTED);
-        var wifi = listItem("Wi-Fi", null, ListItem.Accessory.DISCLOSURE);
+        var wifi = new ListItem("Wi-Fi");
+        wifi.setAccessory(ListItem.Accessory.DISCLOSURE);
         wifi.setLeading(Icons.WIFI.create());
         wifi.setTrailing(network);
         var off = new Label("Off");
         off.getStyleClass().add(Styles.TEXT_MUTED);
-        var bluetooth = listItem("Bluetooth", null, ListItem.Accessory.DISCLOSURE);
+        var bluetooth = new ListItem("Bluetooth");
+        bluetooth.setAccessory(ListItem.Accessory.DISCLOSURE);
         bluetooth.setLeading(Icons.BLUETOOTH.create());
         bluetooth.setTrailing(off);
         var on = new Switch();
         on.setSelected(true);
-        var toggle = ListItem.control("Switch", "Subtitle", on);
+        var toggle = ListItem.control("Auto-connect", "Join known robots on start", on);
         var content = new VBox(wifi, bluetooth, toggle);
         return content;
     }
 
     // one of a few choices, checked
     private static Region unitRows() {
-        var content = new VBox(listItem("Checkmark", null, ListItem.Accessory.CHECKMARK),
-                listItem("No checkmark", null, ListItem.Accessory.NONE));
-        return content;
+        var checkmark = new ListItem("Checkmark");
+        checkmark.setAccessory(ListItem.Accessory.CHECKMARK);
+        return new VBox(checkmark, new ListItem("No checkmark"));
     }
 
     private static Region listItemVariants() {
-        var module = listItem("Module", "Two lines with a detail button", ListItem.Accessory.DETAIL);
-        var update = listItem("Update", "Three lines, a progress bar below", ListItem.Accessory.DISCLOSURE);
+        var module = new ListItem("Module", "Two lines with a detail button");
+        module.setAccessory(ListItem.Accessory.DETAIL);
+        var update = new ListItem("Update", "Three lines, a progress bar below");
+        update.setAccessory(ListItem.Accessory.DISCLOSURE);
         update.setContent(new ProgressBar(0.4));
-        var firmware = listItem("Firmware", "Three lines, an overline above", ListItem.Accessory.DISCLOSURE);
+        var firmware = new ListItem("Firmware", "Three lines, an overline above");
+        firmware.setAccessory(ListItem.Accessory.DISCLOSURE);
         firmware.setOverline("Overline");
-        var dividers = new VBox(listItem("First", "With dividers", ListItem.Accessory.NONE),
-                listItem("Second", "The style class dividers", ListItem.Accessory.NONE));
+        var dividers = new VBox(new ListItem("First", "With dividers"),
+                new ListItem("Second", "The style class dividers"));
         dividers.getStyleClass().add("dividers");
         var content = new VBox(new ListSection("Detail button and three lines"), module, update, firmware,
                 new ListSection("Dividers"), dividers);
@@ -1750,14 +1796,6 @@ public class SamplerPages {
         list.setPrefHeight(280);
         var content = new VBox(list);
         return content;
-    }
-
-    private static ListItem listItem(String title, String subtitle, ListItem.Accessory accessory) {
-        var row = new ListItem();
-        row.setTitle(title);
-        row.setSubtitle(subtitle);
-        row.setAccessory(accessory);
-        return row;
     }
 
     private static Region forms() {
@@ -1834,7 +1872,7 @@ public class SamplerPages {
     private static Shell shell() {
         var shell = sampleShell(true, sectionedPage("Second"));
         var first = (SamplePage) shell.getCurrentPage();
-        var centered = listItem("Action sheet without a source", null, ListItem.Accessory.NONE);
+        var centered = new ListItem("Action sheet without a source");
         centered.setOnAction(event -> {
             var sheet = actionSheet();
             sheet.setCentered(true);
@@ -1870,7 +1908,9 @@ public class SamplerPages {
         var shell = new Shell();
         var robots = new SamplePage("Robots", 0);
         for (String[] robot : ROSTER) {
-            robots.content.getChildren().add(ListItem.disclosure(robot[0], robot[1], () -> shell.push(robotPage(robot[0]))));
+            var row = ListItem.disclosure(robot[0], robot[1], () -> shell.push(robotPage(robot[0])));
+            row.setLeading(new Avatar(robot[0]));
+            robots.content.getChildren().add(row);
         }
         robots.setFab(new FloatingActionButton(Icons.ADD, () -> undoSnackbar("Robot added").show(shell)));
         var modules = new SamplePage("Modules", 0);
@@ -1899,9 +1939,46 @@ public class SamplerPages {
     private static List<ListItem> moduleRows(String[] robot) {
         var rows = new ArrayList<ListItem>();
         for (int i = 1; i < robot.length; i++) {
-            rows.add(listItem(robot[i], robot[0].equals("Mobile base") ? "Not responding" : "Connected", ListItem.Accessory.NONE));
+            var row = new ListItem(robot[i], robot[0].equals("Mobile base") ? "Not responding" : "Connected");
+            row.setTrailing(robot[0].equals("Mobile base") ? new Tag(Tag.Kind.ERROR, "ERR") : new Tag(Tag.Kind.OK, "OK"));
+            rows.add(row);
         }
         return rows;
+    }
+
+    private record ModuleStatus(String name, String family, double temperature) {
+    }
+
+    // the arm's modules in sortable columns, and the robots with their modules in a tree with the arm open
+    private static Region tablesAndTrees() {
+        var table = new TableView<ModuleStatus>();
+        var arm = ROBOT_MODULES[0];
+        for (int i = 1; i < arm.length; i++) {
+            table.getItems().add(new ModuleStatus(arm[i], i <= 3 ? "T8-9" : "T5-4", 31.5 + 1.5 * i));
+        }
+        table.getColumns().addAll(List.of(tableColumn("Name", ModuleStatus::name), tableColumn("Family", ModuleStatus::family),
+                tableColumn("°C", ModuleStatus::temperature)));
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setPrefHeight(260);
+        var robots = new TreeItem<>("Robots");
+        for (String[] robot : ROBOT_MODULES) {
+            var item = new TreeItem<>(robot[0]);
+            for (int i = 1; i < robot.length; i++) {
+                item.getChildren().add(new TreeItem<>(robot[i]));
+            }
+            item.setExpanded(robot == arm);
+            robots.getChildren().add(item);
+        }
+        var tree = new TreeView<>(robots);
+        tree.setShowRoot(false);
+        tree.setPrefHeight(320);
+        return column(section("TableView"), table, section("TreeView"), tree);
+    }
+
+    private static <T> TableColumn<ModuleStatus, T> tableColumn(String name, Function<ModuleStatus, T> value) {
+        var column = new TableColumn<ModuleStatus, T>(name);
+        column.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(value.apply(cell.getValue())));
+        return column;
     }
 
     // A robot app's destinations in a navigation drawer, open for the snapshots, filters in a side sheet from the end
@@ -1912,7 +1989,7 @@ public class SamplerPages {
         for (String[] module : new String[][]{{"Arm base", "T8-16, firmware 2.4.1", "34 °C"}, {"Shoulder", "T8-16, firmware 2.4.1", "38 °C"},
                 {"Elbow", "T8-9, firmware 2.4.1", "36 °C"}, {"Wrist 1", "T5-1, firmware 2.4.1", "31 °C"},
                 {"Wrist 2", "T5-1, firmware 2.4.1", "30 °C"}, {"Gripper", "T5-1, firmware 2.4.1", "Not responding"}}) {
-            var row = listItem(module[0], module[1], ListItem.Accessory.NONE);
+            var row = new ListItem(module[0], module[1]);
             row.setValue(module[2]);
             modules.content.getChildren().add(row);
         }
@@ -1923,12 +2000,16 @@ public class SamplerPages {
         modules.setFab(new FloatingActionButton(Icons.ADD, () -> undoSnackbar("Module added").show(shell)));
         var groups = new SamplePage("Groups", 0);
         for (String[] group : new String[][]{{"Arm", "6 modules"}, {"Gripper", "1 module"}, {"Mobile base", "4 modules"}}) {
-            groups.content.getChildren().add(listItem(group[0], group[1], ListItem.Accessory.DISCLOSURE));
+            var row = new ListItem(group[0], group[1]);
+            row.setAccessory(ListItem.Accessory.DISCLOSURE);
+            groups.content.getChildren().add(row);
         }
         var settings = new SamplePage("Settings", 0);
         for (String[] setting : new String[][]{{"Network", "Wi-Fi, 10.0.0.0/24"}, {"Units", "Degrees, newton meters"},
                 {"Feedback", "100 Hz"}, {"About", "Version 1.4.0"}}) {
-            settings.content.getChildren().add(listItem(setting[0], setting[1], ListItem.Accessory.DISCLOSURE));
+            var row = new ListItem(setting[0], setting[1]);
+            row.setAccessory(ListItem.Accessory.DISCLOSURE);
+            settings.content.getChildren().add(row);
         }
         var drawer = new NavigationDrawer("Robot lab");
         var items = new HashMap<Shell.Tab, NavigationDrawer.Item>();
@@ -2269,8 +2350,8 @@ public class SamplerPages {
         var note = new TextField();
         note.setPromptText("Note");
         VBox.setMargin(note, new Insets(16));
-        var sheet = listItem("Sheet", "Over the focused field", ListItem.Accessory.NONE);
-        var dialog = listItem("Dialog", "Over the focused field", ListItem.Accessory.NONE);
+        var sheet = new ListItem("Sheet", "Over the focused field");
+        var dialog = new ListItem("Dialog", "Over the focused field");
         var space = new Region();
         space.setMinHeight(125);
         var rows = new VBox(name, sheet, dialog, space, note);
@@ -2291,7 +2372,7 @@ public class SamplerPages {
     private static Page landscapePage(Shell shell, boolean screenOn) {
         var push = ListItem.disclosure(screenOn ? "Push a landscape page" : "Push a landscape page with the screen on",
                 () -> shell.push(landscapePage(shell, !screenOn)));
-        var cover = listItem("Open a portrait cover", null, ListItem.Accessory.NONE);
+        var cover = new ListItem("Open a portrait cover");
         cover.setOnAction(event -> portraitCover(MobileRoot.of(shell)));
         var page = new Page(screenOn ? "Screen on" : "Landscape", new VBox(push, cover));
         page.setOrientationLock(ScreenOrientation.LANDSCAPE);
@@ -2342,7 +2423,7 @@ public class SamplerPages {
         shell.addTab("Modules", MODULE, page);
         shell.addTab("Logs", LOGS, logsPage());
         if (rows) {
-            var add = listItem("Sheet with two detents", null, ListItem.Accessory.NONE);
+            var add = new ListItem("Sheet with two detents");
             add.setOnAction(event -> detentSheet().show(shell));
             page.content.getChildren().add(add);
             page.setBottomSheet(standardSheet());
@@ -2363,7 +2444,9 @@ public class SamplerPages {
                 {"Mobile base, docking", "Nov 4, 3 min"}, {"Arm, trajectory", "Nov 3, 2 min"},
                 {"Mobile base, hallway", "Nov 3, 11 min"}, {"Gripper, slip test", "Oct 31, 5 min"},
                 {"Arm, calibration", "Oct 30, 1 min"}, {"Arm, step response", "Oct 29, 1 min"}}) {
-            page.content.getChildren().add(listItem(log[0], log[1], ListItem.Accessory.DISCLOSURE));
+            var row = new ListItem(log[0], log[1]);
+            row.setAccessory(ListItem.Accessory.DISCLOSURE);
+            page.content.getChildren().add(row);
         }
         return page;
     }
@@ -2411,7 +2494,7 @@ public class SamplerPages {
             super("Modules");
             var rows = new VBox();
             for (int i = 1; i <= 20; i++) {
-                rows.getChildren().add(listItem("Module " + i, "A row of the page", ListItem.Accessory.NONE));
+                rows.getChildren().add(new ListItem("Module " + i, "A row of the page"));
             }
             var matches = new VBox();
             var results = Page.scrollPane(matches);
@@ -2430,7 +2513,9 @@ public class SamplerPages {
             matches.getChildren().clear();
             for (int i = 1; i <= 20; i++) {
                 if (("module " + i).contains(query)) {
-                    matches.getChildren().add(listItem("Module " + i, "Connected", ListItem.Accessory.DISCLOSURE));
+                    var row = new ListItem("Module " + i, "Connected");
+                    row.setAccessory(ListItem.Accessory.DISCLOSURE);
+                    matches.getChildren().add(row);
                 }
             }
         }
@@ -2597,9 +2682,9 @@ public class SamplerPages {
 
     // the Lists page's rows: title, subtitle, status
     private static final String[][] STATUS_ROWS = {
-            {"Row title", "Subtitle", "OK"},
-            {"Row title", "Subtitle", "OK"},
-            {"Row title", "Subtitle", "Error"}};
+            {"Gripper", "Firmware 2.4.1", "OK"},
+            {"Arm", "T8-9 and T5-4", "OK"},
+            {"Mobile base", "No response for 30 s", "Error"}};
 
     // the demo's robots: name, family and firmware, status
     private static final String[][] ROSTER = {

@@ -37,6 +37,7 @@ final class CatalogIcons {
             case "Sliders and joysticks" -> tile(VALUES, Tint.ORANGE);
             case "Menus" -> tile(MENUS, Tint.BLUE);
             case "Lists" -> tile(LISTS, Tint.INDIGO);
+            case "Tables and trees" -> tile(LONG_LIST, Tint.GREEN);
             case "Avatars and tags" -> tile(PERSON, Tint.TEAL);
             case "Cards and sections" -> tile(CARDS, Tint.PURPLE);
             case "Carousels" -> tile(CAROUSEL, Tint.PINK);
@@ -148,22 +149,24 @@ final class CatalogIcons {
     // Material's view_carousel
     private static final Icon CAROUSEL = Icon.ofPath("carousel", "Carousel",
             "M9 5h6a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM3 7v10M21 7v10");
-    // a window over its tab bar, and a sheet below its full detent
+    // a window over its tab bar of three items, and a sheet below its full detent
     private static final Icon SHELL = Icon.ofPath("shell", "Tabs and pages",
             "M5.5 4h13a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-11a2.5 2.5 0 0 1 2.5 -2.5z"
-                    + "M3 15h18M9 15v5M15 15v5");
+                    + "M3 14h18M7.5 17.5a.5 .5 0 1 1 0-1 .5 .5 0 0 1 0 1zM12 17.5a.5 .5 0 1 1 0-1 .5 .5 0 0 1 0 1z"
+                    + "M16.5 17.5a.5 .5 0 1 1 0-1 .5 .5 0 0 1 0 1z");
     private static final Icon SHEET_DETENTS = Icon.ofPath("sheet_detents", "Sheet detents",
             "M3 21v-6.5a2.5 2.5 0 0 1 2.5 -2.5h13a2.5 2.5 0 0 1 2.5 2.5v6.5M10.5 15h3"
                     + "M5 9.5v-2a2.5 2.5 0 0 1 2.5 -2.5h9a2.5 2.5 0 0 1 2.5 2.5v2");
-    // a page between its top and its bottom bar
+    // a top bar with its title over lines of content
     private static final Icon BARS = Icon.ofPath("bars", "Top app bars",
-            "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-10a3 3 0 0 1 -3 -3v-10a3 3 0 0 1 3 -3zM4 8.5h16M4 15.5h16");
+            "M6 4h12a3 3 0 0 1 3 3v3h-18v-3a3 3 0 0 1 3 -3zM7 7h6M3 14.5h18M3 19h12");
     private static final Icon DRAWER = Icon.ofPath("drawer", "Navigation drawer",
             "M5.5 4h13a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-11a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M9 4v16");
-    // an alert over its two buttons
+    // a narrow alert, its message over its two buttons
     private static final Icon DIALOG = Icon.ofPath("dialog", "Dialogs",
-            "M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3zM3 14h18M12 14v5");
+            "M7.5 5h9a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1 -2.5 2.5h-9a2.5 2.5 0 0 1 -2.5 -2.5v-9a2.5 2.5 0 0 1 2.5 -2.5z"
+                    + "M8.5 9h7M5 14h14M12 14v5");
     private static final Icon LAYERS = Icon.ofPath("layers", "Stacked overlays",
             "M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4");
     // a bubble that points up at its button

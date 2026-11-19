@@ -64,6 +64,7 @@ public class Sampler implements MobileApplication {
     public Sampler() {
         // MobileFx only once the toolkit runs: an iPhone reports its insets the moment MobileFx loads
         this(MobileOs.current(), MobileFx::safeAreaProperty);
+        persistAppearance = true;
     }
 
     // on the system given with the safe area it reports, e.g. a test's iPhone with its own
@@ -72,8 +73,14 @@ public class Sampler implements MobileApplication {
         this.safeArea = safeArea;
     }
 
+    // only the app saves the appearance (the hosts launch it by name), tests would write the desktop's settings
+    private boolean persistAppearance;
+
     @Override
     public void start(MobileRoot root) {
+        if (persistAppearance) {
+            MobileFx.persistAppearance();
+        }
         // replaces the launcher's, logged for the device scripts, which cannot feel it
         MobileTheme.Host.setSystemHaptics(kind -> {
             System.out.println("sampler: haptic " + kind);

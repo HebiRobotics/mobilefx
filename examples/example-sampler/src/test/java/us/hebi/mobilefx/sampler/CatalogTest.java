@@ -17,6 +17,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -65,6 +66,7 @@ public class CatalogTest {
     public static void reset() {
         FxTester.runAndWait(() -> {
             MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
+            List.copyOf(Window.getWindows()).forEach(Window::hide);
             Application.setUserAgentStylesheet(null);
         });
     }

@@ -135,7 +135,7 @@ final class RowsAndFieldsPage {
 
     // the same row in a dark-scheme container and outside it, whose overlays take the scheme of where they come from
     private static Region scopedScheme() {
-        var dark = schemeRow("Inside dark-scheme");
+        var dark = schemeRow("In a dark container");
         dark.getStyleClass().add(Styles.DARK_SCHEME);
         return section("Scoped scheme", new VBox(dark, schemeRow("Outside")));
     }

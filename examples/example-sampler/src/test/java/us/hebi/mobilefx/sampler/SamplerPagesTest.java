@@ -18,6 +18,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -69,6 +70,7 @@ public class SamplerPagesTest {
             MobileTheme.setAppearance(Appearance.SYSTEM);
             MobileTheme.animationsProperty().set(Animations.SYSTEM);
             MobileTheme.setPlatform(MobileOs.IOS);
+            List.copyOf(Window.getWindows()).forEach(Window::hide);
             Application.setUserAgentStylesheet(null);
         });
     }
@@ -582,6 +584,7 @@ public class SamplerPagesTest {
             {"Menus", "Menus", null},
             {"Context menu", "Menus", "ContextMenu of a control"},
             {"Lists", "Lists", null},
+            {"Tables and trees", "Tables and trees", null},
             {"Long list", "Long list", null},
             {"Navigation", "Selection", "TabPane"},
             {"Overlays", "Dialogs and snackbars", null},

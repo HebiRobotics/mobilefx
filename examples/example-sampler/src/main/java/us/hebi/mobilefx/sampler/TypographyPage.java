@@ -12,9 +12,10 @@ import us.hebi.mobilefx.controls.TextRole;
 
 import java.math.BigDecimal;
 import java.util.EnumSet;
+import java.util.Locale;
 
 /**
- * The text styles among the {@link TextRole}s, named by their constants, with the size and weight that the text
+ * The text styles among the {@link TextRole}s, named in words, with the size and weight that the text
  * resolved to on the current platform. Line height is not modeled.
  *
  * @author Florian Enner
@@ -36,7 +37,7 @@ final class TypographyPage {
     }
 
     private static Node step(TextRole role) {
-        var sample = new Label(role.name());
+        var sample = new Label(readable(role));
         sample.setWrapText(true);
         role.apply(sample);
         var size = new Label();
@@ -44,6 +45,12 @@ final class TypographyPage {
         size.textProperty().bind(Bindings.createStringBinding(() -> px(sample.getFont().getSize())
                 + " px, " + weight(sample.getFont()) + ", " + role.getStyleClass(), sample.fontProperty()));
         return new VBox(2, sample, size);
+    }
+
+    // LARGE_TITLE to Large title
+    private static String readable(TextRole role) {
+        var name = role.name().replace('_', ' ').toLowerCase(Locale.ROOT);
+        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }
 
     // Android's Medium is a family of its own, Roboto Medium, whose style is Regular

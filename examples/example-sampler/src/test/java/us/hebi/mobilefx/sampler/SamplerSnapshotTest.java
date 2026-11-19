@@ -140,7 +140,7 @@ public class SamplerSnapshotTest {
             FxTester.waitForEvents();
             var image = FxTester.runAndWait(() -> withPopups(root, content));
             images.put(page.getName(), image);
-            snapshots.write(fileName(page.getName()), image);
+            snapshots.write(SamplerExport.fileName(page.getName()), image);
             if (!page.isDemo()) {
                 continue;
             }
@@ -151,7 +151,7 @@ public class SamplerSnapshotTest {
             FxTester.runAndWait(() -> unskinned(demo).forEach(control -> problems.add(theme + "/" + page.getName() + " demo: no skin on " + control)));
             var demoImage = FxTester.runAndWait(() -> withPopups(root, demo));
             images.put(page.getName() + " - demo", demoImage);
-            snapshots.write(fileName(page.getName() + " - demo"), demoImage);
+            snapshots.write(SamplerExport.fileName(page.getName() + " - demo"), demoImage);
             // its intro in the sheet of its info button
             FxTester.runAndWait(() -> {
                 demo.lookup(".info-button").executeAccessibleAction(AccessibleAction.FIRE);
@@ -160,7 +160,7 @@ public class SamplerSnapshotTest {
             FxTester.waitForEvents();
             var introImage = FxTester.runAndWait(() -> withPopups(root, demo));
             images.put(page.getName() + " - intro", introImage);
-            snapshots.write(fileName(page.getName() + " - intro"), introImage);
+            snapshots.write(SamplerExport.fileName(page.getName() + " - intro"), introImage);
             FxTester.runAndWait(() -> {
                 root.lookupAll(".bottom-sheet").stream().filter(sheet -> sheet instanceof BottomSheet bottom && bottom.isShowing())
                         .forEach(sheet -> ((BottomSheet) sheet).hide());
@@ -176,7 +176,7 @@ public class SamplerSnapshotTest {
                 FxTester.waitForEvents();
                 var tabImage = FxTester.runAndWait(() -> withPopups(root, demo));
                 images.put(name, tabImage);
-                snapshots.write(fileName(name), tabImage);
+                snapshots.write(SamplerExport.fileName(name), tabImage);
             }
         }
         var sheet = FxTester.runAndWait(() -> contactSheet(theme, images));
@@ -205,7 +205,7 @@ public class SamplerSnapshotTest {
         FxTester.waitForEvents();
         var lookImage = FxTester.runAndWait(() -> withPopups(root, root));
         images.put("Catalog - look", lookImage);
-        snapshots.write(fileName("Catalog - look"), lookImage);
+        snapshots.write(SamplerExport.fileName("Catalog - look"), lookImage);
         FxTester.runAndWait(() -> {
             look.hide();
             FxTester.finishTransitions();
@@ -222,7 +222,7 @@ public class SamplerSnapshotTest {
         FxTester.waitForEvents();
         var image = FxTester.runAndWait(() -> snapshot(root, root.getWidth(), root.getHeight()));
         images.put(name, image);
-        snapshots.write(fileName(name), image);
+        snapshots.write(SamplerExport.fileName(name), image);
     }
 
     private static List<String> unskinned(Parent parent) {
@@ -294,9 +294,12 @@ public class SamplerSnapshotTest {
         return composite.snapshot(params, null);
     }
 
-    // to the end of a page that is taller than the stage, which draws past its frame
+    // to the end of a page that is taller than the stage, which draws past its frame, on the frame's background
     private static Image snapshot(Region root, double width, double contentHeight) {
         var params = transparent();
+        if (root.getBackground() != null && !root.getBackground().getFills().isEmpty()) {
+            params.setFill(root.getBackground().getFills().get(0).getFill());
+        }
         params.setViewport(new Rectangle2D(0, 0, width, Math.ceil(contentHeight)));
         return root.snapshot(params, null);
     }
@@ -362,10 +365,6 @@ public class SamplerSnapshotTest {
         int width = (int) image.getWidth();
         int height = (int) image.getHeight();
         return width <= cellWidth ? height : height * cellWidth / width;
-    }
-
-    static String fileName(String page) {
-        return page.toLowerCase().replace(" - ", "-").replace(' ', '-');
     }
 
     private static class Warnings extends Handler {

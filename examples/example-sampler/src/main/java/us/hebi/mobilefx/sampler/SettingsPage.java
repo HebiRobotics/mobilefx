@@ -42,14 +42,17 @@ final class SettingsPage extends Page {
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         var developer = new ListGroup("Developer", frameCounter(), ListItem.toggle("Outline slow paths", slowPaths), checks(checks));
         developer.setFooter("Single-behavior pages that the automated tests open. Some look bare on purpose.");
+        var appearance = new ListGroup("Appearance",
+                choices("Platform", MobileTheme.platformProperty(), List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Material"),
+                choices("Light or dark", MobileTheme.appearanceProperty(),
+                        List.of(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK), "System", "Light", "Dark"),
+                choices("Accent", MobileTheme.accentProperty(), Arrays.asList(null, FIELD_ORANGE), "Default", "Orange"));
+        if (!MobilePlatform.isMobile()) {
+            appearance.getRows().add(choices("Material navigation", navigation,
+                    List.of(NavigationMode.THREE_BUTTON, NavigationMode.GESTURE), "3-button", "Gestures"));
+        }
         rows = new VBox(
-                new ListGroup("Appearance",
-                        choices("Platform", MobileTheme.platformProperty(), List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Material"),
-                        choices("Light or dark", MobileTheme.appearanceProperty(),
-                                List.of(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK), "System", "Light", "Dark"),
-                        choices("Accent", MobileTheme.accentProperty(), Arrays.asList(null, FIELD_ORANGE), "Default", "Orange"),
-                        choices("Material navigation", navigation,
-                                List.of(NavigationMode.THREE_BUTTON, NavigationMode.GESTURE), "3-button", "Gestures")),
+                appearance,
                 new ListGroup("Motion",
                         choices("Animations", MobileTheme.animationsProperty(), List.of(Animations.SYSTEM,
                                 Animations.FULL, Animations.REDUCED, Animations.CROSS_FADE, Animations.OFF), "System", "Full", "Reduced", "Cross-fade", "Off"),
@@ -98,7 +101,7 @@ final class SettingsPage extends Page {
     }
 
     private ListItem about() {
-        return ListItem.disclosure("What this app is", () -> new BottomSheet("What this app is").message(Sampler.ABOUT).show(getContent()));
+        return ListItem.disclosure("About", () -> new BottomSheet("About").message(Sampler.ABOUT).show(getContent()));
     }
 
     // the library's licenses and the Android robot's

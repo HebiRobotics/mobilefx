@@ -112,7 +112,7 @@ public class SamplerFontScaleTest {
             check(page.getName(), root, scale, baseSizes, baseHits, hits);
             var image = FxTester.runAndWait(() -> SamplerSnapshotTest.withPopups(root, content));
             images.put(page.getName(), image);
-            snapshots.write(SamplerSnapshotTest.fileName(page.getName()), image);
+            snapshots.write(SamplerExport.fileName(page.getName()), image);
             if (page.isDemo()) {
                 String name = page.getName() + " - demo";
                 var demo = FxTester.runAndWait(() -> page.openDemo(content));
@@ -120,7 +120,7 @@ public class SamplerFontScaleTest {
                 check(name, demo, scale, baseSizes, baseHits, hits);
                 var demoImage = FxTester.runAndWait(() -> SamplerSnapshotTest.withPopups(root, demo));
                 images.put(name, demoImage);
-                snapshots.write(SamplerSnapshotTest.fileName(name), demoImage);
+                snapshots.write(SamplerExport.fileName(name), demoImage);
             }
         }
         var sheet = FxTester.runAndWait(() -> SamplerSnapshotTest.contactSheet(scaleName + " " + theme, images));
