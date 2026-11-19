@@ -310,7 +310,7 @@ public class SamplerPages {
                         new Try(Icons.EMOJI, "Add and the camera send a photo, the emoji button types a thumbs up"),
                         new Try(Icons.ARROW_CIRCLE_UP, "Scroll up, then send: the list goes back to the newest message")),
                 new SamplerPage(DEMOS, "Swipe Lists", "Search, filters, swipe rows, pull to refresh", AlertsApp::create,
-                        new Try(Icons.DONE_ALL, "Swipe a row left for Done or right for Mute, Undo brings it back"),
+                        new Try(Icons.DONE_ALL, "Swipe a row left for Done, right for Read or Unread, Undo brings it back"),
                         new Try(Icons.REFRESH, "Pull down for a new alert"),
                         new Try(Icons.SEARCH, "Search a robot, or filter by Unread and Faults")),
                 new SamplerPage(DEMOS, "Photo Viewer", "Albums of square thumbnails, the photo viewer", GalleryPage::create,

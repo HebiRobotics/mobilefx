@@ -670,7 +670,7 @@ $badge-offset-y: 9px !default;
     }
 
     > .content.label {
-      -fx-text-fill: -color-on-surface-variant;
+      -fx-text-fill: -color-alert-message;
       @include type(subheadline);
     }
 
@@ -681,27 +681,31 @@ $badge-offset-y: 9px !default;
         -fx-hgap: $alert-button-spacing;
         -fx-vgap: $alert-button-spacing;
 
-        // every action on the same gray capsule as the alert's fields, told apart by the label only (MotionRef, iOS 27)
+        // every action but the preferred one on the same gray capsule as the alert's fields, told apart by the label
+        // (measured on the iPhone, iOS 27, MotionRef)
         > .button {
           -fx-min-height: $alert-button-height;
           -fx-background-insets: 0;
           -color-button-bg: -color-alert-field-bg;
         }
 
-        // the preferred action, a default button by its ButtonData
+        // the preferred action, a default button by its ButtonData, in bold white on the alert's blue, which is not
+        // the tint (measured on the iPhone, iOS 27, MotionRef)
         > .button:default {
+          -color-button-bg: -color-alert-preferred-bg;
+          -color-button-fg: -color-on-primary;
           -fx-font-weight: bold;
         }
 
         // the cancel button a destructive confirm makes default, which UIKit leaves plain (MotionRef, iOS 27)
         > .button.cancel:default {
+          -color-button-bg: -color-alert-field-bg;
+          -color-button-fg: $button-fg;
           -fx-font-weight: normal;
         }
 
-        // a default button's label and a destructive one's capsule as the others', in place of the tint's and the
-        // error color's fills, UIKit fills no action
+        // hover, focus and a press keep the capsule's colors, in place of the tint's and the error color's
         > .button:default, > .button.destructive {
-          -color-button-fg: $button-fg;
           -color-button-border: button.$color-border;
           -color-button-bg-hover: button.$color-bg-hover;
           -color-button-fg-hover: button.$color-fg-hover;
@@ -714,16 +718,18 @@ $badge-offset-y: 9px !default;
           -color-button-border-pressed: button.$color-border-pressed;
         }
 
-        // UIAlertAction's destructive style, in the error color as the action sheet's
+        // UIAlertAction's destructive style, a red label on the plain capsule (measured on the iPhone, iOS 27, MotionRef)
         > .button.destructive {
-          -fx-text-fill: -color-error;
+          -color-button-fg: $button-fg;
+          -fx-text-fill: -color-alert-destructive-fg;
         }
 
-        // a disabled action stays faded, UIAlertAction's disabled look is not measured
-        > .button:disabled {
+        // a disabled action keeps the plain capsule under a gray label, a preferred one too (measured on the iPhone,
+        // iOS 27, MotionRef)
+        > .button:disabled, > .button:default:disabled {
           -color-button-bg: -color-alert-field-bg;
-          -color-button-fg: button.$color-fg;
-          -fx-opacity: 0.4;
+          -color-button-fg: -color-alert-action-fg-disabled;
+          -fx-text-fill: -color-button-fg;
         }
       }
     }

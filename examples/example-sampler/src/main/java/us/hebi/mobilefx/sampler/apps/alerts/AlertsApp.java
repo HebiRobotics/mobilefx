@@ -5,8 +5,8 @@ import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.Shell;
 
 /**
- * The Alerts demo: a robot fleet's inbox that filters, searches, swipes rows away with an undo, mutes them, pulls in
- * new alerts and opens one on a page of its own (alerts.css).
+ * The Alerts demo: a robot fleet's inbox that filters, searches, swipes rows away with an undo, marks them read or
+ * unread, pulls in new alerts and opens one on a page of its own (alerts.css).
  *
  * @author Florian Enner
  * @since 17 Nov 2026

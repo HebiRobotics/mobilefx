@@ -267,12 +267,17 @@ Text {
   -color-button-outline-disabled: rgba(202, 196, 208, 0.1);
   -color-alert-field-bg: transparent;
   -color-alert-field-line: transparent;
+  -color-alert-message: transparent;
+  -color-alert-preferred-bg: transparent;
+  -color-alert-destructive-fg: transparent;
+  -color-alert-action-fg-disabled: transparent;
   -color-menu-separator: -color-outline-variant;
   -color-list-cell-selected: -color-secondary-container;
   -color-tab-label-selected: -color-secondary;
   -color-text-menu-bg: -color-surface-container;
   -color-text-menu-pressed: -color-pressed;
   -color-text-menu-hairline: #605d64;
+  -color-photo-bar-bg: transparent;
   -color-edge-fade: rgba(254, 247, 255, 0);
   -color-edge-fade-grouped: rgba(254, 247, 255, 0);
   -color-tint-1: -color-tint-blue;
@@ -374,7 +379,12 @@ Text {
     -color-button-outline-disabled: rgba(73, 69, 79, 0.1);
     -color-alert-field-bg: transparent;
     -color-alert-field-line: transparent;
+    -color-alert-message: transparent;
+    -color-alert-preferred-bg: transparent;
+    -color-alert-destructive-fg: transparent;
+    -color-alert-action-fg-disabled: transparent;
     -color-text-menu-hairline: #48464c;
+    -color-photo-bar-bg: transparent;
     -color-edge-fade: rgba(20, 18, 24, 0);
     -color-edge-fade-grouped: rgba(20, 18, 24, 0);
     -color-avatar-1: #8c1d18;
@@ -456,7 +466,12 @@ Text {
   -color-button-outline-disabled: rgba(73, 69, 79, 0.1);
   -color-alert-field-bg: transparent;
   -color-alert-field-line: transparent;
+  -color-alert-message: transparent;
+  -color-alert-preferred-bg: transparent;
+  -color-alert-destructive-fg: transparent;
+  -color-alert-action-fg-disabled: transparent;
   -color-text-menu-hairline: #48464c;
+  -color-photo-bar-bg: transparent;
   -color-edge-fade: rgba(20, 18, 24, 0);
   -color-edge-fade-grouped: rgba(20, 18, 24, 0);
   -color-avatar-1: #8c1d18;
@@ -548,12 +563,17 @@ Text {
   -color-button-outline-disabled: rgba(202, 196, 208, 0.1);
   -color-alert-field-bg: transparent;
   -color-alert-field-line: transparent;
+  -color-alert-message: transparent;
+  -color-alert-preferred-bg: transparent;
+  -color-alert-destructive-fg: transparent;
+  -color-alert-action-fg-disabled: transparent;
   -color-menu-separator: -color-outline-variant;
   -color-list-cell-selected: -color-secondary-container;
   -color-tab-label-selected: -color-secondary;
   -color-text-menu-bg: -color-surface-container;
   -color-text-menu-pressed: -color-pressed;
   -color-text-menu-hairline: #605d64;
+  -color-photo-bar-bg: transparent;
   -color-edge-fade: rgba(254, 247, 255, 0);
   -color-edge-fade-grouped: rgba(254, 247, 255, 0);
   -color-tint-1: -color-tint-blue;
@@ -7295,6 +7315,7 @@ Text {
 .photo-viewer {
   -color-photo-viewer-bg: #000000;
   -color-photo-viewer-immersive-bg: #000000;
+  -color-photo-viewer-bar-bg: transparent;
   -color-photo-viewer-bar-fg: #ffffff;
   -color-photo-viewer-caption-bg: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.6));
   -mobile-page-spacing: 16px;
@@ -7306,6 +7327,7 @@ Text {
   -fx-background-color: -color-photo-viewer-immersive-bg;
 }
 .photo-viewer > .top-bar {
+  -fx-background-color: -color-photo-viewer-bar-bg;
   -fx-alignment: center-left;
   -fx-min-height: 64px;
   -fx-padding: 0 4px;
@@ -7315,6 +7337,9 @@ Text {
 }
 .photo-viewer > .top-bar .label {
   -fx-text-fill: -color-photo-viewer-bar-fg;
+}
+.photo-viewer:immersive > .top-bar {
+  -fx-background-color: transparent;
 }
 .photo-viewer > .caption {
   -fx-background-color: -color-photo-viewer-caption-bg;

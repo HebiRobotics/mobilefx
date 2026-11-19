@@ -65,7 +65,7 @@ final class ListsPage {
                 }, ActionStyle.DESTRUCTIVE)
                 .action(Icons.REFRESH, "Again", () -> {
                 })
-                .leadingAction(Icons.EDIT, "Done", () -> {
+                .leadingAction(Icons.CHECK, "Done", () -> {
                 });
         var list = new ListView<>(FXCollections.observableArrayList("Base", "Shoulder", "Elbow", "Wrist 1",
                 "Wrist 2", "Wrist 3", "Gripper", "Camera"));

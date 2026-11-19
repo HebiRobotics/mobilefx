@@ -63,12 +63,19 @@ $light: map.merge((
   list-cell-selected: #d1d1d6, // systemGray4, UITableViewCell's highlight, resolved on the iPhone, iOS 27
   alert-field-bg: #d4d4d4, // UIAlertController's text fields and actions on the alert's card, measured on the iPhone, iOS 27
   alert-field-line: #949494, // the line between two of them, measured on the iPhone, iOS 27
+  // UIAlertController's message, the preferred action's fill, the destructive and disabled labels, measured on the
+  // iPhone, iOS 27, MotionRef 2026-11-19
+  alert-message: #8d8d8d,
+  alert-preferred-bg: #0085fb,
+  alert-destructive-fg: #ed2b2f,
+  alert-action-fg-disabled: #878787,
   // UIKit's edit menu, a dark bar in both appearances
   text-menu-bg: #3a3a3c,
   text-menu-pressed: #48484a,
   text-menu-hairline: #636366,
 
   // the edge fades under the bars, not for apps
+  photo-bar-bg: rgba(255, 255, 255, 0.8), // stand-in for the glass bar, not measured (author 2026-11-19)
   edge-fade: rgba(255, 255, 255, 0), // the surface, clear, where the fade under a floating bar starts
   edge-fade-grouped: rgba(242, 242, 247, 0), // the grouped background, clear, the same over a grouped page
 ), palette.$tints);
@@ -116,12 +123,17 @@ $dark: (
   segment-fg-disabled: rgba(235, 235, 245, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
   menu-separator: #38383a, // not measured, the light one's contrast to the card, lighter as the dark lines are
   list-cell-selected: #3a3a3c, // systemGray4, resolved on the iPhone, iOS 27
-  alert-field-bg: #3a3a3c, // systemGray4, the nearest system color to the light fill, not measured
+  alert-field-bg: #3e3e3e, // measured on the iPhone, iOS 27, MotionRef 2026-11-19
   alert-field-line: #8e8e93, // systemGray, the nearest system color to the light line, not measured
+  alert-message: #6e6e6e,
+  alert-preferred-bg: #13a4ff,
+  alert-destructive-fg: #ff686b,
+  alert-action-fg-disabled: #6f6f6f,
   text-menu-bg: #2c2c2e,
   text-menu-pressed: #3a3a3c,
   text-menu-hairline: #48484a,
 
+  photo-bar-bg: rgba(0, 0, 0, 0.8), // stand-in for the glass bar, not measured (author 2026-11-19)
   edge-fade: rgba(0, 0, 0, 0),
   edge-fade-grouped: rgba(0, 0, 0, 0),
 );

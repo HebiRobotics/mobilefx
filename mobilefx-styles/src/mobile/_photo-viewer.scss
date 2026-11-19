@@ -3,7 +3,7 @@
 // (:immersive), Google Photos stays on black with light bar items. Neither spacing is measured. The viewer pads the
 // bar for its safe area (:safe-area), the iOS default of controls stands in for one without it. The photo's caption
 // sits at the bottom edge on -color-photo-viewer-caption-bg as Google Photos shows a description, iOS Photos has none
-// on the photo.
+// on the photo. iOS's bar takes a translucent fill in place of Photos' glass.
 @use "controls";
 @use "type" as *;
 
@@ -11,6 +11,7 @@ $page-spacing: 20px !default;
 $bg: -color-list-cell !default;
 $immersive-bg: #000000 !default;
 $bar-fg: -color-on-surface !default;
+$bar-bg: transparent !default;
 $bar-height: 44px !default;
 $bar-padding-x: 4px !default;
 $caption-bg: transparent !default;
@@ -23,6 +24,7 @@ $fade: 200ms !default;
 .photo-viewer {
   -color-photo-viewer-bg: $bg;
   -color-photo-viewer-immersive-bg: $immersive-bg;
+  -color-photo-viewer-bar-bg: $bar-bg;
   -color-photo-viewer-bar-fg: $bar-fg;
   -color-photo-viewer-caption-bg: $caption-bg;
   -mobile-page-spacing: $page-spacing;
@@ -36,6 +38,7 @@ $fade: 200ms !default;
   }
 
   > .top-bar {
+    -fx-background-color: -color-photo-viewer-bar-bg;
     -fx-alignment: center-left;
     -fx-min-height: $bar-height;
     -fx-padding: 0 $bar-padding-x;
@@ -47,6 +50,10 @@ $fade: 200ms !default;
     .label {
       -fx-text-fill: -color-photo-viewer-bar-fg;
     }
+  }
+
+  &:immersive > .top-bar {
+    -fx-background-color: transparent;
   }
 
   > .caption {

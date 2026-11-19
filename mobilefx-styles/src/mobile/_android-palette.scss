@@ -65,6 +65,11 @@ $light: map.merge((
   button-outline-disabled: rgba(202, 196, 208, 0.1), // outlineVariant at 0.1 around the outlined one
   alert-field-bg: transparent, // Android's dialog fields stay outlined, it does not join them into a filled block
   alert-field-line: transparent,
+  // the colors of the alert's actions are iOS's
+  alert-message: transparent,
+  alert-preferred-bg: transparent,
+  alert-destructive-fg: transparent,
+  alert-action-fg-disabled: transparent,
   menu-separator: -color-outline-variant, // as the menus declare it, not measured
   list-cell-selected: -color-secondary-container,
   tab-label-selected: -color-secondary, // the navigation bar's selected label, NavigationBarTokens.ActiveLabelTextColor Secondary
@@ -72,6 +77,9 @@ $light: map.merge((
   text-menu-bg: -color-surface-container,
   text-menu-pressed: -color-pressed,
   text-menu-hairline: #605d64,
+
+  // the translucent photo viewer bar is iOS's
+  photo-bar-bg: transparent,
 
   // the edge fades under the bars, not for apps
   edge-fade: rgba(254, 247, 255, 0), // the surface, clear, as iOS's fade under a floating bar
@@ -126,7 +134,13 @@ $dark: (
   button-outline-disabled: rgba(73, 69, 79, 0.1),
   alert-field-bg: transparent,
   alert-field-line: transparent,
+  alert-message: transparent,
+  alert-preferred-bg: transparent,
+  alert-destructive-fg: transparent,
+  alert-action-fg-disabled: transparent,
   text-menu-hairline: #48464c,
+
+  photo-bar-bg: transparent,
 
   edge-fade: rgba(20, 18, 24, 0),
   edge-fade-grouped: rgba(20, 18, 24, 0),

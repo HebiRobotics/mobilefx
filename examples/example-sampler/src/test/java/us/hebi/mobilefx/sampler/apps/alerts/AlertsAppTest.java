@@ -64,6 +64,40 @@ public class AlertsAppTest {
         });
     }
 
+    // the leading action marks an unread row read, and the next swipe marks it unread again
+    @Test
+    public void theLeadingActionTogglesRead() throws Exception {
+        var page = page(show());
+        FxTester.runAndWait(() -> {
+            var row = page.getShown().getFirst();
+            assertFalse(row.isRead());
+            assertEquals("Read", row.getLeadingActions().getFirst().getText());
+            row.getLeadingActions().getFirst().getOnAction().run();
+            assertTrue(row.isRead());
+            assertEquals("Unread", row.getLeadingActions().getFirst().getText());
+            row.getLeadingActions().getFirst().getOnAction().run();
+            assertFalse(row.isRead());
+            assertEquals("Read", row.getLeadingActions().getFirst().getText());
+        });
+    }
+
+    // the action behind a row that is still on its way back keeps its word until the row is at rest
+    @Test
+    public void theLeadingActionTurnsOverAtRest() throws Exception {
+        var page = page(show());
+        FxTester.runAndWait(() -> {
+            var row = page.getShown().getFirst();
+            row.getRow().setTranslateX(120);
+            row.getLeadingActions().getFirst().getOnAction().run();
+            assertTrue(row.isRead(), "read at once");
+            assertEquals("Read", row.getLeadingActions().getFirst().getText(), "while the row is out");
+            row.getRow().setTranslateX(40);
+            assertEquals("Read", row.getLeadingActions().getFirst().getText(), "on its way back");
+            row.getRow().setTranslateX(0);
+            assertEquals("Unread", row.getLeadingActions().getFirst().getText(), "at rest");
+        });
+    }
+
     @Test
     public void searchNarrowsAndAnUnmatchedQueryShowsTheEmptyState() throws Exception {
         var page = page(show());

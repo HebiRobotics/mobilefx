@@ -155,9 +155,6 @@ ios | Tabs and pages - Modules | opacity | .shell .frame Region.edge-fade
 ios | Text fields | opacity | .scroll-pane .viewport TextField.text-input.text-field
 ios | [disabled] | opacity | .actions .icon-button Label.label.title.type-body
 ios | [disabled] | opacity | .button .close-slot IconButton.icon-button.tappable.close
-ios | [disabled] | opacity | .button-bar .container Button.button
-ios | [disabled] | opacity | .button-bar .container Button.button.cancel
-ios | [disabled] | opacity | .button-bar .container Button.button.destructive
 ios | [disabled] | opacity | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [disabled] | opacity | .cell .chat-message Label.label.status.type-caption-1
 ios | [disabled] | opacity | .chat-message .chat-bubble Label.label.body.type-body
@@ -246,10 +243,10 @@ ios | [pressed] | opacity | .catalog-platforms .segmented-control ToggleButton.t
 ios | [pressed] | opacity | .large-title-content .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [pressed] | opacity | .list-item .trailing Button.button
 ios | [pressed] | opacity | .list-item .trailing Button.button.accent
-ios | [pressed] | opacity | .list-item .trailing Button.button.outlined
 ios | [pressed] | opacity | .list-item .trailing Button.button.destructive
 ios | [pressed] | opacity | .list-item .trailing Button.button.elevated
 ios | [pressed] | opacity | .list-item .trailing Button.button.flat
+ios | [pressed] | opacity | .list-item .trailing Button.button.outlined
 ios | [pressed] | opacity | .list-item .trailing Button.button.success
 ios | [pressed] | opacity | .list-item .trailing Button.button.tonal
 ios | [pressed] | opacity | .list-item .trailing MenuButton.menu-button.button-icon

@@ -255,9 +255,14 @@ Text {
   -color-list-cell-selected: #d1d1d6;
   -color-alert-field-bg: #d4d4d4;
   -color-alert-field-line: #949494;
+  -color-alert-message: #8d8d8d;
+  -color-alert-preferred-bg: #0085fb;
+  -color-alert-destructive-fg: #ed2b2f;
+  -color-alert-action-fg-disabled: #878787;
   -color-text-menu-bg: #3a3a3c;
   -color-text-menu-pressed: #48484a;
   -color-text-menu-hairline: #636366;
+  -color-photo-bar-bg: rgba(255, 255, 255, 0.8);
   -color-edge-fade: rgba(255, 255, 255, 0);
   -color-edge-fade-grouped: rgba(242, 242, 247, 0);
   -color-tint-1: -color-tint-blue;
@@ -353,11 +358,16 @@ Text {
     -color-segment-fg-disabled: rgba(235, 235, 245, 0.298);
     -color-menu-separator: #38383a;
     -color-list-cell-selected: #3a3a3c;
-    -color-alert-field-bg: #3a3a3c;
+    -color-alert-field-bg: #3e3e3e;
     -color-alert-field-line: #8e8e93;
+    -color-alert-message: #6e6e6e;
+    -color-alert-preferred-bg: #13a4ff;
+    -color-alert-destructive-fg: #ff686b;
+    -color-alert-action-fg-disabled: #6f6f6f;
     -color-text-menu-bg: #2c2c2e;
     -color-text-menu-pressed: #3a3a3c;
     -color-text-menu-hairline: #48484a;
+    -color-photo-bar-bg: rgba(0, 0, 0, 0.8);
     -color-edge-fade: rgba(0, 0, 0, 0);
     -color-edge-fade-grouped: rgba(0, 0, 0, 0);
     -color-tint-red: #ff4245;
@@ -416,11 +426,16 @@ Text {
   -color-segment-fg-disabled: rgba(235, 235, 245, 0.298);
   -color-menu-separator: #38383a;
   -color-list-cell-selected: #3a3a3c;
-  -color-alert-field-bg: #3a3a3c;
+  -color-alert-field-bg: #3e3e3e;
   -color-alert-field-line: #8e8e93;
+  -color-alert-message: #6e6e6e;
+  -color-alert-preferred-bg: #13a4ff;
+  -color-alert-destructive-fg: #ff686b;
+  -color-alert-action-fg-disabled: #6f6f6f;
   -color-text-menu-bg: #2c2c2e;
   -color-text-menu-pressed: #3a3a3c;
   -color-text-menu-hairline: #48484a;
+  -color-photo-bar-bg: rgba(0, 0, 0, 0.8);
   -color-edge-fade: rgba(0, 0, 0, 0);
   -color-edge-fade-grouped: rgba(0, 0, 0, 0);
   -color-tint-red: #ff4245;
@@ -495,9 +510,14 @@ Text {
   -color-list-cell-selected: #d1d1d6;
   -color-alert-field-bg: #d4d4d4;
   -color-alert-field-line: #949494;
+  -color-alert-message: #8d8d8d;
+  -color-alert-preferred-bg: #0085fb;
+  -color-alert-destructive-fg: #ed2b2f;
+  -color-alert-action-fg-disabled: #878787;
   -color-text-menu-bg: #3a3a3c;
   -color-text-menu-pressed: #48484a;
   -color-text-menu-hairline: #636366;
+  -color-photo-bar-bg: rgba(255, 255, 255, 0.8);
   -color-edge-fade: rgba(255, 255, 255, 0);
   -color-edge-fade-grouped: rgba(242, 242, 247, 0);
   -color-tint-1: -color-tint-blue;
@@ -3790,7 +3810,7 @@ Text {
 }
 
 .dialog-pane > .content.label {
-  -fx-text-fill: -color-on-surface-variant;
+  -fx-text-fill: -color-alert-message;
 }
 .dialog-pane > .content.label, .type-subheadline {
   -fx-font-size: 15px;
@@ -3809,13 +3829,16 @@ Text {
   -color-button-bg: -color-alert-field-bg;
 }
 .dialog-pane > .button-bar > .container > .button:default {
+  -color-button-bg: -color-alert-preferred-bg;
+  -color-button-fg: -color-on-primary;
   -fx-font-weight: bold;
 }
 .dialog-pane > .button-bar > .container > .button.cancel:default {
+  -color-button-bg: -color-alert-field-bg;
+  -color-button-fg: -color-on-surface;
   -fx-font-weight: normal;
 }
 .dialog-pane > .button-bar > .container > .button:default, .dialog-pane > .button-bar > .container > .button.destructive {
-  -color-button-fg: -color-on-surface;
   -color-button-border: transparent;
   -color-button-bg-hover: -color-button-bg;
   -color-button-fg-hover: -color-button-fg;
@@ -3828,12 +3851,13 @@ Text {
   -color-button-border-pressed: transparent;
 }
 .dialog-pane > .button-bar > .container > .button.destructive {
-  -fx-text-fill: -color-error;
+  -color-button-fg: -color-on-surface;
+  -fx-text-fill: -color-alert-destructive-fg;
 }
-.dialog-pane > .button-bar > .container > .button:disabled {
+.dialog-pane > .button-bar > .container > .button:disabled, .dialog-pane > .button-bar > .container > .button:default:disabled {
   -color-button-bg: -color-alert-field-bg;
-  -color-button-fg: -color-primary;
-  -fx-opacity: 0.4;
+  -color-button-fg: -color-alert-action-fg-disabled;
+  -fx-text-fill: -color-button-fg;
 }
 
 .menu-button > .arrow-button {
@@ -7300,6 +7324,7 @@ Text {
 .photo-viewer {
   -color-photo-viewer-bg: -color-surface;
   -color-photo-viewer-immersive-bg: #000000;
+  -color-photo-viewer-bar-bg: -color-photo-bar-bg;
   -color-photo-viewer-bar-fg: -color-on-surface;
   -color-photo-viewer-caption-bg: -color-surface;
   -mobile-page-spacing: 20px;
@@ -7311,6 +7336,7 @@ Text {
   -fx-background-color: -color-photo-viewer-immersive-bg;
 }
 .photo-viewer > .top-bar {
+  -fx-background-color: -color-photo-viewer-bar-bg;
   -fx-alignment: center-left;
   -fx-min-height: 44px;
   -fx-padding: 0 4px;
@@ -7320,6 +7346,9 @@ Text {
 }
 .photo-viewer > .top-bar .label {
   -fx-text-fill: -color-photo-viewer-bar-fg;
+}
+.photo-viewer:immersive > .top-bar {
+  -fx-background-color: transparent;
 }
 .photo-viewer > .caption {
   -fx-background-color: -color-photo-viewer-caption-bg;

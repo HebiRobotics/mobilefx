@@ -57,8 +57,8 @@ final class DialogsPage {
     private static Region overlays() {
         var withTooltip = new Button("Hold for a tooltip");
         withTooltip.setTooltip(new Tooltip("A tooltip"));
-        // the look of a tooltip and a dialog without their windows, so the snapshots show them, the dialog as
-        // SceneDialog.confirm's destructive one
+        // the look of a tooltip and a dialog without their windows, so the snapshots show them, the dialog as a
+        // destructive alert without a preferred action
         var tooltip = new Label("A tooltip");
         tooltip.getStyleClass().add("tooltip");
         // JavaFX's DialogPane has no content bias, so a parent sizes it at prefHeight(-1), and outside a Dialog its
@@ -78,7 +78,6 @@ final class DialogsPage {
         deleteButton.setDefaultButton(false);
         var cancelButton = (Button) pane.lookupButton(ButtonType.CANCEL);
         cancelButton.getStyleClass().add("cancel");
-        cancelButton.setDefaultButton(true);
         var update = new Button("Open a dialog");
         update.setOnAction(event -> {
             var dialog = new Dialog<ButtonType>();

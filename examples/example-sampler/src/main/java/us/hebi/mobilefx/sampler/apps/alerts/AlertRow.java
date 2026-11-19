@@ -1,5 +1,7 @@
 package us.hebi.mobilefx.sampler.apps.alerts;
 
+import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
 import javafx.css.PseudoClass;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
@@ -16,7 +18,7 @@ import java.util.function.Consumer;
 
 /**
  * An alert's row with its robot's picture, a dot while unread and the subject in the error color for a fault, that
- * swipes to Done from its trailing edge and to Mute from its leading one
+ * swipes to Done from its trailing edge and to Read or Unread from its leading one, as Mail does
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -38,8 +40,8 @@ final class AlertRow extends SwipeRow {
         item.setOnAction(event -> onOpen.accept(this));
         setRow(item);
         action(Icons.CHECK, "Done", () -> onDone.accept(this));
-        getLeadingActions().add(mute);
         read = !alert.unread();
+        getLeadingActions().add(read ? unread : markRead);
         update();
     }
 
@@ -56,12 +58,7 @@ final class AlertRow extends SwipeRow {
     }
 
     void setRead() {
-        read = true;
-        update();
-    }
-
-    boolean isMuted() {
-        return muted;
+        setRead(true);
     }
 
     boolean matches(AlertsPage.Filter filter, String query) {
@@ -74,16 +71,37 @@ final class AlertRow extends SwipeRow {
                 .toLowerCase(Locale.ROOT).contains(query));
     }
 
-    private void setMuted(boolean value) {
-        muted = value;
-        getLeadingActions().set(0, value ? unmute : mute);
+    private void setRead(boolean value) {
+        read = value;
         update();
+        swapAtRest();
+    }
+
+    // the action behind the row turns over once the row is back, not while it still slides over it
+    private void swapAtRest() {
+        var next = read ? unread : markRead;
+        if (getLeadingActions().getFirst() == next) {
+            return;
+        }
+        if (Math.abs(getRow().getTranslateX()) < 0.5) {
+            getLeadingActions().set(0, next);
+            return;
+        }
+        getRow().translateXProperty().addListener(new InvalidationListener() {
+            @Override
+            public void invalidated(Observable obs) {
+                if (Math.abs(getRow().getTranslateX()) < 0.5) {
+                    getRow().translateXProperty().removeListener(this);
+                    swapAtRest();
+                }
+            }
+        });
     }
 
     private void update() {
         dot.setVisible(!isRead());
         item.getTitleLabel().pseudoClassStateChanged(UNREAD, !isRead());
-        item.setOverline(alert.robot() + " · " + alert.time() + (muted ? " · Muted" : ""));
+        item.setOverline(alert.robot() + " · " + alert.time());
     }
 
     private static final PseudoClass FAULT = PseudoClass.getPseudoClass("fault");
@@ -92,9 +110,8 @@ final class AlertRow extends SwipeRow {
     private final Alert alert;
     private final ListItem item = new ListItem();
     private final Region dot = new Region();
-    private final Action mute = new Action(Icons.VISIBILITY_OFF, "Mute", () -> setMuted(true));
-    private final Action unmute = new Action(Icons.VISIBILITY, "Unmute", () -> setMuted(false));
+    private final Action markRead = new Action(Icons.VISIBILITY, "Read", () -> setRead(true));
+    private final Action unread = new Action(Icons.VISIBILITY_OFF, "Unread", () -> setRead(false));
     private boolean read;
-    private boolean muted;
 
 }
