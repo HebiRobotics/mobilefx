@@ -87,7 +87,9 @@ final class SceneTooltip extends Region implements LayerEntry {
         Bounds bounds = sceneToLocal(owner.localToScene(owner.getLayoutBounds()));
         double above = bounds.getMinY() - TooltipPress.GAP - height;
         double x = bounds.getCenterX() - width / 2;
-        double y = above >= 0 ? above : bounds.getMaxY() + TooltipPress.GAP;
+        // above only where it stays out of the status bar, else below
+        var safe = Shell.safeArea(owner);
+        double y = above >= (safe == null ? 0 : safe.getTop()) ? above : bounds.getMaxY() + TooltipPress.GAP;
         // inside the root, as the window stays on the screen
         x = Math.max(0, Math.min(x, getWidth() - width));
         y = Math.max(0, Math.min(y, getHeight() - height));

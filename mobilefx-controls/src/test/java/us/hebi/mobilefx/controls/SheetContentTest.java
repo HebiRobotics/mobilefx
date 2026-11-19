@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.css.PseudoClass;
 import javafx.scene.Scene;
@@ -83,19 +84,19 @@ public class SheetContentTest {
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 var scroll = scroll(sheet);
-                var footer = add.getParent();
-                double bottom = viewportBottom(scroll) - bottomSheet.snappedBottomInset();
-                assertEquals(bottom, bounds(footer).getMaxY(), 0.5, platform + " at the bottom of the viewport");
+                var footer = (Region) add.getParent();
+                double bottom = viewportBottom(scroll) - bottomSheet.snappedBottomInset() - footer.snappedBottomInset();
+                assertEquals(bottom, bounds(add).getMaxY(), 0.5, platform + " at the bottom of the viewport");
                 assertTrue(contentUnder(footer), platform + " over the content");
 
                 scroll.setVvalue(0.5);
                 layOut(root);
-                assertEquals(bottom, bounds(footer).getMaxY(), 0.5, platform + " stays while the content scrolls");
+                assertEquals(bottom, bounds(add).getMaxY(), 0.5, platform + " stays while the content scrolls");
                 assertTrue(contentUnder(footer), platform.name());
 
                 scroll.setVvalue(scroll.getVmax());
                 layOut(root);
-                assertEquals(bottom, bounds(footer).getMaxY(), 0.5, platform + " at the end of the content");
+                assertEquals(bottom, bounds(add).getMaxY(), 0.5, platform + " at the end of the content");
                 assertFalse(contentUnder(footer), platform + " with nothing under it");
             });
         }
@@ -113,12 +114,32 @@ public class SheetContentTest {
                 layOut(root);
                 root.applyKeyboard(300, Duration.ZERO, null);
                 FxTester.layoutPulse(root.getScene());
-                var footer = add.getParent();
-                double above = HEIGHT - 300 - bounds(footer).getMaxY();
+                var footer = (Region) add.getParent();
+                double above = HEIGHT - 300 - bounds(add).getMaxY() - footer.snappedBottomInset();
                 assertEquals(Shell.KEYBOARD_GAP, above, 0.5, platform + " a gap above the keyboard");
                 assertTrue(bounds(footer).getMinY() >= bounds(scroll(sheet)).getMinY(), platform + " in the sheet");
                 root.applyKeyboard(0, Duration.ZERO, null);
                 FxTester.layoutPulse(root.getScene());
+            });
+        }
+    }
+
+    @FxTest
+    public void footerCoversTheSafeAreaBelowIt() {
+        for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var shell = new Shell();
+                shell.addTab("One", Icons.CHECK, new Page("One", new StackPane()));
+                shell.safeAreaProperty().set(new Insets(24, 0, 48, 0));
+                var root = root(platform, shell);
+                var add = new Button("Add");
+                var bottomSheet = new BottomSheet("Tall").content(cell(100, 2000)).footer(add);
+                bottomSheet.show(shell);
+                layOut(root);
+                var footer = add.getParent();
+                double bottom = viewportBottom(scroll(ModalSheet.of(bottomSheet)));
+                assertTrue(bounds(add).getMaxY() <= bottom - 48, platform + " above the navigation bar");
+                assertEquals(bottom, bounds(footer).getMaxY(), 0.5, platform + " over the content down to the bottom edge");
             });
         }
     }

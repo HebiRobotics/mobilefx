@@ -529,9 +529,14 @@ public class BottomSheet extends VBox implements Overlay {
         return scrollArea;
     }
 
+    // the footer's surface down through the sheet's padding for the safe area, which the content would show in under it
+    // (sampler sheet with two detents, S20 polish8)
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
+        if (footer != null) {
+            footer.resize(footer.getWidth(), snapSizeY(getHeight() - footer.getLayoutY()));
+        }
         pinFooter();
     }
 

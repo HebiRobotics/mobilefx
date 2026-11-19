@@ -201,8 +201,10 @@ final class SceneRichTooltip extends Region {
         double height = Math.min(snapSizeY(card.prefHeight(width)), getHeight());
         Bounds bounds = sceneToLocal(owner.localToScene(owner.getLayoutBounds()));
         double gap = ios ? IOS_EDGE : GAP;
+        // above only where it stays out of the status bar, else below (sampler Tips, S20 polish8)
+        var safe = Shell.safeArea(owner);
         double above = bounds.getMinY() - gap - height;
-        boolean below = above < 0;
+        boolean below = above < (safe == null ? 0 : safe.getTop());
         double x = ios ? IOS_MARGIN : Math.max(0, Math.min(bounds.getCenterX() - width / 2, getWidth() - width));
         double y = Math.max(0, Math.min(below ? bounds.getMaxY() + gap : above, getHeight() - height));
         card.resizeRelocate(snapPositionX(x), snapPositionY(y), width, height);

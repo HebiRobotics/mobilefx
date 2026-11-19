@@ -4,6 +4,7 @@ import javafx.application.ColorScheme;
 import javafx.event.Event;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleRole;
@@ -22,6 +23,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
+import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
@@ -244,6 +246,34 @@ public class RichTooltipTest {
         assertTrue(shown.getChildren().get(3).isVisible(), "iOS always has its arrow");
         assertEquals(button.getWidth() / 2, arrow.getCenterX(), 1, "at the node");
         assertEquals(new BoundingBox(Math.round(arrow.getMinX()), -14, 28, 12).toString(), round(arrow).toString());
+    }
+
+    @FxTest
+    public void belowWithoutRoomUnderTheStatusBar() throws Exception {
+        // the card's height, then the button where it fits above only over the status bar
+        MobileTheme.setPlatform(MobileOs.ANDROID);
+        var button = button();
+        var content = new VBox(button);
+        content.setAlignment(Pos.TOP_CENTER);
+        var root = new MobileRoot(content);
+        var host = FxTester.runAndWait(FakeHost::install);
+        try {
+            FxTester.runAndWait(() -> host.setSafeArea(new Insets(24, 0, 48, 0)));
+            FxTester.showScene(() -> new Scene(root), 360, 800);
+            var tooltip = (RichTooltip) button.getTooltip();
+            tooltip.showInScene(button);
+            FxTester.waitForEvents();
+            double height = inScene(root).getCard().getHeight();
+            tooltip.hideInScene();
+            FxTester.runAndWait(() -> content.setStyle("-fx-padding: " + (height + 8 + 12) + " 0 0 0;"));
+            FxTester.waitForEvents();
+            tooltip.showInScene(button);
+            FxTester.waitForEvents();
+            assertEquals(button.getHeight() + 8, fromButton(button, inScene(root).getCard()).getMinY(), 1, "below the button");
+            tooltip.hideInScene();
+        } finally {
+            FxTester.runAndWait(host::close);
+        }
     }
 
     @FxTest

@@ -8,6 +8,7 @@ import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.MobileRoot.Layer;
+import us.hebi.mobilefx.testing.FakeHost;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
@@ -173,6 +175,41 @@ public class TooltipPressTest {
             assertEquals("Another", label.getText(), "let go at the hide");
             assertEquals(List.of("showing", "shown", "hiding", "hidden"), events);
         });
+    }
+
+    @FxTest
+    public void belowWithoutRoomUnderTheStatusBar() throws Exception {
+        // the label's height above the button, then the button where it fits above only over the status bar
+        FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.ANDROID));
+        var button = button(new AtomicInteger());
+        var content = FxTester.runAndWait(() -> new VBox(button));
+        var root = FxTester.runAndWait(() -> new MobileRoot(content));
+        var host = FxTester.runAndWait(FakeHost::install);
+        try {
+            FxTester.runAndWait(() -> {
+                host.setSafeArea(new Insets(24, 0, 48, 0));
+                content.setStyle("-fx-padding: 150 0 0 0;");
+            });
+            FxTester.showScene(() -> new Scene(root), 360, 800);
+            longPress(button);
+            FxTester.waitForEvents();
+            double height = FxTester.runAndWait(() -> {
+                var bounds = fromButton(button);
+                assertEquals(-4, bounds.getMaxY(), 1, "above with room");
+                assertTrue(root.back());
+                return bounds.getHeight();
+            });
+            FxTester.runAndWait(() -> content.setStyle("-fx-padding: " + (height + 4 + 12) + " 0 0 0;"));
+            FxTester.waitForEvents();
+            longPress(button);
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                assertEquals(button.getHeight() + 4, fromButton(button).getMinY(), 1, "below the button");
+                assertTrue(root.back());
+            });
+        } finally {
+            FxTester.runAndWait(host::close);
+        }
     }
 
     @FxTest

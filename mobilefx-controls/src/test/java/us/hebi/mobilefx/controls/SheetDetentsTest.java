@@ -430,11 +430,11 @@ public class SheetDetentsTest {
                 var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE).footer(add);
                 ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
-                double bottom = HEIGHT - bottomSheet.snappedBottomInset();
-                assertEquals(bottom, bounds(add.getParent()).getMaxY(), 0.5, kind + " at the medium detent");
+                double bottom = HEIGHT - bottomSheet.snappedBottomInset() - ((Region) add.getParent()).snappedBottomInset();
+                assertEquals(bottom, bounds(add).getMaxY(), 0.5, kind + " at the medium detent");
                 bottomSheet.setSelectedDetent(Detent.LARGE);
                 layOut(root);
-                assertEquals(bottom, bounds(add.getParent()).getMaxY(), 0.5, kind + " at the large one");
+                assertEquals(bottom, bounds(add).getMaxY(), 0.5, kind + " at the large one");
             });
         }
     }
