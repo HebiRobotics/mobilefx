@@ -33,12 +33,12 @@ public final class GalleryPage extends Page {
 
     public static Shell create() {
         var shell = new Shell();
-        shell.addTab("Gallery", Icons.IMAGE, new GalleryPage());
+        shell.addTab("Photo Viewer", Icons.IMAGE, new GalleryPage());
         return shell;
     }
 
     GalleryPage() {
-        super("Gallery");
+        super("Photo Viewer");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         mode.setSelectedIndex(0);
         mode.selectedIndexProperty().addListener(obs -> fill());

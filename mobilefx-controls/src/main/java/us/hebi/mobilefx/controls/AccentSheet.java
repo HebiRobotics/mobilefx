@@ -114,6 +114,7 @@ final class AccentSheet {
         tokens.put("button-fg-disabled", rgba(nv.tone(dark ? 80 : 30), 0.38));
         tokens.put("button-tonal-disabled", rgba(onSurface, 0.12));
         tokens.put("button-tonal-fg-disabled", rgba(onSurface, 0.38));
+        tokens.put("button-outline-disabled", rgba(nv.tone(dark ? 30 : 80), 0.1));
         return tokens;
     }
 

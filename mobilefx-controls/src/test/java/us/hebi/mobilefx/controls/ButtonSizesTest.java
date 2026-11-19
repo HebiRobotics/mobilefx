@@ -3,9 +3,14 @@ package us.hebi.mobilefx.controls;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
+import javafx.scene.control.Labeled;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.BackgroundFill;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
@@ -143,7 +148,8 @@ public class ButtonSizesTest {
         FxTester.runAndWait(() -> {
             var plain = disabled(null);
             var styled = List.of(disabled(Styles.TONAL), disabled(Styles.SUCCESS), disabled(Styles.DESTRUCTIVE),
-                    disabled("button-outlined"), disabled(Styles.ELEVATED));
+                    disabled("button-outlined"), disabled(Styles.ELEVATED), disabled("accent button-outlined"),
+                    disabled("success button-outlined"), disabled("destructive button-outlined"));
             var root = new VBox(plain);
             root.getChildren().addAll(styled);
             var scene = new Scene(root, 393, 600);
@@ -189,16 +195,189 @@ public class ButtonSizesTest {
         });
     }
 
+    // a style's outlined and flat buttons take the outlined and flat looks
+    @FxTest
+    public void disabledCombinationsTakeTheirLook() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var outlined = disabled("button-outlined");
+                var flat = disabled(Styles.FLAT);
+                var outlinedCombos = List.of(disabled("accent button-outlined"), disabled("success button-outlined"),
+                        disabled("destructive button-outlined"));
+                var flatCombos = List.of(disabled("accent flat"), disabled("success flat"), disabled("destructive flat"));
+                var root = new VBox(outlined, flat);
+                root.getChildren().addAll(outlinedCombos);
+                root.getChildren().addAll(flatCombos);
+                var scene = new Scene(root, 393, 800);
+                scene.setUserAgentStylesheet(FontScaleSheet.of(platform, 1));
+                root.applyCss();
+                root.layout();
+                for (Button button : outlinedCombos) {
+                    String name = platform + " " + button.getText();
+                    assertEquals(fills(outlined), fills(button), name);
+                    assertEquals(outlined.getTextFill(), button.getTextFill(), name);
+                }
+                for (Button button : flatCombos) {
+                    String name = platform + " " + button.getText();
+                    assertEquals(fills(flat), fills(button), name);
+                    assertEquals(flat.getTextFill(), button.getTextFill(), name);
+                }
+            }
+        });
+    }
+
+    // Compose's disabled outlined button keeps a 1 dp outline in outlineVariant at 0.1 around its capsule, at the size
+    // of the same filled button
+    @FxTest
+    public void disabledOutlinedKeepsItsOutlineOnAndroid() {
+        FxTester.runAndWait(() -> {
+            var outlined = List.of(disabled("button-outlined"), disabled("accent button-outlined"),
+                    disabled("button-outlined small"), disabled("button-outlined large"));
+            var filled = List.of(disabled(null), disabled(Styles.ACCENT), disabled(Styles.SMALL), disabled(Styles.LARGE));
+            var root = new VBox();
+            root.getChildren().addAll(outlined);
+            root.getChildren().addAll(filled);
+            var scene = new Scene(root, 393, 800);
+            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 1));
+            root.applyCss();
+            root.layout();
+            for (int i = 0; i < outlined.size(); i++) {
+                var button = outlined.get(i);
+                String name = button.getText();
+                assertNotNull(button.getBorder(), name);
+                assertEquals(1, button.getBorder().getStrokes().size(), name);
+                var stroke = button.getBorder().getStrokes().get(0);
+                assertEquals(Color.rgb(202, 196, 208, 0.1), stroke.getTopStroke(), name);
+                assertEquals(1, stroke.getWidths().getTop(), name);
+                assertEquals(button.getBackground().getFills().get(0).getInsets(), stroke.getInsets(), name);
+                assertEquals(filled.get(i).getInsets(), button.getInsets(), name);
+                assertEquals(filled.get(i).getHeight(), button.getHeight(), name);
+            }
+        });
+    }
+
+    // Compose's outlined button draws a 1 dp outline in outlineVariant around its capsule, at the size of the plain button
+    @FxTest
+    public void outlinedHasItsOutlineOnAndroid() {
+        FxTester.runAndWait(() -> {
+            var outlined = List.of(button("button-outlined"), button("accent button-outlined"),
+                    button("button-outlined small"), button("button-outlined large"));
+            var plain = List.of(button(null), button(Styles.ACCENT), button(Styles.SMALL), button(Styles.LARGE));
+            var root = new VBox();
+            root.getChildren().addAll(outlined);
+            root.getChildren().addAll(plain);
+            var scene = new Scene(root, 393, 800);
+            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 1));
+            root.applyCss();
+            root.layout();
+            for (int i = 0; i < outlined.size(); i++) {
+                var button = outlined.get(i);
+                String name = button.getText();
+                assertNotNull(button.getBorder(), name);
+                assertEquals(1, button.getBorder().getStrokes().size(), name);
+                var stroke = button.getBorder().getStrokes().get(0);
+                assertEquals(Color.rgb(202, 196, 208), stroke.getTopStroke(), name);
+                assertEquals(1, stroke.getWidths().getTop(), name);
+                assertEquals(button.getBackground().getFills().get(0).getInsets(), stroke.getInsets(), name);
+                assertEquals(plain.get(i).getInsets(), button.getInsets(), name);
+                assertEquals(plain.get(i).getHeight(), button.getHeight(), name);
+            }
+        });
+    }
+
+    // the menu buttons' outline, at the size of the plain menu button with the same text
+    @FxTest
+    public void outlinedMenuButtonsHaveTheOutlineOnAndroid() {
+        FxTester.runAndWait(() -> {
+            var outlined = List.<ButtonBase>of(new MenuButton("Menu"), new SplitMenuButton());
+            var plain = List.<ButtonBase>of(new MenuButton("Menu"), new SplitMenuButton());
+            for (var button : outlined) {
+                button.getStyleClass().add("button-outlined");
+            }
+            ((SplitMenuButton) outlined.get(1)).setText("Split");
+            ((SplitMenuButton) plain.get(1)).setText("Split");
+            var root = new VBox();
+            root.getChildren().addAll(outlined);
+            root.getChildren().addAll(plain);
+            var scene = new Scene(root, 393, 800);
+            scene.setUserAgentStylesheet(FontScaleSheet.of(MobileOs.ANDROID, 1));
+            root.applyCss();
+            root.layout();
+            for (int i = 0; i < outlined.size(); i++) {
+                var button = outlined.get(i);
+                String name = button.getClass().getSimpleName();
+                assertNotNull(button.getBorder(), name);
+                assertEquals(1, button.getBorder().getStrokes().size(), name);
+                var stroke = button.getBorder().getStrokes().get(0);
+                assertEquals(Color.rgb(202, 196, 208), stroke.getTopStroke(), name);
+                assertEquals(1, stroke.getWidths().getTop(), name);
+                assertEquals(button.getBackground().getFills().get(0).getInsets(), stroke.getInsets(), name);
+                assertEquals(plain.get(i).getInsets(), button.getInsets(), name);
+                assertEquals(plain.get(i).getHeight(), button.getHeight(), name);
+                assertEquals(plain.get(i).getWidth(), button.getWidth(), name);
+            }
+        });
+    }
+
+    private static Button button(String style) {
+        var button = new Button(style == null ? "Plain" : style);
+        if (style != null) {
+            button.getStyleClass().addAll(style.split(" "));
+        }
+        return button;
+    }
+
+    // iOS's outlined, elevated and plain buttons as UIButton.Configuration's bordered and gray, a gray fill under the label, Android's stays the surface
+    @FxTest
+    public void outlinedIsBorderedOnIos() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                boolean ios = platform == MobileOs.IOS;
+                var outlined = new Button("Outlined");
+                outlined.getStyleClass().add("button-outlined");
+                var elevated = new Button("Elevated");
+                elevated.getStyleClass().add(Styles.ELEVATED);
+                var plain = new Button("Plain");
+                var toggle = new ToggleButton("Toggle");
+                var menu = new MenuButton("Menu");
+                var split = new SplitMenuButton();
+                var fill = new Region();
+                fill.setStyle("-fx-background-color: " + (ios ? "-color-button-gray-fill" : "-color-surface"));
+                var label = new Region();
+                label.setStyle("-fx-background-color: " + (ios ? "-color-on-surface" : "-color-on-surface-variant"));
+                var root = new VBox(outlined, elevated, plain, toggle, menu, split, fill, label);
+                var scene = new Scene(root, 393, 400);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                root.applyCss();
+                root.layout();
+                var fills = fills(outlined);
+                assertEquals(fills(fill).get(0), fills.get(fills.size() - 1), platform.name());
+                assertEquals(fills(label).get(0), outlined.getTextFill(), platform.name());
+                assertNotEquals(Color.TRANSPARENT, fills.get(fills.size() - 1), platform.name());
+                if (ios) {
+                    assertEquals(fills(fill).get(0), fills(elevated).get(fills(elevated).size() - 1));
+                    assertEquals(fills(label).get(0), elevated.getTextFill());
+                    for (var gray : List.<Region>of(plain, toggle, menu, split)) {
+                        assertEquals(fills(fill).get(0), fills(gray).get(fills(gray).size() - 1), gray.getClass().getSimpleName());
+                    }
+                    for (var gray : List.of(plain, toggle, menu)) {
+                        assertEquals(fills(label).get(0), ((Labeled) gray).getTextFill(), gray.getClass().getSimpleName());
+                    }
+                }
+            }
+        });
+    }
+
     private static Button disabled(String style) {
         var button = new Button(style == null ? "Plain" : style);
         if (style != null) {
-            button.getStyleClass().add(style);
+            button.getStyleClass().addAll(style.split(" "));
         }
         button.setDisable(true);
         return button;
     }
 
-    private static List<Paint> fills(Button button) {
+    private static List<Paint> fills(Region button) {
         return button.getBackground().getFills().stream().map(BackgroundFill::getFill).toList();
     }
 

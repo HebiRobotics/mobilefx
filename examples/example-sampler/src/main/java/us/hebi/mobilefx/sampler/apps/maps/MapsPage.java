@@ -40,10 +40,10 @@ import java.util.Locale;
  * office. The menu's switch keeps the map out of the system bars instead
  */
 @Reachable(resources = "maps.css")
-final class MapsPage extends Page {
+public final class MapsPage extends Page {
 
     MapsPage() {
-        super("Maps");
+        super("Native Maps");
         map.setAccessibleText("Map of Pittsburgh");
         search.setPromptText("Search Maps");
         search.setResults(Page.scrollPane(suggestions));
@@ -179,7 +179,7 @@ final class MapsPage extends Page {
     }
 
     // Material's location_on, SF Symbols' mappin
-    static final Icon PLACE = Icon.ofPath("place", "Place", "M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"
+    public static final Icon PLACE = Icon.ofPath("place", "Place", "M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"
             + "M12 12.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z");
     // Material's my_location, a ring with four ticks around its center
     private static final Icon RECENTER = Icon.ofPath("recenter", "Re-center", "M12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"

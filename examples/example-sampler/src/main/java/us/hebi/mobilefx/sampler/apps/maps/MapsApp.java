@@ -12,7 +12,7 @@ public final class MapsApp {
 
     public static Shell create() {
         var shell = new Shell();
-        shell.addTab("Maps", MapsPage.PLACE, new MapsPage());
+        shell.addTab("Native Maps", MapsPage.PLACE, new MapsPage());
         return shell;
     }
 

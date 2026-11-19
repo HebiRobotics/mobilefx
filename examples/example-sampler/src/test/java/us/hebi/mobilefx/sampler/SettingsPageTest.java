@@ -76,7 +76,7 @@ public class SettingsPageTest {
                         "# Developer", "Frame counter", "Outline slow paths", "Test pages", "# About", "Version", "What this app is", "Open source licenses", "Export pages..."), lines(rows), start.name());
                 assertEquals(List.of(text(start), "System", "Default", "Gestures", "System", "Standard"), values(rows), start.name());
             });
-            choose(root, rows, "Platform", List.of("iOS", "Android"), text(start), text(other));
+            choose(root, rows, "Platform", List.of("iOS", "Material"), text(start), text(other));
             FxTester.runAndWait(() -> {
                 assertEquals(other, MobileTheme.getPlatform(), start + " applied at once");
                 assertEquals(MobileTheme.getStylesheet(other), Application.getUserAgentStylesheet(), start.name());
@@ -149,7 +149,7 @@ public class SettingsPageTest {
                 MobileOs other = start == MobileOs.IOS ? MobileOs.ANDROID : MobileOs.IOS;
                 var root = startOnSettings(start, Animations.FULL);
                 var rows = rows(root);
-                choose(root, rows, "Platform", List.of("iOS", "Android"), text(start), text(other));
+                choose(root, rows, "Platform", List.of("iOS", "Material"), text(start), text(other));
                 FxTester.waitForEvents();
                 FxTester.runAndWait(() -> {
                     assertEquals(other, MobileTheme.getPlatform(), start.name());
@@ -245,7 +245,7 @@ public class SettingsPageTest {
 
     // the Platform row's value
     private static String text(MobileOs platform) {
-        return platform == MobileOs.IOS ? "iOS" : "Android";
+        return platform == MobileOs.IOS ? "iOS" : "Material";
     }
 
     // the value at the end of each row that opens a choice

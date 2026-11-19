@@ -21,7 +21,7 @@ public final class SignInApp {
     public static Shell create() {
         var shell = new Shell();
         shell.getStylesheets().add(STYLESHEET);
-        shell.addTab("Sign in", Icons.PERSON, new EmailPage());
+        shell.addTab("Sign-in Flow", Icons.PERSON, new EmailPage());
         return shell;
     }
 

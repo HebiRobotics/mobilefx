@@ -39,7 +39,7 @@ final class AlertsPage extends Page {
     }
 
     AlertsPage() {
-        super("Alerts");
+        super("Swipe Lists");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         getTopAppBar().setSearch(search);
         search.setPromptText("Search robots and alerts");

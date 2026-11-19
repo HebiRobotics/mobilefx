@@ -24,7 +24,11 @@ final class TypographyPage {
 
     static Region create() {
         var page = new VBox(12);
-        for (TextRole role : EnumSet.range(TextRole.LARGE_TITLE, TextRole.LABEL_LARGE)) {
+        for (TextRole role : EnumSet.range(TextRole.LARGE_TITLE, TextRole.CAPTION_2)) {
+            page.getChildren().add(step(role));
+        }
+        page.getChildren().add(TextRole.HEADLINE.label("Material only"));
+        for (TextRole role : EnumSet.range(TextRole.TITLE_LARGE, TextRole.LABEL_LARGE)) {
             page.getChildren().add(step(role));
         }
         page.setPadding(new Insets(16));

@@ -17,7 +17,7 @@ public final class AlertsApp {
     public static Shell create() {
         var shell = new Shell();
         shell.getStylesheets().add(STYLESHEET);
-        shell.addTab("Alerts", Icons.WARNING, new AlertsPage());
+        shell.addTab("Swipe Lists", Icons.WARNING, new AlertsPage());
         return shell;
     }
 

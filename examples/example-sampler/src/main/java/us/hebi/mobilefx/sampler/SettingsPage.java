@@ -44,7 +44,7 @@ final class SettingsPage extends Page {
         developer.setFooter("Single-behavior pages that the automated tests open. Some look bare on purpose.");
         rows = new VBox(
                 new ListGroup("Appearance",
-                        choices("Platform", MobileTheme.platformProperty(), List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Android"),
+                        choices("Platform", MobileTheme.platformProperty(), List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Material"),
                         choices("Light or dark", MobileTheme.appearanceProperty(),
                                 List.of(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK), "System", "Light", "Dark"),
                         choices("Accent", MobileTheme.accentProperty(), Arrays.asList(null, FIELD_ORANGE), "Default", "Orange"),

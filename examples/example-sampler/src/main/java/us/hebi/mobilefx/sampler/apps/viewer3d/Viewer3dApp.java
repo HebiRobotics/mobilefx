@@ -13,7 +13,7 @@ public final class Viewer3dApp {
 
     public static Shell create() {
         var shell = new Shell();
-        shell.addTab("3D viewer", Icons.VISIBILITY, new ViewerPage());
+        shell.addTab("3D Viewer", Icons.VISIBILITY, new ViewerPage());
         return shell;
     }
 

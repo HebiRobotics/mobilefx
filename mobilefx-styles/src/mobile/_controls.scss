@@ -36,12 +36,15 @@ $button-height-large: 50px !default;
 $button-padding-x-large: 20px !default;
 $button-type-large: button !default;
 // the buttons of the style classes tonal and elevated, iOS's tinted and gray buttons by default: the tint lightened
-// under the tint, the gray fill under the tint, without a shadow
+// under the tint, the gray fill under the label, without a shadow
 $button-tonal-bg: -color-primary-container !default;
 $button-tonal-fg: -color-on-primary-container !default;
 $button-elevated-bg: -color-secondary-container !default;
 $button-elevated-fg: -color-primary !default;
 $button-elevation: none !default;
+$button-bg: -color-secondary-container !default;
+$button-fg: -color-on-secondary-container !default;
+$button-outlined-bg: -color-surface !default;
 $button-outlined-fg: -color-primary !default;
 // behind a selected icon button of the standard look, which Compose leaves without a container
 $icon-button-selected-bg: transparent !default;
@@ -489,15 +492,28 @@ $badge-offset-y: 9px !default;
   -fx-underline: false;
 }
 
+// the plain buttons, UIButton.Configuration's gray on iOS
+.button, .toggle-button, .menu-button, .split-menu-button {
+  -color-button-bg: $button-bg;
+  -color-button-fg: $button-fg;
+}
+
 // Compose's FilledTonalButton and ElevatedButton as the style classes tonal and elevated beside accent (filled),
-// button-outlined and flat, UIButton.Configuration's tinted and gray on iOS
+// button-outlined and flat, UIButton.Configuration's tinted and gray on iOS, whose outlined is .bordered()
 .button.tonal {
   -color-button-bg: $button-tonal-bg;
   -color-button-fg: $button-tonal-fg;
 }
 
 .button.button-outlined, .split-menu-button.button-outlined {
+  -color-button-bg: $button-outlined-bg;
   -color-button-fg: $button-outlined-fg;
+}
+
+.button.accent.button-outlined, .button.success.button-outlined, .button.destructive.button-outlined,
+.split-menu-button.accent.button-outlined, .split-menu-button.success.button-outlined,
+.split-menu-button.destructive.button-outlined {
+  -color-button-bg: $button-outlined-bg;
 }
 
 .button.elevated {
@@ -548,8 +564,44 @@ $badge-offset-y: 9px !default;
     }
 
     &.flat:disabled, &.accent.flat:disabled, &.success.flat:disabled, &.destructive.flat:disabled,
-    &.button-outlined:disabled {
+    &.button-outlined:disabled, &.accent.button-outlined:disabled, &.success.button-outlined:disabled,
+    &.destructive.button-outlined:disabled {
       @include button-disabled(transparent, -color-button-fg-disabled);
+    }
+  }
+
+  // the outlined button's 1 dp outlineVariant outline around the capsule, at 0.1 when disabled (Button.kt:1538-1549)
+  .button, .toggle-button, .menu-button, .split-menu-button {
+    &.button-outlined, &.accent.button-outlined, &.success.button-outlined, &.destructive.button-outlined {
+      -fx-border-color: -color-outline-variant;
+      -fx-border-width: 1px;
+      -fx-border-insets: $button-inset 0;
+      -fx-border-radius: shape.$radius-full;
+      -fx-padding: -1px ($button-padding-x - 1px);
+    }
+
+    &.button-outlined:disabled, &.accent.button-outlined:disabled, &.success.button-outlined:disabled,
+    &.destructive.button-outlined:disabled {
+      -fx-border-color: -color-button-outline-disabled;
+    }
+  }
+
+  // a menu button's label and arrow are as tall as the target, the outline's insets come off the padding
+  .menu-button, .split-menu-button {
+    &.button-outlined, &.accent.button-outlined, &.success.button-outlined, &.destructive.button-outlined {
+      -fx-padding: (-$button-inset - 1px) ($button-padding-x - 1px);
+    }
+  }
+
+  .button, .toggle-button {
+    &.small.button-outlined {
+      -fx-border-insets: math.div($min-target - $button-height-small, 2) 0;
+      -fx-padding: -1px ($button-padding-x-small - 1px);
+    }
+
+    &.large.button-outlined {
+      -fx-border-insets: 0;
+      -fx-padding: -1px ($button-padding-x-large - 1px);
     }
   }
 
@@ -576,7 +628,8 @@ $badge-offset-y: 9px !default;
   // measured. JavaFX weighs a pseudo-class below a style class, so each style names itself to beat its own colors.
   .button, .toggle-button, .menu-button, .split-menu-button {
     &:disabled, &.accent:disabled, &.tonal:disabled, &.success:disabled, &.destructive:disabled,
-    &.button-outlined:disabled, &.elevated:disabled {
+    &.button-outlined:disabled, &.elevated:disabled, &.accent.button-outlined:disabled,
+    &.success.button-outlined:disabled, &.destructive.button-outlined:disabled {
       -color-button-bg: -color-secondary-container;
       -color-button-bg-hover: -color-button-bg;
       -color-button-bg-focused: -color-button-bg;

@@ -241,6 +241,7 @@ Text {
   -color-switch-on: #34c759;
   -color-switch-track: rgba(60, 60, 67, 0.298);
   -color-slider-track: rgba(120, 120, 128, 0.2);
+  -color-button-gray-fill: rgba(118, 118, 128, 0.16);
   -color-joystick-fill: -color-secondary-container;
   -color-joystick-fill-active: rgba(118, 118, 128, 0.2);
   -color-segment-border-disabled: transparent;
@@ -249,6 +250,7 @@ Text {
   -color-button-fg-disabled: -color-outline;
   -color-button-tonal-disabled: -color-secondary-container;
   -color-button-tonal-fg-disabled: -color-outline;
+  -color-button-outline-disabled: transparent;
   -color-menu-separator: #ebebeb;
   -color-list-cell-selected: #d1d1d6;
   -color-alert-field-bg: #d4d4d4;
@@ -346,6 +348,7 @@ Text {
     -color-switch-on: #30d158;
     -color-switch-track: rgba(235, 235, 245, 0.298);
     -color-slider-track: rgba(120, 120, 128, 0.22);
+    -color-button-gray-fill: rgba(118, 118, 128, 0.32);
     -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
     -color-segment-fg-disabled: rgba(235, 235, 245, 0.298);
     -color-menu-separator: #38383a;
@@ -408,6 +411,7 @@ Text {
   -color-switch-on: #30d158;
   -color-switch-track: rgba(235, 235, 245, 0.298);
   -color-slider-track: rgba(120, 120, 128, 0.22);
+  -color-button-gray-fill: rgba(118, 118, 128, 0.32);
   -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
   -color-segment-fg-disabled: rgba(235, 235, 245, 0.298);
   -color-menu-separator: #38383a;
@@ -477,6 +481,7 @@ Text {
   -color-switch-on: #34c759;
   -color-switch-track: rgba(60, 60, 67, 0.298);
   -color-slider-track: rgba(120, 120, 128, 0.2);
+  -color-button-gray-fill: rgba(118, 118, 128, 0.16);
   -color-joystick-fill: -color-secondary-container;
   -color-joystick-fill-active: rgba(118, 118, 128, 0.2);
   -color-segment-border-disabled: transparent;
@@ -485,6 +490,7 @@ Text {
   -color-button-fg-disabled: -color-outline;
   -color-button-tonal-disabled: -color-secondary-container;
   -color-button-tonal-fg-disabled: -color-outline;
+  -color-button-outline-disabled: transparent;
   -color-menu-separator: #ebebeb;
   -color-list-cell-selected: #d1d1d6;
   -color-alert-field-bg: #d4d4d4;
@@ -3699,18 +3705,30 @@ Text {
   -fx-underline: false;
 }
 
+.button, .toggle-button, .menu-button, .split-menu-button {
+  -color-button-bg: -color-button-gray-fill;
+  -color-button-fg: -color-on-surface;
+}
+
 .button.tonal {
   -color-button-bg: -color-primary-container;
   -color-button-fg: -color-on-primary-container;
 }
 
 .button.button-outlined, .split-menu-button.button-outlined {
-  -color-button-fg: -color-primary;
+  -color-button-bg: -color-button-gray-fill;
+  -color-button-fg: -color-on-surface;
+}
+
+.button.accent.button-outlined, .button.success.button-outlined, .button.destructive.button-outlined,
+.split-menu-button.accent.button-outlined, .split-menu-button.success.button-outlined,
+.split-menu-button.destructive.button-outlined {
+  -color-button-bg: -color-button-gray-fill;
 }
 
 .button.elevated {
-  -color-button-bg: -color-secondary-container;
-  -color-button-fg: -color-primary;
+  -color-button-bg: -color-button-gray-fill;
+  -color-button-fg: -color-on-surface;
   -fx-effect: none;
 }
 .button.elevated:disabled {
@@ -3725,7 +3743,7 @@ Text {
   -fx-skin: "javafx.scene.control.skin.ToggleButtonSkin";
 }
 
-.button:disabled, .button.accent:disabled, .button.tonal:disabled, .button.success:disabled, .button.destructive:disabled, .button.button-outlined:disabled, .button.elevated:disabled, .toggle-button:disabled, .toggle-button.accent:disabled, .toggle-button.tonal:disabled, .toggle-button.success:disabled, .toggle-button.destructive:disabled, .toggle-button.button-outlined:disabled, .toggle-button.elevated:disabled, .menu-button:disabled, .menu-button.accent:disabled, .menu-button.tonal:disabled, .menu-button.success:disabled, .menu-button.destructive:disabled, .menu-button.button-outlined:disabled, .menu-button.elevated:disabled, .split-menu-button:disabled, .split-menu-button.accent:disabled, .split-menu-button.tonal:disabled, .split-menu-button.success:disabled, .split-menu-button.destructive:disabled, .split-menu-button.button-outlined:disabled, .split-menu-button.elevated:disabled {
+.button:disabled, .button.accent:disabled, .button.tonal:disabled, .button.success:disabled, .button.destructive:disabled, .button.button-outlined:disabled, .button.elevated:disabled, .button.accent.button-outlined:disabled, .button.success.button-outlined:disabled, .button.destructive.button-outlined:disabled, .toggle-button:disabled, .toggle-button.accent:disabled, .toggle-button.tonal:disabled, .toggle-button.success:disabled, .toggle-button.destructive:disabled, .toggle-button.button-outlined:disabled, .toggle-button.elevated:disabled, .toggle-button.accent.button-outlined:disabled, .toggle-button.success.button-outlined:disabled, .toggle-button.destructive.button-outlined:disabled, .menu-button:disabled, .menu-button.accent:disabled, .menu-button.tonal:disabled, .menu-button.success:disabled, .menu-button.destructive:disabled, .menu-button.button-outlined:disabled, .menu-button.elevated:disabled, .menu-button.accent.button-outlined:disabled, .menu-button.success.button-outlined:disabled, .menu-button.destructive.button-outlined:disabled, .split-menu-button:disabled, .split-menu-button.accent:disabled, .split-menu-button.tonal:disabled, .split-menu-button.success:disabled, .split-menu-button.destructive:disabled, .split-menu-button.button-outlined:disabled, .split-menu-button.elevated:disabled, .split-menu-button.accent.button-outlined:disabled, .split-menu-button.success.button-outlined:disabled, .split-menu-button.destructive.button-outlined:disabled {
   -color-button-bg: -color-secondary-container;
   -color-button-bg-hover: -color-button-bg;
   -color-button-bg-focused: -color-button-bg;
@@ -3742,7 +3760,7 @@ Text {
   -color-button-border-pressed: -color-button-border;
   -fx-opacity: 1;
 }
-.button:disabled .icon, .button.accent:disabled .icon, .button.tonal:disabled .icon, .button.success:disabled .icon, .button.destructive:disabled .icon, .button.button-outlined:disabled .icon, .button.elevated:disabled .icon, .toggle-button:disabled .icon, .toggle-button.accent:disabled .icon, .toggle-button.tonal:disabled .icon, .toggle-button.success:disabled .icon, .toggle-button.destructive:disabled .icon, .toggle-button.button-outlined:disabled .icon, .toggle-button.elevated:disabled .icon, .menu-button:disabled .icon, .menu-button.accent:disabled .icon, .menu-button.tonal:disabled .icon, .menu-button.success:disabled .icon, .menu-button.destructive:disabled .icon, .menu-button.button-outlined:disabled .icon, .menu-button.elevated:disabled .icon, .split-menu-button:disabled .icon, .split-menu-button.accent:disabled .icon, .split-menu-button.tonal:disabled .icon, .split-menu-button.success:disabled .icon, .split-menu-button.destructive:disabled .icon, .split-menu-button.button-outlined:disabled .icon, .split-menu-button.elevated:disabled .icon {
+.button:disabled .icon, .button.accent:disabled .icon, .button.tonal:disabled .icon, .button.success:disabled .icon, .button.destructive:disabled .icon, .button.button-outlined:disabled .icon, .button.elevated:disabled .icon, .button.accent.button-outlined:disabled .icon, .button.success.button-outlined:disabled .icon, .button.destructive.button-outlined:disabled .icon, .toggle-button:disabled .icon, .toggle-button.accent:disabled .icon, .toggle-button.tonal:disabled .icon, .toggle-button.success:disabled .icon, .toggle-button.destructive:disabled .icon, .toggle-button.button-outlined:disabled .icon, .toggle-button.elevated:disabled .icon, .toggle-button.accent.button-outlined:disabled .icon, .toggle-button.success.button-outlined:disabled .icon, .toggle-button.destructive.button-outlined:disabled .icon, .menu-button:disabled .icon, .menu-button.accent:disabled .icon, .menu-button.tonal:disabled .icon, .menu-button.success:disabled .icon, .menu-button.destructive:disabled .icon, .menu-button.button-outlined:disabled .icon, .menu-button.elevated:disabled .icon, .menu-button.accent.button-outlined:disabled .icon, .menu-button.success.button-outlined:disabled .icon, .menu-button.destructive.button-outlined:disabled .icon, .split-menu-button:disabled .icon, .split-menu-button.accent:disabled .icon, .split-menu-button.tonal:disabled .icon, .split-menu-button.success:disabled .icon, .split-menu-button.destructive:disabled .icon, .split-menu-button.button-outlined:disabled .icon, .split-menu-button.elevated:disabled .icon, .split-menu-button.accent.button-outlined:disabled .icon, .split-menu-button.success.button-outlined:disabled .icon, .split-menu-button.destructive.button-outlined:disabled .icon {
   -fx-border-color: -color-button-fg;
 }
 .button.flat:disabled, .button.accent.flat:disabled, .button.success.flat:disabled, .button.destructive.flat:disabled, .toggle-button.flat:disabled, .toggle-button.accent.flat:disabled, .toggle-button.success.flat:disabled, .toggle-button.destructive.flat:disabled, .menu-button.flat:disabled, .menu-button.accent.flat:disabled, .menu-button.success.flat:disabled, .menu-button.destructive.flat:disabled, .split-menu-button.flat:disabled, .split-menu-button.accent.flat:disabled, .split-menu-button.success.flat:disabled, .split-menu-button.destructive.flat:disabled {

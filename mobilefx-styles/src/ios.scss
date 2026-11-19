@@ -50,12 +50,16 @@
   $button-height-large: 50px,
   $button-padding-x-large: 20px,
   $button-type-large: button,
-  // the style classes tonal and elevated as UIButton.Configuration's tinted and gray: the tint lightened under the
-  // tint (provisional, see native-gaps-to-measure.md), and the default gray button's tertiarySystemFill under the tint
+  // the style classes tonal, elevated and button-outlined as UIButton.Configuration's tinted, gray and bordered: the tint
+  // lightened under the tint (provisional, see native-gaps-to-measure.md), and secondarySystemFill under the label
   $button-tonal-bg: -color-primary-container,
   $button-tonal-fg: -color-on-primary-container,
-  $button-elevated-bg: -color-secondary-container,
-  $button-elevated-fg: -color-primary,
+  $button-bg: -color-button-gray-fill,
+  $button-fg: -color-on-surface,
+  $button-elevated-bg: -color-button-gray-fill,
+  $button-elevated-fg: -color-on-surface,
+  $button-outlined-bg: -color-button-gray-fill,
+  $button-outlined-fg: -color-on-surface,
   // UISwitch's classic 51 x 31 pt with a 27 pt knob
   $switch-track-width: 51px,
   $switch-track-height: 31px,

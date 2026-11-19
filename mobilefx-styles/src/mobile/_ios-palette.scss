@@ -48,6 +48,7 @@ $light: map.merge((
   switch-on: #34c759, // systemGreen, which UISwitch's onTintColor does not follow the tint for, resolved on the iPhone, iOS 27
   switch-track: rgba(60, 60, 67, 0.298), // tertiaryLabel, UISwitch's off track, resolved on the iPhone, iOS 27
   slider-track: rgba(120, 120, 128, 0.2), // systemFill, UISlider's maximum track, resolved on the iPhone, iOS 27
+  button-gray-fill: rgba(118, 118, 128, 0.16), // secondarySystemFill, stock .gray() and .bordered()'s fill, see native-reference.md
   joystick-fill: -color-secondary-container, // the joystick's base, tertiarySystemFill
   joystick-fill-active: rgba(118, 118, 128, 0.2), // a held joystick's base, one step over tertiarySystemFill, not measured
   segment-border-disabled: transparent, // UISegmentedControl has no outline
@@ -57,6 +58,7 @@ $light: map.merge((
   button-fg-disabled: -color-outline,
   button-tonal-disabled: -color-secondary-container,
   button-tonal-fg-disabled: -color-outline,
+  button-outline-disabled: transparent,
   menu-separator: #ebebeb, // UIMenu's group line, measured about 8 % darker than its card on iOS 27
   list-cell-selected: #d1d1d6, // systemGray4, UITableViewCell's highlight, resolved on the iPhone, iOS 27
   alert-field-bg: #d4d4d4, // UIAlertController's text fields on the alert's card, measured on the iPhone, iOS 27
@@ -109,6 +111,7 @@ $dark: (
   switch-track: rgba(235, 235, 245, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
   // not systemFill (.36) in dark: the alpha fitted to UISlider's maximum track measured on black and on #1c1c1e
   slider-track: rgba(120, 120, 128, 0.22),
+  button-gray-fill: rgba(118, 118, 128, 0.32),
   joystick-fill-active: rgba(118, 118, 128, 0.36),
   segment-fg-disabled: rgba(235, 235, 245, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
   menu-separator: #38383a, // not measured, the light one's contrast to the card, lighter as the dark lines are

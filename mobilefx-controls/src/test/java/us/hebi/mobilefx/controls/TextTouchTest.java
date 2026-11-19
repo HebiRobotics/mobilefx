@@ -2854,7 +2854,7 @@ public class TextTouchTest {
     }
 
     // The 300 ms were a PauseTransition, which pulsed in every frame while the field stood still
-    @Test
+    @FxTest
     public void iosCaretMenuWaitsWithoutPulsing() throws Exception {
         var field = FxTester.runAndWait(() -> new TextField("Ada Lovelace"));
         var scene = show(MobileOs.IOS, field);

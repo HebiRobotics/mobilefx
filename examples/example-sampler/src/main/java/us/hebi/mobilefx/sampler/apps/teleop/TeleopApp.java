@@ -13,7 +13,7 @@ public final class TeleopApp {
 
     public static Shell create() {
         var shell = new Shell();
-        shell.addTab("Teleop", Icons.CAMERA, new TeleopPage());
+        shell.addTab("Native Camera", Icons.CAMERA, new TeleopPage());
         return shell;
     }
 

@@ -74,12 +74,12 @@ public final class PidPage extends Page {
     public static Shell create() {
         var shell = new Shell();
         shell.getStylesheets().addAll(CHART_STYLESHEET, STYLESHEET);
-        shell.addTab("PID", Icons.SETTINGS, new PidPage());
+        shell.addTab("Live Charts", Icons.SETTINGS, new PidPage());
         return shell;
     }
 
     PidPage() {
-        super("Live Chart");
+        super("Live Charts");
 
         var yAxis = new DefaultNumericAxis();
         yAxis.setAutoRangePadding(0.1);

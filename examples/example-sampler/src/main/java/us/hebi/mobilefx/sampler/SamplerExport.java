@@ -648,7 +648,7 @@ final class SamplerExport {
     }
 
     static String fileName(String page) {
-        return page.toLowerCase(Locale.ROOT).replace(" - ", "-").replace(' ', '-');
+        return page.toLowerCase(Locale.ROOT).replace(" & ", " and ").replace(" - ", "-").replace(' ', '-');
     }
 
     static final List<String> STYLES = List.of("ios-light", "ios-dark", "android-light", "android-dark");

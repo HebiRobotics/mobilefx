@@ -6,6 +6,7 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobilefx.sampler.apps.maps.MapsPage;
 
 import java.util.Locale;
 
@@ -54,6 +55,10 @@ final class CatalogIcons {
             case "Photo Viewer" -> tile(PHOTO, Tint.PINK);
             case "Cards & Sheets" -> tile(CARDS, Tint.TEAL);
             case "Chat" -> tile(CHAT, Tint.GREEN);
+            case "Native Camera" -> tile(Icons.CAMERA, Tint.GRAY);
+            case "Native Maps" -> tile(MapsPage.PLACE, Tint.GREEN);
+            case "Live Charts" -> tile(CHART, Tint.BLUE);
+            case "3D Viewer" -> tile(CUBE, Tint.PURPLE);
             case "Stacked overlays" -> tile(LAYERS, Tint.PURPLE);
             case "Dialog layouts" -> tile(DIALOG, Tint.GRAY);
             case "Open choice box" -> tile(MENUS, Tint.BLUE);
@@ -105,6 +110,10 @@ final class CatalogIcons {
     // a circle, a square, a triangle and a plus, as the glyphs of a set
     private static final Icon SHAPES = Icon.ofPath("shapes", "Icons",
             "M7 10.5a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM14 4.5h6v6h-6zM7 13.5l3.5 6h-7zM17 13.5v6M14 16.5h6");
+    // a step response over its axes
+    private static final Icon CHART = Icon.ofPath("chart", "Live Charts", "M4 4v16h16M6 16h3l2-9 2 4h6");
+    // an isometric cube
+    private static final Icon CUBE = Icon.ofPath("cube", "3D Viewer", "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9");
     private static final Icon BUTTONS = Icon.ofPath("buttons", "Buttons", "M8 7h8a5 5 0 0 1 0 10h-8a5 5 0 0 1 0-10zM9 12h6");
     // a field with its caret
     private static final Icon TEXT_INPUT = Icon.ofPath("text_input", "Text fields",

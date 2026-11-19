@@ -51,6 +51,7 @@ $light: map.merge((
   switch-on: -color-primary, // the track when checked
   switch-track: -color-surface-container-highest, // the switch's off track
   slider-track: -color-secondary-container, // the inactive track, SliderTokens.InactiveTrackColor
+  button-gray-fill: -color-surface, // iOS's gray and bordered buttons' fill
   joystick-fill: rgba(29, 27, 32, 0.12), // onSurface at a state layer's alpha, translucent on a card, not measured
   joystick-fill-active: rgba(29, 27, 32, 0.16),
   segment-border-disabled: rgba(121, 116, 126, 0.12), // outline at DisabledOutlineOpacity
@@ -61,6 +62,7 @@ $light: map.merge((
   button-fg-disabled: rgba(73, 69, 79, 0.38),
   button-tonal-disabled: rgba(29, 27, 32, 0.12),
   button-tonal-fg-disabled: rgba(29, 27, 32, 0.38),
+  button-outline-disabled: rgba(202, 196, 208, 0.1), // outlineVariant at 0.1 around the outlined one
   alert-field-bg: transparent, // Android's dialog fields stay outlined, it does not join them into a filled block
   alert-field-line: transparent,
   menu-separator: -color-outline-variant, // as the menus declare it, not measured
@@ -112,6 +114,7 @@ $dark: (
   scrim: rgba(0, 0, 0, 0.55),
   shadow: #000000,
 
+  button-gray-fill: -color-surface,
   joystick-fill: rgba(230, 224, 233, 0.16),
   joystick-fill-active: rgba(230, 224, 233, 0.24),
   segment-border-disabled: rgba(147, 143, 153, 0.12),
@@ -120,6 +123,7 @@ $dark: (
   button-fg-disabled: rgba(202, 196, 208, 0.38),
   button-tonal-disabled: rgba(230, 224, 233, 0.12),
   button-tonal-fg-disabled: rgba(230, 224, 233, 0.38),
+  button-outline-disabled: rgba(73, 69, 79, 0.1),
   alert-field-bg: transparent,
   alert-field-line: transparent,
   text-menu-hairline: #48464c,

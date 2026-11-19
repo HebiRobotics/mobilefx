@@ -48,12 +48,12 @@ public final class ShopPage extends Page {
     public static Shell create() {
         var shell = new Shell();
         shell.getStylesheets().add(STYLESHEET);
-        shell.addTab("Shop", BAG, new ShopPage());
+        shell.addTab("Cards & Sheets", BAG, new ShopPage());
         return shell;
     }
 
     ShopPage() {
-        super("Shop");
+        super("Cards & Sheets");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
         for (int i = 0; i < 2; i++) {
             var column = new ColumnConstraints();

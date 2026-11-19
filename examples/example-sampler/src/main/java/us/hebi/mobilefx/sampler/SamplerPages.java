@@ -657,6 +657,8 @@ public class SamplerPages {
         tonal.getStyleClass().add(Styles.TONAL);
         var elevated = new Button("Elevated");
         elevated.getStyleClass().add(Styles.ELEVATED);
+        var outlined = new Button("Outlined");
+        outlined.getStyleClass().add("button-outlined");
         var toggle = new ToggleButton("Toggle");
         toggle.setSelected(true);
         var menu = new MenuButton("Menu", null, new MenuItem("One"), new MenuItem("Two"), new MenuItem("Three"));
@@ -672,7 +674,7 @@ public class SamplerPages {
                 section("Button"), pickerRow("Standard", new Button("Standard")), pickerRow("Default", defaultButton),
                 pickerRow("Accent", accent), pickerRow("Success", success), pickerRow("Destructive", destructive),
                 pickerRow("Flat", flat),
-                pickerRow("Tonal", tonal), pickerRow("Elevated", elevated),
+                pickerRow("Tonal", tonal), pickerRow("Elevated", elevated), pickerRow("Outlined", outlined),
                 pickerRow("Busy", busy("Submit")),
                 section("Disabled"), flow(disabled(null, "Standard"), disabled(Styles.ACCENT, "Accent"),
                         disabled(Styles.SUCCESS, "Success"), disabled(Styles.DESTRUCTIVE, "Destructive"),
