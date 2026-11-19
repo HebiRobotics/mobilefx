@@ -212,10 +212,6 @@ public class Sampler implements MobileApplication {
     static final String ABOUT = "JavaFX controls that follow UIKit on iOS and Material 3 on Android. Every control in this app"
             + " is drawn by JavaFX.";
 
-    static final String ATTRIBUTIONS = "The Android robot is reproduced or modified from work created and shared by Google and"
-            + " used according to terms described in the Creative Commons 3.0 Attribution License. Android is a trademark of"
-            + " Google LLC.";
-
     // four rounded squares, as the catalogs' own icon for their components
     private static final Icon COMPONENTS = Icon.ofPath("components", "Components",
             "M5.5 4h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5a1.5 1.5 0 0 1 -1.5 1.5h-3.5a1.5 1.5 0 0 1 -1.5 -1.5v-3.5a1.5 1.5 0 0 1 1.5 -1.5z"

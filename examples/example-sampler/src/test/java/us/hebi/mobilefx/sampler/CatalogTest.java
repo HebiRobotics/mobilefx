@@ -244,7 +244,7 @@ public class CatalogTest {
                 }
                 MobileTheme.setPlatform(MobileOs.IOS);
                 var android = ((MenuButton) bar.getActions().getLast()).getItems().stream()
-                        .filter(item -> "Android".equals(item.getText())).findFirst().orElseThrow();
+                        .filter(item -> "Material".equals(item.getText())).findFirst().orElseThrow();
                 android.fire();
                 assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
             });

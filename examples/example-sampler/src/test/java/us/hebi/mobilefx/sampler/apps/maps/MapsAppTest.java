@@ -23,6 +23,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
+import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.sampler.SamplerFonts;
 import us.hebi.mobilefx.testing.FxTester;
@@ -35,8 +36,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The Maps demo: the map fills the page under the system bars, the search with the look's palette, the map type menu
- * and the re-center button float over it out of them, a touch beside the cards goes to the map, and the menu checks
- * the type picked last. Its switch keeps the map inside the safe area
+ * and the my location button float over it out of them, a touch beside the cards goes to the map, and the menu checks
+ * the type picked last. Its switch keeps the map inside the safe area. Without a location, as on the desktop, the my
+ * location button says so in a snackbar
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -72,14 +74,14 @@ public class MapsAppTest {
             var overlay = content.lookup(".maps-overlay");
             assertEquals(new BoundingBox(0, 59, WIDTH, HEIGHT - 59 - 34), inScene(overlay));
             var search = inScene(page.getSearch().getParent().getParent());
-            var recenter = inScene(page.getRecenter().getParent());
+            var myLocation = inScene(page.getMyLocation().getParent());
             assertEquals(59 + 16, search.getMinY(), 1e-9, "the search below the status bar");
-            assertEquals(HEIGHT - 34 - 16, recenter.getMaxY(), 1e-9, "the re-center button above the home indicator");
-            assertEquals(WIDTH - 16, recenter.getMaxX(), 1e-9, "at the end");
+            assertEquals(HEIGHT - 34 - 16, myLocation.getMaxY(), 1e-9, "the my location button above the home indicator");
+            assertEquals(WIDTH - 16, myLocation.getMaxX(), 1e-9, "at the end");
             var types = inScene(page.getTypes().getParent());
-            assertTrue(types.getMaxY() <= recenter.getMinY(), "the map types above the re-center button: " + types);
-            assertEquals(recenter.getMaxX(), types.getMaxX(), 1e-9, "at the same end");
-            for (Bounds card : new Bounds[]{search, types, recenter}) {
+            assertTrue(types.getMaxY() <= myLocation.getMinY(), "the map types above the my location button: " + types);
+            assertEquals(myLocation.getMaxX(), types.getMaxX(), 1e-9, "at the same end");
+            for (Bounds card : new Bounds[]{search, types, myLocation}) {
                 assertTrue(inScene(page.getMap()).contains(card), "over the map: " + card);
             }
         });
@@ -191,6 +193,15 @@ public class MapsAppTest {
             items.get(2).fire();
             assertEquals(List.of("Hybrid"), checked(items), "still checked when picked again");
         });
+    }
+
+    @Test
+    public void myLocationWithoutALocationShowsASnackbar() throws Exception {
+        var page = show(SAFE_AREA);
+        FxTester.runAndWait(() -> page.getMyLocation().fire());
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertEquals("Location is off",
+                ((Snackbar) root.getScene().getRoot().lookup(".snackbar")).getMessage()));
     }
 
     @Test

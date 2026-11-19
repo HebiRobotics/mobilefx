@@ -11,8 +11,8 @@
 
 .teleop-surface {
     -fx-background-color: rgba(20, 18, 24, 0.72);
-    -fx-background-radius: 24px;
-    -fx-min-height: 48px;
+    -fx-background-radius: 20px;
+    -fx-min-height: 40px;
     -fx-padding: 0 16px;
     -fx-alignment: center;
 }
@@ -21,16 +21,61 @@
     -fx-text-fill: white;
 }
 
+/* round buttons 40 px across, in the platform's touch target: 48 dp on Android, 44 pt on iOS */
 .teleop .icon-button.teleop-surface {
+    -fx-background-color: rgba(20, 18, 24, 0.72), -color-icon-button-pressed;
+    -fx-background-insets: 4px, 4px;
+    -fx-background-radius: 20px, 20px;
     -fx-padding: 0;
+    -fx-min-width: 48px;
+    -fx-min-height: 48px;
+    -fx-max-width: 48px;
+    -fx-max-height: 48px;
+}
+
+.root:ios .teleop .icon-button.teleop-surface {
+    -fx-background-insets: 2px, 2px;
+    -fx-min-width: 44px;
+    -fx-min-height: 44px;
+    -fx-max-width: 44px;
+    -fx-max-height: 44px;
+}
+
+/* stop a red circle with a white square, play on a surface, both pressed like the other round buttons */
+.teleop .icon-button.teleop-stop.destructive {
+    -fx-background-color: -color-error, -color-icon-button-pressed;
+}
+
+/* Material's light error, as the dark scheme's is too pale under a white icon */
+.root:android .teleop .icon-button.teleop-stop.destructive {
+    -fx-background-color: #b3261e, -color-icon-button-pressed;
+}
+
+.teleop .icon-button.teleop-stop .icon {
+    -fx-background-color: white;
+    -fx-border-color: white;
+}
+
+/* Photo | Camera right on the bar, its track on the surfaces' color */
+.teleop .segmented-control {
+    -color-segment-bg: rgba(20, 18, 24, 0.72);
+}
+
+.root:ios .teleop .segmented-control {
+    -fx-background-radius: 20px;
+}
+
+.root:ios .teleop .segmented-control > .indicator {
+    -color-segment-bg-selected: #636366;
+    -fx-background-radius: 18px;
+}
+
+.root:ios .teleop .segmented-control > .segment {
+    -fx-min-height: 36px;
 }
 
 .teleop .teleop-flash {
     -fx-background-color: white;
-}
-
-.teleop .teleop-surface.teleop-modes {
-    -fx-padding: 0 6px;
 }
 
 .teleop .teleop-battery-cell {
@@ -75,6 +120,11 @@
     -fx-background-color: -color-error;
 }
 
+/* the stop button's red, as the dark scheme's error reads pink in a dot alone */
+.root:android .teleop:stopped .teleop-dot {
+    -fx-background-color: #b3261e;
+}
+
 .teleop .teleop-ring {
     -fx-border-color: rgba(255, 255, 255, 0.8);
     -fx-border-width: 2px;
@@ -100,12 +150,13 @@
     -fx-background-color: white;
 }
 
+/* wide enough for a direction and the ticks around it, the robot's name goes first */
 .teleop .teleop-tape {
-    -fx-min-width: 48px;
+    -fx-min-width: 96px;
     -fx-pref-width: 176px;
     -fx-max-width: 176px;
-    -fx-min-height: 30px;
-    -fx-max-height: 30px;
+    -fx-min-height: 21px;
+    -fx-max-height: 21px;
 }
 
 .teleop .teleop-compass .teleop-tape .label {
@@ -115,21 +166,21 @@
 .teleop .teleop-tick {
     -fx-background-color: rgba(255, 255, 255, 0.5);
     -fx-pref-width: 1px;
-    -fx-pref-height: 6px;
+    -fx-pref-height: 4px;
 }
 
 .teleop .teleop-tick.major {
     -fx-background-color: white;
-    -fx-pref-height: 10px;
+    -fx-pref-height: 6px;
 }
 
 .teleop .teleop-caret {
     -fx-background-color: #e96e38;
     -fx-shape: "M5 0 L10 6 L0 6 Z";
     -fx-min-width: 10px;
-    -fx-min-height: 6px;
+    -fx-min-height: 4px;
     -fx-max-width: 10px;
-    -fx-max-height: 6px;
+    -fx-max-height: 4px;
 }
 
 /* Show layers: the JavaFX surfaces outlined in the accent, outside the layout */
@@ -137,5 +188,13 @@
     -fx-border-color: -color-primary;
     -fx-border-width: 2px;
     -fx-border-insets: -2px;
-    -fx-border-radius: 26px;
+    -fx-border-radius: 22px;
+}
+
+.show-layers .teleop .icon-button.teleop-surface {
+    -fx-border-insets: 2px;
+}
+
+.root:ios .show-layers .teleop .icon-button.teleop-surface {
+    -fx-border-insets: 0;
 }

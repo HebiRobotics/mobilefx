@@ -8,9 +8,10 @@ import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -50,11 +51,12 @@ import java.util.Locale;
 
 /**
  * Treadward's camera picture with the controls over it on dark surfaces (teleop.css): the left stick raises the mast,
- * the right one turns the camera both ways, and STOP holds both sticks until Resume. On a phone Photo | Camera
- * switches to the live camera, where the right stick moves a ring over it instead. The battery is the phone's, hidden
- * where the system does not tell, and the screen stays on while the page shows. The link's bars and latency are fixed
- * values, and the compass tape follows the camera's heading. On the live camera the shutter beside STOP saves a still
- * to the cache and flashes the picture
+ * the right one turns the camera both ways, and the red stop button holds both sticks until its play button resumes
+ * them. The status dot is green while connected and red while stopped. On a phone Photo | Camera switches to the live
+ * camera, where the right stick moves a ring over it instead. The battery is the phone's, hidden where the system does
+ * not tell, and the screen stays on while the page shows. The link's bars and latency are fixed values, and the compass
+ * tape follows the camera's heading. On the live camera the shutter beside stop saves a still to the cache and flashes
+ * the picture
  */
 @Reachable(resources = "teleop.css")
 final class TeleopPage extends Page {
@@ -93,10 +95,6 @@ final class TeleopPage extends Page {
         });
         live.setVisible(MobileCamera.isAvailable());
         live.setManaged(live.isVisible());
-        var modes = surface(live);
-        modes.getStyleClass().add("teleop-modes");
-        modes.visibleProperty().bind(live.visibleProperty());
-        modes.managedProperty().bind(live.managedProperty());
 
         // a cell with a nub whose fill follows the level
         var fill = new Region();
@@ -110,9 +108,9 @@ final class TeleopPage extends Page {
         nub.getStyleClass().add("teleop-battery-nub");
         var level = new HBox(1, cell, nub);
         level.setAlignment(Pos.CENTER);
-        var row = new HBox(6, level, batteryText);
-        row.setAlignment(Pos.CENTER);
-        battery = surface(row);
+        batteryText.getStyleClass().addAll(TextRole.SUBHEADLINE.getStyleClass());
+        battery = new HBox(6, level, batteryText);
+        battery.setAlignment(Pos.CENTER);
         updateBattery();
 
         // the link's bars, each up to its height, the rest dimmed
@@ -145,9 +143,9 @@ final class TeleopPage extends Page {
 
         mast.textProperty().bind(Bindings.createStringBinding(() -> String.format(Locale.ROOT, "Mast %.1f m",
                 MAST_HEIGHT + mastStick.getY() * MAST_TRAVEL), mastStick.yProperty()));
-        state.textProperty().bind(Bindings.when(stopped).then("Stopped").otherwise("Connected"));
-        stop.textProperty().bind(Bindings.when(stopped).then("Resume").otherwise("STOP"));
-        stop.getStyleClass().add(Styles.DESTRUCTIVE);
+        stop.iconProperty().bind(Bindings.when(stopped).then(Icons.PLAY).otherwise(Icons.STOP));
+        stop.accessibleTextProperty().bind(Bindings.when(stopped).then("Resume").otherwise("Stop"));
+        stop.getStyleClass().addAll("teleop-surface", "teleop-stop", Styles.DESTRUCTIVE);
         stop.setOnAction(event -> stopped.set(!stopped.get()));
         stopped.addListener((obs, old, value) -> {
             content.pseudoClassStateChanged(STOPPED, value);
@@ -164,12 +162,13 @@ final class TeleopPage extends Page {
         back.getStyleClass().add("teleop-surface");
         settings.getStyleClass().add("teleop-surface");
         var bar = new BorderPane() {
-            // the tape shrinks first, then the robot's name, the latency, the state and the compass go while the bar is
-            // wider than the phone, the dot still shows the state (phones round 93edc7a08)
+            // the tape shrinks first, then the robot's name, the latency, the battery and the compass go
+            // while the bar is wider than the phone, the dot still shows the state (phones round 93edc7a08)
             @Override
             protected void layoutChildren() {
                 double width = getWidth() - snappedLeftInset() - snappedRightInset();
-                var optional = List.of(name, latency, state, getCenter());
+                var optional = batteryKnown ? List.of(name, latency, battery, getCenter())
+                        : List.of(name, latency, getCenter());
                 optional.forEach(node -> setShown(node, true));
                 for (Node node : optional) {
                     double center = getCenter().isManaged() ? getCenter().minWidth(-1) : 0;
@@ -188,13 +187,18 @@ final class TeleopPage extends Page {
                         + snappedRightInset();
             }
         };
-        var robot = new HBox(8, back, pill());
+        var robot = new HBox(6, back, pill());
         robot.setAlignment(Pos.CENTER_LEFT);
-        var actions = new HBox(8, modes, battery, shutter, stop, settings);
+        robot.setFillHeight(false);
+        var actions = new HBox(6, live, shutter, stop, settings);
         actions.setAlignment(Pos.CENTER_RIGHT);
+        actions.setFillHeight(false);
         bar.setLeft(robot);
         bar.setRight(actions);
-        bar.setCenter(compass());
+        // apart from its neighbors also while the tape shrinks
+        var center = new StackPane(compass());
+        center.setPadding(new Insets(0, 6, 0, 6));
+        bar.setCenter(center);
 
         var readouts = new VBox(8, surface(mast));
         readouts.setAlignment(Pos.BOTTOM_CENTER);
@@ -233,7 +237,7 @@ final class TeleopPage extends Page {
         return picture;
     }
 
-    Button getStop() {
+    IconButton getStop() {
         return stop;
     }
 
@@ -241,8 +245,8 @@ final class TeleopPage extends Page {
         return mast;
     }
 
-    Label getState() {
-        return state;
+    Region getDot() {
+        return dot;
     }
 
     SegmentedControl getLive() {
@@ -334,9 +338,9 @@ final class TeleopPage extends Page {
     }
 
     void updateBattery(double level) {
-        battery.setVisible(!Double.isNaN(level));
-        battery.setManaged(battery.isVisible());
-        if (battery.isVisible()) {
+        batteryKnown = !Double.isNaN(level);
+        setShown(battery, batteryKnown);
+        if (batteryKnown) {
             batteryLevel.set(level);
             batteryText.setText(String.format(Locale.ROOT, "%.0f %%", level));
             cell.pseudoClassStateChanged(LOW, level <= LOW_BATTERY);
@@ -350,7 +354,7 @@ final class TeleopPage extends Page {
             double x = (degrees + 180) * PX_PER_DEGREE;
             var tick = new Region();
             tick.getStyleClass().add("teleop-tick");
-            tick.relocate(x, 14);
+            tick.relocate(x, 11);
             row.getChildren().add(tick);
             if (degrees % 45 == 0) {
                 tick.getStyleClass().add("major");
@@ -381,7 +385,7 @@ final class TeleopPage extends Page {
         strip.setAlignment(Pos.CENTER);
         var surface = surface(strip);
         surface.getStyleClass().add("teleop-compass");
-        surface.setMaxWidth(Region.USE_PREF_SIZE);
+        surface.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         return surface;
     }
 
@@ -391,12 +395,12 @@ final class TeleopPage extends Page {
         return degrees < 0 ? degrees + 360 : degrees;
     }
 
-    // the robot's name and its connection, a dot in its color before them
+    // the robot's name and its connection, a dot in its color before them, the phone's battery after them
     private Region pill() {
-        var dot = new Region();
         dot.getStyleClass().add("teleop-dot");
-        state.getStyleClass().addAll(TextRole.SUBHEADLINE.getStyleClass());
-        var pill = new HBox(10, dot, name, state, signal, latency);
+        dot.setAccessibleRole(AccessibleRole.TEXT);
+        dot.accessibleTextProperty().bind(Bindings.when(stopped).then("Stopped").otherwise("Connected"));
+        var pill = new HBox(10, dot, name, signal, latency, battery);
         pill.getStyleClass().add("teleop-surface");
         return pill;
     }
@@ -441,7 +445,7 @@ final class TeleopPage extends Page {
     private final IconButton back = new IconButton(Icons.ARROW_BACK, button -> MobileRoot.of(button).back());
     private final IconButton settings = new IconButton(Icons.SETTINGS, SamplerPages::showInfo);
     private final Label name = TextRole.HEADLINE.label("Treadward");
-    private final Label state = new Label();
+    private final Region dot = new Region();
     private final Label batteryText = new Label();
     private final StackPane cell = new StackPane();
     private final DoubleProperty batteryLevel = new SimpleDoubleProperty();
@@ -449,8 +453,9 @@ final class TeleopPage extends Page {
     private final HBox signal = new HBox(2);
     private final Label latency = new Label();
     private final Label heading = new Label();
-    private final Region battery;
-    private final Button stop = new Button();
+    private final HBox battery;
+    private boolean batteryKnown;
+    private final IconButton stop = new IconButton();
     private final BooleanProperty stopped = new SimpleBooleanProperty();
     private final Joystick mastStick = new Joystick();
     private final Joystick camera = new Joystick();

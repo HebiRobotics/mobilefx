@@ -36,7 +36,7 @@ For iOS the build writes `target/iphoneos/Sampler.framework`, or `target/iphones
 mvn -Pios package -pl examples/example-sampler -am
 ```
 
-The Maps app shows MapKit's map on iOS, and Google's on Android once the Gradle build has a Maps API key: `-PmapsApiKey=...`, `mapsApiKey` in `~/.gradle/gradle.properties` or `GMAPS_API_KEY` in the environment, restricted to the sampler's package and signing certificate. Without a key, or on a phone without Play services, the map is a plain surface.
+The Maps app shows MapKit's map on iOS, and Google's on Android once the Gradle build has a Maps API key: `-PmapsApiKey=...`, `mapsApiKey` in `~/.gradle/gradle.properties` or `GMAPS_API_KEY` in the environment, restricted to the sampler's package and signing certificate. Without a key, or on a phone without Play services, the map is a plain surface. Its my location button asks for the location the first time, with the usage description in `ios/Sampler/Info.plist` on iOS, then shows the platform's dot and moves the map to where the phone is.
 
 `scripts/ci/android-release.sh` and `scripts/ci/ios-release.sh` build the store versions, a Play bundle signed with an upload key and an App Store archive, and `.github/workflows/publish-sampler.yml` uploads them to Play's internal track and TestFlight on every `v*` tag, as [docs/store-publishing.md](../../docs/store-publishing.md) describes.
 

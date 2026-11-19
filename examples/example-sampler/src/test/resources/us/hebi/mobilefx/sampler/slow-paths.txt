@@ -269,7 +269,6 @@ ios | [pressed] | opacity | .scroll-pane .viewport MenuButton.menu-button#open
 ios | [pressed] | opacity | .scroll-pane .viewport SplitMenuButton.split-menu-button
 ios | [pressed] | opacity | .scroll-pane .viewport ToggleButton.toggle-button
 ios | [pressed] | opacity | .tabs .segmented-control ToggleButton.toggle-button.segment.type-segment
-ios | [pressed] | opacity | .teleop .teleop-overlay Button.button.destructive
 ios | [pressed] | opacity | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [pressed] | opacity | .top-app-bar .actions Button.button.flat
 ios | [pressed] | opacity | .top-app-bar .navigation Button.button.flat

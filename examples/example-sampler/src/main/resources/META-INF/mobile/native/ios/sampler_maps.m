@@ -55,3 +55,11 @@ void sampler_maps_set_dark(int viewId, int dark) {
         map.overrideUserInterfaceStyle = dark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
     });
 }
+
+// NativeMap.showUserLocation0 in the image calls this from any thread once the location is permitted: MapKit's dot
+void sampler_maps_show_user_location(int viewId) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MKMapView *map = (MKMapView *) mobile_platform_native_view_get(viewId);
+        map.showsUserLocation = YES;
+    });
+}

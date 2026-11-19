@@ -31,11 +31,6 @@ final class NativeMap {
         return NativeViewHandle.of(create0(LATITUDE, LONGITUDE, dark ? 1 : 0));
     }
 
-    // Moves the map back to the office, animated, nothing once it is closed
-    static void center(NativeViewHandle map) {
-        center(map, LATITUDE, LONGITUDE);
-    }
-
     // Moves the map to the point [deg], animated, nothing once it is closed
     static void center(NativeViewHandle map, double latitudeDeg, double longitudeDeg) {
         int id = map.getId();
@@ -57,6 +52,14 @@ final class NativeMap {
         int id = map.getId();
         if (id != 0) {
             setDark0(id, dark ? 1 : 0);
+        }
+    }
+
+    // Shows the user's location as the platform's dot, nothing once it is closed. Only once the location is permitted
+    static void showUserLocation(NativeViewHandle map) {
+        int id = map.getId();
+        if (id != 0) {
+            showUserLocation0(id);
         }
     }
 
@@ -84,6 +87,10 @@ final class NativeMap {
 
     // Shows the map of the id dark for 1, else light
     private static void setDark0(int id, int dark) {
+    }
+
+    // Shows the user's location on the map of the id
+    private static void showUserLocation0(int id) {
     }
 
     // Pads Google's map of the id by the insets [scene px], nothing on iOS
@@ -115,6 +122,10 @@ final class NativeMapSubstitutions {
     @Substitute
     @CFunction("sampler_maps_set_dark")
     private static native void setDark0(int id, int dark);
+
+    @Substitute
+    @CFunction("sampler_maps_show_user_location")
+    private static native void showUserLocation0(int id);
 
 }
 

@@ -40,8 +40,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Teleop demo: the left stick raises the mast and the right one moves the picture, both back at rest on release, STOP holds both
- * sticks until Resume, the page keeps the phone in landscape and its picture runs under the system bars. On the live camera the
+ * The Teleop demo: the left stick raises the mast and the right one moves the picture, both back at rest on release, stop holds both
+ * sticks until play resumes them, the page keeps the phone in landscape and its picture runs under the system bars. On the live camera the
  * right stick moves a ring over it instead, Photo | Camera shows only where there is a camera, the battery only where the phone tells
  * its level, the screen stays on, the right stick turns the heading
  *
@@ -187,7 +187,6 @@ public class TeleopAppTest {
         FxTester.runAndWait(() -> {
             assertFalse(page.getLive().isVisible());
             assertFalse(page.getLive().isManaged());
-            assertFalse(page.getLive().getParent().isVisible(), "nor their surface");
             assertFalse(page.isLive());
         });
     }
@@ -216,6 +215,28 @@ public class TeleopAppTest {
     }
 
     @Test
+    public void theBatteryGoesBeforeTheCompass() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            page.updateBattery(80);
+            var battery = page.getBattery();
+            assertSame(page.getDot().getParent(), battery.getParent(), "in the status pill");
+            var bar = (BorderPane) ((BorderPane) page.<Region>getContent().lookup(".teleop-overlay")).getTop();
+            boolean withoutBatteryWithCompass = false;
+            for (double width = WIDTH; width >= 300; width -= 10) {
+                bar.resize(width, bar.getHeight());
+                bar.requestLayout();
+                bar.layout();
+                if (!bar.getCenter().isVisible()) {
+                    assertFalse(battery.isVisible(), "the battery before the compass at " + width);
+                }
+                withoutBatteryWithCompass |= !battery.isVisible() && bar.getCenter().isVisible();
+            }
+            assertTrue(withoutBatteryWithCompass, "a width without the battery but with the compass");
+        });
+    }
+
+    @Test
     public void keepsTheScreenOn() throws Exception {
         var page = show();
         FxTester.runAndWait(() -> assertTrue(page.isKeepScreenOn()));
@@ -225,19 +246,23 @@ public class TeleopAppTest {
     public void stopHoldsBothSticksUntilResume() throws Exception {
         var page = show();
         FxTester.runAndWait(() -> {
-            assertEquals("Connected", page.getState().getText());
+            assertEquals("Connected", page.getDot().getAccessibleText());
+            assertEquals(Icons.STOP, page.getStop().getIcon());
+            assertEquals("Stop", page.getStop().getAccessibleText());
             page.getStop().fire();
             assertTrue(page.getMastStick().isDisabled());
             assertTrue(page.getCamera().isDisabled());
             assertTrue(page.getRing().isDisabled(), "the ring held with the stick");
-            assertEquals("Stopped", page.getState().getText());
-            assertEquals("Resume", page.getStop().getText());
+            assertEquals("Stopped", page.getDot().getAccessibleText());
+            assertEquals(Icons.PLAY, page.getStop().getIcon());
+            assertEquals("Resume", page.getStop().getAccessibleText());
             page.getStop().fire();
             assertFalse(page.getMastStick().isDisabled());
             assertFalse(page.getCamera().isDisabled());
             assertFalse(page.getRing().isDisabled());
-            assertEquals("Connected", page.getState().getText());
-            assertEquals("STOP", page.getStop().getText());
+            assertEquals("Connected", page.getDot().getAccessibleText());
+            assertEquals(Icons.STOP, page.getStop().getIcon());
+            assertEquals("Stop", page.getStop().getAccessibleText());
         });
     }
 
@@ -306,7 +331,7 @@ public class TeleopAppTest {
                     var bar = ((BorderPane) page.<Region>getContent().lookup(".teleop-overlay")).getTop();
                     var buttons = new ArrayList<Node>();
                     collect(bar, buttons);
-                    assertEquals(6, buttons.size(), platform + " close, Photo, Camera, the shutter, STOP and the gear");
+                    assertEquals(6, buttons.size(), platform + " close, Photo, Camera, the shutter, stop and the gear");
                     for (var button : buttons) {
                         var at = inScene(button);
                         assertTrue(at.getMinX() >= safeArea.getLeft() && at.getMaxX() <= width - safeArea.getRight(),

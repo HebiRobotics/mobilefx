@@ -116,6 +116,26 @@ public final class MapsView {
         });
     }
 
+    // Shows the user's location as Google's dot on the map of the id once it is ready, on any thread, without Google's
+    // button, as the page has its own. Only once the location is permitted, nothing for a surface or once closed
+    static void showUserLocation(final int id) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                View view = MobileNativeViews.get(id);
+                if (view instanceof MapView) {
+                    ((MapView) view).getMapAsync(new OnMapReadyCallback() {
+                        @Override
+                        public void onMapReady(GoogleMap map) {
+                            map.getUiSettings().setMyLocationButtonEnabled(false);
+                            map.setMyLocationEnabled(true);
+                        }
+                    });
+                }
+            }
+        });
+    }
+
     // Keeps the logo, attribution and controls of the map of the id inside the insets [dp] once it is ready, on any
     // thread. Nothing for a surface or once closed
     static void setPadding(final int id, final double top, final double right, final double bottom, final double left) {

@@ -105,18 +105,18 @@ public class SamplerPageSwitchTest {
             var actions = Sampler.detail(SamplerPages.all().get(0)).getTopAppBar().getActions();
             assertEquals(1, actions.size(), actions.toString());
             var look = (MenuButton) actions.getFirst();
-            assertEquals(List.of("Platform", "iOS", "Android", "Appearance", "Light", "Dark", "System",
+            assertEquals(List.of("Platform", "iOS", "Material", "Appearance", "Light", "Dark", "System",
                             "Text size", "System", "xSmall", "Large", "xxxLarge", "AX1", "AX5"),
                     look.getItems().stream().filter(item -> !(item instanceof SeparatorMenuItem)).map(MenuItem::getText).toList());
             try {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 MobileTheme.setAppearance(Appearance.SYSTEM);
                 assertEquals(List.of("iOS", "System", "System"), checked(look));
-                item(look, "Android").fire();
+                item(look, "Material").fire();
                 item(look, "Dark").fire();
                 assertEquals(MobileOs.ANDROID, MobileTheme.getPlatform());
                 assertEquals(Appearance.DARK, MobileTheme.getAppearance());
-                assertEquals(List.of("Android", "Dark", "System"), checked(look));
+                assertEquals(List.of("Material", "Dark", "System"), checked(look));
             } finally {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 MobileTheme.setAppearance(Appearance.SYSTEM);
@@ -133,8 +133,8 @@ public class SamplerPageSwitchTest {
                 MobileTheme.setPlatform(MobileOs.IOS);
                 item(look, "AX5").fire();
                 assertEquals(53, buttonFontSize());
-                item(look, "Android").fire();
-                assertEquals(List.of("Android", "System", "200 %"), checked(look));
+                item(look, "Material").fire();
+                assertEquals(List.of("Material", "System", "200 %"), checked(look));
                 assertEquals(26, buttonFontSize());
                 look.getItems().stream().filter(item -> "System".equals(item.getText()))
                         .reduce((first, last) -> last).orElseThrow().fire();

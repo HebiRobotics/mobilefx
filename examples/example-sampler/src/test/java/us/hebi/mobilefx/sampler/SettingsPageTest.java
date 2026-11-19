@@ -141,8 +141,7 @@ public class SettingsPageTest {
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             var licenses = (LicensesPage) ((Shell) root.getContent()).getCurrentPage();
-            assertEquals("Android robot", licenses.getLicenses().getLast().getName());
-            assertEquals(Sampler.ATTRIBUTIONS, licenses.getLicenses().getLast().getNotice());
+            assertTrue(licenses.getLicenses().stream().noneMatch(license -> license.getName().equals("Android robot")));
             root.getScene().getWindow().hide();
         });
     }

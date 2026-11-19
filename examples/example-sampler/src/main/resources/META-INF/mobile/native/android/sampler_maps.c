@@ -71,3 +71,15 @@ void sampler_maps_set_padding(int viewId, double top, double right, double botto
     (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapsViewClass, method, (jint) viewId, top, right, bottom, left);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
+
+// NativeMap.showUserLocation0 in the image calls this directly
+void sampler_maps_show_user_location(int viewId) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("showUserLocation", "(I)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapsViewClass, method, (jint) viewId);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}

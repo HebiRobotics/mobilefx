@@ -115,13 +115,10 @@ final class SettingsPage extends Page {
         return ListItem.disclosure("About", () -> new BottomSheet("About").message(Sampler.ABOUT).show(getContent()));
     }
 
-    // the library's licenses and the Android robot's
+    // the library's licenses
     private ListItem licenses() {
-        return ListItem.disclosure("Open source licenses", () -> {
-            var licenses = new LicensesPage("MobileFX Sampler", versionText(), "© 2026 HEBI Robotics");
-            licenses.getLicenses().add(new LicensesPage.License("Android robot", "Creative Commons Attribution 3.0", Sampler.ATTRIBUTIONS, null));
-            getShell().push(licenses);
-        });
+        return ListItem.disclosure("Open source licenses",
+                () -> getShell().push(new LicensesPage("MobileFX Sampler", versionText(), "© 2026 HEBI Robotics")));
     }
 
     private ListItem export(Shell.Tab components, BooleanProperty slowPaths, SystemBarsPreview bars, boolean dev) {

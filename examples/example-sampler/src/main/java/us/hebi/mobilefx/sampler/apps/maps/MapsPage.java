@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler.apps.maps;
 
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckMenuItem;
@@ -14,7 +15,11 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobile.location.MobileLocation;
+import us.hebi.mobile.location.MobileLocation.LocationListener;
+import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.NativeViewHandle;
+import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
@@ -35,9 +40,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The platform's map under the system bars with JavaFX cards floating over it (maps.css): a search with the look's
- * palette at the top that suggests three places and moves the map to the one picked, and at the bottom end a menu of the map's types above a button that moves the map back to the
- * office. The menu's switch keeps the map out of the system bars instead
+ * The platform's map at the office under the system bars with JavaFX cards floating over it (maps.css): a search with
+ * the look's palette at the top that suggests three places and moves the map to the one picked, and at the bottom end a
+ * menu of the map's types above a my location button. The platform's dot shows right away when the location is
+ * allowed, and the button asks for it the first time and moves the map to the next fix. The menu's switch keeps the
+ * map out of the system bars instead
  */
 @Reachable(resources = "maps.css")
 public final class MapsPage extends Page {
@@ -71,7 +78,7 @@ public final class MapsPage extends Page {
         types.getItems().addAll(standard, satellite, hybrid, new SeparatorMenuItem(), underBars);
         types.getStyleClass().add(Styles.BUTTON_ICON);
         types.setAccessibleText("Map options");
-        var bottom = new VBox(12, button(types), button(recenter));
+        var bottom = new VBox(12, button(types), button(myLocation));
         bottom.setAlignment(Pos.BOTTOM_RIGHT);
         // touches beside the cards go to the map
         bottom.setPickOnBounds(false);
@@ -92,10 +99,14 @@ public final class MapsPage extends Page {
         content.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
                 MobileTheme.darkProperty().removeListener(dark);
+                stopLocating();
                 handle.close();
             } else if (old == null) {
                 MobileTheme.darkProperty().addListener(dark);
                 dark.invalidated(null);
+                if (MobileLocation.checkPermission() == PermissionStatus.GRANTED) {
+                    NativeMap.showUserLocation(handle);
+                }
             }
         });
         setContent(content);
@@ -125,8 +136,8 @@ public final class MapsPage extends Page {
         return settings;
     }
 
-    IconButton getRecenter() {
-        return recenter;
+    IconButton getMyLocation() {
+        return myLocation;
     }
 
     MenuButton getTypes() {
@@ -158,6 +169,37 @@ public final class MapsPage extends Page {
         NativeMap.center(handle, place.latitude(), place.longitude());
     }
 
+    // asks for the location the first time, then shows the user's dot and moves the map to the next fix, a snackbar
+    // instead without the location
+    private void locate() {
+        MobileLocation.requestPermission().thenAcceptAsync(status -> {
+            if (content.getScene() == null || locating) {
+                return;
+            }
+            MobileLocation.addListener(located, Platform::runLater);
+            if (status == PermissionStatus.GRANTED && MobileLocation.start()) {
+                locating = true;
+                NativeMap.showUserLocation(handle);
+            } else {
+                MobileLocation.removeListener(located);
+                if (MobileLocation.isEnabled()) {
+                    new Snackbar("Location is not allowed").action("Settings", MobilePlatform::openAppSettings).show(myLocation);
+                } else {
+                    Snackbar.show(myLocation, "Location is off");
+                }
+            }
+        }, Platform::runLater);
+    }
+
+    // one fix per tap, none while the page is gone
+    private void stopLocating() {
+        if (locating) {
+            locating = false;
+            MobileLocation.removeListener(located);
+            MobileLocation.stop();
+        }
+    }
+
     private record Place(String name, double latitude, double longitude) {
     }
 
@@ -182,7 +224,7 @@ public final class MapsPage extends Page {
     public static final Icon PLACE = Icon.ofPath("place", "Place", "M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"
             + "M12 12.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z");
     // Material's my_location, a ring with four ticks around its center
-    private static final Icon RECENTER = Icon.ofPath("recenter", "Re-center", "M12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"
+    private static final Icon MY_LOCATION = Icon.ofPath("my_location", "My location", "M12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"
             + "M12 2v3M12 19v3M2 12h3M19 12h3M12 13.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z");
     // after Material's layers, two stacked sheets
     private static final Icon LAYERS = Icon.ofPath("layers", "Map options", "M12 3l9 6-9 6-9-6zM3 14l9 6 9-6");
@@ -202,8 +244,15 @@ public final class MapsPage extends Page {
     private final SearchBar search = new SearchBar();
     private final MenuButton look = LookMenu.create();
     private final IconButton settings = new IconButton(Icons.SETTINGS, SamplerPages::showInfo);
-    private final IconButton recenter = new IconButton(RECENTER, () -> NativeMap.center(handle));
+    private final IconButton myLocation = new IconButton(MY_LOCATION, this::locate);
     private final MenuButton types = new MenuButton(null, LAYERS.create());
     private final CheckMenuItem underBars = new CheckMenuItem("Map under system bars");
+    private boolean locating;
+    private final LocationListener located = fix -> {
+        if (locating) {
+            stopLocating();
+            NativeMap.center(handle, fix.getLatitude(), fix.getLongitude());
+        }
+    };
 
 }
