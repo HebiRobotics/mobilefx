@@ -21,6 +21,7 @@ import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
+import us.hebi.mobilefx.controls.RichTooltip;
 import us.hebi.mobilefx.controls.SceneDialog;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.testing.Find;
@@ -281,6 +282,8 @@ public class SlowPathsTest {
             box.show();
         } else if (node instanceof MenuButton button) {
             button.show();
+        } else if (node instanceof Control control && control.getTooltip() instanceof RichTooltip tooltip) {
+            tooltip.showInScene(control);
         } else {
             throw new IllegalArgumentException("cannot open " + node);
         }

@@ -1,6 +1,8 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.application.ColorScheme;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
@@ -144,6 +146,14 @@ public class ScopedSchemeTest {
                     assertNotEquals(primary(platform, inDark, seed), activeTrack(plain), what + " beside it");
                 }
             }
+            long copies = FxTester.runAndWait(() -> {
+                Node sheet = shown;
+                while (!sheet.getStyleClass().contains("scoped-accent")) {
+                    sheet = sheet.getParent();
+                }
+                return ((Parent) sheet).getStylesheets().stream().filter(part.getStylesheets().getFirst()::equals).count();
+            });
+            assertEquals(1, copies, "the accent's sheet once in its sheet");
             FxTester.runAndWait(() -> MobileTheme.setAccent(part, null, null));
             FxTester.settle(plain.getScene());
             assertEquals(activeTrack(plain), activeTrack(part), "the app's again");

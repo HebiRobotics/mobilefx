@@ -1,0 +1,198 @@
+# Services
+
+What an app can ask of the phone beyond its user interface: the base that every app has, and one optional module per service. None of them uses JavaFX, so a library without a user interface can use them too. `examples/example-services` has a page for each, and the javadoc of each entry class is the full reference.
+
+| Need | Module | Entry class |
+|---|---|---|
+| directories, app state, device, battery, haptics, links, files opened by other apps | `mobile-platform` (comes with `mobilefx-host`) | `us.hebi.mobile.platform.MobilePlatform` |
+| small settings that stay | `mobile-platform` | `us.hebi.mobile.settings.MobileSettings` |
+| tokens and other secrets | `mobile-platform` | `us.hebi.mobile.securestorage.MobileSecureStorage` |
+| accelerometer, gyroscope, magnetometer, orientation, pressure | `mobile-sensors` | `us.hebi.mobile.sensors.MobileSensors` |
+| camera preview and video recording | `mobile-camera` | `us.hebi.mobile.camera.MobileCamera` |
+| one picture from the system's camera | `mobile-pictures` | `us.hebi.mobile.pictures.MobilePictures` |
+| location | `mobile-location` | `us.hebi.mobile.location.MobileLocation` |
+| share sheet and document picker | `mobile-files` | `us.hebi.mobile.files.MobileFiles` |
+| UDP on the local network, https for `HttpURLConnection` | `mobile-network` | `us.hebi.mobile.network.MobileNetwork` |
+
+A module is one Maven dependency of the group `us.hebi.mobile`. Its jar brings the native code, the Android permissions and the `Info.plist` entries it needs, which the app's build compiles and collects, see [Writing a module with native code](native-modules.md).
+
+```xml
+<dependency>
+    <groupId>us.hebi.mobile</groupId>
+    <artifactId>mobile-location</artifactId>
+    <version>${mobile.version}</version>
+</dependency>
+```
+
+## What all of them share
+
+**Threads.** A service calls its listeners and completes its futures on the platform's thread, which is the main thread of the system and not JavaFX's. An FX app passes an executor to get them on the FX thread:
+
+```java
+MobilePlatform.addPowerListener(this::showBattery, Platform::runLater);
+MobileLocation.requestPermission().thenAcceptAsync(this::showStatus, Platform::runLater);
+```
+
+Listeners that come at a high rate are the exception and say so in their javadoc: sensor samples arrive on a thread of the sensors module, camera frames on the system's camera thread. Neither may block.
+
+**Permissions.** A check answers a `PermissionStatus`: `GRANTED`, `DENIED` (a request will ask the user) or `BLOCKED` (the system asks no more, only the app's page of the system's settings changes it, which `MobilePlatform.openAppSettings()` opens). On iOS a denied permission is blocked at once, since iOS asks only once. A request returns a future with the status after the question. Ask when the user uses the feature, not at launch.
+
+**The desktop.** Every call exists on the desktop JVM, so an app runs there unchanged, but most services have nothing behind them. `isAvailable()` is false, checks answer `DENIED`, starts return false, and pickers complete empty at once. Settings and secure storage work for real, on files. Guard a feature with `isAvailable()` and the desktop needs no special case. The table per service below says what each does.
+
+**Time.** Sensor samples, locations and camera frames carry the time of the system's monotonic clock, `MobilePlatform.clockNanos()`, so they can be related to each other. It is not `System.nanoTime()` on a phone.
+
+## MobilePlatform
+
+The base: what the host tells the app.
+
+- **Directories**: `getSupportDirectory()` for files that stay, `getCacheDirectory()` for what the system may clear, `getTempDirectory()`, and `getDocumentsDirectory()` for the user's files, which on iOS can show in the Files app and on Android is the support directory.
+- **App state**: `getAppState()` and `addAppStateListener`, with `ACTIVE`, `INACTIVE` and `BACKGROUND`. A `MobileApplication` gets the same as its `foreground`, `active`, `inactive` and `background` methods.
+- **Device and app**: `getDeviceKind()` (phone or tablet), `getDeviceModel()`, `getOsName()`, `getOsVersion()`, `getAppVersion()`, `getAppBuild()`.
+- **Display**: `getScreenWidth()`, `getScreenHeight()`, `getScreenDensity()`, `getFontScale()`, `isLandscape()`, `isDark()`, `isReducedMotion()`, with `addDisplayListener`. An FX app binds to the properties of `MobileFx` instead.
+- **Power**: `getBatteryLevel()`, `getBatteryState()`, `getThermalState()`, with `addPowerListener`.
+- **Control**: `setOrientationLock`, `setKeepScreenOn`, `setAppearance`, `haptic` (tap, selection, success, error and more, following the system's touch feedback setting).
+- **Links and files**: `openUrl` opens a URL in the browser or the app the system has for it. `addUrlOpenListener` gets the URLs that open this app, `addFileOpenListener` the files that another app hands over, as copies in the temp directory. Declaring the schemes and file types stays the app's, in its manifest and `Info.plist`, see [The JavaFX host](host.md).
+- **Formats**: `is24HourFormat()`, and `getDateTimePattern` for iOS's own date patterns.
+
+On the desktop: the support directory is the system's folder for app data under `mobile.app.name` (the working directory without that property), documents is the user's home, the device getters, `getOsName()` and `getOsVersion()` are empty, the screen is 0 by 0, the battery level is NaN, the controls do nothing, and `openUrl` opens the desktop's browser.
+
+## MobileSettings and MobileSecureStorage
+
+`MobileSettings` keeps small typed values that outlive the process: NSUserDefaults on iOS, SharedPreferences on Android, a properties file in the support directory on the desktop. A put shows in the next get at once, and `flush()` writes to disk before it returns.
+
+```java
+MobileSettings.putString("name", "services");
+MobileSettings.putBoolean("dark", true);
+String name = MobileSettings.getString("name", "<none>");
+```
+
+A get of a key that holds another type answers the default. Ints and longs are one integer type. Android has no double and keeps one as its decimal text.
+
+`MobileSecureStorage` keeps tokens and other small secrets: the Keychain on iOS, a value encrypted under an Android Keystore key on Android.
+
+```java
+MobileSecureStorage.putString("token", token);
+String token = MobileSecureStorage.getString("token");   // null if there is none
+```
+
+On iOS a value may outlive an uninstall of the app and is never synced to another device. On Android the key is not part of a backup, so a value restored onto another phone cannot be read and is dropped. **On the desktop the values are in a plain file** that anyone who can read the user's files can read, and the first use logs a warning. Without `mobile.app.name` that file is in the working directory, so keep it out of version control.
+
+## MobileSensors
+
+The motion sensors: `ACCELEROMETER` and `LINEAR_ACCELERATION` in m/s², `GYROSCOPE` in rad/s, `MAGNETOMETER` in µT, `ORIENTATION` as a quaternion, `PRESSURE` in kPa. Axes are the phone's: x to the right, y up along the screen, z out of the screen.
+
+There are two ways to get samples, and the sensors run in one of them at a time.
+
+A listener, for a display or a slow consumer. It is called on the module's thread:
+
+```java
+MobileSensors.start(Sensor.GYROSCOPE, 50, (nanos, x, y, z, unused) -> latest = new double[]{x, y, z});
+...
+MobileSensors.stop(Sensor.GYROSCOPE);
+```
+
+Batches that the app's own thread pulls, for a high rate. A sample then allocates nothing:
+
+```java
+var samples = new SensorSamples(256);
+MobileSensors.start(Sensor.ACCELEROMETER, 200);
+while (running) {
+    int count = MobileSensors.read(samples, 100_000_000L);   // waits up to 100 ms
+    for (int i = 0; i < count; i++) {
+        consume(samples.sensor(i), samples.nanos(i), samples.value(i, 0), samples.value(i, 1), samples.value(i, 2));
+    }
+}
+```
+
+Only the pressure needs a permission, Motion and Fitness on iOS: `checkPermission()` and `requestPermission()`.
+
+Good to know: the system picks the nearest rate it has. Android gives at most 200 Hz unless the app's manifest has the `HIGH_SAMPLING_RATE_SENSORS` permission, which the module does not bring. On iOS the accelerometer, linear acceleration, gyroscope and orientation come from one update and share the highest rate asked of the four, and the pressure comes about once a second whatever the rate.
+
+On the desktop `isAvailable(sensor)` is false for every sensor, a start does nothing and `read` returns 0 at once.
+
+## MobileCamera
+
+The back camera with a live preview and recordings into H.264 mp4 files (1920 by 1080), with sound from the microphone when asked for. For a single picture use `MobilePictures`.
+
+The preview is a native view that the system draws above the app's scene, not a JavaFX node. The app tells it where to be, in scene px, and again whenever the layout or the rotation changes:
+
+```java
+MobileCamera.requestPermission().thenAcceptAsync(status -> {
+    if (status == PermissionStatus.GRANTED && MobileCamera.startPreview()) {
+        Bounds bounds = placeholder.localToScene(placeholder.getLayoutBounds());
+        MobileCamera.setPreviewBounds(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight());
+    }
+}, Platform::runLater);
+```
+
+Because the preview is above the scene, anything the app shows over that area is hidden behind it. Hide the preview while a sheet, a dialog or a menu is up: `MobileRoot.overlayShowingProperty()` says when, and `hidePreview()` keeps the camera running.
+
+`startRecording(file, fps, audio, listener)` records the running camera until `stopRecording()`, which returns once the file is complete. The listener hears every frame that is in the file with its capture time, on the system's camera thread, so it may not block. `addFailureListener` hears when the camera stops delivering: another app took it, the permission was taken away, or the app went to the background.
+
+The module brings Android's `CAMERA` and `RECORD_AUDIO` permissions and the two usage descriptions of iOS, whose wording the app sets in its `Info.plist`. The microphone has its own `checkMicrophonePermission()` and `requestMicrophonePermission()`.
+
+On the desktop `isAvailable()` is false, the permission is `DENIED`, `startPreview()` returns false and `startRecording` throws an `IllegalStateException`.
+
+## MobilePictures
+
+The system's own camera screen for one picture, stored as a JPEG in a directory of the app:
+
+```java
+MobilePictures.requestPermission().thenCompose(status -> MobilePictures.takePicture(directory)).thenAcceptAsync(file -> {
+    if (file != null) {
+        show(file);
+    }
+}, Platform::runLater);
+```
+
+The future completes with null when the user took none. On iOS the app's `Info.plist` needs an `NSCameraUsageDescription`. `requestPermission()` asks for the camera where it is needed: on iOS, and on Android when the app's manifest has the camera permission, as with `mobile-camera`; without it there Android needs none and it answers GRANTED. On the desktop `isAvailable()` is false and the future completes with null at once.
+
+## MobileLocation
+
+The location while the app is in use, about one fix a second at the best accuracy the phone has. On Android the fixes come from the system's `LocationManager`, so Play services are not needed.
+
+```java
+MobileLocation.requestPermission().thenAcceptAsync(status -> {
+    MobileLocation.addListener(fix -> show(fix.getLatitude(), fix.getLongitude(), fix.getHorizontalAccuracy()), Platform::runLater);
+    if (!MobileLocation.start()) {
+        say("no location: enabled " + MobileLocation.isEnabled() + ", permission " + MobileLocation.checkPermission());
+    }
+}, Platform::runLater);
+```
+
+`start()` returns false when the location is switched off in the system's settings (`isEnabled()`) or not permitted, and a start is needed again after either changed. A fix has latitude, longitude, altitude, accuracy, speed and course, and NaN for what the system does not know.
+
+Good to know: on Android the user may allow only the approximate location, which counts as granted and gives far fewer and coarser fixes. `getAltitude()` is above mean sea level on both, NaN on Android before 14 or when a fix has none; `getEllipsoidalAltitude()` is above the WGS84 ellipsoid, which differs from it by up to about 100 m. There is no location in the background.
+
+On the desktop `isAvailable()` and `isEnabled()` are false, the permission is `DENIED` and `start()` returns false.
+
+## MobileFiles
+
+The system's share sheet and its document picker. Neither needs a permission.
+
+```java
+MobileFiles.shareFiles(List.of(report), "This week's report");
+MobileFiles.shareText("https://example.com/item/42", "A link");
+
+MobileFiles.pickFiles(directory, List.of("pdf", "csv")).thenAcceptAsync(copies -> copies.forEach(this::open), Platform::runLater);
+```
+
+`pickFiles` copies what the user picks into a directory of the app and completes with the copies, empty on a cancel. The app never works on the original, so there is no access to keep or give back. A share returns at once and does not tell whether the user sent the files anywhere.
+
+Good to know: on Android only files in the app's own directories can be shared, which the directories of `MobilePlatform` are. An empty list of extensions takes any file.
+
+On the desktop `isAvailable()` is false, a share does nothing and `pickFiles` completes empty at once. A desktop build of the app uses JavaFX's `FileChooser` there.
+
+## MobileNetwork
+
+What UDP on the local network needs from the system, and the https handlers.
+
+- `setMulticastEnabled(true)` lets multicast and broadcast packets through Android's WiFi filter, which some phones drop otherwise. It costs battery while on.
+- `setReceiveBufferSize(socket, bytes)` sets a UDP socket's receive buffer, which the JDK caps at 64 KB on iOS.
+- Having the module on the class path enables the `http` and `https` URL protocols in the image, without which `HttpURLConnection` and JavaFX's `new Image(url)` fail on https. `java.net.http.HttpClient` works without it.
+
+It brings Android's `INTERNET` and `CHANGE_WIFI_MULTICAST_STATE` permissions and the local network usage description of iOS. On the desktop the two calls go through the JDK.
+
+## Not there
+
+Bluetooth, notifications, background execution, in-app purchases, biometrics, contacts, a map and a web view have no module. An app that needs one writes a module of its own, with its natives as sources in its jar: [Writing a module with native code](native-modules.md).

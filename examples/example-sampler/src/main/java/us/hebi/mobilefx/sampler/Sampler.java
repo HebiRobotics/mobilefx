@@ -26,6 +26,7 @@ import us.hebi.mobilefx.controls.PullToRefresh;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.host.MobileApplication;
+import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.host.MobileFxLauncher;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 
@@ -56,8 +57,7 @@ public class Sampler implements MobileApplication {
     }
 
     public Sampler() {
-        // MobileFx only once the toolkit runs: an iPhone reports its insets the moment MobileFx loads
-        this(MobileOs.current(), MobileFx::safeAreaProperty);
+        this(MobileOs.current());
         persistAppearance = true;
     }
 
@@ -89,18 +89,20 @@ public class Sampler implements MobileApplication {
         if (persistAppearance) {
             MobileFx.persistAppearance();
         }
-        // replaces the launcher's, logged for the device scripts, which cannot feel it
-        MobileTheme.Host.setSystemHaptics(kind -> {
-            System.out.println("sampler: haptic " + kind);
-            MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name()));
-        });
+        if (dev) {
+            // replaces the launcher's, logged for the device scripts, which cannot feel it
+            MobileTheme.Host.setSystemHaptics(kind -> {
+                log("sampler: haptic " + kind);
+                MobilePlatform.haptic(MobilePlatform.Haptic.valueOf(kind.name()));
+            });
+        }
         TextSize.install();
         if (FxmlPage.ON) {
             MobileFxml.enableReflection();
         }
 
         var shell = new Shell();
-        var components = shell.addTab("Sampler", COMPONENTS, tab -> components());
+        var components = shell.addTab("Sampler", COMPONENTS, tab -> components(dev));
         var slowPaths = new SlowPathsOverlay(root);
         var bars = root.showSystemBarsPreview(system);
         bars.setOnBack(event -> back(root));
@@ -132,6 +134,12 @@ public class Sampler implements MobileApplication {
         var pages = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();
         var catalog = new Catalog("MobileFX", pages);
         catalog.search.setPromptText("Search apps and components");
+        if (dev) {
+            var mark = Icons.FLAG.create();
+            mark.setAccessibleText("Development mode");
+            Tooltip.install(mark, new Tooltip("Development mode"));
+            catalog.getTopAppBar().getActions().add(mark);
+        }
         catalog.getTopAppBar().getActions().add(LookMenu.create());
         catalog.setHeader(CatalogApps.platforms());
         catalog.setApps(pages.stream().filter(page -> page.getGroup().equals(SamplerPages.DEMOS)).toList());

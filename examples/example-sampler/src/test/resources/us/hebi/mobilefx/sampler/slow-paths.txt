@@ -23,9 +23,8 @@ android | Stacked overlays - demo + dialog with field | opened
 android | Stacked overlays - demo + popover | opened
 android | Stacked overlays - demo + side sheet | opened
 android | Text fields | opacity | .scroll-pane .viewport TextField.text-input.text-field
+android | Tips + popup | opened
 android | [disabled] | opacity | .alert-fields .text-input Label.label.floating-label
-android | [disabled] | opacity | .bottom-sheet .footer Button.button.accent
-android | [disabled] | opacity | .bottom-sheet .header Button.button
 android | [disabled] | opacity | .box .text-input Label.label.floating-label
 android | [disabled] | opacity | .button .close-slot IconButton.icon-button.tappable.close
 android | [disabled] | opacity | .chat-bubble .chat-meta Label.label.time.type-caption-1
@@ -156,6 +155,7 @@ ios | Tab bar list - demo | opacity | .shell .frame Region.edge-fade
 ios | Tabs and pages - Logs | opacity | .shell .frame Region.edge-fade
 ios | Tabs and pages - Modules | opacity | .shell .frame Region.edge-fade
 ios | Text fields | opacity | .scroll-pane .viewport TextField.text-input.text-field
+ios | Tips + popup | opened
 ios | [disabled] | opacity | .actions .icon-button Label.label.title.type-body
 ios | [disabled] | opacity | .button .close-slot IconButton.icon-button.tappable.close
 ios | [disabled] | opacity | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment
@@ -259,6 +259,7 @@ ios | [pressed] | opacity | .list-item .trailing MenuButton.menu-button.button-i
 ios | [pressed] | opacity | .page .sign-in Button.button.accent.fill-width
 ios | [pressed] | opacity | .page .sign-in Button.button.flat.fill-width
 ios | [pressed] | opacity | .scroll-pane .viewport Button.button
+ios | [pressed] | opacity | .scroll-pane .viewport Button.button#open
 ios | [pressed] | opacity | .scroll-pane .viewport Button.button.accent
 ios | [pressed] | opacity | .scroll-pane .viewport Button.button.accent.large
 ios | [pressed] | opacity | .scroll-pane .viewport Button.button.accent.small

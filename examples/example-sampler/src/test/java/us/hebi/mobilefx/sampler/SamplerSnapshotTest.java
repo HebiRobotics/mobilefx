@@ -34,6 +34,7 @@ import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.RichTooltip;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
 import us.hebi.mobilefx.testing.FxTest;
@@ -192,7 +193,7 @@ public class SamplerSnapshotTest {
                 FxTester.waitForEvents();
                 var barImage = FxTester.runAndWait(() -> withPopups(root, demo));
                 images.put(name, barImage);
-                snapshots.write(fileName(name), barImage);
+                snapshots.write(SamplerExport.fileName(name), barImage);
                 FxTester.runAndWait(() -> {
                     demo.back();
                     FxTester.finishTransitions();
@@ -210,7 +211,7 @@ public class SamplerSnapshotTest {
                 FxTester.waitForEvents();
                 var railImage = FxTester.runAndWait(() -> withPopups(root, demo));
                 images.put(name, railImage);
-                snapshots.write(fileName(name), railImage);
+                snapshots.write(SamplerExport.fileName(name), railImage);
             }
             // the iPad's tab sidebar hidden by its button for the tab bar at the top, Android has none
             var sidebarToggle = FxTester.runAndWait(() -> demo.lookup(".rail .sidebar-toggle"));
@@ -223,7 +224,7 @@ public class SamplerSnapshotTest {
                 FxTester.waitForEvents();
                 var topImage = FxTester.runAndWait(() -> withPopups(root, demo));
                 images.put(name, topImage);
-                snapshots.write(fileName(name), topImage);
+                snapshots.write(SamplerExport.fileName(name), topImage);
             }
         }
         var sheet = FxTester.runAndWait(() -> contactSheet(theme, images));
@@ -292,6 +293,8 @@ public class SamplerSnapshotTest {
             box.show();
         } else if (node instanceof MenuButton button) {
             button.show();
+        } else if (node instanceof Control control && control.getTooltip() instanceof RichTooltip tooltip) {
+            tooltip.showInScene(control);
         } else if (node != null) {
             throw new IllegalArgumentException("cannot open " + node);
         }

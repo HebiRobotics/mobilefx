@@ -332,10 +332,10 @@ final class SearchView extends Region implements LayerEntry {
         double fromY = bar.getMinY() + control.snappedTopInset() - (lifted == null ? 0 : lifted.getTranslateY());
         double fromWidth = bar.getWidth() - control.snappedLeftInset() - control.snappedRightInset();
         if (material) {
-            double x = lerp(fromX, 0, shown);
-            double y = lerp(fromY, 0, shown);
-            double w = lerp(fromWidth, width, shown);
-            double h = lerp(rowHeight, height, shown);
+            double x = Numbers.lerp(fromX, 0, shown);
+            double y = Numbers.lerp(fromY, 0, shown);
+            double w = Numbers.lerp(fromWidth, width, shown);
+            double h = Numbers.lerp(rowHeight, height, shown);
             // Compose's SearchBarCornerRadius, half the field's height, down to the full screen's none
             double arc = rowHeight * (1 - shown);
             placeContainer(x, y, w, h, arc);
@@ -361,7 +361,7 @@ final class SearchView extends Region implements LayerEntry {
                 bottom = Math.min(bottom, height - shell.getCurrentPage().getContentInset());
             }
             double toY = page == null ? fromY : top + snappedTopInset();
-            double rowY = lerp(fromY, toY, shown);
+            double rowY = Numbers.lerp(fromY, toY, shown);
             lift(page, rowY - fromY);
             row.resizeRelocate(fromX, rowY, fromWidth, rowHeight);
             double headerBottom = rowY + rowHeight + snappedBottomInset();
@@ -409,10 +409,6 @@ final class SearchView extends Region implements LayerEntry {
 
     private void lift(double translateY) {
         lift(lifted, translateY);
-    }
-
-    private static double lerp(double from, double to, double fraction) {
-        return from + (to - from) * fraction;
     }
 
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {

@@ -334,9 +334,8 @@ class Chrome {
 
         var insets = shell.getAppliedSafeArea();
         boolean none = insets == null || insets.equals(Insets.EMPTY);
-        // a page under the system bars takes the whole window and keeps out of them itself
-        boolean under = page.isExtendsUnderSystemBars();
-        page.setSafeArea(none || !under ? Insets.EMPTY : insets);
+        // a page under the system bars takes the whole window, its bars, a FAB and its scroller's ends keep out of them
+        boolean under = !none && page.isExtendsUnderSystemBars();
         frame.setPadding(none || under ? Insets.EMPTY : new Insets(
                 visible ? 0 : insets.getTop(), insets.getRight(),
                 bottomVisible ? 0 : insets.getBottom(), insets.getLeft()));
@@ -377,7 +376,20 @@ class Chrome {
             padForSafeArea(pane.getTopAppBar(), none ? null : new Insets(insets.getTop(), end, 0, start));
             // the content's area below the status bar in place of a hidden top bar, see Shell.fill
             if (pane.getContent() != null && pane.getContent().getParent() instanceof Region area) {
-                padForSafeArea(area, none || under || !visible || pane.isTopAppBarVisible() ? null : new Insets(insets.getTop(), 0, 0, 0));
+                padForSafeArea(area, none && row == 0 || under || !visible || pane.isTopAppBarVisible() ? null : new Insets(safeTop, 0, 0, 0));
+            }
+            if (pane != page) {
+                pane.setSafeArea(under ? new Insets(visible && pane.isTopAppBarVisible() ? 0 : safeTop, end, bottomEdge, start) : Insets.EMPTY);
+            }
+            // the scroller's start below the status bar, which it scrolls on under, see ScrollingScrollPaneSkin
+            var safe = pane.getSafeArea();
+            if (Shell.scroller(pane.getScroller()) instanceof Region scroller && (under || scroller.getProperties().containsKey(SafeArea.class))) {
+                padForSafeArea(scroller, under && (safe.getTop() > 0 || safe.getRight() > 0 || safe.getLeft() > 0)
+                        ? new Insets(safe.getTop(), safe.getRight(), 0, safe.getLeft()) : null);
+            }
+            var fab = pane.getFab();
+            if (fab != null && !fabMargin(pane).equals(StackPane.getMargin(fab))) {
+                StackPane.setMargin(fab, fabMargin(pane));
             }
         }
         padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, 0, under ? insets.getLeft() : 0));

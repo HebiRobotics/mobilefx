@@ -142,6 +142,8 @@ public final class ThemeTokens {
             "-color-joystick-fill-active",
             "-color-sidebar", "-color-sidebar-selected", "-color-sidebar-button", "-color-sidebar-button-rim",
             "-color-on-secondary",
+            "-color-rich-tooltip-bg",
+            "-color-rich-tooltip-rim",
             "-color-segment-border-disabled",
             "-color-segment-fg-disabled",
             "-color-selection-control-inside",
@@ -159,6 +161,7 @@ public final class ThemeTokens {
             "-color-text-menu-pressed");
 
     static final Set<String> INTERNAL_PROPERTIES = Set.of(
+            "-mobile-action-gap",
             "-mobile-chevron-rotate",
             "-mobile-chevron-rotate-expanded",
             "-mobile-content-gap",

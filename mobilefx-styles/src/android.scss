@@ -357,6 +357,7 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $color-dismiss-bg: #{"null"},
   $color-dismiss-fg: -color-inverse-on-surface
 );
+@use "mobile/rich-tooltip";
 @use "mobile/chip" with (
   $height: 32px,
   $radius: shape.$radius-small,
@@ -639,5 +640,5 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
 );
 // chart-fx's text at the system's text size, for third-party/chart-fx.css
 @use "mobile/chart";
-// FakeSystemBars for screenshots, in the system's colors
-@use "mobile/fake-system-bars";
+// SystemBarsPreview for screenshots, in the system's colors
+@use "mobile/system-bars-preview";

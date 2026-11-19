@@ -93,7 +93,7 @@ final class ProgressPage {
         var empty = new EmptyState(Icons.SCHEDULE, "No logs yet", "Nothing to show yet.");
         var retry = new Button("Try again");
         retry.getStyleClass().add(Styles.FLAT);
-        retry.setOnAction(event -> System.out.println("sampler: try again"));
+        retry.setOnAction(event -> Sampler.log("sampler: try again"));
         var offline = new EmptyState(Icons.REFRESH, "Can't reach the robot", "Nothing to show yet.");
         offline.setAction(retry);
         return column(section("Skeleton"), loading, skeleton, section("Search without results"), searching, state,

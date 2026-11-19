@@ -61,6 +61,14 @@ $light: map.merge((
   button-outline-disabled: transparent,
   menu-separator: #ebebeb, // UIMenu's group line, measured about 8 % darker than its card on iOS 27
   list-cell-selected: #d1d1d6, // systemGray4, UITableViewCell's highlight, resolved on the iPhone, iOS 27
+  sidebar: #e6eaee, // the iPad's tab sidebar without the content behind its glass, measured, iPadOS 27
+  sidebar-selected: #d2d6da, // its selected row, measured, iPadOS 27
+  sidebar-button: #f2f5f7, // the disc of its button that hides it, measured, iPadOS 27
+  sidebar-button-rim: #a3a7ac, // the disc's rim of 0.5 pt, measured, iPadOS 27
+  tab-top-bar: #fefefe, // the iPad's tab bar at the top over white without its glass, measured, iPadOS 27
+  tab-top-bar-rim: #ebebeb, // its rim of 0.5 pt, measured #ebebeb at the top and #e7e7e7 at the bottom, iPadOS 27
+  tab-top-bar-shadow: rgba(0, 0, 0, 0.012), // one of its shadow's three fills, fading to #fcfcfc over 8 pt, measured, iPadOS 27
+  tab-top-selected: #e8e8e9, // its selected item's pill, measured, iPadOS 27
   alert-field-bg: #d4d4d4, // UIAlertController's text fields and actions on the alert's card, measured on the iPhone, iOS 27
   alert-field-line: #949494, // the line between two of them, measured on the iPhone, iOS 27
   // UIAlertController's message, the preferred action's fill, the destructive and disabled labels, measured on the
@@ -73,6 +81,9 @@ $light: map.merge((
   text-menu-bg: #3a3a3c,
   text-menu-pressed: #48484a,
   text-menu-hairline: #636366,
+  rich-tooltip-bg: #fbfbfb, // TipKit's popover tip, measured on the iOS 27 simulator
+  // its rim, darker on the sides than on the top and bottom, its mean over the four, measured on the iOS 27 simulator
+  rich-tooltip-rim: rgba(0, 0, 0, 0.35),
 
   // the edge fades under the bars, not for apps
   photo-bar-bg: rgba(255, 255, 255, 0.8), // stand-in for the glass bar, not measured (author 2026-11-19)
@@ -123,6 +134,14 @@ $dark: (
   segment-fg-disabled: rgba(235, 235, 245, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
   menu-separator: #38383a, // not measured, the light one's contrast to the card, lighter as the dark lines are
   list-cell-selected: #3a3a3c, // systemGray4, resolved on the iPhone, iOS 27
+  sidebar: #181d20, // measured, iPadOS 27
+  sidebar-selected: #2d3235, // measured, iPadOS 27
+  sidebar-button: #303437, // measured between #2b3032 and #34383b, iPadOS 27
+  sidebar-button-rim: #63696d, // measured, iPadOS 27
+  tab-top-bar: #1c1c1c, // over black, measured, iPadOS 27
+  tab-top-bar-rim: #5a5a5a, // measured, iPadOS 27
+  tab-top-bar-shadow: transparent, // none visible over black, measured, iPadOS 27
+  tab-top-selected: #080808, // darker than the bar, measured, iPadOS 27
   alert-field-bg: #3e3e3e, // measured on the iPhone, iOS 27, MotionRef 2026-11-19
   alert-field-line: #8e8e93, // systemGray, the nearest system color to the light line, not measured
   alert-message: #6e6e6e,
@@ -132,6 +151,10 @@ $dark: (
   text-menu-bg: #2c2c2e,
   text-menu-pressed: #3a3a3c,
   text-menu-hairline: #48484a,
+  rich-tooltip-bg: #202020, // measured on the iOS 27 simulator
+  // a light edge on the top, the bottom and the arrow, none on the sides, its mean over the four, measured on the
+  // iOS 27 simulator
+  rich-tooltip-rim: rgba(255, 255, 255, 0.22),
 
   photo-bar-bg: rgba(0, 0, 0, 0.8), // stand-in for the glass bar, not measured (author 2026-11-19)
   edge-fade: rgba(0, 0, 0, 0),

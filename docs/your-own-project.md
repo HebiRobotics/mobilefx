@@ -1,0 +1,319 @@
+# Your own project
+
+The JavaFX apps `example-services` and `example-sampler` take their build from `examples/pom.xml`, while the pom of `example-hello` is complete on its own apart from the versions it takes from the root pom. `examples/pom.xml` serves only the examples here and is not meant to be inherited: an app of your own has a parent of its own, so its pom states every version and flag itself, as that of `example-hellofx` does. The libraries are not published yet, so `mvn install -DskipTests` in a checkout of this repository puts them into the local Maven repository first. On the desktop an app's settings land in the system's folder for app data, named after the system property `mobile.app.name`, which the examples' poms and the pom below set to `app.name` for the JVM preview and the desktop image. Without it they land in the working directory.
+
+The versions an app pins move together with each mobile release, and an app that drifted, for example to an older GraalVM or feature version, updates all of them from this table. The libraries' jars are built for Java 25, so an app compiles with release 25 as well.
+
+| What | Property in the pom | This release |
+|---|---|---|
+| Mobile libraries | `mobile.version` | 0.1.0-SNAPSHOT |
+| GraalVM, also of `jdk-mobile-libs` | `graalvm.version` | 25.5.5.0.3 |
+| OpenJFX from Maven Central | `openjfx.version` | 27.0.1 |
+| `jfx-mobile-libs` and `jfx-static-libs` | `jfx.static.version` | 27.0.1 |
+| `jfx-static-feature` | `jfx.static.feature.version` | 1.1.1 |
+| `reachability-annotations` and `reachability-processor`, for an app with `@Reachable` | version of the dependency | 1.0.0-RC5 |
+| Java | `maven.compiler.release` | 25 |
+| Android API level, the minSdk | `android.api` | 28 |
+| iOS minimum | `ios.min.version` | 15.0 |
+| `native-maven-plugin` | version of the plugin | 1.0.0 |
+| `maven-compiler-plugin` | version of the plugin | 3.13.0 |
+| `exec-maven-plugin` | version of the plugin | 3.6.3 |
+
+This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with its main class `us.hebi.mobilefx.example.hello.HelloFx`, a `MobileApplication`. An app `MyApp` with its main class `com.example.myapp.MyApp` copies it and changes the coordinates, `app.name` and `app.mainClass`, and adds the service modules it uses at `${mobile.version}`, `us.hebi.mobile:mobile-network` for example, which brings Android's `INTERNET` permission and the https URL protocol. The commands and file names below are those of `MyApp`.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>us.hebi.mobilefx</groupId>
+    <artifactId>example-hellofx</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <name>example-hellofx</name>
+    <description>The smallest MobileFX app, hosted by the apps in android/ and ios/</description>
+
+    <properties>
+        <maven.compiler.release>25</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <app.name>HelloFx</app.name> <!-- names the image (libhello_fx.so in hello_fx.aar, HelloFx.framework) and the desktop's support directory -->
+        <app.mainClass>us.hebi.mobilefx.example.hello.HelloFx</app.mainClass>
+        <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- installed from graalvm-mobile-platform -->
+        <graalvm.version>25.5.5.0.3</graalvm.version> <!-- the GraalVM that builds the image -->
+        <openjfx.version>27.0.1</openjfx.version>
+        <jfx.static.version>27.0.1</jfx.static.version> <!-- jfx-mobile-libs and jfx-static-libs -->
+        <jfx.static.feature.version>1.1.1</jfx.static.feature.version>
+        <native.optimization>2</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
+        <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->
+        <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>
+        <android.api>28</android.api> <!-- the minSdk of the aar and the Gradle project -->
+        <android.sdk>${env.ANDROID_HOME}</android.sdk>
+        <ios.min.version>15.0</ios.min.version> <!-- the Xcode project's IPHONEOS_DEPLOYMENT_TARGET has to follow -->
+        <maven.deploy.skip>true</maven.deploy.skip> <!-- an app does not go to a Maven repository -->
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>us.hebi.mobilefx</groupId>
+            <artifactId>mobilefx-host</artifactId>
+            <version>${mobile.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>${openjfx.version}</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+            <!-- the JVM preview, mvn compile exec:java -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.6.3</version>
+                <configuration>
+                    <mainClass>${app.mainClass}</mainClass>
+                    <systemProperties>
+                        <systemProperty>
+                            <key>mobile.app.name</key>
+                            <value>${app.name}</value>
+                        </systemProperty>
+                    </systemProperties>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.graalvm.buildtools</groupId>
+                <artifactId>native-maven-plugin</artifactId>
+                <version>1.0.0</version>
+                <executions>
+                    <execution>
+                        <id>build-native</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>compile-no-fork</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <imageName>${app.name}</imageName>
+                    <mainClass>${app.mainClass}</mainClass>
+                    <sharedLibrary>true</sharedLibrary>
+                    <buildArgs>
+                        <buildArg>-H:+UnlockExperimentalVMOptions</buildArg> <!-- for the simulator's CCompilerOption -->
+                        <buildArg>-O${native.optimization}</buildArg>
+                    </buildArgs>
+                    <metadataRepository>
+                        <enabled>false</enabled>
+                    </metadataRepository>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- arm64-v8a, on a Linux x86_64 host with the NDK in ANDROID_NDK_HOME -->
+        <profile>
+            <id>android</id>
+            <properties>
+                <skipNativeBuild>false</skipNativeBuild>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jdk-mobile-libs</artifactId>
+                    <version>${graalvm.version}</version>
+                    <scope>runtime</scope>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-static-feature</artifactId>
+                    <version>${jfx.static.feature.version}</version>
+                    <scope>runtime</scope>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-mobile-libs</artifactId>
+                    <version>${jfx.static.version}</version>
+                    <scope>runtime</scope>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.graalvm.buildtools</groupId>
+                        <artifactId>native-maven-plugin</artifactId>
+                        <configuration>
+                            <buildArgs combine.children="append">
+                                <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$ANDROID_AARCH64</buildArg>
+                                <buildArg>-H:CCompilerPath=${android.ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${android.api}-clang</buildArg>
+                                <buildArg>-Dmobile.android.sdk=${android.sdk}</buildArg>
+                                <!-- FFM stubs follow the builder's calling convention, the JDK reads it before any feature runs -->
+                                <buildArg>-J-Djdk.internal.foreign.CABI=LINUX_AARCH_64</buildArg>
+                                <!-- 16 KB pages, which Google Play requires for Android 15 and later, also with an NDK before r28 that links for 4 KB -->
+                                <buildArg>-H:NativeLinkerOption=-Wl,-z,max-page-size=16384</buildArg>
+                                <!-- jdk-mobile-libs unpacks into the working directory otherwise -->
+                                <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
+                                <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
+                            </buildArgs>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- iPhones, on an arm64 Mac with Xcode -->
+        <profile>
+            <id>ios</id>
+            <properties>
+                <skipNativeBuild>false</skipNativeBuild>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jdk-mobile-libs</artifactId>
+                    <version>${graalvm.version}</version>
+                    <scope>runtime</scope>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-static-feature</artifactId>
+                    <version>${jfx.static.feature.version}</version>
+                    <scope>runtime</scope>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-mobile-libs</artifactId>
+                    <version>${jfx.static.version}</version>
+                    <scope>runtime</scope>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.graalvm.buildtools</groupId>
+                        <artifactId>native-maven-plugin</artifactId>
+                        <configuration>
+                            <buildArgs combine.children="append">
+                                <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
+                                <buildArg>-H:CCompilerOption=--target=arm64-apple-ios${ios.min.version}</buildArg>
+                                <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
+                                <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
+                            </buildArgs>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- the arm64 simulator, on an arm64 Mac with Xcode -->
+        <profile>
+            <id>ios-simulator</id>
+            <properties>
+                <skipNativeBuild>false</skipNativeBuild>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jdk-mobile-libs</artifactId>
+                    <version>${graalvm.version}</version>
+                    <scope>runtime</scope>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-static-feature</artifactId>
+                    <version>${jfx.static.feature.version}</version>
+                    <scope>runtime</scope>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-mobile-libs</artifactId>
+                    <version>${jfx.static.version}</version>
+                    <scope>runtime</scope>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.graalvm.buildtools</groupId>
+                        <artifactId>native-maven-plugin</artifactId>
+                        <configuration>
+                            <buildArgs combine.children="append">
+                                <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$IOS_AARCH64</buildArg>
+                                <buildArg>-H:CCompilerOption=--target=arm64-apple-ios${ios.min.version}-simulator</buildArg>
+                                <buildArg>-H:CAPCacheDir=${project.build.directory}/jdk-mobile-libs/cap</buildArg>
+                                <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
+                            </buildArgs>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- an executable for the build host's OS, target/HelloFx -->
+        <profile>
+            <id>desktop</id>
+            <properties>
+                <skipNativeBuild>false</skipNativeBuild>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-static-feature</artifactId>
+                    <version>${jfx.static.feature.version}</version>
+                    <scope>runtime</scope>
+                </dependency>
+                <dependency>
+                    <groupId>us.hebi.graalvm</groupId>
+                    <artifactId>jfx-static-libs</artifactId>
+                    <version>${jfx.static.version}</version>
+                    <scope>runtime</scope>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.graalvm.buildtools</groupId>
+                        <artifactId>native-maven-plugin</artifactId>
+                        <configuration>
+                            <sharedLibrary>false</sharedLibrary>
+                            <buildArgs combine.children="append">
+                                <buildArg>-Dmobile.app.name=${app.name}</buildArg>
+                            </buildArgs>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
+</project>
+```
+
+With the host projects next to the pom in `android/` and `ios/`, as in the examples, these are the builds, each on the host that [Building](building.md) names for it:
+
+```
+mvn compile exec:java          # the JVM preview, no native build
+mvn -Pandroid package          # target/my_app.aar
+mvn -Pios package              # target/iphoneos/MyApp.framework
+mvn -Pios-simulator package    # target/iphonesimulator/MyApp.framework
+mvn -Pdesktop package          # target/MyApp, an executable for the build host
+```
+
+The JVM preview runs the app's `main` inside Maven's JVM, with JavaFX from Maven Central for the desktop it runs on. A `MobileApplication` gets the theme and a window of `desktopSize()` there, a phone's size by default, and Escape stands in for Android's back. Since the main class is not an `Application`, JavaFX logs "Unsupported JavaFX configuration: classes were loaded from 'unnamed module'" at launch, which is expected and harmless. In a project of several modules, `mvn -pl myapp -am compile exec:java` runs the goal in each module of the reactor, so the parent declares the plugin with `<skip>true</skip>` and a placeholder `<mainClass>` and the app's module turns it back on.
+
+The Android project depends on the generated library alone, `implementation(files("../../target/my_app.aar"))` in `android/app/build.gradle.kts`. Its name is `app.name` in snake_case, as the table at the end of [Writing a module with native code](native-modules.md#what-else-a-module-brings) describes. The app's manifest declares `FxActivity` with the app's main class in its meta-data, as `examples/example-hellofx/android/app/src/main/AndroidManifest.xml` does, and `target/AndroidManifest.xml.sample` is one to start from. A project that is checked out on Windows and built on Linux, in a container for example, keeps `gradlew` and its shell scripts at LF line endings, or the Linux side fails to run them. These are the two lines that this repository's `.gitattributes` has for them:
+
+```
+*.sh text eol=lf
+gradlew text eol=lf
+```
+
+The Xcode project embeds `../target/$(PLATFORM_NAME)/MyApp.framework` with Embed & Sign, has `$(SRCROOT)/../target/$(PLATFORM_NAME)` in its framework search paths, adds `MobileFxHost` as a local package and runs the app's main class from `main.swift`, as [Building](building.md#ios) describes. `target/mobile/ios/Info.plist.sample` is its `Info.plist` to start from.
+
+An app that calls C functions of its own through `@CFunction`, like those of `MobileNatives`, adds `org.graalvm.sdk:nativeimage` at `${graalvm.version}` in the provided scope, and its C sources go where [Writing a module with native code](native-modules.md) says. An app that declares its reflection metadata with `@Reachable` adds `us.hebi.graalvm:reachability-annotations` 1.0.0-RC5 in the provided scope and `reachability-processor` of the same version as an annotation processor of the compiler plugin, as the root `pom.xml` and `mobilefx-controls/pom.xml` set them up.
+
+An app without JavaFX, a library with entry points of its own like `example-hello`, uses the same pom without `mobilefx-host` and `javafx-controls`, without `app.mainClass`, the exec plugin and the `desktop` profile, and with only `jdk-mobile-libs` in its target profiles, as `examples/example-hello/pom.xml` has them. It depends on `mobile-platform` and on `org.graalvm.sdk:nativeimage` in the provided scope for its `@CEntryPoint` functions. Its hosts start the library themselves: the activity calls `MobileHost.start(this)`, as `examples/example-hello/android/app/src/main/java/us/hebi/mobile/example/hello/MainActivity.java` does, and an iOS host `mobile_platform_start()`, as `examples/example-hello/ios/Hello/HelloApp.swift` does.

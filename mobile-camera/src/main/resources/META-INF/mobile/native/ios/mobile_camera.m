@@ -338,18 +338,20 @@ int mobile_camera_permission(int microphone) {
     }
 }
 
-// The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on a
-// queue of AVFoundation
+// The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on the
+// main thread
 int mobile_camera_request(int microphone, long long request) {
     @autoreleasepool { // a thread of the image has none
         AVMediaType media = microphone ? AVMediaTypeAudio : AVMediaTypeVideo;
         AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:media];
         if (status == AVAuthorizationStatusNotDetermined) {
             [AVCaptureDevice requestAccessForMediaType:media completionHandler:^(BOOL granted) {
-                void *thread = mobile_platform_thread();
-                if (thread != NULL) {
-                    mobile_platform_permission_result(thread, request, granted);
-                }
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    void *thread = mobile_platform_thread();
+                    if (thread != NULL) {
+                        mobile_platform_permission_result(thread, request, granted);
+                    }
+                });
             }];
             return -1;
         }

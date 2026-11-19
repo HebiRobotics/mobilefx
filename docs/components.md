@@ -1,0 +1,269 @@
+# Components
+
+Every MobileFX control with its closest counterpart in UIKit, SwiftUI, Compose Material 3 and Flutter. Use it to find the control for a native component you know, or to see what a control turns into on the other platform.
+
+How to read the tables:
+
+- One control covers one concept on both platforms. Where a platform has the component, the control takes that platform's form. Where it has none, the control takes the nearest native-feeling form, and the Notes column says which platform the idea was borrowed from.
+- **Stock** marks a plain JavaFX control (`javafx.scene.control`) that the theme restyles. All other names are classes of `us.hebi.mobilefx.controls`.
+- `-` means the toolkit ships no such component, `~` marks the closest match where there is no equal.
+- The Flutter column names the Material widget first and the Cupertino widget after the slash.
+
+The pictures show the sampler's page for each group, iOS on the left and Android on the right. Pictures with a status bar were exported on an iPhone 14 Pro and a Galaxy S20. The others are renders of the same page on the desktop JVM, where the iOS theme falls back to a desktop font instead of SF. Per-control and animated pictures do not exist yet.
+
+Usage notes and code for each control are in the [controls README](../mobilefx-controls/README.md), the tokens and CSS properties in the [CSS reference](../mobilefx-controls/docs/css-reference.md).
+
+## Contents
+
+- [Buttons](#buttons)
+- [Selection](#selection)
+- [Text fields](#text-fields)
+- [Pickers and menus](#pickers-and-menus)
+- [Date and time](#date-and-time)
+- [Sliders and progress](#sliders-and-progress)
+- [Lists](#lists)
+- [Content](#content)
+- [Navigation](#navigation)
+- [Dialogs, sheets and messages](#dialogs-sheets-and-messages)
+- [Building blocks](#building-blocks)
+- [Recipes](#recipes)
+- [Which skin a stock control gets](#which-skin-a-stock-control-gets)
+- [Not covered yet](#not-covered-yet)
+
+## Buttons
+
+<img src="images/components/buttons-ios.png" width="240" alt="Buttons page, iOS theme"> <img src="images/components/buttons-android.png" width="240" alt="Buttons page, Android theme">
+
+| MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
+|---|---|---|---|---|---|
+| `Button` (stock) | `UIButton` | `Button` | `Button`, `FilledTonalButton`, `ElevatedButton`, `OutlinedButton`, `TextButton` | `FilledButton`, `ElevatedButton`, `OutlinedButton`, `TextButton` / `CupertinoButton` | variants are style classes of `Styles`: accent, tonal, elevated, flat, destructive, small, large |
+| `ToggleButton` (stock) | `UIButton` with a selected state | `Toggle` with the button style | `ToggleButton`, `FilledTonalToggleButton`, `OutlinedToggleButton` | `ToggleButtons` / - | |
+| `IconButton` | `UIButton` with an image | `Button` with an `Image` | `IconButton`, `FilledIconButton`, `IconToggleButton` | `IconButton` / `CupertinoButton` | standard, filled, tonal and outlined, also as a toggle |
+| `FloatingActionButton` | - | - | `FloatingActionButton`, `SmallFloatingActionButton`, `LargeFloatingActionButton`, `ExtendedFloatingActionButton` | `FloatingActionButton` / - | Material's, in its sizes and with a label. On iOS it becomes the last button of the top bar |
+| `MenuButton`, `SplitMenuButton` (stock) | `UIButton` with a `UIMenu` | `Menu` | `DropdownMenu` on a button, `SplitButtonLayout` | `MenuAnchor`, `PopupMenuButton` / `CupertinoMenuAnchor` | the menu opens inside the scene, see [Pickers and menus](#pickers-and-menus) |
+| `Hyperlink` (stock) | plain `UIButton` | `Link` | ~ `TextButton` | ~ `TextButton` / - | |
+
+## Selection
+
+<img src="images/selection-ios-light.png" width="240" alt="Selection page on an iPhone"> <img src="images/selection-android-light.png" width="240" alt="Selection page on an Android phone">
+
+| MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
+|---|---|---|---|---|---|
+| `Switch` | `UISwitch` | `Toggle` | `Switch` | `Switch` / `CupertinoSwitch` | |
+| `CheckBox` (stock) | - | - | `Checkbox`, `TriStateCheckbox` | `Checkbox` / `CupertinoCheckbox` | UIKit has no check box. On iOS it is the circle of a list with several selected rows |
+| `RadioButton` (stock) | a table row with a checkmark | `Picker` with the inline style | `RadioButton` | `Radio` / `CupertinoRadio` | on iOS a row with a checkmark at its end |
+| `SegmentedControl` | `UISegmentedControl` | `Picker` with the segmented style | `SegmentedButton`, `SingleChoiceSegmentedButtonRow` | `SegmentedButton` / `CupertinoSlidingSegmentedControl` | |
+| `TabPane` (stock) | - | - | `PrimaryTabRow`, `SecondaryTabRow`, `Tab` | `TabBar` / - | tabs inside a page. The app's main tabs are the `Shell`'s |
+| `AssistChip` | - | - | `AssistChip`, `SuggestionChip`, `ElevatedAssistChip` | `ActionChip` / - | Material's. A capsule button on iOS. Without an icon it is the suggestion chip, and the style class `elevated` lifts it |
+| `FilterChip` | - | - | `FilterChip`, `ElevatedFilterChip` | `FilterChip` / - | Material's. A capsule token on iOS |
+| `InputChip` | - | - | `InputChip` | `InputChip` / - | Material's. On iOS a token like a mail recipient |
+| `MenuChip` | pop-up `UIButton` | `Menu` | `FilterChip` with a trailing arrow and a `DropdownMenu` | - | |
+| `ChipGroup` | - | - | a row of `FilterChip`s with one selected | `ChoiceChip` / - | Material's choice chips |
+
+## Text fields
+
+<img src="images/components/text-fields-ios.png" width="240" alt="Text fields page, iOS theme"> <img src="images/components/text-fields-android.png" width="240" alt="Text fields page, Android theme">
+
+| MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
+|---|---|---|---|---|---|
+| `TextField` (stock) | `UITextField` | `TextField` | `OutlinedTextField`, `TextField` | `TextField` / `CupertinoTextField` | Android draws the outlined field, and the filled one with the style class `filled` |
+| `PasswordField` (stock) | `UITextField` with secure entry | `SecureField` | `OutlinedSecureTextField` | `TextField` with `obscureText` / `CupertinoTextField` | |
+| `TextArea` (stock) | `UITextView` | `TextEditor` | `OutlinedTextField` with several lines | `TextField` with `maxLines` / `CupertinoTextField` | |
+| `FormField` | `UITextField` in a form row with a footer | `LabeledContent` in a `Form` | `OutlinedTextField` with a label and supporting text | `TextFormField` / `CupertinoTextFormFieldRow` | label, icons, counter and a problem text below the field |
+| `SearchBar` | `UISearchController` with its `UISearchBar` | `searchable` | `SearchBar`, `ExpandedFullScreenSearchBar` | `SearchBar`, `SearchAnchor` / `CupertinoSearchTextField` | the field and the full-screen search view it opens |
+| `OneTimeCodeField` | ~ `UITextField` with the one-time-code content type | - | - | - | an extra: a box per digit, as in Apple's two-factor sign-in |
+| `InputTraits` | `UITextInputTraits` | `keyboardType`, `textContentType` | `KeyboardOptions` | `TextInputType`, `TextInputAction` | which keyboard a field gets, its return key, autofill |
+| `InputMasks` | - | - | ~ `VisualTransformation` | ~ `TextInputFormatter` | an extra: formats for phone numbers, cards, dates and the like |
+
+The caret, the selection handles, the magnifier and the edit menu come with the text skins on both platforms, as the system's do for a native field.
+
+## Pickers and menus
+
+<img src="images/components/pickers-ios.png" width="240" alt="Pickers page, iOS theme"> <img src="images/components/pickers-android.png" width="240" alt="Pickers page, Android theme">
+
+<img src="images/components/menus-ios.png" width="240" alt="Menus page, iOS theme"> <img src="images/components/menus-android.png" width="240" alt="Menus page, Android theme">
+
+| MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
+|---|---|---|---|---|---|
+| `ComboBox` (stock) | pop-up `UIButton` | `Picker` with the menu style | `ExposedDropdownMenuBox` | `DropdownMenu` / - | |
+| `ChoiceBox` (stock) | pop-up `UIButton` | `Picker` with the menu style | `ExposedDropdownMenuBox` | `DropdownButton` / - | |
+| `ContextMenu` (stock), `Menus` | `UIMenu`, `UIContextMenuInteraction` | `Menu`, `contextMenu` | `DropdownMenu`, `DropdownMenuItem` | `MenuAnchor` / `CupertinoContextMenu` | shown inside the scene, also with a preview of the pressed node |
+| `Spinner` (stock) | `UIStepper` | `Stepper` | - | - | minus and plus around the value. Android borrows it |
+| `WheelPicker` | `UIPickerView` | `Picker` with the wheel style | - | `ListWheelScrollView` / `CupertinoPicker` | iOS's. Android borrows it |
+| `ColorGrid` | the grid of `UIColorPickerViewController` | `ColorPicker` | - | - | iOS's. Android borrows it |
+
+## Date and time
+
+<img src="images/date-and-time-ios-light.png" width="240" alt="Date and time page on an iPhone"> <img src="images/date-and-time-android-light.png" width="240" alt="Date and time page on an Android phone">
+
+| MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
+|---|---|---|---|---|---|
+| `DatePicker` (stock) | compact `UIDatePicker` | `DatePicker` with the compact style | a field that opens a `DatePickerDialog` | `showDatePicker` / `CupertinoDatePicker` | |
+| `CalendarView` | `UICalendarView`, inline `UIDatePicker` | `DatePicker` with the graphical style | `DatePicker` | `CalendarDatePicker` / - | |
+| `DatePickerDialog` | - | - | `DatePickerDialog` | `showDatePicker` / - | Material's. The `DatePicker` opens it on Android |
+| `TimePicker` | `UIDatePicker` in time mode | `DatePicker` with hour and minute | `TimePicker`, `TimeInput` | `showTimePicker` / `CupertinoDatePicker` in time mode | wheels on iOS, a field that opens the dial on Android |
+| `TimePickerDialog` | - | - | `TimePickerDialog` | `showTimePicker` / - | Material's |
+| `WheelDatePicker` | `UIDatePicker` with wheels | `DatePicker` with the wheel style | - | - / `CupertinoDatePicker` | iOS's. Android borrows it |
+
+## Sliders and progress
+
+<img src="images/components/sliders-and-joysticks-ios.png" width="240" alt="Sliders and joysticks page, iOS theme"> <img src="images/components/sliders-and-joysticks-android.png" width="240" alt="Sliders and joysticks page, Android theme">
+
+<img src="images/components/progress-and-empty-states-ios.png" width="240" alt="Progress and empty states page, iOS theme"> <img src="images/components/progress-and-empty-states-android.png" width="240" alt="Progress and empty states page, Android theme">
+
+| MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
+|---|---|---|---|---|---|
+| `Slider` (stock) | `UISlider` | `Slider` | `Slider`, `VerticalSlider` (public from material3 1.5) | `Slider` / `CupertinoSlider` | vertical with `Orientation.VERTICAL` in both skins |
+| `RangeSlider` | - | - | `RangeSlider` | `RangeSlider` / - | Material's. On iOS two `UISlider` thumbs on one track |
+| `Joystick` | the thumbstick of `GCVirtualController` | - | - | - | an extra, for robots and games |
+| `ProgressBar` (stock) | `UIProgressView` | `ProgressView` with a value | `LinearProgressIndicator` | `LinearProgressIndicator` / `CupertinoLinearActivityIndicator` | |
+| `ProgressIndicator` (stock) | `UIActivityIndicatorView` | `ProgressView` | `CircularProgressIndicator` | `CircularProgressIndicator` / `CupertinoActivityIndicator` | |
+| `PullToRefresh` | `UIRefreshControl` | `refreshable` | `PullToRefreshBox` | `RefreshIndicator` / `CupertinoSliverRefreshControl` | |
+| `Skeleton` | - | `redacted(reason: .placeholder)` | - | - | SwiftUI's. Placeholders in place of text and pictures that still load |
+| `EmptyState` | `UIContentUnavailableConfiguration` | `ContentUnavailableView` | - | - | iOS's. Android borrows it |
+
+## Lists
+
+<img src="images/lists-ios-light.png" width="240" alt="Lists page on an iPhone"> <img src="images/lists-android-light.png" width="240" alt="Lists page on an Android phone">
+
+| MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
+|---|---|---|---|---|---|
+| `ListView` (stock) | `UITableView` | `List` | `LazyColumn` | `ListView` / - | finger scrolling with the platform's fling and its bounce or stretch |
+| `ScrollPane` (stock) | `UIScrollView` | `ScrollView` | `verticalScroll` | `SingleChildScrollView` / `CupertinoScrollbar` | |
+| `ListItem`, `ListItemCell` | `UITableViewCell` | a row of a `List`, `LabeledContent` | `ListItem` | `ListTile` / `CupertinoListTile` | title, subtitle, leading and trailing parts, value, disclosure, a control |
+| `ListGroup` | an inset-grouped section of `UITableView` | `Section` | `SegmentedListItem` | - / `CupertinoListSection` | rows on one rounded surface, with a header and a footer |
+| `ListSection` | the section header of `UITableView` | the header of a `Section` | `stickyHeader` | - | stays at the top while its rows scroll |
+| `SwipeRow` | swipe actions (`UIContextualAction`) | `swipeActions` | `SwipeToDismissBox` | `Dismissible` / - | |
+| `ListReorder` | the reorder control of `UITableView` | `onMove` | - | `ReorderableListView` / - | |
+| `SectionIndex` | `sectionIndexTitles` | - | - | - | iOS's A to Z strip. Android borrows it |
+
+## Content
+
+<img src="images/carousels-ios-light.png" width="240" alt="Carousels page on an iPhone"> <img src="images/carousels-android-light.png" width="240" alt="Carousels page on an Android phone">
+
+<img src="images/components/cards-and-sections-ios.png" width="240" alt="Cards and sections page, iOS theme"> <img src="images/components/cards-and-sections-android.png" width="240" alt="Cards and sections page, Android theme">
+
+<img src="images/components/avatars-and-tags-ios.png" width="240" alt="Avatars and tags page, iOS theme"> <img src="images/components/photos-android.png" width="240" alt="Photos page, Android theme">
+
+| MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
+|---|---|---|---|---|---|
+| `Card` | the surface of a grouped inset section | `GroupBox` | `Card`, `ElevatedCard`, `OutlinedCard` | `Card` / - | Material's |
+| `CardGrid` | ~ `UICollectionViewCompositionalLayout` with fractional widths | `LazyVGrid` with adaptive columns | `LazyVerticalGrid(GridCells.Adaptive)` | `GridView` / - | as many columns as fit, square tiles for photos. It lays out every card, for a few dozen |
+| `TitledPane` (stock) | - | `DisclosureGroup` | an expandable list item | `ExpansionTile` / `CupertinoExpansionTile` | |
+| `Accordion` (stock) | - | several `DisclosureGroup`s | - | `ExpansionPanelList` / - | |
+| `Carousel` | - | ~ a scroll view with `scrollTargetBehavior` | `HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel` | `CarouselView` / - | Material's, on both platforms |
+| `Pager` | `UIPageViewController` with the scroll style | `TabView` with the page style | `HorizontalPager` | `PageView` / - | |
+| `PageIndicator` | `UIPageControl` | the dots of the page style | - | - | iOS's. Compose apps draw their own dots |
+| `ImageRegion` | `UIImageView` | `Image` | `Image` | `Image` | fit and fill with rounded corners that stay cheap to draw |
+| `PhotoViewer` | ~ `QLPreviewController` | - | - | - | an extra, after the Photos apps: zoom, pan, pages, swipe down to close, top and bottom bars, a caption, and grows out of the app's thumbnail |
+| `Avatar`, `AvatarGroup` | the Contacts monogram | - | - | `CircleAvatar` / - | an extra: a picture or initials in a circle |
+| `Tag` | - | - | ~ `Badge` | ~ `Chip` / - | an extra: a small tinted status label |
+| `LicensesPage` | the Acknowledgements page of iOS apps | - | Android's open source licenses screen | `LicensePage` / - | after Flutter's |
+| `Tooltip` (stock) | - | `help` | `PlainTooltip` in a `TooltipBox` | `Tooltip` / - | Material's plain tooltip on a long press. An iPhone has none, so iOS borrows it |
+
+## Navigation
+
+<img src="images/components-ios-light.png" width="240" alt="A large title, a search bar and the tab bar on an iPhone"> <img src="images/components-android-dark.png" width="240" alt="A search bar and the navigation bar on an Android phone">
+
+<img src="images/components/top-app-bars-ios.png" width="240" alt="Top app bars page, iOS theme"> <img src="images/components/top-app-bars-android.png" width="240" alt="Top app bars page, Android theme">
+
+<img src="images/drawer-and-rail-demo-ios-light.png" width="240" alt="Drawer demo on an iPhone"> <img src="images/drawer-and-rail-demo-android-light.png" width="240" alt="Drawer demo on an Android phone">
+
+| MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
+|---|---|---|---|---|---|
+| `MobileRoot` | the window's root view controller | the root of a `WindowGroup` | the content of `setContent` | `MaterialApp` / `CupertinoApp` | the root of the scene, with the layers that sheets, dialogs and menus show on |
+| `Shell` | `UITabBarController` with a `UINavigationController` per tab | `TabView` with a `NavigationStack` per tab | `NavigationBar` over a `NavHost` | `NavigationBar` with a `Navigator` / `CupertinoTabScaffold` | tabs, a stack of pages per tab, the transitions and the back gesture. A rail on wide screens |
+| `Page` | `UIViewController` | a view with `navigationTitle` and `toolbar` | `Scaffold` | `Scaffold` / `CupertinoPageScaffold` | one screen: top bar, content, bottom bar, floating action button |
+| `TopAppBar` | `UINavigationBar` | `toolbar`, `navigationTitle` | `TopAppBar`, `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar` | `AppBar`, `SliverAppBar` / `CupertinoNavigationBar`, `CupertinoSliverNavigationBar` | large title that collapses, subtitle, actions with overflow, selection mode |
+| `BottomAppBar` | `UIToolbar` | `ToolbarItemGroup` at the bottom bar | `BottomAppBar` | `BottomAppBar` / - | |
+| `NavigationDrawer` | ~ the sidebar of `UISplitViewController` | ~ `NavigationSplitView` | `ModalNavigationDrawer`, `NavigationDrawerItem` | `NavigationDrawer` / - | Material's. iOS borrows it |
+| `ListDetailPage` | `UISplitViewController` | `NavigationSplitView` | `ListDetailPaneScaffold` | - | a list beside its detail on a wide screen, one after the other on a phone |
+
+## Dialogs, sheets and messages
+
+<img src="images/dialogs-and-snackbars-ios-light.png" width="240" alt="Dialogs and snackbars page on an iPhone"> <img src="images/dialogs-and-snackbars-android-light.png" width="240" alt="Dialogs and snackbars page on an Android phone">
+
+<img src="images/sheets-and-popovers-demo-ios-light.png" width="240" alt="A bottom sheet on an iPhone"> <img src="images/sheets-and-popovers-demo-android-dark.png" width="240" alt="A bottom sheet on an Android phone">
+
+| MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
+|---|---|---|---|---|---|
+| `SceneDialog` | `UIAlertController` as an alert | `alert` | `AlertDialog`, `BasicAlertDialog` | `AlertDialog` / `CupertinoAlertDialog` | takes a JavaFX `DialogPane`, also with fields |
+| `ActionSheet` | `UIAlertController` as an action sheet | `confirmationDialog` | `ModalBottomSheet` with a list of actions | `showModalBottomSheet` / `CupertinoActionSheet` | on iOS a popover from its button, on Android a bottom sheet |
+| `BottomSheet` | `UISheetPresentationController` | `sheet` with `presentationDetents` | `ModalBottomSheet` | `showModalBottomSheet` / `CupertinoSheetRoute` | detents, a drag handle, content that scrolls |
+| `SideSheet` | - | - | - | - | Material 3's modal side sheet, which Compose has no composable for. iOS borrows it |
+| `Popover` | `UIPopoverPresentationController` | `popover` | ~ a menu's surface | - | iOS's. At a phone's width it shows as a bottom sheet, as UIKit adapts its own |
+| `Snackbar` | - | - | `Snackbar`, `SnackbarHost` | `SnackBar` / - | Material's. On iOS a banner that slides down from the top |
+
+All of these show inside the app's scene, on the layers of `MobileRoot`, and follow `show`, `hide` and `isShowing` of JavaFX's `PopupWindow`. [Architecture](architecture.md#one-scene-many-layers) says why.
+
+## Building blocks
+
+Not components of a native toolkit, but what the controls are made of, public for an app's own controls:
+
+| MobileFX | Closest native idea | What it is |
+|---|---|---|
+| `MobileTheme` | `UIAppearance` and trait collections, `MaterialTheme` | the platform's look for the whole app: light and dark, accent, animations, text size |
+| `TextRole` | Dynamic Type text styles, the Material 3 type scale | the text styles, which follow the system's text size |
+| `ThemeTokens` | system colors, `MaterialTheme.colorScheme` | the color roles an app may read and override |
+| `Icon`, `Icons` | SF Symbols, Material Symbols | the built-in line icons |
+| `Styles` | - | the style classes of the variants, as constants |
+| `Motion`, `Spring`, `Fling`, `SpringTransition` | `UISpringTimingParameters`, Compose's `spring` and the Material motion tokens | durations, curves and springs of both platforms |
+| `Gestures`, `Drag` | gesture recognizers, `pointerInput` | tap, double tap, long press, swipe, pinch and a finger to follow |
+| `Scrolling` | `UIScrollView`, `Scrollable` | finger scrolling with fling, bounce or stretch for a `ScrollPane` or a list |
+| `Action`, `ActionStyle` | `UIAlertAction`, `UIContextualAction` | an action of a sheet, a swipe row or a bar |
+
+## Recipes
+
+SwiftUI's `ShareLink` and Compose's share intent are a button that opens the system's share sheet. In MobileFX that is an `IconButton` or a `Button` whose action calls `MobileFiles.shareText(text, subject)` of `mobile-files`, or `shareFiles(files, subject)` for files, as [Services](services.md#mobilefiles) describes:
+
+```java
+var share = new IconButton(Icons.SHARE, () -> MobileFiles.shareText("https://example.com/item/42", "Item 42"));
+```
+
+`Icons.IOS_SHARE` is the square with the arrow of SF Symbols, `Icons.SHARE` Material's three dots.
+
+## Which skin a stock control gets
+
+The two stylesheets pick the skin of every control with `-fx-skin`. A stock control that is not listed keeps JavaFX's own skin and is restyled by CSS alone, as `CheckBox`, `Hyperlink`, `Label`, `Separator`, `ContextMenu` and `Tooltip` are.
+
+| Control | iOS | Android |
+|---|---|---|
+| `Button` | JavaFX's `ButtonSkin`, dims while pressed | `RippleButtonSkin` |
+| `ToggleButton` | JavaFX's `ToggleButtonSkin` | `RippleToggleButtonSkin` |
+| `RadioButton` | `CheckmarkRadioButtonSkin` | JavaFX's `RadioButtonSkin` |
+| `Slider` | `CupertinoSliderSkin` | `MaterialSliderSkin` |
+| `ProgressBar` | `CupertinoProgressBarSkin` | `MaterialProgressBarSkin` |
+| `ProgressIndicator` | `CupertinoProgressIndicatorSkin` | `MaterialProgressIndicatorSkin` |
+| `TextField`, `PasswordField` | `CaretTextFieldSkin` | `MaterialTextFieldSkin` |
+| `TextArea` | `CaretTextAreaSkin` | `CaretTextAreaSkin` |
+| `Spinner` | `StepperSkin` | `StepperSkin` |
+| `ComboBox` | `ScrollingComboBoxSkin`, rows with a checkmark | `ScrollingComboBoxSkin` |
+| `ChoiceBox` | `DropDownChoiceBoxSkin` | `DropDownChoiceBoxSkin` |
+| `MenuButton`, `SplitMenuButton` | `TouchMenuButtonSkin` | `TouchMenuButtonSkin` |
+| `DatePicker` | `CalendarDatePickerSkin` | `CalendarDatePickerSkin` |
+| `TimePicker` | `WheelTimePickerSkin` | `DialTimePickerSkin` |
+| `TabPane` | `IndicatorTabPaneSkin` | `IndicatorTabPaneSkin` |
+| `TitledPane`, `Accordion` | `DisclosureTitledPaneSkin`, `DisclosureAccordionSkin` | the same |
+| `ListView` | `ScrollingListViewSkin` | `ScrollingListViewSkin` |
+| `ScrollPane` | `ScrollingScrollPaneSkin` | `ScrollingScrollPaneSkin` |
+| `DialogPane` | `CupertinoButtonBarSkin` for its buttons | `MaterialButtonBarSkin` |
+
+`TableView` and `TreeView` are restyled but keep JavaFX's skins, so they scroll with the stock pan and have no fling. `Pagination` is styled for iOS only, since `Pager` and `PageIndicator` are the mobile forms. `ToolBar`, `SplitPane`, `ColorPicker`, `TreeTableView` and `MenuBar` are not styled: `TopAppBar` and `BottomAppBar`, `ListDetailPage` and `ColorGrid` take their places. A view that uses them anyway can add `theme/third-party/modena-compat.css`, which maps Modena's colors to the theme's, so they show in the theme's colors with Modena's shapes.
+
+## Not covered yet
+
+The controls cover what a phone app is commonly made of in both toolkits, not every component of either. Known gaps, the ones an app is most likely to miss first:
+
+- Chrome for tablets and foldables: the wide navigation rail, the permanent and dismissible drawers, a side sheet that is not modal. The rail itself is there, the `Shell` shows it from the medium width on.
+- A step indicator for wizards. `Spinner` is the stepper of `UIStepper`, not Material's.
+- A date range picker, a combined date and time picker and a countdown timer.
+- A data table. `TableView` keeps JavaFX's skin.
+- Material 3 Expressive: wavy progress, the loading indicator, button groups, split button layouts, floating toolbars.
+- Rich tooltips and coach marks.
+- SwiftUI's `PasteButton`, which pastes without the system's prompt to allow the paste.
+- UIKit's menu palettes, the title menu and the back history menu of a navigation bar, search tokens.
+- A grid that recycles its cells, as `UICollectionView` and `LazyVerticalGrid` do.
+- The translucent materials of iOS. Shapes and sizes of the current iOS are followed, the glass is not.
+- Android's predictive back animation. The back gesture itself works.
+
+[Limitations](limitations.md) lists what lies outside the controls: a web view, an image cache, form validation, right-to-left layouts.

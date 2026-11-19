@@ -37,7 +37,11 @@ final class SheetsAndPopoversPage {
             sheet.choice("Item " + i, i == 1, () -> {
             });
         }
-        return sheet;
+        // stays at the bottom of the screen at either detent and while the list scrolls
+        var done = new Button("Done");
+        done.getStyleClass().add(Styles.ACCENT);
+        done.setOnAction(event -> sheet.hide());
+        return sheet.footer(done);
     }
 
     // a page's standard sheet, which peeks at the bottom of the page and drags up to a medium and a large detent

@@ -97,16 +97,16 @@ final class DialogsPage {
                 })));
         var delete = new Button("Delete");
         delete.setOnAction(event -> closeWithPage(delete, SceneDialog.confirm(delete, "Destructive", "Body text",
-                "Delete", null, () -> System.out.println("sampler: deleted"), ActionStyle.DESTRUCTIVE)));
+                "Delete", null, () -> Sampler.log("sampler: deleted"), ActionStyle.DESTRUCTIVE)));
         var rename = new Button("Rename");
         rename.setOnAction(event -> closeWithPage(rename, SceneDialog.prompt(rename, "Prompt", "Name", "Text",
-                text -> System.out.println("sampler: renamed to " + text))));
+                text -> Sampler.log("sampler: renamed to " + text))));
         var secure = new Button("Password");
         secure.setOnAction(event -> closeWithPage(secure, SceneDialog.securePrompt(secure, "Secure prompt", "Password",
-                text -> System.out.println("sampler: signed in"))));
+                text -> Sampler.log("sampler: signed in"))));
         var message = new Button("Message");
         message.setOnAction(event -> closeWithPage(message, SceneDialog.alert(message, "Message", "Saved",
-                result -> System.out.println("sampler: dismissed with " + result))));
+                result -> Sampler.log("sampler: dismissed with " + result))));
         return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), pane,
                 flow(update, alert, delete, rename, secure, message));
     }
@@ -206,7 +206,16 @@ final class DialogsPage {
                 })
                 .action("Destructive action", () -> {
                 }, ActionStyle.DESTRUCTIVE);
-        var content = new VBox(16, sheet, actions);
+        var done = new Button("Done");
+        var save = new Button("Save");
+        save.getStyleClass().add(Styles.ACCENT);
+        var edit = new BottomSheet("Edit arm")
+                .closeAction(() -> {
+                })
+                .headerAction(done)
+                .message("The header holds an action beside the title, the footer the main button.")
+                .footer(save);
+        var content = new VBox(16, sheet, actions, edit);
         return content;
     }
 
@@ -217,7 +226,7 @@ final class DialogsPage {
         });
         var dismissible = new Snackbar("Snackbar with dismiss").action("View", () -> {
         });
-        dismissible.setDismissAction(true);
+        dismissible.setDismissActionVisible(true);
         var content = new VBox(snackbar, dismissible);
         content.setPadding(new Insets(0, 8, 0, 8));
         return content;

@@ -86,7 +86,7 @@ final class ButtonsPage {
             for (boolean selected : new boolean[]{false, true}) {
                 var button = new IconButton(Icons.VISIBILITY, () -> {
                 });
-                button.setToggle(true);
+                button.setToggleable(true);
                 button.setSelected(selected);
                 if (variant[0] != null) {
                     button.getStyleClass().add(variant[0]);

@@ -62,11 +62,8 @@ public class CatalogTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.setAppearance(MobileTheme.Appearance.SYSTEM);
-            List.copyOf(Window.getWindows()).forEach(Window::hide);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.runAndWait(() -> List.copyOf(Window.getWindows()).forEach(Window::hide));
+        FxTester.resetTheme();
     }
 
     @Test

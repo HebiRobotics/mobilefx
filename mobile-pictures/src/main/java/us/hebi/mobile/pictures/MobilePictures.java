@@ -58,7 +58,7 @@ public final class MobilePictures {
      *
      * @return GRANTED, otherwise what checkPermission() answers after the question. Completed
      * already where nobody is asked and on the desktop (DENIED), otherwise on the host's main
-     * thread on Android and on a thread of AVFoundation on iOS
+     * thread
      */
     public static CompletableFuture<PermissionStatus> requestPermission() {
         return permission().request();

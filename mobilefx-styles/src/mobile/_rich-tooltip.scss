@@ -1,0 +1,106 @@
+// RichTooltip: Compose's rich tooltip on Android, a card of surfaceContainer with a title, text and a text button,
+// its caret on request; TipKit's popover tip on iOS, its arrow always at the node. SceneRichTooltip sizes and places
+// the card and the caret, the caret's shape points down from a card above its node, the card turns it over below. The card's
+// colors are -color-rich-tooltip-bg, -color-rich-tooltip-title, -color-rich-tooltip-fg and -color-rich-tooltip-action.
+@use "type" as *;
+
+@use "platform";
+
+$ios: platform.$ios;
+// Compose's, measured on the S20
+$max-width: 320px !default;
+$radius: 12px !default;
+// the top puts the title's first baseline at the measured 28 dp with Roboto's 13 px ascent, computed, not measured
+$padding: 15px 16px 12px 16px !default;
+$title-role: title-small !default;
+$text-role: subheadline !default;
+$action-role: label-large !default;
+// the measured 29.3 dp from the title's baseline to the text's, computed for Roboto's line, not measured
+$title-gap: 13px !default;
+// the text button's measured 40 dp pill, its top as measured below a two-line text, computed, not measured
+$action-gap: 25px !default;
+$action-height: 40px !default;
+// Compose's TextButton, not measured
+$action-padding-x: 12px !default;
+$action-radius: 999px !default;
+// as wide as its text, or wider
+$action-max-width: null !default;
+$color-title: -color-on-surface-variant !default;
+$color-fg: -color-on-surface-variant !default;
+$color-action: -color-primary !default;
+$color-action-bg: transparent !default;
+$color-action-pressed: -color-pressed !default;
+// a rim outside the card and its caret and the card's shadow, Compose's card has neither
+$rim-width: 0 !default;
+$color-rim: null !default;
+$elevation: none !default;
+// Compose's caretShape, 16 x 8 dp
+$caret-shape: "M 0 0 L 16 0 L 8 8 Z" !default;
+
+.rich-tooltip {
+  -color-rich-tooltip-title: $color-title;
+  -color-rich-tooltip-fg: $color-fg;
+  -color-rich-tooltip-action: $color-action;
+  -fx-max-width: $max-width;
+  -fx-padding: $padding;
+  @if $color-rim {
+    -fx-background-color: $color-rim, -color-rich-tooltip-bg;
+    -fx-background-insets: -$rim-width, 0;
+    -fx-background-radius: $radius + $rim-width, $radius;
+  } @else {
+    -fx-background-color: -color-rich-tooltip-bg;
+    -fx-background-radius: $radius;
+  }
+  @if $elevation != none {
+    -fx-effect: $elevation;
+  }
+  -mobile-action-gap: $action-gap;
+
+  > .title {
+    -fx-padding: 0 0 $title-gap 0;
+    -fx-text-fill: -color-rich-tooltip-title;
+    @if $ios {
+      -fx-font-weight: bold;
+    } @else {
+      @include medium;
+    }
+    @include type($title-role);
+  }
+
+  > .text {
+    -fx-text-fill: -color-rich-tooltip-fg;
+    @include type($text-role);
+  }
+
+  // a text button or a filled one, its gap to the text above it on the card, drawn its full height
+  > .action {
+    -fx-min-height: $action-height;
+    -fx-background-insets: 0;
+    -fx-max-width: $action-max-width;
+    -fx-padding: 0 $action-padding-x;
+    -fx-background-color: $color-action-bg;
+    -fx-background-radius: $action-radius;
+    -fx-text-fill: -color-rich-tooltip-action;
+    @if $ios {
+      -fx-font-weight: bold;
+    } @else {
+      @include medium;
+    }
+    @include type($action-role);
+
+    &:active {
+      -fx-background-color: $color-action-pressed;
+    }
+  }
+
+  // its rim on the slanted sides, none across the base on the card
+  > .caret {
+    @if $color-rim {
+      -fx-background-color: $color-rim, -color-rich-tooltip-bg;
+      -fx-background-insets: 0 (-$rim-width) (-$rim-width) (-$rim-width), 0;
+    } @else {
+      -fx-background-color: -color-rich-tooltip-bg;
+    }
+    -fx-shape: $caret-shape;
+  }
+}

@@ -48,7 +48,7 @@ MobileFxHost.run(application: "com.example.myapp.MyApp")
 
 The jar also asks for the scene manifest with the host's scene delegate, `MobileFxHost.SceneDelegate`, which the build writes into `target/mobile/ios/Info.plist.sample` for the app's `Info.plist`.
 
-`MobileFx` has what an app binds to as read-only properties on the FX thread: the app state, the dark appearance, the orientation, the safe area and the software keyboard. Two developer switches are read as system properties: `-Dmobilefx.frameCounter=true` turns on the frame counter before its first use, and `-Dmobilefx.screenReader=true` keeps the screen reader tree going without a reader. The root README's JavaFX and iOS sections describe the hosts in more detail, and its section on an app of your own has a complete pom.
+`MobileFx` has what an app binds to as read-only properties on the FX thread: the app state, the dark appearance, the orientation, the safe area and the software keyboard. Two developer switches are read as system properties: `-Dmobilefx.frameCounter=true` turns on the frame counter before its first use, and `-Dmobilefx.screenReader=true` keeps the screen reader tree going without a reader. [The JavaFX host](../docs/host.md) and [Building](../docs/building.md) describe the hosts in more detail, and [Your own project](../docs/your-own-project.md) has a complete pom.
 
 ## License
 

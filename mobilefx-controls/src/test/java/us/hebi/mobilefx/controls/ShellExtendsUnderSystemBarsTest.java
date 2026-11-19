@@ -5,7 +5,9 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -14,7 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * A page under the system bars, as SwiftUI's ignoresSafeArea(), takes the whole window and gets the safe area to keep
- * its own controls out of, which follows a rotation; other pages stay inside the safe area
+ * its own controls out of, which follows a rotation; its bars and FAB keep out of the system's and its scroller starts
+ * and ends clear of them. Other pages stay inside the safe area
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -87,18 +90,96 @@ public class ShellExtendsUnderSystemBarsTest {
         });
     }
 
+    @FxTest
+    public void barsKeepOutOfTheCutouts() {
+        FxTester.runAndWait(() -> {
+            var content = new StackPane();
+            var page = new Page("Page", content);
+            page.setExtendsUnderSystemBars(true);
+            var shell = phone(MobileOs.IOS, page);
+            shell.addTab("Two", Icons.CHECK, new Page("Two"));
+            layOut(shell);
+            assertEquals(WINDOW.getWidth(), inScene(content).getWidth(), "the content under the cutouts");
+            assertEquals(0, inScene(content).getMinX());
+            var bar = page.getTopAppBar();
+            assertEquals(0, inScene(bar).getMinX(), "the bar's background under them");
+            assertTrue(bar.getPadding().getLeft() >= 59 && bar.getPadding().getRight() >= 59, bar.getPadding().toString());
+            var tabBar = (Region) shell.lookup(".tab-bar");
+            assertTrue(tabBar.isVisible());
+            assertTrue(tabBar.getPadding().getLeft() >= 59 && tabBar.getPadding().getRight() >= 59, tabBar.getPadding().toString());
+            assertTrue(tabBar.getPadding().getBottom() >= 21, "above the home indicator");
+            assertEquals(new Insets(0, 59, 0, 59), page.getSafeArea(), "the bars take the top and the bottom");
+
+            page.setExtendsUnderSystemBars(false);
+            layOut(shell);
+            assertEquals(59, inScene(bar).getMinX(), "inside the safe area");
+            assertTrue(bar.getPadding().getLeft() < 59, "the stylesheet's padding");
+        });
+    }
+
+    @FxTest
+    public void scrollerStartsAndEndsClearOfTheSystemBars() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var rows = new VBox();
+                for (int i = 0; i < 40; i++) {
+                    var row = new Region();
+                    row.setPrefHeight(50);
+                    rows.getChildren().add(row);
+                }
+                var scroll = Page.scrollPane(rows);
+                var page = barless(scroll);
+                page.setExtendsUnderSystemBars(true);
+                var shell = phone(platform, page, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
+                String what = platform.toString();
+                assertEquals(new BoundingBox(0, 0, PORTRAIT_WIDTH, PORTRAIT_HEIGHT), inScene(scroll), what + " to the window's edges");
+                var viewport = scroll.lookup(".viewport");
+                assertEquals(PORTRAIT.getTop(), inScene(viewport).getMinY(), what + " starts below the status bar");
+                assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), inScene(viewport).getMaxY(), what + " ends above the home indicator");
+                var shown = viewport.localToScene(viewport.getClip().getBoundsInLocal());
+                assertEquals(0, shown.getMinY(), what + " shows on under the status bar");
+                assertEquals(PORTRAIT_HEIGHT, shown.getMaxY(), what + " and the home indicator");
+                assertEquals(PORTRAIT.getTop(), inScene(rows.getChildren().getFirst()).getMinY(), what + " the first row clear");
+
+                scroll.setVvalue(1);
+                layOut(shell);
+                assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom(), inScene(rows.getChildren().getLast()).getMaxY(), 0.5, what + " the last row clear");
+            }
+        });
+    }
+
+    @FxTest
+    public void fabAboveTheNavigationBar() {
+        FxTester.runAndWait(() -> {
+            var page = barless(new StackPane());
+            var fab = new FloatingActionButton(Icons.ADD, () -> {
+            });
+            page.setFab(fab);
+            var shell = phone(MobileOs.ANDROID, page, PORTRAIT_WIDTH, PORTRAIT_HEIGHT, PORTRAIT);
+            double inside = inScene(fab).getMaxY();
+            page.setExtendsUnderSystemBars(true);
+            layOut(shell);
+            assertEquals(PORTRAIT_HEIGHT - PORTRAIT.getBottom() - Chrome.FAB_MARGIN, inScene(fab).getMaxY(), "above the navigation bar");
+            assertEquals(inside, inScene(fab).getMaxY(), "where it was inside the safe area");
+        });
+    }
+
     // a tab with the page on a phone in landscape with its safe area, under reduced motion, so nothing slides
     private static Shell phone(MobileOs platform, Page page) {
+        return phone(platform, page, WIDTH, HEIGHT, SAFE_AREA);
+    }
+
+    private static Shell phone(MobileOs platform, Page page, double width, double height, Insets safeArea) {
         var shell = new Shell();
         shell.addTab("One", Icons.CHECK, page);
-        var scene = new Scene(new MobileRoot(shell), WIDTH, HEIGHT);
+        var scene = new Scene(new MobileRoot(shell), width, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
-        shell.setSafeArea(SAFE_AREA);
+        shell.setSafeArea(safeArea);
         // the chrome that changed with the size of the first layout
         for (int i = 0; i < 2; i++) {
             MobileRoot.of(shell).applyCss();
-            MobileRoot.of(shell).resize(WIDTH, HEIGHT);
+            MobileRoot.of(shell).resize(width, height);
             MobileRoot.of(shell).layout();
         }
         return shell;
@@ -124,6 +205,9 @@ public class ShellExtendsUnderSystemBarsTest {
     private static final double HEIGHT = 393;
     private static final Insets SAFE_AREA = new Insets(0, 59, 21, 59);
     private static final Bounds WINDOW = new BoundingBox(0, 0, WIDTH, HEIGHT);
+    private static final double PORTRAIT_WIDTH = 393;
+    private static final double PORTRAIT_HEIGHT = 852;
+    private static final Insets PORTRAIT = new Insets(59, 0, 34, 0);
     private static final Bounds INSIDE = new BoundingBox(59, 0, WIDTH - 2 * 59, HEIGHT - 21);
 
 }

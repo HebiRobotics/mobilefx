@@ -75,7 +75,7 @@ final class FontScaleTables {
         }
         double lowScale = i == 0 ? 1 : SCALES[i - 1];
         double low = i == 0 ? sp : lookup(DP[i - 1], sp);
-        return lerp(low, lookup(DP[i], sp), (scale - lowScale) / (SCALES[i] - lowScale));
+        return Numbers.lerp(low, lookup(DP[i], sp), (scale - lowScale) / (SCALES[i] - lowScale));
     }
 
     private static double lookup(double[] dp, double sp) {
@@ -89,11 +89,7 @@ final class FontScaleTables {
         while (sp > SP[i]) {
             i++;
         }
-        return lerp(dp[i - 1], dp[i], (sp - SP[i - 1]) / (SP[i] - SP[i - 1]));
-    }
-
-    private static double lerp(double a, double b, double t) {
-        return a + (b - a) * t;
+        return Numbers.lerp(dp[i - 1], dp[i], (sp - SP[i - 1]) / (SP[i] - SP[i - 1]));
     }
 
     private static final int LARGE = 3;
@@ -130,7 +126,7 @@ final class FontScaleTables {
             }
             for (int i = 1; i < body.length; i++) {
                 if (size <= body[i]) {
-                    return lerp(pt[i - 1], pt[i], (size - body[i - 1]) / (body[i] - body[i - 1]));
+                    return Numbers.lerp(pt[i - 1], pt[i], (size - body[i - 1]) / (body[i] - body[i - 1]));
                 }
             }
             return pt[pt.length - 1];
@@ -171,7 +167,7 @@ final class FontScaleTables {
             }
             for (int i = 1; i < body.length; i++) {
                 if (size <= body[i]) {
-                    return lerp(pt[i - 1], pt[i], (size - body[i - 1]) / (body[i] - body[i - 1]));
+                    return Numbers.lerp(pt[i - 1], pt[i], (size - body[i - 1]) / (body[i] - body[i - 1]));
                 }
             }
             return pt[pt.length - 1];

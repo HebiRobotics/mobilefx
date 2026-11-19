@@ -20,7 +20,9 @@ import javafx.util.Duration;
  * ({@link MobileRoot#back}). A button under the finger then does not fire. That is Android's, UIKit has no
  * tooltips on an iPhone and gets the same. A long press that opens a ContextMenu, edits a text control or runs
  * a {@link Gestures#onLongPress} shows none, nor does a root with -mobile-tooltips false. Without a root a long
- * press shows no tooltip, as in plain JavaFX.
+ * press shows no tooltip, as in plain JavaFX. A {@link RichTooltip} stays until a tap outside or on its node,
+ * its action or Escape, and an outside tap goes on to the page on Android, as Compose's popup lets it, while
+ * TipKit's popover takes it on iOS.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -36,13 +38,37 @@ final class TooltipPress {
         scene.addEventFilter(MouseEvent.MOUSE_PRESSED, press::pressed);
         scene.addEventFilter(MouseEvent.MOUSE_DRAGGED, press::dragged);
         scene.addEventFilter(MouseEvent.MOUSE_RELEASED, press::released);
+        scene.addEventFilter(MouseEvent.MOUSE_CLICKED, press::swallow);
     }
 
     private TooltipPress() {
         longPress.setOnFinished(event -> show());
     }
 
+    // RichTooltip.showInScene, in place of the one that shows
+    static void show(RichTooltip tooltip, Node owner) {
+        var root = MobileRoot.of(owner);
+        if (root == null || owner.getScene() == null) {
+            throw new IllegalStateException("No MobileRoot above " + owner + " to show the rich tooltip on");
+        }
+        if (!(owner.getScene().getProperties().get(TooltipPress.class) instanceof TooltipPress press)) {
+            throw new IllegalStateException("MobileTheme.install does not follow the scene of " + owner + " yet");
+        }
+        press.hide();
+        press.showRich(tooltip, owner, root);
+    }
+
     private void pressed(MouseEvent event) {
+        swallowing = false;
+        if (rich != null && rich.contains(event.getTarget() instanceof Node node ? node : null)) {
+            return;
+        }
+        if (rich != null && MobileTheme.getPlatform() == MobileOs.IOS) {
+            hide();
+            swallowing = true;
+            event.consume();
+            return;
+        }
         hide();
         longPress.stop();
         owner = null;
@@ -58,6 +84,7 @@ final class TooltipPress {
     }
 
     private void dragged(MouseEvent event) {
+        swallow(event);
         // a finger that moves is scrolling, not pressing
         if (owner != null && start.distance(event.getSceneX(), event.getSceneY()) > Gestures.TOUCH_SLOP) {
             longPress.stop();
@@ -66,9 +93,10 @@ final class TooltipPress {
     }
 
     private void released(MouseEvent event) {
+        swallow(event);
         longPress.stop();
         owner = null;
-        if (isShown()) {
+        if (inScene != null) {
             hideLater.start(SHOWN_AFTER_RELEASE);
         }
     }
@@ -90,8 +118,19 @@ final class TooltipPress {
         if (MobileTheme.getPlatform() == MobileOs.ANDROID) {
             MobileTheme.haptic(MobileTheme.Haptic.LONG_PRESS);
         }
-        inScene = new SceneTooltip(tooltip, owner, this::hide);
-        inScene.show(root);
+        // in place of a card the app showed during the press
+        hide();
+        if (tooltip instanceof RichTooltip richTooltip) {
+            showRich(richTooltip, owner, root);
+        } else {
+            inScene = new SceneTooltip(tooltip, owner, this::hide);
+            inScene.show(root);
+        }
+    }
+
+    private void showRich(RichTooltip tooltip, Node owner, MobileRoot root) {
+        rich = new SceneRichTooltip(tooltip, owner, this::hide);
+        rich.show(root);
     }
 
     private void hide() {
@@ -101,10 +140,27 @@ final class TooltipPress {
             inScene = null;
             tooltip.dismiss();
         }
+        if (rich != null) {
+            var tooltip = rich;
+            rich = null;
+            tooltip.dismiss();
+        }
     }
 
-    private boolean isShown() {
-        return inScene != null;
+    // the rest of an iOS tap that closed a rich tooltip
+    private void swallow(MouseEvent event) {
+        if (swallowing) {
+            event.consume();
+        }
+    }
+
+    // MobileRoot's Escape, which hides a rich tooltip before it goes back. Back passes it by.
+    static boolean hideRich(Scene scene) {
+        if (scene.getProperties().get(TooltipPress.class) instanceof TooltipPress press && press.rich != null) {
+            press.hide();
+            return true;
+        }
+        return false;
     }
 
     // the node itself or the nearest parent with a tooltip
@@ -134,6 +190,8 @@ final class TooltipPress {
     private Node target;
     private Point2D start;
     private SceneTooltip inScene;
+    private SceneRichTooltip rich;
+    private boolean swallowing;
 
     // Tooltip.TOOLTIP_PROP_KEY, under which Tooltip.install keeps a node's tooltip
     private static final String TOOLTIP_KEY = "javafx.scene.control.Tooltip";

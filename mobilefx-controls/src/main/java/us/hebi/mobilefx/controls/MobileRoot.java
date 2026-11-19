@@ -81,8 +81,7 @@ public class MobileRoot extends Region {
             layers.put(layer, region);
             getChildren().add(region);
         }
-        // a tooltip never takes a tap, nor the lens over a finger
-        layers.get(Layer.TOOLTIP).setMouseTransparent(true);
+        // the lens over a finger never takes a tap
         layers.get(Layer.MAGNIFIER).setMouseTransparent(true);
         InvalidationListener covering = obs -> overlayShowing.set(Arrays.stream(COVERING)
                 .anyMatch(layer -> !layers.get(layer).children().isEmpty()));
@@ -541,7 +540,8 @@ public class MobileRoot extends Region {
     // The overlay in the scheme of the anchor's nearest dark-scheme or light-scheme container, as UIKit's presented
     // controller and a Compose popup take the style of where they come from, else in the scene's, and in its accent.
     // It drops the class of a show from such a container, and an overlay with the app's own class keeps it alone.
-    static void takeScheme(Node overlay, Node anchor) {
+    static void inheritStyle(Node overlay, Node anchor) {
+        takeStylesheets(overlay, anchor);
         if (overlay instanceof Parent part) {
             MobileTheme.takeAccent(part, anchor);
         }
@@ -565,7 +565,8 @@ public class MobileRoot extends Region {
     }
 
     // The stylesheets of the anchor and its parents below the root first in the overlay's, outermost first, as a Popup
-    // takes its owner's scene's, the ones of an earlier show replaced and the overlay's own ones left alone
+    // takes its owner's scene's, the ones of an earlier show replaced and the overlay's own ones left alone; the accent
+    // sheets are takeAccent's
     private static void takeStylesheets(Node overlay, Node anchor) {
         if (!(overlay instanceof Parent parent)) {
             return;
@@ -575,7 +576,9 @@ public class MobileRoot extends Region {
         var above = new LinkedHashSet<String>();
         for (Node node = anchor; node != null && !(node instanceof MobileRoot); node = node.getParent()) {
             if (node instanceof Parent styled) {
-                above.addAll(styled.getStylesheets().reversed());
+                var own = new ArrayList<>(styled.getStylesheets().reversed());
+                own.remove(MobileTheme.accentSheet(styled));
+                above.addAll(own);
             }
         }
         var sheets = new ArrayList<>(above.reversed());
@@ -844,7 +847,7 @@ public class MobileRoot extends Region {
 
     private void onKeyReleased(KeyEvent event) {
         // not one that a filter before this one took
-        if (!event.isConsumed() && event.getCode() == KeyCode.ESCAPE && back()) {
+        if (!event.isConsumed() && event.getCode() == KeyCode.ESCAPE && (TooltipPress.hideRich(getScene()) || back())) {
             event.consume();
         }
     }

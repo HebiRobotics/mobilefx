@@ -325,13 +325,13 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
         switch (arrowSide) {
             case TOP, BOTTOM -> {
                 height = Math.min(height, arrowSide == Side.TOP ? below : above);
-                x = clamp(at.getCenterX() - width / 2, left, right - width);
+                x = Numbers.clamp(at.getCenterX() - width / 2, left, right - width);
                 y = arrowSide == Side.TOP ? at.getMaxY() + arrowHeight : at.getMinY() - arrowHeight - height;
             }
             default -> {
                 height = Math.min(height, bottom - top);
                 x = arrowSide == Side.LEFT ? at.getMaxX() + arrowHeight : at.getMinX() - arrowHeight - width;
-                y = clamp(at.getCenterY() - height / 2, top, bottom - height);
+                y = Numbers.clamp(at.getCenterY() - height / 2, top, bottom - height);
             }
         }
         // the keyboard pushes it up off its anchor to the margin above it, and shortens it once it reaches the top
@@ -355,12 +355,12 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
         double centerY;
         switch (arrowSide) {
             case TOP, BOTTOM -> {
-                centerX = clamp(at.getCenterX(), x + corner, x + width - corner);
+                centerX = Numbers.clamp(at.getCenterX(), x + corner, x + width - corner);
                 centerY = arrowSide == Side.TOP ? y - arrowHeight / 2 + 1 : y + height + arrowHeight / 2 - 1;
             }
             default -> {
                 centerX = arrowSide == Side.LEFT ? x - arrowHeight / 2 + 1 : x + width + arrowHeight / 2 - 1;
-                centerY = clamp(at.getCenterY(), y + corner, y + height - corner);
+                centerY = Numbers.clamp(at.getCenterY(), y + corner, y + height - corner);
             }
         }
         arrow.relocate(snapPositionX(centerX - arrowWidth / 2), snapPositionY(centerY - arrowHeight / 2));
@@ -396,10 +396,6 @@ public class Popover extends StackPane implements LayerEntry, Overlay {
             return 0;
         }
         return background.getFills().get(0).getRadii().getTopLeftHorizontalRadius();
-    }
-
-    private static double clamp(double value, double min, double max) {
-        return Math.max(min, Math.min(max, value));
     }
 
     // while it shows, as UIKit adapts a presented popover when the size class changes, e.g. on a rotation

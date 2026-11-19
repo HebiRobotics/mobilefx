@@ -117,7 +117,7 @@ public final class ShopPage extends Page {
                 saved.remove(product);
             }
         });
-        save.setToggle(true);
+        save.setToggleable(true);
         save.setSelected(saved.contains(product));
         var collection = TextRole.CAPTION_1.label(product.collection().text());
         collection.getStyleClass().add(Styles.TEXT_MUTED);

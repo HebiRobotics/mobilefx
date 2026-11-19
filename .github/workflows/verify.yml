@@ -40,9 +40,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 scripts/ci/check-jfx-substitutions.py
 
-      - name: README pom
+      - name: Documented pom
         if: ${{ !cancelled() }}
-        run: python3 scripts/ci/check-readme-pom.py
+        run: python3 scripts/ci/check-documented-pom.py
 
       # The runner image's Android SDK, the newest platform as in an app's Android image build
       - name: Dalvik sources

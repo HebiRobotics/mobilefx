@@ -437,14 +437,20 @@ public final class MobileTheme {
         if (overlay.hasProperties() && overlay.getProperties().containsKey(AccentSheet.class)) {
             return;
         }
-        Object sheet = null;
+        String sheet = null;
         for (Node node = anchor; node != null && sheet == null; node = node.getParent()) {
-            if (node.hasProperties()) {
-                var properties = node.getProperties();
-                sheet = properties.containsKey(AccentSheet.class) ? properties.get(AccentSheet.class) : properties.get(TAKEN_ACCENT);
-            }
+            sheet = accentSheet(node);
         }
-        putAccent(overlay, TAKEN_ACCENT, (String) sheet);
+        putAccent(overlay, TAKEN_ACCENT, sheet);
+    }
+
+    // the accent sheet of a part, its own or taken, null for none
+    static String accentSheet(Node part) {
+        if (!part.hasProperties()) {
+            return null;
+        }
+        var properties = part.getProperties();
+        return (String) (properties.containsKey(AccentSheet.class) ? properties.get(AccentSheet.class) : properties.get(TAKEN_ACCENT));
     }
 
     // in place of the one before under the same key, null for none, with the style class while the part has one
@@ -467,7 +473,8 @@ public final class MobileTheme {
     }
 
     /**
-     * The safe area given to {@link Host#setSystemSafeArea}, null for none
+     * The safe area given to {@link Host#setSystemSafeArea}, null for none, on an iPhone with the band of Android's keys
+     * that {@link MobileRoot#showSystemBarsPreview} draws
      */
     public static ReadOnlyObjectProperty<Insets> systemSafeAreaProperty() {
         return systemSafeArea.getReadOnlyProperty();

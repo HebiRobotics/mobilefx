@@ -1,0 +1,168 @@
+package us.hebi.mobilefx.sampler;
+
+import javafx.application.ColorScheme;
+import javafx.geometry.Bounds;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.SnapshotParameters;
+import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.extension.ExtendWith;
+import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.testing.FakeHost;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Writes one picture per control in iOS and Android light to target/control-pictures/&lt;os&gt;/&lt;control&gt;.png, cut
+ * from its sampler page from the section's caption to the next one, for the controls README. Runs only on request,
+ * with -Dmobilefx.controlPictures=true. A page or caption that is gone fails that control by name.
+ *
+ * @author Florian Enner
+ * @since 17 Nov 2026
+ */
+@EnabledIfSystemProperty(named = "mobilefx.controlPictures", matches = "true")
+public class SamplerControlPicturesTest {
+
+    private static final List<Picture> PICTURES = List.of(
+            picture("Button").on("Buttons"),
+            picture("IconButton").on("Buttons"),
+            picture("FloatingActionButton").on("Buttons"),
+            picture("TextField").on("Text fields"),
+            picture("SearchBar").on("Text fields"),
+            picture("Switch").on("Selection"),
+            picture("SegmentedControl").on("Selection"),
+            picture("FilterChip").on("Selection"),
+            picture("ComboBox").on("Pickers"),
+            picture("WheelPicker").on("Pickers"),
+            picture("TimePicker").on("Date and time").at("TimePicker, the locale's clock"),
+            picture("DatePicker").on("Date and time"),
+            picture("Slider").on("Sliders and joysticks"),
+            picture("ProgressBar").on("Progress and empty states"),
+            picture("EmptyState").on("Progress and empty states"));
+
+    @BeforeAll
+    public static void install() throws Exception {
+        FxTester.startOrAttach();
+        frozen = FxTester.freezeMotion();
+        host = FxTester.runAndWait(FakeHost::install);
+        snapshots = SnapshotWriter.toDirectory(DIRECTORY);
+        snapshots.setScale(1);
+    }
+
+    @AfterAll
+    public static void reset() throws Exception {
+        snapshots.close();
+        frozen.close();
+        FxTester.runAndWait(() -> host.close());
+        FxTester.resetTheme();
+        System.out.println("Control pictures: " + DIRECTORY.toAbsolutePath());
+    }
+
+    @TestFactory
+    @ExtendWith(FxTest.OnFxThread.class)
+    public List<DynamicTest> pictureEveryControl() {
+        var tests = new ArrayList<DynamicTest>();
+        for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+            String os = platform.name().toLowerCase(Locale.ROOT);
+            for (var picture : PICTURES) {
+                tests.add(DynamicTest.dynamicTest(os + " " + picture.control(), () -> write(platform, os, picture)));
+            }
+        }
+        return tests;
+    }
+
+    private static void write(MobileOs platform, String os, Picture picture) throws Exception {
+        FxTester.useTheme(platform, ColorScheme.LIGHT);
+        var page = SamplerPages.all().stream().filter(candidate -> candidate.getName().equals(picture.page())).findFirst()
+                .orElseThrow(() -> new AssertionError(picture.control() + ": no page \"" + picture.page() + "\""));
+        var content = FxTester.runAndWait(page::create);
+        var root = SamplerFontScaleTest.show(page, content);
+        var caption = FxTester.runAndWait(() -> find(content, picture.caption()));
+        assertNotNull(caption, picture.control() + ": no section \"" + picture.caption() + "\" on " + picture.page());
+        var image = FxTester.runAndWait(() -> crop(root, caption));
+        snapshots.setDirectory(os);
+        snapshots.write(picture.control(), image);
+    }
+
+    // a section caption is a muted label in the page's column
+    private static Label find(Node node, String caption) {
+        if (isSection(node) && caption.equals(((Label) node).getText())) {
+            return (Label) node;
+        }
+        if (node instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                var found = find(child, caption);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isSection(Node node) {
+        return node instanceof Label && node.getStyleClass().contains(Styles.TEXT_MUTED);
+    }
+
+    // the column's width from the caption's top to the next caption's top, or to the column's end with its padding,
+    // which holds the last control's shadow
+    private static Image crop(Region root, Label caption) {
+        var column = (Parent) caption.getParent();
+        var children = column.getChildrenUnmodifiable();
+        Bounds columnBounds = root.sceneToLocal(column.localToScene(column.getLayoutBounds()));
+        double top = root.sceneToLocal(caption.localToScene(caption.getLayoutBounds())).getMinY();
+        double bottom = columnBounds.getMaxY();
+        for (int i = children.indexOf(caption) + 1; i < children.size(); i++) {
+            if (isSection(children.get(i))) {
+                bottom = root.sceneToLocal(children.get(i).localToScene(children.get(i).getLayoutBounds())).getMinY();
+                break;
+            }
+        }
+        var params = new SnapshotParameters();
+        params.setFill(Color.TRANSPARENT);
+        params.setViewport(new Rectangle2D(Math.floor(columnBounds.getMinX()), Math.floor(top),
+                Math.ceil(columnBounds.getWidth()), Math.ceil(bottom - top)));
+        return root.snapshot(params, null);
+    }
+
+    private static Picture picture(String control) {
+        return new Picture(control, null, control);
+    }
+
+    /** A control's picture: the sampler page it is on and its section's caption, the control's name unless set */
+    private record Picture(String control, String page, String caption) {
+
+        Picture on(String page) {
+            return new Picture(control, page, caption);
+        }
+
+        Picture at(String caption) {
+            return new Picture(control, page, caption);
+        }
+
+    }
+
+    private static FxTester.FrozenMotion frozen;
+    private static FakeHost host;
+    private static SnapshotWriter snapshots;
+    private static final Path DIRECTORY = Path.of("target", "control-pictures");
+
+}

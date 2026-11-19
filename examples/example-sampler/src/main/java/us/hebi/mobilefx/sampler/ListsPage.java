@@ -11,13 +11,14 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.ActionStyle;
+import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.ListItemCell;
 import us.hebi.mobilefx.controls.ListReorder;
 import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.PullToRefresh;
-import us.hebi.mobilefx.controls.ScrollingListViewSkin;
+import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.SectionIndex;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.SwipeRow;
@@ -41,8 +42,24 @@ final class ListsPage {
 
     static Region create() {
         return refreshing(joined(sticky("Rows with tags"), statusRows(), sticky("Disclosure and switch"),
-                connectionRows(), sticky("Checkmarks"), unitRows(), sticky("Swipe and reorder"), swipeAndReorder(),
-                sticky("Index"), sectionIndex()));
+                connectionRows(), sticky("Checkmarks"), unitRows(), sticky("Messages"), messageRows(),
+                sticky("Swipe and reorder"), swipeAndReorder(), sticky("Index"), sectionIndex()));
+    }
+
+    // an inbox: the sender with the time, the subject and a two-line preview, the first one unread
+    private static Region messageRows() {
+        var content = new VBox();
+        for (String[] message : MESSAGES) {
+            var row = new ListItem(message[0], message[2]);
+            row.setAccessory(ListItem.Accessory.DISCLOSURE);
+            row.setLeading(new Avatar(message[0]));
+            row.setValue(message[1]);
+            row.setPreview(message[3]);
+            row.setUnread(content.getChildren().isEmpty());
+            row.setOnAction(event -> Sampler.log("sampler: open " + message[2]));
+            content.getChildren().add(row);
+        }
+        return content;
     }
 
     // the phone sampler's own scroll refreshes it when pulled at its top, the way an app's list page does on both platforms
@@ -58,7 +75,7 @@ final class ListsPage {
         // a stock button that a swipe from it must not fire
         var open = new Button("Open");
         open.getStyleClass().add(Styles.FLAT);
-        open.setOnAction(event -> System.out.println("sampler: swipe row button"));
+        open.setOnAction(event -> Sampler.log("sampler: swipe row button"));
         swipeContent.setTrailing(open);
         var swipe = new SwipeRow(swipeContent)
                 .action(Icons.CLOSE, "Delete", () -> {
@@ -69,7 +86,7 @@ final class ListsPage {
                 });
         var list = new ListView<>(FXCollections.observableArrayList("Base", "Shoulder", "Elbow", "Wrist 1",
                 "Wrist 2", "Wrist 3", "Gripper", "Camera"));
-        ScrollingListViewSkin.setVisibleRowCount(list, 5);
+        Scrolling.setVisibleRowCount(list, 5);
         // rows of ListItems, which start where the page's other rows do
         list.setCellFactory(view -> new ListItemCell<>(ListItem::setTitle));
         ListReorder.setReorderable(list, true);
@@ -106,7 +123,7 @@ final class ListsPage {
     // selection, which a tapped row would keep after the way back.
     private static Region statusRows() {
         var list = new ListView<>(FXCollections.observableArrayList(STATUS_ROWS));
-        ScrollingListViewSkin.setVisibleRowCount(list, STATUS_ROWS.length);
+        Scrolling.setVisibleRowCount(list, STATUS_ROWS.length);
         list.setSelectionModel(null);
         list.setFocusModel(null);
         list.setCellFactory(view -> {
@@ -120,7 +137,7 @@ final class ListsPage {
             var row = cell.getListItem();
             row.setTrailing(status);
             row.setAccessory(ListItem.Accessory.DISCLOSURE);
-            row.setOnAction(event -> System.out.println("sampler: open " + cell.getItem()[0]));
+            row.setOnAction(event -> Sampler.log("sampler: open " + cell.getItem()[0]));
             return cell;
         });
         var content = new VBox(list);
@@ -164,4 +181,9 @@ final class ListsPage {
     private ListsPage() {
     }
 
+    // the Lists page's messages: sender, time, subject, preview
+    private static final String[][] MESSAGES = {
+            {"Calibration jig", "9:41", "Run finished", "All six modules are within a tenth of a degree. The wrist"
+                    + " needed a second pass, the logs of both passes are attached for comparison."},
+            {"Firmware server", "Yesterday", "Update 2.4.1 available", "Fixes the gripper's current limit at full speed."}};
 }

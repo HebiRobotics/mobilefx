@@ -81,12 +81,7 @@ public class SamplerExportTest {
             if (host != null) {
                 host.close();
             }
-            MobileTheme.setPlatform(MobileOs.IOS);
-            MobileTheme.setAppearance(Appearance.SYSTEM);
-            MobileTheme.setAnimations(Animations.SYSTEM);
-            MobileTheme.setAccent(null);
             List.copyOf(Window.getWindows()).forEach(Window::hide);
-            Application.setUserAgentStylesheet(null);
         });
         FxTester.resetTheme();
     }

@@ -6,7 +6,7 @@ Some of the setup happens once by hand in Play Console and App Store Connect, si
 
 ## What a build needs
 
-The Android build runs on Linux x86_64 with Oracle GraalVM of `graalvm.version` in the root pom (25.5), the Android NDK r29 in `ANDROID_NDK_HOME` and an Android SDK in `ANDROID_HOME`, as the README's Android section describes. The iOS build runs on an Apple Silicon Mac with Xcode 26 or later, which App Store Connect requires for uploads, and the same GraalVM for macOS. The JDK and JavaFX parts of the images, `jdk-mobile-libs`, `jfx-mobile-libs` and `jfx-static-feature`, come from Maven Central. Both scripts stop when `JAVA_HOME` is a different GraalVM than the pom names, since jdk-mobile-libs only fits the one it was built for.
+The Android build runs on Linux x86_64 with Oracle GraalVM of `graalvm.version` in the root pom (25.5), the Android NDK r29 in `ANDROID_NDK_HOME` and an Android SDK in `ANDROID_HOME`, as [Building](building.md#android) describes. The iOS build runs on an Apple Silicon Mac with Xcode 26 or later, which App Store Connect requires for uploads, and the same GraalVM for macOS. The JDK and JavaFX parts of the images, `jdk-mobile-libs`, `jfx-mobile-libs` and `jfx-static-feature`, come from Maven Central. Both scripts stop when `JAVA_HOME` is a different GraalVM than the pom names, since jdk-mobile-libs only fits the one it was built for.
 
 The workflows use the HebiRobotics organization's larger runners: `ubuntu-22.04-8core` for Android and `macos-15-xlarge` for iOS, with Xcode 26.3 selected, because the image's default is still Xcode 16. GraalVM comes from `graalvm/setup-graalvm` and the NDK from the runner's `sdkmanager`. A fork outside the organization changes `runs-on` to runners it has.
 
@@ -125,18 +125,18 @@ The organization has to allow the repository to use its larger runners, under th
 
 ## Cutting a release
 
-A release starts from a tag. The version name is the tag without its `v`, and the iOS marketing version is its numbers before any `-` suffix, so a tag has one to three numbers, such as `v0.2.0` or `v0.2.0-rc1`. The version code on Android and the build number on iOS are the workflow's run number plus `VERSION_CODE_OFFSET`. Both stores refuse a number they have seen, so raise the offset past the highest uploaded one when the workflow is recreated or the numbers collide otherwise.
+A release starts from a tag of the repository's version, the root pom's without `-SNAPSHOT`. The version name is the tag without its `v`, and the iOS marketing version is its numbers before any `-` suffix, so a tag has one to three numbers, such as `v0.1.0` or `v0.1.0-rc1`. A run without a tag takes the root pom's version as it is, `0.1.0-SNAPSHOT` today, which `scripts/ci/version.sh` reduces to `0.1.0` for iOS. The version code on Android and the build number on iOS are the workflow's run number plus `VERSION_CODE_OFFSET`. Both stores refuse a number they have seen, so raise the offset past the highest uploaded one when the workflow is recreated or the numbers collide otherwise.
 
 ```
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.1.0
+git push origin v0.1.0
 ```
 
 The tag's run uploads to Play's internal track and to TestFlight. A manual run of `publish-sampler.yml` from the Actions tab or the command line uploads to another track, and to one platform when asked:
 
 ```
-gh workflow run publish-sampler.yml --ref v0.2.0 -f track=production
-gh workflow run publish-sampler.yml --ref v0.2.0 -f track=beta -f platforms=android
+gh workflow run publish-sampler.yml --ref v0.1.0 -f track=production
+gh workflow run publish-sampler.yml --ref v0.1.0 -f track=beta -f platforms=android
 ```
 
 A production run waits for the reviewers of `android-production` and `app-store`. On Android the release goes out with the status `ANDROID_RELEASE_STATUS`, on iOS the build lands in App Store Connect, where it is submitted for review by hand. Each run keeps the bundle and the `.ipa` for 30 days and the R8 mapping and the dSYMs for 90 days as artifacts.

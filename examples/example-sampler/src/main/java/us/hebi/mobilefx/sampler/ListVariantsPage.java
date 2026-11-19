@@ -17,7 +17,7 @@ import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.ListItemCell;
 import us.hebi.mobilefx.controls.ListSection;
-import us.hebi.mobilefx.controls.ScrollingListViewSkin;
+import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.SectionIndex;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
@@ -56,9 +56,7 @@ final class ListVariantsPage {
         list.setSelectionModel(null);
         list.setFocusModel(null);
         list.setCellFactory(view -> new ListItemCell<String>(ListItem::setTitle));
-        var skin = new ScrollingListViewSkin<>(list);
-        skin.setStackFromEnd(true);
-        list.setSkin(skin);
+        Scrolling.setStackFromEnd(list, true);
         list.getItems().addAll(messages(oldest[0], newest[0]));
         var add = new Button("Add 3 new");
         add.setOnAction(event -> {
@@ -207,7 +205,7 @@ final class ListVariantsPage {
                 row.setLeading(avatar);
                 row.setTrailing(time);
                 row.setAccessory(ListItem.Accessory.DISCLOSURE);
-                row.setOnAction(event -> System.out.println("sampler: open " + getItem()));
+                row.setOnAction(event -> Sampler.log("sampler: open " + getItem()));
             }
 
             @Override

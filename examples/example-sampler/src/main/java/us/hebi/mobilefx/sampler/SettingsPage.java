@@ -41,8 +41,11 @@ final class SettingsPage extends Page {
             ObjectProperty<NavigationMode> navigation, SystemBarsPreview bars, boolean dev) {
         super("Settings");
         getTopAppBar().setTitleSize(TopAppBar.TitleSize.LARGE);
-        var developer = new ListGroup("Developer", frameCounter(), ListItem.toggle("Outline slow paths", slowPaths), checks(checks));
-        developer.setFooter("Single-behavior pages that the automated tests open. Some look bare on purpose.");
+        var developer = new ListGroup("Developer", frameCounter(), ListItem.toggle("Outline slow paths", slowPaths));
+        if (dev) {
+            developer.getRows().add(checks(checks));
+        }
+        developer.setFooter("Tools for checking how the app draws and behaves.");
         var appearance = new ListGroup("Appearance",
                 choices("Platform", MobileTheme.platformProperty(), List.of(MobileOs.IOS, MobileOs.ANDROID), "iOS", "Material"),
                 choices("Light or dark", MobileTheme.appearanceProperty(),

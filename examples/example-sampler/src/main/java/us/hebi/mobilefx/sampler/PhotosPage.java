@@ -7,6 +7,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import us.hebi.mobilefx.controls.Gestures;
 import us.hebi.mobilefx.controls.IconButton;
@@ -34,6 +35,7 @@ final class PhotosPage {
         var photos = SamplePhotos.all();
         var full = new PhotoViewer(photos);
         full.setTopBar(photoBar(full));
+        full.setBottomBar(photoActions());
         full.setCaptionFactory(SamplePhotos.captions()::get);
         var grid = new FlowPane(4, 4);
         for (int i = 0; i < photos.size(); i++) {
@@ -48,6 +50,7 @@ final class PhotosPage {
             });
             grid.getChildren().add(thumbnail);
         }
+        full.setThumbnailLookup(grid.getChildren()::get);
         // the viewer over the sampler would stay over the page that comes next
         grid.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
@@ -56,6 +59,7 @@ final class PhotosPage {
         });
         var shown = new PhotoViewer(photos);
         shown.setTopBar(photoBar(shown));
+        shown.setBottomBar(photoActions());
         shown.setCaptionFactory(SamplePhotos.captions()::get);
         shown.setSelectedIndex(1);
         var host = new MobileRoot(new Region());
@@ -75,6 +79,15 @@ final class PhotosPage {
         var bar = new HBox(8, new IconButton(Icons.CLOSE, viewer::hide), place);
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
+    }
+
+    // share at the leading edge and delete at the trailing one, as iOS Photos' toolbar has them
+    private static Node photoActions() {
+        var space = new Region();
+        HBox.setHgrow(space, Priority.ALWAYS);
+        return new HBox(new IconButton(Icons.SHARE, () -> {
+        }), space, new IconButton(Icons.DELETE, () -> {
+        }));
     }
 
     private PhotosPage() {

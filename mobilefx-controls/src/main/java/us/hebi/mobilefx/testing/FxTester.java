@@ -588,6 +588,7 @@ public class FxTester {
     private static final Field PULSE_REQUESTED;
     private static final Field PULSE_RUNNING;
     private static final Field PULSE_RUNNABLE;
+    private static final int OWNER_DEPTH = 8;
     private static boolean held;
 
     static {

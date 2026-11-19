@@ -220,8 +220,8 @@ class CarouselSkin extends MotionSkin<Carousel> {
             }
             int k = (int) Math.floor(slot);
             double fraction = slot - k;
-            double masked = lerp(widths[k], widths[k + 1], fraction);
-            double left = lerp(lefts[k], lefts[k + 1], fraction) + shift;
+            double masked = Numbers.lerp(widths[k], widths[k + 1], fraction);
+            double left = Numbers.lerp(lefts[k], lefts[k + 1], fraction) + shift;
             place(items.get(i), left, masked, true);
         }
     }
@@ -241,7 +241,7 @@ class CarouselSkin extends MotionSkin<Carousel> {
         double[] to = widthsAfter(Math.min(steps, before + 1), toWidths);
         double[] widths = shiftedWidths;
         for (int k = 0; k < widths.length; k++) {
-            widths[k] = lerp(from[k], to[k], fraction);
+            widths[k] = Numbers.lerp(from[k], to[k], fraction);
         }
         return widths;
     }
@@ -521,10 +521,6 @@ class CarouselSkin extends MotionSkin<Carousel> {
     // the width of the theme for a large or uncontained item
     private double itemWidth() {
         return items.isEmpty() ? 0 : items.get(0).prefWidth(-1);
-    }
-
-    private static double lerp(double from, double to, double fraction) {
-        return from + (to - from) * fraction;
     }
 
     @Override

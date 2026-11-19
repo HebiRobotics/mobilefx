@@ -274,6 +274,8 @@ Text {
   -color-text-menu-bg: #3a3a3c;
   -color-text-menu-pressed: #48484a;
   -color-text-menu-hairline: #636366;
+  -color-rich-tooltip-bg: #fbfbfb;
+  -color-rich-tooltip-rim: rgba(0, 0, 0, 0.35);
   -color-photo-bar-bg: rgba(255, 255, 255, 0.8);
   -color-edge-fade: rgba(255, 255, 255, 0);
   -color-edge-fade-grouped: rgba(242, 242, 247, 0);
@@ -370,6 +372,14 @@ Text {
     -color-segment-fg-disabled: rgba(235, 235, 245, 0.298);
     -color-menu-separator: #38383a;
     -color-list-cell-selected: #3a3a3c;
+    -color-sidebar: #181d20;
+    -color-sidebar-selected: #2d3235;
+    -color-sidebar-button: #303437;
+    -color-sidebar-button-rim: #63696d;
+    -color-tab-top-bar: #1c1c1c;
+    -color-tab-top-bar-rim: #5a5a5a;
+    -color-tab-top-bar-shadow: transparent;
+    -color-tab-top-selected: #080808;
     -color-alert-field-bg: #3e3e3e;
     -color-alert-field-line: #8e8e93;
     -color-alert-message: #6e6e6e;
@@ -379,6 +389,8 @@ Text {
     -color-text-menu-bg: #2c2c2e;
     -color-text-menu-pressed: #3a3a3c;
     -color-text-menu-hairline: #48484a;
+    -color-rich-tooltip-bg: #202020;
+    -color-rich-tooltip-rim: rgba(255, 255, 255, 0.22);
     -color-photo-bar-bg: rgba(0, 0, 0, 0.8);
     -color-edge-fade: rgba(0, 0, 0, 0);
     -color-edge-fade-grouped: rgba(0, 0, 0, 0);
@@ -438,6 +450,14 @@ Text {
   -color-segment-fg-disabled: rgba(235, 235, 245, 0.298);
   -color-menu-separator: #38383a;
   -color-list-cell-selected: #3a3a3c;
+  -color-sidebar: #181d20;
+  -color-sidebar-selected: #2d3235;
+  -color-sidebar-button: #303437;
+  -color-sidebar-button-rim: #63696d;
+  -color-tab-top-bar: #1c1c1c;
+  -color-tab-top-bar-rim: #5a5a5a;
+  -color-tab-top-bar-shadow: transparent;
+  -color-tab-top-selected: #080808;
   -color-alert-field-bg: #3e3e3e;
   -color-alert-field-line: #8e8e93;
   -color-alert-message: #6e6e6e;
@@ -447,6 +467,8 @@ Text {
   -color-text-menu-bg: #2c2c2e;
   -color-text-menu-pressed: #3a3a3c;
   -color-text-menu-hairline: #48484a;
+  -color-rich-tooltip-bg: #202020;
+  -color-rich-tooltip-rim: rgba(255, 255, 255, 0.22);
   -color-photo-bar-bg: rgba(0, 0, 0, 0.8);
   -color-edge-fade: rgba(0, 0, 0, 0);
   -color-edge-fade-grouped: rgba(0, 0, 0, 0);
@@ -537,6 +559,8 @@ Text {
   -color-text-menu-bg: #3a3a3c;
   -color-text-menu-pressed: #48484a;
   -color-text-menu-hairline: #636366;
+  -color-rich-tooltip-bg: #fbfbfb;
+  -color-rich-tooltip-rim: rgba(0, 0, 0, 0.35);
   -color-photo-bar-bg: rgba(255, 255, 255, 0.8);
   -color-edge-fade: rgba(255, 255, 255, 0);
   -color-edge-fade-grouped: rgba(242, 242, 247, 0);
@@ -6270,6 +6294,57 @@ Text {
   -fx-background-color: -color-pressed;
 }
 
+.rich-tooltip {
+  -color-rich-tooltip-title: -color-on-surface;
+  -color-rich-tooltip-fg: -color-on-surface-variant;
+  -color-rich-tooltip-action: -color-on-primary;
+  -fx-max-width: 320px;
+  -fx-padding: 18px 16px 16px 16px;
+  -fx-background-color: -color-rich-tooltip-rim, -color-rich-tooltip-bg;
+  -fx-background-insets: -0.3333333333px, 0;
+  -fx-background-radius: 36.3333333333px, 36px;
+  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.12), 50, 0, 0, 8);
+  -mobile-action-gap: 22.7px;
+}
+.rich-tooltip > .title {
+  -fx-padding: 0 0 2.5px 0;
+  -fx-text-fill: -color-rich-tooltip-title;
+  -fx-font-weight: bold;
+}
+.rich-tooltip > .title, .type-headline {
+  -fx-font-size: 17px;
+}
+
+.rich-tooltip > .text {
+  -fx-text-fill: -color-rich-tooltip-fg;
+}
+.rich-tooltip > .text, .type-subheadline {
+  -fx-font-size: 15px;
+}
+
+.rich-tooltip > .action {
+  -fx-min-height: 50px;
+  -fx-background-insets: 0;
+  -fx-max-width: infinity;
+  -fx-padding: 0 0;
+  -fx-background-color: -color-primary;
+  -fx-background-radius: 999px;
+  -fx-text-fill: -color-rich-tooltip-action;
+  -fx-font-weight: bold;
+}
+.rich-tooltip > .action, .type-headline {
+  -fx-font-size: 17px;
+}
+
+.rich-tooltip > .action:active {
+  -fx-background-color: -color-primary, -color-pressed;
+}
+.rich-tooltip > .caret {
+  -fx-background-color: -color-rich-tooltip-rim, -color-rich-tooltip-bg;
+  -fx-background-insets: 0 -0.3333333333px -0.3333333333px -0.3333333333px, 0;
+  -fx-shape: "M 0 0 L 28 0 L 16.5 10.5 Q 14 12.5 11.5 10.5 Z";
+}
+
 /*! @module:button:start */
 .toggle-button.chip, .button.chip, .menu-button.chip {
   -color-chip-bg: -color-secondary-container;
@@ -7626,7 +7701,8 @@ Text {
 .photo-viewer:immersive > .backdrop {
   -fx-background-color: -color-photo-viewer-immersive-bg;
 }
-.photo-viewer > .top-bar {
+.photo-viewer > .top-bar,
+.photo-viewer > .bottom-bar {
   -fx-background-color: -color-photo-viewer-bar-bg;
   -fx-alignment: center-left;
   -fx-min-height: 44px;
@@ -7640,7 +7716,7 @@ Text {
 .photo-viewer > .bottom-bar .label {
   -fx-text-fill: -color-photo-viewer-bar-fg;
 }
-.photo-viewer:immersive > .top-bar {
+.photo-viewer:immersive > .top-bar, .photo-viewer:immersive > .bottom-bar {
   -fx-background-color: transparent;
 }
 .photo-viewer > .caption {
@@ -8039,12 +8115,12 @@ Text {
   -fx-font-size: 12px;
 }
 
-.fake-system-bars {
-  -fx-skin: "us.hebi.mobilefx.testing.CupertinoFakeSystemBarsSkin";
-  -color-fake-system-bars-icon: black;
-  -color-fake-system-bars-handle: rgba(0, 0, 0, 0.6);
-  -color-fake-system-bars-key: rgba(0, 0, 0, 0.6);
-  -color-fake-system-bars-key-ripple: rgba(0, 0, 0, 0.1019607843);
+.system-bars-preview {
+  -fx-skin: "us.hebi.mobilefx.controls.CupertinoSystemBarsPreviewSkin";
+  -color-system-bars-preview-icon: black;
+  -color-system-bars-preview-handle: rgba(0, 0, 0, 0.6);
+  -color-system-bars-preview-key: rgba(0, 0, 0, 0.6);
+  -color-system-bars-preview-key-ripple: rgba(0, 0, 0, 0.1019607843);
 }
 .system-bars-preview .fill {
   -fx-fill: -color-system-bars-preview-icon;

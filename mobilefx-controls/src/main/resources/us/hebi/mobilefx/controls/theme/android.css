@@ -293,6 +293,8 @@ Text {
   -color-text-menu-bg: -color-surface-container;
   -color-text-menu-pressed: -color-pressed;
   -color-text-menu-hairline: #605d64;
+  -color-rich-tooltip-bg: -color-surface-container;
+  -color-rich-tooltip-rim: transparent;
   -color-photo-bar-bg: transparent;
   -color-edge-fade: rgba(254, 247, 255, 0);
   -color-edge-fade-grouped: rgba(254, 247, 255, 0);
@@ -597,6 +599,8 @@ Text {
   -color-text-menu-bg: -color-surface-container;
   -color-text-menu-pressed: -color-pressed;
   -color-text-menu-hairline: #605d64;
+  -color-rich-tooltip-bg: -color-surface-container;
+  -color-rich-tooltip-rim: transparent;
   -color-photo-bar-bg: transparent;
   -color-edge-fade: rgba(254, 247, 255, 0);
   -color-edge-fade-grouped: rgba(254, 247, 255, 0);
@@ -6253,6 +6257,55 @@ Text {
   -fx-background-color: -color-pressed;
 }
 
+.rich-tooltip {
+  -color-rich-tooltip-title: -color-on-surface-variant;
+  -color-rich-tooltip-fg: -color-on-surface-variant;
+  -color-rich-tooltip-action: -color-primary;
+  -fx-max-width: 320px;
+  -fx-padding: 15px 16px 12px 16px;
+  -fx-background-color: -color-rich-tooltip-bg;
+  -fx-background-radius: 12px;
+  -mobile-action-gap: 25px;
+}
+.rich-tooltip > .title {
+  -fx-padding: 0 0 13px 0;
+  -fx-text-fill: -color-rich-tooltip-title;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+}
+.rich-tooltip > .title, .type-title-small {
+  -fx-font-size: 14px;
+}
+
+.rich-tooltip > .text {
+  -fx-text-fill: -color-rich-tooltip-fg;
+}
+.rich-tooltip > .text, .type-subheadline {
+  -fx-font-size: 14px;
+}
+
+.rich-tooltip > .action {
+  -fx-min-height: 40px;
+  -fx-background-insets: 0;
+  -fx-padding: 0 12px;
+  -fx-background-color: transparent;
+  -fx-background-radius: 999px;
+  -fx-text-fill: -color-rich-tooltip-action;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+}
+.rich-tooltip > .action, .type-label-large {
+  -fx-font-size: 14px;
+}
+
+.rich-tooltip > .action:active {
+  -fx-background-color: -color-pressed;
+}
+.rich-tooltip > .caret {
+  -fx-background-color: -color-rich-tooltip-bg;
+  -fx-shape: "M 0 0 L 16 0 L 8 8 Z";
+}
+
 /*! @module:button:start */
 .toggle-button.chip, .button.chip, .menu-button.chip {
   -color-chip-bg: transparent;
@@ -7435,7 +7488,8 @@ Text {
 .photo-viewer:immersive > .backdrop {
   -fx-background-color: -color-photo-viewer-immersive-bg;
 }
-.photo-viewer > .top-bar {
+.photo-viewer > .top-bar,
+.photo-viewer > .bottom-bar {
   -fx-background-color: -color-photo-viewer-bar-bg;
   -fx-alignment: center-left;
   -fx-min-height: 64px;
@@ -7449,7 +7503,7 @@ Text {
 .photo-viewer > .bottom-bar .label {
   -fx-text-fill: -color-photo-viewer-bar-fg;
 }
-.photo-viewer:immersive > .top-bar {
+.photo-viewer:immersive > .top-bar, .photo-viewer:immersive > .bottom-bar {
   -fx-background-color: transparent;
 }
 .photo-viewer > .caption {
@@ -7835,12 +7889,12 @@ Text {
   -fx-font-size: 12px;
 }
 
-.fake-system-bars {
-  -fx-skin: "us.hebi.mobilefx.testing.MaterialFakeSystemBarsSkin";
-  -color-fake-system-bars-icon: black;
-  -color-fake-system-bars-handle: rgba(0, 0, 0, 0.6);
-  -color-fake-system-bars-key: rgba(0, 0, 0, 0.6);
-  -color-fake-system-bars-key-ripple: rgba(0, 0, 0, 0.1019607843);
+.system-bars-preview {
+  -fx-skin: "us.hebi.mobilefx.controls.MaterialSystemBarsPreviewSkin";
+  -color-system-bars-preview-icon: black;
+  -color-system-bars-preview-handle: rgba(0, 0, 0, 0.6);
+  -color-system-bars-preview-key: rgba(0, 0, 0, 0.6);
+  -color-system-bars-preview-key-ripple: rgba(0, 0, 0, 0.1019607843);
 }
 .system-bars-preview .fill {
   -fx-fill: -color-system-bars-preview-icon;

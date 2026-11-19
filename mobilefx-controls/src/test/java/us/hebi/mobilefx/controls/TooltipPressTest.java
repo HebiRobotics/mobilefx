@@ -117,7 +117,7 @@ public class TooltipPressTest {
             var shown = inScene(button);
             assertTrue(shown.isShowing());
             assertSame(page.root.getLayer(Layer.TOOLTIP), shown.getParent());
-            assertTrue(page.root.getLayer(Layer.TOOLTIP).isMouseTransparent(), "takes no touch");
+            assertTrue(shown.isMouseTransparent(), "takes no touch");
             var label = shown.getLabel();
             assertEquals("A tooltip", label.getText());
             assertEquals(List.of("tooltip", "type-footnote"), label.getStyleClass());

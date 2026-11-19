@@ -61,13 +61,8 @@ public class SamplerPagesTest {
 
     @AfterAll
     public static void reset() {
-        FxTester.runAndWait(() -> {
-            MobileTheme.setAppearance(Appearance.SYSTEM);
-            MobileTheme.animationsProperty().set(Animations.SYSTEM);
-            MobileTheme.setPlatform(MobileOs.IOS);
-            List.copyOf(Window.getWindows()).forEach(Window::hide);
-            Application.setUserAgentStylesheet(null);
-        });
+        FxTester.runAndWait(() -> List.copyOf(Window.getWindows()).forEach(Window::hide));
+        FxTester.resetTheme();
     }
 
     @Test
@@ -609,6 +604,7 @@ public class SamplerPagesTest {
             {"PID controller", "Live Charts", null},
             {"3D viewer", "3D Viewer", null},
             {"Gallery", "Photo Viewer", null},
+            {"Tips", "Tips", null},
             {"Emoji", "Text rendering", "Common emoji"},
             {"Tags in rows", "Avatars and tags", "Tags in rows"},
             {"Scrolling", "Scroll panes", null},

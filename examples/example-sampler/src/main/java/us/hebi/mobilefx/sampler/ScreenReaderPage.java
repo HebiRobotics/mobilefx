@@ -31,19 +31,19 @@ final class ScreenReaderPage {
         tap.setOnAction(event -> {
             taps[0]++;
             count.setText("Tapped " + taps[0] + (taps[0] == 1 ? " time" : " times"));
-            System.out.println("sampler: reader tap " + taps[0]);
+            Sampler.log("sampler: reader tap " + taps[0]);
         });
-        var refresh = new IconButton(Icons.REFRESH, () -> System.out.println("sampler: reader refresh"));
+        var refresh = new IconButton(Icons.REFRESH, () -> Sampler.log("sampler: reader refresh"));
         var on = new Switch();
         on.setSelected(true);
-        on.selectedProperty().addListener((obs, old, selected) -> System.out.println("sampler: reader switch " + selected));
+        on.selectedProperty().addListener((obs, old, selected) -> Sampler.log("sampler: reader switch " + selected));
         var wifi = ListItem.control("Wi-Fi", on);
         var name = new TextField();
         name.setPromptText("Name");
-        name.textProperty().addListener((obs, old, text) -> System.out.println("sampler: reader name " + text));
+        name.textProperty().addListener((obs, old, text) -> Sampler.log("sampler: reader name " + text));
         var list = new ListView<>(FXCollections.observableArrayList("Arm", "Gripper", "Module", "Base"));
         list.setPrefHeight(176);
-        list.getSelectionModel().selectedItemProperty().addListener((obs, old, item) -> System.out.println("sampler: reader row " + item));
+        list.getSelectionModel().selectedItemProperty().addListener((obs, old, item) -> Sampler.log("sampler: reader row " + item));
         return column(section("Buttons"), flow(tap, refresh), count, section("Switch"), wifi,
                 section("TextField"), name, section("ListView"), list);
     }

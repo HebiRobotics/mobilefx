@@ -78,7 +78,7 @@ public class SettingsPageTest {
             assertEquals(Appearance.DARK, FxTester.runAndWait(() -> MobileTheme.appearanceProperty().get()), start.name());
             choose(root, rows, "Accent", List.of("Default", "Orange"), "Default", "Orange");
             assertEquals(SettingsPage.FIELD_ORANGE, FxTester.runAndWait(() -> MobileTheme.getAccent()), start.name());
-            var bars = FxTester.runAndWait(() -> (FakeSystemBars) root.lookup(".fake-system-bars"));
+            var bars = FxTester.runAndWait(() -> (SystemBarsPreview) root.lookup(".system-bars-preview"));
             choose(root, rows, "Material navigation", List.of("3-button", "Gestures"), "Gestures", "3-button");
             assertEquals(NavigationMode.THREE_BUTTON, FxTester.runAndWait(() -> bars.getNavigationMode()), start.name());
             choose(root, rows, "Animations", List.of("System", "Full", "Reduced", "Cross-fade", "Off"), "System", "Off");
@@ -110,7 +110,7 @@ public class SettingsPageTest {
         var root = startOnSettings(MobileOs.IOS, Animations.OFF);
         var rows = rows(root);
         FxTester.runAndWait(() -> {
-            var bars = (FakeSystemBars) root.lookup(".fake-system-bars");
+            var bars = (SystemBarsPreview) root.lookup(".system-bars-preview");
             assertTrue(lines(rows).contains("Material navigation"));
             bars.setNavigationBarVisible(false);
             assertFalse(lines(rows).contains("Material navigation"));
@@ -120,7 +120,7 @@ public class SettingsPageTest {
         });
     }
 
-    // the test pages under a line on what they are, and the app's version, what it is and its licenses
+    // the developer rows under a line on what they are, and the app's version, what it is and its licenses
     @Test
     public void saysWhatTheTestPagesAndTheAppAre() throws Exception {
         var root = startOnSettings(MobileOs.IOS, Animations.OFF);

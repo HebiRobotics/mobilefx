@@ -223,9 +223,10 @@ public class Page {
     /**
      * True gives the content the whole window, under the status bar, a cutout and the home indicator or navigation
      * bar, as SwiftUI's ignoresSafeArea() and Compose's edge-to-edge, e.g. a camera's picture. The content then keeps
-     * its controls out of {@link #safeAreaProperty()} itself, as with Compose's WindowInsets. Meant for a page that
-     * hides its top app bar and the tab bar: bars it shows keep out of the status bar and the home indicator but not
-     * out of a cutout at their side. In a {@link ListDetailPage} the split page's value counts. False by default.
+     * its controls out of {@link #safeAreaProperty()} itself, as with Compose's WindowInsets. The page's bars, the tab
+     * bar and a FAB keep out of the system's, and the page's {@link #scrollerProperty() scroller} starts and ends clear of
+     * them and scrolls on under them, as UIScrollView's contentInsetAdjustmentBehavior and a LazyColumn's contentPadding.
+     * In a {@link ListDetailPage} the split page's value counts. False by default.
      */
     public final BooleanProperty extendsUnderSystemBarsProperty() {
         return extendsUnderSystemBars;
@@ -241,8 +242,11 @@ public class Page {
 
     /**
      * [px] the edges of the content that the status bar, a cutout and the home indicator or navigation bar cover while
-     * the page {@link #extendsUnderSystemBarsProperty() extends under them}, as SwiftUI's safeAreaInsets, empty
-     * otherwise. Follows a rotation. From the shell's chrome.
+     * the page {@link #extendsUnderSystemBarsProperty() extends under them}, as Compose's WindowInsets, empty
+     * otherwise. Unlike SwiftUI's safeAreaInsets it leaves out the page's own bars: 0 at an edge where one of them
+     * shows, which keeps out of the system's: see
+     * {@link #topContentInsetProperty()} under a transparent top app bar and {@link #getContentInset()} over a bar that
+     * floats. Follows a rotation. From the shell's chrome.
      */
     public final ReadOnlyObjectProperty<Insets> safeAreaProperty() {
         return safeArea.getReadOnlyProperty();

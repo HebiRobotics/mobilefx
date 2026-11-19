@@ -233,6 +233,10 @@ public class Motion {
     // 284.0 and 28.65 (0.516 s) out
     static final Spring POPOVER_GROW = new Spring(0.345, 0.80);
     static final Spring POPOVER_SHRINK = new Spring(0.373, 0.85);
+    // TipKit's popover tip: its alpha and its scale out of the arrow's tip and back, Reduce Motion only the alpha,
+    // fitted to a video on the iOS 27 simulator, full size in about 0.19 s with a small overshoot, gone in about 0.22 s
+    static final Spring RICH_TOOLTIP_GROW = new Spring(0.29, 0.80);
+    static final Spring RICH_TOOLTIP_SHRINK = new Spring(0.21, 1.0);
     // the keyboard both ways, read on iOS 27 from the Core Animation objects UIKit created, while its notification
     // says 0.383 s on curve 7
     static final Spring KEYBOARD = new Spring(0.267, 1.0);

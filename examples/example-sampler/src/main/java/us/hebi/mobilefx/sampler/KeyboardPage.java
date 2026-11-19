@@ -35,7 +35,7 @@ final class KeyboardPage {
         field.setPromptText("Focus, then open the dialog");
         var dialog = new Button("Open a dialog");
         dialog.setOnAction(event -> closeWithPage(dialog, SceneDialog.confirm(dialog, "A dialog", "Over a focused field.",
-                () -> System.out.println("sampler: confirmed"))));
+                () -> Sampler.log("sampler: confirmed"))));
         var tabsField = new TextField();
         tabsField.setPromptText("Focus, then tap a tab");
         var tabs = new TabPane(new Tab("First", new Label("The first tab")), new Tab("Second", new Label("The second tab")),

@@ -478,11 +478,11 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         if (fitWidths[1] == replacedWidth && fitHeights[1] == replacedHeight) {
             return;
         }
-        state[X] = clamp(state[X], -limitX(state[SCALE]), limitX(state[SCALE]));
-        state[Y] = clamp(state[Y], -limitY(state[SCALE]), limitY(state[SCALE]));
+        state[X] = Numbers.clamp(state[X], -limitX(state[SCALE]), limitX(state[SCALE]));
+        state[Y] = Numbers.clamp(state[Y], -limitY(state[SCALE]), limitY(state[SCALE]));
         if (settle.getStatus() == Animation.Status.RUNNING) {
-            to[X] = clamp(to[X], -limitX(to[SCALE]), limitX(to[SCALE]));
-            to[Y] = clamp(to[Y], -limitY(to[SCALE]), limitY(to[SCALE]));
+            to[X] = Numbers.clamp(to[X], -limitX(to[SCALE]), limitX(to[SCALE]));
+            to[Y] = Numbers.clamp(to[Y], -limitY(to[SCALE]), limitY(to[SCALE]));
         }
         if (glide.getStatus() == Animation.Status.RUNNING) {
             glide.limitX = limitX(state[SCALE]);
@@ -826,11 +826,11 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         double stride = width + spacing.get();
         double limitX = limitX(state[SCALE]);
         double wantedX = pressPanX + dx;
-        double x = clamp(wantedX, -limitX, limitX);
+        double x = Numbers.clamp(wantedX, -limitX, limitX);
         double position = pressPosition - (wantedX - x) / stride;
         double first = base > 0 ? base - 1 : base;
         double last = base < images.size() - 1 ? base + 1 : base;
-        double edge = clamp(position, first, last);
+        double edge = Numbers.clamp(position, first, last);
         boolean band = motion.get() == Motion.Scheme.IOS;
         if (position != edge) {
             boolean end = edge == base;
@@ -838,7 +838,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         }
         double limitY = limitY(state[SCALE]);
         double wantedY = pressPanY + dy;
-        double y = clamp(wantedY, -limitY, limitY);
+        double y = Numbers.clamp(wantedY, -limitY, limitY);
         if (band && limitY > 0) {
             y += Scrolling.rubberBand(wantedY - y, height);
         }
@@ -853,8 +853,8 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
      * @param vx [px/s] of the finger to the right
      */
     private void releasePan(double vx, double vy) {
-        double x = clamp(state[X], -limitX(state[SCALE]), limitX(state[SCALE]));
-        double y = clamp(state[Y], -limitY(state[SCALE]), limitY(state[SCALE]));
+        double x = Numbers.clamp(state[X], -limitX(state[SCALE]), limitX(state[SCALE]));
+        double y = Numbers.clamp(state[Y], -limitY(state[SCALE]), limitY(state[SCALE]));
         if (state[POSITION] != base) {
             page(vx, x, y);
         } else if (x != state[X] || y != state[Y]) {
@@ -876,7 +876,7 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         double stride = getWidth() + spacing.get();
         // [photos/s] toward the next
         double velocity = -vx / stride;
-        double rest = clamp(Motion.pageTarget(motion.get(), at, velocity, stride, PagerSkin.MIN_FLING), 0, Math.max(0, images.size() - 1));
+        double rest = Numbers.clamp(Motion.pageTarget(motion.get(), at, velocity, stride, PagerSkin.MIN_FLING), 0, Math.max(0, images.size() - 1));
         target(POSITION, rest);
         to[X] = x;
         to[Y] = y;
@@ -961,8 +961,8 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
 
     private void zoomTo(double scale, double x, double y) {
         target(SCALE, scale);
-        to[X] = clamp(x, -limitX(scale), limitX(scale));
-        to[Y] = clamp(y, -limitY(scale), limitY(scale));
+        to[X] = Numbers.clamp(x, -limitX(scale), limitX(scale));
+        to[Y] = Numbers.clamp(y, -limitY(scale), limitY(scale));
         settle(Motion.PHOTO_ZOOM, Motion.Token.DEFAULT_SPATIAL, Motion.PHOTO_ZOOM_VIEWS, Motion.ACCELERATE_DECELERATE, 0, null);
     }
 
@@ -1076,12 +1076,12 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
     // back within the fit and the maximum around the fingers' last point, and inside the edges
     private void settleZoom() {
         double scale = state[SCALE];
-        double rest = clamp(scale, 1, maxScale());
+        double rest = Numbers.clamp(scale, 1, maxScale());
         double cx = zoomX - getWidth() / 2;
         double cy = zoomY - getHeight() / 2;
         double x = rest == scale ? state[X] : cx - (cx - state[X]) * rest / scale;
         double y = rest == scale ? state[Y] : cy - (cy - state[Y]) * rest / scale;
-        if (rest == scale && x == clamp(x, -limitX(rest), limitX(rest)) && y == clamp(y, -limitY(rest), limitY(rest))) {
+        if (rest == scale && x == Numbers.clamp(x, -limitX(rest), limitX(rest)) && y == Numbers.clamp(y, -limitY(rest), limitY(rest))) {
             return;
         }
         zoomTo(rest, x, y);
@@ -1233,10 +1233,6 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         return i >= 0 && i < images.size() ? images.get(i) : null;
     }
 
-    private static double clamp(double value, double min, double max) {
-        return Math.max(min, Math.min(max, value));
-    }
-
     private enum Mode {NONE, PAN, DISMISS}
 
     /**
@@ -1262,8 +1258,8 @@ public class PhotoViewer extends Region implements LayerEntry, Overlay {
         @Override
         protected void interpolate(double fraction) {
             double seconds = fraction * getCycleDuration().toSeconds();
-            state[X] = clamp(startX + fling.position(wayX, seconds), -limitX, limitX);
-            state[Y] = clamp(startY + fling.position(wayY, seconds), -limitY, limitY);
+            state[X] = Numbers.clamp(startX + fling.position(wayX, seconds), -limitX, limitX);
+            state[Y] = Numbers.clamp(startY + fling.position(wayY, seconds), -limitY, limitY);
             place();
         }
 

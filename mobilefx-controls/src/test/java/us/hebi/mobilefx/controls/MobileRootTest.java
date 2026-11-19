@@ -74,7 +74,7 @@ public class MobileRootTest {
                 assertNull(region.getBackground(), layer + " draws nothing");
                 assertNull(region.getBorder(), layer.toString());
                 assertTrue(region.getChildrenUnmodifiable().isEmpty(), layer.toString());
-                assertEquals(layer == Layer.TOOLTIP || layer == Layer.MAGNIFIER, region.isMouseTransparent(), layer.toString());
+                assertEquals(layer == Layer.MAGNIFIER, region.isMouseTransparent(), layer.toString());
             }
             assertArrayEquals(new Layer[]{Layer.FULL_SCREEN, Layer.SHEET, Layer.DIALOG, Layer.POPOVER, Layer.SNACKBAR, Layer.TEXT_HANDLE,
                             Layer.MENU, Layer.TOOLTIP, Layer.MAGNIFIER, Layer.SYSTEM_OVERLAY},
@@ -370,7 +370,7 @@ public class MobileRootTest {
         var pressed = new ArrayList<Object>();
         FxTester.runAndWait(() -> root.getScene().addEventFilter(MouseEvent.MOUSE_PRESSED, event -> pressed.add(event.getTarget())));
 
-        // eight empty layers over the content
+        // nine empty layers over the content
         press(root, 60, 60);
         assertEquals(List.of(content), pressed);
 
@@ -402,13 +402,15 @@ public class MobileRootTest {
         press(root, CardOverlay.X - 10, CardOverlay.Y + 10);
         assertEquals(List.of(content), pressed);
 
-        // a tooltip takes no press, the card below it does
+        // a rich tooltip's card takes it above the app's overlay, as a plain tooltip takes none itself
         var tooltip = FxTester.runAndWait(CardOverlay::new);
         FxTester.runAndWait(() -> root.show(Layer.TOOLTIP, tooltip));
         FxTester.waitForEvents();
         pressed.clear();
         press(root, CardOverlay.X + 10, CardOverlay.Y + 10);
-        assertEquals(List.of(overlay.card), pressed);
+        assertEquals(List.of(tooltip.card), pressed);
+        FxTester.runAndWait(() -> root.hide(Layer.TOOLTIP, tooltip));
+        FxTester.waitForEvents();
 
         // a menu is above the app's overlay
         var menu = FxTester.runAndWait(CardOverlay::new);

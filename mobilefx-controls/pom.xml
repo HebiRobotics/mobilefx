@@ -22,15 +22,15 @@
     <dependencies>
         <!-- all three, the JavaFX jars carry no dependencies of their own here -->
         <dependency>
-            <groupId>${javafx.group}</groupId>
+            <groupId>org.openjfx</groupId>
             <artifactId>javafx-base</artifactId>
         </dependency>
         <dependency>
-            <groupId>${javafx.group}</groupId>
+            <groupId>org.openjfx</groupId>
             <artifactId>javafx-graphics</artifactId>
         </dependency>
         <dependency>
-            <groupId>${javafx.group}</groupId>
+            <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
         </dependency>
         <!-- source retention, the skins' native-image metadata is generated at compile time -->

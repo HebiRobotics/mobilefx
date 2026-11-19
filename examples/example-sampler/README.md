@@ -1,12 +1,12 @@
 # example-sampler
 
-An app that shows every supported stock JavaFX control and every control of mobilefx-controls in the iOS and Android themes. It is the same app on the phones and in a phone-sized window on the desktop. Its Components tab lists the pages by group, Controls, Lists and content, Navigation, Dialogs and sheets and Styles, beside the page that shows, or alone with the page pushed above it, and has a search. The Settings tab is a phone's settings screen for the look and the motion, the host's frame counter, the test pages that the tests and the device scripts open, and the app's version and what it is.
+An app that shows every control of mobilefx-controls and the stock JavaFX controls a phone app commonly uses in the iOS and Android themes. It is the same app on the phones and in a phone-sized window on the desktop. Its Components tab lists the pages by group, Controls, Lists and content, Navigation, Dialogs and sheets and Styles, beside the page that shows, or alone with the page pushed above it, and has a search. The Settings tab is a phone's settings screen for the look and the motion, the host's frame counter, and the app's version and what it is.
 
 The sampler is a `MobileApplication` of `mobilefx-host`, `us.hebi.mobilefx.sampler.Sampler`, and takes its build from `examples/pom.xml` like the other JavaFX example apps. It is not installed into the local Maven repository.
 
 ## On the desktop
 
-The main class runs from the IDE, or with `java -cp` and the module's class path. Since it is not an `Application`, JavaFX logs "Unsupported JavaFX configuration: classes were loaded from 'unnamed module'" at launch, which is expected and harmless. The desktop gets the Android theme unless `-Dmobilefx.controls.platform=ios` asks for the iOS one, `-Dmobilefx.sampler.mode=dev` starts it in dev mode, and in dev mode `-Dmobilefx.sampler.fonts` points at a directory with Apple's SF Pro fonts for the iOS look on a desktop without them, as the root README describes.
+The main class runs from the IDE, or with `java -cp` and the module's class path. Since it is not an `Application`, JavaFX logs "Unsupported JavaFX configuration: classes were loaded from 'unnamed module'" at launch, which is expected and harmless. The desktop gets the Android theme unless `-Dmobilefx.controls.platform=ios` asks for the iOS one, `-Dmobilefx.sampler.mode=dev` starts it in dev mode, and in dev mode `-Dmobilefx.sampler.fonts` points at a directory with Apple's SF Pro fonts for the iOS look on a desktop without them, as [Modules](../../docs/modules.md) describes.
 
 The `desktop` profile builds it into an executable for the build host, `target/Sampler`, with JavaFX linked in by `jfx-static-feature`:
 
@@ -22,7 +22,7 @@ mvn verify -pl mobilefx-styles,examples/example-sampler -am
 
 ## On a phone
 
-The Android image builds on a Linux x86_64 host with the NDK, the iOS framework on an Apple Silicon Mac with Xcode, as the root README's Android and iOS sections describe. For Android, `examples/example-sampler/target/sampler.aar` is the one dependency of the Gradle project in `android/`, which is also the one example with R8 in its release build:
+The Android image builds on a Linux x86_64 host with the NDK, the iOS framework on an Apple Silicon Mac with Xcode, as [Building](../../docs/building.md) describes. For Android, `examples/example-sampler/target/sampler.aar` is the one dependency of the Gradle project in `android/`, which is also the one example with R8 in its release build:
 
 ```
 mvn package -Pandroid -pl examples/example-sampler -am

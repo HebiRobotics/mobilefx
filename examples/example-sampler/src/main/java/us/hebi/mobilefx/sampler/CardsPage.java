@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.scene.Node;
 import javafx.scene.control.Accordion;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -7,7 +8,10 @@ import javafx.scene.control.TitledPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.Card;
+import us.hebi.mobilefx.controls.CardGrid;
+import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.ListSection;
+import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
 
 import java.nio.charset.StandardCharsets;
@@ -35,7 +39,25 @@ final class CardsPage {
         return column(
                 section("Card"), card("Filled", "The platform's card surface with the medium radius.", "Action", Card.Kind.FILLED),
                 section("Card outlined"), card("Outlined", "On the page color with a border.", "Action", Card.Kind.OUTLINED),
-                section("Card elevated"), card("Elevated", "Raised from the page by a shadow.", "Action", Card.Kind.ELEVATED));
+                section("Card elevated"), card("Elevated", "Raised from the page by a shadow.", "Action", Card.Kind.ELEVATED),
+                section("CardGrid, a row as tall as its tallest card"), cardGrid(),
+                section("CardGrid, square photos"), photoGrid());
+    }
+
+    private static Region cardGrid() {
+        var text = new Label("A gripper on the last module, cycled every few seconds.");
+        text.setWrapText(true);
+        return new CardGrid(new Card(TextRole.TITLE_3.label("Arm"), new Label("6 modules")),
+                new Card(TextRole.TITLE_3.label("Gripper"), text),
+                new Card(TextRole.TITLE_3.label("Base"), new Label("2 modules")));
+    }
+
+    private static Region photoGrid() {
+        var grid = new CardGrid(SamplePhotos.thumbnails().stream().map(ImageRegion::new).toArray(Node[]::new));
+        grid.setAspectRatio(1);
+        grid.setMinColumnWidth(96);
+        grid.getStyleClass().add(Styles.PHOTOS);
+        return grid;
     }
 
     // TitledPane and Accordion as expandable sections

@@ -1,0 +1,23 @@
+# MobileFX
+
+> A JavaFX library for Android and iOS: self-rendered controls with the look and motion of Compose Material 3 and UIKit, built into a native library with GraalVM native-image.
+
+- [README](README.md): what MobileFX is, a first app, how it works
+- [Controls README](mobilefx-controls/README.md): how each control is used, with code
+- [Documentation index](docs/README.md): the pages below, grouped
+- [Getting started](docs/getting-started.md): from an empty directory to an app on the desktop, an Android phone and an iPhone
+- [Components](docs/components.md): every control, its counterpart in UIKit, SwiftUI, Compose and Flutter, and what is not covered
+- [Theming and styling](docs/theming.md): the accent, light and dark, text roles, color roles, an app's own stylesheet
+- [Services](docs/services.md): settings, secure storage, sensors, camera, location, files, network
+- [Testing an app](docs/testing.md): headless JUnit tests that tap, swipe and step time
+- [Performance](docs/performance.md): what makes a page slow on a phone and how to find it
+- [Coming from desktop JavaFX](docs/from-desktop-javafx.md): what differs on a phone
+- [Troubleshooting](docs/troubleshooting.md): messages and symptoms, by where they show
+- [Limitations](docs/limitations.md): what is not supported, and where the screen readers differ from native
+- [Your own project](docs/your-own-project.md): the complete pom of an app, the versions that move together, the build commands
+- [Building for Android and iOS](docs/building.md): the toolchains and the host projects
+- [The JavaFX host](docs/host.md): what the host does at run time, and its hooks into glass
+- [Store publishing](docs/store-publishing.md): Google Play and TestFlight
+- [Architecture](docs/architecture.md): the theme, the layers of the scene, the phases of a frame, touch, text input, the hosts, rendering
+- [Modules](docs/modules.md): what each module is for, and which packages are API
+- [Writing a module with native code](docs/native-modules.md): how a jar brings natives, Android classes, permissions and Info.plist entries

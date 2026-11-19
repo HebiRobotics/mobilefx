@@ -39,15 +39,15 @@
             <artifactId>mobilefx-controls</artifactId>
         </dependency>
         <dependency>
-            <groupId>${javafx.group}</groupId>
+            <groupId>org.openjfx</groupId>
             <artifactId>javafx-base</artifactId>
         </dependency>
         <dependency>
-            <groupId>${javafx.group}</groupId>
+            <groupId>org.openjfx</groupId>
             <artifactId>javafx-graphics</artifactId>
         </dependency>
         <dependency>
-            <groupId>${javafx.group}</groupId>
+            <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
         </dependency>
         <dependency>

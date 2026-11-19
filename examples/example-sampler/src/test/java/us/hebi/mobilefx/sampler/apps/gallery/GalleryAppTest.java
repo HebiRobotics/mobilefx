@@ -108,13 +108,13 @@ public class GalleryAppTest {
         var page = show();
         FxTester.runAndWait(() -> tap(thumbnail(page, 0, 0)));
         FxTester.waitForEvents();
-        FxTester.runAndWait(() -> page.getViewer().select(1));
+        FxTester.runAndWait(() -> page.getViewer().setSelectedIndex(1));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
             assertEquals(1, page.getViewer().getSelectedIndex());
             assertEquals("Maggie", caption(page.getViewer()));
             assertEquals("2 of 6", ((Label) page.getViewer().lookup(".top-bar .label")).getText());
-            page.getViewer().select(0);
+            page.getViewer().setSelectedIndex(0);
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> assertEquals("Tready", caption(page.getViewer())));

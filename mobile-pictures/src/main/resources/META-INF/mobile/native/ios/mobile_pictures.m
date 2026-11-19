@@ -102,17 +102,19 @@ int mobile_pictures_permission(void) {
     }
 }
 
-// The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on a
-// queue of AVFoundation
+// The answer when the user decided before, otherwise -1 and mobile_platform_permission_result follows on the
+// main thread
 int mobile_pictures_request(long long request) {
     @autoreleasepool { // a thread of the image has none
         AVAuthorizationStatus status = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
         if (status == AVAuthorizationStatusNotDetermined) {
             [AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo completionHandler:^(BOOL granted) {
-                void *thread = mobile_platform_thread();
-                if (thread != NULL) {
-                    mobile_platform_permission_result(thread, request, granted);
-                }
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    void *thread = mobile_platform_thread();
+                    if (thread != NULL) {
+                        mobile_platform_permission_result(thread, request, granted);
+                    }
+                });
             }];
             return -1;
         }

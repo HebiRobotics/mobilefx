@@ -19,7 +19,7 @@ final class EmailPage extends Page {
 
     EmailPage() {
         super("Sign in");
-        email.setPlaceholder("name@company.com");
+        email.setPromptText("name@company.com");
         var field = email.getField();
         InputTraits.setKeyboard(field, InputTraits.Keys.EMAIL);
         InputTraits.setContentType(field, InputTraits.ContentType.EMAIL);

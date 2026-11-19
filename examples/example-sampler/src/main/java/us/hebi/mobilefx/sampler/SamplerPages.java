@@ -307,6 +307,7 @@ public class SamplerPages {
                         TabletChromePage.WIDTH, "Hide the sidebar with its button and show it again from the tab bar at the top"),
                 new SamplerPage(DIALOGS, "Dialogs and snackbars", "Alerts, dialogs, tooltip, snackbar",
                         DialogsPage::create),
+                new SamplerPage(DIALOGS, "Tips", "Rich tooltips with an action and a caret", TipsPage::create),
                 new SamplerPage(DIALOGS, "Sheets and popovers", "Bottom sheets, detents, popover",
                         SheetsAndPopoversPage::create, TABLET_WIDTH,
                         "Filters opens a popover that points at it on a tablet, a bottom sheet on a phone",
@@ -596,12 +597,7 @@ public class SamplerPages {
     private static final String INFO = "info-button";
     private static final String OPENED = "sampler-opened";
     private static final String SHOW_INFO = "sampler-show-info";
-
-    // the Lists page's messages: sender, time, subject, preview
-    private static final String[][] MESSAGES = {
-            {"Calibration jig", "9:41", "Run finished", "All six modules are within a tenth of a degree. The wrist"
-                    + " needed a second pass, the logs of both passes are attached for comparison."},
-            {"Firmware server", "Yesterday", "Update 2.4.1 available", "Fixes the gripper's current limit at full speed."}};
+    private static final String CLOSE_PINNED = "sampler-close-pinned";
 
     // the demo's robots: name, family and firmware, status
     static final String[][] ROSTER = {

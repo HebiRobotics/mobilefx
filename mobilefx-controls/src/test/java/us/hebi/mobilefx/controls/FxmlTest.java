@@ -324,6 +324,7 @@ public class FxmlTest {
         // <ListView ListReorder.reorderable="true"/> and the other static setters of a node
         expected.add(ListReorder.class.getName());
         expected.add(Menus.class.getName());
+        expected.add(RichTooltip.class.getName()); // <tooltip><RichTooltip title="..."/></tooltip>
         assertEquals(expected, registered);
     }
 

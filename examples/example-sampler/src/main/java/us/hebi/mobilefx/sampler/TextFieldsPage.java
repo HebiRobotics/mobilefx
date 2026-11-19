@@ -66,10 +66,10 @@ final class TextFieldsPage {
         var weight = new FormField("Suffix", "3.5");
         weight.setSuffix("kg");
         var description = new FormField("With supporting text", "Arm");
-        description.setSupporting("Supporting text");
+        description.setSupportingText("Supporting text");
         description.setMaxLength(20);
         var secret = FormField.secure();
-        secret.setName("Password");
+        secret.setLabel("Password");
         secret.setText("secret");
         // after the rows above too
         var code = new OneTimeCodeField();
@@ -91,7 +91,7 @@ final class TextFieldsPage {
         InputTraits.setReturnKey(formEmail.getField(), InputTraits.ReturnKey.NEXT);
         InputTraits.setContentType(formEmail.getField(), InputTraits.ContentType.USERNAME);
         var formPassword = FormField.secure();
-        formPassword.setName("Password");
+        formPassword.setLabel("Password");
         InputTraits.setReturnKey(formPassword.getField(), InputTraits.ReturnKey.DONE);
         // a chat composer, after the rows above too
         var composer = new TextArea("Growing text area\nwith two lines");
@@ -146,9 +146,9 @@ final class TextFieldsPage {
         }
         // example text in the empty field, as Compose's placeholder, after the rows above too
         var address = new FormField("Address", "");
-        address.setPlaceholder("10.0.0.1");
+        address.setPromptText("10.0.0.1");
         var name = new FormField("Name", "");
-        name.setPlaceholder("Example text");
+        name.setPromptText("Example text");
         return column(section("FormField"), new FormField("Name", "Arm"), field,
                 section("TextField, filled"), filledName, filledEmail, filledPassword,
                 section("Form field with example text"), address, name);

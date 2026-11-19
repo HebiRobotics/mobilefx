@@ -68,12 +68,20 @@ final class DrawerAndRailPage {
         for (int i = 0; i < pages.length; i++) {
             String title = pages[i].getTopAppBar().getTitle();
             var tab = shell.addTab(title, icons[i], pages[i]);
-            items.put(tab, drawer.addItem(title, icons[i], () -> shell.select(tab)));
+            var item = drawer.addItem(title, icons[i], () -> shell.select(tab));
+            // the tab's badge on the bar or the rail and in the drawer
+            item.badgeProperty().bind(tab.badgeProperty());
+            items.put(tab, item);
+            if (icons[i] == LOGS) {
+                tab.setBadge("3");
+            }
         }
         drawer.select(items.get(shell.getSelectedTab()));
         // also after a tap on a tab
         shell.selectedTabProperty().addListener((obs, old, tab) -> drawer.select(items.get(tab)));
         shell.setDrawer(drawer);
+        // the rail and the modal drawer, which Android tiles at this width
+        shell.setTileDrawer(false);
         return opening(shell, shell::showDrawer);
     }
 

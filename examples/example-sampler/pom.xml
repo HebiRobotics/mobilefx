@@ -29,11 +29,11 @@
              the CSS reload and the auto export, none of them in the store build. Decided at build time, see DevMode -->
         <mobilefx.sampler.mode></mobilefx.sampler.mode>
         <!-- Whether a phone image has the FXML page and the controls' FXML metadata (MobileFxml.enableReflection),
-             -Dsampler.fxml=true builds the one with them. Decided at build time, see FxmlPage -->
-        <sampler.fxml>false</sampler.fxml>
-        <!-- The zip in the documents directory that a phone image exports its pages into at the start unless it is there,
-             e.g. -Dsampler.autoExport=fd738e28.zip, none when empty. Decided at build time, see AutoExport -->
-        <sampler.autoExport></sampler.autoExport>
+             -Dmobilefx.sampler.fxml=true builds the one with them. Decided at build time, see FxmlPage -->
+        <mobilefx.sampler.fxml>false</mobilefx.sampler.fxml>
+        <!-- The zip in the documents directory that a phone image in dev mode exports its pages into at the start unless it is there,
+             e.g. -Dmobilefx.sampler.autoExport=fd738e28.zip, none when empty. Decided at build time, see AutoExport -->
+        <mobilefx.sampler.autoExport></mobilefx.sampler.autoExport>
         <!-- ChartFx (jitpack), the version of Scope Mobile -->
         <chartfx.groupId>com.github.fair-acc.chart-fx</chartfx.groupId>
         <chartfx.version>8fb75317</chartfx.version>
@@ -70,12 +70,12 @@
             <artifactId>mobile-camera</artifactId>
         </dependency>
         <dependency>
-            <groupId>${javafx.group}</groupId>
+            <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
         </dependency>
         <!-- the FXML page, which is in a phone image only with -Dmobilefx.sampler.fxml=true -->
         <dependency>
-            <groupId>${javafx.group}</groupId>
+            <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
         </dependency>
         <!-- the Module app's chart -->

@@ -11,15 +11,17 @@ import javafx.util.Duration;
 import us.hebi.mobile.sensors.MobileSensors;
 import us.hebi.mobile.sensors.MobileSensors.SampleListener;
 import us.hebi.mobile.sensors.MobileSensors.Sensor;
+import us.hebi.mobile.sensors.SensorSamples;
 
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /**
- * mobile-sensors: starts every sensor at a rate and shows once a second what arrived of each,
- * the rate, the shortest and longest gap between the OS's timestamps and the last sample. The
- * sensors stop when the page leaves the scene.
+ * mobile-sensors: starts every sensor at a rate, with a listener or pulled by a reader thread,
+ * and shows once a second what arrived of each, the rate, the shortest and longest gap between
+ * the OS's timestamps and the last sample. The sensors stop when the page leaves the scene.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -34,6 +36,9 @@ class SensorsPage extends VBox {
             start.setOnAction(event -> start(rateHz));
             buttons.getChildren().add(start);
         }
+        Button pull = new Button("Pull 100 Hz");
+        pull.setOnAction(event -> pull(100));
+        buttons.getChildren().add(pull);
         Button stop = new Button("Stop");
         stop.setOnAction(event -> stop());
         Button pressure = new Button("Ask for pressure");
@@ -69,6 +74,41 @@ class SensorsPage extends VBox {
         refresh.playFromStart();
     }
 
+    private void pull(int rateHz) {
+        stop();
+        for (Sensor sensor : START_ORDER) {
+            received.put(sensor, new Samples());
+            MobileSensors.start(sensor, rateHz);
+        }
+        System.out.println("services: sensors pulled at " + rateHz + " Hz");
+        refresh.playFromStart();
+        if (received.keySet().stream().anyMatch(MobileSensors::isAvailable)) { // read returns at once without one
+            Map<Sensor, Samples> targets = new EnumMap<>(received);
+            pulling = true;
+            reader = new Thread(() -> read(targets), "services-sensors");
+            reader.setDaemon(true);
+            reader.start();
+        }
+    }
+
+    /**
+     * Runs on the reader thread, which owns the sensors' queue until its last read after the stop
+     */
+    private void read(Map<Sensor, Samples> targets) {
+        SensorSamples batch = new SensorSamples(256);
+        while (pulling) {
+            int count = MobileSensors.read(batch, TimeUnit.MILLISECONDS.toNanos(100));
+            for (int i = 0; i < count; i++) {
+                Samples samples = targets.get(batch.sensor(i));
+                if (samples != null) {
+                    samples.onSample(batch.nanos(i), batch.value(i, 0), batch.value(i, 1),
+                            batch.value(i, 2), batch.value(i, 3));
+                }
+            }
+        }
+        MobileSensors.read(batch, 0); // closes the queue, the sensors stopped before the flag
+    }
+
     private void stop() {
         refresh.stop();
         for (Sensor sensor : Sensor.values()) {
@@ -76,6 +116,16 @@ class SensorsPage extends VBox {
             if (received.remove(sensor) != null && MobileSensors.isAvailable(sensor)) {
                 labels.get(sensor).setText(sensor + " stopped");
             }
+        }
+        if (reader != null) {
+            pulling = false;
+            try {
+                // A read wakes on the stop and the next one closes the queue, so this is short
+                reader.join(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            reader = null;
         }
     }
 
@@ -90,7 +140,7 @@ class SensorsPage extends VBox {
     }
 
     /**
-     * What arrived since the last look. Filled on the sensors' thread
+     * What arrived since the last look. Filled on the sensors' thread or the reader's
      */
     private static final class Samples implements SampleListener {
 
@@ -137,6 +187,8 @@ class SensorsPage extends VBox {
 
     private final Map<Sensor, Label> labels = new EnumMap<>(Sensor.class);
     private final Map<Sensor, Samples> received = new EnumMap<>(Sensor.class);
+    private Thread reader;
+    private volatile boolean pulling;
     private final Timeline refresh = new Timeline(new KeyFrame(Duration.seconds(1), event -> show()));
 
 }

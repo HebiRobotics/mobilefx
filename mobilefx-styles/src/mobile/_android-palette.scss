@@ -85,6 +85,8 @@ $light: map.merge((
   text-menu-bg: -color-surface-container,
   text-menu-pressed: -color-pressed,
   text-menu-hairline: #605d64,
+  rich-tooltip-bg: -color-surface-container, // the rich tooltip's card
+  rich-tooltip-rim: transparent, // Compose's card has none
 
   // the translucent photo viewer bar is iOS's
   photo-bar-bg: transparent,

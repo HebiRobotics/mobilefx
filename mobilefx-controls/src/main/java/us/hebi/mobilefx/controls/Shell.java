@@ -992,9 +992,10 @@ public class Shell extends StackPane {
         if (overlap <= 0 || scene == null) {
             return overlap;
         }
-        // where it rests, not where the full-screen cover that comes up has it on the way
+        // the keyboard covers the scene below the shell first, e.g. the safe area the app pads its root by, where it rests,
+        // not where the full-screen cover that comes up has it on the way
         double below = scene.getHeight() - localToScene(getLayoutBounds()).getMaxY() + FullScreenCover.offset(this);
-        return Math.max(0, height - below);
+        return Math.max(0, overlap - below);
     }
 
     /**

@@ -27,6 +27,8 @@ final class SceneTooltip extends Region implements LayerEntry {
         this.tooltip = tooltip;
         this.owner = owner;
         this.onClose = onClose;
+        // as large as the root, so it takes no tap, as its window does not
+        setMouseTransparent(true);
         label.setAccessibleRole(AccessibleRole.TOOLTIP);
         getChildren().add(label);
     }

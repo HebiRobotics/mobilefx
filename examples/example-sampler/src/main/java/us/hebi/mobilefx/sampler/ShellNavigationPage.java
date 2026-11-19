@@ -40,8 +40,7 @@ final class ShellNavigationPage {
 
     // The first page's FAB is the last action of the top bar on iOS. Its last row pushes a page, which iOS's swipe
     // from the left edge leaves, the row before it opens an action sheet without a source and the button in its bar
-    // one from the button. As an app's, its overlays show on the root of the window. Three tabs, as many as fit
-    // Material's rail with the FAB on a phone in landscape.
+    // one from the button. As an app's, its overlays show on the root of the window. Three tabs.
     static Shell create() {
         var shell = sampleShell(true, sectionedPage("Second"));
         var first = (SamplePage) shell.getCurrentPage();

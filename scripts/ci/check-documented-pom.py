@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Fails when the pom in README.md's "Your own project" is not examples/example-hellofx/pom.xml, or that pom drifted from
+# Fails when the pom in docs/your-own-project.md is not examples/example-hellofx/pom.xml, or that pom drifted from
 # the build: its versions from the root pom, its target profiles from examples/pom.xml, and the version table above it.
 # Versions and scopes in the profiles are left out, examples/pom.xml takes them from the root pom's dependency management.
 import re
@@ -12,10 +12,10 @@ NS = {'m': 'http://maven.apache.org/POM/4.0.0'}
 problems = []
 
 
-def readme_pom(readme):
-    block = re.search(r'^## Your own project$.*?^```xml\n(.*?)^```$', readme, re.M | re.S)
+def documented_pom(doc):
+    block = re.search(r'^```xml\n(.*?)^```$', doc, re.M | re.S)
     if block is None:
-        sys.exit('check-readme-pom.py: no xml block in README.md under "Your own project"')
+        sys.exit('check-documented-pom.py: no xml block in docs/your-own-project.md')
     return block.group(1)
 
 
@@ -46,9 +46,9 @@ def canonical(profile):
     return ET.tostring(profile, encoding='unicode')
 
 
-readme = (ROOT / 'README.md').read_text(encoding='utf-8').replace('\r\n', '\n')
+doc = (ROOT / 'docs' / 'your-own-project.md').read_text(encoding='utf-8').replace('\r\n', '\n')
 app_text = (ROOT / 'examples' / 'example-hellofx' / 'pom.xml').read_text(encoding='utf-8')
-if readme_pom(readme).split() != app_text.split():
+if documented_pom(doc).split() != app_text.split():
     problems.append('the pom is not examples/example-hellofx/pom.xml')
 app = ET.fromstring(app_text)
 root = ET.parse(ROOT / 'pom.xml').getroot()
@@ -59,6 +59,10 @@ root_properties['mobile.version'] = root.findtext('m:version', namespaces=NS)
 for name, value in properties(app).items():
     if name in root_properties and root_properties[name] != value:
         problems.append(f'property {name} is {value}, the root pom has {root_properties[name]}')
+# hellofx has no parent, so versions:set on the root does not reach its version
+app_version = app.findtext('m:version', namespaces=NS)
+if app_version != root_properties['mobile.version']:
+    problems.append(f'version is {app_version}, the root pom has {root_properties["mobile.version"]}')
 
 managed = plugin_versions(root, 'm:build/m:pluginManagement/m:plugins/m:plugin')
 for artifact, version in plugin_versions(app, 'm:build/m:plugins/m:plugin').items():
@@ -74,7 +78,7 @@ for profile in examples.findall('m:profiles/m:profile', NS):
         problems.append(f'profile {name} differs from examples/pom.xml')
 
 # | What | `property` or version of the plugin | value |
-for what, where, value in re.findall(r'^\| (.+?) \| (.+?) \| (.+?) \|$', readme, re.M):
+for what, where, value in re.findall(r'^\| (.+?) \| (.+?) \| (.+?) \|$', doc, re.M):
     property_name = re.fullmatch(r'`([\w.]+)`', where)
     if property_name and property_name.group(1) in root_properties:
         expected = root_properties[property_name.group(1)]
@@ -86,7 +90,7 @@ for what, where, value in re.findall(r'^\| (.+?) \| (.+?) \| (.+?) \|$', readme,
         problems.append(f'table row {what} says {value}, the root pom has {expected}')
 
 for problem in problems:
-    print('README.md pom: ' + problem, file=sys.stderr)
+    print('docs/your-own-project.md pom: ' + problem, file=sys.stderr)
 if problems:
     sys.exit(1)
-print(f'README.md pom is examples/example-hellofx/pom.xml and matches pom.xml and examples/pom.xml ({len(app_profiles)} profiles)')
+print(f'docs/your-own-project.md pom is examples/example-hellofx/pom.xml and matches pom.xml and examples/pom.xml ({len(app_profiles)} profiles)')

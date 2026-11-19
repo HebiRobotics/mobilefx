@@ -312,6 +312,38 @@
   $action-padding: 10px 8px,
   $action-radius: 8px
 );
+// TipKit's popover tip, measured on the iOS 27 simulator, the action its full-width 350 x 50.3 pt capsule filled with
+// the tint and a white 17 pt semibold label
+@use "mobile/rich-tooltip" with (
+  // the smooth corner reaches its straight edge after about 36 pt, drawn as a circular one
+  $radius: 36px,
+  // the title's baseline 34.7 pt below the card's top and the capsule 16 pt above its bottom, no image column. The
+  // stack is fit from the simulator render vs native-reference.md "Vertical stack" (measured)
+  $padding: 18px 16px 16px 16px,
+  $title-role: headline,
+  $action-role: headline,
+  // the title's baseline 21.6 pt above the message's
+  $title-gap: 2.5px,
+  // the capsule's top 26.4 pt below the message's last baseline
+  $action-gap: 22.7px,
+  $action-height: 50px,
+  $action-padding-x: 0,
+  $action-max-width: infinity,
+  // UIKit's label, not measured
+  $color-title: -color-on-surface,
+  $color-action: -color-on-primary,
+  $color-action-bg: -color-primary,
+  // the press over the tint, not measured
+  $color-action-pressed: (-color-primary, -color-pressed),
+  // the arrow's 28 x 12 pt with its rounded tip, the curve not measured
+  $caret-shape: "M 0 0 L 28 0 L 16.5 10.5 Q 14 12.5 11.5 10.5 Z",
+  // a hairline rim of one pixel at 3x around the card and the arrow
+  $rim-width: math.div(1px, 3),
+  $color-rim: -color-rich-tooltip-rim,
+  // the light shadow fit to the simulator render: black at 12 %, a gaussian of 16.7 pt sigma, 8.3 pt down, lost on
+  // the black page in dark
+  $elevation: dropshadow(gaussian, rgba(0, 0, 0, 0.12), 50, 0, 0, 8)
+);
 @use "mobile/chip" with (
   $height: 32px,
   $radius: shape.$radius-full,
@@ -596,5 +628,5 @@
 );
 // chart-fx's text at the system's text size, for third-party/chart-fx.css
 @use "mobile/chart";
-// FakeSystemBars for screenshots, in the system's colors
-@use "mobile/fake-system-bars";
+// SystemBarsPreview for screenshots, in the system's colors
+@use "mobile/system-bars-preview";

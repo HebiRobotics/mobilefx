@@ -26,6 +26,7 @@ import us.hebi.mobile.settings.MobileSettings;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.NativeView;
+import us.hebi.mobilefx.controls.Tip;
 
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -205,6 +206,17 @@ public final class MobileFx {
                 put.accept(APPEARANCE_KEY, appearance.name()));
     }
 
+    /**
+     * Restores each Tip's display count and invalidation and saves every change in MobileSettings. Call it once at
+     * startup before the first tip, a second call does nothing
+     */
+    public static void persistTips() {
+        if (!tipsPersisted) {
+            tipsPersisted = true;
+            Tip.setStore(MobileSettings::getString, MobileSettings::putString);
+        }
+    }
+
     static void checkReady() {
         if (!Platform.isFxApplicationThread()) {
             throw new IllegalStateException("MobileFx is used from the FX thread once the toolkit runs, "
@@ -279,6 +291,7 @@ public final class MobileFx {
     private static final BooleanProperty frameCounter = new SimpleBooleanProperty(Boolean.getBoolean("mobilefx.frameCounter"));
     static final String APPEARANCE_KEY = "mobilefx.appearance";
     private static boolean appearancePersisted;
+    private static boolean tipsPersisted;
     // the desktop's app window, FX thread only
     private static Stage window;
     private static Scene scene;

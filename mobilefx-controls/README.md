@@ -2,7 +2,7 @@
 
 JavaFX controls that look and move like those of iOS and Android, on the phones and on the desktop JVM. An app calls `MobileTheme.install()` once at the start. It makes the iOS or the Android stylesheet the user-agent stylesheet of the whole application, so the stock JavaFX controls, dialogs and popups get the platform's look without app code, many of them through skins of this library that the stylesheets name. For what JavaFX has no control for, the library has its own: a shell with tabs and a page stack, sheets, pickers, rows and a few more. The stylesheets are compiled from `mobilefx-styles`, whose README describes the color tokens and how to brand them.
 
-The platform is `MobileOs.family()`: the system on a phone, and on the desktop Android unless `-Dmobilefx.controls.platform=ios`. `-Dmobilefx.controls.stillProgress=true` holds the progress indicators on a still frame, for snapshots. `MobileTheme.setPlatform` switches the stylesheet live, also on a phone, e.g. for a preview of the other platform. `MobileTheme.appearanceProperty()` (system, light or dark) becomes each scene's color scheme, and `MobileTheme.animationsProperty()` (system, full, reduced, cross-fade or off) its reduced motion, which every animation of the library follows. Reduced is iOS's Reduce Motion as measured on iOS 27: pages, sheets and the rest still slide, only what stretches, zooms or overshoots does not, so the knob of a switch slides without its stretch, the indicator of a segmented control fades in at the new segment and an alert fades in without its zoom. Cross-fade adds iOS's Prefer Cross-Fade Transitions: pages and sheets fade in place of their slide, a finger still drags them. Off is Android's Remove animations, everything changes at once. With the system setting both follow the OS, the system's reduced motion means reduced or cross-fade on iOS and off on Android. The stylesheets follow `:motion-reduced` (also set with cross-fade), `:motion-cross-fade` and `:motion-off`, which the theme sets on the root of each scene. On the phones glass reports neither, so the properties of `MobileFx` from `mobilefx-host` go to the `MobileTheme.Host.setSystem...` methods before `install()` and before the first scene. `MobileApplication` of `mobilefx-host` does that, along with the keyboard, back and the app state, and on the desktop installs the theme only:
+The platform is `MobileOs.family()`: the system on a phone, and on the desktop Android unless `-Dmobilefx.controls.platform=ios`. `MobileTheme.setPlatform` switches the stylesheet live, also on a phone, e.g. for a preview of the other platform. What follows the phone and not the switch is read once at the start: the shell's swipe back from the left edge, which only an iPhone has, and the keyboard's motion, UIKit's spring or Android's curve. `MobileTheme.appearanceProperty()` (system, light or dark) becomes each scene's color scheme, and `MobileTheme.animationsProperty()` (system, full, reduced, cross-fade or off) its reduced motion, which every animation of the library follows. Reduced is iOS's Reduce Motion as measured on iOS 27: pages, sheets and the rest still slide, only what stretches, zooms or overshoots does not, so the knob of a switch slides without its stretch, the indicator of a segmented control fades in at the new segment and an alert fades in without its zoom. Cross-fade adds iOS's Prefer Cross-Fade Transitions: pages and sheets fade in place of their slide, a finger still drags them. Off is Android's Remove animations, everything changes at once. With the system setting both follow the OS, the system's reduced motion means reduced or cross-fade on iOS and off on Android. The stylesheets follow `:motion-reduced` (also set with cross-fade), `:motion-cross-fade` and `:motion-off`, which the theme sets on the root of each scene. On the phones glass reports neither, so the properties of `MobileFx` from `mobilefx-host` go to the `MobileTheme.Host.setSystem...` methods before `install()` and before the first scene. `MobileApplication` of `mobilefx-host` does that, along with the keyboard, back and the app state, and on the desktop installs the theme only:
 
 ```java
 public class HelloApp implements MobileApplication {
@@ -117,19 +117,18 @@ MobileRoot.of(button).showOverlay(overlay);
 The pages of an app, as the content of a `MobileRoot`: a stack of pages per tab and the tab bar at the bottom. Its sheets and the drawer show on the root's layers. `push` shows a page, `replace` swaps the top page for a sibling, and `back()` cancels the window of a stock `Dialog`, closes a popup window of JavaFX, then what the root's `back()` closes, before it pops a page or returns to the first tab. A tap on the tab that is already showing pops it to its root. `addTab` returns the tab, which `select` shows and whose `setBadge` puts a dot or a count at its icon, and `selectedTabProperty()` is the one that shows. Given a function in place of the page, `addTab` creates the tab's root page on its first select, as SwiftUI's TabView and a Compose NavHost do, so the page may take the handles of its own tab and of the tabs added after it. The first tab shows at once and creates its page in `addTab`. On iOS a pushed page slides in from the right with UIKit's spring over the darkening page below, and a swipe from the left edge drags it back. On Android pages move with Material's shared axis transition, tabs change with fade through while on iOS the tab's content switches at once as UITabBarController does, and the system back comes from the app's back handler. From the medium width on (`widthClassProperty()`) Android shows the tabs on Material's navigation rail at the left, while iOS keeps its tab bar. The shell pads its bars for `safeAreaProperty()`, except on iOS the tab bar of a phone in portrait and a page's toolbar, which float over the home indicator as on iOS 27, the tab bar as a capsule with the selected tab in a capsule of its own. In portrait they also float over the end of the page: a `ScrollPane` or `ListView` as the page's content runs on under them to the shell's bottom and scrolls its last row clear of them (`Page.getContentInset()`), other content ends above them. The root's `applyKeyboard` lifts the bottom of the shell's pages above the software keyboard along with the sheets, also for a shell that ends above the scene's bottom edge. A page that cannot scroll keeps its size: on Android the shell moves it up with its bars by just enough that the focused field's bottom sits on the keyboard, as Android pans a window without a scroll container, and on iOS the keyboard covers its end, as UIKit moves nothing.
 
 ```java
-var shell = new Shell();
-shell.addTab("Devices", Icons.SEARCH, new DevicesPage());
-// created on its first select, by when the field holds the settings tab it moves to
-logs = shell.addTab("Logs", Icons.REFRESH, tab -> new LogsPage(shell, settings));
-settings = shell.addTab("Settings", Icons.CHECK, new SettingsPage());
-var root = new MobileRoot(shell);
-MobileFx.keyboardOverlapProperty().addListener((obs, old, keyboard) ->
-        root.applyKeyboard(keyboard.overlap(), keyboard.duration(), keyboard.curve()));
-MobileFx.setBackHandler(shell::back);
-stage.setScene(new Scene(root));
+@Override
+public void start(MobileRoot root) {
+    var shell = new Shell();
+    shell.addTab("Devices", Icons.SEARCH, new DevicesPage());
+    // created on its first select, by when the field holds the settings tab it moves to
+    logs = shell.addTab("Logs", Icons.REFRESH, tab -> new LogsPage(shell, settings));
+    settings = shell.addTab("Settings", Icons.CHECK, new SettingsPage());
+    root.setContent(shell);
+}
 ```
 
-A page that is not in a shell gets the same from the root itself: it pads the bottom of the `ScrollPane` around the focused text field up to the keyboard and scrolls the field into view, or the caret of a text area taller than the room. The app sets the keyboard once, on the root.
+A `MobileApplication` of `mobilefx-host` passes the keyboard to its root and sends the system back to the root's shell, so the app only fills the root. A page that is not in a shell gets the same from the root itself: it pads the bottom of the `ScrollPane` around the focused text field up to the keyboard and scrolls the field into view, or the caret of a text area taller than the room. A test, or an app that builds its own scene, calls `root.applyKeyboard(overlap, duration, curve)` itself, e.g. from `MobileFx.keyboardOverlapProperty()`.
 
 ### Page
 
@@ -186,7 +185,7 @@ A plain `TabPane` gets `IndicatorTabPaneSkin`, whose indicator slides to the sel
 
 ### NavigationDrawer
 
-Destinations beyond the tabs in a modal drawer from the start edge. `Shell.setDrawer` puts a menu button on the top bar of each tab's first page and opens the drawer on a swipe from the start edge there. A tap on an item selects it, closes the drawer and runs the item's action. `addItem` returns the item, which `select` marks as the current destination without running it, as `Shell` does with its tabs. On Android it is Material 3's modal navigation drawer with the selected item on a pill. iOS has no drawer, so it gets the same one with the rows of the iPad's sidebar.
+Destinations beyond the tabs in a modal drawer from the start edge. `Shell.setDrawer` puts a menu button on the top bar of each tab's first page and opens the drawer on a swipe from the start edge there. A tap on an item selects it, closes the drawer and runs the item's action. `addItem` returns the item, which `select` marks as the current destination without running it, as `Shell` does with its tabs, and whose `setBadge` shows a dot or a count at its trailing end, e.g. bound to the tab's badge. On Android it is Material 3's modal navigation drawer with the selected item on a pill. iOS has no drawer, so it gets the same one with the rows of the iPad's sidebar.
 
 ```java
 var devices = shell.addTab("Devices", Icons.SEARCH, new DevicesPage());
@@ -236,7 +235,7 @@ Plain `Button` and `ToggleButton` take the theme's touch size and shapes, and At
 
 ### IconButton
 
-`IconButton` is a 48x48 touch target around a 24x24 icon, for the bars and rows, and a screen reader says the icon's text. It runs its action on a tap and looks the same on both platforms apart from the theme's colors and fonts. An action that takes the button gets it, e.g. to show a sheet from it.
+`IconButton` is a 48x48 touch target around a 24x24 icon, for the bars and rows, and a screen reader says the icon's text. It runs its action on a tap and looks the same on both platforms apart from the theme's colors and fonts. An action that takes the button gets it, e.g. to show a sheet from it. `setBadge` puts a badge at the icon's top trailing corner as Compose's BadgedBox, `""` for a dot or a text such as a count, and null takes it away.
 
 ```java
 var refresh = new IconButton(Icons.REFRESH, this::refresh);
@@ -262,11 +261,15 @@ photos.getStyleClass().add(Styles.PHOTOS);
 
 ## Overlays
 
+The seven overlays (`BottomSheet`, `ActionSheet`, `SceneDialog`, `Popover`, `Snackbar`, `SideSheet`, `PhotoViewer`) implement `Overlay`, as JavaFX's `PopupWindow`: `show`, `hide`, `isShowing`, `showingProperty`, `onShown` and `onHidden`. Callbacks follow one rule: a control's event is an `EventHandler<ActionEvent>` property (`onAction`), an overlay's `onShown` and `onHidden` are `Runnable` properties, set with `() ->` as a builder step's `Runnable`, and a result is a `Consumer<T>` passed to `show`.
+
 ### BottomSheet
 
 A sheet over the bottom of the screen that `show` brings up over a fading scrim, through the shell above the node where there is one, and that a drag down or back closes. It holds grouped actions with an optional hint, choices with a check on the current one, a message with buttons, or a list in a `scrollArea` that scrolls below a fixed top. `ActionStyle.DESTRUCTIVE` marks an action as destructive and `ActionStyle.DISABLED` grays it out. An action does not close the sheet by itself, the app calls `hide()`. A sheet shown while another shows stacks on top of it with its own scrim, as UIKit's sheet presented from a sheet and Compose's stacked ModalBottomSheets, and closing it returns to the one below as it was. On iOS the sheet moves with UIKit's spring. On Android it moves as Compose's ModalBottomSheet with the Standard and Expressive motion schemes: it slides up from the bottom edge on the DefaultSpatial spring, goes back down on FastEffects, and a drag that lets it go flings it away on DefaultSpatial with the finger's speed. With the Views scheme it moves as Views' BottomSheetDialog, whose window rises a little while it fades in.
 
 By default the sheet rests at its whole height, as tall as its content up to most of the screen. `detents(Detent.MEDIUM, Detent.LARGE)` lets it rest at part of its height as well, as the detents of UISheetPresentationController and the partially expanded state of Compose's ModalBottomSheet: about half the screen on iOS, half the sheet and at most half the screen with Compose's motion schemes on Android, BottomSheetBehavior's peek height with the Views scheme. `Detent.height(240)` rests it at a fixed height, as UIKit's custom detent and Compose's peek height, at most the whole sheet, and the sheet orders its detents by the height each has on the screen. It opens at the smallest, a drag or a fling moves it between them or away from the smallest, and a drag up below the largest moves the sheet before its content scrolls. `selectedDetentProperty()` is where it rests, which the app can set to move it or, before the sheet shows, to open it at another detent. It goes back to null when the sheet closes, so the next show opens it at the smallest again, as Compose's show(). On Android with Compose's schemes back first takes it from the largest down to the medium one. Where Compose's spring overshoots the largest detent the sheet stops at its top, while Compose stretches the sheet over the gap.
+
+`closeAction` adds a close button to the title row and `headerAction` an action such as Done at its trailing end, which moves the close button to the leading end, as an iOS sheet's navigation bar and Material's full-screen dialog have them. `footer` keeps the main buttons at the bottom, above the safe area and the keyboard, while the content scrolls on under them.
 
 ```java
 new BottomSheet("Arm")
@@ -324,6 +327,18 @@ new Snackbar("Arm deleted").action("Undo", this::restore).show(shell, result -> 
         deleteForGood();
     }
 });
+```
+
+### PhotoViewer
+
+Photos over the whole screen on a black backdrop, after the Photos apps of both platforms: pinch or double tap to zoom, drag to pan, swipe between the photos and down to close. A tap shows or hides its bars, the `topBar` with a close button by default, an optional `bottomBar` with e.g. share and delete, and the caption of `captionFactory`. Given a `thumbnailLookup` from an index to the thumbnail on the screen, the photo grows out of the tapped thumbnail and shrinks into the one of the photo it closes on, as iOS Photos and Google Photos do, otherwise it fades.
+
+```java
+var viewer = new PhotoViewer(photos);
+viewer.setBottomBar(actions);
+viewer.setThumbnailLookup(grid.getChildren()::get);
+viewer.setSelectedIndex(index);
+viewer.show(thumbnail);
 ```
 
 ## Inputs
@@ -395,7 +410,12 @@ wifi.setOnAction(event -> setWifi(wifi.isSelected()));
 
 ### Slider
 
-A plain `Slider`. On iOS it gets `CupertinoSliderSkin`, a UISlider where only the thumb moves the value, a tap on the track does nothing, a value set by code springs the thumb there and the track is tinted from its minimum up to the thumb. On Android it gets `MaterialSliderSkin`, Material 3's slider with the active track up to the handle, a gap on either side of it and a stop dot at the end. There a tap on the track jumps the value, and a slider that snaps to its ticks shows the value in a bubble over the pressed handle. Icons at a slider's ends are an `HBox` with the icons beside the slider, as UISlider's value images were only decorative; the newer Control Center form with the icons inside the track is not part of the library.
+A plain `Slider`. On iOS it gets `CupertinoSliderSkin`, a UISlider where only the thumb moves the value, a tap on the track does nothing, a value set by code springs the thumb there and the track is tinted from its minimum up to the thumb. On Android it gets `MaterialSliderSkin`, Material 3's slider with the active track up to the handle, a gap on either side of it and a stop dot at the end. There a tap on the track jumps the value, and a slider that snaps to its ticks shows the value in a bubble over the pressed handle. Icons at a slider's ends are an `HBox` with the icons beside the slider, as UISlider's value images were only decorative; the newer Control Center form with the icons inside the track is not part of the library. A vertical slider, as Compose's `VerticalSlider` (public from material3 1.5), is a `Slider` with `Orientation.VERTICAL`, which both skins draw with the minimum at the bottom, and a drag of its thumb is the slider's, not the page's scroll.
+
+```java
+var volume = new Slider(0, 100, 40);
+volume.setOrientation(Orientation.VERTICAL);
+```
 
 ### RangeSlider
 
@@ -718,7 +738,7 @@ Against the platforms:
 
 ## Building blocks
 
-The controls are built from public pieces that an app's own controls can use as well. `Gestures` gives a node tap, long press and swipe with the `:active` state, `Drag` follows one finger by its touch point, and `Scrolling` is the finger scrolling of the skins above. `Motion.isOn(node)` says whether the node's scene allows motion, `Motion.isReduced(node)` whether it leaves out stretches and zooms and `Motion.isCrossFade(node)` whether pages and sheets fade in place of their slide, the durations, curves and springs of the skins stay inside the library. `Spring` and `SpringTransition` move a value with a damped spring that a new target redirects without a jump, and `MotionSkin` is the base of the skins that move by the platform.
+The controls are built from public pieces that an app's own controls can use as well. `Gestures` gives a node tap, long press and swipe with the `:active` state, a double tap with its point and a pinch of two fingers or a trackpad, `Drag` follows one finger by its touch point, and `Scrolling` is the finger scrolling of the skins above. `Motion.isOn(node)` says whether the node's scene allows motion, `Motion.isReduced(node)` whether it leaves out stretches and zooms and `Motion.isCrossFade(node)` whether pages and sheets fade in place of their slide, the durations, curves and springs of the skins stay inside the library. `Spring` and `SpringTransition` move a value with a damped spring that a new target redirects without a jump.
 
 ## Third-party code
 
