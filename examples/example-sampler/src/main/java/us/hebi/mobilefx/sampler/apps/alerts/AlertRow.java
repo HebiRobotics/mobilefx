@@ -25,8 +25,9 @@ import java.util.function.Consumer;
  */
 final class AlertRow extends SwipeRow {
 
-    AlertRow(Alert alert, Consumer<AlertRow> onOpen, Consumer<AlertRow> onDone) {
+    AlertRow(Alert alert, Consumer<AlertRow> onOpen, Consumer<AlertRow> onDone, Consumer<AlertRow> onSwipedRead) {
         this.alert = alert;
+        this.onSwipedRead = onSwipedRead;
         dot.getStyleClass().add("alert-dot");
         var leading = new HBox(dot, new Avatar(alert.robot(), SamplePhotos.avatar(alert.robot())));
         leading.getStyleClass().add("alert-leading");
@@ -77,6 +78,11 @@ final class AlertRow extends SwipeRow {
         swapAtRest();
     }
 
+    private void swipedRead(boolean value) {
+        setRead(value);
+        onSwipedRead.accept(this);
+    }
+
     // the action behind the row turns over once the row is back, not while it still slides over it
     private void swapAtRest() {
         var next = read ? unread : markRead;
@@ -108,10 +114,11 @@ final class AlertRow extends SwipeRow {
     private static final PseudoClass UNREAD = PseudoClass.getPseudoClass("unread");
 
     private final Alert alert;
+    private final Consumer<AlertRow> onSwipedRead;
     private final ListItem item = new ListItem();
     private final Region dot = new Region();
-    private final Action markRead = new Action(Icons.VISIBILITY, "Read", () -> setRead(true));
-    private final Action unread = new Action(Icons.VISIBILITY_OFF, "Unread", () -> setRead(false));
+    private final Action markRead = new Action(Icons.VISIBILITY, "Read", () -> swipedRead(true));
+    private final Action unread = new Action(Icons.VISIBILITY_OFF, "Unread", () -> swipedRead(false));
     private boolean read;
 
 }

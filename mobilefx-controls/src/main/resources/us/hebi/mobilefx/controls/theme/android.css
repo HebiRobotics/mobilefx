@@ -7895,6 +7895,7 @@ Text {
   -color-system-bars-preview-handle: rgba(0, 0, 0, 0.6);
   -color-system-bars-preview-key: rgba(0, 0, 0, 0.6);
   -color-system-bars-preview-key-ripple: rgba(0, 0, 0, 0.1019607843);
+  -color-system-bars-preview-scrim: rgba(255, 255, 255, 0.9019607843);
 }
 .system-bars-preview .fill {
   -fx-fill: -color-system-bars-preview-icon;
@@ -7911,7 +7912,10 @@ Text {
 .system-bars-preview .key-ripple {
   -fx-fill: -color-system-bars-preview-key-ripple;
 }
-.system-bars-preview .fill, .system-bars-preview .stroke, .system-bars-preview .handle, .system-bars-preview .key-icon {
+.system-bars-preview .scrim {
+  -fx-fill: -color-system-bars-preview-scrim;
+}
+.system-bars-preview .fill, .system-bars-preview .stroke, .system-bars-preview .handle, .system-bars-preview .key-icon, .system-bars-preview .scrim {
   transition: -fx-fill 200ms ease-out, -fx-stroke 200ms ease-out;
 }
 
@@ -7921,5 +7925,6 @@ Text {
     -color-system-bars-preview-handle: rgba(255, 255, 255, 0.9215686275);
     -color-system-bars-preview-key: white;
     -color-system-bars-preview-key-ripple: rgba(255, 255, 255, 0.2);
+    -color-system-bars-preview-scrim: rgba(27, 27, 27, 0.5019607843);
   }
 }

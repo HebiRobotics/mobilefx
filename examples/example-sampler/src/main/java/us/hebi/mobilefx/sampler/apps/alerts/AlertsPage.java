@@ -49,7 +49,7 @@ final class AlertsPage extends Page {
         filters.selectedIndexProperty().addListener((obs, old, index) -> filter());
         VBox.setMargin(filters, new Insets(8, 16, 8, 16));
         for (Alert alert : ALERTS) {
-            rows.add(new AlertRow(alert, this::open, this::done));
+            rows.add(new AlertRow(alert, this::open, this::done, this::swipedRead));
         }
         filter();
         setContent(new PullToRefresh(Page.groupedScrollPane(content), content, this::refresh).getArea());
@@ -76,7 +76,7 @@ final class AlertsPage extends Page {
 
     boolean refresh() {
         if (incoming < INCOMING.size()) {
-            rows.addFirst(new AlertRow(INCOMING.get(incoming++), this::open, this::done));
+            rows.addFirst(new AlertRow(INCOMING.get(incoming++), this::open, this::done, this::swipedRead));
             filter();
         }
         return true;
@@ -107,6 +107,13 @@ final class AlertsPage extends Page {
                 filter();
             })).show(getShell());
         });
+    }
+
+    // a row read under Unread leaves the list as a done one does
+    private void swipedRead(AlertRow row) {
+        if (!row.matches(Filter.values()[Math.max(0, filters.getSelectedIndex())], "")) {
+            row.dismiss(this::filter);
+        }
     }
 
     private void filter() {

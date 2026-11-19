@@ -81,6 +81,21 @@ public class AlertsAppTest {
         });
     }
 
+    // a row read under Unread leaves the list, under All it stays (author, polish8)
+    @Test
+    public void aRowReadUnderUnreadLeavesTheList() throws Exception {
+        var page = page(show());
+        FxTester.runAndWait(() -> {
+            var tready = page.getShown().getFirst();
+            tready.getLeadingActions().getFirst().getOnAction().run();
+            assertSame(tready, page.getShown().getFirst(), "under All");
+            tready.getLeadingActions().getFirst().getOnAction().run();
+            page.getFilters().setSelectedIndex(Filter.UNREAD.ordinal());
+            page.getShown().getFirst().getLeadingActions().getFirst().getOnAction().run();
+            assertEquals(List.of("Rosie", "Daisy", "Treadward"), robots(page));
+        });
+    }
+
     // the action behind a row that is still on its way back keeps its word until the row is at rest
     @Test
     public void theLeadingActionTurnsOverAtRest() throws Exception {

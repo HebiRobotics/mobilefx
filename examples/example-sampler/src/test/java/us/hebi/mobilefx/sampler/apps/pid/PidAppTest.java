@@ -309,6 +309,21 @@ public class PidAppTest {
         }
     }
 
+    // on an iPad in landscape the chart stayed at its 280 px in the middle of the card (polish8)
+    @FxTest
+    public void onATabletInLandscapeTheChartTakesTheCardsHeight() throws Exception {
+        var safeArea = new Insets(24, 0, 20, 0);
+        var page = (PidPage) show(1210, 834, safeArea).getCurrentPage();
+        page.getRun().fire();
+        FxTester.settle(page.getChart().getScene());
+        FxTester.runAndWait(() -> {
+            var chart = inScene(page.getChart());
+            double below = 834 - safeArea.getBottom() - inScene(page.getContent()).getMinY();
+            assertTrue(chart.getHeight() >= 0.7 * below, "chart at " + chart + " of " + below);
+        });
+        page.getRun().fire();
+    }
+
     // the segments, sliders and toggles
     private static void collectControls(Node node, List<Node> controls) {
         if (node instanceof SegmentedControl || node instanceof Slider || node instanceof Switch) {

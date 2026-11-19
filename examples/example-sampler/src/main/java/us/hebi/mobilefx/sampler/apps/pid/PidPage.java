@@ -133,6 +133,7 @@ public final class PidPage extends Page {
         var layout = new HBox(scroll);
         layout.getStyleClass().addAll("pid", Styles.GROUPED);
         // in landscape the chart takes the height beside the controls, which scroll on their own
+        VBox.setVgrow(chart, Priority.ALWAYS);
         VBox.setVgrow(response, Priority.ALWAYS);
         VBox.setVgrow(response.getParent(), Priority.ALWAYS);
         HBox.setHgrow(card, Priority.ALWAYS);

@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * into a new scheme as the controls unless motion is off, the system's safe area until its own is set, the bars
  * MobileRoot.showSystemBarsPreview shows on each system with the iPhone's band for the keys until hidden, nothing in a
  * band under a pixel, 3-button navigation's keys as AOSP lays them out in Android's skin only, also down the wider
- * side band without a bottom one, and no focus and no touch but on the keys, of which back fires onBack, and each key's
+ * side band without a bottom one, on AOSP's contrast scrim for the scheme across the bar, and no focus and no touch but on the keys, of which back fires onBack, and each key's
  * press ripple growing along the key and fading out also with motion off
  *
  * @author Florian Enner
@@ -190,7 +190,7 @@ public class SystemBarsPreviewTest {
         assertEquals(List.of(bars.lookup(".handle")), visibleShapes(bars));
         bars.setNavigationMode(NavigationMode.THREE_BUTTON);
         layout(bars);
-        assertEquals(3, visibleShapes(bars).size(), "back, home and recents without the handle");
+        assertEquals(4, visibleShapes(bars).size(), "the scrim, back, home and recents without the handle");
         double[] centers = {411 / 4.0, 411 / 2.0, 411 * 3 / 4.0};
         String[] names = {".back", ".home", ".recents"};
         // the paths' extents in their 20 x 20 viewport
@@ -231,7 +231,7 @@ public class SystemBarsPreviewTest {
             bars.setNavigationMode(NavigationMode.THREE_BUTTON);
             layout(bars);
             String side = right ? "right" : "left";
-            assertEquals(3, visibleShapes(bars).size(), side);
+            assertEquals(4, visibleShapes(bars).size(), side);
             double[] centers = {411 / 4.0, 411 / 2.0, 411 * 3 / 4.0};
             // the paths' extents in their 20 x 20 viewport
             var icons = Map.of(".back", new double[]{2.5, 1.6667, 17.5, 18.325},
@@ -256,6 +256,34 @@ public class SystemBarsPreviewTest {
             bars.setNavigationMode(NavigationMode.GESTURE);
             layout(bars);
             assertEquals(List.of(), visibleShapes(bars), "no handle down the " + side);
+        }
+    }
+
+    @FxTest
+    public void drawsTheContrastScrimAcrossTheThreeButtonBar() {
+        for (var scheme : ColorScheme.values()) {
+            // portrait, then landscape at ROTATION_90
+            var bands = List.of(new Insets(24, 0, 48, 0), new Insets(26, 48, 0, 26));
+            var bounds = List.of(new BoundingBox(0, 914 - 48, 411, 48), new BoundingBox(914 - 48, 0, 48, 411));
+            for (int i = 0; i < bands.size(); i++) {
+                boolean portrait = i == 0;
+                var bars = portrait
+                        ? bars(MobileOs.ANDROID, scheme, 411, 914, bands.get(i))
+                        : bars(MobileOs.ANDROID, scheme, 914, 411, bands.get(i));
+                bars.setNavigationBarVisible(true);
+                bars.setNavigationMode(NavigationMode.THREE_BUTTON);
+                layout(bars);
+                var what = scheme + (portrait ? " portrait" : " landscape");
+                var scrim = bars.lookup(".scrim");
+                assertNotNull(scrim, what);
+                assertEquals(0, visibleShapes(bars).indexOf(scrim), "under the keys " + what);
+                assertEquals(bounds.get(i), scene(scrim), what);
+                var fill = ((Shape) scrim).getFill();
+                assertEquals(scheme == ColorScheme.DARK ? Color.web("#1b1b1b80") : Color.web("#ffffffe6"), fill, what);
+                bars.setNavigationMode(NavigationMode.GESTURE);
+                layout(bars);
+                assertFalse(visibleShapes(bars).contains(scrim), "only the handle with gestures " + what);
+            }
         }
     }
 
@@ -306,8 +334,8 @@ public class SystemBarsPreviewTest {
 
     @FxTest
     public void fadesIntoANewSchemeUnlessMotionIsOff() throws Exception {
-        for (var mode : NavigationMode.values()) {
-            String glyph = mode == NavigationMode.GESTURE ? ".handle" : ".key-icon";
+        for (var glyph : new String[]{".handle", ".key-icon", ".scrim"}) {
+            var mode = glyph.equals(".handle") ? NavigationMode.GESTURE : NavigationMode.THREE_BUTTON;
             var dark = fill(bars(MobileOs.ANDROID, ColorScheme.DARK, 411, 914, new Insets(24, 0, 48, 0)), glyph);
 
             var bars = shown(mode, false);
@@ -315,15 +343,15 @@ public class SystemBarsPreviewTest {
             bars.getScene().getPreferences().setColorScheme(ColorScheme.DARK);
             FxTester.advance(Duration.millis(100));
             var fading = fill(bars, glyph);
-            assertNotEquals(light, fading, mode + " mid-way");
-            assertNotEquals(dark, fading, mode + " mid-way");
+            assertNotEquals(light, fading, glyph + " mid-way");
+            assertNotEquals(dark, fading, glyph + " mid-way");
             FxTester.finishTransitions();
-            assertEquals(dark, fill(bars, glyph), mode + " at the end");
+            assertEquals(dark, fill(bars, glyph), glyph + " at the end");
 
             var off = shown(mode, true);
             off.getScene().getPreferences().setColorScheme(ColorScheme.DARK);
             FxTester.advance(Duration.millis(16));
-            assertEquals(dark, fill(off, glyph), mode + " in the first pulse with motion off");
+            assertEquals(dark, fill(off, glyph), glyph + " in the first pulse with motion off");
         }
     }
 

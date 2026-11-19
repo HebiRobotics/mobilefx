@@ -24,8 +24,9 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * SystemBarsPreview as a Pixel's status bar and gesture navigation handle or 3-button navigation: 9:30, full signal,
  * full Wi-Fi and a battery at 83 % with icons drawn after the Pixel's and Google Sans Flex, the handle centered in the
  * bottom band, or back, home and recents across it with the Pixel's press ripple, of which back fires onBack, or down a
- * side band as in landscape. The landscape status bar beside a cutout and the keys' shadow are not modeled. The glyphs
- * are paths, not the OS's font and icons, so they look the same on every platform. Public for the stylesheet, not API.
+ * side band as in landscape, on AOSP's contrast scrim. The landscape status bar beside a cutout and the keys' shadow are
+ * not modeled. The glyphs are paths, not the OS's font and icons, so they look the same on every platform. Public for
+ * the stylesheet, not API.
  *
  * @author Florian Enner
  * @since 16 Nov 2026
@@ -43,7 +44,9 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         handle.setArcWidth(2 * 2);
         handle.setArcHeight(2 * 2);
         handle.setMouseTransparent(true);
-        keys.getChildren().addAll(back, home, recents);
+        scrim.getStyleClass().add("scrim");
+        scrim.setMouseTransparent(true);
+        keys.getChildren().addAll(scrim, back, home, recents);
         back.setOnMouseClicked(event -> {
             if (control.getOnBack() != null) {
                 control.getOnBack().handle(new ActionEvent(control, null));
@@ -71,6 +74,8 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
         var side = navigationSide(band);
         if (side == Side.BOTTOM) {
             double bottom = band.getBottom();
+            scrim.setWidth(width);
+            scrim.setHeight(bottom);
             place(back, width / 4 - 70 / 2.0, 0, 70, bottom);
             place(home, width / 2 - 70 / 2.0, 0, 70, bottom);
             place(recents, width * 3 / 4 - 70 / 2.0, 0, 70, bottom);
@@ -79,6 +84,8 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
             // the bar wide and navigation_key_width high at the same quarters of the height. NavigationBarView's
             // setAlternativeOrder(rotation == ROTATION_90) reverses them on the right, recents on top
             double bar = side == Side.RIGHT ? band.getRight() : band.getLeft();
+            scrim.setWidth(bar);
+            scrim.setHeight(height);
             place(side == Side.RIGHT ? recents : back, 0, height / 4 - 70 / 2.0, bar, 70);
             place(home, 0, height / 2 - 70 / 2.0, bar, 70);
             place(side == Side.RIGHT ? back : recents, 0, height * 3 / 4 - 70 / 2.0, bar, 70);
@@ -271,6 +278,9 @@ public class MaterialSystemBarsPreviewSkin extends SystemBarsPreviewSkin {
     private final Pane back = key("back", ANDROID_BACK);
     private final Pane home = key("home", ANDROID_HOME);
     private final Pane recents = key("recents", ANDROID_RECENTS);
+    // DecorView.calculateBarColor's contrast scrim at android-16.0.0_r4 behind an app's transparent bar, across the bar
+    // under the keys. Gesture navigation suppresses it
+    private final Rectangle scrim = new Rectangle();
     private final Group keys = new Group();
 
 }

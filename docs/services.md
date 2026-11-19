@@ -114,18 +114,19 @@ On the desktop `isAvailable(sensor)` is false for every sensor, a start does not
 
 The back camera with a live preview and recordings into H.264 mp4 files (1920 by 1080), with sound from the microphone when asked for. For a single picture use `MobilePictures`.
 
-The preview is a native view that the system draws above the app's scene, not a JavaFX node. The app tells it where to be, in scene px, and again whenever the layout or the rotation changes:
+The preview is a view of the platform below the app's scene, not a JavaFX node. `getPreview()` hands out its handle, and `MobileFx.nativeView(handle)` of `mobilefx-host` turns it into a `NativeView` node that keeps the preview at its place in the layout and shows it through a hole in the scene, so the app's sheets, dialogs and menus draw over it:
 
 ```java
 MobileCamera.requestPermission().thenAcceptAsync(status -> {
     if (status == PermissionStatus.GRANTED && MobileCamera.startPreview()) {
-        Bounds bounds = placeholder.localToScene(placeholder.getLayoutBounds());
-        MobileCamera.setPreviewBounds(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight());
+        NativeView preview = MobileFx.nativeView(MobileCamera.getPreview());
+        preview.setInteractive(false);
+        content.getChildren().add(preview);
     }
 }, Platform::runLater);
 ```
 
-Because the preview is above the scene, anything the app shows over that area is hidden behind it. Hide the preview while a sheet, a dialog or a menu is up: `MobileRoot.overlayShowingProperty()` says when, and `hidePreview()` keeps the camera running.
+The preview shows the whole frame letterboxed, `setPreviewFill(true)` covers the view edge to edge instead. The handle is one view for the app's life: close it once the preview is no longer shown, and the next `getPreview()` makes a new one. Without `mobilefx-host` the app places the handle itself with `setFrame` in scene px and `setShown`.
 
 `startRecording(file, fps, audio, listener)` records the running camera until `stopRecording()`, which returns once the file is complete. The listener hears every frame that is in the file with its capture time, on the system's camera thread, so it may not block. `addFailureListener` hears when the camera stops delivering: another app took it, the permission was taken away, or the app went to the background.
 
