@@ -1,13 +1,11 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.animation.Animation;
 import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -23,29 +21,16 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.CheckMenuItem;
-import javafx.scene.control.ChoiceBox;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.ContextMenu;
-import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
-import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.control.Menu;
-import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ProgressIndicator;
-import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.SelectionMode;
-import javafx.scene.control.SeparatorMenuItem;
-import javafx.scene.control.Slider;
-import javafx.scene.control.Spinner;
-import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
@@ -54,7 +39,6 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleButton;
-import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
@@ -62,7 +46,6 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -70,55 +53,41 @@ import javafx.scene.text.Text;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.ActionSheet;
 import us.hebi.mobilefx.controls.ActionStyle;
-import us.hebi.mobilefx.controls.AssistChip;
 import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.AvatarGroup;
 import us.hebi.mobilefx.controls.BottomAppBar;
 import us.hebi.mobilefx.controls.BottomSheet;
-import us.hebi.mobilefx.controls.CalendarView;
 import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.Carousel;
-import us.hebi.mobilefx.controls.ChipGroup;
-import us.hebi.mobilefx.controls.ColorGrid;
-import us.hebi.mobilefx.controls.DatePickerDialog;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.FilterChip;
 import us.hebi.mobilefx.controls.FloatingActionButton;
-import us.hebi.mobilefx.controls.FormField;
 import us.hebi.mobilefx.controls.Gestures;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ImageRegion;
-import us.hebi.mobilefx.controls.InputChip;
-import us.hebi.mobilefx.controls.InputMasks;
 import us.hebi.mobilefx.controls.InputTraits;
-import us.hebi.mobilefx.controls.Joystick;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.ListItemCell;
 import us.hebi.mobilefx.controls.ListReorder;
 import us.hebi.mobilefx.controls.ListSection;
-import us.hebi.mobilefx.controls.MenuChip;
-import us.hebi.mobilefx.controls.Menus;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.NavigationDrawer;
 import us.hebi.mobilefx.controls.Nodes;
-import us.hebi.mobilefx.controls.OneTimeCodeField;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.PageIndicator;
 import us.hebi.mobilefx.controls.Pager;
 import us.hebi.mobilefx.controls.PhotoViewer;
 import us.hebi.mobilefx.controls.Popover;
 import us.hebi.mobilefx.controls.PullToRefresh;
-import us.hebi.mobilefx.controls.RangeSlider;
 import us.hebi.mobilefx.controls.SceneDialog;
 import us.hebi.mobilefx.controls.ScreenOrientation;
 import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.ScrollingListViewSkin;
 import us.hebi.mobilefx.controls.SearchBar;
 import us.hebi.mobilefx.controls.SectionIndex;
-import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SideSheet;
 import us.hebi.mobilefx.controls.Skeleton;
@@ -128,11 +97,7 @@ import us.hebi.mobilefx.controls.SwipeRow;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.Tag;
 import us.hebi.mobilefx.controls.TextRole;
-import us.hebi.mobilefx.controls.TimePicker;
-import us.hebi.mobilefx.controls.TimePickerDialog;
 import us.hebi.mobilefx.controls.TopAppBar;
-import us.hebi.mobilefx.controls.WheelDatePicker;
-import us.hebi.mobilefx.controls.WheelPicker;
 import us.hebi.mobilefx.sampler.apps.alerts.AlertsApp;
 import us.hebi.mobilefx.sampler.apps.shop.ShopPage;
 import us.hebi.mobilefx.sampler.apps.signin.SignInApp;
@@ -143,10 +108,6 @@ import us.hebi.mobilefx.sampler.apps.teleop.TeleopApp;
 import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
 
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -422,17 +383,13 @@ public class SamplerPages {
      */
     public static List<SamplerPage> all() {
         var pages = new ArrayList<>(List.of(
-                new SamplerPage(CONTROLS, "Buttons", "Buttons, toggles, icon buttons, FAB", SamplerPages::buttons),
-                new SamplerPage(CONTROLS, "Text fields", "Fields, search, forms, input masks",
-                        () -> joined(new ListSection("Text fields"), textInput(), new ListSection("Forms"), forms())),
-                new SamplerPage(CONTROLS, "Selection", "Check box, switch, segments, chips", SamplerPages::selection),
-                new SamplerPage(CONTROLS, "Pickers", "Combo box, spinner, wheels, colors", SamplerPages::pickers),
-                new SamplerPage(CONTROLS, "Date and time", "Time and date pickers, calendar",
-                        () -> joined(new ListSection("Date and time"), dateAndTime(), new ListSection("Calendar"), calendar())),
-                new SamplerPage(CONTROLS, "Sliders and joysticks", "Sliders, range slider, joysticks",
-                        () -> joined(new ListSection("Sliders"), sliders(), new ListSection("Joystick"), joysticks())),
-                new SamplerPage(CONTROLS, "Menus", "Menu button and context menu",
-                        () -> joined(new ListSection("Menus"), menus(), new ListSection("Context menu"), contextMenu())),
+                new SamplerPage(CONTROLS, "Buttons", "Buttons, toggles, icon buttons, FAB", ButtonsPage::create),
+                new SamplerPage(CONTROLS, "Text fields", "Fields, search, forms, input masks", TextFieldsPage::create),
+                new SamplerPage(CONTROLS, "Selection", "Check box, switch, segments, chips", SelectionPage::create),
+                new SamplerPage(CONTROLS, "Pickers", "Combo box, spinner, wheels, colors", PickersPage::create),
+                new SamplerPage(CONTROLS, "Date and time", "Time and date pickers, calendar", DateAndTimePage::create),
+                new SamplerPage(CONTROLS, "Sliders and joysticks", "Sliders, range slider, joysticks", SlidersPage::create),
+                new SamplerPage(CONTROLS, "Menus", "Menu button and context menu", MenusPage::create),
                 new SamplerPage(CONTENT, "Lists", "Rows, sections, swipe, reorder",
                         () -> refreshing(joined(sticky("Rows with tags"), statusRows(), sticky("Disclosure and switch"),
                                 connectionRows(), sticky("Checkmarks"), unitRows(), sticky("Swipe and reorder"), swipeAndReorder(),
@@ -515,14 +472,14 @@ public class SamplerPages {
                         new Try(Icons.ZOOM, "Pinch or the wheel zooms"),
                         new Try(Icons.HOME, "Double tap or the home button goes back"))
                         .builtWith("IconButton", "Tag"),
-                new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", SamplerPages::openChoiceBox),
-                new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", SamplerPages::openMenuButton),
-                new SamplerPage(CHECKS, "Open combo box", "Combo box with its list open", SamplerPages::openComboBox),
+                new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", PickersPage::openChoiceBox),
+                new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", MenusPage::openMenuButton),
+                new SamplerPage(CHECKS, "Open combo box", "Combo box with its list open", PickersPage::openComboBox),
                 new SamplerPage(CHECKS, "Picker variants", "Spinners at the maximum, typed and bare, a combo box prompt",
-                        SamplerPages::pickerVariants),
-                new SamplerPage(CHECKS, "Date and time pickers", "Calendar open, 24 hours, steps, ranges", SamplerPages::dateAndTimePickers),
-                new SamplerPage(CHECKS, "Menus at the bottom", "Menus that open upward", SamplerPages::menusAtTheBottom),
-                new SamplerPage(CHECKS, "Long menus", "Menus with 40 items that scroll", SamplerPages::longMenus),
+                        PickersPage::pickerVariants),
+                new SamplerPage(CHECKS, "Date and time pickers", "Calendar open, 24 hours, steps, ranges", DateAndTimePage::dateAndTimePickers),
+                new SamplerPage(CHECKS, "Menus at the bottom", "Menus that open upward", MenusPage::menusAtTheBottom),
+                new SamplerPage(CHECKS, "Long menus", "Menus with 40 items that scroll", MenusPage::longMenus),
                 new SamplerPage(CHECKS, "List variants", "Selection, three lines, dividers, truncation, chat",
                         () -> joined(sticky("ListView"), listView(), sticky("ListView in sections"), sectionedList(),
                                 sticky("List items"), listItemVariants(), sticky("ListView of ListItems"), listItemList(),
@@ -566,7 +523,7 @@ public class SamplerPages {
                         "The portrait cover turns the phone to portrait, closing it turns back to landscape",
                         "Close leaves the demo, and the sampler turns as the phone is held again"),
                 new SamplerPage(CHECKS, "Text rendering", "Font sizes, weights, scripts and emoji", SamplerPages::text),
-                new SamplerPage(CHECKS, "Input masks", "Card number, IBAN and phone masks", SamplerPages::inputMasks),
+                new SamplerPage(CHECKS, "Input masks", "Card number, IBAN and phone masks", TextFieldsPage::inputMasks),
                 new SamplerPage(CHECKS, "Edit menu", "Text field and a tall text area", SamplerPages::editMenu),
                 new SamplerPage(CHECKS, "Screen reader", "Button, switch, text field and list view", SamplerPages::screenReader),
                 new SamplerPage(CHECKS, "Open search view", "Search view open with a query", SamplerPages::openSearchView,
@@ -632,7 +589,7 @@ public class SamplerPages {
     }
 
     // the columns of several pages one below the other, each under a header of its former name, as one page
-    private static Region joined(Node... sections) {
+    static Region joined(Node... sections) {
         var page = new VBox(sections);
         return page;
     }
@@ -652,307 +609,13 @@ public class SamplerPages {
                 () -> Objects.requireNonNullElse(safeArea.getValue(), Insets.EMPTY), safeArea));
     }
 
-    // each style by name, and the icon toggles' styles off and on
-    private static Region buttons() {
-        var defaultButton = new Button("Default");
-        defaultButton.setDefaultButton(true);
-        var accent = new Button("Accent");
-        accent.getStyleClass().add(Styles.ACCENT);
-        var success = new Button("Success");
-        success.getStyleClass().add(Styles.SUCCESS);
-        var destructive = new Button("Destructive");
-        destructive.getStyleClass().add(Styles.DESTRUCTIVE);
-        var flat = new Button("Flat");
-        flat.getStyleClass().add(Styles.FLAT);
-        var tonal = new Button("Tonal");
-        tonal.getStyleClass().add(Styles.TONAL);
-        var elevated = new Button("Elevated");
-        elevated.getStyleClass().add(Styles.ELEVATED);
-        var outlined = new Button("Outlined");
-        outlined.getStyleClass().add("button-outlined");
-        var toggle = new ToggleButton("Toggle");
-        toggle.setSelected(true);
-        var menu = new MenuButton("Menu", null, new MenuItem("One"), new MenuItem("Two"), new MenuItem("Three"));
-        var split = new SplitMenuButton(new MenuItem("One"), new MenuItem("Two"));
-        split.setText("Split");
-        var small = new Button("Small");
-        small.getStyleClass().addAll(Styles.ACCENT, Styles.SMALL);
-        var regular = new Button("Regular");
-        regular.getStyleClass().add(Styles.ACCENT);
-        var large = new Button("Large");
-        large.getStyleClass().addAll(Styles.ACCENT, Styles.LARGE);
-        var page = new ArrayList<Node>(List.of(
-                section("Button"), ListItem.control("Standard", new Button("Standard")), ListItem.control("Default", defaultButton),
-                ListItem.control("Accent", accent), ListItem.control("Success", success), ListItem.control("Destructive", destructive),
-                ListItem.control("Flat", flat),
-                ListItem.control("Tonal", tonal), ListItem.control("Elevated", elevated), ListItem.control("Outlined", outlined),
-                ListItem.control("Busy", busy("Submit")),
-                section("Disabled"), flow(disabled(null, "Standard"), disabled(Styles.ACCENT, "Accent"),
-                        disabled(Styles.SUCCESS, "Success"), disabled(Styles.DESTRUCTIVE, "Destructive"),
-                        disabled(Styles.FLAT, "Flat"), disabled(Styles.TONAL, "Tonal"),
-                        disabled(Styles.ELEVATED, "Elevated"), disabled("button-outlined", "Outlined")),
-                section("ToggleButton, MenuButton, SplitMenuButton"), flow(toggle, new ToggleButton("Off"), menu, split),
-                section("Sizes: small, regular, large"), flow(small, regular, large),
-                section("Hyperlink"), flow(new Hyperlink("Link"), visited(new Hyperlink("Visited link"))),
-                section("IconButton"), flow(new IconButton(Icons.REFRESH, () -> {
-                })),
-                section("IconButton toggles")));
-        // off and on, in Compose's standard, filled, tonal and outlined looks
-        for (String[] variant : new String[][]{{null, "Standard"}, {Styles.FILLED, "Filled"}, {Styles.TONAL, "Tonal"}, {Styles.OUTLINED, "Outlined"}}) {
-            var pair = new HBox(8);
-            for (boolean selected : new boolean[]{false, true}) {
-                var button = new IconButton(Icons.VISIBILITY, () -> {
-                });
-                button.setToggle(true);
-                button.setSelected(selected);
-                if (variant[0] != null) {
-                    button.getStyleClass().add(variant[0]);
-                }
-                pair.getChildren().add(button);
-            }
-            page.add(ListItem.control(variant[1], pair));
-        }
-        page.addAll(List.of(section("FloatingActionButton"),
-                flow(fab(FloatingActionButton.Size.SMALL), fab(FloatingActionButton.Size.REGULAR), fab(FloatingActionButton.Size.MEDIUM),
-                        fab(FloatingActionButton.Size.LARGE), new FloatingActionButton(Icons.ADD, "Action", () -> {
-                        }))));
-        return column(page.toArray(Node[]::new));
-    }
-
-    private static Button disabled(String style, String text) {
+    static Button disabled(String style, String text) {
         var button = new Button(text);
         if (style != null) {
             button.getStyleClass().add(style);
         }
         button.setDisable(true);
         return button;
-    }
-
-    // UIButton's showsActivityIndicator: an indicator as the graphic for a few seconds after a tap, the title stays
-    private static Button busy(String text) {
-        var button = new Button(text);
-        button.getStyleClass().add(Styles.ACCENT);
-        var done = new PauseTransition(Duration.seconds(3));
-        done.setOnFinished(event -> button.setGraphic(null));
-        button.disableProperty().bind(done.statusProperty().isEqualTo(Animation.Status.RUNNING));
-        button.setOnAction(event -> {
-            button.setGraphic(new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS));
-            done.playFromStart();
-        });
-        return button;
-    }
-
-    private static FloatingActionButton fab(FloatingActionButton.Size size) {
-        var fab = new FloatingActionButton(Icons.ADD, () -> {
-        });
-        fab.setSize(size);
-        return fab;
-    }
-
-    private static Region textInput() {
-        var prompt = new TextField();
-        prompt.setPromptText("Prompt text");
-        // with text, so Android's floating label sits on the outline
-        var labeled = new TextField("Text");
-        labeled.setPromptText("Label");
-        var disabled = new TextField("Disabled");
-        disabled.setDisable(true);
-        var password = new PasswordField();
-        password.setText("secret");
-        var area = new TextArea("Text area\nwith two lines");
-        area.setPrefRowCount(3);
-        var query = new SearchBar();
-        query.setText("Query");
-        // last, so the rows above stay where the phone scripts find them
-        var readOnly = new TextField("Read-only field");
-        readOnly.setEditable(false);
-        var readOnlyArea = new TextArea("Read-only text area\nwith three lines");
-        readOnlyArea.setEditable(false);
-        readOnlyArea.setPrefRowCount(3);
-        // Compose's slots inside the outline, after the rows above too
-        var search = new FormField("Search", "");
-        search.setLeadingIcon(Icons.SEARCH);
-        var clearable = new FormField("Clearable", "Text");
-        var clear = new IconButton(Icons.CLOSE, () -> clearable.setText(""));
-        Nodes.bindShown(clear, clearable.textProperty().isNotEmpty());
-        clearable.setTrailing(clear);
-        var price = new FormField("Prefix", "12.50");
-        price.setPrefix("$");
-        var weight = new FormField("Suffix", "3.5");
-        weight.setSuffix("kg");
-        var description = new FormField("With supporting text", "Arm");
-        description.setSupporting("Supporting text");
-        description.setMaxLength(20);
-        var secret = FormField.secure();
-        secret.setName("Password");
-        secret.setText("secret");
-        // after the rows above too
-        var code = new OneTimeCodeField();
-        code.setAccessibleText("Verification code");
-        code.setOnComplete(event -> code.setInvalid(code.getCode().equals("000000")));
-        var serial = new FormField("Pattern mask", "11870042");
-        InputMasks.install(serial.getField(), InputMasks.pattern("####-####"));
-        var phone = new FormField("Phone mask", "+41 79 123 45 67");
-        InputMasks.install(phone.getField(), InputMasks.phone());
-        // a form whose return key moves on to the next field, after the rows above too, with a name in words and a
-        // login the system fills in
-        var formName = new FormField("Name", "");
-        InputTraits.setContentType(formName.getField(), InputTraits.ContentType.NAME);
-        InputTraits.setCapitalization(formName.getField(), InputTraits.Capitalization.WORDS);
-        InputTraits.setAutocorrect(formName.getField(), false);
-        InputTraits.setReturnKey(formName.getField(), InputTraits.ReturnKey.NEXT);
-        var formEmail = new FormField("Email", "");
-        InputTraits.setKeyboard(formEmail.getField(), InputTraits.Keys.EMAIL);
-        InputTraits.setReturnKey(formEmail.getField(), InputTraits.ReturnKey.NEXT);
-        InputTraits.setContentType(formEmail.getField(), InputTraits.ContentType.USERNAME);
-        var formPassword = FormField.secure();
-        formPassword.setName("Password");
-        InputTraits.setReturnKey(formPassword.getField(), InputTraits.ReturnKey.DONE);
-        // a chat composer, after the rows above too
-        var composer = new TextArea("Growing text area\nwith two lines");
-        composer.setWrapText(true);
-        composer.setPrefRowCount(1);
-        InputTraits.setMaxRows(composer, 4);
-        return column(
-                section("TextField"), new TextField("Text"), prompt, labeled, disabled,
-                section("PasswordField"), password,
-                section("TextArea"), area,
-                section("SearchBar"), new SearchBar(), query,
-                section("Read only"), readOnly, readOnlyArea,
-                section("FormField slots"), search, clearable, price, weight, description, secret,
-                section("One-time code, 000000 is wrong"), code,
-                section("InputMasks"), serial, phone,
-                section("Return keys: Next, Next, Done"), formName, formEmail, formPassword,
-                section("Growing TextArea"), composer);
-    }
-
-    // the masks of a payment's fields, a card number that switches to American Express' groups and an IBAN, and a phone
-    private static Region inputMasks() {
-        var card = new FormField("Card number", "");
-        InputMasks.install(card.getField(), InputMasks.card());
-        var iban = new FormField("IBAN", "DE89370400440532013000");
-        InputMasks.install(iban.getField(), InputMasks.iban());
-        var phone = new FormField("Phone", "+41 79 123 45 67");
-        InputMasks.install(phone.getField(), InputMasks.phone());
-        return column(section("InputMasks: card, IBAN, phone"), card, iban, phone);
-    }
-
-    private static Region selection() {
-        var indeterminate = new CheckBox("Indeterminate");
-        indeterminate.setAllowIndeterminate(true);
-        indeterminate.setIndeterminate(true);
-        var checked = new CheckBox("Checked");
-        checked.setSelected(true);
-        var radios = new ToggleGroup();
-        var selected = new RadioButton("Selected");
-        selected.setToggleGroup(radios);
-        selected.setSelected(true);
-        var unselected = new RadioButton("Unselected");
-        unselected.setToggleGroup(radios);
-        var toggles = new ToggleGroup();
-        var selectedToggle = new ToggleButton("Selected");
-        selectedToggle.setToggleGroup(toggles);
-        selectedToggle.setSelected(true);
-        var unselectedToggle = new ToggleButton("Unselected");
-        unselectedToggle.setToggleGroup(toggles);
-        var on = new Switch();
-        on.setSelected(true);
-        var segments = new SegmentedControl("Day", "Week", "Month");
-        segments.setSelectedIndex(1);
-        var ends = new SegmentedControl("First", "Last");
-        ends.setSelectedIndex(0);
-        var views = new SegmentedControl("Charts", "3D", "Video");
-        views.setSelectionMode(SelectionMode.MULTIPLE);
-        views.getSegments().get(0).setSelected(true);
-        views.getSegments().get(2).setDisable(true);
-        var modes = new SegmentedControl();
-        modes.getSegments().addAll(new ToggleButton("Calendar", Icons.CALENDAR.create()), new ToggleButton("Clock", Icons.SCHEDULE.create()));
-        modes.setSelectedIndex(0);
-        var icons = new SegmentedControl(Icons.MENU, Icons.CALENDAR, Icons.SEARCH);
-        icons.setSelectedIndex(0);
-        var tabs = new TabPane(new Tab("First", tabText("The first tab")), new Tab("Second", tabText("The second tab")),
-                new Tab("Third", tabText("The third tab")));
-        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        var tokens = new FlowPane(8, 8);
-        for (String text : List.of("Input chip", "Removable")) {
-            tokens.getChildren().add(new InputChip(text, () -> tokens.getChildren().removeIf(chip -> chip instanceof InputChip input
-                    && input.getText().equals(text))));
-        }
-        tokens.getChildren().add(new AssistChip(Icons.ADD, "Assist", () -> {}));
-        // null for all, on from the start as in a filter
-        var joints = new ChipGroup<>(Arrays.asList(null, "Base", "Elbow", "Wrist"),
-                joint -> joint == null ? "All" : joint);
-        // Compose's elevated chips on Android, the same capsules on iOS
-        var elevated = new FlowPane(8, 8, chip("Selected", true), chip("Elevated", false), new AssistChip(Icons.REFRESH, "Assist", () -> {}));
-        elevated.getChildren().forEach(chip -> chip.getStyleClass().add(Styles.ELEVATED));
-        // Compose's filter chip with a drop-down menu, its text the chosen size
-        var size = new MenuChip("Any size");
-        for (String text : List.of("Small", "Medium", "Large")) {
-            var item = new CheckMenuItem(text);
-            item.setOnAction(event -> {
-                size.getItems().stream().filter(other -> other != item).forEach(other -> ((CheckMenuItem) other).setSelected(false));
-                size.setText(item.isSelected() ? text : "Any size");
-            });
-            size.getItems().add(item);
-        }
-        return column(
-                section("CheckBox"), indeterminate, checked, new CheckBox("Unchecked"),
-                section("RadioButton"), selected, unselected,
-                section("ToggleButton in a group"), flow(selectedToggle, unselectedToggle),
-                section("Switch"), ListItem.control("On", on), ListItem.control("Off", new Switch()),
-                section("SegmentedControl"), segments, ends, views,
-                section("SegmentedControl with icons"), modes, icons,
-                section("TabPane"), tabs,
-                section("FilterChip"), flow(chip("Selected", true), chip("Unselected", false), chip("Selected", true)),
-                section("ChipGroup"), flow(joints.getChips().toArray(Node[]::new)),
-                section("InputChip and AssistChip"), tokens,
-                section("Elevated chips"), elevated,
-                section("MenuChip"), flow(size));
-    }
-
-    // a tab's content, padded as a page's text
-    private static Label tabText(String text) {
-        var label = new Label(text);
-        label.setPadding(new Insets(12, 0, 0, 0));
-        return label;
-    }
-
-    // each slider under its value
-    private static Region sliders() {
-        var force = new Slider(0, 100, 75);
-        force.setShowTickMarks(true);
-        force.setMajorTickUnit(25);
-        force.setSnapToTicks(true);
-        var limits = new RangeSlider(-180, 180, -90, 120);
-        var range = new ListItem("Range slider");
-        range.setContent(limits);
-        range.valueProperty().bind(Bindings.format("%.0f° to %.0f°", limits.lowProperty(), limits.highProperty()));
-        return column(
-                section("Slider"), ListItem.slider("Slider", new Slider(0, 100, 40), SamplerPages::percent),
-                ListItem.slider("Slider with ticks", force, SamplerPages::percent),
-                section("RangeSlider"), range,
-                section("Vertical slider"), verticalSliders());
-    }
-
-    // three levels side by side, each above its value
-    private static Region verticalSliders() {
-        var levels = new HBox(32);
-        levels.setPadding(new Insets(8, 16, 8, 16));
-        for (var value : new double[]{30, 60, 85}) {
-            var slider = new Slider(0, 100, value);
-            slider.setOrientation(Orientation.VERTICAL);
-            slider.setPrefHeight(180);
-            var label = new Label();
-            label.textProperty().bind(slider.valueProperty().map(v -> percent(v.doubleValue())));
-            var level = new VBox(8, slider, label);
-            level.setAlignment(Pos.CENTER);
-            levels.getChildren().add(level);
-        }
-        return levels;
-    }
-
-    private static String percent(double value) {
-        return String.format("%.0f %%", value);
     }
 
     // progress as far as it got, and a bar and ring that show while the switch is on
@@ -987,71 +650,6 @@ public class SamplerPages {
         return toggle;
     }
 
-    // two thumbs at once, as a robot is driven, and a stick that comes up under the thumb anywhere in a card
-    private static Region joysticks() {
-        var drive = new Joystick();
-        var steer = new Joystick();
-        steer.setAxis(Joystick.Axis.HORIZONTAL);
-        var large = new Joystick();
-        large.getStyleClass().add(Styles.LARGE);
-        // the large one wraps below on a phone
-        var sticks = new FlowPane(24, 16, withValues(drive), withValues(steer), withValues(large));
-        sticks.setAlignment(Pos.CENTER);
-        var anywhere = new Joystick();
-        anywhere.setDynamic(true);
-        anywhere.setPrefHeight(200);
-        var hint = new Label("Drag anywhere");
-        hint.getStyleClass().add(Styles.TEXT_MUTED);
-        var area = new StackPane(hint, anywhere);
-        area.getStyleClass().add("card");
-        return column(
-                section("Joystick, both axes, horizontal and large"), sticks,
-                section("Joystick, dynamic in the card"), area, values(anywhere),
-                section("Two joysticks over a view"), teleop());
-    }
-
-    // two thumbs over a view, held as a robot's deadman
-    private static Region teleop() {
-        var throttle = new Joystick();
-        throttle.setAxis(Joystick.Axis.VERTICAL);
-        var steer = new Joystick();
-        steer.setAxis(Joystick.Axis.HORIZONTAL);
-        var held = new Label();
-        held.textProperty().bind(Bindings.when(throttle.activeProperty().or(steer.activeProperty()))
-                .then("Active").otherwise("Joystick overlay"));
-        StackPane.setAlignment(held, Pos.TOP_CENTER);
-        StackPane.setAlignment(throttle, Pos.BOTTOM_LEFT);
-        StackPane.setAlignment(steer, Pos.BOTTOM_RIGHT);
-        var view = new StackPane(held, throttle, steer);
-        view.setPadding(new Insets(16));
-        view.setPrefHeight(220);
-        view.setMinHeight(220);
-        view.setStyle("-fx-background-color: -color-surface-container-highest; -fx-background-radius: 12px;");
-        var speed = new Label();
-        speed.textProperty().bind(Bindings.format("Throttle %.2f", throttle.yProperty()));
-        var turn = new Label();
-        turn.textProperty().bind(Bindings.format("Steer %.2f", steer.xProperty()));
-        for (Label value : new Label[]{speed, turn}) {
-            value.getStyleClass().addAll(TextRole.CAPTION_1.getStyleClass(), Styles.TEXT_MUTED);
-        }
-        var readout = new HBox(24, speed, turn);
-        readout.setAlignment(Pos.CENTER);
-        return new VBox(8, view, readout);
-    }
-
-    private static Node withValues(Joystick stick) {
-        var column = new VBox(8, stick, values(stick));
-        column.setAlignment(Pos.CENTER);
-        return column;
-    }
-
-    private static Label values(Joystick stick) {
-        var values = new Label();
-        values.textProperty().bind(Bindings.format("x %.2f, y %.2f", stick.xProperty(), stick.yProperty()));
-        values.getStyleClass().addAll(TextRole.CAPTION_1.getStyleClass(), Styles.TEXT_MUTED);
-        return values;
-    }
-
     // rows that load: the placeholders stand in for their text and icons while the switch is on
     private static Region placeholders() {
         var rows = new VBox();
@@ -1083,103 +681,6 @@ public class SamplerPages {
                 section("EmptyState"), empty, section("EmptyState with an action"), offline);
     }
 
-    private static Region pickers() {
-        var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
-        combo.getSelectionModel().select(1);
-        // a list longer than its ten visible rows, to drag
-        var tall = new ComboBox<>(FXCollections.observableArrayList(IntStream.rangeClosed(1, 30).mapToObj(i -> "Item " + i).toList()));
-        tall.getSelectionModel().select(3);
-        var editable = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
-        editable.setEditable(true);
-        editable.setValue("Banana");
-        editable.getEditor().setPrefColumnCount(6);
-        var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three"));
-        choice.getSelectionModel().select(0);
-        return column(
-                section("ComboBox"), ListItem.control("ComboBox", combo), ListItem.control("Tall list", tall),
-                ListItem.control("Editable", editable),
-                section("ChoiceBox"), ListItem.control("ChoiceBox", choice),
-                section("Spinner"), ListItem.control("Spinner", new Spinner<>(0, 10, 3)),
-                section("WheelPicker"), wheels(),
-                section("ColorGrid"), colors());
-    }
-
-    // the spinners at their limits and without a row, and a combo box that shows its prompt
-    private static Region pickerVariants() {
-        var editable = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry"));
-        editable.setEditable(true);
-        editable.setPromptText("Editable");
-        var editableSpinner = new Spinner<Integer>(0, 10, 7);
-        editableSpinner.setEditable(true);
-        return column(
-                section("ComboBox"), editable,
-                section("Spinner"), ListItem.control("At the maximum", new Spinner<>(0, 10, 10)), ListItem.control("Typed", editableSpinner),
-                new Spinner<Integer>(0, 10, 3));
-    }
-
-    // a form's row with the picker at its trailing edge
-    private static Region dateAndTime() {
-        var date = new SimpleObjectProperty<>(LocalDate.of(2026, 11, 3));
-        var picked = new ListItem("Picked");
-        picked.subtitleProperty().bind(date.map(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)::format));
-        var pick = new Button("Pick a date");
-        pick.setOnAction(event -> {
-            var dialog = new DatePickerDialog(date.get());
-            dialog.show(pick, result -> {
-                if (result == ButtonType.OK) {
-                    date.set(dialog.getValue());
-                }
-            });
-            closeWithPage(pick, dialog);
-        });
-        return column(
-                section("TimePicker, the locale's clock"), new TimePicker(LocalTime.of(9, 40)),
-                section("WheelDatePicker"), new WheelDatePicker(LocalDate.of(2026, 10, 12)),
-                section("DatePicker"), new DatePicker(LocalDate.of(2026, 12, 31)),
-                section("DatePickerDialog"), pick, picked);
-    }
-
-    private static Region calendar() {
-        return column(section("CalendarView"), new CalendarView(LocalDate.of(2026, 10, 14)));
-    }
-
-    // The variants of the pickers, and the DatePicker whose calendar the phone checks open whole on the screen, as the
-    // snapshots do, first so that its calendar opens below it
-    private static Region dateAndTimePickers() {
-        var open = new DatePicker(LocalDate.of(2026, 10, 14));
-        open.setId(OPEN);
-        var clock24 = new TimePicker(LocalTime.of(21, 45));
-        clock24.setUse24Hour(true);
-        clock24.setMinuteStep(5);
-        var range = new WheelDatePicker(LocalDate.of(2026, 10, 12));
-        range.setMin(LocalDate.of(2026, 3, 15));
-        range.setMax(LocalDate.of(2027, 2, 10));
-        var clock12 = new TimePicker(LocalTime.of(11, 55));
-        clock12.setUse24Hour(false);
-        var date = new DatePicker();
-        date.setValue(LocalDate.of(2026, 12, 31));
-        // Compose's dialog of Android's TimePicker by itself, on both platforms
-        var dial = new Button("Pick a time");
-        dial.setOnAction(event -> {
-            var dialog = new TimePickerDialog(LocalTime.of(21, 45));
-            dialog.setUse24Hour(true);
-            dialog.show(dial, result -> {
-            });
-            closeWithPage(dial, dialog);
-        });
-        var calendar = new CalendarView(LocalDate.of(2026, 10, 14));
-        calendar.setMin(LocalDate.of(2024, 1, 1));
-        calendar.setMax(LocalDate.of(2028, 12, 31));
-        return column(
-                section("DatePicker, its calendar"), open,
-                section("TimePicker, 24 hours in steps of 5 minutes"), clock24,
-                section("WheelDatePicker, Mar 15 to Feb 10 next year"), range,
-                section("TimePicker, 12 hours"), clock12,
-                section("DatePicker, a value set later"), date,
-                section("TimePickerDialog, 24 hours"), dial,
-                section("CalendarView, 2024 to 2028"), calendar);
-    }
-
     private static Region cards() {
         return column(
                 section("Card"), card("Filled", "The platform's card surface with the medium radius.", "Action", Card.Kind.FILLED),
@@ -1198,96 +699,6 @@ public class SamplerPages {
                 section("Carousel, uncontained"), carousel(Carousel.Layout.UNCONTAINED, 120),
                 section("Carousel, hero, with a PageIndicator"), paged, new StackPane(new PageIndicator(paged)),
                 section("Pager with a PageIndicator"), pager, new StackPane(new PageIndicator(pager)));
-    }
-
-    // a row with its menu at the end, a submenu and the destructive item last
-    private static Region menus() {
-        var disabled = new MenuItem("Disabled");
-        disabled.setDisable(true);
-        var sort = new Menu("Sort by", null, new MenuItem("Name"), new MenuItem("Date"), new MenuItem("Size"));
-        var delete = new MenuItem("Delete");
-        delete.getStyleClass().add(Styles.DESTRUCTIVE);
-        var menu = new MenuButton(null, null, new MenuItem("Copy"), new MenuItem("Duplicate"), sort,
-                disabled, new SeparatorMenuItem(), delete);
-        menu.getStyleClass().add(Styles.BUTTON_ICON);
-        Icons.bindOverflow(menu);
-        var row = new ListItem("Row with a menu", "Trailing menu button");
-        row.setTrailing(menu);
-        var content = new VBox(row);
-        return content;
-    }
-
-    // The snapshots show the popup of the node with the id open, which the sampler leaves to a tap
-    private static Region openChoiceBox() {
-        var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
-        choice.getSelectionModel().select(1);
-        choice.setId(OPEN);
-        return column(section("ChoiceBox, the second item selected"), choice);
-    }
-
-    private static Region openMenuButton() {
-        var disabled = new MenuItem("Disabled");
-        disabled.setDisable(true);
-        var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Duplicate"),
-                new SeparatorMenuItem(), new MenuItem("Rename"), disabled);
-        menu.setId(OPEN);
-        return column(section("MenuButton with a separator"), menu);
-    }
-
-    private static Region openComboBox() {
-        var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry", "Date"));
-        combo.getSelectionModel().select(2);
-        combo.setId(OPEN);
-        return column(section("ComboBox, the third item selected"), combo);
-    }
-
-    // The three in the lower half of a phone's screen, where their menus have no room below and open upward.
-    // The phone sampler shows the page from 223 pt below the top of an iPhone 14 Pro, the row's middle at 664 pt,
-    // and from about 258 dp on a Galaxy S20, where the row wraps.
-    private static Region menusAtTheBottom() {
-        var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Duplicate"),
-                new SeparatorMenuItem(), new MenuItem("Rename"));
-        var choice = new ChoiceBox<>(FXCollections.observableArrayList("One", "Two", "Three", "Four"));
-        choice.getSelectionModel().select(1);
-        var combo = new ComboBox<>(FXCollections.observableArrayList("Apple", "Banana", "Cherry", "Date"));
-        combo.getSelectionModel().select(2);
-        var space = new Region();
-        VBox.setVgrow(space, Priority.ALWAYS);
-        var column = column(section("Menus that open upward"), space, flow(menu, choice, combo));
-        column.setPrefHeight(LOW_PAGE_HEIGHT);
-        return column;
-    }
-
-    // Menus taller than their room, which scroll
-    private static Region longMenus() {
-        var menu = new MenuButton("Menu");
-        menu.getItems().setAll(IntStream.rangeClosed(1, 40).mapToObj(i -> new MenuItem("Item " + i)).toList());
-        var choice = new ChoiceBox<>(FXCollections.observableArrayList(IntStream.rangeClosed(1, 40).mapToObj(i -> "Item " + i).toList()));
-        choice.getSelectionModel().select(0);
-        return column(section("MenuButton and ChoiceBox with 40 items"), flow(menu, choice));
-    }
-
-    // An app's ContextMenu, which shows in the scene: asked for by a long press or a right click on the first
-    // button, which iOS lifts, on the second one with a preview of the app's, shown by the third one's action at its
-    // left bottom corner
-    private static Region contextMenu() {
-        var delete = new MenuItem("Delete");
-        delete.getStyleClass().add(Styles.DESTRUCTIVE);
-        var menu = new ContextMenu(new MenuItem("Rename"), new MenuItem("Duplicate"), new SeparatorMenuItem(), delete);
-        var held = new Button("Press and hold");
-        held.setContextMenu(menu);
-        var previewed = new Button("Press and hold for a preview");
-        previewed.setContextMenu(menu);
-        var name = TextRole.TITLE_3.label("Preview");
-        var preview = new VBox(4, name, new Label("The preview that the app gives its menu"), new Label("A title and two lines"));
-        preview.setPadding(new Insets(24));
-        Menus.setPreview(previewed, preview);
-        var shows = new Button("Show the menu");
-        shows.setOnAction(event -> {
-            var corner = shows.localToScene(0, shows.getHeight());
-            Menus.show(menu, shows, corner.getX(), corner.getY());
-        });
-        return column(section("ContextMenu of a control"), held, previewed, section("ContextMenu, shown by the app"), shows);
     }
 
     private static Region listView() {
@@ -1469,7 +880,7 @@ public class SamplerPages {
 
     // A dialog of the page's button shows on the sampler's root, where it would stay over the page that comes next.
     // Until the page or the dialog goes.
-    private static void closeWithPage(Node onPage, SceneDialog dialog) {
+    static void closeWithPage(Node onPage, SceneDialog dialog) {
         var watch = new InvalidationListener() {
             @Override
             public void invalidated(Observable observable) {
@@ -1796,29 +1207,6 @@ public class SamplerPages {
         list.setPrefHeight(280);
         var content = new VBox(list);
         return content;
-    }
-
-    private static Region forms() {
-        var field = new FormField("Address", "10.0.0.");
-        field.setProblem("Not an IP address");
-        // Compose's filled TextField on Android, iOS's one field; last, so the rows above stay where they are
-        var filledName = new TextField("Text");
-        filledName.setPromptText("Label");
-        var filledEmail = new TextField();
-        filledEmail.setPromptText("Email");
-        var filledPassword = new PasswordField();
-        filledPassword.setPromptText("Password");
-        for (TextField filled : List.of(filledName, filledEmail, filledPassword)) {
-            filled.getStyleClass().add(Styles.FILLED);
-        }
-        // example text in the empty field, as Compose's placeholder, after the rows above too
-        var address = new FormField("Address", "");
-        address.setPlaceholder("10.0.0.1");
-        var name = new FormField("Name", "");
-        name.setPlaceholder("Example text");
-        return column(section("FormField"), new FormField("Name", "Arm"), field,
-                section("TextField, filled"), filledName, filledEmail, filledPassword,
-                section("Form field with example text"), address, name);
     }
 
     // the look of the sheets without their overlays, so the snapshots show them
@@ -2564,28 +1952,11 @@ public class SamplerPages {
         return new FlowPane(8, 8, nodes);
     }
 
-    private static Label section(String text) {
+    static Label section(String text) {
         var label = TextRole.TITLE_SMALL.label(text);
         label.getStyleClass().add(Styles.TEXT_MUTED);
         label.setPadding(new Insets(8, 0, 0, 0));
         return label;
-    }
-
-    // hours and minutes side by side, as a time picker would put them
-    private static Node wheels() {
-        var hours = new WheelPicker<>(IntStream.range(0, 24).boxed().toList());
-        hours.setSelectedIndex(9);
-        var minutes = new WheelPicker<>(IntStream.range(0, 60).mapToObj(minute -> String.format("%02d", minute)).toList());
-        minutes.setSelectedIndex(41);
-        var row = new HBox(hours, minutes);
-        row.setAlignment(Pos.CENTER);
-        return row;
-    }
-
-    private static Node colors() {
-        var grid = new ColorGrid();
-        grid.setValue(ColorGrid.SWATCHES.get(4 * ColorGrid.COLUMNS + 2));
-        return grid;
     }
 
     private static Region card(String title, String text, String action, Card.Kind kind) {
@@ -2634,15 +2005,10 @@ public class SamplerPages {
         return pages;
     }
 
-    private static FilterChip chip(String text, boolean selected) {
+    static FilterChip chip(String text, boolean selected) {
         var chip = new FilterChip(text);
         chip.setSelected(selected);
         return chip;
-    }
-
-    private static Hyperlink visited(Hyperlink link) {
-        link.setVisited(true);
-        return link;
     }
 
     static final String CONTROLS = "Controls";
@@ -2657,8 +2023,6 @@ public class SamplerPages {
     public static final double PHONE_WIDTH = 393;
     // where Material's expanded width starts, a tablet in landscape
     public static final double TABLET_WIDTH = 840;
-    // of a page that ends near the bottom of either phone below the phone sampler's bar, without scrolling
-    private static final double LOW_PAGE_HEIGHT = 640;
     // [px] the standard sheet's peek, its handle and title
     private static final double STANDARD_SHEET_PEEK = 96;
     // of a picture's height around a CAD render that fits inside it

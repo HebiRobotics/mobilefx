@@ -1,0 +1,125 @@
+package us.hebi.mobilefx.sampler;
+
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.SelectionMode;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Region;
+import us.hebi.mobilefx.controls.AssistChip;
+import us.hebi.mobilefx.controls.ChipGroup;
+import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.InputChip;
+import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.MenuChip;
+import us.hebi.mobilefx.controls.SegmentedControl;
+import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.controls.Switch;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static us.hebi.mobilefx.sampler.SamplerPages.chip;
+import static us.hebi.mobilefx.sampler.SamplerPages.column;
+import static us.hebi.mobilefx.sampler.SamplerPages.flow;
+import static us.hebi.mobilefx.sampler.SamplerPages.section;
+
+/**
+ * Check boxes, switches, segments, chips and tabs
+ *
+ * @author Florian Enner
+ * @since 19 Nov 2026
+ */
+final class SelectionPage {
+
+    static Region create() {
+        var indeterminate = new CheckBox("Indeterminate");
+        indeterminate.setAllowIndeterminate(true);
+        indeterminate.setIndeterminate(true);
+        var checked = new CheckBox("Checked");
+        checked.setSelected(true);
+        var radios = new ToggleGroup();
+        var selected = new RadioButton("Selected");
+        selected.setToggleGroup(radios);
+        selected.setSelected(true);
+        var unselected = new RadioButton("Unselected");
+        unselected.setToggleGroup(radios);
+        var toggles = new ToggleGroup();
+        var selectedToggle = new ToggleButton("Selected");
+        selectedToggle.setToggleGroup(toggles);
+        selectedToggle.setSelected(true);
+        var unselectedToggle = new ToggleButton("Unselected");
+        unselectedToggle.setToggleGroup(toggles);
+        var on = new Switch();
+        on.setSelected(true);
+        var segments = new SegmentedControl("Day", "Week", "Month");
+        segments.setSelectedIndex(1);
+        var ends = new SegmentedControl("First", "Last");
+        ends.setSelectedIndex(0);
+        var views = new SegmentedControl("Charts", "3D", "Video");
+        views.setSelectionMode(SelectionMode.MULTIPLE);
+        views.getSegments().get(0).setSelected(true);
+        views.getSegments().get(2).setDisable(true);
+        var modes = new SegmentedControl();
+        modes.getSegments().addAll(new ToggleButton("Calendar", Icons.CALENDAR.create()), new ToggleButton("Clock", Icons.SCHEDULE.create()));
+        modes.setSelectedIndex(0);
+        var icons = new SegmentedControl(Icons.MENU, Icons.CALENDAR, Icons.SEARCH);
+        icons.setSelectedIndex(0);
+        var tabs = new TabPane(new Tab("First", tabText("The first tab")), new Tab("Second", tabText("The second tab")),
+                new Tab("Third", tabText("The third tab")));
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        var tokens = new FlowPane(8, 8);
+        for (String text : List.of("Input chip", "Removable")) {
+            tokens.getChildren().add(new InputChip(text, () -> tokens.getChildren().removeIf(chip -> chip instanceof InputChip input
+                    && input.getText().equals(text))));
+        }
+        tokens.getChildren().add(new AssistChip(Icons.ADD, "Assist", () -> {}));
+        // null for all, on from the start as in a filter
+        var joints = new ChipGroup<>(Arrays.asList(null, "Base", "Elbow", "Wrist"),
+                joint -> joint == null ? "All" : joint);
+        // Compose's elevated chips on Android, the same capsules on iOS
+        var elevated = new FlowPane(8, 8, chip("Selected", true), chip("Elevated", false), new AssistChip(Icons.REFRESH, "Assist", () -> {}));
+        elevated.getChildren().forEach(chip -> chip.getStyleClass().add(Styles.ELEVATED));
+        // Compose's filter chip with a drop-down menu, its text the chosen size
+        var size = new MenuChip("Any size");
+        for (String text : List.of("Small", "Medium", "Large")) {
+            var item = new CheckMenuItem(text);
+            item.setOnAction(event -> {
+                size.getItems().stream().filter(other -> other != item).forEach(other -> ((CheckMenuItem) other).setSelected(false));
+                size.setText(item.isSelected() ? text : "Any size");
+            });
+            size.getItems().add(item);
+        }
+        return column(
+                section("CheckBox"), indeterminate, checked, new CheckBox("Unchecked"),
+                section("RadioButton"), selected, unselected,
+                section("ToggleButton in a group"), flow(selectedToggle, unselectedToggle),
+                section("Switch"), ListItem.control("On", on), ListItem.control("Off", new Switch()),
+                section("SegmentedControl"), segments, ends, views,
+                section("SegmentedControl with icons"), modes, icons,
+                section("TabPane"), tabs,
+                section("FilterChip"), flow(chip("Selected", true), chip("Unselected", false), chip("Selected", true)),
+                section("ChipGroup"), flow(joints.getChips().toArray(Node[]::new)),
+                section("InputChip and AssistChip"), tokens,
+                section("Elevated chips"), elevated,
+                section("MenuChip"), flow(size));
+    }
+
+    // a tab's content, padded as a page's text
+    private static Label tabText(String text) {
+        var label = new Label(text);
+        label.setPadding(new Insets(12, 0, 0, 0));
+        return label;
+    }
+
+    private SelectionPage() {
+    }
+
+}
