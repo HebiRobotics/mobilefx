@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 
 /**
  * An alert's row with its robot's picture, a dot while unread and the subject in the error color for a fault, that
- * swipes to Done and Mute
+ * swipes to Done from its trailing edge and to Mute from its leading one
  *
  * @author Florian Enner
  * @since 17 Nov 2026
@@ -38,7 +38,7 @@ final class AlertRow extends SwipeRow {
         item.setOnAction(event -> onOpen.accept(this));
         setRow(item);
         action(Icons.CHECK, "Done", () -> onDone.accept(this));
-        getActions().add(mute);
+        getLeadingActions().add(mute);
         read = !alert.unread();
         update();
     }
@@ -76,7 +76,7 @@ final class AlertRow extends SwipeRow {
 
     private void setMuted(boolean value) {
         muted = value;
-        getActions().set(1, value ? unmute : mute);
+        getLeadingActions().set(0, value ? unmute : mute);
         update();
     }
 

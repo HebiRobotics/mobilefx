@@ -670,6 +670,7 @@ $badge-offset-y: 9px !default;
     }
 
     > .content.label {
+      -fx-text-fill: -color-on-surface-variant;
       @include type(subheadline);
     }
 
@@ -680,9 +681,11 @@ $badge-offset-y: 9px !default;
         -fx-hgap: $alert-button-spacing;
         -fx-vgap: $alert-button-spacing;
 
+        // every action on the same gray capsule as the alert's fields, told apart by the label only (MotionRef, iOS 27)
         > .button {
           -fx-min-height: $alert-button-height;
           -fx-background-insets: 0;
+          -color-button-bg: -color-alert-field-bg;
         }
 
         // the preferred action, a default button by its ButtonData
@@ -695,30 +698,32 @@ $badge-offset-y: 9px !default;
           -fx-font-weight: normal;
         }
 
-        // UIAlertAction's destructive style, in the error color as the action sheet's, on the plain capsule in place
-        // of a destructive button's red fill
-        > .button.destructive {
-          -color-button-bg: button.$color-bg;
+        // a default button's label and a destructive one's capsule as the others', in place of the tint's and the
+        // error color's fills, UIKit fills no action
+        > .button:default, > .button.destructive {
+          -color-button-fg: $button-fg;
           -color-button-border: button.$color-border;
           -color-button-bg-hover: button.$color-bg-hover;
+          -color-button-fg-hover: button.$color-fg-hover;
           -color-button-border-hover: button.$color-border-hover;
           -color-button-bg-focused: button.$color-bg-focused;
+          -color-button-fg-focused: button.$color-fg-focused;
           -color-button-border-focused: button.$color-border-focused;
           -color-button-bg-pressed: button.$color-bg-pressed;
+          -color-button-fg-pressed: button.$color-fg-pressed;
           -color-button-border-pressed: button.$color-border-pressed;
+        }
+
+        // UIAlertAction's destructive style, in the error color as the action sheet's
+        > .button.destructive {
           -fx-text-fill: -color-error;
         }
 
         // a disabled action stays faded, UIAlertAction's disabled look is not measured
         > .button:disabled {
-          -color-button-bg: button.$color-bg;
+          -color-button-bg: -color-alert-field-bg;
           -color-button-fg: button.$color-fg;
           -fx-opacity: 0.4;
-        }
-
-        > .button:default:disabled {
-          -color-button-bg: button.$color-accent-bg;
-          -color-button-fg: button.$color-accent-fg;
         }
       }
     }

@@ -617,7 +617,7 @@ public class TouchHoldTest {
                     finger.lift();
                     assertEquals(List.of(), fired, what + " no action after a swipe");
                     assertFalse(control.isPressed(), what);
-                    assertTrue(row.isOpen(), what + " the row is open");
+                    assertEquals(platform == MobileOs.IOS, row.isOpen(), what + " the row is open, Material's went back");
                     row.reset();
                 }
             });

@@ -61,7 +61,7 @@ $light: map.merge((
   button-outline-disabled: transparent,
   menu-separator: #ebebeb, // UIMenu's group line, measured about 8 % darker than its card on iOS 27
   list-cell-selected: #d1d1d6, // systemGray4, UITableViewCell's highlight, resolved on the iPhone, iOS 27
-  alert-field-bg: #d4d4d4, // UIAlertController's text fields on the alert's card, measured on the iPhone, iOS 27
+  alert-field-bg: #d4d4d4, // UIAlertController's text fields and actions on the alert's card, measured on the iPhone, iOS 27
   alert-field-line: #949494, // the line between two of them, measured on the iPhone, iOS 27
   // UIKit's edit menu, a dark bar in both appearances
   text-menu-bg: #3a3a3c,

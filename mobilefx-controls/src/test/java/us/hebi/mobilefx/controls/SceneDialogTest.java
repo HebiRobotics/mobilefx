@@ -435,7 +435,7 @@ public class SceneDialogTest {
                 assertTrue(sceneX(cancel) < sceneX(ok), platform + " the confirming action last");
                 if (platform == MobileOs.IOS) {
                     assertEquals(new ButtonBar().getButtonOrder(), ((ButtonBar) inline.lookup(".button-bar")).getButtonOrder(), "the bar's own");
-                    assertNotEquals(fill(ok), fill(cancel), "as before");
+                    assertEquals(fill(cancel), fill(ok), "the same capsule, UIKit fills no action");
                 } else {
                     assertEquals(fill(cancel), fill(ok), "both text buttons");
                     var pane = dialog.getDialogPane();

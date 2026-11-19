@@ -37,7 +37,6 @@ final class CatalogIcons {
             case "Sliders and joysticks" -> tile(VALUES, Tint.ORANGE);
             case "Menus" -> tile(MENUS, Tint.BLUE);
             case "Lists" -> tile(LISTS, Tint.INDIGO);
-            case "Tables and trees" -> tile(LONG_LIST, Tint.GREEN);
             case "Avatars and tags" -> tile(PERSON, Tint.TEAL);
             case "Cards and sections" -> tile(CARDS, Tint.PURPLE);
             case "Carousels" -> tile(CAROUSEL, Tint.PINK);

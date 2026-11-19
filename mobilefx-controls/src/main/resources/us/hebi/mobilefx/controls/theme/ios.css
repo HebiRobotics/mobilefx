@@ -3789,6 +3789,9 @@ Text {
   -fx-font-size: 17px;
 }
 
+.dialog-pane > .content.label {
+  -fx-text-fill: -color-on-surface-variant;
+}
 .dialog-pane > .content.label, .type-subheadline {
   -fx-font-size: 15px;
 }
@@ -3803,6 +3806,7 @@ Text {
 .dialog-pane > .button-bar > .container > .button {
   -fx-min-height: 48px;
   -fx-background-insets: 0;
+  -color-button-bg: -color-alert-field-bg;
 }
 .dialog-pane > .button-bar > .container > .button:default {
   -fx-font-weight: bold;
@@ -3810,25 +3814,26 @@ Text {
 .dialog-pane > .button-bar > .container > .button.cancel:default {
   -fx-font-weight: normal;
 }
-.dialog-pane > .button-bar > .container > .button.destructive {
-  -color-button-bg: -color-secondary-container;
+.dialog-pane > .button-bar > .container > .button:default, .dialog-pane > .button-bar > .container > .button.destructive {
+  -color-button-fg: -color-on-surface;
   -color-button-border: transparent;
   -color-button-bg-hover: -color-button-bg;
+  -color-button-fg-hover: -color-button-fg;
   -color-button-border-hover: -color-button-border;
   -color-button-bg-focused: -color-button-bg;
+  -color-button-fg-focused: -color-button-fg;
   -color-button-border-focused: -color-button-border;
   -color-button-bg-pressed: -color-button-bg;
+  -color-button-fg-pressed: -color-button-fg;
   -color-button-border-pressed: transparent;
+}
+.dialog-pane > .button-bar > .container > .button.destructive {
   -fx-text-fill: -color-error;
 }
 .dialog-pane > .button-bar > .container > .button:disabled {
-  -color-button-bg: -color-secondary-container;
+  -color-button-bg: -color-alert-field-bg;
   -color-button-fg: -color-primary;
   -fx-opacity: 0.4;
-}
-.dialog-pane > .button-bar > .container > .button:default:disabled {
-  -color-button-bg: -color-primary;
-  -color-button-fg: -color-on-primary;
 }
 
 .menu-button > .arrow-button {

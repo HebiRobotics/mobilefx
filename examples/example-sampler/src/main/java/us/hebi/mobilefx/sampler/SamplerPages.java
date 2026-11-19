@@ -45,7 +45,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -92,7 +91,7 @@ public class SamplerPages {
             this.group = group;
             this.name = name;
             this.description = description;
-            this.content = () -> intro(null, null);
+            this.content = () -> intro(null);
             this.width = width;
             this.tries = List.of(tries);
             this.demo = demo;
@@ -135,12 +134,6 @@ public class SamplerPages {
             return demo != null;
         }
 
-        // the library's components that the demo shows, as tags in its intro
-        SamplerPage builtWith(String... components) {
-            this.components = List.of(components);
-            return this;
-        }
-
         // a demo of JavaFX surfaces, by style class, over native views, whose intro can show the two layers
         SamplerPage layers(String... surfaces) {
             this.surfaces = List.of(surfaces);
@@ -158,10 +151,9 @@ public class SamplerPages {
             Runnable info = () -> {
                 // one overlay at a time: the drawer that the demo opened with closes for the intro
                 shell.hideDrawer();
-                // whole at its large detent, which Material's medium one cut in half below half the screen, and a
-                // component's tag pushes the component's page over the demo
+                // whole at its large detent, which Material's medium one cut in half below half the screen
                 var sheet = new BottomSheet(name);
-                sheet.scrollArea(intro(page -> sheet.hide(() -> shell.push(Sampler.detail(page))), layers));
+                sheet.scrollArea(intro(layers));
                 // the intro's grouped background behind the title too, as a sheet of inset-grouped sections on iOS
                 sheet.getStyleClass().add(Styles.GROUPED);
                 sheet.show(shell);
@@ -178,9 +170,8 @@ public class SamplerPages {
             return shell;
         }
 
-        // the demo's preview, what it shows, what to check in it and the components it is built with, whose tags open
-        // their pages where open is given and the sampler has one, and the open demo's layers where given
-        private Region intro(Consumer<SamplerPage> open, BooleanProperty layers) {
+        // the demo's preview, what it shows, what to check in it, and the open demo's layers where given
+        private Region intro(BooleanProperty layers) {
             var intro = new VBox();
             var preview = CatalogApps.introPreview(name);
             if (preview != null) {
@@ -199,17 +190,6 @@ public class SamplerPages {
             if (layers != null) {
                 intro.getChildren().add(new ListGroup(null, ListItem.toggle("Show layers", layers)));
             }
-            if (!components.isEmpty()) {
-                // one row each, with a chevron to the page that shows the component
-                var built = new ListGroup("Built with");
-                for (String component : components) {
-                    String shows = componentPage(component);
-                    built.getRows().add(open == null || shows == null ? new ListItem(component)
-                            : ListItem.disclosure(component, () -> open.accept(all().stream()
-                            .filter(page -> page.getName().equals(shows)).findFirst().orElseThrow())));
-                }
-                intro.getChildren().add(built);
-            }
             intro.getStyleClass().add(Styles.GROUPED);
             return intro;
         }
@@ -225,7 +205,6 @@ public class SamplerPages {
         private final Supplier<Region> content;
         private final double width;
         private final List<Try> tries;
-        private List<String> components = List.of();
         // null for a demo without native views
         private List<String> surfaces;
         // null for a page that is no demo
@@ -281,25 +260,6 @@ public class SamplerPages {
     record Try(Icon icon, String text) {
     }
 
-    // the component's page in the sampler, null for a component that has none
-    private static String componentPage(String component) {
-        return switch (component) {
-            case "Button", "IconButton", "FloatingActionButton" -> "Buttons";
-            case "FormField", "OneTimeCodeField", "SearchBar" -> "Text fields";
-            case "SegmentedControl", "ChipGroup" -> "Selection";
-            case "Spinner" -> "Pickers";
-            case "Slider", "Joystick" -> "Sliders and joysticks";
-            case "MenuButton" -> "Menus";
-            case "ListGroup", "SwipeRow", "PullToRefresh" -> "Lists";
-            case "Avatar", "Tag" -> "Avatars and tags";
-            case "Card" -> "Cards and sections";
-            case "PhotoViewer", "ImageRegion" -> "Photos";
-            case "ProgressBar", "EmptyState" -> "Progress and empty states";
-            case "BottomSheet", "Snackbar" -> "Dialogs and snackbars";
-            default -> null;
-        };
-    }
-
     // what a demo opens over itself as it shows, e.g. its drawer
     static Shell opening(Shell shell, Runnable opened) {
         shell.getProperties().put(OPENED, opened);
@@ -319,7 +279,6 @@ public class SamplerPages {
                 new SamplerPage(CONTROLS, "Sliders and joysticks", "Sliders, range slider, joysticks", SlidersPage::create),
                 new SamplerPage(CONTROLS, "Menus", "Menu button and context menu", MenusPage::create),
                 new SamplerPage(CONTENT, "Lists", "Rows, sections, swipe, reorder", ListsPage::create),
-                new SamplerPage(CONTENT, "Tables and trees", "Table view and tree view", TablesAndTreesPage::create),
                 new SamplerPage(CONTENT, "Avatars and tags", "Avatars, avatar group, status tags", AvatarsPage::create),
                 new SamplerPage(CONTENT, "Cards and sections", "Cards, titled panes, accordion", CardsPage::create),
                 new SamplerPage(CONTENT, "Carousels", "Carousels, pager, page indicator", CarouselsPage::create),
@@ -349,50 +308,40 @@ public class SamplerPages {
                         new Try(Icons.SEND, "Send a message: it is delivered and read, then Support types an answer"),
                         new Try(Icons.IMAGE, "Tap the photo for the viewer"),
                         new Try(Icons.EMOJI, "Add and the camera send a photo, the emoji button types a thumbs up"),
-                        new Try(Icons.ARROW_CIRCLE_UP, "Scroll up, then send: the list goes back to the newest message"))
-                        .builtWith("Avatar", "IconButton", "PhotoViewer", "ScrollingListViewSkin"),
+                        new Try(Icons.ARROW_CIRCLE_UP, "Scroll up, then send: the list goes back to the newest message")),
                 new SamplerPage(DEMOS, "Swipe Lists", "Search, filters, swipe rows, pull to refresh", AlertsApp::create,
-                        new Try(Icons.DONE_ALL, "Swipe a row for Done and Mute, Undo brings it back"),
+                        new Try(Icons.DONE_ALL, "Swipe a row left for Done or right for Mute, Undo brings it back"),
                         new Try(Icons.REFRESH, "Pull down for a new alert"),
-                        new Try(Icons.SEARCH, "Search a robot, or filter by Unread and Faults"))
-                        .builtWith("SearchBar", "SegmentedControl", "ListGroup", "SwipeRow", "PullToRefresh", "Avatar",
-                                "EmptyState", "Snackbar"),
+                        new Try(Icons.SEARCH, "Search a robot, or filter by Unread and Faults")),
                 new SamplerPage(DEMOS, "Photo Viewer", "Albums of square thumbnails, the photo viewer", GalleryPage::create,
                         new Try(Icons.IMAGE, "Tap a picture for the viewer, swipe for the next"),
                         new Try(Icons.ZOOM, "Pinch or double tap zooms, drag down closes"),
-                        new Try(Icons.FOLDER, "All shows every picture in one grid"))
-                        .builtWith("SegmentedControl", "ImageRegion", "PhotoViewer", "IconButton"),
+                        new Try(Icons.FOLDER, "All shows every picture in one grid")),
                 new SamplerPage(DEMOS, "Cards & Sheets", "Chips, cards in a grid, a product sheet", ShopPage::create,
                         new Try(Icons.FOLDER, "Pick a collection, then a product"),
-                        new Try(Icons.SEND, "Choose a variant and a quantity and request a quote"))
-                        .builtWith("ChipGroup", "Card", "ImageRegion", "BottomSheet", "Spinner", "Snackbar"),
+                        new Try(Icons.SEND, "Choose a variant and a quantity and request a quote")),
                 new SamplerPage(DEMOS, "Sign-in Flow", "Email, a one-time code, the keyboard", SignInApp::create,
                         new Try(Icons.KEYBOARD, "Continue is enabled once the email looks like one"),
                         new Try(Icons.CHECK, "000000 signs in, any other code shows the error"),
-                        new Try(Icons.SCHEDULE, "Wait for the countdown, then send the code again"))
-                        .builtWith("FormField", "OneTimeCodeField", "Button", "ProgressBar", "EmptyState", "Snackbar"),
+                        new Try(Icons.SCHEDULE, "Wait for the countdown, then send the code again")),
                 new SamplerPage(DEMOS, "Native Maps", "JavaFX cards over the platform's map", MapsApp::create,
                         new Try(Icons.INFO, "The map is the platform's own, the search and the cards over it are JavaFX"),
                         new Try(Icons.IMAGE, "The layers button shows the map as Standard, Satellite or Hybrid"),
                         new Try(Icons.HOME, "The button at the bottom moves the map back to the office"))
-                        .builtWith("NativeView", "SearchBar", "Card", "MenuButton", "IconButton", "Snackbar")
                         .layers("maps-search", "maps-button"),
                 new SamplerPage(DEMOS, "Native Camera", "Joysticks over a camera picture, landscape", TeleopApp::create,
                         new Try(Icons.CAMERA, "Hold the left joystick to drive, the right one pans the camera"),
                         new Try(Icons.SWAP_VERT, "Mast routes the left joystick to the mast"),
                         new Try(Icons.STOP, "STOP holds both joysticks until Resume"))
-                        .builtWith("Joystick", "SegmentedControl", "NativeView", "IconButton", "Snackbar")
                         .layers("teleop-surface"),
                 new SamplerPage(DEMOS, "Live Charts", "Live PID tuning on a chart", PidPage::create,
                         new Try(Icons.PLAY, "Run starts the simulation, Stop or leaving the page ends it"),
                         new Try(Icons.SETTINGS, "Raise Kp, then Kd, and watch the overshoot"),
-                        new Try(Icons.SWAP_VERT, "Turn off Auto flip and drag the setpoint"))
-                        .builtWith("Slider", "SegmentedControl", "ListGroup", "FloatingActionButton"),
+                        new Try(Icons.SWAP_VERT, "Turn off Auto flip and drag the setpoint")),
                 new SamplerPage(DEMOS, "3D Viewer", "An actuator to turn, move and zoom", Viewer3dApp::create,
                         new Try(Icons.REFRESH, "One finger turns it, two fingers move it"),
                         new Try(Icons.ZOOM, "Pinch or the wheel zooms"),
-                        new Try(Icons.HOME, "Double tap or the home button goes back"))
-                        .builtWith("IconButton", "Tag"),
+                        new Try(Icons.HOME, "Double tap or the home button goes back")),
                 new SamplerPage(CHECKS, "Open choice box", "Choice box with its menu open", PickersPage::openChoiceBox),
                 new SamplerPage(CHECKS, "Open menu button", "Menu button with its menu open", MenusPage::openMenuButton),
                 new SamplerPage(CHECKS, "Open combo box", "Combo box with its list open", PickersPage::openComboBox),

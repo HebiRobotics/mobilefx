@@ -3,7 +3,6 @@ package us.hebi.mobilefx.sampler;
 import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
@@ -14,8 +13,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Window;
@@ -227,10 +224,9 @@ public class SamplerPagesTest {
         });
     }
 
-    // a demo's info shows its preview, its steps with an icon each and the components it is built with, whose tags
-    // push the component's page over the demo
+    // a demo's info shows its preview and its steps with an icon each
     @Test
-    public void aDemosInfoShowsWhatItIsBuiltWith() throws Exception {
+    public void aDemosInfoShowsItsPreviewAndSteps() throws Exception {
         FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
         var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
         var scene = FxTester.showScene(() -> new Scene(root), 393, 852);
@@ -241,16 +237,9 @@ public class SamplerPagesTest {
             FxTester.finishTransitions();
         });
         FxTester.waitForEvents();
-        var photoViewer = FxTester.runAndWait(() -> {
+        FxTester.runAndWait(() -> {
             assertNotNull(root.lookup(".bottom-sheet .app-intro .app-preview"), "the preview");
             assertNotNull(((ListItem) root.lookup(".bottom-sheet .list-item")).getLeading(), "an icon before the step");
-            return root.lookupAll(".bottom-sheet .list-item").stream().filter(row -> "PhotoViewer".equals(((ListItem) row).getTitle()))
-                    .findFirst().orElseThrow();
-        });
-        FxTester.runAndWait(() -> tap(photoViewer));
-        FxTester.waitOut(Duration.seconds(1));
-        FxTester.runAndWait(() -> {
-            assertEquals("Photos", shell.getCurrentPage().getTopAppBar().getTitle(), "over the demo");
             scene.getWindow().hide();
         });
     }
@@ -309,7 +298,7 @@ public class SamplerPagesTest {
         });
     }
 
-    // The intro's end lay below a sheet that had room for it on the phones, the "Built with" list cut off (nvd5): in
+    // The intro's end lay below a sheet that had room for it on the phones, its last rows cut off (nvd5): in
     // every demo on both phones, Teleop and Maps also in landscape, the sheet shows the whole intro unless it is at its
     // largest, and a finger brings its last row into view
     @FxTest
@@ -383,19 +372,6 @@ public class SamplerPagesTest {
 
     private static SamplerPage demo(String name) {
         return SamplerPages.all().stream().filter(page -> page.getName().equals(name)).findFirst().orElseThrow();
-    }
-
-    private static void tap(Node node) {
-        node.fireEvent(mouse(node, MouseEvent.MOUSE_PRESSED));
-        node.fireEvent(mouse(node, MouseEvent.MOUSE_RELEASED));
-    }
-
-    // synthesized, as JavaFX makes them from touch
-    private static MouseEvent mouse(Node node, EventType<MouseEvent> type) {
-        var bounds = node.getLayoutBounds();
-        var scene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
-        return new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(), MouseButton.PRIMARY, 1,
-                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null);
     }
 
     // UIKit's plain list puts the first header's cap 39.0 pt below the bar's controls, ours sat 6.3 pt below on the
@@ -584,7 +560,6 @@ public class SamplerPagesTest {
             {"Menus", "Menus", null},
             {"Context menu", "Menus", "ContextMenu of a control"},
             {"Lists", "Lists", null},
-            {"Tables and trees", "Tables and trees", null},
             {"Long list", "Long list", null},
             {"Navigation", "Selection", "TabPane"},
             {"Overlays", "Dialogs and snackbars", null},
