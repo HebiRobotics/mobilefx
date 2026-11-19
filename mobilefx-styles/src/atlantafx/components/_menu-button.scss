@@ -108,7 +108,7 @@ $separator-width:    0.75px !default;
     }
   }
 
-  &.button-outlined {
+  &.button-outlined, &.outlined {
     -color-button-bg:       -color-surface;
     -color-button-fg:       button.$color-fg;
     -color-button-bg-hover: button.$color-bg-hover;
@@ -204,8 +204,8 @@ $separator-width:    0.75px !default;
     }
   }
 
-  &.button-outlined:hover,
-  &.button-outlined:focused {
+  &.button-outlined:hover, &.outlined:hover,
+  &.button-outlined:focused, &.outlined:focused {
     >.arrow-button {
       -color-button-fg: -color-on-surface;
     }

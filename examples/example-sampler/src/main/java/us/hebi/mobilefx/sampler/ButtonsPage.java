@@ -52,7 +52,7 @@ final class ButtonsPage {
         var elevated = new Button("Elevated");
         elevated.getStyleClass().add(Styles.ELEVATED);
         var outlined = new Button("Outlined");
-        outlined.getStyleClass().add("button-outlined");
+        outlined.getStyleClass().add(Styles.OUTLINED);
         var toggle = new ToggleButton("Toggle");
         toggle.setSelected(true);
         var menu = new MenuButton("Menu", null, new MenuItem("One"), new MenuItem("Two"), new MenuItem("Three"));
@@ -73,7 +73,7 @@ final class ButtonsPage {
                 section("Disabled"), flow(disabled(null, "Standard"), disabled(Styles.ACCENT, "Accent"),
                         disabled(Styles.SUCCESS, "Success"), disabled(Styles.DESTRUCTIVE, "Destructive"),
                         disabled(Styles.FLAT, "Flat"), disabled(Styles.TONAL, "Tonal"),
-                        disabled(Styles.ELEVATED, "Elevated"), disabled("button-outlined", "Outlined")),
+                        disabled(Styles.ELEVATED, "Elevated"), disabled(Styles.OUTLINED, "Outlined")),
                 section("ToggleButton, MenuButton, SplitMenuButton"), flow(toggle, new ToggleButton("Off"), menu, split),
                 section("Sizes: small, regular, large"), flow(small, regular, large),
                 section("Hyperlink"), flow(new Hyperlink("Link"), visited(new Hyperlink("Visited link"))),

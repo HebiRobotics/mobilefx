@@ -148,8 +148,8 @@ public class ButtonSizesTest {
         FxTester.runAndWait(() -> {
             var plain = disabled(null);
             var styled = List.of(disabled(Styles.TONAL), disabled(Styles.SUCCESS), disabled(Styles.DESTRUCTIVE),
-                    disabled("button-outlined"), disabled(Styles.ELEVATED), disabled("accent button-outlined"),
-                    disabled("success button-outlined"), disabled("destructive button-outlined"));
+                    disabled("outlined"), disabled(Styles.ELEVATED), disabled("accent outlined"),
+                    disabled("success outlined"), disabled("destructive outlined"));
             var root = new VBox(plain);
             root.getChildren().addAll(styled);
             var scene = new Scene(root, 393, 600);
@@ -200,10 +200,10 @@ public class ButtonSizesTest {
     public void disabledCombinationsTakeTheirLook() {
         FxTester.runAndWait(() -> {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
-                var outlined = disabled("button-outlined");
+                var outlined = disabled("outlined");
                 var flat = disabled(Styles.FLAT);
-                var outlinedCombos = List.of(disabled("accent button-outlined"), disabled("success button-outlined"),
-                        disabled("destructive button-outlined"));
+                var outlinedCombos = List.of(disabled("accent outlined"), disabled("success outlined"),
+                        disabled("destructive outlined"));
                 var flatCombos = List.of(disabled("accent flat"), disabled("success flat"), disabled("destructive flat"));
                 var root = new VBox(outlined, flat);
                 root.getChildren().addAll(outlinedCombos);
@@ -231,8 +231,8 @@ public class ButtonSizesTest {
     @FxTest
     public void disabledOutlinedKeepsItsOutlineOnAndroid() {
         FxTester.runAndWait(() -> {
-            var outlined = List.of(disabled("button-outlined"), disabled("accent button-outlined"),
-                    disabled("button-outlined small"), disabled("button-outlined large"));
+            var outlined = List.of(disabled("outlined"), disabled("accent outlined"),
+                    disabled("outlined small"), disabled("outlined large"));
             var filled = List.of(disabled(null), disabled(Styles.ACCENT), disabled(Styles.SMALL), disabled(Styles.LARGE));
             var root = new VBox();
             root.getChildren().addAll(outlined);
@@ -260,8 +260,8 @@ public class ButtonSizesTest {
     @FxTest
     public void outlinedHasItsOutlineOnAndroid() {
         FxTester.runAndWait(() -> {
-            var outlined = List.of(button("button-outlined"), button("accent button-outlined"),
-                    button("button-outlined small"), button("button-outlined large"));
+            var outlined = List.of(button("outlined"), button("accent outlined"),
+                    button("outlined small"), button("outlined large"));
             var plain = List.of(button(null), button(Styles.ACCENT), button(Styles.SMALL), button(Styles.LARGE));
             var root = new VBox();
             root.getChildren().addAll(outlined);
@@ -292,7 +292,7 @@ public class ButtonSizesTest {
             var outlined = List.<ButtonBase>of(new MenuButton("Menu"), new SplitMenuButton());
             var plain = List.<ButtonBase>of(new MenuButton("Menu"), new SplitMenuButton());
             for (var button : outlined) {
-                button.getStyleClass().add("button-outlined");
+                button.getStyleClass().add("outlined");
             }
             ((SplitMenuButton) outlined.get(1)).setText("Split");
             ((SplitMenuButton) plain.get(1)).setText("Split");
@@ -334,7 +334,7 @@ public class ButtonSizesTest {
             for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
                 boolean ios = platform == MobileOs.IOS;
                 var outlined = new Button("Outlined");
-                outlined.getStyleClass().add("button-outlined");
+                outlined.getStyleClass().add("outlined");
                 var elevated = new Button("Elevated");
                 elevated.getStyleClass().add(Styles.ELEVATED);
                 var plain = new Button("Plain");

@@ -296,6 +296,11 @@ $tree-cell-indent: 1.2em !default; // default JavaFX values is 18px
       }
     }
 
+    // the filler continues the row, so no divider before it
+    .column-header:last-visible {
+      -fx-border-width: 0 0 1 0;
+    }
+
     // .filler area extends from the right-most column to the edge of the table view
     >.filler {
       -fx-background-color: transparent;

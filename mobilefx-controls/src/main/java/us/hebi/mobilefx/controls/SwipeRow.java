@@ -384,7 +384,8 @@ public class SwipeRow extends StackPane {
         super.layoutChildren();
         var row = getRow();
         if (shown.get() < 1 && row != null) {
-            row.resizeRelocate(row.getLayoutX(), snappedTopInset(), row.getWidth(), snapSizeY(row.prefHeight(row.getWidth())));
+            double height = Math.max(row.minHeight(row.getWidth()), row.prefHeight(row.getWidth()));
+            row.resizeRelocate(row.getLayoutX(), snappedTopInset(), row.getWidth(), snapSizeY(height));
         }
     }
 

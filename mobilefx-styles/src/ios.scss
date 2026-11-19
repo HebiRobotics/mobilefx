@@ -50,7 +50,7 @@
   $button-height-large: 50px,
   $button-padding-x-large: 20px,
   $button-type-large: button,
-  // the style classes tonal, elevated and button-outlined as UIButton.Configuration's tinted, gray and bordered: the tint
+  // the style classes tonal, elevated and outlined as UIButton.Configuration's tinted, gray and bordered: the tint
   // lightened under the tint (provisional, see native-gaps-to-measure.md), and secondarySystemFill under the label
   $button-tonal-bg: -color-primary-container,
   $button-tonal-fg: -color-on-primary-container,

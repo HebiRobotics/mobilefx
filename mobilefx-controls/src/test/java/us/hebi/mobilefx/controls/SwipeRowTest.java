@@ -203,6 +203,42 @@ public class SwipeRowTest {
         }
     }
 
+    // a row with a min height above its pref, e.g. one with an overline, keeps the height it ends at while it opens
+    @FxTest
+    public void insertKeepsTheRowsHeight() throws Exception {
+        var row = FxTester.runAndWait(() -> {
+            var created = new ListItem();
+            created.setOverline("Overline");
+            created.setTitle("Row");
+            created.setSubtitle("Subtitle");
+            return created;
+        });
+        var swipe = FxTester.runAndWait(() -> new SwipeRow(row).action(Icons.CLOSE, "Delete", () -> {
+        }, ActionStyle.DESTRUCTIVE));
+        var list = FxTester.runAndWait(() -> new VBox(swipe));
+        FxTester.showScene(() -> {
+            var created = new Scene(list, 393, 600);
+            created.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            created.getPreferences().setReducedMotion(false);
+            return created;
+        }, 393, 600);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertTrue(row.minHeight(row.getWidth()) > row.prefHeight(row.getWidth()), "min " + row.minHeight(row.getWidth()) + " above pref " + row.prefHeight(row.getWidth()));
+            double height = row.getHeight();
+            list.getChildren().remove(swipe);
+            swipe.insert(() -> list.getChildren().add(swipe));
+            FxTester.advance(Duration.millis(INSERT_END_MILLIS - 100));
+            assertTrue(swipe.getHeight() < height, "opening at " + swipe.getHeight() + " px");
+            assertEquals(height, row.getHeight(), "row before the end");
+            assertEquals(0, row.getLayoutY(), "row at the top before the end");
+            FxTester.advance(Duration.millis(INSERT_END_MILLIS));
+            assertEquals(height, swipe.getHeight(), "open");
+            assertEquals(height, row.getHeight(), "row after the end");
+            assertEquals(0, row.getLayoutY(), "row at the top after the end");
+        });
+    }
+
     // UIKit closes the open row from the touch down anywhere else and that touch does nothing more. Android has no
     // such modal touch outside of a scrim, so there the touch also taps, scrolls or swipes what it hit.
     @FxTest

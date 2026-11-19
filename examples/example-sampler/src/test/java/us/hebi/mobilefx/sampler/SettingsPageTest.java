@@ -111,6 +111,22 @@ public class SettingsPageTest {
         }
     }
 
+    // the navigation's row only while the sampler draws Android's bar, which the iPhone does in the Material look
+    @Test
+    public void showsTheNavigationWhereItsBarIsDrawn() throws Exception {
+        var root = startOnSettings(MobileOs.IOS, Animations.OFF);
+        var rows = rows(root);
+        FxTester.runAndWait(() -> {
+            var bars = (FakeSystemBars) root.lookup(".fake-system-bars");
+            assertTrue(lines(rows).contains("Material navigation"));
+            bars.setNavigationBarVisible(false);
+            assertFalse(lines(rows).contains("Material navigation"));
+            bars.setNavigationBarVisible(true);
+            assertEquals("Material navigation", lines(rows).get(4));
+            root.getScene().getWindow().hide();
+        });
+    }
+
     // the test pages under a line on what they are, and the app's version, what it is and its licenses
     @Test
     public void saysWhatTheTestPagesAndTheAppAre() throws Exception {

@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.scene.layout.VBox;
@@ -47,10 +48,17 @@ final class SettingsPage extends Page {
                 choices("Light or dark", MobileTheme.appearanceProperty(),
                         List.of(Appearance.SYSTEM, Appearance.LIGHT, Appearance.DARK), "System", "Light", "Dark"),
                 choices("Accent", MobileTheme.accentProperty(), Arrays.asList(null, FIELD_ORANGE), "Default", "Orange"));
-        if (!MobilePlatform.isMobile()) {
-            appearance.getRows().add(choices("Material navigation", navigation,
-                    List.of(NavigationMode.THREE_BUTTON, NavigationMode.GESTURE), "3-button", "Gestures"));
-        }
+        // while the sampler draws Android's navigation bar: on the desktop, and on the iPhone in the Material look
+        var mode = choices("Material navigation", navigation,
+                List.of(NavigationMode.THREE_BUTTON, NavigationMode.GESTURE), "3-button", "Gestures");
+        InvalidationListener drawn = obs -> {
+            appearance.getRows().remove(mode);
+            if (bars.isNavigationBarVisible()) {
+                appearance.getRows().add(mode);
+            }
+        };
+        bars.navigationBarVisibleProperty().addListener(drawn);
+        drawn.invalidated(null);
         rows = new VBox(
                 appearance,
                 new ListGroup("Motion",

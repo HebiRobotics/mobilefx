@@ -226,7 +226,7 @@ $color-shadow: -color-shadow !default;
   -color-button-fg-pressed:     $color-accent-fg-pressed;
   -color-button-border-pressed: $color-accent-border-pressed;
 
-  &.button-outlined {
+  &.button-outlined, &.outlined {
     -color-button-bg:       -color-surface;
     -color-button-fg:       $color-accent-outlined-fg;
     -color-button-bg-hover: $color-accent-outlined-bg-hover;
@@ -257,7 +257,7 @@ $color-shadow: -color-shadow !default;
   -color-button-fg-pressed:     $color-success-fg-pressed;
   -color-button-border-pressed: $color-success-border-pressed;
 
-  &.button-outlined {
+  &.button-outlined, &.outlined {
     -color-button-bg:       -color-surface;
     -color-button-fg:       $color-success-outlined-fg;
     -color-button-bg-hover: $color-success-outlined-bg-hover;
@@ -288,7 +288,7 @@ $color-shadow: -color-shadow !default;
   -color-button-fg-pressed:     $color-danger-fg-pressed;
   -color-button-border-pressed: $color-danger-border-pressed;
 
-  &.button-outlined {
+  &.button-outlined, &.outlined {
     -color-button-bg:       -color-surface;
     -color-button-fg:       $color-danger-outlined-fg;
     -color-button-bg-hover: $color-danger-outlined-bg-hover;
@@ -362,7 +362,7 @@ $color-shadow: -color-shadow !default;
     }
   }
 
-  &.button-outlined {
+  &.button-outlined, &.outlined {
     -color-button-bg:       -color-surface;
     -color-button-fg:       $color-fg;
     -color-button-bg-hover: $color-bg-hover;

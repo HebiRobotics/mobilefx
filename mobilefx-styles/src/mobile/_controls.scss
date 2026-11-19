@@ -499,20 +499,20 @@ $badge-offset-y: 9px !default;
 }
 
 // Compose's FilledTonalButton and ElevatedButton as the style classes tonal and elevated beside accent (filled),
-// button-outlined and flat, UIButton.Configuration's tinted and gray on iOS, whose outlined is .bordered()
+// outlined and flat, UIButton.Configuration's tinted and gray on iOS, whose outlined is .bordered()
 .button.tonal {
   -color-button-bg: $button-tonal-bg;
   -color-button-fg: $button-tonal-fg;
 }
 
-.button.button-outlined, .split-menu-button.button-outlined {
+.button.outlined, .split-menu-button.outlined {
   -color-button-bg: $button-outlined-bg;
   -color-button-fg: $button-outlined-fg;
 }
 
-.button.accent.button-outlined, .button.success.button-outlined, .button.destructive.button-outlined,
-.split-menu-button.accent.button-outlined, .split-menu-button.success.button-outlined,
-.split-menu-button.destructive.button-outlined {
+.button.accent.outlined, .button.success.outlined, .button.destructive.outlined,
+.split-menu-button.accent.outlined, .split-menu-button.success.outlined,
+.split-menu-button.destructive.outlined {
   -color-button-bg: $button-outlined-bg;
 }
 
@@ -564,15 +564,15 @@ $badge-offset-y: 9px !default;
     }
 
     &.flat:disabled, &.accent.flat:disabled, &.success.flat:disabled, &.destructive.flat:disabled,
-    &.button-outlined:disabled, &.accent.button-outlined:disabled, &.success.button-outlined:disabled,
-    &.destructive.button-outlined:disabled {
+    &.outlined:disabled, &.accent.outlined:disabled, &.success.outlined:disabled,
+    &.destructive.outlined:disabled {
       @include button-disabled(transparent, -color-button-fg-disabled);
     }
   }
 
   // the outlined button's 1 dp outlineVariant outline around the capsule, at 0.1 when disabled (Button.kt:1538-1549)
   .button, .toggle-button, .menu-button, .split-menu-button {
-    &.button-outlined, &.accent.button-outlined, &.success.button-outlined, &.destructive.button-outlined {
+    &.outlined, &.accent.outlined, &.success.outlined, &.destructive.outlined {
       -fx-border-color: -color-outline-variant;
       -fx-border-width: 1px;
       -fx-border-insets: $button-inset 0;
@@ -580,26 +580,26 @@ $badge-offset-y: 9px !default;
       -fx-padding: -1px ($button-padding-x - 1px);
     }
 
-    &.button-outlined:disabled, &.accent.button-outlined:disabled, &.success.button-outlined:disabled,
-    &.destructive.button-outlined:disabled {
+    &.outlined:disabled, &.accent.outlined:disabled, &.success.outlined:disabled,
+    &.destructive.outlined:disabled {
       -fx-border-color: -color-button-outline-disabled;
     }
   }
 
   // a menu button's label and arrow are as tall as the target, the outline's insets come off the padding
   .menu-button, .split-menu-button {
-    &.button-outlined, &.accent.button-outlined, &.success.button-outlined, &.destructive.button-outlined {
+    &.outlined, &.accent.outlined, &.success.outlined, &.destructive.outlined {
       -fx-padding: (-$button-inset - 1px) ($button-padding-x - 1px);
     }
   }
 
   .button, .toggle-button {
-    &.small.button-outlined {
+    &.small.outlined {
       -fx-border-insets: math.div($min-target - $button-height-small, 2) 0;
       -fx-padding: -1px ($button-padding-x-small - 1px);
     }
 
-    &.large.button-outlined {
+    &.large.outlined {
       -fx-border-insets: 0;
       -fx-padding: -1px ($button-padding-x-large - 1px);
     }
@@ -628,8 +628,8 @@ $badge-offset-y: 9px !default;
   // measured. JavaFX weighs a pseudo-class below a style class, so each style names itself to beat its own colors.
   .button, .toggle-button, .menu-button, .split-menu-button {
     &:disabled, &.accent:disabled, &.tonal:disabled, &.success:disabled, &.destructive:disabled,
-    &.button-outlined:disabled, &.elevated:disabled, &.accent.button-outlined:disabled,
-    &.success.button-outlined:disabled, &.destructive.button-outlined:disabled {
+    &.outlined:disabled, &.elevated:disabled, &.accent.outlined:disabled,
+    &.success.outlined:disabled, &.destructive.outlined:disabled {
       -color-button-bg: -color-secondary-container;
       -color-button-bg-hover: -color-button-bg;
       -color-button-bg-focused: -color-button-bg;

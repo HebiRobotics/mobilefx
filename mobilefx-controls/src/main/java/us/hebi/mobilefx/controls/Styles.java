@@ -35,7 +35,7 @@ public final class Styles {
     /** An icon button with a filled background, and on Android a filled text field */
     public static final String FILLED = "filled";
 
-    /** An icon button or card with an outline */
+    /** A button or menu button with an outline, bordered on iOS, and an icon button or card with an outline */
     public static final String OUTLINED = "outlined";
 
     /** A button or menu button that shows only its graphic */

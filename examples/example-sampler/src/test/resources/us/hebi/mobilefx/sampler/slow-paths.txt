@@ -250,7 +250,7 @@ ios | [pressed] | opacity | .catalog-platforms .segmented-control ToggleButton.t
 ios | [pressed] | opacity | .large-title-content .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [pressed] | opacity | .list-item .trailing Button.button
 ios | [pressed] | opacity | .list-item .trailing Button.button.accent
-ios | [pressed] | opacity | .list-item .trailing Button.button.button-outlined
+ios | [pressed] | opacity | .list-item .trailing Button.button.outlined
 ios | [pressed] | opacity | .list-item .trailing Button.button.destructive
 ios | [pressed] | opacity | .list-item .trailing Button.button.elevated
 ios | [pressed] | opacity | .list-item .trailing Button.button.flat
