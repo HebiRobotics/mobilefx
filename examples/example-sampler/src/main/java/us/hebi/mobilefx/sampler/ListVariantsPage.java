@@ -1,0 +1,246 @@
+package us.hebi.mobilefx.sampler;
+
+import javafx.collections.FXCollections;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import us.hebi.mobilefx.controls.Avatar;
+import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.ListItemCell;
+import us.hebi.mobilefx.controls.ListSection;
+import us.hebi.mobilefx.controls.ScrollingListViewSkin;
+import us.hebi.mobilefx.controls.SectionIndex;
+import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.controls.TextRole;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static us.hebi.mobilefx.sampler.SamplerPages.avatar;
+import static us.hebi.mobilefx.sampler.SamplerPages.column;
+import static us.hebi.mobilefx.sampler.SamplerPages.flow;
+import static us.hebi.mobilefx.sampler.SamplerPages.joined;
+import static us.hebi.mobilefx.sampler.SamplerPages.section;
+import static us.hebi.mobilefx.sampler.SamplerPages.sticky;
+
+/**
+ * The list checks: ListView with selection and sections, list items, a chat list, a long list and scroll panes
+ *
+ * @author Florian Enner
+ * @since 19 Nov 2026
+ */
+final class ListVariantsPage {
+
+    static Region create() {
+        return joined(sticky("ListView"), listView(), sticky("ListView in sections"), sectionedList(),
+                sticky("List items"), listItemVariants(), sticky("ListView of ListItems"), listItemList(),
+                sticky("Chat list"), chatList(), sticky("Index"), indexFixture());
+    }
+
+    // A chat's timeline whose rows stack from the end: new messages keep the end in view until a scroll leaves it, and
+    // older ones that come in above leave the messages in view where they are
+    private static Region chatList() {
+        // the numbers of the newest and the oldest message
+        int[] newest = {103};
+        int[] oldest = {100};
+        var list = new ListView<String>();
+        list.setSelectionModel(null);
+        list.setFocusModel(null);
+        list.setCellFactory(view -> new ListItemCell<String>(ListItem::setTitle));
+        var skin = new ScrollingListViewSkin<>(list);
+        skin.setStackFromEnd(true);
+        list.setSkin(skin);
+        list.getItems().addAll(messages(oldest[0], newest[0]));
+        var add = new Button("Add 3 new");
+        add.setOnAction(event -> {
+            list.getItems().addAll(messages(newest[0] + 1, newest[0] + 3));
+            newest[0] += 3;
+        });
+        var load = new Button("Load 10 older");
+        load.setOnAction(event -> {
+            list.getItems().addAll(0, messages(oldest[0] - 10, oldest[0] - 1));
+            oldest[0] -= 10;
+        });
+        list.setPrefHeight(280);
+        return column(list, flow(add, load));
+    }
+
+    // the messages of the numbers, short and long ones in turn
+    private static List<String> messages(int from, int to) {
+        var messages = new ArrayList<String>();
+        for (int n = from; n <= to; n++) {
+            messages.add(CHAT[Math.floorMod(n * 7, CHAT.length)]);
+        }
+        return messages;
+    }
+
+    private static Region listView() {
+        var list = new ListView<>(FXCollections.observableArrayList("First", "Second", "Third", "Fourth", "Fifth"));
+        // short enough that the strip below fits a phone below the sampler's bar, a finger on the list or the lines does not scroll the page
+        list.setPrefHeight(152);
+        list.getSelectionModel().select(1);
+        return column(list);
+    }
+
+    static Region scrolling() {
+        var lines = new VBox();
+        for (int i = 1; i <= 20; i++) {
+            if (i % 10 == 1) {
+                // pinned at the top while its lines scroll under it
+                var header = new ListSection("Lines " + i + " to " + (i + 9));
+                header.setSticky(true);
+                lines.getChildren().add(header);
+            }
+            lines.getChildren().add(new Label("Line " + i));
+        }
+        var scroll = new ScrollPane(lines);
+        scroll.setPrefHeight(112);
+        var fullPage = TextRole.CAPTION_1.label("Sticky headers on a full page: the Tabs and pages demo's Second tab");
+        fullPage.getStyleClass().add(Styles.TEXT_MUTED);
+        fullPage.setWrapText(true);
+        // wider than a phone, for the bar of a sideways scroll
+        var strip = new HBox(8);
+        for (int i = 1; i <= 12; i++) {
+            strip.getChildren().add(new Button("Column " + i));
+        }
+        var sideways = new ScrollPane(strip);
+        // with room for the desktop's bar below the buttons, which would scroll them up and down
+        sideways.setPrefHeight(64);
+        return column(section("ScrollPane"), scroll, fullPage, section("ScrollPane, sideways"), sideways);
+    }
+
+    // a ListView whose headers pin at the top while their rows scroll under them, as UITableView's plain style and
+    // Compose's stickyHeader, also once their own rows are no longer cells
+    private static Region sectionedList() {
+        var sectioned = new ListView<Node>();
+        for (String section : new String[]{"Actuators", "I/O boards", "Grippers", "Cameras"}) {
+            var header = new ListSection(section);
+            header.setSticky(true);
+            sectioned.getItems().add(header);
+            for (int i = 1; i <= 6; i++) {
+                sectioned.getItems().add(new Label(section + " " + i));
+            }
+        }
+        sectioned.setPrefHeight(152);
+        return column(sectioned);
+    }
+
+    // A fling of more than a second on a phone. As tall as the shells' pages, or as the viewport of the sampler's
+    // scroll pane that shows it, which would cut a taller list at the end of a phone's screen.
+    static Region longList() {
+        var list = new ListView<String>();
+        for (int i = 1; i <= 200; i++) {
+            list.getItems().add("Row " + i);
+        }
+        list.setPrefHeight(560);
+        list.sceneProperty().addListener((obs, old, scene) -> {
+            for (Node above = list.getParent(); above != null; above = above.getParent()) {
+                if (above instanceof ScrollPane scroll) {
+                    scroll.setFitToHeight(true);
+                    return;
+                }
+            }
+        });
+        return list;
+    }
+
+    // the letters as rows of a section each, the fixture of the index
+    private static Region indexFixture() {
+        var sections = new ArrayList<ListSection>();
+        var lines = new VBox();
+        for (char letter = 'A'; letter <= 'H'; letter++) {
+            var header = new ListSection(String.valueOf(letter));
+            sections.add(header);
+            lines.getChildren().add(header);
+            for (int i = 1; i <= 4; i++) {
+                lines.getChildren().add(new Label(letter + " " + i));
+            }
+        }
+        var scroll = new ScrollPane(lines);
+        scroll.setFitToWidth(true);
+        var index = new SectionIndex(scroll, sections.toArray(ListSection[]::new));
+        var indexed = new StackPane(scroll, index);
+        StackPane.setAlignment(index, Pos.CENTER_RIGHT);
+        indexed.setPrefHeight(240);
+        return column(section("SectionIndex, a tap or a drag jumps to a section"), indexed);
+    }
+
+    private static Region listItemVariants() {
+        var module = new ListItem("Module", "Two lines with a detail button");
+        module.setAccessory(ListItem.Accessory.DETAIL);
+        var update = new ListItem("Update", "Three lines, a progress bar below");
+        update.setAccessory(ListItem.Accessory.DISCLOSURE);
+        update.setContent(new ProgressBar(0.4));
+        var firmware = new ListItem("Firmware", "Three lines, an overline above");
+        firmware.setAccessory(ListItem.Accessory.DISCLOSURE);
+        firmware.setOverline("Overline");
+        var dividers = new VBox(new ListItem("First", "With dividers"),
+                new ListItem("Second", "The style class dividers"));
+        dividers.getStyleClass().add("dividers");
+        var content = new VBox(new ListSection("Detail button and three lines"), module, update, firmware,
+                new ListSection("Dividers"), dividers);
+        return content;
+    }
+
+    // Two-line rows with avatars in a ListView, which take the ListItem's height and divider. Rows that open a page
+    // take no selection, which a tapped row would keep after the way back, and a long subtitle ends before the time.
+    private static Region listItemList() {
+        var list = new ListView<>(FXCollections.observableArrayList(SamplePhotos.captions()));
+        list.setSelectionModel(null);
+        list.setFocusModel(null);
+        list.setCellFactory(view -> new ListCell<>() {
+            private final Avatar avatar = new Avatar();
+            private final Label time = new Label();
+            private final ListItem row = new ListItem();
+
+            {
+                time.getStyleClass().addAll(TextRole.CAPTION_1.getStyleClass(), Styles.TEXT_MUTED);
+                row.setLeading(avatar);
+                row.setTrailing(time);
+                row.setAccessory(ListItem.Accessory.DISCLOSURE);
+                row.setOnAction(event -> System.out.println("sampler: open " + getItem()));
+            }
+
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+                avatar.setName(item);
+                avatar.setImage(SamplePhotos.avatar(item));
+                row.setTitle(item);
+                row.setSubtitle(getIndex() == 0
+                        ? "A subtitle longer than the row, which ends in an ellipsis before the time"
+                        : "Last seen at the lab");
+                time.setText((9 + getIndex()) + ":41");
+                setGraphic(row);
+            }
+        });
+        // four rows and a half
+        list.setPrefHeight(280);
+        var content = new VBox(list);
+        return content;
+    }
+
+    private static final String[] CHAT = {"Arm is back online.",
+            "Can you run the calibration again before lunch? The wrist drifted a little during the last run.",
+            "On it.",
+            "Done. The offsets are within a tenth of a degree now, and the gripper closes cleanly at full speed.",
+            "Great, thanks!",
+            "The logs are in the shared folder if you want to compare them with yesterday's run."};
+
+    private ListVariantsPage() {
+    }
+
+}

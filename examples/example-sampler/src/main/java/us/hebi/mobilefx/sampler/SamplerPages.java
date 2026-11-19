@@ -1,20 +1,15 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
-import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
-import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
-import javafx.scene.Scene;
-import javafx.scene.control.Accordion;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -24,76 +19,47 @@ import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.PasswordField;
-import javafx.scene.control.ProgressBar;
-import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TitledPane;
-import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
-import javafx.scene.control.TreeItem;
-import javafx.scene.control.TreeView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
-import javafx.util.Duration;
 import us.hebi.mobilefx.controls.ActionSheet;
 import us.hebi.mobilefx.controls.ActionStyle;
 import us.hebi.mobilefx.controls.Avatar;
-import us.hebi.mobilefx.controls.AvatarGroup;
 import us.hebi.mobilefx.controls.BottomAppBar;
 import us.hebi.mobilefx.controls.BottomSheet;
-import us.hebi.mobilefx.controls.Card;
-import us.hebi.mobilefx.controls.Carousel;
-import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.FilterChip;
 import us.hebi.mobilefx.controls.FloatingActionButton;
-import us.hebi.mobilefx.controls.Gestures;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
-import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.InputTraits;
 import us.hebi.mobilefx.controls.ListGroup;
 import us.hebi.mobilefx.controls.ListItem;
-import us.hebi.mobilefx.controls.ListItemCell;
-import us.hebi.mobilefx.controls.ListReorder;
 import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.NavigationDrawer;
-import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.Page;
-import us.hebi.mobilefx.controls.PageIndicator;
-import us.hebi.mobilefx.controls.Pager;
-import us.hebi.mobilefx.controls.PhotoViewer;
 import us.hebi.mobilefx.controls.Popover;
 import us.hebi.mobilefx.controls.PullToRefresh;
 import us.hebi.mobilefx.controls.SceneDialog;
 import us.hebi.mobilefx.controls.ScreenOrientation;
-import us.hebi.mobilefx.controls.Scrolling;
-import us.hebi.mobilefx.controls.ScrollingListViewSkin;
 import us.hebi.mobilefx.controls.SearchBar;
-import us.hebi.mobilefx.controls.SectionIndex;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SideSheet;
-import us.hebi.mobilefx.controls.Skeleton;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
-import us.hebi.mobilefx.controls.SwipeRow;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.controls.Tag;
 import us.hebi.mobilefx.controls.TextRole;
@@ -116,7 +82,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
@@ -390,19 +355,13 @@ public class SamplerPages {
                 new SamplerPage(CONTROLS, "Date and time", "Time and date pickers, calendar", DateAndTimePage::create),
                 new SamplerPage(CONTROLS, "Sliders and joysticks", "Sliders, range slider, joysticks", SlidersPage::create),
                 new SamplerPage(CONTROLS, "Menus", "Menu button and context menu", MenusPage::create),
-                new SamplerPage(CONTENT, "Lists", "Rows, sections, swipe, reorder",
-                        () -> refreshing(joined(sticky("Rows with tags"), statusRows(), sticky("Disclosure and switch"),
-                                connectionRows(), sticky("Checkmarks"), unitRows(), sticky("Swipe and reorder"), swipeAndReorder(),
-                                sticky("Index"), sectionIndex()))),
-                new SamplerPage(CONTENT, "Tables and trees", "Table view and tree view", SamplerPages::tablesAndTrees),
-                new SamplerPage(CONTENT, "Avatars and tags", "Avatars, avatar group, status tags",
-                        () -> joined(new ListSection("Avatars"), avatars(), new ListSection("Tags in rows"), tagRows())),
-                new SamplerPage(CONTENT, "Cards and sections", "Cards, titled panes, accordion",
-                        () -> joined(new ListSection("Cards"), cards(), new ListSection("Sections"), sections())),
-                new SamplerPage(CONTENT, "Carousels", "Carousels, pager, page indicator", SamplerPages::carousels),
-                new SamplerPage(CONTENT, "Photos", "Thumbnails and a zoomable viewer", SamplerPages::photoViewer),
-                new SamplerPage(CONTENT, "Progress and empty states", "Progress, skeletons, empty states",
-                        () -> joined(new ListSection("Progress"), progress(), new ListSection("Placeholders"), placeholders())),
+                new SamplerPage(CONTENT, "Lists", "Rows, sections, swipe, reorder", ListsPage::create),
+                new SamplerPage(CONTENT, "Tables and trees", "Table view and tree view", TablesAndTreesPage::create),
+                new SamplerPage(CONTENT, "Avatars and tags", "Avatars, avatar group, status tags", AvatarsPage::create),
+                new SamplerPage(CONTENT, "Cards and sections", "Cards, titled panes, accordion", CardsPage::create),
+                new SamplerPage(CONTENT, "Carousels", "Carousels, pager, page indicator", CarouselsPage::create),
+                new SamplerPage(CONTENT, "Photos", "Thumbnails and a zoomable viewer", PhotosPage::create),
+                new SamplerPage(CONTENT, "Progress and empty states", "Progress, skeletons, empty states", ProgressPage::create),
                 new SamplerPage(NAVIGATION, "Tabs and pages", "Tab bar, pushed pages, large title", SamplerPages::tabsAndPages,
                         "Tap a robot, then swipe back from the left edge",
                         "Scroll Modules: each robot's header stays on top",
@@ -481,10 +440,8 @@ public class SamplerPages {
                 new SamplerPage(CHECKS, "Menus at the bottom", "Menus that open upward", MenusPage::menusAtTheBottom),
                 new SamplerPage(CHECKS, "Long menus", "Menus with 40 items that scroll", MenusPage::longMenus),
                 new SamplerPage(CHECKS, "List variants", "Selection, three lines, dividers, truncation, chat",
-                        () -> joined(sticky("ListView"), listView(), sticky("ListView in sections"), sectionedList(),
-                                sticky("List items"), listItemVariants(), sticky("ListView of ListItems"), listItemList(),
-                                sticky("Chat list"), chatList(), sticky("Index"), indexFixture())),
-                new SamplerPage(CHECKS, "Long list","A list view of 200 rows", SamplerPages::longList),
+                        ListVariantsPage::create),
+                new SamplerPage(CHECKS, "Long list","A list view of 200 rows", ListVariantsPage::longList),
                 new SamplerPage(CHECKS, "Dialog layouts", "Long actions and sign-in fields in dialogs", SamplerPages::dialogLayouts),
                 new SamplerPage(CHECKS, "Stacked overlays", "Sheets, dialog and popover over each other", SamplerPages::stackedOverlays,
                         "The sheet opens an alert and a snackbar over itself",
@@ -528,7 +485,7 @@ public class SamplerPages {
                 new SamplerPage(CHECKS, "Screen reader", "Button, switch, text field and list view", SamplerPages::screenReader),
                 new SamplerPage(CHECKS, "Open search view", "Search view open with a query", SamplerPages::openSearchView,
                         "The search opens with the demo, with a query"),
-                new SamplerPage(CHECKS, "Scroll panes", "Sticky lines and a sideways strip", SamplerPages::scrolling),
+                new SamplerPage(CHECKS, "Scroll panes", "Sticky lines and a sideways strip", ListVariantsPage::scrolling),
                 new SamplerPage(CHECKS, "Focus and keyboard", "A dialog and tabs beside a focused field", SamplerPages::focusAndKeyboard),
                 new SamplerPage(CHECKS, "Bars, rows and fields", "Title graphics, long rows, placeholders",
                         RowsAndFieldsPage::create)));
@@ -538,54 +495,11 @@ public class SamplerPages {
         return List.copyOf(pages);
     }
 
-    // the phone sampler's own scroll refreshes it when pulled at its top, the way an app's list page does on both platforms
-    private static Region refreshing(Region page) {
-        page.getProperties().put(PullToRefresh.class, Boolean.TRUE);
-        return page;
-    }
-
     /**
      * Whether the page wants a {@link PullToRefresh} on the scroll that shows it
      */
     static boolean refreshes(Region page) {
         return page.getProperties().containsKey(PullToRefresh.class);
-    }
-
-    // A chat's timeline whose rows stack from the end: new messages keep the end in view until a scroll leaves it, and
-    // older ones that come in above leave the messages in view where they are
-    private static Region chatList() {
-        // the numbers of the newest and the oldest message
-        int[] newest = {103};
-        int[] oldest = {100};
-        var list = new ListView<String>();
-        list.setSelectionModel(null);
-        list.setFocusModel(null);
-        list.setCellFactory(view -> new ListItemCell<String>(ListItem::setTitle));
-        var skin = new ScrollingListViewSkin<>(list);
-        skin.setStackFromEnd(true);
-        list.setSkin(skin);
-        list.getItems().addAll(messages(oldest[0], newest[0]));
-        var add = new Button("Add 3 new");
-        add.setOnAction(event -> {
-            list.getItems().addAll(messages(newest[0] + 1, newest[0] + 3));
-            newest[0] += 3;
-        });
-        var load = new Button("Load 10 older");
-        load.setOnAction(event -> {
-            list.getItems().addAll(0, messages(oldest[0] - 10, oldest[0] - 1));
-            oldest[0] -= 10;
-        });
-        list.setPrefHeight(280);
-        return column(list, flow(add, load));
-    }
-
-    // the messages of the numbers, short and long ones in turn
-    private static List<String> messages(int from, int to) {
-        var messages = new ArrayList<String>();
-        for (int n = from; n <= to; n++) {
-            messages.add(CHAT[Math.floorMod(n * 7, CHAT.length)]);
-        }
-        return messages;
     }
 
     // the columns of several pages one below the other, each under a header of its former name, as one page
@@ -595,7 +509,7 @@ public class SamplerPages {
     }
 
     // a header of a joined page that pins at the top of the sampler's scroll until the next one pushes it up
-    private static ListSection sticky(String text) {
+    static ListSection sticky(String text) {
         var header = new ListSection(text);
         header.setSticky(true);
         return header;
@@ -618,140 +532,6 @@ public class SamplerPages {
         return button;
     }
 
-    // progress as far as it got, and a bar and ring that show while the switch is on
-    private static Region progress() {
-        var bar = new ProgressBar(0.4);
-        bar.setMaxWidth(Double.MAX_VALUE);
-        var indeterminateBar = new ProgressBar(ProgressBar.INDETERMINATE_PROGRESS);
-        indeterminateBar.setMaxWidth(Double.MAX_VALUE);
-        var indeterminateIndicator = new ProgressIndicator(ProgressIndicator.INDETERMINATE_PROGRESS);
-        var running = briefly();
-        for (Node node : new Node[]{indeterminateBar, indeterminateIndicator}) {
-            Nodes.bindShown(node, running.selectedProperty());
-        }
-        var scanning = ListItem.control("Indeterminate", running);
-        return column(
-                section("ProgressBar"), reading("Determinate", "40 %"), bar, scanning, indeterminateBar,
-                section("ProgressIndicator"), flow(new ProgressIndicator(0.6), indeterminateIndicator));
-    }
-
-    // a switch that turns itself off after a few seconds, for an animation that must not run at rest
-    private static Switch briefly() {
-        var toggle = new Switch();
-        var off = new PauseTransition(Duration.seconds(5));
-        off.setOnFinished(event -> toggle.setSelected(false));
-        toggle.selectedProperty().addListener((obs, was, on) -> {
-            if (on) {
-                off.playFromStart();
-            } else {
-                off.stop();
-            }
-        });
-        return toggle;
-    }
-
-    // rows that load: the placeholders stand in for their text and icons while the switch is on
-    private static Region placeholders() {
-        var rows = new VBox();
-        for (int i = 0; i < 3; i++) {
-            var row = new ListItem();
-            row.setTitle(ROSTER[i][0]);
-            row.setSubtitle(ROSTER[i][1]);
-            row.setLeading(Icons.CHECK.create());
-            rows.getChildren().add(row);
-        }
-        var skeleton = new Skeleton(rows);
-        var toggle = briefly();
-        toggle.selectedProperty().bindBidirectional(skeleton.loadingProperty());
-        var loading = ListItem.control("Loading", toggle);
-        // UIKit's search state, and its loading state while the switch is on
-        var search = EmptyState.search("Gripper");
-        var spinner = EmptyState.loading();
-        var state = new StackPane(search);
-        var again = briefly();
-        again.selectedProperty().addListener((obs, was, on) -> state.getChildren().setAll(on ? spinner : search));
-        var searching = ListItem.control("Searching", again);
-        var empty = new EmptyState(Icons.SCHEDULE, "No logs yet", "Nothing to show yet.");
-        var retry = new Button("Try again");
-        retry.getStyleClass().add(Styles.FLAT);
-        retry.setOnAction(event -> System.out.println("sampler: try again"));
-        var offline = new EmptyState(Icons.REFRESH, "Can't reach the robot", "Nothing to show yet.");
-        offline.setAction(retry);
-        return column(section("Skeleton"), loading, skeleton, section("Search without results"), searching, state,
-                section("EmptyState"), empty, section("EmptyState with an action"), offline);
-    }
-
-    private static Region cards() {
-        return column(
-                section("Card"), card("Filled", "The platform's card surface with the medium radius.", "Action", Card.Kind.FILLED),
-                section("Card outlined"), card("Outlined", "On the page color with a border.", "Action", Card.Kind.OUTLINED),
-                section("Card elevated"), card("Elevated", "Raised from the page by a shadow.", "Action", Card.Kind.ELEVATED));
-    }
-
-    private static Region carousels() {
-        // last, so the carousels above stay where the phone scripts find them
-        var paged = carousel(Carousel.Layout.HERO, 200);
-        var pager = new Pager(robotPages(200));
-        pager.getStylesheets().add(PAGER_PICTURES);
-        return column(
-                section("Carousel, multi-browse"), carousel(Carousel.Layout.MULTI_BROWSE, 160),
-                section("Carousel, hero"), carousel(Carousel.Layout.HERO, 200),
-                section("Carousel, uncontained"), carousel(Carousel.Layout.UNCONTAINED, 120),
-                section("Carousel, hero, with a PageIndicator"), paged, new StackPane(new PageIndicator(paged)),
-                section("Pager with a PageIndicator"), pager, new StackPane(new PageIndicator(pager)));
-    }
-
-    private static Region listView() {
-        var list = new ListView<>(FXCollections.observableArrayList("First", "Second", "Third", "Fourth", "Fifth"));
-        // short enough that the strip below fits a phone below the sampler's bar, a finger on the list or the lines does not scroll the page
-        list.setPrefHeight(152);
-        list.getSelectionModel().select(1);
-        return column(list);
-    }
-
-    private static Region scrolling() {
-        var lines = new VBox();
-        for (int i = 1; i <= 20; i++) {
-            if (i % 10 == 1) {
-                // pinned at the top while its lines scroll under it
-                var header = new ListSection("Lines " + i + " to " + (i + 9));
-                header.setSticky(true);
-                lines.getChildren().add(header);
-            }
-            lines.getChildren().add(new Label("Line " + i));
-        }
-        var scroll = new ScrollPane(lines);
-        scroll.setPrefHeight(112);
-        var fullPage = TextRole.CAPTION_1.label("Sticky headers on a full page: the Tabs and pages demo's Second tab");
-        fullPage.getStyleClass().add(Styles.TEXT_MUTED);
-        fullPage.setWrapText(true);
-        // wider than a phone, for the bar of a sideways scroll
-        var strip = new HBox(8);
-        for (int i = 1; i <= 12; i++) {
-            strip.getChildren().add(new Button("Column " + i));
-        }
-        var sideways = new ScrollPane(strip);
-        // with room for the desktop's bar below the buttons, which would scroll them up and down
-        sideways.setPrefHeight(64);
-        return column(section("ScrollPane"), scroll, fullPage, section("ScrollPane, sideways"), sideways);
-    }
-
-    // a ListView whose headers pin at the top while their rows scroll under them, as UITableView's plain style and
-    // Compose's stickyHeader, also once their own rows are no longer cells
-    private static Region sectionedList() {
-        var sectioned = new ListView<Node>();
-        for (String section : new String[]{"Actuators", "I/O boards", "Grippers", "Cameras"}) {
-            var header = new ListSection(section);
-            header.setSticky(true);
-            sectioned.getItems().add(header);
-            for (int i = 1; i <= 6; i++) {
-                sectioned.getItems().add(new Label(section + " " + i));
-            }
-        }
-        sectioned.setPrefHeight(152);
-        return column(sectioned);
-    }
-
     // a field above a dialog's button and a tab pane, which keep the focus and the keyboard through a tap on the button,
     // on a tab or on a tab's blank
     private static Region focusAndKeyboard() {
@@ -767,25 +547,6 @@ public class SamplerPages {
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.setPrefHeight(120);
         return column(section("Dialog over the keyboard"), field, dialog, section("Tabs beside a focused field"), tabsField, tabs);
-    }
-
-    // A fling of more than a second on a phone. As tall as the shells' pages, or as the viewport of the sampler's
-    // scroll pane that shows it, which would cut a taller list at the end of a phone's screen.
-    private static Region longList() {
-        var list = new ListView<String>();
-        for (int i = 1; i <= 200; i++) {
-            list.getItems().add("Row " + i);
-        }
-        list.setPrefHeight(560);
-        list.sceneProperty().addListener((obs, old, scene) -> {
-            for (Node above = list.getParent(); above != null; above = above.getParent()) {
-                if (above instanceof ScrollPane scroll) {
-                    scroll.setFitToHeight(true);
-                    return;
-                }
-            }
-        });
-        return list;
     }
 
     private static Region overlays() {
@@ -957,256 +718,16 @@ public class SamplerPages {
         return alert;
     }
 
-    // rows with their state at the end: one warm, one in fault and one switched off
-    private static Region tagRows() {
-        var shoulder = new ListItem("Row", "OK and warning tags");
-        shoulder.setTrailing(new HBox(6, new Tag(Tag.Kind.OK, "OK"), new Tag(Tag.Kind.WARNING, "40 °C")));
-        var elbow = new ListItem("Row", "Error tag");
-        elbow.setTrailing(new Tag(Tag.Kind.ERROR, "ERR"));
-        var wrist = new ListItem("Row", "Muted tag");
-        wrist.setTrailing(new Tag(Tag.Kind.MUTED, "OFF"));
-        var content = new VBox(shoulder, elbow, wrist);
-        return content;
-    }
-
-    // A row that swipes either way, and UITableView's reorder in its editing state, on Android the drag handle as a
-    // borrowed idiom: five of the eight rows, so a lifted one scrolls the rest in at the edge
-    private static Region swipeAndReorder() {
-        var swipeContent = new ListItem("SwipeRow", "Drag it either way");
-        // a stock button that a swipe from it must not fire
-        var open = new Button("Open");
-        open.getStyleClass().add(Styles.FLAT);
-        open.setOnAction(event -> System.out.println("sampler: swipe row button"));
-        swipeContent.setTrailing(open);
-        var swipe = new SwipeRow(swipeContent)
-                .action(Icons.CLOSE, "Delete", () -> {
-                }, ActionStyle.DESTRUCTIVE)
-                .action(Icons.REFRESH, "Again", () -> {
-                })
-                .leadingAction(Icons.EDIT, "Done", () -> {
-                });
-        var list = new ListView<>(FXCollections.observableArrayList("Base", "Shoulder", "Elbow", "Wrist 1",
-                "Wrist 2", "Wrist 3", "Gripper", "Camera"));
-        ScrollingListViewSkin.setVisibleRowCount(list, 5);
-        // rows of ListItems, which start where the page's other rows do
-        list.setCellFactory(view -> new ListItemCell<>(ListItem::setTitle));
-        ListReorder.setReorderable(list, true);
-        var reorder = new ToggleButton("Reorder");
-        reorder.setSelected(true);
-        reorder.selectedProperty().addListener((obs, old, on) -> ListReorder.setReorderable(list, on));
-        var content = new VBox(swipe, column(section("ListReorder, the grip lifts a row"), reorder), list);
-        return content;
-    }
-
-    // UITableView's section index over rows by letter, on Android the strip as a borrowed idiom
-    private static Region sectionIndex() {
-        var sections = new ArrayList<ListSection>();
-        var rows = new VBox();
-        for (char letter = 'A'; letter <= 'H'; letter++) {
-            var header = new ListSection(String.valueOf(letter));
-            sections.add(header);
-            rows.getChildren().add(header);
-            for (int i = 1; i <= 4; i++) {
-                rows.getChildren().add(new ListItem(letter + " " + i));
-            }
-        }
-        var scroll = new ScrollPane(rows);
-        scroll.setFitToWidth(true);
-        var index = new SectionIndex(scroll, sections.toArray(ListSection[]::new));
-        var indexed = new StackPane(scroll, index);
-        StackPane.setAlignment(index, Pos.CENTER_RIGHT);
-        indexed.setPrefHeight(240);
-        var content = new VBox(column(section("SectionIndex, a tap or a drag jumps to a section")), indexed);
-        return content;
-    }
-
-    // the letters as rows of a section each, the fixture of the index
-    private static Region indexFixture() {
-        var sections = new ArrayList<ListSection>();
-        var lines = new VBox();
-        for (char letter = 'A'; letter <= 'H'; letter++) {
-            var header = new ListSection(String.valueOf(letter));
-            sections.add(header);
-            lines.getChildren().add(header);
-            for (int i = 1; i <= 4; i++) {
-                lines.getChildren().add(new Label(letter + " " + i));
-            }
-        }
-        var scroll = new ScrollPane(lines);
-        scroll.setFitToWidth(true);
-        var index = new SectionIndex(scroll, sections.toArray(ListSection[]::new));
-        var indexed = new StackPane(scroll, index);
-        StackPane.setAlignment(index, Pos.CENTER_RIGHT);
-        indexed.setPrefHeight(240);
-        return column(section("SectionIndex, a tap or a drag jumps to a section"), indexed);
-    }
-
-    // TitledPane and Accordion as expandable sections
-    private static Region sections() {
-        var open = new TitledPane("TitledPane, open", new VBox(reading("Its content under the title", "Value"),
-                reading("A second row", "Value"), reading("A third row", "Value")));
-        open.getStylesheets().add(ROWS_CONTENT);
-        var closed = new TitledPane("TitledPane, closed", new Label("Shown after a tap on the title"));
-        closed.setExpanded(false);
-        var accordion = new Accordion(
-                new TitledPane("Section 1", new Label("Content")),
-                new TitledPane("Section 2", new Label("Content")),
-                new TitledPane("Section 3", new Label("Content")));
-        accordion.setExpandedPane(accordion.getPanes().get(0));
-        return column(
-                section("TitledPane"), open, closed,
-                section("Accordion, one section open at a time"), accordion);
-    }
-
     // a reading's name and its value at the end of the row
-    private static ListItem reading(String name, String value) {
+    static ListItem reading(String name, String value) {
         var row = new ListItem();
         row.setTitle(name);
         row.setValue(value);
         return row;
     }
 
-    // a robot lab's robots and actuators with their pictures and a new robot with its initials: the sizes, a robot's
-    // row, and a stack of more robots than it shows
-    private static Region avatars() {
-        var small = avatar("Tready");
-        small.setSize(Avatar.Size.SMALL);
-        var large = avatar("Rosie");
-        large.setSize(Avatar.Size.LARGE);
-        var initials = new Avatar("Mobile Base");
-        initials.setColorByName(true);
-        initials.setSize(Avatar.Size.LARGE);
-        var sizes = new HBox(16, small, avatar("Maggie"), large, initials);
-        sizes.setAlignment(Pos.CENTER_LEFT);
-        var actuators = new HBox(16);
-        for (String name : SamplePhotos.ACTUATORS) {
-            actuators.getChildren().add(avatar(name));
-        }
-        var robot = new ListItem("Treadward", "Avatar in a row");
-        robot.setAccessory(ListItem.Accessory.DISCLOSURE);
-        robot.setLeading(avatar("Treadward"));
-        var group = new AvatarGroup(SamplePhotos.captions().stream().map(SamplerPages::avatar).toArray(Avatar[]::new));
-        return column(
-                section("Avatar, small, medium, large and initials colored by name"), sizes,
-                section("Avatar of an actuator"), actuators,
-                section("Avatar in a ListItem"), robot,
-                section("AvatarGroup, six avatars"), group);
-    }
-
     static Avatar avatar(String name) {
         return new Avatar(name, SamplePhotos.avatar(name));
-    }
-
-    // Rows with a subtitle below the title and a status tag at the end. A tap opens the row, so the rows take no
-    // selection, which a tapped row would keep after the way back.
-    private static Region statusRows() {
-        var list = new ListView<>(FXCollections.observableArrayList(STATUS_ROWS));
-        ScrollingListViewSkin.setVisibleRowCount(list, STATUS_ROWS.length);
-        list.setSelectionModel(null);
-        list.setFocusModel(null);
-        list.setCellFactory(view -> {
-            var status = new Tag();
-            var cell = new ListItemCell<String[]>((row, item) -> {
-                row.setTitle(item[0]);
-                row.setSubtitle(item[1]);
-                status.setKind(item[2].equals("OK") ? Tag.Kind.OK : Tag.Kind.ERROR);
-                status.setText(item[2]);
-            });
-            var row = cell.getListItem();
-            row.setTrailing(status);
-            row.setAccessory(ListItem.Accessory.DISCLOSURE);
-            row.setOnAction(event -> System.out.println("sampler: open " + cell.getItem()[0]));
-            return cell;
-        });
-        var content = new VBox(list);
-        return content;
-    }
-
-    // a settings screen's rows that open a page, with what is set at the end, and one with a switch
-    private static Region connectionRows() {
-        var network = new Label("Value");
-        network.getStyleClass().add(Styles.TEXT_MUTED);
-        var wifi = new ListItem("Wi-Fi");
-        wifi.setAccessory(ListItem.Accessory.DISCLOSURE);
-        wifi.setLeading(Icons.WIFI.create());
-        wifi.setTrailing(network);
-        var off = new Label("Off");
-        off.getStyleClass().add(Styles.TEXT_MUTED);
-        var bluetooth = new ListItem("Bluetooth");
-        bluetooth.setAccessory(ListItem.Accessory.DISCLOSURE);
-        bluetooth.setLeading(Icons.BLUETOOTH.create());
-        bluetooth.setTrailing(off);
-        var on = new Switch();
-        on.setSelected(true);
-        var toggle = ListItem.control("Auto-connect", "Join known robots on start", on);
-        var content = new VBox(wifi, bluetooth, toggle);
-        return content;
-    }
-
-    // one of a few choices, checked
-    private static Region unitRows() {
-        var checkmark = new ListItem("Checkmark");
-        checkmark.setAccessory(ListItem.Accessory.CHECKMARK);
-        return new VBox(checkmark, new ListItem("No checkmark"));
-    }
-
-    private static Region listItemVariants() {
-        var module = new ListItem("Module", "Two lines with a detail button");
-        module.setAccessory(ListItem.Accessory.DETAIL);
-        var update = new ListItem("Update", "Three lines, a progress bar below");
-        update.setAccessory(ListItem.Accessory.DISCLOSURE);
-        update.setContent(new ProgressBar(0.4));
-        var firmware = new ListItem("Firmware", "Three lines, an overline above");
-        firmware.setAccessory(ListItem.Accessory.DISCLOSURE);
-        firmware.setOverline("Overline");
-        var dividers = new VBox(new ListItem("First", "With dividers"),
-                new ListItem("Second", "The style class dividers"));
-        dividers.getStyleClass().add("dividers");
-        var content = new VBox(new ListSection("Detail button and three lines"), module, update, firmware,
-                new ListSection("Dividers"), dividers);
-        return content;
-    }
-
-    // Two-line rows with avatars in a ListView, which take the ListItem's height and divider. Rows that open a page
-    // take no selection, which a tapped row would keep after the way back, and a long subtitle ends before the time.
-    private static Region listItemList() {
-        var list = new ListView<>(FXCollections.observableArrayList(SamplePhotos.captions()));
-        list.setSelectionModel(null);
-        list.setFocusModel(null);
-        list.setCellFactory(view -> new ListCell<>() {
-            private final Avatar avatar = new Avatar();
-            private final Label time = new Label();
-            private final ListItem row = new ListItem();
-
-            {
-                time.getStyleClass().addAll(TextRole.CAPTION_1.getStyleClass(), Styles.TEXT_MUTED);
-                row.setLeading(avatar);
-                row.setTrailing(time);
-                row.setAccessory(ListItem.Accessory.DISCLOSURE);
-                row.setOnAction(event -> System.out.println("sampler: open " + getItem()));
-            }
-
-            @Override
-            protected void updateItem(String item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setGraphic(null);
-                    return;
-                }
-                avatar.setName(item);
-                avatar.setImage(SamplePhotos.avatar(item));
-                row.setTitle(item);
-                row.setSubtitle(getIndex() == 0
-                        ? "A subtitle longer than the row, which ends in an ellipsis before the time"
-                        : "Last seen at the lab");
-                time.setText((9 + getIndex()) + ":41");
-                setGraphic(row);
-            }
-        });
-        // four rows and a half
-        list.setPrefHeight(280);
-        var content = new VBox(list);
-        return content;
     }
 
     // the look of the sheets without their overlays, so the snapshots show them
@@ -1334,41 +855,6 @@ public class SamplerPages {
         return rows;
     }
 
-    private record ModuleStatus(String name, String family, double temperature) {
-    }
-
-    // the arm's modules in sortable columns, and the robots with their modules in a tree with the arm open
-    private static Region tablesAndTrees() {
-        var table = new TableView<ModuleStatus>();
-        var arm = ROBOT_MODULES[0];
-        for (int i = 1; i < arm.length; i++) {
-            table.getItems().add(new ModuleStatus(arm[i], i <= 3 ? "T8-9" : "T5-4", 31.5 + 1.5 * i));
-        }
-        table.getColumns().addAll(List.of(tableColumn("Name", ModuleStatus::name), tableColumn("Family", ModuleStatus::family),
-                tableColumn("°C", ModuleStatus::temperature)));
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        table.setPrefHeight(260);
-        var robots = new TreeItem<>("Robots");
-        for (String[] robot : ROBOT_MODULES) {
-            var item = new TreeItem<>(robot[0]);
-            for (int i = 1; i < robot.length; i++) {
-                item.getChildren().add(new TreeItem<>(robot[i]));
-            }
-            item.setExpanded(robot == arm);
-            robots.getChildren().add(item);
-        }
-        var tree = new TreeView<>(robots);
-        tree.setShowRoot(false);
-        tree.setPrefHeight(320);
-        return column(section("TableView"), table, section("TreeView"), tree);
-    }
-
-    private static <T> TableColumn<ModuleStatus, T> tableColumn(String name, Function<ModuleStatus, T> value) {
-        var column = new TableColumn<ModuleStatus, T>(name);
-        column.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(value.apply(cell.getValue())));
-        return column;
-    }
-
     // A robot app's destinations in a navigation drawer, open for the snapshots, filters in a side sheet from the end
     // edge, and on a tablet the tabs on Material's navigation rail with the FAB on top, iOS keeps its tab bar
     private static Shell drawerAndRail() {
@@ -1441,55 +927,6 @@ public class SamplerPages {
 
     private static SideSheet filtersSheet() {
         return new SideSheet("Filters", new VBox(8, new CheckBox("Only connected"), new CheckBox("Only with problems"), new Button("Apply")));
-    }
-
-    // Thumbnails that open the viewer over the whole sampler, and one viewer in a root of its own on the second photo,
-    // so the snapshots show it
-    private static Region photoViewer() {
-        var photos = SamplePhotos.all();
-        var full = new PhotoViewer(photos);
-        full.setTopBar(photoBar(full));
-        full.setCaptionFactory(SamplePhotos.captions()::get);
-        var grid = new FlowPane(4, 4);
-        for (int i = 0; i < photos.size(); i++) {
-            int index = i;
-            var thumbnail = new ImageRegion(SamplePhotos.thumbnails().get(i));
-            thumbnail.setPrefSize(86, 86);
-            thumbnail.setStyle("-color-image-region-bg: -color-surface-container-high;");
-            thumbnail.setAccessibleText(SamplePhotos.captions().get(i));
-            Gestures.target(thumbnail).onTap(() -> {
-                full.setSelectedIndex(index);
-                full.show(thumbnail);
-            });
-            grid.getChildren().add(thumbnail);
-        }
-        // the viewer over the sampler would stay over the page that comes next
-        grid.sceneProperty().addListener((obs, old, scene) -> {
-            if (scene == null) {
-                full.hide();
-            }
-        });
-        var shown = new PhotoViewer(photos);
-        shown.setTopBar(photoBar(shown));
-        shown.setCaptionFactory(SamplePhotos.captions()::get);
-        shown.setSelectedIndex(1);
-        var host = new MobileRoot(new Region());
-        host.setPrefHeight(560);
-        // a drag down is the viewer's, not the page's
-        Scrolling.ownsDrags(host, Orientation.VERTICAL);
-        shown.show(host);
-        return column(section("Thumbnails"), grid, section("PhotoViewer"), host);
-    }
-
-    // a close button and the photo's place, as QLPreviewController's and Google Photos' bars have them
-    private static Node photoBar(PhotoViewer viewer) {
-        var place = new Label();
-        place.getStyleClass().add(TextRole.SUBHEADLINE.getStyleClass());
-        place.textProperty().bind(Bindings.createStringBinding(
-                () -> (viewer.getSelectedIndex() + 1) + " of " + viewer.getImages().size(), viewer.selectedIndexProperty()));
-        var bar = new HBox(8, new IconButton(Icons.CLOSE, viewer::hide), place);
-        bar.setAlignment(Pos.CENTER_LEFT);
-        return bar;
     }
 
     // badges: a dot on the first tab and a count on the second
@@ -1959,52 +1396,6 @@ public class SamplerPages {
         return label;
     }
 
-    private static Region card(String title, String text, String action, Card.Kind kind) {
-        var body = new Label(text);
-        body.setWrapText(true);
-        return new Card(kind, TextRole.TITLE_3.label(title), body, flow(new Button(action)));
-    }
-
-    private static Carousel carousel(Carousel.Layout layout, double height) {
-        var carousel = new Carousel(pictures(height));
-        carousel.setLayout(layout);
-        return carousel;
-    }
-
-    // the robots' CAD renders, each as a carousel item, without the photographs that the tall items would crop
-    private static List<Node> pictures(double height) {
-        var pictures = new ArrayList<Node>();
-        for (int i = 0; i < SamplePhotos.all().size(); i++) {
-            if (!SamplePhotos.PHOTOGRAPHED.contains(SamplePhotos.captions().get(i))) {
-                pictures.add(picture(i, height));
-            }
-        }
-        return pictures;
-    }
-
-    private static Region picture(int index, double height) {
-        var picture = new ImageRegion(SamplePhotos.thumbnails().get(index));
-        picture.setPrefHeight(height);
-        // the CAD renders whole with a margin, the photographs cut to the item
-        if (!SamplePhotos.PHOTOGRAPHED.contains(SamplePhotos.captions().get(index))) {
-            picture.setContentScale(ImageRegion.ContentScale.FIT);
-            picture.setPadding(new Insets(Math.round(height * RENDER_MARGIN)));
-        }
-        picture.setAccessibleText(SamplePhotos.captions().get(index));
-        return picture;
-    }
-
-    // a robot's picture with its name and the page's number below
-    private static List<Node> robotPages(double height) {
-        var pages = new ArrayList<Node>();
-        for (int i = 0; i < 6; i++) {
-            var picture = picture(i, height);
-            picture.getStyleClass().add("robot-picture");
-            pages.add(new VBox(4, picture, TextRole.HEADLINE.label(SamplePhotos.captions().get(i)), TextRole.SUBHEADLINE.label("Page " + (i + 1))));
-        }
-        return pages;
-    }
-
     static FilterChip chip(String text, boolean selected) {
         var chip = new FilterChip(text);
         chip.setSelected(selected);
@@ -2025,9 +1416,6 @@ public class SamplerPages {
     public static final double TABLET_WIDTH = 840;
     // [px] the standard sheet's peek, its handle and title
     private static final double STANDARD_SHEET_PEEK = 96;
-    // of a picture's height around a CAD render that fits inside it
-    private static final double RENDER_MARGIN = 0.08;
-
     /**
      * The id of the control whose popup the snapshot test opens
      */
@@ -2037,27 +1425,14 @@ public class SamplerPages {
     private static final String OPENED = "sampler-opened";
     private static final String SHOW_INFO = "sampler-show-info";
 
-    private static final String[] CHAT = {"Arm is back online.",
-            "Can you run the calibration again before lunch? The wrist drifted a little during the last run.",
-            "On it.",
-            "Done. The offsets are within a tenth of a degree now, and the gripper closes cleanly at full speed.",
-            "Great, thanks!",
-            "The logs are in the shared folder if you want to compare them with yesterday's run."};
-
-    // the Lists page's rows: title, subtitle, status
-    private static final String[][] STATUS_ROWS = {
-            {"Gripper", "Firmware 2.4.1", "OK"},
-            {"Arm", "T8-9 and T5-4", "OK"},
-            {"Mobile base", "No response for 30 s", "Error"}};
-
     // the demo's robots: name, family and firmware, status
-    private static final String[][] ROSTER = {
+    static final String[][] ROSTER = {
             {"Arm", "T8-9 and T5-4, firmware 2.4.1", "Connected"},
             {"Gripper", "T5-1, firmware 2.4.1", "Connected"},
             {"Mobile base", "R8-16, firmware 2.3.0", "Not responding"}};
 
     // the roster's robots and their modules
-    private static final String[][] ROBOT_MODULES = {
+    static final String[][] ROBOT_MODULES = {
             {"Arm", "Arm base", "Shoulder", "Elbow", "Wrist 1", "Wrist 2", "Wrist 3"},
             {"Gripper", "Gripper", "Gripper camera"},
             {"Mobile base", "Wheel front left", "Wheel front right", "Wheel rear left", "Wheel rear right", "Camera mast", "Lift"}};
@@ -2102,14 +1477,6 @@ public class SamplerPages {
                     + " .text-page .label { -fx-text-fill: black; }"
                     + " .root:dark .text-page { -fx-background-color: black; } .root:dark .text-page > Text { -fx-fill: white; }"
                     + " .root:dark .text-page .label { -fx-text-fill: white; }").getBytes(StandardCharsets.UTF_8));
-    // a titled pane over list rows, which bring the content's side inset themselves
-    private static final String ROWS_CONTENT = "data:text/css;base64," + Base64.getEncoder().encodeToString(
-            ".titled-pane > .content { -fx-padding: 0 0 8px 0; }".getBytes(StandardCharsets.UTF_8));
-    // the pager's pictures rounded as the carousel's items, shape's radius-large of each platform
-    private static final String PAGER_PICTURES = "data:text/css;base64," + Base64.getEncoder().encodeToString((
-            ".root:ios .robot-picture { -fx-background-radius: 18px; }"
-                    + " .root:android .robot-picture { -fx-background-radius: 28px; }").getBytes(StandardCharsets.UTF_8));
-
     private SamplerPages() {
     }
 
