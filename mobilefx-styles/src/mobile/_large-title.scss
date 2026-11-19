@@ -1,7 +1,8 @@
 // TopAppBar's medium and large title on top of a page's scrolling content, below the bar's row: UINavigationBar's
 // large title on iOS, 34 pt bold at the start of a 52 pt band, one size for both; the expanded part of
-// Material 3's medium and large top app bars on Android, 48 and 88 dp under the 64 dp row (112 and 152 dp),
-// Headline Small and Medium. The text sits at the band's bottom start. With a subtitle (:subtitled) the band takes
+// Material 3's medium and large flexible top app bars on Android, 48 and 56 dp under the 64 dp row (112 and 120 dp),
+// Headline Medium and Display Small. The text sits at the band's bottom start, centered in its line where it has one
+// ($medium-line-height, $large-line-height). With a subtitle (:subtitled) the band takes
 // its own height, and the title and the subtitle fill it, the paddings leaving each the line it is centered in. Where
 // the band grows with its text ($subtitled-grows, iOS) the height is its least, and TopAppBar places the two.
 @use "sass:list";
@@ -13,6 +14,7 @@ $subtitled-grows: false !default;
 $medium-height: 52px !default;
 $medium-role: large-title !default;
 $medium-padding: 0 16px 8px 16px !default;
+$medium-line-height: null !default;
 $medium-subtitled-height: 52px !default;
 $medium-subtitled-title-padding: 0 0 8px 0 !default;
 $medium-subtitle-role: caption-1 !default;
@@ -20,6 +22,7 @@ $medium-subtitle-padding: 0 !default;
 $large-height: 52px !default;
 $large-role: large-title !default;
 $large-padding: 0 16px 8px 16px !default;
+$large-line-height: null !default;
 $large-subtitled-height: 52px !default;
 $large-subtitled-title-padding: 0 0 8px 0 !default;
 $large-subtitle-role: caption-1 !default;
@@ -47,6 +50,10 @@ $large-subtitle-padding: 0 !default;
     -fx-padding: $medium-padding;
 
     > .label {
+      @if $medium-line-height {
+        -fx-min-height: $medium-line-height;
+        -fx-alignment: center-left;
+      }
       @include type($medium-role);
     }
 
@@ -74,6 +81,10 @@ $large-subtitle-padding: 0 !default;
     -fx-padding: $large-padding;
 
     > .label {
+      @if $large-line-height {
+        -fx-min-height: $large-line-height;
+        -fx-alignment: center-left;
+      }
       @include type($large-role);
     }
 

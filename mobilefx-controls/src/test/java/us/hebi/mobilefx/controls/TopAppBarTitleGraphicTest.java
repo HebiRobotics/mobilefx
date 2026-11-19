@@ -108,7 +108,7 @@ public class TopAppBarTitleGraphicTest {
                     var title = (Label) bar.lookup(".title");
                     var large = bar.getLargeTitle();
                     String of = platform + " \"" + text + "\"";
-                    assertEquals(platform == MobileOs.IOS ? 52 : 88, large.getHeight(), of + " band kept");
+                    assertEquals(platform == MobileOs.IOS ? 52 : 56, large.getHeight(), of + " band kept");
                     assertEquals(text, ((Label) large.lookup(".label")).getText(), of);
                     for (double pixels : new double[]{0, large.getHeight() / 2, large.getHeight() + 1}) {
                         page.scroll.setVvalue(pixels / (page.scroll.getContent().getLayoutBounds().getHeight()

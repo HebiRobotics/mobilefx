@@ -90,13 +90,16 @@ public class ListDetailPageTest {
             var title = inScene(detail.getTopAppBar().lookup(".title"));
             assertTrue(title.getMinX() >= detailPane.getMinX(), "detail title " + title);
             assertEquals(detailPane.getCenterX(), title.getCenterX(), 1, "centered in its pane");
-            assertEquals(inScene(list.getTopAppBar()).getHeight(), inScene(detail.getTopAppBar()).getHeight(), "one row each");
+            // the detail's small title in a row below the iPad's tab bar at the top, the list's large one below its bar
+            var row = inScene(list.getTopAppBar()).getHeight();
+            assertEquals(2 * row, inScene(detail.getTopAppBar()).getHeight(), "the title's row");
+            assertEquals(inScene(detail.getTopAppBar()).getMinY() + row, title.getMinY(), "the title in it");
             assertTrue(large.getMinY() >= inScene(list.getTopAppBar()).getMaxY(), "below the list's bar");
 
-            // both scrollers run on under the floating tab bar
-            assertTrue(split.getContentInset() > 0);
-            assertEquals(split.getContentInset(), Page.contentInset(list.scroll));
-            assertEquals(split.getContentInset(), Page.contentInset(detail.scroll));
+            // no tab bar at the bottom for the scrollers to run on under
+            assertEquals(0, split.getContentInset());
+            assertEquals(0, Page.contentInset(list.scroll));
+            assertEquals(0, Page.contentInset(detail.scroll));
         });
     }
 

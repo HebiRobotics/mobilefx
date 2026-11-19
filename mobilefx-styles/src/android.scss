@@ -136,12 +136,13 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $tab-bar-hairline: false,
   $tab-pill-padding: 4px 16px,
   $tab-pill-width: 56px,
-  // Compose's NavigationBar, not the short one: 80 dp (TallContainerHeight) above the system bar's insets, the indicator
-  // 12 dp below the top (IndicatorVerticalOffset), the Label Medium label 4 dp below it
-  // (NavigationBarIndicatorToLabelPadding) and 16 dp of the 80 below its 16 dp line (NavigationBar.kt, androidx-main f3b675e)
+  // Compose's ShortNavigationBar with its items' icons on top, which NavigationSuiteScaffold shows at a compact width:
+  // 64 dp (NavigationBarTokens.ContainerHeight) above the system bar's insets, the indicator 6 dp below the top and the
+  // Label Medium label 6 dp above the bottom (TopIconItemVerticalPadding), 4 dp between them
+  // (TopIconIndicatorToLabelPadding) (ShortNavigationBar.kt, androidx-main 0fdef378)
   $tab-bar-padding: 0,
-  $tab-bar-item-height: 80px,
-  $tab-bar-item-padding: 12px 0 16px 0,
+  $tab-bar-item-height: 64px,
+  $tab-bar-item-padding: 6px 0 6px 0,
   $tab-bar-item-spacing: 4px,
   $tab-bar-label-height: 16px,
   // NavigationBarTokens.ContainerColor SurfaceContainer
@@ -177,7 +178,7 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $height-two: 72px,
   $height-three: 88px,
   $padding-x: 16px,
-  $padding-y: 8px,
+  $padding-y: 10px,
   $spacing: 16px,
   $title-font-weight: normal,
   // a tap anywhere on a settings row with a switch flips it, as Samsung's settings, E41
@@ -474,33 +475,41 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $radius-large: shape.$radius-large,
   $elevation: dropshadow(gaussian, -color-shadow, 12, 0, 0, 4)
 );
+// Compose's FlexibleBottomAppBar (AppBar.kt:1291, androidx-main 0fdef378): 64 dp (DockedToolbarTokens.ContainerHeight,
+// AppBar.kt:2357), 16 dp at either end (:2347-2351), the items spaced between (Arrangement.SpaceBetween, :2360), on
+// the surface container (BottomAppBarTokens) in onSurface, its content color (contentColorFor, ColorScheme.kt:1111),
+// which IconButton takes (IconButtonDefaults.kt:50-52). No FAB slot, the page's FAB is over the content above it.
 @use "mobile/bottom-app-bar" with (
-  $height: 80px,
-  $padding: 0 16px 0 4px,
-  $border-width: 0
+  $height: 64px,
+  $padding: 0 16px,
+  $border-width: 0,
+  $item-color: -color-on-surface
 );
-// Material 3's medium and large top app bars, 112 and 152 dp with the 64 dp row. The medium title's baseline
-// 15.7 dp above the bar's bottom and its cap 78 dp below the top, as Material Components 1.13 on the S20
-// (Android 13) and the Android 16 phone.
-// With a subtitle, Compose's medium and large flexible bars (material3 1.4.0): 136 and 152 dp, the subtitle in Label
-// Large (20 dp line) and Title Medium (24 dp) with its baseline 24 and 28 dp above the bottom, the title's line (32 and
-// 36 dp) on the subtitle's, each text centered in its line as with Roboto's ascent and descent (0.928, 0.244 em).
+// Compose's MediumFlexibleTopAppBar and LargeFlexibleTopAppBar (AppBar.kt:618, :814, androidx-main 0fdef378): 112 and
+// 120 dp with the 64 dp row, 136 and 152 dp with a subtitle (AppBar.kt:2001-2020), the title in Headline Medium and
+// Display Small, the subtitle in Label Large and Title Medium (tokens/AppBarMediumFlexibleTokens.kt,
+// AppBarLargeFlexibleTokens.kt). Compose puts the last baseline 24 and 28 dp above the band's bottom (AppBar.kt:3611-3614)
+// but takes off what the text would not fit the band (:3226-3246), which leaves all four at the band's top: the title's
+// line of 36 and 44 dp, under it the subtitle's of 20 and 24, each text centered in its line as with Roboto's ascent and
+// descent (0.928, 0.244 em).
 @use "mobile/large-title" with (
   $font-weight: normal,
   $medium-height: 48px,
-  $medium-role: title-2,
-  $medium-padding: 0 16px 10px 16px,
+  $medium-role: large-title,
+  $medium-padding: 0 16px 12px 16px,
+  $medium-line-height: 36px,
   $medium-subtitled-height: 72px,
-  $medium-subtitled-title-padding: 1.2px 0 38.8px 0,
+  $medium-subtitled-title-padding: 0 0 36px 0,
   $medium-subtitle-role: label-large,
-  $medium-subtitle-padding: 33.2px 0 18.8px 0,
-  $large-height: 88px,
-  $large-role: large-title,
-  $large-padding: 0 16px 28px 16px,
+  $medium-subtitle-padding: 36px 0 16px 0,
+  $large-height: 56px,
+  $large-role: bar-large-title,
+  $large-padding: 0 16px 12px 16px,
+  $large-line-height: 44px,
   $large-subtitled-height: 88px,
-  $large-subtitled-title-padding: 6.5px 0 45.5px 0,
+  $large-subtitled-title-padding: 0 0 44px 0,
   $large-subtitle-role: title-3,
-  $large-subtitle-padding: 42.5px 0 21.5px 0
+  $large-subtitle-padding: 44px 0 20px 0
 );
 // Material 3 has no popover, a menu's surface without the arrow
 @use "mobile/popover" with (
@@ -528,11 +537,7 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $item-radius: shape.$radius-full,
   // NavigationDrawerTokens: secondaryContainer under onSecondaryContainer
   $color-item-bg-selected: -color-secondary-container,
-  $color-item-fg-selected: -color-on-secondary-container,
-  // PermanentDrawerSheet: ContainerWidth 360 dp, at least MinimumDrawerWidth 240 dp
-  $tiled-min-width: 240px,
-  $tiled-width: 360px,
-  $tiled-padding: 12px
+  $color-item-fg-selected: -color-on-secondary-container
 );
 @use "mobile/card" with (
   $radius: shape.$radius-medium,

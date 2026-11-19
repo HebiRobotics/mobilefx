@@ -46,8 +46,9 @@ public class BottomAppBarExitAlwaysTest {
             assertEquals(HEIGHT, inScene(bar).getMaxY());
             assertEquals(HEIGHT, inScene(page.scroll).getMaxY(), "the page reaches under the bar");
             double viewportEnd = inScene(page.scroll.lookup(".viewport")).getMaxY();
-            assertEquals(HEIGHT - height, viewportEnd, 0.5, "the content ends above the bar");
+            assertEquals(HEIGHT - height - page.fab.getHeight() - 2 * 16, viewportEnd, 0.5, "the content ends above the bar and the FAB");
             double fabTop = inScene(page.fab).getMinY();
+            assertEquals(HEIGHT - height - 16, inScene(page.fab).getMaxY(), "the FAB above the bar");
             double viewportTop = inScene(page.scroll.lookup(".viewport")).getMinY();
 
             // [px] scrolled to, the bar's offset after it: down hides, up shows at once, wherever the page is
@@ -67,7 +68,7 @@ public class BottomAppBarExitAlwaysTest {
                         "the content shows on under the bar " + at);
                 assertEquals(viewportTop - step[0], inScene(page.rows).getMinY(), 0.5, "the rows " + at);
                 if (offset < 0) {
-                    assertTrue(isIn(Touch.tap(shell.getScene(), 200, viewportEnd + 2), page.rows), "a touch in the room the bar left " + at);
+                    assertTrue(isIn(Touch.tap(shell.getScene(), 200, HEIGHT - height + 2), page.rows), "a touch in the room the bar left " + at);
                 } else {
                     assertNull(bar.getClip(), at);
                 }
@@ -302,6 +303,47 @@ public class BottomAppBarExitAlwaysTest {
         // held still, so it does not fling
         nanos[0] += 1_000_000_000;
         fire(row, MouseEvent.MOUSE_RELEASED, y + 20 + down);
+    }
+
+    // a snackbar 16 above the FAB as the FAB goes down with the bar, since Scaffold puts both on the bar's height
+    // (Scaffold.kt:234-253)
+    @FxTest
+    public void snackbarGoesWithTheBar() {
+        FxTester.runAndWait(() -> {
+            var page = new ScrollPage(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
+            var shell = phone(MobileOs.ANDROID, page);
+            var snackbar = new Snackbar("Saved");
+            snackbar.show(shell);
+            for (double pixels : new double[]{0, 30, 400}) {
+                scrollTo(shell, page.scroll, pixels);
+                assertEquals(inScene(page.fab).getMinY() - 16, inScene(snackbar.lookup(".bar")).getMaxY(), 0.5, "at " + pixels);
+            }
+        });
+    }
+
+    // a FAB swapped in while the bar is out takes the old one's place, and the bar no longer moves the old one, nor any
+    // FAB once the bar goes
+    @FxTest
+    public void fabSwappedAndBarRemovedWhileOut() {
+        FxTester.runAndWait(() -> {
+            var page = new ScrollPage(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
+            var shell = phone(MobileOs.ANDROID, page);
+            var bar = page.getBottomBar();
+            scrollTo(shell, page.scroll, 400);
+            assertEquals(-bar.getHeight(), bar.getHeightOffset(), 0.5, "the bar out");
+            double out = inScene(page.fab).getMaxY();
+            var other = new FloatingActionButton(Icons.REFRESH, () -> {
+            });
+            page.setFab(other);
+            layOut(shell);
+            assertEquals(0, page.fab.getTranslateY(), "the old one");
+            assertEquals(out, inScene(other).getMaxY(), 0.5, "where the old one was");
+
+            page.setBottomBar(null);
+            layOut(shell);
+            assertEquals(0, other.getTranslateY());
+            assertEquals(HEIGHT - 24 - 16, inScene(other).getMaxY(), 0.5, "16 above the page's end");
+        });
     }
 
     // a tab with the page on a phone's screen below its status bar and above its gesture area, under reduced motion

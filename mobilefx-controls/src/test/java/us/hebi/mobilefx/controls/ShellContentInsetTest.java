@@ -492,9 +492,9 @@ public class ShellContentInsetTest {
             page.setBottomBar(toolbar);
             var shell = phone(MobileOs.ANDROID, WIDTH, HEIGHT, page);
             var bar = inScene(toolbar);
-            assertEquals(80 + 34, bar.getHeight(), "the row over the safe area");
+            assertEquals(64 + 34, bar.getHeight(), "the row over the safe area");
             for (double x : new double[]{1, WIDTH / 2, WIDTH - 1}) {
-                for (double y : new double[]{bar.getMinY() + 1, bar.getMinY() + 40, bar.getMinY() + 79}) {
+                for (double y : new double[]{bar.getMinY() + 1, bar.getMinY() + 32, bar.getMinY() + 63}) {
                     assertTrue(isIn(pressed(shell, x, y), toolbar), "the bar at " + x + ", " + y);
                 }
             }

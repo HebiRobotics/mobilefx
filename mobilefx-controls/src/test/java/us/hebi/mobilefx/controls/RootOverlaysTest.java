@@ -205,6 +205,28 @@ public class RootOverlaysTest {
         });
     }
 
+    // a drawer without a shell takes Android's rows from its own stylesheet: they hug their icon and label as the
+    // modal rail's, the badge at the icon
+    @FxTest
+    public void androidDrawerWithoutAShell() {
+        FxTester.runAndWait(() -> {
+            var root = root(MobileOs.ANDROID, new StackPane());
+            var drawer = new NavigationDrawer("App");
+            drawer.addItem("First", Icons.CHECK, () -> {
+            });
+            drawer.addItem("Second", Icons.REFRESH, () -> {
+            }).setBadge("3");
+            drawer.show(root.getContent());
+            layOut(root);
+            var first = (Region) drawer.lookup("#drawer-first");
+            assertEquals(first.prefWidth(-1), first.getWidth(), "hugs its icon and label");
+            assertTrue(bounds(first).getMaxX() < bounds(drawer.getPanel()).getMaxX(), "short of the panel's edge");
+            var second = drawer.lookup("#drawer-second");
+            var count = bounds(second.lookup(".badge-count"));
+            assertEquals(bounds(second.lookup(".icon")).getMaxX() - 12, count.getMinX(), 0.01, "the badge at the icon");
+        });
+    }
+
     @FxTest
     public void escapeClosesWithoutAShell() {
         FxTester.runAndWait(() -> {

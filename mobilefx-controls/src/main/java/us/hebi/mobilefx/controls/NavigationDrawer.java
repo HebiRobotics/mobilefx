@@ -10,20 +10,24 @@ import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
 /**
- * Material 3's modal navigation drawer: destinations in a {@link SideSheet} from the start edge, the
- * selected one on the pill. iOS has no drawer, but apps with more destinations than a tab bar holds use
- * one there too, so it is the same drawer with the rows of the iPad's sidebar. {@link Shell#setDrawer}
- * opens it from a menu button. A tap on an item ("item") selects it, closes the drawer and runs the
- * item's action, as a tap on a {@link Shell.Tab} does. On a wide screen the shell tiles it beside the pages as
- * Material's permanent drawer and the iPad's tab sidebar, where a tap keeps it. A screen reader sees the items as tabs. The title is a headline ("headline") above the
- * items, the content a node below them.
+ * Material 3's modal navigation drawer as Compose's ModalWideNavigationRail with hideOnCollapse, which replaces it:
+ * destinations in a {@link SideSheet} from the start edge as the expanded rail's rows, the selected one on the pill.
+ * iOS has no drawer, but apps with more destinations than a tab bar holds use one there too, so it is the same drawer
+ * with the rows of the iPad's sidebar. {@link Shell#setDrawer} opens it from a menu button. A tap on an item ("item")
+ * selects it, closes the drawer and runs the item's action, as a tap on a {@link Shell.Tab} does. On a wide screen the
+ * shell shows the items beside the pages, on Material's rail and as the iPad's tab sidebar, where a tap keeps them. A
+ * screen reader sees the items as tabs. The title is a headline ("headline") above the items, the content a node below
+ * them.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -36,16 +40,13 @@ public class NavigationDrawer extends SideSheet {
      */
     public static final class Item {
 
-        private Item(String name, Icon icon, HBox node) {
+        private Item(String name, Icon icon, HBox node, Runnable action) {
             this.name = name;
             this.icon = icon;
             this.node = node;
+            this.action = action;
             badge.addListener((obs, old, value) -> {
-                node.getChildren().remove(badgeNode);
-                badgeNode = value == null ? null : value.isEmpty() ? dot() : count(value);
-                if (badgeNode != null) {
-                    node.getChildren().add(badgeNode);
-                }
+                placeBadge();
                 node.setAccessibleText(IconButton.withBadge(name, value));
             });
         }
@@ -74,6 +75,23 @@ public class NavigationDrawer extends SideSheet {
             badge.set(value);
         }
 
+        // Material's at the icon as on the rail, iOS's at the end of the row. The row hugs its icon and label on
+        // Material, as the rail's indicator.
+        private void setMaterial(boolean material) {
+            this.material = material;
+            node.setMaxWidth(material ? Region.USE_PREF_SIZE : Double.MAX_VALUE);
+            placeBadge();
+        }
+
+        private void placeBadge() {
+            String value = badge.get();
+            node.getChildren().remove(badgeNode);
+            badgeNode = value == null ? null : material ? IconButton.badge(value) : value.isEmpty() ? dot() : count(value);
+            if (badgeNode != null) {
+                node.getChildren().add(badgeNode);
+            }
+        }
+
         private static Label dot() {
             var dot = IconButton.badge("");
             dot.setManaged(true);
@@ -89,23 +107,26 @@ public class NavigationDrawer extends SideSheet {
         private final String name;
         private final Icon icon;
         private final HBox node;
+        private final Runnable action;
         private final StringProperty badge = new SimpleStringProperty(this, "badge");
         private Label badgeNode;
+        private boolean material;
 
     }
 
     public NavigationDrawer() {
         super(true);
         getStyleClass().add("navigation-drawer");
+        motionProperty().addListener((obs, old, value) -> setMaterial(value == Motion.Scheme.ANDROID));
         var headline = new Label();
         headline.getStyleClass().addAll("headline", TextRole.TITLE_SMALL.getStyleClass());
         headline.textProperty().bind(titleProperty());
         Nodes.bindShown(headline, titleProperty().isNotEmpty());
         getBody().getChildren().add(headline);
         contentProperty().addListener((obs, old, node) -> {
-            getBody().getChildren().remove(old);
+            contentHost().getChildren().remove(old);
             if (node != null) {
-                getBody().getChildren().add(node);
+                contentHost().getChildren().add(node);
             }
         });
     }
@@ -127,6 +148,17 @@ public class NavigationDrawer extends SideSheet {
         label.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(label, Priority.ALWAYS);
         var item = new HBox(icon.create(), label) {
+            // a badge out of the row at the icon's corner, as IconButton's
+            @Override
+            protected void layoutChildren() {
+                super.layoutChildren();
+                for (Node child : getChildren()) {
+                    if (!child.isManaged() && child instanceof Label badge) {
+                        IconButton.layoutBadge(badge, getChildren().getFirst());
+                    }
+                }
+            }
+
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
                 if (attribute == AccessibleAttribute.SELECTED) {
@@ -146,16 +178,13 @@ public class NavigationDrawer extends SideSheet {
         item.setId("drawer-" + name.toLowerCase());
         item.setAccessibleRole(AccessibleRole.TAB_ITEM);
         item.setAccessibleText(name);
-        item.setMaxWidth(Double.MAX_VALUE);
-        var handle = new Item(name, icon, item);
-        Gestures.target(item).onTap(() -> {
-            select(handle);
-            hide();
-            action.run();
-        });
+        var handle = new Item(name, icon, item, action);
+        handle.setMaterial(material);
+        Gestures.target(item).onTap(() -> activate(handle));
         items.add(handle);
         var body = getBody().getChildren();
-        body.add(getContent() == null ? body.size() : body.indexOf(getContent()), item);
+        int content = body.indexOf(getContent());
+        body.add(content < 0 ? body.size() : content, item);
         return handle;
     }
 
@@ -184,7 +213,39 @@ public class NavigationDrawer extends SideSheet {
         selectedItem.set(item);
     }
 
+    // an item's tap, also on the rail that shows the items in the shell
+    void activate(Item item) {
+        select(item);
+        hide();
+        item.action.run();
+    }
+
+    // The content in the shell's rail while the items are there, back below the items for null
+    void moveContent(Pane host) {
+        contentHost = host;
+        var node = getContent();
+        if (node != null && node.getParent() != contentHost()) {
+            contentHost().getChildren().add(node);
+        }
+    }
+
+    private Pane contentHost() {
+        return contentHost != null ? contentHost : getBody();
+    }
+
+    // its stylesheet's platform, see Item.setMaterial
+    private void setMaterial(boolean material) {
+        if (material != this.material) {
+            this.material = material;
+            for (Item item : items) {
+                item.setMaterial(material);
+            }
+        }
+    }
+
     private final ObservableList<Item> items = FXCollections.observableArrayList();
+    private boolean material;
+    private Pane contentHost;
     private final ObservableList<Item> readOnlyItems = FXCollections.unmodifiableObservableList(items);
     private final ReadOnlyObjectWrapper<Item> selectedItem = new ReadOnlyObjectWrapper<>(this, "selectedItem") {
         @Override

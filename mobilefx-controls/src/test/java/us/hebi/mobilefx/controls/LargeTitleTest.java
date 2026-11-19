@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The large title scrolls with the page under the bar, whose own title fades in over the second half
  * of that way, and goes along when the page is pulled past its top, also above a content set later.
- * Android's medium and large bars are 112 and 152 dp tall when expanded and 64 dp when collapsed.
+ * Android's medium and large bars are 112 and 120 dp tall when expanded and 64 dp when collapsed.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -138,10 +138,15 @@ public class LargeTitleTest {
                 var shell = shell(MobileOs.ANDROID, page, true);
                 var bar = page.getTopAppBar();
                 var large = bar.getLargeTitle();
-                double expanded = size == TopAppBar.TitleSize.MEDIUM ? 112 : 152;
+                boolean medium = size == TopAppBar.TitleSize.MEDIUM;
                 assertEquals(64, bar.getHeight(), size + " collapsed");
-                assertEquals(expanded, bar.getHeight() + large.getHeight(), size + " expanded");
-                assertEquals(size == TopAppBar.TitleSize.MEDIUM ? 24 : 28, ((Label) large.lookup(".label")).getFont().getSize(), 0, size.name());
+                assertEquals(medium ? 112 : 120, bar.getHeight() + large.getHeight(), size + " expanded");
+                var label = (Label) large.lookup(".label");
+                assertEquals(medium ? 28 : 36, label.getFont().getSize(), 0, size.name());
+                // the title's line of 36 and 44 dp at the band's top, where Compose clamps the padding below its baseline
+                var text = label.lookup(".text");
+                double top = large.localToScene(0, 0).getY();
+                assertEquals(top + (medium ? 36 : 44) / 2.0, text.localToScene(text.getLayoutBounds()).getCenterY(), 0.5, size + " title's line");
 
                 scrollTo(shell, page.scroll, large.getHeight() + 1);
                 assertEquals(1, bar.lookup(".title").getOpacity(), 0.02, size + " collapsed");

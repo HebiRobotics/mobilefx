@@ -28,6 +28,7 @@ $type-ios: (
   bar-button: 17px, // Body, the navigation bar's text buttons
   bar-subtitled-title: 15px, // Subheadline, the navigation bar's title over a subtitle, semibold
   bar-subtitle: 12px, // Caption 1, the navigation bar's subtitle
+  bar-large-title: 34px, // Large Title as large-title, the role of Android's large top app bar's title
   title-2: 22px, // Title 2
   title-3: 20px, // Title 3
   callout: 16px, // Callout
@@ -63,12 +64,13 @@ $type-android: (
   bar-button: 14px, // Label Large, the top app bar's text buttons
   bar-subtitled-title: 22px, // Title Large, the top app bar's title over a subtitle
   bar-subtitle: 12px, // Label Medium, medium, the top app bar's subtitle
+  bar-large-title: 36px, // Display Small, the large top app bar's title
   title-2: 24px, // Headline Small
   title-3: 16px, // Title Medium, medium
   callout: 14px, // Body Medium
   caption-2: 11px, // Label Small, medium
   headline: 16px, // Title Medium, medium
-  large-title: 28px, // Headline Medium, the large top app bar's title
+  large-title: 28px, // Headline Medium, the medium top app bar's title
   wheel: 24px, // Headline Small as title-2
   day: 16px, // Body Large, a day of the calendar
   weekday: 16px, // Body Large, the calendar's weekdays
@@ -90,6 +92,8 @@ $weight-android: (
   headline: medium,
   title-small: medium,
   label-large: medium,
+  chip: medium,
+  segment: medium,
   bar-subtitle: medium,
 );
 

@@ -87,8 +87,8 @@ public class Page {
     }
 
     /**
-     * The page's main action, which the shell shows over the bottom right of the content or in the
-     * bottom bar on Android and in the top bar or the bottom bar on iOS. Null for none.
+     * The page's main action, which the shell shows over the bottom right of the content on Android, above a bottom
+     * bar, and in the top bar or the bottom bar on iOS. Null for none.
      */
     public final ObjectProperty<FloatingActionButton> fabProperty() {
         return fab;
@@ -122,7 +122,8 @@ public class Page {
 
     /**
      * True keeps the FAB over the content while the page {@link #chromeVisibleProperty() hides the chrome}, also on
-     * iOS, e.g. a camera's shutter over a full screen view. A FAB in a bottom bar goes with the bar. False by default.
+     * iOS, e.g. a camera's shutter over a full screen view. On iOS a FAB whose action is in a bottom bar goes with the
+     * bar. False by default.
      */
     public final BooleanProperty fabVisibleWithoutChromeProperty() {
         return fabVisibleWithoutChrome;

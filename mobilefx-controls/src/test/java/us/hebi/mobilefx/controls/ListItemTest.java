@@ -405,6 +405,25 @@ public class ListItemTest {
         }
     }
 
+    // Mail's VoiceOver and Gmail's TalkBack say Unread before the sender
+    @FxTest
+    public void unreadMessageIsSpoken() throws Exception {
+        FxTester.runAndWait(() -> {
+            var row = message("Short");
+            var said = row.queryAccessibleAttribute(AccessibleAttribute.TEXT);
+            row.setUnread(true);
+            var unread = (String) row.queryAccessibleAttribute(AccessibleAttribute.TEXT);
+            assertTrue(unread.startsWith(Strings.get("unread") + ", "), unread);
+            row.setUnread(false);
+            assertEquals(said, row.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+
+            var own = message("Short");
+            own.setAccessibleText("Mail from Ann");
+            own.setUnread(true);
+            assertEquals("Mail from Ann", own.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+        });
+    }
+
     // a press or a drag on a slider in a tappable row is the slider's, as a button's: no highlight, ripple or tap
     @FxTest
     public void sliderInATappableRow() throws Exception {

@@ -54,7 +54,7 @@ public class PageBottomSheetTest {
                 assertEquals(Detent.height(PEEK), sheet.getSelectedDetent(), platform + " at its smallest");
                 var scroll = scroll(sheet);
                 assertEquals(PEEK, inScene(scroll.getParent().getParent()).getMaxY() - inScene(scroll).getMinY(), 0.5, platform + " peeks");
-                assertNull(shell.lookup(".scrim"), platform + " no scrim");
+                assertTrue(shell.lookupAll(".scrim").stream().noneMatch(Node::isVisible), platform + " no scrim");
                 assertSame(content, Touch.tap(shell.getScene(), 200, 300), platform + " the content takes taps");
                 assertTrue(isIn(Touch.tap(shell.getScene(), 200, inScene(scroll).getMinY() + 40), sheet), platform + " the sheet its own");
 

@@ -1,10 +1,12 @@
-// BottomAppBar: Material 3's bottom app bar on Android, 80 dp on the surface container with the actions
-// at the start and the FAB at the end, which Shell pads for the safe area; UIKit's toolbar on iOS, since
+// BottomAppBar: Material 3's flexible bottom app bar on Android, 64 dp on the surface container with the actions
+// spaced between its ends, which Shell pads for the safe area; UIKit's toolbar on iOS, since
 // iOS 27 an item on a disc of its own with no bar behind them, which float over the home indicator where
 // the row's padding puts them. The row ("items") carries the height. The color is -color-bottom-app-bar-bg.
-$height: 80px !default;
-$padding: 0 16px 0 4px !default;
+$height: 64px !default;
+$padding: 0 16px !default;
 $spacing: 0 !default;
+// the icons' color where it is not the icon buttons' own
+$item-color: null !default;
 $border-width: 0 !default;
 // the disc of an item where each has its own in place of the bar's surface, and its outline
 $item-size: null !default;
@@ -21,6 +23,13 @@ $item-outline-width: 0 !default;
     -fx-min-height: $height;
     -fx-padding: $padding;
     -fx-spacing: $spacing;
+  }
+}
+
+// a class and a type, below the variants' two classes, so that a filled or tonal icon button keeps its own
+@if $item-color {
+  .bottom-app-bar IconButton {
+    -color-icon-button-fg: $item-color;
   }
 }
 

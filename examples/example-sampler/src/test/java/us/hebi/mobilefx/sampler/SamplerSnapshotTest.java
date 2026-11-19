@@ -30,6 +30,7 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.controls.BottomSheet;
+import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -54,7 +55,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Renders every sampler page in the four themes to target/snapshots/&lt;theme&gt;/&lt;page&gt;.png and a
  * contact sheet per theme to target/snapshots/&lt;theme&gt;.png, for looking at, with the popup of a
- * page's {@link SamplerPages#OPEN} control drawn in, and a demo's tabs opened full screen over its page. The app's
+ * page's {@link SamplerPages#OPEN} control drawn in, and a demo's tabs, its bottom app bar's page, Material's
+ * expanded rail and the iPad's tab bar at the top once its sidebar is hidden opened full screen over its page. The app's
  * catalog goes first, as it starts (catalog.png) and tall enough for all of its rows (catalog-all.png). No pixel
  * asserts yet, only that the stylesheets parse and resolve and that every control got its skin.
  *
@@ -175,6 +177,53 @@ public class SamplerSnapshotTest {
                 var tabImage = FxTester.runAndWait(() -> withPopups(root, demo));
                 images.put(name, tabImage);
                 snapshots.write(SamplerExport.fileName(name), tabImage);
+            }
+            // the bottom app bar's page that a row of the last tab pushes, Material's flexible bar with the FAB above it
+            // and UIToolbar with the FAB's action, then back
+            var bottomBarRow = FxTester.runAndWait(() -> demo.lookupAll(".list-item").stream()
+                    .filter(node -> node instanceof ListItem item && "With a bottom app bar".equals(item.getTitle()))
+                    .findFirst().orElse(null));
+            if (bottomBarRow != null) {
+                String name = page.getName() + " - bottom app bar";
+                FxTester.runAndWait(() -> {
+                    bottomBarRow.executeAccessibleAction(AccessibleAction.FIRE);
+                    FxTester.finishTransitions();
+                });
+                FxTester.waitForEvents();
+                var barImage = FxTester.runAndWait(() -> withPopups(root, demo));
+                images.put(name, barImage);
+                snapshots.write(fileName(name), barImage);
+                FxTester.runAndWait(() -> {
+                    demo.back();
+                    FxTester.finishTransitions();
+                });
+                FxTester.waitForEvents();
+            }
+            // Material's rail expanded by its menu button, iOS has none
+            var railMenu = FxTester.runAndWait(() -> demo.lookup(".rail > .header > .icon-button"));
+            if (railMenu != null && FxTester.runAndWait(railMenu::isVisible)) {
+                String name = page.getName() + " - expanded rail";
+                FxTester.runAndWait(() -> {
+                    railMenu.executeAccessibleAction(AccessibleAction.FIRE);
+                    FxTester.finishTransitions();
+                });
+                FxTester.waitForEvents();
+                var railImage = FxTester.runAndWait(() -> withPopups(root, demo));
+                images.put(name, railImage);
+                snapshots.write(fileName(name), railImage);
+            }
+            // the iPad's tab sidebar hidden by its button for the tab bar at the top, Android has none
+            var sidebarToggle = FxTester.runAndWait(() -> demo.lookup(".rail .sidebar-toggle"));
+            if (sidebarToggle != null && FxTester.runAndWait(sidebarToggle::isVisible)) {
+                String name = page.getName() + " - top tab bar";
+                FxTester.runAndWait(() -> {
+                    sidebarToggle.executeAccessibleAction(AccessibleAction.FIRE);
+                    FxTester.finishTransitions();
+                });
+                FxTester.waitForEvents();
+                var topImage = FxTester.runAndWait(() -> withPopups(root, demo));
+                images.put(name, topImage);
+                snapshots.write(fileName(name), topImage);
             }
         }
         var sheet = FxTester.runAndWait(() -> contactSheet(theme, images));

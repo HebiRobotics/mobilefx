@@ -45,7 +45,7 @@ final class FontScaleTables {
             case TITLE_3, ACTION -> follow(IosStyle.TITLE_3, base, scale);
             case TITLE_2 -> follow(IosStyle.TITLE_2, base, scale);
             case TITLE_1 -> follow(IosStyle.TITLE_1, base, scale);
-            case LARGE_TITLE -> follow(IosStyle.LARGE_TITLE, base, scale);
+            case LARGE_TITLE, BAR_LARGE_TITLE -> follow(IosStyle.LARGE_TITLE, base, scale);
             case TITLE_LARGE -> follow(IosStyle.HEADLINE, base, scale);
             case BAR_TITLE -> Math.min(follow(IosStyle.HEADLINE, base, scale), 21);
             case BAR_BUTTON -> Math.min(follow(IosStyle.BODY, base, scale), 21);

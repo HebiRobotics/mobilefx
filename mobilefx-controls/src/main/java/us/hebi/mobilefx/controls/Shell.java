@@ -68,6 +68,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -84,7 +85,7 @@ import java.util.function.LongSupplier;
  * first. So there is no view lifecycle that a fast switch could interrupt (the Glisten NPE in
  * View.onHidden on a detached scene). From the medium width on, Android shows the tabs on Material's
  * navigation rail at the left instead, and an optional {@link NavigationDrawer} holds more destinations, beside the
- * pages on a wide screen.
+ * pages on a wide screen: on Android its items on the rail in place of the tabs.
  *
  * @author Florian Enner
  * @since 07 Oct 2026
@@ -134,6 +135,7 @@ public class Shell extends StackPane {
         // shown narrow).
         compact.addListener((obs, old, value) -> {
             pseudoClassStateChanged(COMPACT, value);
+            setSidebarButtons();
             applyChrome();
             styleInLayout();
         });
@@ -142,10 +144,17 @@ public class Shell extends StackPane {
         // the FAB or its action in a bar, as the stylesheet's platform
         motion.addListener(obs -> {
             followDrawer();
+            setSidebarButtons();
             applyChrome();
             showTabLabels(false);
         });
         alwaysShowTabLabels.addListener(obs -> showTabLabels(false));
+        sidebarExpanded.addListener(obs -> followSidebar());
+        sidebarExpandable.addListener(obs -> {
+            chrome.expandRail();
+            setSidebarButtons();
+            applyChrome();
+        });
         tabBarMinimizesOnScroll.addListener(obs -> applyChrome());
         tileDrawer.addListener(obs -> {
             if (followDrawer()) {
@@ -210,13 +219,32 @@ public class Shell extends StackPane {
     // Not before the first layout, whose height of 0 is no screen
     private void followHeight(double height) {
         compact.set(height > 0 && height < COMPACT_HEIGHT);
+        boolean low = height > 0 && height < RAIL_HEIGHT;
+        if (low != railHeightCompact) {
+            railHeightCompact = low;
+            followDrawer();
+            applyChrome();
+            styleInLayout();
+        }
+    }
+
+    // below Compose's medium height class, where Material has no rail
+    boolean isRailHeightCompact() {
+        return railHeightCompact;
     }
 
     private void followWidth(double width) {
+        var next = width >= EXPANDED_WIDTH ? WidthClass.EXPANDED : width >= MEDIUM_WIDTH ? WidthClass.MEDIUM : WidthClass.COMPACT;
+        // the user's choice stays across it, as UIKit keeps it through a rotation
+        boolean crossed = (width >= SIDEBAR_WIDTH) != (classWidth >= SIDEBAR_WIDTH);
+        boolean topCrossed = (width >= TOP_TAB_BAR_WIDTH) != (classWidth >= TOP_TAB_BAR_WIDTH);
         classWidth = width;
-        widthClass.set(width >= EXPANDED_WIDTH ? WidthClass.EXPANDED : width >= MEDIUM_WIDTH ? WidthClass.MEDIUM : WidthClass.COMPACT);
-        // the iPad's sidebar within a width class
-        if (followDrawer()) {
+        widthClass.set(next);
+        if (crossed) {
+            setSidebarButtons();
+        }
+        // the iPad's sidebar and its tab bar at the top within a width class
+        if (followDrawer() || crossed || topCrossed) {
             applyChrome();
             styleInLayout();
         }
@@ -364,10 +392,11 @@ public class Shell extends StackPane {
             }
         });
         tabs.add(tab);
-        chrome.addTab(tab.button);
+        chrome.addTab(tab);
         if (current == null) {
             select(tab);
         } else {
+            setSidebarButtons();
             applyChrome();
         }
         return tab;
@@ -407,9 +436,9 @@ public class Shell extends StackPane {
     /**
      * Cancels a Dialog's or Alert's window, closes the topmost popup window of JavaFX, then what
      * {@link MobileRoot#back} closes, the one that was shown last: a tooltip, a menu, a {@link Popover}, a
-     * {@link SceneDialog} unless it is not cancelable, the drawer, a {@link SideSheet} or a sheet. Then it ends a
-     * contextual top app bar, then lets the page handle it, then pops, then goes to the first tab. A
-     * {@link Snackbar} stays, as Android's takes no back. While a full-screen content shows, the root goes back in
+     * {@link SceneDialog} unless it is not cancelable, the drawer, a {@link SideSheet} or a sheet. Then it collapses
+     * the rail over the pages, ends a contextual top app bar, then lets the page handle it, then pops, then goes to the
+     * first tab. A {@link Snackbar} stays, as Android's takes no back. While a full-screen content shows, the root goes back in
      * that instead.
      *
      * @return false when there was nothing left to go back to
@@ -428,6 +457,10 @@ public class Shell extends StackPane {
     // Back without the root's overlays, from the root for the shell of a full-screen cover
     boolean backInShell() {
         if (hidePopup()) {
+            return true;
+        }
+        if (chrome.isRailModal() && isSidebarExpanded() && isSidebarExpandable()) {
+            setSidebarExpanded(false);
             return true;
         }
         // before the first tab, e.g. one that the app adds once it loaded
@@ -536,13 +569,17 @@ public class Shell extends StackPane {
 
     /**
      * Destinations beyond the tabs in a modal drawer, opened by a menu button on the top bar of each
-     * tab's first page and by a swipe from the start edge there, or beside the pages on a wide screen, see
-     * {@link #tileDrawerProperty()}. Null for none.
+     * tab's first page and, on iOS and with Android's Views motion, by a swipe from the start edge there, or beside the
+     * pages on a wide screen, see
+     * {@link #tileDrawerProperty()}. On Android the drawer's items take the rail and the tab bar from the medium width
+     * on, so they should include the tabs' destinations. Null for none.
      */
     public void setDrawer(NavigationDrawer drawer) {
         boolean wasTiled = isDrawerTiled();
         if (this.drawer != null) {
             this.drawer.showingProperty().removeListener(drawerChanged);
+            this.drawer.selectedItemProperty().removeListener(drawerSelected);
+            this.drawer.getItems().removeListener(drawerItemsChanged);
             if (wasTiled) {
                 tile(false);
             }
@@ -550,6 +587,8 @@ public class Shell extends StackPane {
         this.drawer = drawer;
         if (drawer != null) {
             drawer.showingProperty().addListener(drawerChanged);
+            drawer.selectedItemProperty().addListener(drawerSelected);
+            drawer.getItems().addListener(drawerItemsChanged);
         }
         drawerShowing.set(drawer != null && drawer.isShowing());
         followDrawer();
@@ -580,8 +619,10 @@ public class Shell extends StackPane {
     }
 
     /**
-     * The drawer beside the pages in place of the rail and the tab bar, as Material's permanent drawer from the expanded
-     * width on and the iPad's tab sidebar from 1061 pt. True by default, false keeps it modal.
+     * The drawer's items beside the pages in place of the tabs: on Android on the rail from the medium width on, as
+     * Compose's expanded WideNavigationRail replaces the navigation drawer, and the iPad's tab sidebar from 1061 pt. On the
+     * rail the drawer's content shows above the items while the rail is expanded, as the rail's header, and not while it
+     * is collapsed. True by default, false keeps the drawer modal.
      */
     public final BooleanProperty tileDrawerProperty() {
         return tileDrawer;
@@ -596,7 +637,8 @@ public class Shell extends StackPane {
     }
 
     /**
-     * True while the drawer shows beside the pages, where it neither opens nor closes
+     * True while the drawer's items show beside the pages, on the rail or as the iPad's sidebar, where the drawer neither
+     * opens nor closes
      */
     public final ReadOnlyBooleanProperty drawerTiledProperty() {
         return drawerTiled.getReadOnlyProperty();
@@ -606,14 +648,21 @@ public class Shell extends StackPane {
         return drawerTiled.get();
     }
 
-    // Beside the pages where the platform shows its sidebar, else modal. True when that changed.
+    // On Material's rail wherever the rail shows, beside the pages where the iPad shows its sidebar, else modal. True when
+    // that changed.
     private boolean followDrawer() {
+        boolean material = isMaterial();
         boolean tiled = drawer != null && tileDrawer.get()
-                && (isMaterial() ? widthClass.get() == WidthClass.EXPANDED : classWidth >= SIDEBAR_WIDTH);
-        if (tiled == isDrawerTiled()) {
+                && (material ? widthClass.get() != WidthClass.COMPACT && !railHeightCompact : classWidth >= SIDEBAR_WIDTH);
+        if (tiled == isDrawerTiled() && (!tiled || material == drawerOnRail)) {
             return false;
         }
-        tile(tiled);
+        if (isDrawerTiled()) {
+            tile(false);
+        }
+        if (tiled) {
+            tile(true);
+        }
         setMenuButtons();
         return true;
     }
@@ -624,12 +673,53 @@ public class Shell extends StackPane {
             drawerStart = null;
             drawerSwiping = false;
             drawer.setTiled(true);
-            chrome.tileDrawer(drawer);
+            drawerOnRail = isMaterial();
+            if (drawerOnRail) {
+                railDrawer();
+                drawer.moveContent(chrome.getRailContent());
+            } else {
+                chrome.tileDrawer(drawer);
+            }
         } else {
             chrome.tileDrawer(null);
+            if (drawerOnRail) {
+                drawerOnRail = false;
+                drawer.moveContent(null);
+                clearDrawerTabs();
+                chrome.railDrawer(null);
+            }
             drawer.setTiled(false);
         }
         drawerTiled.set(tiled);
+    }
+
+    // the drawer's items as the rail's, whose taps are the items'
+    private void railDrawer() {
+        clearDrawerTabs();
+        for (var item : drawer.getItems()) {
+            var tab = new Tab(item.getName(), item.getIcon(), null);
+            tab.button.setId("drawer-" + item.getName().toLowerCase());
+            tab.badgeProperty().bind(item.badgeProperty());
+            Gestures.target(tab.button).onTap(() -> drawer.activate(item));
+            drawerTabs.put(item, tab);
+        }
+        selectDrawerTab();
+        chrome.railDrawer(List.copyOf(drawerTabs.values()));
+    }
+
+    private void clearDrawerTabs() {
+        for (var tab : drawerTabs.values()) {
+            tab.badgeProperty().unbind();
+        }
+        drawerTabs.clear();
+    }
+
+    private void selectDrawerTab() {
+        var selected = drawer.getSelectedItem();
+        drawerTabs.forEach((item, tab) -> {
+            tab.button.pseudoClassStateChanged(SELECTED, item == selected);
+            tab.button.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
+        });
     }
 
     // on the top bar of each tab's first page while the drawer is modal
@@ -638,6 +728,71 @@ public class Shell extends StackPane {
             if (!tab.stack.isEmpty()) {
                 tab.stack.getLast().getTopAppBar().setNavigation(drawer == null || isDrawerTiled() ? null : menuButton());
             }
+        }
+        setSidebarButtons();
+    }
+
+    // UISplitViewController's show button on the top bar of each tab's first page while the iPad's tab sidebar is hidden,
+    // where the drawer's menu button is not, at a compact height: the tab bar at the top has its own (Chrome)
+    private void setSidebarButtons() {
+        boolean shown = isSidebarWide() && !isSidebarExpanded() && !isDrawerTiled() && !isTabBarOnTop();
+        for (Tab tab : tabs) {
+            if (tab.stack.isEmpty()) {
+                continue;
+            }
+            var bar = tab.stack.getLast().getTopAppBar();
+            var navigation = bar.getNavigation();
+            if (shown && navigation == null) {
+                var button = new IconButton(Icons.SHOW_SIDEBAR, () -> setSidebarExpanded(true));
+                button.getStyleClass().add(SIDEBAR_BUTTON);
+                bar.setNavigation(button);
+            } else if (!shown && navigation != null && navigation.getStyleClass().contains(SIDEBAR_BUTTON)) {
+                bar.setNavigation(null);
+            }
+        }
+    }
+
+    // the tabs as the iPad's tab sidebar, or the tab bar while it is hidden
+    boolean isSidebarWide() {
+        return !isMaterial() && isSidebarExpandable() && tabs.size() > 1 && classWidth >= SIDEBAR_WIDTH;
+    }
+
+    // the iPad's tab sidebar in place of the tab bar, where no drawer is beside the pages (Chrome.apply)
+    boolean isSidebarShown() {
+        return isSidebarWide() && isSidebarExpanded();
+    }
+
+    // UITabBarController's floating tab bar of iPadOS 18 at the top at a regular width while the tab sidebar is hidden,
+    // not at a compact height, where a phone in landscape keeps the bar at the bottom
+    boolean isTabBarOnTop() {
+        return !isMaterial() && tabs.size() > 1 && !isDrawerTiled() && !isSidebarShown() && !compact.get()
+                && classWidth >= TOP_TAB_BAR_WIDTH;
+    }
+
+    // the page at the bottom of a tab's stack
+    boolean isFirstPage(Page page) {
+        return tabs.stream().anyMatch(tab -> !tab.stack.isEmpty() && tab.stack.getLast() == page);
+    }
+
+    // the tab bar at the top that the sidebar hides to has the show button, else the current tab's first page has it or
+    // a free place for it, not a modal drawer's menu button or the app's own node
+    boolean hasSidebarButtonPlace() {
+        if (!compact.get()) {
+            return true;
+        }
+        if (current == null || current.stack.isEmpty()) {
+            return false;
+        }
+        var navigation = current.stack.getLast().getTopAppBar().getNavigation();
+        return navigation == null || navigation.getStyleClass().contains(SIDEBAR_BUTTON);
+    }
+
+    // the rail's expansion on Material, the iPad's tab sidebar and its show buttons on iOS
+    private void followSidebar() {
+        chrome.expandRail();
+        if (!isMaterial()) {
+            setSidebarButtons();
+            applyChrome();
         }
     }
 
@@ -694,6 +849,39 @@ public class Shell extends StackPane {
 
     public final void setAlwaysShowTabLabels(boolean value) {
         alwaysShowTabLabels.set(value);
+    }
+
+    /**
+     * Whether the sidebar shows, false by default: true is Compose's expanded WideNavigationRail on Android and on iOS
+     * UITabBarController's .tabSidebar, its sidebar open from 1061 pt; the shell writes it only for its buttons, the
+     * scrim, Escape and back
+     */
+    public final BooleanProperty sidebarExpandedProperty() {
+        return sidebarExpanded;
+    }
+
+    public final boolean isSidebarExpanded() {
+        return sidebarExpanded.get();
+    }
+
+    public final void setSidebarExpanded(boolean value) {
+        sidebarExpanded.set(value);
+    }
+
+    /**
+     * Whether the sidebar expands, true by default: false is Compose's fixed rail on Android and UITabBarController's
+     * mode .tabBar on iOS
+     */
+    public final BooleanProperty sidebarExpandableProperty() {
+        return sidebarExpandable;
+    }
+
+    public final boolean isSidebarExpandable() {
+        return sidebarExpandable.get();
+    }
+
+    public final void setSidebarExpandable(boolean value) {
+        sidebarExpandable.set(value);
     }
 
     /**
@@ -846,6 +1034,10 @@ public class Shell extends StackPane {
         return motion.get() == Motion.Scheme.ANDROID;
     }
 
+    MobileTheme.AndroidMotion getScheme() {
+        return scheme.get();
+    }
+
     /**
      * The back button of a top bar, a chevron in the iOS theme and Material's arrow in the Android one
      */
@@ -909,6 +1101,7 @@ public class Shell extends StackPane {
             }
             root.setShell(this);
             tab.stack.push(root);
+            setSidebarButtons();
         }
         if (current != null) {
             current.button.pseudoClassStateChanged(SELECTED, false);
@@ -1356,7 +1549,7 @@ public class Shell extends StackPane {
         inset(view, page);
     }
 
-    // the page's FAB in its bottom bar, else over the content and under a docked sheet
+    // the page's FAB over the content and under a docked sheet, its iOS twin in the bottom bar or else in the top bar
     private static void placeFab(StackPane area, Page page) {
         var fab = page.getFab();
         if (fab != null && scroller(page.getScroller()) instanceof ScrollPane scroll) {
@@ -1366,10 +1559,9 @@ public class Shell extends StackPane {
         if (bottomBar != null) {
             bottomBar.setFab(fab);
         }
-        boolean overContent = fab != null && bottomBar == null;
-        page.getTopAppBar().setFabAction(overContent ? fab.toolbarButton() : null);
+        page.getTopAppBar().setFabAction(fab != null && bottomBar == null ? fab.toolbarButton() : null);
         area.getChildren().removeIf(child -> child instanceof FloatingActionButton);
-        if (overContent) {
+        if (fab != null) {
             StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
             StackPane.setMargin(fab, Chrome.fabMargin(page));
             area.getChildren().add(Math.min(1, area.getChildren().size()), fab);
@@ -1458,7 +1650,8 @@ public class Shell extends StackPane {
         return node != null && node.getProperties().get(PullToRefresh.class) instanceof PullToRefresh pull ? pull.getScroll() : null;
     }
 
-    // What the floating bar covers of the current page, less the keyboard's lift, which takes the page off the bar. The
+    // What the floating bar covers of the current page, less the keyboard's lift, which takes the page off the bar, and
+    // where the tab bar at the top lies in the row of its top bars. The
     // snackbars over the bars, whose layer is laid out after the shell. Both set only what changed, and a snackbar
     // has its :safe-area from its show, so the layout changes no style.
     @Override
@@ -1467,18 +1660,22 @@ public class Shell extends StackPane {
         double inset = Math.max(0, chrome.getFloatingHeight() - pages.getPadding().getBottom());
         chrome.sizeEdgeFade(inset);
         if (page != null) {
+            chrome.spanTabs(page);
             boolean changed = page.getContentInset() != inset;
             page.setContentInset(inset);
             for (Page pane : panes(page)) {
                 // the end of a scroller also clear of the FAB over it, with the FAB's margin above it as well, and of the
                 // system's bottom edge under a page that extends under it
                 var fab = pane.getFab();
-                double scrollerInset = inset + pane.getSafeArea().getBottom() + (fab != null && fab.isVisible() && pane.getBottomBar() == null
+                double scrollerInset = inset + pane.getSafeArea().getBottom() + (fab != null && fab.isVisible()
                         ? snapSizeY(fab.prefHeight(-1)) + 2 * Chrome.FAB_MARGIN : 0);
                 if (changed || pane.getScrollerInset() != scrollerInset) {
                     pane.setContentInset(inset);
                     pane.setScrollerInset(scrollerInset);
                     inset(pane == page ? shownView : (VBox) pane.getTopAppBar().getParent(), pane);
+                }
+                if (fab != null && !Chrome.fabMargin(pane).equals(StackPane.getMargin(fab))) {
+                    StackPane.setMargin(fab, Chrome.fabMargin(pane));
                 }
             }
         }
@@ -1618,31 +1815,20 @@ public class Shell extends StackPane {
 
     /* The drawer's swipe from the left edge on a tab's first page, where iOS has no swipe back. The filters
        are on both platforms, but Android's gesture navigation takes the edge first for its back gesture, so
-       there it only reaches the app with the navigation buttons. Compose's ModalNavigationDrawer takes a
-       drag from anywhere on the page with the standard and expressive schemes, after the controls under it. */
+       there it only reaches the app with the navigation buttons, and only with the Views scheme's DrawerLayout:
+       Compose's ModalWideNavigationRail of the standard and expressive schemes opens by its button only
+       (WideNavigationRail.kt:662, :725). */
 
     private void drawerEdgePressed(MouseEvent event) {
         drawerStart = null;
-        var node = event.getPickResult().getIntersectedNode();
-        drawerAnywhere = isMaterial() && scheme.get() != MobileTheme.AndroidMotion.VIEWS;
-        if (drawer == null || isDrawerTiled() || event.getButton() != MouseButton.PRIMARY || current != null && current.stack.size() > 1 || isSheetShowing()
-                || !drawerAnywhere && pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
-                || Drag.isWithin(node) || drawerAnywhere && (Scrolling.isClaimed(node, pages, true) || isInTextInput(node))) {
+        boolean modalRail = isMaterial() && scheme.get() != MobileTheme.AndroidMotion.VIEWS;
+        if (drawer == null || modalRail || isDrawerTiled() || event.getButton() != MouseButton.PRIMARY || current != null && current.stack.size() > 1
+                || isSheetShowing() || pages.sceneToLocal(event.getSceneX(), event.getSceneY()).getX() > EDGE_WIDTH
+                || Drag.isWithin(event.getPickResult().getIntersectedNode())) {
             return;
         }
         drawerStart = new Point2D(event.getSceneX(), event.getSceneY());
         drawerSwiping = false;
-        drawerWaiting = false;
-    }
-
-    // a text's own drag, which selects or moves the caret, as DrawerLayout leaves it
-    private boolean isInTextInput(Node node) {
-        for (; node != null && node != pages; node = node.getParent()) {
-            if (node instanceof TextInputControl) {
-                return true;
-            }
-        }
-        return false;
     }
 
     // a control under the finger that took the drag, e.g. a swipe row or the tabs' pages
@@ -1666,12 +1852,6 @@ public class Shell extends StackPane {
         }
         if (event.getSceneX() - drawerStart.getX() <= Math.abs(event.getSceneY() - drawerStart.getY())) {
             drawerStart = null;
-            return;
-        }
-        // away from the edge the controls under the finger see this drag first and may take it, then the drawer the next,
-        // which also holds back a swipe from the edge by one drag
-        if (drawerAnywhere && !drawerWaiting) {
-            drawerWaiting = true;
             return;
         }
         drawerSwiping = true;
@@ -1710,9 +1890,14 @@ public class Shell extends StackPane {
         }
         chrome.setVisible(page.isChromeVisible());
         chromeVisible.set(page.isChromeVisible());
+        pseudoClassStateChanged(TOP_TABS, isTabBarOnTop());
         chrome.apply(page);
         var pane = bottomPane(page);
-        boolean bar = tabs.size() > 1 && !isDrawerTiled() && (isMaterial() ? widthClass.get() == WidthClass.COMPACT : !compact.get());
+        boolean bar = tabs.size() > 1 && !isDrawerTiled() && !isSidebarShown() && !isTabBarOnTop()
+                && (isMaterial() ? widthClass.get() == WidthClass.COMPACT || railHeightCompact : !compact.get());
+        if (!bar) {
+            tabBarMinimize.snapWhole();
+        }
         tabBarMinimize.follow(isTabBarMinimizesOnScroll() && bar && pane.getBottomBar() == null
                 && scroller(pane.getScroller()) instanceof ScrollPane scroll ? scroll : null);
         for (var sheet : sheets) {
@@ -1963,6 +2148,33 @@ public class Shell extends StackPane {
         return getScene() != null && MobileTheme.isOwnPopup(window, getScene().getWindow());
     }
 
+    // [px] A tab's icon then its label: WideNavigationRailItem's in the expanded rail, 20 dp from the item's start with
+    // the indicator 56 dp high and 8 dp between them (WideNavigationRail.kt WNRItemHorizontalPadding,
+    // NavigationRailHorizontalItemTokens), and ShortNavigationBarItem's at a compact height, in the middle of the item with
+    // the indicator 40 dp high and 4 dp between (NavigationBarHorizontalItemTokens, ShortNavigationBar.kt
+    // StartIconToLabelPadding), and the iPad's tab sidebar's row of 44 pt, its selection the whole row (the iPad survey,
+    // 2026-11-19), with the tiled drawer's 12 pt between icon and label
+    enum Row {
+        RAIL(false, false, 20, 56, 8),
+        BAR(true, false, 0, 40, 4),
+        SIDEBAR(false, true, 0, 44, 12);
+
+        Row(boolean centered, boolean fills, double start, double height, double gap) {
+            this.centered = centered;
+            this.fills = fills;
+            this.start = start;
+            this.height = height;
+            this.gap = gap;
+        }
+
+        final boolean centered;
+        // the indicator as wide as the item
+        final boolean fills;
+        final double start;
+        final double height;
+        final double gap;
+    }
+
     /**
      * A tab of the shell, from {@link #addTab}
      */
@@ -1977,7 +2189,7 @@ public class Shell extends StackPane {
                 @Override
                 protected void layoutChildren() {
                     super.layoutChildren();
-                    if (badge != null) {
+                    if (badge != null && !badgeAtLabel) {
                         IconButton.layoutBadge(badge, iconNode);
                     }
                 }
@@ -1985,11 +2197,21 @@ public class Shell extends StackPane {
             pill.getStyleClass().add("pill");
             label = new Label(name);
             label.getStyleClass().add(TextRole.TAB.getStyleClass());
-            button = new VBox(pill, label) {
+            // the label in the row's style for the row's width, also while the label is in the column's
+            rowLabel = new Label(name);
+            rowLabel.getStyleClass().add("row-label");
+            rowLabel.setManaged(false);
+            rowLabel.setVisible(false);
+            button = new VBox(pill, label, rowLabel) {
                 // a hidden label's icon in the middle of the item, from where it sits above the label, and in a minimized
                 // tab bar the selected icon in the middle and the rest faded
                 @Override
                 protected void layoutChildren() {
+                    // a row at rest, not first sized as the column
+                    if (row == 1) {
+                        layOutRow(this);
+                        return;
+                    }
                     super.layoutChildren();
                     double shift = (1 - labelSize.get()) * (label.getHeight() + getSpacing()) / 2;
                     double middle = minimizedSelected ? minimized * (getHeight() / 2 - pill.getLayoutY() - pill.getHeight() / 2) : 0;
@@ -2000,6 +2222,12 @@ public class Shell extends StackPane {
                     iconNode.setOpacity(minimizedSelected ? 1 : shown);
                     if (badge != null) {
                         badge.setOpacity(minimizedSelected ? 1 : shown);
+                        if (badgeAtLabel) {
+                            IconButton.layoutBadge(badge, label);
+                        }
+                    }
+                    if (row > 0) {
+                        layOutRow(this);
                     }
                 }
 
@@ -2026,12 +2254,30 @@ public class Shell extends StackPane {
             labelSize.addListener(obs -> button.requestLayout());
             badgeText.addListener((obs, old, value) -> {
                 pill.getChildren().remove(badge);
+                button.getChildren().remove(badge);
                 badge = value == null ? null : IconButton.badge(value);
-                if (badge != null) {
-                    pill.getChildren().add(badge);
-                }
+                placeBadge();
                 button.setAccessibleText(IconButton.withBadge(name, value));
             });
+        }
+
+        // In the iPad's tab bar at the top, which hides the icon and its pill, the badge beside the label at its top
+        // trailing corner, from the chrome
+        void badgeAtLabel(boolean value) {
+            if (value != badgeAtLabel) {
+                badgeAtLabel = value;
+                placeBadge();
+            }
+        }
+
+        private void placeBadge() {
+            var parent = badgeAtLabel ? button : pill;
+            if (badge != null && badge.getParent() != parent) {
+                (badgeAtLabel ? pill : button).getChildren().remove(badge);
+                parent.getChildren().add(badge);
+                // which an unmanaged child does not ask for
+                parent.requestLayout();
+            }
         }
 
         public String getName() {
@@ -2061,6 +2307,58 @@ public class Shell extends StackPane {
             button.setMouseTransparent(!selected && progress > 0);
             button.setVisible(selected || progress < 1);
             button.requestLayout();
+        }
+
+        // From 0, the icon over the label, to 1, the icon then the label in the row's form
+        void arrange(double progress, Row form) {
+            if (progress != row || form != rowForm) {
+                row = progress;
+                rowForm = form;
+                button.pseudoClassStateChanged(ICON_START, progress >= 0.5);
+                button.requestLayout();
+            }
+        }
+
+        // [px] from the item's start to the end of the rail's row's indicator
+        double rowWidth() {
+            return Row.RAIL.start + rowIndicatorWidth(Row.RAIL);
+        }
+
+        private double rowIndicatorWidth(Row form) {
+            return button.snapSizeX(ROW_PADDING + iconNode.prefWidth(-1) + form.gap + rowLabel.prefWidth(-1) + ROW_PADDING);
+        }
+
+        // The column's places from the item's width as collapsed, so the indicator stays at the start as the rail widens.
+        // The indicator and the icon move, the one label dips out and back in and switches its style and place halfway
+        // (NavigationItem.kt:488-499 and placeAnimatedLabelAndIcon, androidx-main 0fdef378).
+        private void layOutRow(VBox button) {
+            double p = row;
+            var form = rowForm;
+            double dx = (Math.max(button.minWidth(-1), button.prefWidth(-1)) - button.getWidth()) / 2;
+            double indicator = form.fills ? button.getWidth() : rowIndicatorWidth(form);
+            double start = form.centered ? (button.getWidth() - indicator) / 2 : form.start;
+            double top = form.centered ? (button.getHeight() - form.height) / 2 : 0;
+            pill.resizeRelocate(MathUtils.lerp(pill.getLayoutX() + dx, start, p),
+                    MathUtils.lerp(pill.getLayoutY() + pill.getTranslateY(), top, p),
+                    MathUtils.lerp(pill.getWidth(), indicator, p), MathUtils.lerp(pill.getHeight(), form.height, p));
+            pill.setTranslateY(0);
+            double width = label.prefWidth(-1);
+            double height = label.prefHeight(width);
+            if (p < 0.5) {
+                label.relocate(label.getLayoutX() + dx, label.getLayoutY());
+            } else {
+                label.setTranslateY(0);
+                double x = (ROW_PADDING + iconNode.prefWidth(-1) + form.gap - start * (1 - p)) * p;
+                label.resizeRelocate(start + x, (button.getHeight() - height) / 2, width, height);
+            }
+            label.setOpacity(4 * (p - 0.5) * (p - 0.5) * (p < 0.5 ? label.getOpacity() : 1));
+            // a row at rest, also where the minimized tab bar had faded the icon
+            if (p == 1) {
+                iconNode.setOpacity(1);
+                if (badge != null) {
+                    badge.setOpacity(1);
+                }
+            }
         }
 
         // On the scheme's springs, the Views scheme on Compose's tween of 100 ms from before the springs (from memory)
@@ -2093,14 +2391,20 @@ public class Shell extends StackPane {
         private final StackPane pill;
         private final Node iconNode;
         private final Label label;
+        private final Label rowLabel;
         // 1 for a label that shows and its icon above it, 0 for a hidden one and its icon in the middle
         private final DoubleProperty labelAlpha = new SimpleDoubleProperty(1);
         private final DoubleProperty labelSize = new SimpleDoubleProperty(1);
         private final Timeline labelMotion = new Timeline();
         private double minimized;
         private boolean minimizedSelected;
+        // see arrange
+        private double row;
+        private Row rowForm = Row.RAIL;
         private final StringProperty badgeText = new SimpleStringProperty(this, "badge");
         private Label badge;
+        // see badgeAtLabel
+        private boolean badgeAtLabel;
 
     }
 
@@ -2124,6 +2428,7 @@ public class Shell extends StackPane {
     private final ReadOnlyObjectWrapper<Page> currentPage = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyObjectWrapper<Tab> selectedTab = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyBooleanWrapper compact = new ReadOnlyBooleanWrapper();
+    private boolean railHeightCompact;
     private final ReadOnlyObjectWrapper<WidthClass> widthClass = new ReadOnlyObjectWrapper<>(WidthClass.COMPACT);
     private final InvalidationListener sceneResized = obs -> followScene();
     // while followScene sets the size classes, see styleInLayout
@@ -2140,6 +2445,8 @@ public class Shell extends StackPane {
     private final ObjectProperty<Insets> safeArea = new SimpleObjectProperty<>();
     private final BooleanProperty alwaysShowTabLabels = new SimpleBooleanProperty(this, "alwaysShowTabLabels", true);
     private final BooleanProperty tabBarMinimizesOnScroll = new SimpleBooleanProperty(this, "tabBarMinimizesOnScroll");
+    private final BooleanProperty sidebarExpanded = new SimpleBooleanProperty(this, "sidebarExpanded");
+    private final BooleanProperty sidebarExpandable = new SimpleBooleanProperty(this, "sidebarExpandable", true);
     private final ObjectProperty<ScreenOrientation> orientationLock = new SimpleObjectProperty<>(this, "orientationLock", ScreenOrientation.ANY) {
         @Override
         public void set(ScreenOrientation value) {
@@ -2178,12 +2485,19 @@ public class Shell extends StackPane {
     // [px] the width that the size classes follow
     private double classWidth;
     private final ChangeListener<Boolean> drawerChanged = (obs, old, showing) -> drawerShowing.set(showing);
+    // the drawer's items on the rail, see railDrawer
+    private boolean drawerOnRail;
+    private final Map<NavigationDrawer.Item, Tab> drawerTabs = new LinkedHashMap<>();
+    private final InvalidationListener drawerSelected = obs -> selectDrawerTab();
+    private final InvalidationListener drawerItemsChanged = obs -> {
+        if (drawerOnRail) {
+            railDrawer();
+            applyChrome();
+        }
+    };
     private final ReadOnlyBooleanWrapper chromeVisible = new ReadOnlyBooleanWrapper(true);
     private Point2D drawerStart;
     private boolean drawerSwiping;
-    // a drawer swipe from anywhere on the page, which waits one drag for the controls under the finger
-    private boolean drawerAnywhere;
-    private boolean drawerWaiting;
     private Animation pageMotion;
     private Runnable pageMotionEnd;
     private Point2D edgeStart;
@@ -2197,17 +2511,31 @@ public class Shell extends StackPane {
     LongSupplier nanoTime = ControlClock::nanos;
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
+    // a rail item's label in the expanded rail's style, see Tab.arrange
+    private static final PseudoClass ICON_START = PseudoClass.getPseudoClass("icon-start");
+    // [px] 16 dp beside icon and label in the indicator of a row, as the scss's $sidebar-pill-padding in the iPad's sidebar
+    private static final double ROW_PADDING = 16;
     private static final PseudoClass COMPACT = PseudoClass.getPseudoClass("compact");
     private static final PseudoClass MEDIUM = PseudoClass.getPseudoClass("medium");
     private static final PseudoClass EXPANDED = PseudoClass.getPseudoClass("expanded");
     static final PseudoClass GROUPED = PseudoClass.getPseudoClass("grouped");
+    // the tabs in the iPad's tab bar at the top, see isTabBarOnTop
+    private static final PseudoClass TOP_TABS = PseudoClass.getPseudoClass("top-tabs");
     // below this a phone is in landscape
     private static final double COMPACT_HEIGHT = 520;
+    // Compose's compact height class, where NavigationSuiteScaffold shows the short navigation bar in place of the rail
+    // (WindowSizeClass.HeightSizeClasses, NavigationSuiteScaffold.kt:1168-1180, androidx-main 0fdef378)
+    private static final double RAIL_HEIGHT = 480;
     // in scene px, which are points on iOS and dp on Android
     static final double MEDIUM_WIDTH = 600;
     private static final double EXPANDED_WIDTH = 840;
     // the iPad's tab sidebar shows from 1061 pt, native-reference.md rows "iPad top tab bar (regular width)" and the iPad survey
     private static final double SIDEBAR_WIDTH = 1061;
+    // the iPad's tab bar at the top from the smallest window width measured at the regular size class, 690 pt; 655 pt
+    // measured compact, the widths between are not measured (the iPad survey's window resize steps)
+    private static final double TOP_TAB_BAR_WIDTH = 690;
+    // the show button on a first page's top bar while the tab sidebar is hidden
+    private static final String SIDEBAR_BUTTON = "sidebar-button";
 
     // the page underneath moves 30 % of the way on iOS
     private static final double PARALLAX = 0.30;

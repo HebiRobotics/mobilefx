@@ -225,15 +225,24 @@ $page-dim: rgba(0, 0, 0, 0.1) !default;
 $tab-label-font-family: $medium-font-family !default;
 $tab-label-font-weight: $medium-font-weight !default;
 $tab-selected-label-font-weight: $medium-font-weight !default;
-// Material 3's navigation rail, which Shell shows on Android from the medium width on
-$rail-width: 80px !default;
-$rail-item-height: 56px !default;
-$rail-item-spacing: 12px !default;
+// Compose's WideNavigationRail, which Shell shows on Android from the medium width on: 96 dp collapsed, 44 dp above
+// its header and 40 dp below it, items of at least 64 dp 4 dp apart and 20 dp beside their 56 dp indicator
+// (NavigationRailCollapsedTokens, WideNavigationRail.kt ContentPadding and HeaderSpaceMinimum, androidx-main 0fdef378)
+$rail-width: 96px !default;
+$rail-top-space: 44px !default;
+$rail-header-gap: 40px !default;
+$rail-item-height: 64px !default;
+$rail-item-spacing: 4px !default;
+$rail-item-padding-x: 20px !default;
 $rail-pill-width: 56px !default;
-$rail-padding-y: 12px !default;
-$rail-fab-gap: 16px !default;
 // between a rail item's pill and its label
 $rail-item-gap: 4px !default;
+// the selected label of the expanded rail's row (NavigationRailColorTokens' selectedTextColorStartIconPosition)
+$rail-row-label-selected: $tab-icon-selected !default;
+// the expanded rail over the pages: SurfaceContainer with CornerLarge on all corners (NavigationRailExpandedTokens,
+// ShapeTokens.CornerLarge)
+$rail-modal-bg: -color-surface-container !default;
+$rail-modal-radius: 16px !default;
 // UITabBar's capsule: how far it floats from the sides and the bottom of the shell, its outline, the gap to the
 // selected item's capsule inside it, that capsule's height and how far it reaches into the items beside it, the
 // icon's box, its distance from the capsule's top and the gap between icon and label
@@ -247,6 +256,15 @@ $tab-capsule-icon-top: 5px !default;
 $tab-capsule-label-gap: 0 !default;
 $tab-capsule-outline-margin: $tab-capsule-margin - $tab-capsule-outline-width;
 $tab-capsule-padding-x: $tab-capsule-margin + $tab-capsule-inset + $tab-capsule-item-overlap;
+// the iPad's tab bar at the top (UITabBarController, iPadOS 27, measured): the capsule's gap to its items, the items'
+// pills of 36 pt with 15.5 pt beside the label, the button that shows the sidebar 56 x 36, the chevrons that page
+// the tabs 26.5 x 36 and how far the shadow reaches below the capsule
+$tab-top-inset: 4px !default;
+$tab-top-item-height: 36px !default;
+$tab-top-item-padding-x: 15.5px !default;
+$tab-top-toggle-width: 56px !default;
+$tab-top-pager-width: 26.5px !default;
+$tab-top-shadow-reach: 8px !default;
 // the badge on a tab's or an icon button's icon: the dot, the capsule of a count, its least width, and the space
 // beside its text, the count's font, and where the dot and the count lie from their bottom leading corner on the
 // icon's top trailing corner
@@ -1626,6 +1644,15 @@ $ios-safe-area-bottom: 34px !default;
     .label {
       -fx-min-height: $tab-bar-label-height;
     }
+
+    // ShortNavigationBarItem with its icon at the start, Shell lays the row out
+    &:icon-start .pill {
+      -fx-alignment: center-left;
+    }
+
+    &:icon-start:selected .label {
+      -fx-text-fill: $rail-row-label-selected;
+    }
   }
 }
 
@@ -1677,6 +1704,123 @@ $ios-safe-area-bottom: 34px !default;
     &:selected .pill, &:active .pill {
       -fx-background-color: transparent;
     }
+  }
+}
+
+// UITabBarController's floating tab bar of iPadOS 18 at the top at a regular width while the sidebar is hidden
+// (Shell's :top-tabs), measured on iPadOS 27 (scratch/parity/ipad/survey.md, native-reference.md "iPad top tab bar,
+// measured"): a capsule of 44 pt as wide as its items at the top of the safe area, the items' labels without icons
+// in pills, in pages of up to 436 pt behind chevrons where they take more. Opaque in place of the glass, its shadow below as fills that reach further down each. Shell puts it at
+// the platform's safe area (:safe-area), the :ios rule holds the iPhone's above it as the top bar's.
+@mixin top-tab-bar($top) {
+  -fx-background-color: -color-tab-top-bar-shadow, -color-tab-top-bar-shadow, -color-tab-top-bar-shadow,
+      -color-tab-top-bar-rim, -color-tab-top-bar;
+  -fx-background-insets: $top 0 (-$tab-top-shadow-reach) 0, $top 0 (-$tab-top-shadow-reach * 0.6) 0,
+      $top 0 (-$tab-top-shadow-reach * 0.3) 0, $top 0 0 0, ($top + 0.5px) 0.5px 0.5px 0.5px;
+  -fx-background-radius: shape.$radius-full;
+  -fx-padding: ($top + $tab-top-inset) $tab-top-inset $tab-top-inset $tab-top-inset;
+}
+
+@if $ios {
+  .shell:top-tabs .tab-bar {
+    @include top-tab-bar(0px);
+  }
+
+  .mobile-root:ios .shell:top-tabs .tab-bar, .shell:ios:top-tabs .tab-bar {
+    @include top-tab-bar($ios-safe-area-top);
+  }
+
+  .mobile-root:ios .shell:top-tabs .tab-bar:safe-area, .shell:ios:top-tabs .tab-bar:safe-area {
+    @include top-tab-bar(0px);
+  }
+
+  .shell:top-tabs .tab-bar .tab {
+    -fx-alignment: center;
+    -fx-spacing: 0;
+    -fx-min-width: 0;
+    -fx-min-height: $tab-top-item-height;
+    -fx-padding: 0 $tab-top-item-padding-x;
+    -fx-background-insets: 0;
+    -fx-background-radius: shape.$radius-full;
+
+    .pill {
+      visibility: hidden;
+      @include icon-size(0);
+      -fx-padding: 0;
+    }
+
+    .label {
+      -fx-text-fill: -color-on-surface;
+      @include type(body);
+    }
+
+    // the badge at the label's top trailing corner, beside the label with its middle on the label's top, which
+    // Shell.Tab moves out of the hidden pill; UIKit's place for UITab.badgeValue in this bar not measured
+    .badge-dot {
+      -fx-translate-x: 0;
+      -fx-translate-y: $badge-dot-size * 0.5;
+    }
+
+    .badge-count {
+      -fx-translate-x: 0;
+      -fx-translate-y: $badge-height * 0.5;
+    }
+
+    &:selected {
+      -fx-background-color: -color-tab-top-selected;
+
+      .label {
+        -fx-text-fill: -color-primary;
+      }
+    }
+
+    &:active {
+      -fx-background-color: -color-pressed;
+    }
+  }
+
+  // the sidebar's symbol, its size here not measured
+  .shell:top-tabs .tab-bar > .sidebar-toggle {
+    -fx-min-width: $tab-top-toggle-width;
+    -fx-pref-width: $tab-top-toggle-width;
+    -fx-max-width: $tab-top-toggle-width;
+    -fx-min-height: $tab-top-item-height;
+    -fx-pref-height: $tab-top-item-height;
+    -fx-max-height: $tab-top-item-height;
+    -fx-padding: 0;
+
+    .icon {
+      @include icon-size(31.5px);
+      -fx-border-color: -color-on-surface;
+    }
+  }
+
+  // the chevrons where the tabs take more than a page (Chrome.TabBar), their symbol's size not measured
+  .shell:top-tabs .tab-bar > .tab-page {
+    -fx-min-width: $tab-top-pager-width;
+    -fx-pref-width: $tab-top-pager-width;
+    -fx-max-width: $tab-top-pager-width;
+    -fx-min-height: $tab-top-item-height;
+    -fx-pref-height: $tab-top-item-height;
+    -fx-max-height: $tab-top-item-height;
+    -fx-padding: 0;
+
+    .icon {
+      -fx-border-color: -color-on-surface;
+    }
+  }
+
+  // the title in a row below the tab bar's, as high as the bar's (TopAppBar.setTitleBelow)
+  .top-app-bar:title-below {
+    -fx-padding: list.nth($top-app-bar-padding, 1) list.nth($top-app-bar-padding, 2) $bar-height list.nth($top-app-bar-padding, 2);
+  }
+
+  .mobile-root:ios .shell .top-app-bar:title-below, .shell:ios .top-app-bar:title-below {
+    -fx-padding: $ios-safe-area-top list.nth($top-app-bar-padding, 2) $bar-height list.nth($top-app-bar-padding, 2);
+  }
+
+  .mobile-root:ios .shell .top-app-bar:title-below:safe-area, .shell:ios .top-app-bar:title-below:safe-area {
+    -fx-padding: list.nth($top-app-bar-padding, 1) list.nth($top-app-bar-padding, 2) $bar-height list.nth($top-app-bar-padding, 2);
   }
 }
 
@@ -1742,18 +1886,21 @@ $ios-safe-area-bottom: 34px !default;
 
 // short screens (phones in landscape) give the list more room
 .shell:compact {
-  .tab-bar .tab {
-    -fx-min-height: $min-target;
-    -fx-padding: 2px 0 0 0;
-    -fx-spacing: 0;
+  // Compose's short navigation bar keeps its 64 dp at a compact height (ShortNavigationBar.kt)
+  @if $ios {
+    .tab-bar .tab {
+      -fx-min-height: $min-target;
+      -fx-padding: 2px 0 0 0;
+      -fx-spacing: 0;
 
-    .pill {
-      -fx-padding: 2px 18px;
+      .pill {
+        -fx-padding: 2px 18px;
+      }
     }
-  }
 
-  .tab-bar {
-    -fx-padding: 0 0 2px 0;
+    .tab-bar {
+      -fx-padding: 0 0 2px 0;
+    }
   }
 
   @if $ios {
@@ -1792,30 +1939,62 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-// the tab bar's items stacked at the left, the FAB above them. Shell pads the rail for the status bar. As wide as
-// its widest label where that is wider, as Compose's at a large font scale.
+// the tab bar's items stacked at the left below a header with the FAB. Shell pads the rail for the status bar. As
+// wide as its widest label where that is wider, as Compose's at a large font scale. An item's indicator and label
+// from its top as NavigationItem.kt's placeAnimatedLabelAndIcon, the header at the start as WideNavigationRail.kt
+// places it.
 .rail {
   -fx-min-width: $rail-width;
   -fx-background-color: -color-list-cell;
 
-  > .fab-slot {
-    -fx-padding: $rail-padding-y 0 $rail-fab-gap 0;
+  &:modal {
+    -fx-background-color: $rail-modal-bg;
+    -fx-background-radius: $rail-modal-radius;
+  }
+
+  > .header {
+    -fx-padding: $rail-top-space 0 $rail-header-gap $rail-item-padding-x;
+  }
+
+  &:headless > .header {
+    -fx-padding: $rail-top-space 0 0 0;
+  }
+
+  .fab-slot {
+    -fx-alignment: top-left;
   }
 
   > .items {
     -fx-alignment: top-center;
     -fx-spacing: $rail-item-spacing;
-    -fx-padding: $rail-padding-y 0;
   }
 
   .tab {
+    -fx-alignment: top-center;
     -fx-min-height: $rail-item-height;
     -fx-min-width: $rail-width;
-    -fx-padding: 0;
+    -fx-padding: 0 $rail-item-padding-x;
     -fx-spacing: $rail-item-gap;
 
     .pill {
       -fx-max-width: $rail-pill-width;
+      -fx-alignment: center-left;
+    }
+
+    // the expanded rail's row, Shell lays it out
+    &:icon-start .label {
+      @include type(label-large);
+    }
+
+    // the row's label that Shell measures the row with, also while the label is still the column's
+    @if not $ios {
+      .row-label {
+        @include type(label-large);
+      }
+    }
+
+    &:icon-start:selected .label {
+      -fx-text-fill: $rail-row-label-selected;
     }
   }
 
@@ -1824,7 +2003,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 }
 
-.overlay .scrim {
+.overlay .scrim, .rail-slot > .scrim {
   -fx-background-color: -color-scrim;
 }
 
@@ -1999,7 +2178,7 @@ $ios-safe-area-bottom: 34px !default;
 }
 
 // A toggle's selected state and Compose's variants of IconButtonTokens, FilledIconButtonTokens,
-// FilledTonalIconButtonTokens and OutlinedIconButtonTokens (v0_103) on the button's capsule in the target, 40 dp on
+// FilledTonalIconButtonTokens (v14_1_0) and OutlinedIconButtonTokens on the button's capsule in the target, 40 dp on
 // Android, UIButton's 34 pt on iOS. A press lies over the container.
 .icon-button {
   -color-icon-button-bg: transparent;
@@ -2038,7 +2217,7 @@ $ios-safe-area-bottom: 34px !default;
 
   &.tonal {
     -color-icon-button-bg: -color-secondary-container;
-    -color-icon-button-fg: -color-on-surface;
+    -color-icon-button-fg: if($ios, -color-on-surface, -color-on-secondary-container);
   }
 
   &.tonal:selected {
@@ -2578,11 +2757,11 @@ $ios-safe-area-bottom: 34px !default;
   -fx-padding: $bottom-sheet-padding;
 
   .grab {
-    -fx-min-width: 36px;
-    -fx-max-width: 36px;
+    -fx-min-width: if($ios, 36px, 32px);
+    -fx-max-width: if($ios, 36px, 32px);
     -fx-min-height: 4px;
     -fx-max-height: 4px;
-    -fx-background-color: -color-outline;
+    -fx-background-color: if($ios, -color-outline, -color-on-surface-variant);
     -fx-background-radius: 2px;
   }
 

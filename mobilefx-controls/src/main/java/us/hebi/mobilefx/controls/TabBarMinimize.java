@@ -67,6 +67,14 @@ final class TabBarMinimize {
         return true;
     }
 
+    // whole at once where the tabs leave the bar, e.g. for the iPad's sidebar
+    void snapWhole() {
+        minimized = false;
+        if (morph.getValue() != 0) {
+            morph.set(0);
+        }
+    }
+
     private void setMinimized(boolean minimized) {
         if (minimized == this.minimized) {
             return;

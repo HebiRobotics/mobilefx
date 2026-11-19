@@ -460,7 +460,7 @@ public class PhoneCheckPagesTest {
     }
 
     // The iPhone and the S20 in landscape (iPhone round df1d783: no tab bar and rows cut off): the shell keeps its tab
-    // bar or rail on the screen as UITabBarController and Scaffold do, and its rows scroll
+    // bar on the screen as UITabBarController and NavigationSuiteScaffold at a compact height do, and its rows scroll
     @FxTest
     public void shellKeepsItsBarAndScrollsInLandscape() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -471,7 +471,7 @@ public class PhoneCheckPagesTest {
             var content = showInThePhoneSampler(platform, width, height, safeArea, safeArea.getTop() + (ios ? 60 : 74), "Shell navigation");
             FxTester.runAndWait(() -> {
                 var shell = (Shell) content.lookup(".shell");
-                var bar = shell.lookup(ios ? ".tab-bar" : ".rail");
+                var bar = shell.lookup(".tab-bar");
                 assertTrue(bar.isVisible(), platform + " bar shows");
                 var barBounds = sceneBounds(bar);
                 assertTrue(barBounds.getMinY() < height && barBounds.getMaxY() <= height, platform + " bar on the screen " + barBounds);
@@ -479,7 +479,7 @@ public class PhoneCheckPagesTest {
                 var rows = (ScrollPane) shell.getCurrentPage().getContent();
                 assertTrue(rows.getContent().getLayoutBounds().getHeight() > rows.getViewportBounds().getHeight(),
                         platform + " more rows than fit, which scroll");
-                assertTrue(sceneBounds(rows).getMaxY() <= (ios ? barBounds.getMinY() : height), platform + " rows end above the bar");
+                assertTrue(sceneBounds(rows).getMaxY() <= barBounds.getMinY(), platform + " rows end above the bar");
             });
         }
     }
@@ -492,7 +492,7 @@ public class PhoneCheckPagesTest {
         var content = showInThePhoneSampler(MobileOs.ANDROID, 800, 360, safeArea, 98, "Stacked overlays");
         FxTester.runAndWait(() -> {
             var shell = (Shell) content.lookup(".shell");
-            assertTrue(shell.lookup(".rail").isVisible() && !shell.lookup(".tab-bar").isVisible(), "the rail in place of the tab bar");
+            assertTrue(shell.lookup(".tab-bar").isVisible() && !shell.lookup(".rail").isVisible(), "the bar at a compact height");
             tap(row(content, "Snackbar"));
             content.getScene().getRoot().applyCss();
             content.getScene().getRoot().layout();

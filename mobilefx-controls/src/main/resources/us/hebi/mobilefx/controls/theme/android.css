@@ -90,10 +90,14 @@ Text {
 
 .type-chip {
   -fx-font-size: 14px;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
 }
 
 .type-segment {
   -fx-font-size: 14px;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
 }
 
 .type-button {
@@ -150,6 +154,10 @@ Text {
   -fx-font-size: 12px;
   -fx-font-family: "Roboto Medium";
   -fx-font-weight: normal;
+}
+
+.type-bar-large-title {
+  -fx-font-size: 36px;
 }
 
 .type-title-2 {
@@ -275,6 +283,12 @@ Text {
   -color-list-cell-selected: -color-secondary-container;
   -color-sidebar: -color-surface;
   -color-sidebar-selected: -color-secondary-container;
+  -color-sidebar-button: transparent;
+  -color-sidebar-button-rim: transparent;
+  -color-tab-top-bar: transparent;
+  -color-tab-top-bar-rim: transparent;
+  -color-tab-top-bar-shadow: transparent;
+  -color-tab-top-selected: transparent;
   -color-tab-label-selected: -color-secondary;
   -color-text-menu-bg: -color-surface-container;
   -color-text-menu-pressed: -color-pressed;
@@ -367,7 +381,7 @@ Text {
     -color-tag-ok-fg: #c4eed0;
     -color-tag-warning: #534600;
     -color-tag-warning-fg: #f8e287;
-    -color-scrim: rgba(0, 0, 0, 0.55);
+    -color-scrim: rgba(0, 0, 0, 0.32);
     -color-shadow: #000000;
     -color-button-gray-fill: -color-surface;
     -color-joystick-fill: rgba(230, 224, 233, 0.16);
@@ -454,7 +468,7 @@ Text {
   -color-tag-ok-fg: #c4eed0;
   -color-tag-warning: #534600;
   -color-tag-warning-fg: #f8e287;
-  -color-scrim: rgba(0, 0, 0, 0.55);
+  -color-scrim: rgba(0, 0, 0, 0.32);
   -color-shadow: #000000;
   -color-button-gray-fill: -color-surface;
   -color-joystick-fill: rgba(230, 224, 233, 0.16);
@@ -573,6 +587,12 @@ Text {
   -color-list-cell-selected: -color-secondary-container;
   -color-sidebar: -color-surface;
   -color-sidebar-selected: -color-secondary-container;
+  -color-sidebar-button: transparent;
+  -color-sidebar-button-rim: transparent;
+  -color-tab-top-bar: transparent;
+  -color-tab-top-bar-rim: transparent;
+  -color-tab-top-bar-shadow: transparent;
+  -color-tab-top-selected: transparent;
   -color-tab-label-selected: -color-secondary;
   -color-text-menu-bg: -color-surface-container;
   -color-text-menu-pressed: -color-pressed;
@@ -4378,54 +4398,71 @@ Text {
 
 .tab-bar .tab {
   -fx-spacing: 4px;
-  -fx-min-height: 80px;
-  -fx-padding: 12px 0 16px 0;
+  -fx-min-height: 64px;
+  -fx-padding: 6px 0 6px 0;
 }
 .tab-bar .tab .label {
   -fx-min-height: 16px;
 }
+.tab-bar .tab:icon-start .pill {
+  -fx-alignment: center-left;
+}
+.tab-bar .tab:icon-start:selected .label {
+  -fx-text-fill: -color-on-secondary-container;
+}
 
-.shell:compact .tab-bar .tab {
-  -fx-min-height: 48px;
-  -fx-padding: 2px 0 0 0;
-  -fx-spacing: 0;
-}
-.shell:compact .tab-bar .tab .pill {
-  -fx-padding: 2px 18px;
-}
-.shell:compact .tab-bar {
-  -fx-padding: 0 0 2px 0;
-}
 .shell:compact .top-app-bar > .title {
   -fx-min-height: 48px;
 }
 
 .rail {
-  -fx-min-width: 80px;
+  -fx-min-width: 96px;
   -fx-background-color: -color-list-cell;
 }
-.rail > .fab-slot {
-  -fx-padding: 12px 0 16px 0;
+.rail:modal {
+  -fx-background-color: -color-surface-container;
+  -fx-background-radius: 16px;
+}
+.rail > .header {
+  -fx-padding: 44px 0 40px 20px;
+}
+.rail:headless > .header {
+  -fx-padding: 44px 0 0 0;
+}
+.rail .fab-slot {
+  -fx-alignment: top-left;
 }
 .rail > .items {
   -fx-alignment: top-center;
-  -fx-spacing: 12px;
-  -fx-padding: 12px 0;
+  -fx-spacing: 4px;
 }
 .rail .tab {
-  -fx-min-height: 56px;
-  -fx-min-width: 80px;
-  -fx-padding: 0;
+  -fx-alignment: top-center;
+  -fx-min-height: 64px;
+  -fx-min-width: 96px;
+  -fx-padding: 0 20px;
   -fx-spacing: 4px;
 }
 .rail .tab .pill {
   -fx-max-width: 56px;
+  -fx-alignment: center-left;
+}
+.rail .tab:icon-start .label, .type-label-large {
+  -fx-font-size: 14px;
+}
+
+.rail .tab .row-label, .type-label-large {
+  -fx-font-size: 14px;
+}
+
+.rail .tab:icon-start:selected .label {
+  -fx-text-fill: -color-on-secondary-container;
 }
 .rail .button.fab {
   -fx-effect: none;
 }
 
-.overlay .scrim {
+.overlay .scrim, .rail-slot > .scrim {
   -fx-background-color: -color-scrim;
 }
 
@@ -4560,7 +4597,7 @@ Text {
 }
 .icon-button.tonal {
   -color-icon-button-bg: -color-secondary-container;
-  -color-icon-button-fg: -color-on-surface;
+  -color-icon-button-fg: -color-on-secondary-container;
 }
 .icon-button.tonal:selected {
   -color-icon-button-bg: -color-secondary;
@@ -4960,11 +4997,11 @@ Text {
   -fx-padding: 8px 0 16px 0;
 }
 .bottom-sheet .grab {
-  -fx-min-width: 36px;
-  -fx-max-width: 36px;
+  -fx-min-width: 32px;
+  -fx-max-width: 32px;
   -fx-min-height: 4px;
   -fx-max-height: 4px;
-  -fx-background-color: -color-outline;
+  -fx-background-color: -color-on-surface-variant;
   -fx-background-radius: 2px;
 }
 .bottom-sheet > .title, .bottom-sheet > .header > .title {
@@ -5240,7 +5277,7 @@ Text {
   -fx-min-height: 56px;
   -fx-alignment: center-left;
   -fx-spacing: 16px;
-  -fx-padding: 8px 16px;
+  -fx-padding: 10px 16px;
   -fx-background-color: -color-surface;
   -mobile-row-toggles: true;
   -mobile-content-gap: 8px;
@@ -5812,6 +5849,8 @@ Text {
 .segmented-control > .segment {
   -fx-min-height: 38px;
   -fx-padding: 0 12px;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
 }
 .segmented-control > .segment, .type-segment {
   -fx-font-size: 14px;
@@ -6226,6 +6265,8 @@ Text {
   -fx-padding: 0 16px;
   -fx-graphic-text-gap: 8px;
   -fx-content-display: text-only;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
 }
 .toggle-button.chip, .button.chip, .menu-button.chip, .type-chip {
   -fx-font-size: 14px;
@@ -7078,10 +7119,6 @@ Text {
   -fx-text-overrun: clip;
 }
 
-.bottom-app-bar .button.fab {
-  -fx-effect: none;
-}
-
 .bottom-app-bar {
   -color-bottom-app-bar-bg: -color-surface-container;
   -fx-background-color: -color-bottom-app-bar-bg;
@@ -7090,9 +7127,13 @@ Text {
 }
 .bottom-app-bar > .items {
   -fx-alignment: center-left;
-  -fx-min-height: 80px;
-  -fx-padding: 0 16px 0 4px;
+  -fx-min-height: 64px;
+  -fx-padding: 0 16px;
   -fx-spacing: 0;
+}
+
+.bottom-app-bar IconButton {
+  -color-icon-button-fg: -color-on-surface;
 }
 
 .large-title {
@@ -7109,10 +7150,14 @@ Text {
 .large-title.medium {
   -fx-min-height: 48px;
   -fx-max-height: 48px;
-  -fx-padding: 0 16px 10px 16px;
+  -fx-padding: 0 16px 12px 16px;
 }
-.large-title.medium > .label, .type-title-2 {
-  -fx-font-size: 24px;
+.large-title.medium > .label {
+  -fx-min-height: 36px;
+  -fx-alignment: center-left;
+}
+.large-title.medium > .label, .type-large-title {
+  -fx-font-size: 28px;
 }
 
 .large-title.medium:subtitled {
@@ -7123,22 +7168,26 @@ Text {
 .large-title.medium:subtitled > .label {
   -fx-min-height: 72px;
   -fx-alignment: center-left;
-  -fx-padding: 1.2px 0 38.8px 0;
+  -fx-padding: 0 0 36px 0;
 }
 .large-title.medium > .subtitle, .large-title.medium:subtitled > .subtitle {
-  -fx-padding: 33.2px 0 18.8px 0;
+  -fx-padding: 36px 0 16px 0;
 }
 .large-title.medium > .subtitle, .large-title.medium:subtitled > .subtitle, .type-label-large {
   -fx-font-size: 14px;
 }
 
 .large-title.large {
-  -fx-min-height: 88px;
-  -fx-max-height: 88px;
-  -fx-padding: 0 16px 28px 16px;
+  -fx-min-height: 56px;
+  -fx-max-height: 56px;
+  -fx-padding: 0 16px 12px 16px;
 }
-.large-title.large > .label, .type-large-title {
-  -fx-font-size: 28px;
+.large-title.large > .label {
+  -fx-min-height: 44px;
+  -fx-alignment: center-left;
+}
+.large-title.large > .label, .type-bar-large-title {
+  -fx-font-size: 36px;
 }
 
 .large-title.large:subtitled {
@@ -7149,10 +7198,10 @@ Text {
 .large-title.large:subtitled > .label {
   -fx-min-height: 88px;
   -fx-alignment: center-left;
-  -fx-padding: 6.5px 0 45.5px 0;
+  -fx-padding: 0 0 44px 0;
 }
 .large-title.large > .subtitle, .large-title.large:subtitled > .subtitle {
-  -fx-padding: 42.5px 0 21.5px 0;
+  -fx-padding: 44px 0 20px 0;
 }
 .large-title.large > .subtitle, .large-title.large:subtitled > .subtitle, .type-title-3 {
   -fx-font-size: 16px;
@@ -7250,10 +7299,6 @@ Text {
 .navigation-drawer > .panel > .body > .item .icon {
   -fx-border-color: -color-on-surface-variant;
 }
-.navigation-drawer > .panel > .body > .item > .badge-dot {
-  -fx-translate-x: 0;
-  -fx-translate-y: 0;
-}
 .navigation-drawer > .panel > .body > .item:selected {
   -fx-background-color: -color-secondary-container;
 }
@@ -7267,24 +7312,20 @@ Text {
   -fx-background-color: -color-pressed;
 }
 
-.navigation-drawer:tiled {
-  -fx-padding: 0;
-}
-.navigation-drawer:tiled > .panel {
-  -fx-min-width: 240px;
-  -fx-pref-width: 360px;
+.navigation-drawer > .panel {
+  -fx-min-width: 220px;
+  -fx-pref-width: -1;
   -fx-max-width: 360px;
-  -fx-background-color: -color-sidebar;
-  -fx-background-radius: 0;
+  -fx-background-color: -color-surface-container;
+  -fx-background-radius: 16px;
 }
-.navigation-drawer:tiled > .panel > .body {
-  -fx-padding: 12px;
+
+.navigation-drawer > .panel > .body {
+  -fx-padding: 44px 0 0 20px;
 }
-.navigation-drawer:tiled > .panel > .body > .item {
-  -fx-background-radius: 999px;
-}
-.navigation-drawer:tiled > .panel > .body > .item:selected {
-  -fx-background-color: -color-sidebar-selected;
+.navigation-drawer > .panel > .body > .item {
+  -fx-spacing: 8px;
+  -fx-padding: 0 16px;
 }
 
 .navigation-drawer > .panel > .body > .item {

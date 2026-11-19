@@ -250,11 +250,12 @@ public class FloatingActionButton extends Button {
         return title.isManaged() && title.getContentDisplay() != ContentDisplay.GRAPHIC_ONLY;
     }
 
-    // the same action as a FAB without a label, for the navigation rail on Android
+    // the same action for the navigation rail on Android, extended with the label by the expanded rail
     FloatingActionButton railButton() {
         if (railButton == null) {
             railButton = new FloatingActionButton(null, this::fire);
             railButton.iconProperty().bind(iconProperty());
+            railButton.textProperty().bind(textProperty());
             railButton.disableProperty().bind(disableProperty());
             railButton.accessibleTextProperty().bind(toolbarButton().accessibleTextProperty());
         }
@@ -264,10 +265,10 @@ public class FloatingActionButton extends Button {
     // Compose's extendedFabExpandAnimation and extendedFabCollapseAnimation (FloatingActionButton.kt, androidx-main):
     // fadeIn(DefaultEffects) + expandHorizontally(FastSpatial), fadeOut(FastEffects) + shrinkHorizontally(DefaultSpatial)
     // as springs of the scheme, the Views scheme with standard's (Views' own motion not measured)
-    private void animateExpanded() {
+    private void animateExpanded(boolean snap) {
         double target = isExpanded() ? 1 : 0;
         var motion = scheme.get() == MobileTheme.AndroidMotion.VIEWS ? MobileTheme.AndroidMotion.STANDARD : scheme.get();
-        if (!Motion.isOn(this) || isEmpty(getText())) {
+        if (snap || !Motion.isOn(this) || isEmpty(getText())) {
             width.set(target);
             label.set(target);
         } else {
@@ -275,6 +276,12 @@ public class FloatingActionButton extends Button {
             label.animateTo((isExpanded() ? Motion.Token.DEFAULT_EFFECTS : Motion.Token.FAST_EFFECTS).spring(motion, this), target);
         }
         updateExtended();
+    }
+
+    // without motion, e.g. for the rail's twin as the rail shows or the window resizes
+    void snapExpanded(boolean value) {
+        setExpanded(value);
+        animateExpanded(true);
     }
 
     // extended while it has a text and is expanded or on its way, :collapsed while narrower than its label
@@ -312,7 +319,7 @@ public class FloatingActionButton extends Button {
     private final BooleanProperty expanded = new SimpleBooleanProperty(this, "expanded", true) {
         @Override
         protected void invalidated() {
-            animateExpanded();
+            animateExpanded(false);
         }
     };
     // 0 at the regular size, 1 at the label's width

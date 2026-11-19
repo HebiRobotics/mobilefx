@@ -27,6 +27,11 @@ public enum Icons implements Icon {
     ADD("add", "M12 5v14M5 12h14"),
     // opens the navigation drawer
     MENU("menu", "M4 7h16M4 12h16M4 17h16"),
+    // UISplitViewController's button that shows the sidebar: SF Symbols' sidebar.left
+    SHOW_SIDEBAR("show-sidebar", "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM9.5 5v14M5.5 8.5h1.5"
+            + "M5.5 11h1.5M5.5 13.5h1.5"),
+    // UITabBarController's button that hides the iPad's sidebar for the tab bar: a frame with a bar at its top
+    HIDE_SIDEBAR("hide-sidebar", "M4.5 4.5h15a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2zM9 7.5h6"),
     // the disclosure of a row that opens a page on iOS
     CHEVRON("open", "M9 5l7 7-7 7"),
     INFO("details", "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 11v6M12 7.5v.5"),

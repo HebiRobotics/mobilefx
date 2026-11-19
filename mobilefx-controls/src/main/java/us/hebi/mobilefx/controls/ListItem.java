@@ -621,10 +621,11 @@ public class ListItem extends HBox {
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         var toggle = onlyToggle();
-        if (attribute == AccessibleAttribute.TEXT && (gestures != null || toggle != null) && getAccessibleText() == null) {
+        if (attribute == AccessibleAttribute.TEXT && (gestures != null || toggle != null || isUnread()) && getAccessibleText() == null) {
             String text = subtitle.getText();
             String said = text == null || text.isEmpty() ? title.getText() : title.getText() + ", " + text;
-            return isEmpty(preview.getText()) ? said : said + ", " + preview.getText();
+            said = isEmpty(preview.getText()) ? said : said + ", " + preview.getText();
+            return isUnread() ? Strings.get("unread") + ", " + said : said;
         }
         if (toggle != null && attribute == AccessibleAttribute.CHILDREN) {
             return FXCollections.emptyObservableList();
@@ -985,6 +986,7 @@ public class ListItem extends HBox {
                 getChildren().add(unreadDot);
             }
             pseudoClassStateChanged(UNREAD, get());
+            notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT);
         }
     };
     private final BooleanProperty checked = new SimpleBooleanProperty(this, "checked") {

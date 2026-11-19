@@ -60,6 +60,9 @@ $inset: ($target - $height) * 0.5;
   -fx-padding: 0 $padding-x;
   -fx-graphic-text-gap: $graphic-gap;
   -fx-content-display: text-only;
+  @if not $ios {
+    @include medium;
+  }
   @include type(chip);
 
   &, &:hover, &:focused, &:armed, &:selected, &:selected:focused {

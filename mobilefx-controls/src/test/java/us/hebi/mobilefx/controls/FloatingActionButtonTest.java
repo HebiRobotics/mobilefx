@@ -256,6 +256,49 @@ public class FloatingActionButtonTest {
                 assertEquals(platform == MobileOs.ANDROID, fab.isVisible(), platform + " back as before");
             });
         }
+        // on Android also over a bottom bar that exits, which keeps it only while the bar shows, whether the bar
+        // scrolled out before the chrome hid or after
+        for (boolean scrolledFirst : new boolean[]{true, false}) {
+            FxTester.runAndWait(() -> {
+                var rows = new VBox();
+                for (int i = 0; i < 30; i++) {
+                    var row = new Region();
+                    row.setPrefHeight(60);
+                    rows.getChildren().add(row);
+                }
+                var scroll = new ScrollPane(rows);
+                scroll.setFitToWidth(true);
+                var page = new Page("Live", scroll);
+                page.setFabVisibleWithoutChrome(true);
+                page.setFab(new FloatingActionButton(Icons.ADD, () -> {
+                }));
+                var bar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+                }));
+                bar.setScrollBehavior(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
+                page.setBottomBar(bar);
+                var shell = shell(page, MobileOs.ANDROID);
+                var fab = page.getFab();
+                String order = scrolledFirst ? "scrolled, then hidden" : "hidden, then scrolled";
+                if (scrolledFirst) {
+                    scrollTo(shell, scroll, 400);
+                }
+                page.setChromeVisible(false);
+                scrollTo(shell, scroll, 400);
+                assertTrue(fab.isVisible(), order);
+                assertEquals(700 - 34 - 16, inShell(fab).getMaxY(), order + " above the home indicator");
+                scrollTo(shell, scroll, 800);
+                assertEquals(700 - 34 - 16, inShell(fab).getMaxY(), order + " not moved by the scroll");
+                page.setChromeVisible(true);
+                scrollTo(shell, scroll, 700);
+                assertEquals(inShell(bar.lookup(".items")).getMinY() - 16, inShell(fab).getMaxY(), order + " above the bar again");
+            });
+        }
+    }
+
+    private static void scrollTo(Shell shell, ScrollPane scroll, double pixels) {
+        scroll.setVvalue(pixels / (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight()));
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).layout();
     }
 
     @FxTest
@@ -272,14 +315,22 @@ public class FloatingActionButtonTest {
             assertEquals(393 - 16, inShell(fab).getMaxX());
             assertEquals(shell.lookup(".tab-bar").getLayoutY() - 16, inShell(fab).getMaxY());
 
-            // into the bottom bar, and gone with it
+            // over the content above a bottom bar as Scaffold places it, the snackbar above it, and gone with it
             var bar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
             }));
             page.setBottomBar(bar);
             MobileRoot.of(shell).applyCss();
             MobileRoot.of(shell).layout();
             assertNull(shell.lookup(".tab-bar"));
-            assertSame(bar.lookup(".items"), fab.getParent());
+            assertNotSame(bar.lookup(".items"), fab.getParent());
+            assertTrue(fab.isVisible());
+            assertEquals(393 - 16, inShell(fab).getMaxX());
+            assertEquals(inShell(bar).getMinY() - 16, inShell(fab).getMaxY());
+            var snackbar = new Snackbar("Saved");
+            snackbar.show(shell);
+            MobileRoot.of(shell).layout();
+            assertEquals(inShell(fab).getMinY() - 16, inShell(snackbar.lookup(".bar")).getMaxY());
+            snackbar.hide();
             page.setFab(null);
             assertNull(fab.getParent());
             assertNull(fab.getScene());
@@ -342,21 +393,21 @@ public class FloatingActionButtonTest {
                 // UIKit's items float over the home indicator, Material's bar ends above it
                 assertEquals(ios ? 0 : 34, bar.getPadding().getBottom(), platform.name());
                 var items = (Region) bar.lookup(".items");
-                assertEquals(ios ? 83 : 80, items.getHeight(), platform.name());
+                assertEquals(ios ? 83 : 64, items.getHeight(), platform.name());
                 var shown = ios ? page.getFab().toolbarButton() : page.getFab();
                 assertTrue(shown.isVisible(), platform.name());
-                assertSame(items, shown.getParent(), platform.name());
+                assertEquals(ios, items == shown.getParent(), platform.name());
                 assertFalse((ios ? page.getFab() : page.getFab().toolbarButton()).isVisible(), platform.name());
                 assertNotSame(page.getTopAppBar().lookup(".actions"), page.getFab().toolbarButton().getParent(), platform.name());
-                // the FAB at the end, Material's actions at the start and UIKit's spread
-                var end = inShell(shown).getMaxX();
-                assertEquals(ios ? 393 - 28 : 393 - 16, end, platform.name());
-                var second = inShell(items.getChildrenUnmodifiable().stream()
-                        .filter(node -> node instanceof IconButton).skip(1).findFirst().orElseThrow());
+                // UIKit's FAB action at the end, Material's FAB above the bar; the actions spread, Material's 16 dp in
+                assertEquals(ios ? 393 - 28 : 393 - 16, inShell(shown).getMaxX(), platform.name());
+                var buttons = items.getChildrenUnmodifiable().stream().filter(node -> node instanceof IconButton).toList();
                 if (ios) {
-                    assertTrue(second.getMinX() > 393 / 3.0, "spread");
+                    assertTrue(inShell(buttons.get(1)).getMinX() > 393 / 3.0, "spread");
                 } else {
-                    assertEquals(4 + 48, second.getMinX(), "next to the first");
+                    assertEquals(inShell(bar).getMinY() - 16, inShell(shown).getMaxY(), "above the bar");
+                    assertEquals(16, inShell(buttons.get(0)).getMinX(), "the first at the start");
+                    assertEquals(393 - 16, inShell(buttons.get(1)).getMaxX(), "the last at the end");
                 }
             });
         }

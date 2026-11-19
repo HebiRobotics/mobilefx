@@ -22,7 +22,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
@@ -87,8 +86,8 @@ public class ShellNavigationTest {
                     assertSame(rail ? railNode.lookup(".items") : tabBar, tab.getParent(), what);
                     assertEquals(platform == MobileOs.ANDROID && !rail, fab.isVisible(), what + " page's FAB");
                     if (rail) {
-                        assertEquals(80, railNode.getWidth(), what);
-                        assertEquals(56, tab.getHeight(), what);
+                        assertEquals(96, railNode.getWidth(), what);
+                        assertEquals(64, tab.getHeight(), what);
                         var railFab = railNode.lookup(".fab");
                         assertNotNull(railFab, what);
                         assertEquals("Add", railFab.queryAccessibleAttribute(AccessibleAttribute.TEXT));
@@ -511,25 +510,25 @@ public class ShellNavigationTest {
         }
     }
 
-    // Compose's NavigationBar, not ShortNavigationBar: 80 dp above the system bar, the indicator 12 dp below the top, the
-    // label 4 dp below the indicator and 16 dp above the bottom
+    // Compose's ShortNavigationBar as NavigationSuiteScaffold shows it on a phone: 64 dp above the system bar, the
+    // indicator 6 dp below the top, the label 4 dp below the indicator and 6 dp above the bottom
     @FxTest
-    public void androidTabBarIsComposesNavigationBar() {
+    public void androidTabBarIsComposesShortNavigationBar() {
         FxTester.runAndWait(() -> {
             var shell = phone(MobileOs.ANDROID, 393, 852, new Insets(41, 0, 24, 0));
             var bar = inScene(shell.lookup(".tab-bar"));
             var pill = inScene(shell.lookup("#tab-one .pill"));
             var label = inScene(shell.lookup("#tab-one .label"));
-            assertEquals(80 + 24, bar.getHeight());
-            assertEquals(12, pill.getMinY() - bar.getMinY());
+            assertEquals(64 + 24, bar.getHeight());
+            assertEquals(6, pill.getMinY() - bar.getMinY());
             assertEquals(32, pill.getHeight());
             assertEquals(4, label.getMinY() - pill.getMaxY());
-            assertEquals(16, bar.getMinY() + 80 - label.getMaxY());
+            assertEquals(6, bar.getMinY() + 64 - label.getMaxY());
         });
     }
 
     // Compose's NavigationRail at the font scale 2.0 on the S20: as wide as its widest label (100.3 dp for "Modules"),
-    // which shows whole, and its 80 dp at 1.0
+    // which shows whole, and WideNavigationRail's 96 dp at 1.0
     @FxTest
     public void railWidensForItsLabels() {
         for (double scale : new double[]{1, 2}) {
@@ -547,7 +546,7 @@ public class ShellNavigationTest {
                     assertTrue(rail.contains(inScene(label)), scale + " in the rail: " + name);
                 }
                 if (scale == 1) {
-                    assertEquals(80, rail.getWidth());
+                    assertEquals(96, rail.getWidth());
                 }
                 assertTrue(inScene(shell.getCurrentPage().getTopAppBar()).getMinX() >= rail.getMaxX(), scale + " the page beside it");
             });
@@ -709,7 +708,11 @@ public class ShellNavigationTest {
                 FxTester.layoutPulse(shell.getScene());
                 assertTrue(drawer.isShowing(), platform.name());
                 var panel = drawer.getPanel();
-                assertTrue(panel.getWidth() <= 393 - 56 && panel.getWidth() >= 300, platform + " at " + panel.getWidth());
+                if (platform == MobileOs.ANDROID) {
+                    assertEquals(220, panel.getWidth(), "the modal rail's least width for short labels");
+                } else {
+                    assertTrue(panel.getWidth() <= 393 - 56 && panel.getWidth() >= 300, platform + " at " + panel.getWidth());
+                }
                 assertEquals(0, panel.getTranslateX(), 1e-9, "jumps under reduced motion");
                 tap(drawer.lookup(".scrim"));
                 assertClosed(shell, drawer);
@@ -734,24 +737,25 @@ public class ShellNavigationTest {
                 assertClosed(shell, drawer);
                 assertEquals("First", shell.getSelectedTab().getName(), "the item under the finger let go");
 
-                // from the start edge of a tab's first page
+                // from the start edge of a tab's first page on iOS, Compose's modal rail opens by its button only
+                boolean ios = platform == MobileOs.IOS;
                 var content = page.getContent();
                 double y = content.localToScene(0, 20).getY();
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_PRESSED, 5, y));
                 FxTester.advance(Duration.millis(16));
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 40, y));
-                // Compose's drawer leaves the first drag to the controls under the finger
-                assertEquals(platform == MobileOs.IOS, drawer.getParent() != null, platform.name());
-                FxTester.advance(Duration.millis(16));
-                Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 60, y));
-                assertNotNull(drawer.getParent());
+                assertEquals(ios, drawer.getParent() != null, platform.name());
                 FxTester.advance(Duration.millis(16));
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_DRAGGED, 200, y));
-                assertTrue(panel.getTranslateX() < 0, "follows the finger");
+                if (ios) {
+                    assertTrue(panel.getTranslateX() < 0, "follows the finger");
+                }
                 FxTester.advance(Duration.millis(16));
                 Event.fireEvent(content, mouse(MouseEvent.MOUSE_RELEASED, 200, y));
-                assertTrue(drawer.isShowing());
-                assertEquals(0, panel.getTranslateX(), 1e-9);
+                assertEquals(ios, drawer.isShowing(), platform.name());
+                if (ios) {
+                    assertEquals(0, panel.getTranslateX(), 1e-9);
+                }
                 drawer.hide();
 
                 // not on a pushed page, where iOS swipes back
@@ -765,7 +769,8 @@ public class ShellNavigationTest {
         }
     }
 
-    // DrawerLayout: a release of 400 dp/s or more goes on that way, a slower one to the nearer end
+    // DrawerLayout: a release of 400 dp/s or more goes on that way, a slower one to the nearer end, for the drawer of the
+    // Views scheme on Android
     @FxTest
     public void sideSheetSwipesDecideByTheSpeedOfTheRelease() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -777,7 +782,9 @@ public class ShellNavigationTest {
 
                     // towards its edge on the open drawer
                     var shell = shell(platform, 393, true);
+                    MotionScenes.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.VIEWS);
                     var drawer = drawer(shell);
+                    layOut(shell, 393);
                     shell.showDrawer();
                     FxTester.layoutPulse(shell.getScene());
                     long[] nanos = {0};
@@ -787,10 +794,11 @@ public class ShellNavigationTest {
                     swipe(item, nanos, start.getX(), start.getY(), -release[0], (int) release[1], 1, 0);
                     assertEquals(!flung, drawer.isShowing(), what + " on the open drawer");
 
-                    // and away from the start edge on a side sheet, which is at the end
+                    // and away from the start edge on a side sheet, which is at the end, on any scheme
+                    var sheetShell = shell(platform, 393, true);
                     var side = new SideSheet("Filters", new Label("Content"));
-                    side.show(shell);
-                    FxTester.layoutPulse(shell.getScene());
+                    side.show(sheetShell);
+                    FxTester.layoutPulse(sheetShell.getScene());
                     side.nanoTime = () -> nanos[0];
                     var at = side.getPanel().localToScene(20, 100);
                     swipe(side.getPanel(), nanos, at.getX(), at.getY(), release[0], (int) release[1], 1, 0);
@@ -849,7 +857,8 @@ public class ShellNavigationTest {
     }
 
     /**
-     * Swipes from the start edge of a tab's first page under reduced motion, so the drawer is where it settles
+     * Swipes from the start edge of a tab's first page under reduced motion, so the drawer is where it settles, on
+     * Android with the Views scheme's DrawerLayout, the one there that opens by a swipe
      *
      * @param release  [px/s, drags of 8 ms] of the finger
      * @param batch    drags that are handled together, when the last of them happens
@@ -858,7 +867,9 @@ public class ShellNavigationTest {
      */
     private static boolean swipesTheDrawerOpen(MobileOs platform, double[] release, int batch, long gapNanos) {
         var shell = shell(platform, 393, true);
+        MotionScenes.setAndroidMotion(shell.getScene(), MobileTheme.AndroidMotion.VIEWS);
         var drawer = drawer(shell);
+        layOut(shell, 393);
         long[] nanos = {0};
         drawer.nanoTime = () -> nanos[0];
         var content = shell.getCurrentPage().getContent();
@@ -903,11 +914,10 @@ public class ShellNavigationTest {
         return new TouchSamples(nanos[drags] + restNanos, nanos, x, y);
     }
 
-    // Compose's ModalNavigationDrawer opens by a drag from anywhere on the page, unless a control under the finger takes
-    // it, e.g. a sideways scroller or a swipe row, and never from a text, whose drag selects; Views' DrawerLayout of the
-    // Views scheme and iOS from the edge only
+    // Compose's ModalWideNavigationRail of the standard and expressive schemes opens by its button only, Views'
+    // DrawerLayout of the Views scheme and iOS by a swipe from the edge, neither from the middle of the page
     @FxTest
-    public void drawerFromAnywhereWithComposesSchemes() {
+    public void drawerSwipesOpenFromTheEdgeWithoutComposesSchemes() {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             for (var scheme : MobileTheme.AndroidMotion.values()) {
                 FxTester.runAndWait(() -> {
@@ -916,44 +926,74 @@ public class ShellNavigationTest {
                     MotionScenes.setAndroidMotion(shell.getScene(), scheme);
                     layOut(shell, 393);
                     String what = platform + " " + scheme;
-                    boolean anywhere = platform == MobileOs.ANDROID && scheme != MobileTheme.AndroidMotion.VIEWS;
+                    boolean edge = platform == MobileOs.IOS || scheme == MobileTheme.AndroidMotion.VIEWS;
                     var content = (StackPane) shell.getCurrentPage().getContent();
-                    assertEquals(anywhere, swipes(drawer, content, 150, null), what + " from the middle");
+                    assertFalse(swipes(drawer, content, 150, null), what + " from the middle");
                     drawer.hide();
-                    assertTrue(swipes(drawer, content, EDGE, null), what + " from the edge");
+                    assertEquals(edge, swipes(drawer, content, EDGE, null), what + " from the edge");
                     drawer.hide();
-
-                    // a control that takes the drag, as a swipe row or the tabs' pages do
-                    var taker = new Region();
-                    taker.setManaged(false);
-                    taker.resizeRelocate(100, 0, 200, 100);
-                    taker.addEventFilter(MouseEvent.MOUSE_DRAGGED,
-                            event -> Event.fireEvent(event.getTarget(), new Event(Gestures.CANCELED)));
-                    content.getChildren().add(taker);
-                    assertFalse(swipes(drawer, taker, 150, taker), what + " a control's");
-
-                    // a sideways scroller
-                    var wide = new Region();
-                    wide.setPrefSize(1000, 100);
-                    var scroller = new ScrollPane(wide);
-                    scroller.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-                    scroller.setManaged(false);
-                    scroller.resizeRelocate(0, 120, 393, 100);
-                    content.getChildren().add(scroller);
-                    layOut(shell, 393);
-                    assertFalse(swipes(drawer, wide, 150, wide), what + " a scroller's");
-                    assertNull(drawer.getParent(), what);
-
-                    // a text field's selection
-                    var field = new TextField("Ada Lovelace");
-                    field.setManaged(false);
-                    field.resizeRelocate(100, 240, 250, 56);
-                    content.getChildren().add(field);
-                    layOut(shell, 393);
-                    assertFalse(swipes(drawer, field, 150, field), what + " a text's");
                 });
             }
         }
+    }
+
+    // Compose's modal rail: a release of 125 dp/s decides (AnchoredDraggableMinFlingVelocity), a drag on the scrim
+    // does nothing, and the scrim fades on DefaultEffects apart from the panel, full until the panel passes half its
+    // width (WideNavigationRail.kt:688-700, :1319-1324, :1386-1391)
+    @FxTest
+    public void androidDrawerDragsAsTheModalRail() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(MobileOs.ANDROID, 393, true);
+            var drawer = drawer(shell);
+            long[] nanos = {0};
+            drawer.nanoTime = () -> nanos[0];
+            var panel = drawer.getPanel();
+            shell.showDrawer();
+            FxTester.layoutPulse(shell.getScene());
+            var item = drawer.lookup("#drawer-second");
+            var start = item.localToScene(100, 10);
+            // about 48 px, short of half the panel's 220
+            swipe(item, nanos, start.getX(), start.getY(), -200, 30, 1, 0);
+            assertFalse(drawer.isShowing(), "a flick of 200 dp/s");
+
+            shell.showDrawer();
+            FxTester.layoutPulse(shell.getScene());
+            var scrim = drawer.lookup(".scrim");
+            swipe(scrim, nanos, 350, 300, -600, 20, 1, 0);
+            assertTrue(drawer.isShowing(), "a drag on the scrim");
+            assertEquals(0, panel.getTranslateX(), 1e-9);
+            drawer.hide();
+
+            drawer.nanoTime = ControlClock::nanos;
+            shell.getScene().getPreferences().setReducedMotion(false);
+            shell.showDrawer();
+            FxTester.layoutPulse(shell.getScene());
+            FxTester.advance(Duration.millis(50));
+            double shown = 1 + panel.getTranslateX() / panel.getWidth();
+            assertTrue(scrim.getOpacity() > shown + 0.1, "fades in faster than the panel: " + scrim.getOpacity() + " at " + shown);
+            FxTester.finishTransitions();
+            assertEquals(1, scrim.getOpacity(), 1e-9);
+
+            item = drawer.lookup("#drawer-second");
+            start = item.localToScene(100, 10);
+            double x = start.getX() - 20;
+            double y = start.getY();
+            Event.fireEvent(item, mouse(MouseEvent.MOUSE_PRESSED, start.getX(), y));
+            FxTester.advance(Duration.millis(16));
+            Event.fireEvent(item, mouse(MouseEvent.MOUSE_DRAGGED, x, y));
+            FxTester.advance(Duration.millis(16));
+            Event.fireEvent(item, mouse(MouseEvent.MOUSE_DRAGGED, x - 0.4 * panel.getWidth(), y));
+            FxTester.advance(Duration.millis(100));
+            assertTrue(panel.getTranslateX() < 0, "follows the finger");
+            assertEquals(1, scrim.getOpacity(), 1e-9, "full while more than half shows");
+            Event.fireEvent(item, mouse(MouseEvent.MOUSE_DRAGGED, x - 0.6 * panel.getWidth(), y));
+            FxTester.advance(Duration.millis(50));
+            assertTrue(scrim.getOpacity() < 0.9 && scrim.getOpacity() > 0, "fades past half at " + scrim.getOpacity());
+            FxTester.advance(Duration.millis(300));
+            Event.fireEvent(item, mouse(MouseEvent.MOUSE_RELEASED, x - 0.6 * panel.getWidth(), y));
+            FxTester.finishTransitions();
+            assertNull(drawer.getParent(), "past half");
+        });
     }
 
     // A swipe to the right across a third of the page, picked on the node, whether it leaves the drawer open
@@ -1257,8 +1297,8 @@ public class ShellNavigationTest {
         });
     }
 
-    // Compose's ModalNavigationDrawer with the spring schemes: DefaultSpatial in, FastEffects out by a tap, while
-    // the side sheet, which Compose does not have, keeps SideSheetDialog's
+    // Compose's ModalWideNavigationRail with hideOnCollapse on the spring schemes: DefaultSpatial in and out by a tap,
+    // while the side sheet, which Compose does not have, keeps SideSheetDialog's
     @FxTest
     public void androidDrawerSpringsWithComposeSchemes() {
         FxTester.runAndWait(() -> {
@@ -1272,7 +1312,7 @@ public class ShellNavigationTest {
                 FxTester.finishTransitions();
                 assertEquals(0, drawer.getPanel().getTranslateX(), 0, scheme + " open");
                 drawer.hide();
-                assertEquals(Motion.duration(Motion.Token.FAST_EFFECTS.spring(scheme, false)), drawer.current.getCycleDuration(), scheme + " out");
+                assertEquals(Motion.duration(Motion.Token.DEFAULT_SPATIAL.spring(scheme, false)), drawer.current.getCycleDuration(), scheme + " out");
                 FxTester.finishTransitions();
                 assertNull(drawer.getParent(), scheme + " closed");
 
@@ -1619,12 +1659,13 @@ public class ShellNavigationTest {
         });
     }
 
-    // one tab's badge on Material's rail as on the bar, and on a drawer item bound to it at the trailing end as
-    // NavigationDrawerItem's badge, with the item's reader text; each change of the tab's badge shows in both
+    // one tab's badge on Material's rail as on the bar, and on a modal drawer's item bound to it at the icon as the
+    // expanded rail's, with the item's reader text; each change of the tab's badge shows in both
     @FxTest
     public void tabBadgeOnTheRailAndTheDrawer() {
         FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.ANDROID, 700, true);
+            shell.setTileDrawer(false);
             var drawer = drawer(shell);
             var tab = shell.getTabs().get(1);
             var item = drawer.getItems().get(1);
@@ -1632,33 +1673,33 @@ public class ShellNavigationTest {
             var second = (Region) shell.lookup(".rail #tab-second");
             var row = (Region) drawer.lookup("#drawer-second");
             assertNotNull(second);
-            assertNull(row.lookup(".badge"));
+            assertNull(row.lookup(".badge-count"));
 
             tab.setBadge("3");
             shell.showDrawer();
             layOut(shell, 700);
-            var count = inScene(second.lookup(".badge-count"));
-            var icon = inScene(second.lookup(".icon"));
-            assertEquals(icon.getMaxX() - 12, count.getMinX(), 0.01, "rail");
-            assertEquals(icon.getMinY() + 14, count.getMaxY(), 0.01, "rail");
-            var label = (Label) row.lookup(".badge");
-            assertEquals("3", label.getText());
-            assertEquals(inScene(row).getMaxX() - 24, inScene(label).getMaxX(), 0.5, "at the trailing padding");
-            assertTrue(inScene(label).getMinX() > inScene(row.lookup(".label")).getMinX(), "after the name");
+            for (var at : new Region[]{second, row}) {
+                var count = inScene(at.lookup(".badge-count"));
+                var icon = inScene(at.lookup(".icon"));
+                assertEquals(icon.getMaxX() - 12, count.getMinX(), 0.01, at.getId());
+                assertEquals(icon.getMinY() + 14, count.getMaxY(), 0.01, at.getId());
+            }
+            assertEquals("3", ((Label) row.lookup(".badge-count")).getText());
             assertEquals("Second, 3", row.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
             tab.setBadge("12");
             assertEquals("12", ((Label) second.lookup(".badge-count")).getText());
-            assertEquals("12", ((Label) row.lookup(".badge")).getText());
+            assertEquals("12", ((Label) row.lookup(".badge-count")).getText());
             assertEquals("Second, 12", row.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
             tab.setBadge("");
             layOut(shell, 700);
-            assertNull(row.lookup(".badge"));
+            assertNull(row.lookup(".badge-count"));
             var dot = inScene(row.lookup(".badge-dot"));
-            assertEquals(6, dot.getWidth(), 0.01);
-            assertEquals(inScene(row).getMaxX() - 24, dot.getMaxX(), 0.5, "at the trailing end, not an icon's corner");
-            assertNotNull(second.lookup(".badge-dot"));
+            var railDot = inScene(second.lookup(".badge-dot"));
+            assertEquals(railDot.getMaxX() - inScene(second.lookup(".icon")).getMaxX(),
+                    dot.getMaxX() - inScene(row.lookup(".icon")).getMaxX(), 0.01, "at the icon's corner as on the rail");
+            assertEquals(railDot.getWidth(), dot.getWidth(), 0.01);
             assertEquals("Second, new items", row.queryAccessibleAttribute(AccessibleAttribute.TEXT));
 
             tab.setBadge(null);

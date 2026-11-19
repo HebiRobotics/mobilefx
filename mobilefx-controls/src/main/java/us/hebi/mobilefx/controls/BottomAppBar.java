@@ -21,9 +21,9 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import java.util.ArrayList;
 
 /**
- * BottomAppBar as Material 3's bottom app bar and UIToolbar: up to four actions of a page at the bottom, in place
- * of the tab bar ({@link Page#setBottomBar}). On Android the actions at the start and the page's FAB inset at the
- * end, on iOS the actions spread over the bar and the FAB's action as the last one. The
+ * BottomAppBar as Material 3's flexible bottom app bar and UIToolbar: up to four actions of a page at the bottom, in
+ * place of the tab bar ({@link Page#setBottomBar}). The actions spread over the bar, on Android with the page's FAB
+ * over the content above the bar as Compose's Scaffold places it, on iOS with the FAB's action as the last one. The
  * row ("items") carries the bar's height, the bar's own padding is the shell's safe area on Android.
  *
  * @author Florian Enner
@@ -65,10 +65,22 @@ public class BottomAppBar extends StackPane {
         return actions;
     }
 
-    // the FAB and its iOS twin at the end, the shell shows one of them
+    // the FAB, whose iOS twin is the toolbar's last item and which goes along with Material's bar as it exits
     void setFab(FloatingActionButton fab) {
+        if (this.fab != null) {
+            this.fab.setTranslateY(0);
+        }
         this.fab = fab;
         rebuild();
+        moveFab();
+    }
+
+    // Material's FAB goes along with the bar while the bar shows, a FAB kept without the chrome stays. Again from the
+    // chrome once it has shown or hidden the bar.
+    void moveFab() {
+        if (fab != null) {
+            fab.setTranslateY(toolbar || !isVisible() ? 0 : -exit.getHeightOffset());
+        }
     }
 
     /**
@@ -87,12 +99,12 @@ public class BottomAppBar extends StackPane {
     }
 
     /**
-     * @param spread true for UIToolbar's flexible spaces between the items, false for Material's
-     *               actions at the start and the FAB at the end
+     * @param toolbar true for UIToolbar with the FAB's action as its last item, false for Material's bar, whose FAB
+     *                stays over the content
      */
-    void arrange(boolean spread) {
-        if (this.spread != spread) {
-            this.spread = spread;
+    void arrange(boolean toolbar) {
+        if (this.toolbar != toolbar) {
+            this.toolbar = toolbar;
             rebuild();
             exit.clamp();
         }
@@ -101,7 +113,7 @@ public class BottomAppBar extends StackPane {
     // Material's EXIT_ALWAYS bar, which floats over the end of the page so the page runs on under it into the room it
     // leaves
     boolean exits() {
-        return !spread && getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS;
+        return !toolbar && getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS;
     }
 
     // The page's ScrollPane that EXIT_ALWAYS follows, once, from the shell
@@ -129,6 +141,7 @@ public class BottomAppBar extends StackPane {
         for (Node child : getChildren()) {
             child.setTranslateY(-heightOffset);
         }
+        moveFab();
         if (heightOffset == 0) {
             setClip(null);
         } else {
@@ -141,6 +154,12 @@ public class BottomAppBar extends StackPane {
 
     double getHeightOffset() {
         return exit.getHeightOffset();
+    }
+
+    // and the shell's layout, which puts a snackbar above the bar where it is now
+    private void moved() {
+        applyHeightOffset();
+        requestLayout();
     }
 
     // within the bar's new height
@@ -156,14 +175,13 @@ public class BottomAppBar extends StackPane {
     private void rebuild() {
         var children = new ArrayList<Node>();
         for (Node action : actions) {
-            if (spread && !children.isEmpty()) {
+            if (!children.isEmpty()) {
                 children.add(space());
             }
             children.add(action);
         }
-        if (fab != null) {
+        if (fab != null && toolbar) {
             children.add(space());
-            children.add(fab);
             children.add(fab.toolbarButton());
         }
         items.getChildren().setAll(children);
@@ -179,9 +197,9 @@ public class BottomAppBar extends StackPane {
     private final HBox items = new HBox();
     private final ObservableList<Node> actions = FXCollections.observableArrayList();
     private FloatingActionButton fab;
-    private boolean spread;
+    private boolean toolbar;
     private final ObjectProperty<ScrollBehavior> scrollBehavior = new SimpleObjectProperty<>(this, "scrollBehavior", ScrollBehavior.PINNED);
-    private final ExitAlways exit = new ExitAlways(this, this::exits, this::applyHeightOffset);
+    private final ExitAlways exit = new ExitAlways(this, this::exits, this::moved);
     private final Rectangle barClip = new Rectangle();
     // package-private for the tests, see settle
     final Animation barFling = exit.fling;

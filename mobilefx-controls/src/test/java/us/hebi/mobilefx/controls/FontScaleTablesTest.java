@@ -116,7 +116,7 @@ public class FontScaleTablesTest {
                 case TITLE_3, ACTION -> FontScaleTables.IosStyle.TITLE_3;
                 case TITLE_2 -> FontScaleTables.IosStyle.TITLE_2;
                 case TITLE_1 -> FontScaleTables.IosStyle.TITLE_1;
-                case LARGE_TITLE -> FontScaleTables.IosStyle.LARGE_TITLE;
+                case LARGE_TITLE, BAR_LARGE_TITLE -> FontScaleTables.IosStyle.LARGE_TITLE;
                 case TAB, COUNT, WHEEL, DAY, WEEKDAY, TIME, TIME_INPUT, SEGMENT -> null;
             };
             if (style != null) {

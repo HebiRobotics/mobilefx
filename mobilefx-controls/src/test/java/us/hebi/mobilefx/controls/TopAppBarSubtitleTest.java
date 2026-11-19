@@ -96,8 +96,9 @@ public class TopAppBarSubtitleTest {
         });
     }
 
-    // Compose's flexible bars: 136 and 152 dp, the subtitle's baseline 24 and 28 dp above the bottom, its line of 20 and
-    // 24 dp below the title's of 32 and 36; collapsed the small bar's pair in the 64 dp row
+    // Compose's flexible bars: 136 and 152 dp, the title's line of 36 and 44 dp at the band's top, where Compose clamps the
+    // subtitle's baseline padding of 24 and 28 dp, the subtitle's line of 20 and 24 below it; collapsed the small bar's
+    // pair in the 64 dp row
     @FxTest
     public void belowTheLargeTitleOnAndroid() {
         FxTester.runAndWait(() -> {
@@ -109,12 +110,13 @@ public class TopAppBarSubtitleTest {
                 var large = bar.getLargeTitle();
                 var largeTitle = (Label) large.getChildrenUnmodifiable().get(0);
                 var largeSubtitle = (Label) large.getChildrenUnmodifiable().get(1);
-                double bottom = large.localToScene(0, large.getHeight()).getY();
+                double top = large.localToScene(0, 0).getY();
+                double titleLine = medium ? 36 : 44;
                 assertEquals(medium ? 136 : 152, bar.getHeight() + large.getHeight(), size + " expanded");
+                assertEquals(medium ? 28 : 36, largeTitle.getFont().getSize(), size.name());
                 assertEquals(medium ? 14 : 16, largeSubtitle.getFont().getSize(), size.name());
-                double line = bottom - (medium ? 24 : 28) - ROBOTO_CENTER * (medium ? 14 : 16);
-                assertEquals(line, text(largeSubtitle).getCenterY(), 0.5, size + " subtitle's line");
-                assertEquals(line - (medium ? 20 + 32 : 24 + 36) / 2.0, text(largeTitle).getCenterY(), 0.5, size + " title's line");
+                assertEquals(top + titleLine / 2, text(largeTitle).getCenterY(), 0.5, size + " title's line");
+                assertEquals(top + titleLine + (medium ? 20 : 24) / 2.0, text(largeSubtitle).getCenterY(), 0.5, size + " subtitle's line");
                 assertEquals(16, text(largeSubtitle).getMinX(), 0.5, size.name());
 
                 scrollTo(shell, page.scroll, large.getHeight() + 1);
@@ -316,6 +318,5 @@ public class TopAppBarSubtitleTest {
 
     // [em] of a text's middle above its baseline, half of its ascent less its descent, SF's not measured
     private static final double SF_CENTER = (0.953 - 0.241) / 2;
-    private static final double ROBOTO_CENTER = (0.928 - 0.244) / 2;
 
 }

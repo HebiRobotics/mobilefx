@@ -74,6 +74,12 @@ $light: map.merge((
   list-cell-selected: -color-secondary-container,
   sidebar: -color-surface, // the permanent drawer, NavigationDrawerTokens.StandardContainerColor
   sidebar-selected: -color-secondary-container, // its selected item, NavigationDrawerTokens.ActiveIndicatorColor
+  sidebar-button: transparent, // Material's rail has no button that hides it
+  sidebar-button-rim: transparent,
+  tab-top-bar: transparent, // Material has no tab bar at the top, the iPad's
+  tab-top-bar-rim: transparent,
+  tab-top-bar-shadow: transparent,
+  tab-top-selected: transparent,
   tab-label-selected: -color-secondary, // the navigation bar's selected label, NavigationBarTokens.ActiveLabelTextColor Secondary
   // the floating text selection toolbar
   text-menu-bg: -color-surface-container,
@@ -121,7 +127,7 @@ $dark: (
   tag-ok-fg: #c4eed0,
   tag-warning: #534600,
   tag-warning-fg: #f8e287,
-  scrim: rgba(0, 0, 0, 0.55),
+  scrim: rgba(0, 0, 0, 0.32),
   shadow: #000000,
 
   button-gray-fill: -color-surface,

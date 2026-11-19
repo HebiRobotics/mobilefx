@@ -421,7 +421,7 @@ public class ShellKeyboardTest {
     }
 
     // Each pulse of the keyboard's animation lifts the pages and the frame where the reset to no padding before each
-    // pulse did (keyboard-pulses.txt, recorded on c0cac00, Android's again with the 80 dp navigation bar), with one
+    // pulse did (keyboard-pulses.txt, recorded on c0cac00, Android's again with the 64 dp short navigation bar), with one
     // layout of the shell instead of two. A page that cannot shrink by the padding still takes the reset.
     @FxTest
     public void keyboardPulsesLayTheShellOutOnce() throws Exception {

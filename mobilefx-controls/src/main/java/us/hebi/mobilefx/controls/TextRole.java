@@ -18,7 +18,7 @@ import java.util.Locale;
  */
 public enum TextRole {
 
-    /** Large Title on iOS, Headline Medium on Android, e.g. the large top bar's title */
+    /** Large Title on iOS, Headline Medium on Android, e.g. the large top bar's title on iOS and the medium one's on Android */
     LARGE_TITLE(34, 28),
     /** Title 1 on iOS, Headline Large on Android, e.g. the date of the date picker dialog */
     TITLE_1(28, 32),
@@ -51,8 +51,8 @@ public enum TextRole {
     VALUE(17, 14),
     /** Body on iOS as UIButton's, Label Large on Android, e.g. a button */
     BUTTON(17, 14),
-    /** Footnote on iOS, Label Large on Android, e.g. a chip */
-    CHIP(13, 14),
+    /** Footnote on iOS, Label Large on Android in medium, e.g. a chip */
+    CHIP(13, 14, Weight.REGULAR, Weight.MEDIUM),
     /** Caption 1 on iOS, Label Small on Android, e.g. a badge */
     BADGE(12, 11),
     /** Title 3 on iOS, Body Large on Android, e.g. the actions of an action sheet or alert */
@@ -65,10 +65,12 @@ public enum TextRole {
     BAR_SUBTITLED_TITLE(15, 22),
     /** Caption 1 on iOS capped at 16 px as UINavigationBar's, Label Medium on Android in medium, e.g. the top bar's subtitle */
     BAR_SUBTITLE(12, 12, Weight.REGULAR, Weight.MEDIUM),
+    /** Large Title on iOS, Display Small on Android, e.g. the large top bar's title on Android */
+    BAR_LARGE_TITLE(34, 36),
     /** Body on iOS capped at AX1's 28 px, Label Large on Android, e.g. the calendar's month and year */
     MONTH(17, 14),
-    /** 13 px on iOS, fixed as UISegmentedControl's, Label Large on Android, e.g. a segmented control */
-    SEGMENT(13, 14),
+    /** 13 px on iOS, fixed as UISegmentedControl's, Label Large on Android in medium, e.g. a segmented control */
+    SEGMENT(13, 14, Weight.REGULAR, Weight.MEDIUM),
     /** 10 px on iOS, fixed as UITabBar's, Label Medium on Android, e.g. the tab bar's labels */
     TAB(10, 12),
     /** 12 px on iOS, fixed as UITabBarItem's badge, Label Small on Android, e.g. the number on a tab's or an icon's badge */

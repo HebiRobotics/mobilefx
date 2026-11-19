@@ -12,6 +12,7 @@ import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
@@ -237,6 +238,11 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         return start;
     }
 
+    // the stylesheet's -mobile-motion, Android's on Material
+    ObservableValue<Motion.Scheme> motionProperty() {
+        return motion;
+    }
+
     // In the shell's frame beside the pages (:tiled), where it neither slides nor closes. One that shows on its layer
     // leaves it at once.
     void setTiled(boolean tiled) {
@@ -246,6 +252,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         }
         this.tiled = tiled;
         progress.set(tiled ? 1 : 0);
+        snapScrim(progress.get());
         Nodes.setShown(scrim, !tiled);
         pseudoClassStateChanged(TILED, tiled);
         overlayState.update();
@@ -280,14 +287,19 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         if (panel.getWidth() > 0) {
             progress.set(Math.max(0, Math.min(1, dragFrom + opening(sceneX - dragOrigin) / panel.getWidth())));
         }
+        // the modal rail's target state flips at half its width (WideNavigationRail.kt:688-700, :1322)
+        if (isModalRail()) {
+            fadeScrim(progress.get() > 0.5 ? 1 : 0);
+        }
     }
 
-    // a fling decides, otherwise whether more than half of it shows, as Compose's ModalNavigationDrawer and
-    // DrawerLayout do
+    // a fling decides, otherwise whether more than half of it shows, as DrawerLayout and Compose's modal rail
+    // (WideNavigationRail.kt:1319-1324) do
     void dragReleased() {
         // [px/s] towards opening, none left of a finger that stopped before it lifted
         double velocity = opening(finger.lift(nanoTime.getAsLong(), motion.get()));
-        boolean open = Math.abs(velocity) >= MIN_FLING_VELOCITY ? velocity > 0 : progress.get() > 0.5;
+        double fling = isModalRail() ? MODAL_RAIL_MIN_FLING_VELOCITY : MIN_FLING_VELOCITY;
+        boolean open = Math.abs(velocity) >= fling ? velocity > 0 : progress.get() > 0.5;
         closing = !open;
         overlayState.update();
         settle(open ? 1 : 0, velocity);
@@ -309,6 +321,7 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
             }
             stopMotion();
             progress.set(0);
+            snapScrim(0);
             host.show(this);
             // a text field under the scrim would keep its keyboard up
             requestFocus();
@@ -332,6 +345,33 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         return start ? dx : -dx;
     }
 
+    // Compose's ModalWideNavigationRail with hideOnCollapse in place of the drawer, on Compose's motion schemes
+    private boolean isModalRail() {
+        return start && motion.get() == Motion.Scheme.ANDROID && scheme.get() != MobileTheme.AndroidMotion.VIEWS;
+    }
+
+    // The modal rail's scrim on DefaultEffects towards its target state, apart from the panel (WideNavigationRail.kt:688-700)
+    private void fadeScrim(double target) {
+        if (target == scrimTarget) {
+            return;
+        }
+        if (!Motion.isOn(this)) {
+            snapScrim(target);
+            return;
+        }
+        scrimTarget = target;
+        var spring = Motion.Token.DEFAULT_EFFECTS.spring(scheme.get(), this);
+        scrimFade.stop();
+        scrimFade.getKeyFrames().setAll(new KeyFrame(Motion.duration(spring), new KeyValue(scrim.opacityProperty(), target, Motion.curve(spring))));
+        scrimFade.playFromStart();
+    }
+
+    private void snapScrim(double opacity) {
+        scrimFade.stop();
+        scrimTarget = opacity;
+        scrim.setOpacity(opacity);
+    }
+
     /**
      * @param pixelsPerSecond towards opening at the release of a drag, NaN without one
      */
@@ -346,16 +386,22 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         // one that the pulse has not laid out yet leaves at once, its way in needs no width
         if (!Motion.isOn(this) || progress.get() == target || panel.getWidth() <= 0 && target == 0) {
             progress.set(target);
+            snapScrim(target);
             end.run();
             return;
         }
         motionTarget = target;
+        // Compose's modal rail settles a released drag on DefaultSpatial from the release's speed
+        boolean released = isModalRail() && !Double.isNaN(pixelsPerSecond);
+        if (isModalRail() && !fades) {
+            fadeScrim(target);
+        }
         if (fades) {
             // a fade in place of the slide with cross-fade, a released drag slides on with the finger, not measured
             double from = progress.get();
             progress.set(1);
             panel.setOpacity(from);
-            scrim.setOpacity(from);
+            snapScrim(from);
             var timeline = new Timeline(new KeyFrame(Motion.CROSS_FADE, new KeyValue(panel.opacityProperty(), target),
                     new KeyValue(scrim.opacityProperty(), target)));
             timeline.setOnFinished(event -> {
@@ -365,13 +411,11 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
             });
             current = timeline;
             timeline.play();
-        } else if (motion.get() == Motion.Scheme.ANDROID) {
+        } else if (motion.get() == Motion.Scheme.ANDROID && !released) {
             Duration duration;
             Interpolator curve;
-            // Compose's ModalNavigationDrawer: DefaultSpatial in, FastEffects out by a tap, a released drag settles as
-            // DrawerLayout's
-            Spring spring = start && Double.isNaN(pixelsPerSecond)
-                    ? (target == 1 ? Motion.Token.DEFAULT_SPATIAL : Motion.Token.FAST_EFFECTS).spring(scheme.get(), this) : null;
+            // the modal rail: DefaultSpatial in and out by a tap (WideNavigationRail.kt modalStateAnimationSpec)
+            Spring spring = isModalRail() ? Motion.Token.DEFAULT_SPATIAL.spring(scheme.get(), this) : null;
             if (spring != null) {
                 duration = Motion.duration(spring);
                 curve = Motion.curve(spring);
@@ -394,7 +438,8 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
             spring.set(progress.get());
             spring.setOnFinished(event -> end.run());
             current = spring;
-            spring.animateTo(Motion.SHEET, target, Double.isNaN(pixelsPerSecond) ? 0 : pixelsPerSecond / panel.getWidth());
+            spring.animateTo(released ? Motion.Token.DEFAULT_SPATIAL.spring(scheme.get(), this) : Motion.SHEET, target,
+                    Double.isNaN(pixelsPerSecond) ? 0 : pixelsPerSecond / panel.getWidth());
             if (spring.getStatus() == Animation.Status.STOPPED) {
                 current = null;
                 end.run();
@@ -422,11 +467,13 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         focusReturn.clear();
     }
 
-    // 0 has the panel just outside its edge, 1 shows it, and the scrim follows it
+    // 0 has the panel just outside its edge, 1 shows it, and the scrim follows it except the modal rail's
     private void place() {
         double p = progress.get();
         panel.setTranslateX((start ? -1 : 1) * (1 - p) * panel.getWidth());
-        scrim.setOpacity(p);
+        if (!isModalRail()) {
+            scrim.setOpacity(p);
+        }
     }
 
     // the width from the stylesheet within its minimum and maximum, and never over the strip of scrim
@@ -436,14 +483,25 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
         return snapSizeX(Math.max(0, Math.min(available, width)));
     }
 
-    /* the swipe towards its edge, on the panel or the scrim */
+    /* the swipe towards its edge, on the panel or the scrim, on the modal rail's surface only, whose scrim takes taps
+       (WideNavigationRail.kt:1345-1391, Scrim.kt:61) */
 
     private void pressed(MouseEvent event) {
         pressedAt = null;
         dragging = false;
-        if (event.getButton() == MouseButton.PRIMARY && !closing && !tiled && !Drag.isWithin(event.getPickResult().getIntersectedNode())) {
+        if (event.getButton() == MouseButton.PRIMARY && !closing && !tiled && !Drag.isWithin(event.getPickResult().getIntersectedNode())
+                && (!isModalRail() || event.getTarget() instanceof Node node && isOnPanel(node))) {
             pressedAt = new Point2D(event.getSceneX(), event.getSceneY());
         }
+    }
+
+    private boolean isOnPanel(Node node) {
+        for (; node != null && node != this; node = node.getParent()) {
+            if (node == panel) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void dragged(MouseEvent event) {
@@ -515,13 +573,18 @@ public class SideSheet extends StackPane implements LayerEntry, Overlay {
     private double dragOrigin;
     private double dragFrom;
     private final DragVelocity finger = new DragVelocity(Orientation.HORIZONTAL);
+    // the modal rail's scrim, which fades apart from the panel
+    private final Timeline scrimFade = new Timeline();
+    private double scrimTarget;
     // the ControlClock's, a test's own clock in its place
     LongSupplier nanoTime = ControlClock::nanos;
 
     private static final PseudoClass TILED = PseudoClass.getPseudoClass("tiled");
     private static final double PRECISION = 0.001;
-    // the minimum fling of Compose's drawer (DrawerVelocityThreshold) and DrawerLayout's, in dp/s
+    // DrawerLayout's minimum fling for the Views scheme's drawer and the side sheet, in dp/s
     private static final double MIN_FLING_VELOCITY = 400;
+    // the modal rail's, anchoredDraggable's AnchoredDraggableMinFlingVelocity (AnchoredDraggable.kt:1716-1717), in dp/s
+    private static final double MODAL_RAIL_MIN_FLING_VELOCITY = 125;
 
     private static final CssMetaData<SideSheet, Motion.Scheme> MOTION = Motion.styleMetaData(sheet -> sheet.motion);
     private static final CssMetaData<SideSheet, MobileTheme.AndroidMotion> SCHEME = Motion.schemeMetaData(sheet -> sheet.scheme);

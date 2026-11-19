@@ -51,6 +51,9 @@ $color-fg-disabled: -color-segment-fg !default;
   > .segment {
     -fx-min-height: $height - 2 * $inset;
     -fx-padding: 0 $padding-x;
+    @if not $ios {
+      @include medium;
+    }
     @include type(segment);
 
     &, &:hover, &:focused, &:armed, &:selected, &:selected:focused {

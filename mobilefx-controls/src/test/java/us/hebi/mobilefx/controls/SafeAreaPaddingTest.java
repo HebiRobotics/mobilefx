@@ -150,7 +150,8 @@ public class SafeAreaPaddingTest {
             layOut(android);
             layOut(android);
             assertTrue(android.compactProperty().get());
-            assertEquals(new Insets(0, 0, 2, 0), tabBar.getPadding());
+            // Compose's short navigation bar has no padding of its own there either
+            assertEquals(new Insets(0, 0, 1, 0), tabBar.getPadding());
         });
     }
 

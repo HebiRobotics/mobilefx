@@ -83,6 +83,7 @@ public class TopAppBar extends HBox {
         column.getStyleClass().add("large-title-content");
         titleSize.addListener(obs -> {
             applyTitleSize();
+            markTitleBelow();
             if (enterScroll != null) {
                 showScrolled();
             }
@@ -103,7 +104,11 @@ public class TopAppBar extends HBox {
         this.title.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(this.title, Priority.ALWAYS);
         this.title.alignmentProperty().addListener(obs -> requestLayout());
-        this.title.graphicProperty().addListener(obs -> collapse());
+        this.title.graphicProperty().addListener(obs -> {
+            collapse();
+            markTitleBelow();
+        });
+        this.title.textProperty().addListener(obs -> markTitleBelow());
         subtitle.getStyleClass().addAll("subtitle", TextRole.BAR_SUBTITLE.getStyleClass());
         largeSubtitleText.getStyleClass().add("subtitle");
         largeSubtitleText.textProperty().bind(subtitle.textProperty());
@@ -304,6 +309,14 @@ public class TopAppBar extends HBox {
         }
         double room = getWidth() - snappedLeftInset() - snappedRightInset() - snapSizeX(navigation.prefWidth(-1))
                 - TITLE_MIN_WIDTH - 2 * getSpacing() - actions.snappedLeftInset() - actions.snappedRightInset();
+        if (!Double.isNaN(tabLeft)) {
+            double navigationWidth = snapSizeX(navigation.prefWidth(-1));
+            // on the same side of the tab bar
+            boolean together = navigationBeyondTabs != actionsBeforeTabs;
+            room = Math.min(room, (actionsBeforeTabs ? tabLeft - snappedLeftInset() : getWidth() - snappedRightInset() - tabRight)
+                    - getSpacing() - (together && navigationWidth > 0 ? navigationWidth + getSpacing() : 0)
+                    - actions.snappedLeftInset() - actions.snappedRightInset());
+        }
         for (int i = actionButtons.size() - 1; i >= 0 && getWidth() > 0 && actionsWidth(out) > room; i--) {
             if (!out.contains(actionButtons.get(i)) && canOverflow(actionButtons.get(i))) {
                 out.add(actionButtons.get(i));
@@ -605,6 +618,75 @@ public class TopAppBar extends HBox {
                 && -heightOffset >= SETTLE_FRACTION * row && heightOffset > -row;
     }
 
+    // The iPad's tab bar at the top in the bar's row, from the shell. A pushed page's small title goes to a row below it,
+    // which the stylesheet adds as the bar's bottom padding (:title-below). A tab's first page shows no title in the bar,
+    // as UIKit's.
+    void setTitleBelow(boolean tabsInRow, boolean firstPage) {
+        if (tabsInRow == this.tabsInRow && firstPage == this.firstPage) {
+            return;
+        }
+        this.tabsInRow = tabsInRow;
+        this.firstPage = firstPage;
+        markTitleBelow();
+        collapse();
+    }
+
+    private void markTitleBelow() {
+        boolean titled = getTitle() != null && !getTitle().isEmpty() || getTitleGraphic() != null;
+        pseudoClassStateChanged(TITLE_BELOW, tabsInRow && !firstPage && titled && getTitleSize() == TitleSize.SMALL);
+    }
+
+    // the bar's title gives way to the tab bar at the top, see setTitleBelow
+    private boolean isTitleUnderTabs() {
+        return tabsInRow && firstPage;
+    }
+
+    private boolean isTitleBelow() {
+        return getPseudoClassStates().contains(TITLE_BELOW);
+    }
+
+    // The iPad's tab bar at the top from start to end in the shell, NaN for none, from the shell's layout. In the bar's
+    // first row the navigation and the actions keep out of it, as many actions as the room beside it leaves, and the
+    // title hides where it would lie under it.
+    void setTabSpan(double start, double end) {
+        if (Double.compare(start, tabStart) == 0 && Double.compare(end, tabEnd) == 0) {
+            return;
+        }
+        tabStart = start;
+        tabEnd = end;
+        requestLayout();
+    }
+
+    // The tab bar in the bar's coordinates where it reaches the bar, at the bar's place in this layout, and on which
+    // side of it the navigation and the actions go: the navigation beyond it where it covers the bar's start, the
+    // actions before it where it leaves no room for the last of them at the end
+    private void spanTabs() {
+        double x = 0;
+        for (Node at = this; at != null && !(at instanceof Shell); at = at.getParent()) {
+            x += at.getLayoutX();
+        }
+        boolean over = !Double.isNaN(tabStart) && tabEnd - x > 0 && tabStart - x < getWidth();
+        tabLeft = over ? tabStart - x : Double.NaN;
+        tabRight = over ? tabEnd - x : Double.NaN;
+        double navigationWidth = snapSizeX(navigation.prefWidth(-1));
+        navigationBeyondTabs = over && navigationWidth > 0 && tabLeft - getSpacing() - snappedLeftInset() < navigationWidth;
+        actionsBeforeTabs = over && !actions.getChildren().isEmpty()
+                && getWidth() - snappedRightInset() - tabRight - getSpacing() < widthOf(actions.getChildren().getLast());
+    }
+
+    // after HBox's layout, by a translation as the title's
+    private void keepClearOfTabs() {
+        navigation.setTranslateX(navigationBeyondTabs ? tabRight + getSpacing() - navigation.getLayoutX() : 0);
+        actions.setTranslateX(actionsBeforeTabs ? tabLeft - getSpacing() - actions.getWidth() - actions.getLayoutX() : 0);
+    }
+
+    private void hideTitleUnderTabs(boolean hidden) {
+        if (hidden != titleUnderTabBar) {
+            titleUnderTabBar = hidden;
+            collapse();
+        }
+    }
+
     // whether the theme is Material's, from the shell
     void setMaterial(boolean material) {
         this.material = material;
@@ -757,6 +839,9 @@ public class TopAppBar extends HBox {
     }
 
     private void showTitle(double opacity) {
+        if (isTitleUnderTabs() || titleUnderTabBar) {
+            opacity = 0;
+        }
         title.setOpacity(opacity);
         title.setVisible(opacity > 0);
         subtitle.setOpacity(opacity);
@@ -796,8 +881,10 @@ public class TopAppBar extends HBox {
      */
     @Override
     protected void layoutChildren() {
+        spanTabs();
         fitActions();
         super.layoutChildren();
+        keepClearOfTabs();
         scrolledContainer.resizeRelocate(0, 0, getWidth(), getHeight());
         // within the row's new height, and the clips at the new places
         setHeightOffset(heightOffset);
@@ -806,12 +893,15 @@ public class TopAppBar extends HBox {
         }
         if (title.getAlignment().getHpos() != HPos.CENTER || title.getParent() != this) {
             title.setTranslateX(0);
+            hideTitleUnderTabs(false);
             placeSubtitle();
             return;
         }
-        double left = navigation.getLayoutX() + navigation.getWidth();
-        double right = actions.getLayoutX();
-        double width = Math.min(Math.max(title.prefWidth(-1), isSubtitled() ? subtitle.prefWidth(-1) : 0), right - left);
+        // the row below the tab bar's has the bar's whole width
+        boolean below = isTitleBelow();
+        double left = below ? snappedLeftInset() : navigation.getLayoutX() + navigation.getTranslateX() + navigation.getWidth();
+        double right = below ? getWidth() - snappedRightInset() : actions.getLayoutX() + actions.getTranslateX();
+        double width = Math.max(0, Math.min(Math.max(title.prefWidth(-1), isSubtitled() ? subtitle.prefWidth(-1) : 0), right - left));
         double center = snappedLeftInset() + (getWidth() - snappedLeftInset() - snappedRightInset()) / 2;
         double x = Math.max(left, Math.min(center - width / 2, right - width));
         if (!material && x != center - width / 2) {
@@ -821,6 +911,7 @@ public class TopAppBar extends HBox {
         // which HBox then moves back: a layout on every pulse. A translation asks for none.
         title.resize(snapSizeX(width), title.getHeight());
         title.setTranslateX(snapPositionX(x) - title.getLayoutX());
+        hideTitleUnderTabs(!below && !Double.isNaN(tabLeft) && x < tabRight && x + width > tabLeft);
         placeSubtitle();
     }
 
@@ -834,7 +925,8 @@ public class TopAppBar extends HBox {
             double subtitleStart = middle(subtitle, height) - lineHeight(subtitle) / 2;
             overlap = Math.max(0, titleEnd - subtitleStart);
         }
-        titleLift = snapSizeY(overlap / 2);
+        // less the way down to the row below the tab bar's
+        titleLift = snapSizeY(overlap / 2) - (isTitleBelow() ? snappedBottomInset() : 0);
         title.setTranslateY(heightOffset - titleLift);
         subtitle.resizeRelocate(title.getLayoutX() + title.getTranslateX(), title.getLayoutY() + snapSizeY(overlap - titleLift),
                 title.getWidth(), title.getHeight());
@@ -1018,6 +1110,19 @@ public class TopAppBar extends HBox {
     // [px] the title goes up where its text and the subtitle's outgrow their lines, see placeSubtitle
     private double titleLift;
     private boolean material;
+    // the iPad's tab bar at the top is in the bar's row
+    private boolean tabsInRow;
+    // the bar of a tab's first page
+    private boolean firstPage;
+    // [px] in the shell and in the bar, NaN for none, see setTabSpan and spanTabs
+    private double tabStart = Double.NaN;
+    private double tabEnd = Double.NaN;
+    private double tabLeft = Double.NaN;
+    private double tabRight = Double.NaN;
+    private boolean navigationBeyondTabs;
+    private boolean actionsBeforeTabs;
+    // the title in the first row would lie under the tab bar
+    private boolean titleUnderTabBar;
     private boolean contextual;
     private boolean transparent;
     private IconButton close;
@@ -1032,6 +1137,7 @@ public class TopAppBar extends HBox {
     private static final PseudoClass TRANSPARENT = PseudoClass.getPseudoClass("transparent");
     private static final PseudoClass TITLE_VIEW = PseudoClass.getPseudoClass("title-view");
     private static final PseudoClass SUBTITLED = PseudoClass.getPseudoClass("subtitled");
+    private static final PseudoClass TITLE_BELOW = PseudoClass.getPseudoClass("title-below");
     private static final PseudoClass AFTER_NAVIGATION = PseudoClass.getPseudoClass("after-navigation");
     private static final PseudoClass BEFORE_ACTIONS = PseudoClass.getPseudoClass("before-actions");
     // of the large title's height under the bar before the bar's title starts to show

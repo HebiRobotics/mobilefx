@@ -146,6 +146,10 @@ Text {
   -fx-font-size: 12px;
 }
 
+.type-bar-large-title {
+  -fx-font-size: 34px;
+}
+
 .type-title-2 {
   -fx-font-size: 22px;
 }
@@ -255,6 +259,12 @@ Text {
   -color-list-cell-selected: #d1d1d6;
   -color-sidebar: #e6eaee;
   -color-sidebar-selected: #d2d6da;
+  -color-sidebar-button: #f2f5f7;
+  -color-sidebar-button-rim: #a3a7ac;
+  -color-tab-top-bar: #fefefe;
+  -color-tab-top-bar-rim: #ebebeb;
+  -color-tab-top-bar-shadow: rgba(0, 0, 0, 0.012);
+  -color-tab-top-selected: #e8e8e9;
   -color-alert-field-bg: #d4d4d4;
   -color-alert-field-line: #949494;
   -color-alert-message: #8d8d8d;
@@ -512,6 +522,12 @@ Text {
   -color-list-cell-selected: #d1d1d6;
   -color-sidebar: #e6eaee;
   -color-sidebar-selected: #d2d6da;
+  -color-sidebar-button: #f2f5f7;
+  -color-sidebar-button-rim: #a3a7ac;
+  -color-tab-top-bar: #fefefe;
+  -color-tab-top-bar-rim: #ebebeb;
+  -color-tab-top-bar-shadow: rgba(0, 0, 0, 0.012);
+  -color-tab-top-selected: #e8e8e9;
   -color-alert-field-bg: #d4d4d4;
   -color-alert-field-line: #949494;
   -color-alert-message: #8d8d8d;
@@ -4262,6 +4278,115 @@ Text {
   -fx-background-color: transparent;
 }
 
+.shell:top-tabs .tab-bar {
+  -fx-background-color: -color-tab-top-bar-shadow, -color-tab-top-bar-shadow, -color-tab-top-bar-shadow, -color-tab-top-bar-rim, -color-tab-top-bar;
+  -fx-background-insets: 0px 0 -8px 0, 0px 0 -4.8px 0, 0px 0 -2.4px 0, 0px 0 0 0, 0.5px 0.5px 0.5px 0.5px;
+  -fx-background-radius: 999px;
+  -fx-padding: 4px 4px 4px 4px;
+}
+
+.mobile-root:ios .shell:top-tabs .tab-bar, .shell:ios:top-tabs .tab-bar {
+  -fx-background-color: -color-tab-top-bar-shadow, -color-tab-top-bar-shadow, -color-tab-top-bar-shadow, -color-tab-top-bar-rim, -color-tab-top-bar;
+  -fx-background-insets: 59px 0 -8px 0, 59px 0 -4.8px 0, 59px 0 -2.4px 0, 59px 0 0 0, 59.5px 0.5px 0.5px 0.5px;
+  -fx-background-radius: 999px;
+  -fx-padding: 63px 4px 4px 4px;
+}
+
+.mobile-root:ios .shell:top-tabs .tab-bar:safe-area, .shell:ios:top-tabs .tab-bar:safe-area {
+  -fx-background-color: -color-tab-top-bar-shadow, -color-tab-top-bar-shadow, -color-tab-top-bar-shadow, -color-tab-top-bar-rim, -color-tab-top-bar;
+  -fx-background-insets: 0px 0 -8px 0, 0px 0 -4.8px 0, 0px 0 -2.4px 0, 0px 0 0 0, 0.5px 0.5px 0.5px 0.5px;
+  -fx-background-radius: 999px;
+  -fx-padding: 4px 4px 4px 4px;
+}
+
+.shell:top-tabs .tab-bar .tab {
+  -fx-alignment: center;
+  -fx-spacing: 0;
+  -fx-min-width: 0;
+  -fx-min-height: 36px;
+  -fx-padding: 0 15.5px;
+  -fx-background-insets: 0;
+  -fx-background-radius: 999px;
+}
+.shell:top-tabs .tab-bar .tab .pill {
+  visibility: hidden;
+  -fx-min-width: 0;
+  -fx-min-height: 0;
+  -fx-pref-width: 0;
+  -fx-pref-height: 0;
+  -fx-max-width: 0;
+  -fx-max-height: 0;
+  -fx-padding: 0;
+}
+.shell:top-tabs .tab-bar .tab .label {
+  -fx-text-fill: -color-on-surface;
+}
+.shell:top-tabs .tab-bar .tab .label, .type-body {
+  -fx-font-size: 17px;
+}
+
+.shell:top-tabs .tab-bar .tab .badge-dot {
+  -fx-translate-x: 0;
+  -fx-translate-y: 9.165px;
+}
+.shell:top-tabs .tab-bar .tab .badge-count {
+  -fx-translate-x: 0;
+  -fx-translate-y: 9.165px;
+}
+.shell:top-tabs .tab-bar .tab:selected {
+  -fx-background-color: -color-tab-top-selected;
+}
+.shell:top-tabs .tab-bar .tab:selected .label {
+  -fx-text-fill: -color-primary;
+}
+.shell:top-tabs .tab-bar .tab:active {
+  -fx-background-color: -color-pressed;
+}
+
+.shell:top-tabs .tab-bar > .sidebar-toggle {
+  -fx-min-width: 56px;
+  -fx-pref-width: 56px;
+  -fx-max-width: 56px;
+  -fx-min-height: 36px;
+  -fx-pref-height: 36px;
+  -fx-max-height: 36px;
+  -fx-padding: 0;
+}
+.shell:top-tabs .tab-bar > .sidebar-toggle .icon {
+  -fx-min-width: 31.5px;
+  -fx-min-height: 31.5px;
+  -fx-pref-width: 31.5px;
+  -fx-pref-height: 31.5px;
+  -fx-max-width: 31.5px;
+  -fx-max-height: 31.5px;
+  -fx-border-color: -color-on-surface;
+}
+
+.shell:top-tabs .tab-bar > .tab-page {
+  -fx-min-width: 26.5px;
+  -fx-pref-width: 26.5px;
+  -fx-max-width: 26.5px;
+  -fx-min-height: 36px;
+  -fx-pref-height: 36px;
+  -fx-max-height: 36px;
+  -fx-padding: 0;
+}
+.shell:top-tabs .tab-bar > .tab-page .icon {
+  -fx-border-color: -color-on-surface;
+}
+
+.top-app-bar:title-below {
+  -fx-padding: 0 4px 44px 4px;
+}
+
+.mobile-root:ios .shell .top-app-bar:title-below, .shell:ios .top-app-bar:title-below {
+  -fx-padding: 59px 4px 44px 4px;
+}
+
+.mobile-root:ios .shell .top-app-bar:title-below:safe-area, .shell:ios .top-app-bar:title-below:safe-area {
+  -fx-padding: 0 4px 44px 4px;
+}
+
 .large-content-viewer .card {
   -fx-alignment: center;
   -fx-min-width: 220px;
@@ -4355,31 +4480,49 @@ Text {
 }
 
 .rail {
-  -fx-min-width: 80px;
+  -fx-min-width: 96px;
   -fx-background-color: -color-list-cell;
 }
-.rail > .fab-slot {
-  -fx-padding: 12px 0 16px 0;
+.rail:modal {
+  -fx-background-color: -color-surface-container;
+  -fx-background-radius: 16px;
+}
+.rail > .header {
+  -fx-padding: 44px 0 40px 20px;
+}
+.rail:headless > .header {
+  -fx-padding: 44px 0 0 0;
+}
+.rail .fab-slot {
+  -fx-alignment: top-left;
 }
 .rail > .items {
   -fx-alignment: top-center;
-  -fx-spacing: 12px;
-  -fx-padding: 12px 0;
+  -fx-spacing: 4px;
 }
 .rail .tab {
-  -fx-min-height: 56px;
-  -fx-min-width: 80px;
-  -fx-padding: 0;
+  -fx-alignment: top-center;
+  -fx-min-height: 64px;
+  -fx-min-width: 96px;
+  -fx-padding: 0 20px;
   -fx-spacing: 4px;
 }
 .rail .tab .pill {
   -fx-max-width: 56px;
+  -fx-alignment: center-left;
+}
+.rail .tab:icon-start .label, .type-label-large {
+  -fx-font-size: 15px;
+}
+
+.rail .tab:icon-start:selected .label {
+  -fx-text-fill: -color-primary;
 }
 .rail .button.fab {
   -fx-effect: none;
 }
 
-.overlay .scrim {
+.overlay .scrim, .rail-slot > .scrim {
   -fx-background-color: -color-scrim;
 }
 
@@ -7067,10 +7210,6 @@ Text {
   -fx-text-overrun: clip;
 }
 
-.bottom-app-bar .button.fab {
-  -fx-effect: none;
-}
-
 .bottom-app-bar {
   -color-bottom-app-bar-bg: -color-surface-container;
   -fx-background-color: -color-bottom-app-bar-bg;
@@ -7277,20 +7416,91 @@ Text {
   -fx-padding: 0;
 }
 .navigation-drawer:tiled > .panel {
-  -fx-min-width: 280px;
-  -fx-pref-width: 280px;
-  -fx-max-width: 280px;
-  -fx-background-color: -color-sidebar;
   -fx-background-radius: 0;
 }
 .navigation-drawer:tiled > .panel > .body {
   -fx-padding: 8px 16px;
 }
 .navigation-drawer:tiled > .panel > .body > .item {
+  -fx-spacing: 12px;
+  -fx-padding: 0 16px;
   -fx-background-radius: 999px;
 }
-.navigation-drawer:tiled > .panel > .body > .item:selected {
+
+.navigation-drawer:tiled > .panel, .shell .rail {
+  -fx-min-width: 280px;
+  -fx-pref-width: 280px;
+  -fx-max-width: 280px;
+  -fx-background-color: -color-sidebar;
+}
+
+.navigation-drawer:tiled > .panel > .body > .item .label, .shell .rail .tab:icon-start .label {
+  -fx-text-fill: -color-on-surface;
+  -fx-font-weight: normal;
+}
+.navigation-drawer:tiled > .panel > .body > .item .icon, .shell .rail .tab:icon-start .icon {
+  -fx-border-color: -color-primary;
+}
+.navigation-drawer:tiled > .panel > .body > .item:selected .label, .shell .rail .tab:icon-start:selected .label {
+  -fx-text-fill: -color-on-surface;
+  -fx-font-weight: 500;
+}
+.navigation-drawer:tiled > .panel > .body > .item:selected .icon, .shell .rail .tab:icon-start:selected .icon {
+  -fx-border-color: -color-primary;
+}
+
+.navigation-drawer:tiled > .panel > .body > .item:selected, .shell .rail .tab:icon-start:selected .pill {
   -fx-background-color: -color-sidebar-selected;
+}
+
+.shell .rail > .header {
+  -fx-alignment: top-right;
+  -fx-padding: 0 10px 0 0;
+}
+.shell .rail > .items {
+  -fx-padding: 19px 16px 8px 16px;
+}
+.shell .rail .tab:icon-start {
+  -fx-min-width: 0;
+  -fx-min-height: 0;
+  -fx-padding: 0;
+}
+.shell .rail .tab:icon-start .pill {
+  -fx-padding: 0 16px;
+  -fx-background-radius: 999px;
+}
+
+.shell .rail > .header > .sidebar-toggle {
+  -fx-min-width: 44px;
+  -fx-min-height: 44px;
+  -fx-pref-width: 44px;
+  -fx-pref-height: 44px;
+  -fx-max-width: 44px;
+  -fx-max-height: 44px;
+  -fx-padding: 0;
+  -fx-background-color: -color-sidebar-button-rim, -color-sidebar-button;
+  -fx-background-insets: 0, 0.5px;
+  -fx-background-radius: 999px;
+}
+.shell .rail > .header > .sidebar-toggle .icon {
+  -fx-min-width: 31.5px;
+  -fx-min-height: 31.5px;
+  -fx-pref-width: 31.5px;
+  -fx-pref-height: 31.5px;
+  -fx-max-width: 31.5px;
+  -fx-max-height: 31.5px;
+  -fx-border-color: -color-on-surface;
+}
+.shell .rail > .header > .sidebar-toggle:active {
+  -fx-background-color: -color-sidebar-button-rim, -color-pressed;
+}
+
+.mobile-root:ios .shell .rail, .shell:ios .rail {
+  -fx-padding: 59px 0 0 0;
+}
+
+.mobile-root:ios .shell .rail:safe-area, .shell:ios .rail:safe-area {
+  -fx-padding: 0;
 }
 
 .mobile-root:ios .side-sheet > .panel, .shell:ios .side-sheet > .panel {

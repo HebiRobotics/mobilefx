@@ -482,11 +482,21 @@
   $item-height: 44px,
   $item-padding: 0 12px,
   $item-radius: shape.$radius-medium,
-  // the iPad's tab sidebar, measured: 280 pt with rows of 248 x 44 on a capsule
+  // the iPad's tab sidebar, measured: 280 pt with rows of 248 x 44 on a capsule, the icon 16 pt into the row
   $tiled-min-width: 280px,
   $tiled-width: 280px,
   $tiled-padding: 8px 16px,
-  $tiled-item-radius: shape.$radius-full
+  $tiled-item-radius: shape.$radius-full,
+  $tiled-item-padding: 0 16px,
+  $tiled-item-spacing: 12px,
+  // its button that hides it: a disc of 44 pt, 10 pt inside the column's end in the 44 pt band of the top bar, the
+  // first row 19 pt below the band, the glyph about 25 x 20 pt (itabssidebar-light-rest.png, 2026-11-19)
+  $sidebar-header-padding: 0 10px 0 0,
+  $sidebar-items-padding: 19px 16px 8px 16px,
+  $sidebar-pill-padding: 0 16px,
+  $sidebar-toggle-size: 44px,
+  $sidebar-toggle-rim: 0.5px,
+  $sidebar-toggle-icon-size: 31.5px
 );
 @use "mobile/card" with (
   $radius: shape.$radius-medium,

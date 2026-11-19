@@ -156,7 +156,7 @@ public class FxmlTest {
             assertTrue(((Parent) bar.lookup(".navigation")).getChildrenUnmodifiable().isEmpty());
 
             assertEquals(2, controller.bottomAppBar.getActions().size());
-            assertEquals(2, ((Parent) controller.bottomAppBar.lookup(".items")).getChildrenUnmodifiable().size());
+            assertEquals(3, ((Parent) controller.bottomAppBar.lookup(".items")).getChildrenUnmodifiable().size(), "and the space between them");
         });
     }
 

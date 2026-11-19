@@ -213,14 +213,21 @@ public class SamplerPages {
     }
 
     // A way out of a demo on iOS, which has no system back: a close button at the start of each tab's first page, or
-    // pinned among its actions where the drawer's button is, so the overflow takes the others, and the look's menu and
-    // the demo's intro behind an info button after its actions
+    // pinned among its actions where the drawer's or the sidebar's button is, so the overflow takes the others, and the
+    // look's menu and the demo's intro behind an info button after its actions
     private static void closeButtons(Shell shell, Runnable close, Runnable info) {
-        shell.currentPageProperty().addListener((obs, old, page) -> closeButton(page, close, info));
-        closeButton(shell.getCurrentPage(), close, info);
+        boolean pinned = shell.getProperties().containsKey(CLOSE_PINNED);
+        shell.currentPageProperty().addListener((obs, old, page) -> closeButton(page, close, info, pinned));
+        closeButton(shell.getCurrentPage(), close, info, pinned);
     }
 
-    private static void closeButton(Page page, Runnable close, Runnable info) {
+    // a demo whose first pages keep their start for the shell's own button, the iPad's show sidebar button
+    static Shell closePinned(Shell shell) {
+        shell.getProperties().put(CLOSE_PINNED, true);
+        return shell;
+    }
+
+    private static void closeButton(Page page, Runnable close, Runnable info, boolean pinned) {
         if (page == null) {
             return;
         }
@@ -233,7 +240,7 @@ public class SamplerPages {
         }
         var button = new IconButton(Icons.CLOSE, close);
         button.getStyleClass().add(CLOSE);
-        if (navigation == null) {
+        if (navigation == null && !pinned) {
             bar.setNavigation(button);
         } else {
             TopAppBar.setPinned(button, true);
@@ -296,6 +303,8 @@ public class SamplerPages {
                         "On a tablet, Android shows the destinations on Material's rail with the FAB on top"),
                 new SamplerPage(NAVIGATION, "Tablet chrome", "Drawer beside the pages in landscape", TabletChromePage::create,
                         TabletChromePage.WIDTH, "Pick Logs in the drawer, which stays beside the pages"),
+                new SamplerPage(NAVIGATION, "Tablet tabs", "Tabs beside the pages in landscape", TabletChromePage::createTabs,
+                        TabletChromePage.WIDTH, "Hide the sidebar with its button and show it again from the tab bar at the top"),
                 new SamplerPage(DIALOGS, "Dialogs and snackbars", "Alerts, dialogs, tooltip, snackbar",
                         DialogsPage::create),
                 new SamplerPage(DIALOGS, "Sheets and popovers", "Bottom sheets, detents, popover",
@@ -380,7 +389,7 @@ public class SamplerPages {
                         "Scroll the large title up into the bar",
                         "The extended FAB over Android's tab bar, a titled item in iOS's top bar",
                         "Focus Note at the end of the large title's list, the keyboard lifts it",
-                        "Push the page with a bottom app bar, whose FAB's action joins the toolbar on iOS",
+                        "Push the page with a bottom app bar: on Android its FAB above the bar goes down with it, on iOS the FAB's action joins the toolbar",
                         "Push the page whose bar enters always and scroll it: its bar leaves and comes back on Android",
                         "Push the page with a search bar and tap it: a full screen search on Android, UISearchController on iOS",
                         "Type to filter the modules, the scopes narrow them",

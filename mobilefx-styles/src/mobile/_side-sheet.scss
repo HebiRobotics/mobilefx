@@ -1,10 +1,10 @@
 // SideSheet and NavigationDrawer: Material 3's modal side sheet from the end edge, 256 to 400 dp with a
-// title and a close button, and its modal navigation drawer from the start edge, 360 dp with the items on
-// a pill. Both are a panel over the scrim with the corners away from the edge rounded. On iOS, which has
+// title and a close button, and the drawer from the start edge, on Android as Compose's ModalWideNavigationRail with
+// hideOnCollapse. Both are a panel over the scrim with the corners away from the edge rounded. On iOS, which has
 // neither, the items are the rows of the iPad's sidebar. The panel's color is -color-side-sheet-bg,
 // Shell pads the panel for its safe area (:safe-area), the iOS default of controls stands in for one without it.
-// From the width where the platform shows one, Shell tiles the drawer beside the pages as Material's permanent drawer
-// and the iPad's tab sidebar (:tiled).
+// From the iPad's sidebar width, Shell tiles the drawer beside the pages as the iPad's tab sidebar (:tiled); Android
+// shows the items on the rail there.
 @use "type" as *;
 @use "shape";
 @use "controls";
@@ -29,11 +29,29 @@ $item-radius: shape.$radius-full !default;
 // the selected item's pill and its label and icon
 $color-item-bg-selected: -color-primary-container !default;
 $color-item-fg-selected: -color-primary !default;
-// the drawer that Shell tiles beside the pages (:tiled), square and flat on -color-sidebar
+// the drawer that Shell tiles beside the pages on iOS (:tiled), square and flat on -color-sidebar
 $tiled-min-width: 240px !default;
 $tiled-width: 360px !default;
 $tiled-padding: $drawer-padding !default;
 $tiled-item-radius: $item-radius !default;
+$tiled-item-padding: $item-padding !default;
+$tiled-item-spacing: $item-spacing !default;
+// Shell's rail as the iPad's tab sidebar on iOS: its button that hides it in the top bar's band, the rows below it,
+// each tab's pill as the row's selection with the icon at its start
+$sidebar-header-padding: 0 !default;
+$sidebar-items-padding: $tiled-padding !default;
+$sidebar-pill-padding: $tiled-item-padding !default;
+$sidebar-toggle-size: 44px !default;
+$sidebar-toggle-rim: 0.5px !default;
+$sidebar-toggle-icon-size: 24px !default;
+// Android's drawer as the modal expanded rail: as wide as its rows within NavigationRailExpandedTokens' 220 and 360 dp,
+// the rows below the rail's top space and 20 dp from the start, each indicator 16 dp around the icon, the 8 dp gap and
+// the label (WideNavigationRail.kt WNRTopPadding, WNRItemHorizontalPadding, NavigationRailHorizontalItemTokens)
+$rail-min-width: 220px !default;
+$rail-max-width: 360px !default;
+$rail-padding: 44px 0 0 20px !default;
+$rail-item-padding: 0 16px !default;
+$rail-item-gap: 8px !default;
 
 .side-sheet {
   -color-side-sheet-bg: -color-surface-container-low;
@@ -102,10 +120,12 @@ $tiled-item-radius: $item-radius !default;
         -fx-border-color: -color-on-surface-variant;
       }
 
-      // at the trailing end in the row, not at an icon's corner
-      > .badge-dot {
-        -fx-translate-x: 0;
-        -fx-translate-y: 0;
+      // at the trailing end in the row, not at an icon's corner as on Android
+      @if controls.$ios {
+        > .badge-dot {
+          -fx-translate-x: 0;
+          -fx-translate-y: 0;
+        }
       }
 
       &:selected {
@@ -127,32 +147,129 @@ $tiled-item-radius: $item-radius !default;
   }
 }
 
-// Material's permanent drawer on the surface without a shadow and the iPad's tab sidebar, no line to the pages
-.navigation-drawer:tiled {
-  -fx-padding: 0;
-
-  > .panel {
-    -fx-min-width: $tiled-min-width;
-    -fx-pref-width: $tiled-width;
-    -fx-max-width: $tiled-width;
-    -fx-background-color: -color-sidebar;
-    -fx-background-radius: 0;
+@if not controls.$ios {
+  // ModalWideNavigationRail's SurfaceContainer and its large corners on all four sides
+  .navigation-drawer > .panel {
+    -fx-min-width: $rail-min-width;
+    -fx-pref-width: -1;
+    -fx-max-width: $rail-max-width;
+    -fx-background-color: -color-surface-container;
+    -fx-background-radius: $radius;
   }
 
-  > .panel > .body {
-    -fx-padding: $tiled-padding;
+  .navigation-drawer > .panel > .body {
+    -fx-padding: $rail-padding;
 
     > .item {
-      -fx-background-radius: $tiled-item-radius;
-
-      &:selected {
-        -fx-background-color: -color-sidebar-selected;
-      }
+      -fx-spacing: $rail-item-gap;
+      -fx-padding: $rail-item-padding;
     }
   }
 }
 
 @if controls.$ios {
+  // the iPad's tab sidebar, no line to the pages, the tiled drawer and Shell's rail with the tabs alike. Measured: the
+  // icons in the tint also when selected, the labels in the label color, the selected one's in Medium.
+  .navigation-drawer:tiled {
+    -fx-padding: 0;
+
+    > .panel {
+      -fx-background-radius: 0;
+    }
+
+    > .panel > .body {
+      -fx-padding: $tiled-padding;
+
+      > .item {
+        -fx-spacing: $tiled-item-spacing;
+        -fx-padding: $tiled-item-padding;
+        -fx-background-radius: $tiled-item-radius;
+      }
+    }
+  }
+
+  .navigation-drawer:tiled > .panel, .shell .rail {
+    -fx-min-width: $tiled-min-width;
+    -fx-pref-width: $tiled-width;
+    -fx-max-width: $tiled-width;
+    -fx-background-color: -color-sidebar;
+  }
+
+  .navigation-drawer:tiled > .panel > .body > .item, .shell .rail .tab:icon-start {
+    .label {
+      -fx-text-fill: -color-on-surface;
+      -fx-font-weight: normal;
+    }
+
+    .icon {
+      -fx-border-color: -color-primary;
+    }
+
+    &:selected {
+      .label {
+        -fx-text-fill: -color-on-surface;
+        -fx-font-weight: 500;
+      }
+
+      .icon {
+        -fx-border-color: -color-primary;
+      }
+    }
+  }
+
+  .navigation-drawer:tiled > .panel > .body > .item:selected, .shell .rail .tab:icon-start:selected .pill {
+    -fx-background-color: -color-sidebar-selected;
+  }
+
+  // Shell lays out each tab's row with its pill as the selection, the icon at the pill's start
+  .shell .rail {
+    > .header {
+      -fx-alignment: top-right;
+      -fx-padding: $sidebar-header-padding;
+    }
+
+    > .items {
+      -fx-padding: $sidebar-items-padding;
+    }
+
+    .tab:icon-start {
+      -fx-min-width: 0;
+      -fx-min-height: 0;
+      -fx-padding: 0;
+
+      .pill {
+        -fx-padding: $sidebar-pill-padding;
+        -fx-background-radius: $tiled-item-radius;
+      }
+    }
+  }
+
+  // UITabBarController's button that hides the sidebar, a disc with a rim in the band of the top bar
+  .shell .rail > .header > .sidebar-toggle {
+    @include controls.icon-size($sidebar-toggle-size);
+    -fx-padding: 0;
+    -fx-background-color: -color-sidebar-button-rim, -color-sidebar-button;
+    -fx-background-insets: 0, $sidebar-toggle-rim;
+    -fx-background-radius: shape.$radius-full;
+
+    .icon {
+      @include controls.icon-size($sidebar-toggle-icon-size);
+      -fx-border-color: -color-on-surface;
+    }
+
+    &:active {
+      -fx-background-color: -color-sidebar-button-rim, -color-pressed;
+    }
+  }
+
+  .mobile-root:ios .shell .rail, .shell:ios .rail {
+    -fx-padding: controls.$ios-safe-area-top 0 0 0;
+  }
+
+  .mobile-root:ios .shell .rail:safe-area, .shell:ios .rail:safe-area {
+    -fx-padding: 0;
+  }
+
   .mobile-root:ios .side-sheet > .panel, .shell:ios .side-sheet > .panel {
     -fx-padding: controls.$ios-safe-area-top 0 controls.$ios-safe-area-bottom 0;
   }
