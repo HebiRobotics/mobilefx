@@ -523,10 +523,10 @@ class Chrome {
     }
 
     // Material's margin of a FAB over the content, and the safe area of a page under the system bars, above a bottom bar
-    // that floats over the end of a page that scrolls on under it (Scaffold.kt:234-243)
+    // or tab bar that floats over the end of a page that scrolls on under it (Scaffold.kt:234-243)
     static Insets fabMargin(Page page) {
         var safe = page.getSafeArea();
-        double bar = page.getBottomBar() != null && Shell.scroller(page.getScroller()) != null ? page.getContentInset() : 0;
+        double bar = Shell.scroller(page.getScroller()) != null ? page.getContentInset() : 0;
         return new Insets(FAB_MARGIN, FAB_MARGIN + safe.getRight(), FAB_MARGIN + safe.getBottom() + bar, FAB_MARGIN + safe.getLeft());
     }
 

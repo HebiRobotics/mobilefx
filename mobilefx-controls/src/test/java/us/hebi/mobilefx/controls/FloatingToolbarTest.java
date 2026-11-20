@@ -41,7 +41,7 @@ public class FloatingToolbarTest {
                 assertEquals(container.snappedLeftInset() + 3 * 48 + container.snappedRightInset(), container.getWidth(), platform.name());
                 var items = toolbar.getItems();
                 for (int i = 0; i < items.size(); i++) {
-                    assertSame(container, items.get(i).getParent(), platform.name());
+                    assertSame(container, items.get(i).getParent().getParent(), platform.name());
                     var item = inScene(items.get(i));
                     assertEquals(inScene(container).getMinX() + container.snappedLeftInset() + 48 * i, item.getMinX(), platform + " item " + i);
                     assertEquals(48, item.getWidth(), platform + " item " + i);
@@ -107,8 +107,8 @@ public class FloatingToolbarTest {
         }
     }
 
-    // the pill narrows toward the FAB, clipped, and is gone at rest, the FAB grows from where the toolbar ends and the
-    // toolbar keeps its size
+    // the pill narrows toward the FAB with its shadow and rim, the items clipped by a rectangle, and is gone at rest,
+    // the FAB grows from where the toolbar ends and the toolbar keeps its size
     @FxTest
     public void collapsesIntoTheFab() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -143,8 +143,15 @@ public class FloatingToolbarTest {
                 assertEquals(1, container.getOpacity(), at + " not faded");
                 assertEquals(pillEnd, inScene(container).getMaxX(), 0.5, at + " its end stays");
                 assertEquals(firstItem, inScene(toolbar.getItems().getFirst()).getMinX() - inScene(container).getMinX(), 0.5, at + " the items from its start");
-                assertInstanceOf(Rectangle.class, container.getClip(), at + " clipped");
-                assertEquals(container.getWidth(), ((Rectangle) container.getClip()).getWidth(), at);
+                assertNull(container.getClip(), at + " the pill unclipped");
+                assertFalse(container.getBackground().isEmpty(), at + " its background");
+                assertEquals(platform == MobileOs.ANDROID, container.getEffect() != null, at + " its shadow");
+                var itemsPane = (Region) toolbar.getItems().getFirst().getParent();
+                assertInstanceOf(Rectangle.class, itemsPane.getClip(), at + " the items clipped");
+                var clip = (Rectangle) itemsPane.getClip();
+                assertEquals(0, clip.getArcWidth(), at + " by a plain rectangle");
+                assertEquals(container.getWidth() - container.snappedLeftInset() - container.snappedRightInset(), clip.getWidth(), at);
+                assertEquals(container.getHeight() - container.snappedTopInset() - container.snappedBottomInset(), clip.getHeight(), at);
                 assertEquals(fabEnd, inScene(fab).getMaxX(), 0.5, at + " the FAB's end stays");
                 assertEquals(size, inScene(toolbar), at + " the toolbar's size");
                 FxTester.finishTransitions();
@@ -161,11 +168,26 @@ public class FloatingToolbarTest {
                 assertTrue(container.getWidth() > 0 && container.getWidth() < pillWidth, at + " on the way back: " + container.getWidth());
                 FxTester.finishTransitions();
                 assertEquals(pillWidth, container.getWidth(), at);
-                assertNull(container.getClip(), at + " unclipped at rest");
+                assertNull(toolbar.getItems().getFirst().getParent().getClip(), at + " unclipped at rest");
                 assertEquals(expandedFab, fab.getWidth(), at);
                 assertEquals(8, inScene(fab).getMinX() - inScene(container).getMaxX(), 0.5, at);
             });
         }
+    }
+
+    @FxTest
+    public void unboundedFabCollapsesToItsPrefSize() {
+        FxTester.runAndWait(() -> {
+            var toolbar = toolbar(2);
+            var fab = new StackPane();
+            fab.setPrefSize(56, 56);
+            toolbar.setFloatingActionButton(fab);
+            toolbar.setExpanded(false);
+            layOut(MobileOs.ANDROID, toolbar);
+            assertEquals(56, fab.getWidth());
+            assertEquals(56, fab.getHeight());
+            assertEquals(64, toolbar.getHeight());
+        });
     }
 
     @FxTest
@@ -202,7 +224,7 @@ public class FloatingToolbarTest {
             toolbar.getItems().remove(0);
             relayOut(toolbar);
             assertEquals(width, container.getWidth());
-            assertNull(toolbar.getItems().stream().filter(item -> item.getParent() != container).findAny().orElse(null));
+            assertNull(toolbar.getItems().stream().filter(item -> item.getParent().getParent() != container).findAny().orElse(null));
             assertEquals(inScene(container).getMinX() + container.snappedLeftInset(), inScene(added).getMinX());
         });
     }

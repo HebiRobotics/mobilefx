@@ -6,19 +6,20 @@ import javafx.geometry.Orientation;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * The items of a {@link FloatingToolbar} at their preferred sizes in one pill ("container") and its FAB after it,
- * 8 dp apart as Compose's ToolbarToFabGap (FloatingToolbar.kt:1160, androidx-main 0fdef378). Collapsing narrows the
- * pill toward the FAB on the scheme's FastSpatial spring (FloatingToolbarDefaults.animationSpec, :696-699), the
- * standard one's with the Views scheme and on iOS, clipped to its shape with the items cut off at its far end
- * (:1647-1691), and takes the FAB from its min size to its max size with the same progress, as Compose's goes from 56
- * to 80 dp (:1630). The toolbar keeps its size meanwhile: the pill's full length, the gap and the FAB's min size
- * along it, the FAB's max size across it (:1622, :1658-1662).
+ * The items of a {@link FloatingToolbar} at their preferred sizes in one pill ("container") and its FAB after it, 8 dp
+ * apart as Compose's ToolbarToFabGap (FloatingToolbar.kt:1160, androidx-main 0fdef378). Collapsing narrows the pill
+ * toward the FAB on the scheme's FastSpatial spring (FloatingToolbarDefaults.animationSpec, :696-699), the standard
+ * one's with the Views scheme and on iOS, its items clipped inside its padding with the ones at its far end cut off
+ * (:1647-1691), so that its shadow and rim stay, and takes the FAB from its min size to its max size with the same
+ * progress, as Compose's goes from 56 to 80 dp (:1630). The toolbar keeps its size meanwhile: the pill's full length,
+ * the gap and the FAB's min size along it, the FAB's max size across it (:1622, :1658-1662).
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -29,12 +30,15 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     public FloatingToolbarSkin(FloatingToolbar control) {
         super(control);
         container.getStyleClass().add("container");
+        items.getStyleClass().add("items");
         Skins.cacheWhileEffect(container);
-        container.getChildren().setAll(control.getItems());
+        items.getChildren().setAll(control.getItems());
+        clip.widthProperty().bind(items.widthProperty());
+        clip.heightProperty().bind(items.heightProperty());
         progress.set(control.isExpanded() ? 1 : 0);
         updateChildren();
-        registerListChangeListener(control.getItems(), change -> container.getChildren().setAll(control.getItems()));
-        registerChangeListener(control.orientationProperty(), obs -> container.requestLayout());
+        registerListChangeListener(control.getItems(), change -> items.getChildren().setAll(control.getItems()));
+        registerChangeListener(control.orientationProperty(), obs -> items.requestLayout());
         registerChangeListener(control.floatingActionButtonProperty(), obs -> updateChildren());
         registerChangeListener(control.expandedProperty(), obs -> animateExpanded());
     }
@@ -42,7 +46,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     @Override
     public void dispose() {
         progress.stop();
-        container.getChildren().clear();
+        items.getChildren().clear();
         super.dispose();
     }
 
@@ -83,7 +87,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         double thickness = isHorizontal() ? snapSizeY(container.prefHeight(-1)) : snapSizeX(container.prefWidth(-1));
         var fab = getSkinnable().getFloatingActionButton();
         if (fab == null) {
-            container.setClip(null);
+            items.setClip(null);
             container.setVisible(true);
             if (isHorizontal()) {
                 container.resizeRelocate(x, snapPositionY(y + (height - thickness) / 2), length, thickness);
@@ -107,28 +111,19 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
             double pillWidth = snapSizeX(length * shown);
             fab.relocate(snapPositionX(x + width - fabWidth), snapPositionY(y + (height - fabHeight) / 2));
             container.resizeRelocate(snapPositionX(x + length - pillWidth), snapPositionY(y + (height - thickness) / 2), pillWidth, thickness);
-            clipContainer(pillWidth, thickness, shown);
+            clipItems(shown);
         } else {
             double pillHeight = snapSizeY(length * shown);
             fab.relocate(snapPositionX(x + (width - fabWidth) / 2), snapPositionY(y + height - fabHeight));
             container.resizeRelocate(snapPositionX(x + (width - thickness) / 2), snapPositionY(y + length - pillHeight), thickness, pillHeight);
-            clipContainer(thickness, pillHeight, shown);
+            clipItems(shown);
         }
     }
 
-    // to the pill's shape while it moves, gone when collapsed
-    private void clipContainer(double width, double height, double shown) {
+    // the items to a plain rectangle while the pill moves, gone when collapsed
+    private void clipItems(double shown) {
         container.setVisible(shown > 0);
-        if (shown > 0 && shown < 1) {
-            double arc = Math.min(width, height);
-            clip.setWidth(width);
-            clip.setHeight(height);
-            clip.setArcWidth(arc);
-            clip.setArcHeight(arc);
-            container.setClip(clip);
-        } else {
-            container.setClip(null);
-        }
+        items.setClip(shown > 0 && shown < 1 ? clip : null);
     }
 
     private void animateExpanded() {
@@ -150,13 +145,14 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         }
     }
 
-    // the theme's FAB sizes expanded (min) and collapsed (max), as Compose's FabSizeRange (:1153)
+    // the theme's FAB sizes expanded (min) and collapsed (max, the pref size where it is unbounded), as Compose's
+    // FabSizeRange (:1153)
     private static double fabMinWidth(Node fab) {
         return fab.isResizable() ? fab.minWidth(-1) : fab.getLayoutBounds().getWidth();
     }
 
     private static double fabMaxWidth(Node fab) {
-        return fab.isResizable() ? Math.max(fab.minWidth(-1), fab.maxWidth(-1)) : fab.getLayoutBounds().getWidth();
+        return fab.isResizable() ? Math.max(fab.minWidth(-1), bounded(fab.maxWidth(-1), fab.prefWidth(-1))) : fab.getLayoutBounds().getWidth();
     }
 
     private static double fabMinHeight(Node fab) {
@@ -164,7 +160,11 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     }
 
     private static double fabMaxHeight(Node fab) {
-        return fab.isResizable() ? Math.max(fab.minHeight(-1), fab.maxHeight(-1)) : fab.getLayoutBounds().getHeight();
+        return fab.isResizable() ? Math.max(fab.minHeight(-1), bounded(fab.maxHeight(-1), fab.prefHeight(-1))) : fab.getLayoutBounds().getHeight();
+    }
+
+    private static double bounded(double max, double pref) {
+        return max < Double.MAX_VALUE ? max : pref;
     }
 
     private boolean isHorizontal() {
@@ -172,7 +172,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     }
 
     // the items in a row or a column from its start, each centered across it, cut off at the end when it is shorter
-    private final Pane container = new Pane() {
+    private final Pane items = new Pane() {
         @Override
         protected double computePrefWidth(double height) {
             double width = 0;
@@ -221,6 +221,8 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
             return snapSizeY(Math.max(item.minHeight(-1), Math.min(item.prefHeight(-1), item.maxHeight(-1))));
         }
     };
+    // the pill around the items, with its padding, background and shadow
+    private final StackPane container = new StackPane(items);
     private final Rectangle clip = new Rectangle();
     // 1 expanded, 0 collapsed into the FAB
     private final SpringTransition progress = new SpringTransition(PRECISION, value -> getSkinnable().requestLayout());

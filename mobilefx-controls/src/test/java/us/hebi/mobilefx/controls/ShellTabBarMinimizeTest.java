@@ -192,6 +192,37 @@ public class ShellTabBarMinimizeTest {
         }
     }
 
+    // Material's FAB above the navigation bar that floats over the end of the page, and a snackbar above the FAB
+    @FxTest
+    public void fabAboveTheFloatingBarOnAndroid() {
+        FxTester.runAndWait(() -> {
+            var page = new ScrollPage();
+            page.setFab(new FloatingActionButton(Icons.ADD, () -> {
+            }));
+            var shell = phone(MobileOs.ANDROID, page, true);
+            var bar = (Region) shell.lookup(".tab-bar");
+            var fab = inScene(page.getFab());
+            assertEquals(inScene(bar).getMinY() - 16, fab.getMaxY(), 0.5, "16 above the bar");
+            var snackbar = new Snackbar("Saved");
+            snackbar.show(shell);
+            layOut(shell);
+            assertEquals(fab.getMinY() - 16, inScene(snackbar.lookup(".bar")).getMaxY(), 0.5, "the snackbar 16 above the FAB");
+        });
+    }
+
+    // and as before above the one the page ends above
+    @FxTest
+    public void fabAboveTheBarByDefaultOnAndroid() {
+        FxTester.runAndWait(() -> {
+            var page = new ScrollPage();
+            page.setFab(new FloatingActionButton(Icons.ADD, () -> {
+            }));
+            var shell = phone(MobileOs.ANDROID, page, false);
+            var bar = (Region) shell.lookup(".tab-bar");
+            assertEquals(inScene(bar).getMinY() - 16, inScene(page.getFab()).getMaxY(), 0.5, "16 above the bar");
+        });
+    }
+
     // two tabs, the first with the page, on a phone's screen with its safe area under reduced motion
     private static Shell phone(MobileOs platform, Page page, boolean minimizes) {
         var shell = shell(page, minimizes);

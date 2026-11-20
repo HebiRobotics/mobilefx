@@ -29,6 +29,7 @@ android | [disabled] | opacity | .box .text-input Label.label.floating-label
 android | [disabled] | opacity | .button .close-slot IconButton.icon-button.tappable.close
 android | [disabled] | opacity | .chat-bubble .chat-meta Label.label.time.type-caption-1
 android | [disabled] | opacity | .chat-message .chat-bubble Label.label.body.type-body
+android | [disabled] | opacity | .container .items IconButton.icon-button.tappable
 android | [disabled] | opacity | .dialog-pane .alert-fields PasswordField.text-input.text-field.password-field
 android | [disabled] | opacity | .dialog-pane .alert-fields TextField.text-input.text-field
 android | [disabled] | opacity | .form-field .box PasswordField.text-input.text-field.password-field.type-body
@@ -85,7 +86,6 @@ android | [disabled] | opacity | .titled-pane .content Label.label
 android | [disabled] | opacity | .titled-pane .content VBox
 android | [disabled] | opacity | .titled-pane .title Label.label.text.type-body
 android | [disabled] | opacity | .titled-pane .title StackPane.arrow-button
-android | [disabled] | opacity | .tool-bar .container IconButton.icon-button.tappable
 android | [disabled] | opacity | .trailing .combo-box-base FakeFocusTextField.text-input.text-field
 android | [disabled] | opacity | .trailing .spinner FakeFocusTextField.text-input.text-field
 android | [disabled] | opacity | .viewport #open FakeFocusTextField.text-input.text-field.date-picker-display-node
@@ -104,13 +104,13 @@ android | [disabled] | opacity | .viewport .text-page TextField.text-input.text-
 android | [disabled] | opacity | .viewport .wheel-picker Label.label.item.type-wheel
 android | [disabled] | opacity | .wheel-date-picker .wheel-picker Label.label.item.type-wheel
 android | [disabled] | per-side-border | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment
-android | [disabled] | per-side-border | .container .segmented-control ToggleButton.toggle-button.segment.type-segment
+android | [disabled] | per-side-border | .items .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [disabled] | per-side-border | .large-title-content .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [disabled] | per-side-border | .tabs .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [disabled] | per-side-border | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [disabled] | per-side-border | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment
-android | [pressed] | fill-radii | .container .segmented-control ToggleButton.toggle-button.segment.type-segment
+android | [pressed] | fill-radii | .items .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .large-title-content .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .tabs .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
@@ -162,12 +162,13 @@ ios | [disabled] | opacity | .button .close-slot IconButton.icon-button.tappable
 ios | [disabled] | opacity | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [disabled] | opacity | .cell .chat-message Label.label.status.type-caption-1
 ios | [disabled] | opacity | .chat-message .chat-bubble Label.label.body.type-body
-ios | [disabled] | opacity | .container .segmented-control ToggleButton.toggle-button.segment.type-segment
+ios | [disabled] | opacity | .container .items IconButton.icon-button.tappable
 ios | [disabled] | opacity | .dialog-pane .alert-fields PasswordField.text-input.text-field.password-field
 ios | [disabled] | opacity | .dialog-pane .alert-fields TextField.text-input.text-field
 ios | [disabled] | opacity | .form-field .box PasswordField.text-input.text-field.password-field.type-body
 ios | [disabled] | opacity | .form-field .box TextField.text-input.text-field.type-body
 ios | [disabled] | opacity | .headers-region .tab .tab-container
+ios | [disabled] | opacity | .items .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [disabled] | opacity | .large-title-content .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [disabled] | opacity | .large-title-content .shop-content FilterChip.toggle-button.chip.type-chip
 ios | [disabled] | opacity | .leading .check-box StackPane.box
@@ -220,7 +221,6 @@ ios | [disabled] | opacity | .titled-pane .content Label.label
 ios | [disabled] | opacity | .titled-pane .content VBox
 ios | [disabled] | opacity | .titled-pane .title Label.label.text.type-body
 ios | [disabled] | opacity | .titled-pane .title StackPane.arrow-button
-ios | [disabled] | opacity | .tool-bar .container IconButton.icon-button.tappable
 ios | [disabled] | opacity | .top-app-bar .actions .icon-button.tappable.fab-action
 ios | [disabled] | opacity | .trailing .combo-box-base FakeFocusTextField.text-input.text-field
 ios | [disabled] | opacity | .trailing .spinner FakeFocusTextField.text-input.text-field
@@ -250,7 +250,8 @@ ios | [pressed] | opacity | .button-bar .container Button.button
 ios | [pressed] | opacity | .button-bar .container Button.button.cancel
 ios | [pressed] | opacity | .button-bar .container Button.button.destructive
 ios | [pressed] | opacity | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment
-ios | [pressed] | opacity | .container .segmented-control ToggleButton.toggle-button.segment.type-segment
+ios | [pressed] | opacity | .container .items MenuButton.menu-button.button-icon
+ios | [pressed] | opacity | .items .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [pressed] | opacity | .large-title-content .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [pressed] | opacity | .list-item .trailing Button.button
 ios | [pressed] | opacity | .list-item .trailing Button.button.accent
@@ -275,7 +276,6 @@ ios | [pressed] | opacity | .scroll-pane .viewport SplitMenuButton.split-menu-bu
 ios | [pressed] | opacity | .scroll-pane .viewport ToggleButton.toggle-button
 ios | [pressed] | opacity | .tabs .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [pressed] | opacity | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
-ios | [pressed] | opacity | .tool-bar .container MenuButton.menu-button.button-icon
 ios | [pressed] | opacity | .top-app-bar .actions Button.button.flat
 ios | [pressed] | opacity | .top-app-bar .navigation Button.button.flat
 ios | [pressed] | opacity | .viewport .card Button.button

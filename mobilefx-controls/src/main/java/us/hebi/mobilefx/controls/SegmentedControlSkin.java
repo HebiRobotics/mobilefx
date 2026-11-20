@@ -100,6 +100,12 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
                     position.animateTo(index, tapped ? Motion.SEGMENT_TAP : Motion.SEGMENT);
                 }
                 tapped = false;
+            } else {
+                // UISegmentedControl at noSegment and Compose's SegmentedButton with none selected show no fill, and
+                // nothing lays the indicator out again to hide it
+                dissolve.stop();
+                indicator.setOpacity(1);
+                position.set(position.get());
             }
         });
         control.addEventFilter(MouseEvent.MOUSE_PRESSED, onPressed);

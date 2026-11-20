@@ -94,6 +94,30 @@ public class SegmentedControlTest {
         });
     }
 
+    // UISegmentedControl at noSegment and Compose's SegmentedButton with none selected show no fill
+    @FxTest
+    public void noIndicatorWithoutSelection() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var control = new SegmentedControl("One", "Two", "Three");
+                control.setSelectedIndex(2);
+                layOut(platform, true, control);
+                var indicator = indicator(control);
+                // settled, so the clear itself lays nothing out
+                control.layout();
+                control.setSelectedIndex(-1);
+                control.layout();
+                assertFalse(indicator.isVisible(), platform.name());
+                assertFalse(control.lookupAll(".check").stream().anyMatch(Node::isVisible), platform.name());
+                control.setSelectedIndex(0);
+                control.layout();
+                assertTrue(indicator.isVisible(), platform.name());
+                assertTrue(hasState(indicator, "first"), platform.name());
+                assertEquals(control.getSegments().get(0).getLayoutX(), indicator.getLayoutX(), platform.name());
+            });
+        }
+    }
+
     @FxTest
     public void pressedSegmentDims() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

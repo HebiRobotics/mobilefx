@@ -1,7 +1,7 @@
 // FloatingToolbar: Compose's HorizontalFloatingToolbar and VerticalFloatingToolbar on Android, a pill on the surface
 // container around 48 dp items with the FAB beside it; the floating toolbar items of iOS on iOS, one capsule of
-// 48 pt items with the look of the bottom app bar's discs. The pill is the "container", the colors are
-// -color-floating-toolbar-bg and -fg, the style class vibrant takes Material 3's vibrant ones.
+// 48 pt items with the look of the bottom app bar's discs. The pill is the "container" around the "items", the colors
+// are -color-floating-toolbar-bg and -fg, the style class vibrant takes Material 3's vibrant ones.
 @use "shape";
 
 $padding: 8px !default;
@@ -28,7 +28,7 @@ $fab-on-container: false !default;
     -fx-background-radius: shape.$radius-full;
     -fx-padding: $padding;
 
-    > .icon-button {
+    > .items > .icon-button {
       -fx-min-width: $item-size;
       -fx-min-height: $item-size;
       -fx-max-width: $item-size;
