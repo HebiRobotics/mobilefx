@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The library :mobile brings the permissions and, for a JavaFX app, the launcher activity FxActivity: intent filters
+     in an <activity> of that name here join it, tools:replace on an attribute or tools:node="remove" changes or removes it -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:label="Services"
+        android:label="${label}"
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true">
         <activity
             android:name="us.hebi.mobilefx.host.android.FxActivity"
             android:launchMode="singleTask">
-            <meta-data android:name="us.hebi.mobilefx.application" android:value="us.hebi.mobilefx.example.services.ServicesApp" />
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -1,5 +1,7 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.event.Event;
+import javafx.event.EventType;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -7,6 +9,8 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -237,6 +241,60 @@ public class ShellTabBarMinimizeTest {
         });
     }
 
+    // a page that scrolls less than the bar is high, dragged past its end and let go: the bar settles whole, shown
+    // where less than half of it went and else all of it below the screen, the safe area's padding too, with the FAB
+    // above it, as Compose's onPostFling settles it after the stretch (AppBar.kt:2585-2596, Scrollable.kt:720-736)
+    @FxTest
+    public void settlesWholeAtTheEndOfAShortPageOnAndroid() {
+        for (double part : new double[]{0.3, 0.7}) {
+            var page = new ScrollPage();
+            var shell = FxTester.runAndWait(() -> {
+                page.setFab(new FloatingActionButton(Icons.ADD, () -> {
+                }));
+                var created = phone(MobileOs.ANDROID, page, true, THREE_BUTTONS);
+                MotionScenes.setAnimations(MobileRoot.of(created).getScene(), MobileTheme.Animations.FULL);
+                return created;
+            });
+            var bar = (Region) shell.lookup(".tab-bar");
+            double height = bar.getHeight();
+            double range = Math.round(part * height);
+            String at = "scrolls " + range + " of " + height;
+            FxTester.runAndWait(() -> {
+                assertEquals(THREE_BUTTONS.getBottom(), bar.getPadding().getBottom());
+                var content = new Region();
+                content.setPrefHeight(page.scroll.getViewportBounds().getHeight() + range);
+                page.rows.getChildren().setAll(content);
+                layOut(shell);
+
+                var scrolling = (Scrolling) page.scroll.getProperties().get(Scrolling.class);
+                long[] nanos = {0};
+                scrolling.nanoTime = () -> nanos[0];
+                double y = inScene(content).getMinY() + 100;
+                fire(content, MouseEvent.MOUSE_PRESSED, y);
+                // past the slop first, then on past the end into the stretch
+                fire(content, MouseEvent.MOUSE_DRAGGED, y - 20);
+                for (int i = 1; i <= 8; i++) {
+                    nanos[0] += 16_000_000;
+                    fire(content, MouseEvent.MOUSE_DRAGGED, y - 20 - (range + 100) * i / 8);
+                    layOut(shell);
+                }
+                assertEquals(range, Scrolling.getOffset(page.scroll), 0.5, at + " at its end");
+                assertEquals(range, bar.getTranslateY(), 0.5, at + " part way at the release");
+                // held still, so it does not fling
+                nanos[0] += 1_000_000_000;
+                fire(content, MouseEvent.MOUSE_RELEASED, y - 20 - (range + 100));
+            });
+            FxTester.advance(Duration.seconds(1));
+            FxTester.runAndWait(() -> {
+                layOut(shell);
+                double to = part < 0.5 ? 0 : height;
+                assertEquals(to, bar.getTranslateY(), 0.5, at);
+                assertEquals(HEIGHT - height + to, inScene(bar).getMinY(), 0.5, at + " shown or below the screen");
+                assertEquals(inScene(bar).getMinY() - 16, inScene(page.getFab()).getMaxY(), 0.5, at + " the FAB 16 above the bar");
+            });
+        }
+    }
+
     // and as before above the one the page ends above
     @FxTest
     public void fabAboveTheBarByDefaultOnAndroid() {
@@ -252,11 +310,15 @@ public class ShellTabBarMinimizeTest {
 
     // two tabs, the first with the page, on a phone's screen with its safe area under reduced motion
     private static Shell phone(MobileOs platform, Page page, boolean minimizes) {
+        return phone(platform, page, minimizes, SAFE_AREA);
+    }
+
+    private static Shell phone(MobileOs platform, Page page, boolean minimizes, Insets safeArea) {
         var shell = shell(page, minimizes);
         var scene = new Scene(new MobileRoot(shell), WIDTH, HEIGHT);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
-        shell.safeAreaProperty().set(SAFE_AREA);
+        shell.safeAreaProperty().set(safeArea);
         for (int i = 0; i < 2; i++) {
             MobileRoot.of(shell).applyCss();
             MobileRoot.of(shell).resize(WIDTH, HEIGHT);
@@ -281,6 +343,11 @@ public class ShellTabBarMinimizeTest {
     private static void scrollTo(Shell shell, ScrollPane scroll, double pixels) {
         scroll.setVvalue(pixels / (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight()));
         layOut(shell);
+    }
+
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
+        Event.fireEvent(target, new MouseEvent(type, 150, sceneY, 150, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
     private static Bounds inScene(Node node) {
@@ -316,5 +383,7 @@ public class ShellTabBarMinimizeTest {
     private static final double WIDTH = 393;
     private static final double HEIGHT = 852;
     private static final Insets SAFE_AREA = new Insets(59, 0, 34, 0);
+    // Android's with the three-button navigation bar
+    private static final Insets THREE_BUTTONS = new Insets(24, 0, 48, 0);
 
 }

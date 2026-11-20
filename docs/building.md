@@ -13,26 +13,45 @@ export ANDROID_HOME=/path/to/android-sdk
 mvn package -Pandroid -pl examples/example-hello -am
 ```
 
-The result is the image `examples/example-hello/target/Hello.so`, named by `app.name` in the app's pom, and next to it `examples/example-hello/target/hello.aar`, an ordinary Android library that contains the image as `libhello.so`, the Android classes of all modules on the class path, a manifest with their permissions and the name of the library, and a `proguard.txt` that keeps those classes in a build with R8, since native code finds them by name. An app depends on that one file and on nothing else from this repository:
+The result is the image `examples/example-hello/target/Hello.so`, named by `app.name` in the app's pom, and next to it `examples/example-hello/target/android`, a Gradle library module that contains the image as `jniLibs/arm64-v8a/libhello.so`, the Java sources of the Android classes of all modules on the class path, a manifest with their permissions, the name of the library and, for a JavaFX app, the launcher activity, a `consumer-rules.pro` that keeps those classes in a build with R8, since native code finds them by name, and a `build.gradle.kts` that declares the Android libraries the modules list. The app's Gradle build compiles those sources itself. An app includes that one module and nothing else from this repository, in `settings.gradle.kts`:
+
+```
+include(":mobile")
+project(":mobile").projectDir = file("../target/android")
+```
+
+and in `app/build.gradle.kts`:
 
 ```
 dependencies {
-    implementation(files("../../target/hello.aar"))
+    implementation(project(":mobile"))
 }
 ```
 
-The app project, its manifest and its signing stay yours. `examples/example-hello/target/AndroidManifest.xml.sample` is a manifest with the launcher activity that fits the image, to copy once and edit from there. The activity calls `MobileHost.start(this)`, which finds the library name in the manifest of the library.
+The module's script applies `com.android.library` without a version, which comes from the app's own Android Gradle Plugin, 9.4.1 in the examples or newer. After `mvn clean` the directory is gone and the Gradle project fails at sync until the Android image is built again.
 
-Open `examples/example-hello/android` in Android Studio, or build it from the command line. The Gradle projects are Android Studio's template with the `.aar` as their dependency and `minSdk` at `android.api` of the root pom:
+The app project is `android/` in the directory that the image build gets as `-Dmobile.bundle.dir`, `${project.basedir}` in the examples, so `android/` next to the `pom.xml`. The first Android build writes it when it is missing, like `flutter create`: `settings.gradle.kts`, which includes the generated module as `:mobile`, `build.gradle.kts`, `app/` with its build script and manifest, the Gradle wrapper and `gradle.properties`. From then on the project is yours to commit and change, and a build writes only the files that are missing, so deleting one brings back today's default. Upgrades of the libraries arrive through `:mobile`, which every image build writes again. When the project's Gradle wrapper or Android Gradle Plugin is older than the one the build would write, it says so in one line, such as `android/gradle/wrapper/gradle-wrapper.properties uses Gradle 9.1.0, the generator writes 9.8.1; delete the file to get the current default`.
+
+`gradle.properties` has the five properties that `app/build.gradle.kts` and the manifest read: `applicationId`, `-Dmobile.app.id` or else the package of the image's main class, `label`, the name under the launcher icon, `-Dmobile.app.label` or else `app.name`, `minSdk`, the image's `android.api`, and `compileSdk` and `targetSdk`, the newest platform in the SDK. A `-P` option overrides one without another image build, `./gradlew installDebug -PapplicationId=com.example.test` for example. The launcher icon is Android's default until the app's manifest names one, as `examples/example-services/android` does. The hello example has no JavaFX, so its own activity under `app/src` is the launcher, which calls `MobileHost.start(this)` and so finds the library name in the manifest of the library.
+
+Open `examples/example-hello/android` in Android Studio, or build it from the command line. Each example's `android/` is what the build writes, with the example's own id, label, activities, icons and build types:
 
 ```
 cd examples/example-hello/android
 ./gradlew installDebug
 ```
 
+Maven can run the Gradle build as its last step. The `android` profiles of `examples/pom.xml` and `examples/example-hello/pom.xml` run the tasks in `android.gradle` with `android/gradlew` in `mobile.bundle.dir` after the image, which the image build has written by then, and skip the step when the property is empty. Tasks and options are separated by spaces:
+
+```
+mvn package -Pandroid -pl examples/example-hello -am "-Dandroid.gradle=assembleDebug"
+```
+
+The generated module carries only its namespace, `compileSdk`, `minSdk`, Java 8 and the dependency list, with `compileSdk` from the `compileSdk` property in the app's `gradle.properties` when it has one and else the newest platform installed in the SDK, and the app's project owns `targetSdk`, the version, signing and the build types. A release is `mvn package -Pandroid` and then `./gradlew bundleRelease` in `android/`, as `scripts/ci/android-release.sh` does.
+
 ## A JavaFX app
 
-A JavaFX app depends on `mobilefx-host` and writes a `MobileApplication` whose `main` calls `MobileFxLauncher.launch`, with no entry points and no registration. A plain `Application` is not supported: it starts, but only the launcher connects the theme to the phone's dark mode, text size, keyboard, back and safe area. The Android host is a manifest entry: `FxActivity` reads the name of the app's main class from a meta-data entry, starts the library and runs its `main` on a thread of its own. `examples/example-hellofx/android/app/src/main/AndroidManifest.xml` shows them.
+A JavaFX app depends on `mobilefx-host` and writes a `MobileApplication` whose `main` calls `MobileFxLauncher.launch`, with no entry points and no registration. A plain `Application` is not supported: it starts, but only the launcher connects the theme to the phone's dark mode, text size, keyboard, back and safe area. The Android host is the launcher activity `FxActivity`, which the manifest of the generated library module declares with the image's main class in a meta-data entry: it starts the library and runs that `main` on a thread of its own, so the app's own manifest has no activity.
 
 ```
 mvn package -Pandroid -pl examples/example-hellofx -am

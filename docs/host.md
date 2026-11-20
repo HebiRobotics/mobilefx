@@ -2,7 +2,7 @@
 
 What `mobilefx-host` does for a JavaFX app on a phone: the launch, the system's bars and back, links and files, the software keyboard. [Building](building.md) has the build commands, [Architecture](architecture.md) how the pieces fit.
 
-A JavaFX app depends on `mobilefx-host` and writes a `MobileApplication` whose `main` calls `MobileFxLauncher.launch`, with no entry points and no registration. A plain `Application` is not supported: it starts, but only the launcher connects the theme to the phone's dark mode, text size, keyboard, back and safe area. The Android host is a manifest entry: `FxActivity` reads the name of the app's main class from a meta-data entry, starts the library and runs its `main` on a thread of its own. `examples/example-hellofx/android/app/src/main/AndroidManifest.xml` shows them.
+A JavaFX app depends on `mobilefx-host` and writes a `MobileApplication` whose `main` calls `MobileFxLauncher.launch`, with no entry points and no registration. A plain `Application` is not supported: it starts, but only the launcher connects the theme to the phone's dark mode, text size, keyboard, back and safe area. The Android host is the launcher activity `FxActivity`, which the manifest of the generated library module declares with the image's main class in a meta-data entry: it starts the library and runs that `main` on a thread of its own, so the app's own manifest has no activity.
 
 Other hosts call `mobilefx_host_launch` with the class name after the start, on a thread of their own. The call blocks for the lifetime of the application and returns nonzero when the application could not be launched, which `FxActivity` and `MobileFxHost` turn into a crash naming the class.
 

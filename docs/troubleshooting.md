@@ -48,13 +48,13 @@ An uncaught exception on the FX thread prints its stack trace to `System.err` an
 
 **"lib….so did not start, logcat has the reason under mobile-platform".** The library was loaded and the isolate did not start. The usual cause is a start parameter that the image does not know: `-D`, `-Xmx` and `-XX:` options are taken, anything else fails the start.
 
-**The app crashes at launch and the message names the application class.** `FxActivity` could not launch the class in its meta-data entry `us.hebi.mobilefx.application`. The name there, `mainClass` of the native plugin in the pom and the class itself must be the same, and the class needs a `public static void main(String[])`.
+**The app crashes at launch and the message names the application class.** `FxActivity` could not launch the class in the application meta-data entry `us.hebi.mobile.main`, which the generated library module takes from `mainClass` of the native plugin in the pom. The class needs a `public static void main(String[])`. An app that launches another class replaces the entry in its own manifest, `<meta-data android:name="us.hebi.mobile.main" android:value="…" tools:replace="android:value" />` in its `<application>`, with `xmlns:tools="http://schemas.android.com/tools"` on `<manifest>`.
 
 **The app shows the window background and nothing else.** The cover stays until JavaFX has presented its first frame. Most often the app's `start` threw or never returned: look for the exception in logcat under `stderr`.
 
 **Google Play rejects the upload over 16 KB page sizes.** The Android profile needs `-H:NativeLinkerOption=-Wl,-z,max-page-size=16384`, as in the documented pom. `scripts/ci/check-16kb.sh app.aab` checks a build.
 
-**A class is missing in a release build with R8.** The generated `.aar` carries keep rules for the modules' Android classes, which native code finds by name. An app's own classes that its native code looks up need the app's own rules.
+**A class is missing in a release build with R8.** The generated library module carries keep rules in its `consumer-rules.pro` for the modules' Android classes, which native code finds by name. An app's own classes that its native code looks up need the app's own rules.
 
 ## Starting on iOS
 

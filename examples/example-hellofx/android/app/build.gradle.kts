@@ -3,27 +3,19 @@ plugins {
 }
 
 android {
-    namespace = "us.hebi.mobilefx.example.hello"
-    compileSdk = 36
+    namespace = providers.gradleProperty("applicationId").get()
+    compileSdk = providers.gradleProperty("compileSdk").get().toInt()
 
     defaultConfig {
-        applicationId = "us.hebi.mobilefx.example.hello"
-        minSdk = 28 // android.api in the Maven pom
-        targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-        }
+        applicationId = providers.gradleProperty("applicationId").get()
+        minSdk = providers.gradleProperty("minSdk").get().toInt()
+        targetSdk = providers.gradleProperty("targetSdk").get().toInt()
+        versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(1)
+        versionName = providers.gradleProperty("versionName").getOrElse("1.0")
+        manifestPlaceholders["label"] = providers.gradleProperty("label").get()
     }
 }
 
 dependencies {
-    // mvn -Pandroid package -pl examples/example-hellofx -am writes it for app.name HelloFx: libhello_fx.so, the modules' Android classes and permissions
-    implementation(files("../../target/hello_fx.aar"))
+    implementation(project(":mobile"))
 }

@@ -29,7 +29,7 @@ $item-radius: shape.$radius-full !default;
 // the selected item's pill and its label and icon
 $color-item-bg-selected: -color-primary-container !default;
 $color-item-fg-selected: -color-primary !default;
-// the drawer that Shell tiles beside the pages on iOS (:tiled), square and flat on -color-sidebar
+// the drawer on iOS, tiled beside the pages (:tiled) or over the scrim, square and flat on -color-sidebar
 $tiled-min-width: 240px !default;
 $tiled-width: 360px !default;
 $tiled-padding: $drawer-padding !default;
@@ -168,11 +168,14 @@ $rail-item-gap: 8px !default;
 }
 
 @if controls.$ios {
-  // the iPad's tab sidebar, no line to the pages, the tiled drawer and Shell's rail with the tabs alike. Measured: the
-  // icons in the tint also when selected, the labels in the label color, the selected one's in Medium.
+  // the iPad's tab sidebar, no line to the pages, the drawer and Shell's rail with the tabs alike: tiled, and over the
+  // scrim where the window is too narrow, as iPadOS shows it in portrait. Measured: the icons in the tint also when
+  // selected, the labels in the label color, the selected one's in Medium.
   .navigation-drawer:tiled {
     -fx-padding: 0;
+  }
 
+  .navigation-drawer {
     > .panel {
       -fx-background-radius: 0;
     }
@@ -188,14 +191,14 @@ $rail-item-gap: 8px !default;
     }
   }
 
-  .navigation-drawer:tiled > .panel, .shell .rail {
+  .navigation-drawer > .panel, .shell .rail {
     -fx-min-width: $tiled-min-width;
     -fx-pref-width: $tiled-width;
     -fx-max-width: $tiled-width;
     -fx-background-color: -color-sidebar;
   }
 
-  .navigation-drawer:tiled > .panel > .body > .item, .shell .rail .tab:icon-start {
+  .navigation-drawer > .panel > .body > .item, .shell .rail .tab:icon-start {
     .label {
       -fx-text-fill: -color-on-surface;
       -fx-font-weight: normal;
@@ -217,7 +220,7 @@ $rail-item-gap: 8px !default;
     }
   }
 
-  .navigation-drawer:tiled > .panel > .body > .item:selected, .shell .rail .tab:icon-start:selected .pill {
+  .navigation-drawer > .panel > .body > .item:selected, .shell .rail .tab:icon-start:selected .pill {
     -fx-background-color: -color-sidebar-selected;
   }
 

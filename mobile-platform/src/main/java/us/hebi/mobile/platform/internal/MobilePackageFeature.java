@@ -9,20 +9,21 @@ import org.xml.sax.SAXException;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermission;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -31,28 +32,27 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
-import java.util.zip.ZipInputStream;
-import java.util.zip.ZipOutputStream;
 
 /**
  * Reads what a jar carries under META-INF/mobile/&lt;os&gt; for the host project and puts it
  * next to the image, with names derived from the image's, a CamelCase name like HelloFx. On
- * Android that is one library an app depends on as a file, with the name in snake_case, hello_fx:
+ * Android that is a Gradle library module the app includes as the project :mobile, with the name in snake_case, hello_fx:
  * <pre>
- * &lt;name&gt;.aar                   jni/arm64-v8a/lib&lt;name&gt;.so, the image
- *                              classes.jar, the classes of android/java of all jars and
- *                              the classes of the android/*.aar files they carry
- *                              AndroidManifest.xml, the uses-permission of all android/manifest.xml
- *                              and of those .aar files, the library name as the application
- *                              meta-data us.hebi.mobile.library, and what all android/manifest.xml
- *                              have inside their &lt;application&gt;: the providers, services and
- *                              meta-data of a module
- *                              proguard.txt, a keep rule for each of those classes and the rules
- *                              of those .aar files, which R8 applies to the app
- * &lt;name&gt;.aar.libs/             the .aar files that have more than classes and permissions,
- *                              which the app has to depend on itself
- * AndroidManifest.xml.sample    an app manifest to copy once and own from then on
+ * android/                     build.gradle.kts, the library with the compileSdk and minSdk of the image, and the
+ *                              Android libraries of all android/dependencies.txt as its dependencies
+ *                              consumer-rules.pro, a keep rule for each Dalvik class, which R8 applies to the app
+ *                              src/main/java/, the android/java of all jars
+ *                              src/main/jniLibs/arm64-v8a/lib&lt;name&gt;.so, the image
+ *                              src/main/AndroidManifest.xml, the uses-permission of all android/manifest.xml, the
+ *                              library name as the application meta-data us.hebi.mobile.library, the image's main
+ *                              class as us.hebi.mobile.main, and what all android/manifest.xml have inside their
+ *                              &lt;application&gt;: the providers, services and meta-data of a module, with
+ *                              mobilefx-host the launcher activity FxActivity
  * </pre>
+ * The app project that builds the app from that module goes to android/ in -Dmobile.bundle.dir, the app's directory:
+ * settings.gradle.kts, build.gradle.kts, app/, the Gradle wrapper and gradle.properties with applicationId
+ * (-Dmobile.app.id, else the package of the main class), label (-Dmobile.app.label, else the image's name),
+ * compileSdk and targetSdk. Only the files it does not have yet are written, the project is the app's.
  * On iOS it is a framework an Xcode project embeds, named like the image, HelloFx.framework for
  * HelloFx.dylib, in a directory per SDK:
  * <pre>
@@ -64,9 +64,10 @@ import java.util.zip.ZipOutputStream;
  *                                and -Dmobile.app.languages as its localizations, to copy once and
  *                                own from then on
  * </pre>
- * The Dalvik sources of all jars are compiled together, against the android.jar of the newest
- * platform in the SDK that -Dmobile.android.sdk names and the libraries of -Dmobile.android.classpath.
- * The native sources are MobileLinkFeature's.
+ * Gradle compiles the Dalvik sources of all jars together, against the compileSdk and the libraries of
+ * the dependencies. The compileSdk is the app's Gradle property compileSdk, else the newest
+ * platform in the SDK that -Dmobile.android.sdk names. Gradle's build/ in the module stays, every
+ * image build rewrites src/main/. The native sources are MobileLinkFeature's.
  * <p>
  * Named in --features, not API.
  *
@@ -77,24 +78,35 @@ public class MobilePackageFeature implements Feature {
 
     private static final String MOBILE = "META-INF/mobile/";
     private static final String DALVIK_SOURCES = "android/java/";
-    private static final String ANDROID_LIBRARIES = "android/";
+    private static final String DEPENDENCIES = "android/dependencies.txt";
+    private static final Pattern COORDINATE = Pattern.compile("[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+:[A-Za-z0-9_.+-]+");
+    private static final Pattern CLASS_NAME = Pattern.compile("\\p{javaJavaIdentifierStart}\\p{javaJavaIdentifierPart}*(\\.\\p{javaJavaIdentifierStart}\\p{javaJavaIdentifierPart}*)*");
     private static final String MANIFEST_PART = "android/manifest.xml";
     private static final Pattern MANIFEST = Pattern.compile("<manifest\\b([^>]*)>(.*)</manifest>", Pattern.DOTALL);
     private static final Pattern APPLICATION = Pattern.compile("<application\\b([^>]*)>(.*)</application>", Pattern.DOTALL);
     private static final Pattern ANDROID_NAMESPACE = Pattern.compile("(\\s+xmlns:android=\"[^\"]*\")?\\s*");
     private static final Pattern XML_COMMENT = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
-    private static final String FX_ACTIVITY = "us/hebi/mobilefx/host/android/FxActivity";
     private static final String REQUEST_ACTIVITY = "us.hebi.mobile.platform.android.RequestActivity";
     private static final Pattern USES_PERMISSION = Pattern.compile("<uses-permission\\s[^>]*android:name=\"([^\"]+)\"");
     private static final String IOS_HEADERS = "native/include/";
     private static final String PARTIAL_INFO_PLIST = "ios/Partial-Info.plist";
     private static final Pattern PLATFORM = Pattern.compile("android-(\\d+)(?:\\.(\\d+))?");
     private static final Pattern NDK_COMPILER = Pattern.compile("-android(\\d+)-clang");
+    private static final String PROJECT = "android-project/";
+    private static final String GRADLE_WRAPPER = "gradle/wrapper/gradle-wrapper.properties";
+    private static final Pattern GRADLE_VERSION = Pattern.compile("distributionUrl=.*gradle-(\\d+(?:\\.\\d+)*)-(?:bin|all)\\.zip");
+    private static final Pattern AGP_VERSION = Pattern.compile("id\\(\"com\\.android\\.application\"\\)\\s+version\\s+\"(\\d+(?:\\.\\d+)*)\"");
+    // The files of the app project that are the same for every app, resources below android-project/, .gitignore as
+    // gitignore, which Maven leaves out of a jar
+    private static final List<String> PROJECT_FILES = List.of(".gitignore", "build.gradle.kts", "gradlew", "gradlew.bat",
+            "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties", "app/build.gradle.kts",
+            "app/src/main/AndroidManifest.xml");
 
-    // Class path entry name to its files below META-INF/mobile, aars by their file name
+    // Class path entry name to its files below META-INF/mobile, and to the coordinates of its dependencies.txt
     private final Map<String, Map<String, byte[]>> sources = new LinkedHashMap<>();
-    private final Map<String, byte[]> aars = new LinkedHashMap<>();
-    private final Map<String, byte[]> dalvikClasses = new TreeMap<>();
+    private final Map<String, List<String>> dependencies = new LinkedHashMap<>();
+    private int compileSdk;
+    private Path bundle;
 
     @Override
     public boolean isInConfiguration(IsInConfigurationAccess access) {
@@ -108,102 +120,34 @@ public class MobilePackageFeature implements Feature {
         }
         if (Platform.includedIn(Platform.ANDROID.class)) {
             try {
-                compileDalvikClasses();
+                compileSdk = compileSdk();
             } catch (IOException ioe) {
-                throw new UncheckedIOException("Could not compile the Dalvik classes", ioe);
+                throw new UncheckedIOException("Could not list the platforms of the Android SDK", ioe);
             }
+            // The image's path does not say where the app's directory is
+            String bundleDirectory = System.getProperty("mobile.bundle.dir");
+            if (bundleDirectory == null || bundleDirectory.isEmpty()) {
+                throw new IllegalStateException("The Android app project needs -Dmobile.bundle.dir=<the app's directory, such as"
+                        + " ${project.basedir}> in the image's build arguments, it goes to its android/");
+            }
+            bundle = Path.of(bundleDirectory).toAbsolutePath().normalize();
         }
     }
 
-    // One javac run for all jars, so the modules see the base's classes. Java 8's API from the JDK, android.* from android.jar,
-    // the host's libraries from -Dmobile.android.classpath
-    private void compileDalvikClasses() throws IOException {
-        Map<String, byte[]> javaSources = new TreeMap<>();
-        Set<String> owners = new TreeSet<>();
-        sources.forEach((source, files) -> files.forEach((path, content) -> {
-            if (path.startsWith(DALVIK_SOURCES) && path.endsWith(".java")) {
-                owners.add(source);
-                if (javaSources.put(path.substring(DALVIK_SOURCES.length()), content) != null) {
-                    throw new IllegalStateException("Two class path entries contain the Dalvik source " + path);
-                }
-            }
-        }));
-        if (javaSources.isEmpty()) {
-            return;
-        }
-        Path androidJar = androidJar(owners);
-        Path directory = Files.createTempDirectory("mobile-dalvik");
-        try {
-            Path sourceDirectory = directory.resolve("sources");
-            Path classDirectory = directory.resolve("classes");
-            String classPath = javacClassPath(androidJar, System.getProperty("mobile.android.classpath"), directory.resolve("libraries"));
-            List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "javac").toString(),
-                    "--release", "8", "-Xlint:-options", "-classpath", classPath, "-d", classDirectory.toString()));
-            for (Map.Entry<String, byte[]> source : javaSources.entrySet()) {
-                Path file = sourceDirectory.resolve(source.getKey());
-                write(file, source.getValue());
-                command.add(file.toString());
-            }
-            run(command.toArray(String[]::new));
-            for (String name : names(classDirectory)) {
-                dalvikClasses.put(name, Files.readAllBytes(classDirectory.resolve(name)));
-            }
-        } finally {
-            clear(directory);
-            Files.delete(directory);
-        }
-    }
-
-    // The android.jar of the newest platform in the SDK that -Dmobile.android.sdk names
-    private static Path androidJar(Set<String> owners) throws IOException {
+    // The major API level of the newest platform in the SDK that -Dmobile.android.sdk names
+    private static int compileSdk() throws IOException {
         String sdk = System.getProperty("mobile.android.sdk");
         Path platforms = Path.of(sdk == null ? "" : sdk, "platforms");
         if (sdk == null || !Files.isDirectory(platforms)) {
-            throw new IllegalStateException("The Dalvik classes of " + owners + " need -Dmobile.android.sdk=<an Android SDK>"
+            throw new IllegalStateException("The compileSdk of the Android library needs -Dmobile.android.sdk=<an Android SDK>"
                     + " in the image's build arguments, instead of " + sdk);
         }
         try (Stream<Path> list = Files.list(platforms)) {
-            return list.filter(platform -> apiLevel(platform) >= 0)
-                    .map(platform -> platform.resolve("android.jar"))
-                    .filter(Files::isRegularFile)
-                    .max(Comparator.comparingInt(jar -> apiLevel(jar.getParent())))
-                    .orElseThrow(() -> new IllegalStateException("The Android SDK " + sdk + " has no platforms/android-<api>/android.jar"));
+            return list.filter(platform -> apiLevel(platform) >= 0 && Files.isRegularFile(platform.resolve("android.jar")))
+                    .mapToInt(MobilePackageFeature::apiLevel)
+                    .max()
+                    .orElseThrow(() -> new IllegalStateException("The Android SDK " + sdk + " has no platforms/android-<api>/android.jar")) / 1000;
         }
-    }
-
-    /**
-     * android.jar and the Android libraries that -Dmobile.android.classpath names, jars and aars separated as a class
-     * path is, which the Dalvik sources compile against but which stay out of the generated library: the app's host
-     * depends on them, as it does on ARCore. An aar's classes.jar is extracted into the directory.
-     */
-    static String javacClassPath(Path androidJar, String libraries, Path directory) throws IOException {
-        List<String> entries = new ArrayList<>(List.of(androidJar.toString()));
-        if (libraries != null) {
-            for (String library : libraries.split(File.pathSeparator)) {
-                if (library.isBlank()) {
-                    continue;
-                }
-                Path file = Path.of(library.strip());
-                if (!Files.isRegularFile(file)) {
-                    throw new IllegalStateException("-Dmobile.android.classpath names " + file + ", which is no file");
-                }
-                if (!file.getFileName().toString().endsWith(".aar")) {
-                    entries.add(file.toString());
-                    continue;
-                }
-                try (ZipFile aar = new ZipFile(file.toFile())) {
-                    ZipEntry classes = aar.getEntry("classes.jar");
-                    if (classes != null) {
-                        Path jar = directory.resolve(entries.size() + "-" + file.getFileName() + ".jar");
-                        try (InputStream in = aar.getInputStream(classes)) {
-                            write(jar, in.readAllBytes());
-                        }
-                        entries.add(jar.toString());
-                    }
-                }
-            }
-        }
-        return String.join(File.pathSeparator, entries);
     }
 
     // android-36.1 as 36001, -1 for a preview or extension platform
@@ -256,32 +200,13 @@ public class MobilePackageFeature implements Feature {
         String name = snakeCase(baseName(image));
         String fileName = androidLibrary(image);
 
-        Map<String, byte[]> classes = new TreeMap<>(dalvikClasses);
-        // .aar files with only classes and permissions are merged, because they often share a namespace, which AGP refuses for two libraries of one app
+        Map<String, byte[]> javaSources = new TreeMap<>();
+        sources.forEach((source, files) -> files.forEach((path, content) -> {
+            if (path.startsWith(DALVIK_SOURCES) && path.endsWith(".java") && javaSources.put(path.substring(DALVIK_SOURCES.length()), content) != null) {
+                throw new IllegalStateException("Two class path entries contain the Dalvik source " + path);
+            }
+        }));
         Set<String> permissions = new TreeSet<>();
-        Map<String, byte[]> libraries = new TreeMap<>();
-        StringBuilder mergedRules = new StringBuilder();
-        for (Map.Entry<String, byte[]> other : aars.entrySet()) {
-            Map<String, byte[]> content = unzip(other.getValue());
-            String otherManifest = new String(content.getOrDefault("AndroidManifest.xml", new byte[0]), StandardCharsets.UTF_8);
-            boolean classesOnly = !otherManifest.contains("<application") && content.keySet().stream().allMatch(entry ->
-                    entry.equals("AndroidManifest.xml") || entry.equals("classes.jar") || entry.equals("R.txt")
-                            || entry.equals("proguard.txt") || entry.startsWith("META-INF/"));
-            if (!classesOnly) {
-                libraries.put(other.getKey(), other.getValue());
-                continue;
-            }
-            if (content.containsKey("proguard.txt")) {
-                mergedRules.append("\n# ").append(other.getKey()).append('\n')
-                        .append(new String(content.get("proguard.txt"), StandardCharsets.UTF_8).strip()).append('\n');
-            }
-            unzip(content.getOrDefault("classes.jar", zip(Map.of()))).forEach((path, bytes) -> {
-                if (path.endsWith(".class") && classes.put(path, bytes) != null) {
-                    throw new IllegalStateException("Two class path entries contain the Android class " + path);
-                }
-            });
-            permissions.addAll(permissions(otherManifest));
-        }
         Map<String, String> components = new TreeMap<>();
         for (Map.Entry<String, Map<String, byte[]>> source : sources.entrySet()) {
             byte[] part = source.getValue().get(MANIFEST_PART);
@@ -296,39 +221,246 @@ public class MobilePackageFeature implements Feature {
             }
         }
 
-        Map<String, byte[]> library = new LinkedHashMap<>();
-        library.put("AndroidManifest.xml", androidManifest(name, androidMinSdk(), permissions, components).getBytes(StandardCharsets.UTF_8));
-        library.put("classes.jar", zip(classes));
-        library.put("proguard.txt", keepRules(classes.keySet()).append(mergedRules).toString().getBytes(StandardCharsets.UTF_8));
-        library.put("jni/arm64-v8a/" + fileName, Files.readAllBytes(image));
-        Files.write(image.resolveSibling(name + ".aar"), zip(library));
-        Files.writeString(image.resolveSibling("AndroidManifest.xml.sample"), sampleManifest(fileName, classes.containsKey(FX_ACTIVITY + ".class"),
-                (String) MobileLinkFeature.optionValue("Class")));
+        String mainClass = (String) MobileLinkFeature.optionValue("Class");
 
-        Path directory = image.resolveSibling(name + ".aar.libs");
-        clear(directory);
-        for (Map.Entry<String, byte[]> other : libraries.entrySet()) {
-            Files.write(directory.resolve(other.getKey()), other.getValue());
+        // The directory itself stays, Gradle keeps its build/ there
+        Path module = image.resolveSibling("android");
+        Path main = module.resolve("src").resolve("main");
+        clear(main);
+        for (Map.Entry<String, byte[]> source : javaSources.entrySet()) {
+            write(main.resolve("java").resolve(source.getKey()), source.getValue());
         }
-        if (libraries.isEmpty()) {
-            Files.delete(directory);
-        } else {
-            System.out.println("MobilePackageFeature: the app has to depend on " + libraries.keySet() + " in " + directory + " itself");
+        Path jniLibs = Files.createDirectories(main.resolve("jniLibs").resolve("arm64-v8a"));
+        Files.copy(image, jniLibs.resolve(fileName));
+        Files.writeString(main.resolve("AndroidManifest.xml"), androidManifest(name, mainClass, permissions, components));
+        Files.writeString(module.resolve("build.gradle.kts"), buildScript(name, compileSdk, androidMinSdk(), dependencies));
+        Files.writeString(module.resolve("consumer-rules.pro"), keepRules(javaSources.keySet()));
+
+        Path project = bundle.resolve("android");
+        Map<String, byte[]> files = new LinkedHashMap<>();
+        files.put("settings.gradle.kts", settingsScript(baseName(image), relativePath(project, module)).getBytes(StandardCharsets.UTF_8));
+        // An app without a main class needs -Dmobile.app.id only for its first build
+        if (!Files.exists(project.resolve("gradle.properties"))) {
+            files.put("gradle.properties", gradleProperties(applicationId(System.getProperty("mobile.app.id"), mainClass),
+                    System.getProperty("mobile.app.label", baseName(image)), androidMinSdk(), compileSdk).getBytes(StandardCharsets.UTF_8));
+        }
+        for (String file : PROJECT_FILES) {
+            try (InputStream input = MobilePackageFeature.class.getResourceAsStream(PROJECT + file.replaceFirst("^\\.", ""))) {
+                files.put(file, input.readAllBytes());
+            }
+        }
+        olderVersions(project, files).forEach(notice -> System.out.println("MobilePackageFeature: " + notice));
+        List<String> created = writeProject(project, files);
+        if (!created.isEmpty()) {
+            System.out.println("MobilePackageFeature: created " + String.join(", ", created) + " in " + project);
         }
     }
 
-    // Module name to the children of <application> it brings, in the order of the names
-    static String androidManifest(String name, String minSdk, Set<String> permissions, Map<String, String> components) {
+    // The files of the app project in <mobile.bundle.dir>/android that it does not have yet, from then on they are the
+    // app's. Their names
+    static List<String> writeProject(Path project, Map<String, byte[]> files) throws IOException {
+        List<String> created = new ArrayList<>();
+        for (Map.Entry<String, byte[]> file : files.entrySet()) {
+            Path path = project.resolve(file.getKey());
+            if (Files.exists(path)) {
+                continue;
+            }
+            write(path, file.getValue());
+            if (file.getKey().equals("gradlew") && Files.getFileStore(path).supportsFileAttributeView(PosixFileAttributeView.class)) {
+                Set<PosixFilePermission> permissions = Files.getPosixFilePermissions(path);
+                permissions.addAll(Set.of(PosixFilePermission.OWNER_EXECUTE, PosixFilePermission.GROUP_EXECUTE, PosixFilePermission.OTHERS_EXECUTE));
+                Files.setPosixFilePermissions(path, permissions);
+            }
+            created.add(file.getKey());
+        }
+        return created;
+    }
+
+    // A notice for each file of the app's project with an older Gradle or Android Gradle Plugin than the one the
+    // generator writes, none for a file whose version does not parse
+    static List<String> olderVersions(Path project, Map<String, byte[]> files) throws IOException {
+        List<String> notices = new ArrayList<>();
+        olderVersion(project, files, GRADLE_WRAPPER, GRADLE_VERSION, "Gradle").ifPresent(notices::add);
+        olderVersion(project, files, "build.gradle.kts", AGP_VERSION, "AGP").ifPresent(notices::add);
+        return notices;
+    }
+
+    private static Optional<String> olderVersion(Path project, Map<String, byte[]> files, String file, Pattern version, String tool) throws IOException {
+        Path path = project.resolve(file);
+        if (!Files.isRegularFile(path) || !files.containsKey(file)) {
+            return Optional.empty();
+        }
+        Matcher used = version.matcher(Files.readString(path));
+        Matcher generated = version.matcher(new String(files.get(file), StandardCharsets.UTF_8));
+        if (!used.find() || !generated.find() || compareVersions(used.group(1), generated.group(1)) >= 0) {
+            return Optional.empty();
+        }
+        return Optional.of(project.getFileName() + "/" + file + " uses " + tool + " " + used.group(1) + ", the generator writes "
+                + generated.group(1) + "; delete the file to get the current default");
+    }
+
+    // 9.8.1 against 9.10, a missing part as 0
+    private static int compareVersions(String a, String b) {
+        String[] left = a.split("\\.");
+        String[] right = b.split("\\.");
+        for (int i = 0; i < Math.max(left.length, right.length); i++) {
+            int compared = Integer.compare(i < left.length ? Integer.parseInt(left[i]) : 0, i < right.length ? Integer.parseInt(right[i]) : 0);
+            if (compared != 0) {
+                return compared;
+            }
+        }
+        return 0;
+    }
+
+    // The path from the app project to the library module, with forward slashes for the Gradle script
+    static String relativePath(Path project, Path module) {
+        return project.normalize().relativize(module.normalize()).toString().replace('\\', '/');
+    }
+
+    // -Dmobile.app.id, else the package of the main class
+    static String applicationId(String appId, String mainClass) {
+        if (appId != null && !appId.isEmpty()) {
+            return appId;
+        }
+        int dot = mainClass == null ? -1 : mainClass.lastIndexOf('.');
+        if (dot < 0) {
+            throw new IllegalStateException("The applicationId of the Android app needs -Dmobile.app.id=<id> in the image's"
+                    + " build arguments, or a main class in a package, instead of " + mainClass);
+        }
+        return mainClass.substring(0, dot);
+    }
+
+    static String settingsScript(String name, String module) {
+        return """
+                pluginManagement {
+                    repositories {
+                        google()
+                        mavenCentral()
+                        gradlePluginPortal()
+                    }
+                }
+                dependencyResolutionManagement {
+                    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+                    repositories {
+                        google()
+                        mavenCentral()
+                    }
+                }
+                rootProject.name = "%s"
+                include(":app")
+                // The library module that the Android image build writes next to the image, with the image, the modules'
+                // Android sources and their permissions
+                include(":mobile")
+                project(":mobile").projectDir = file("%s")
+                """.formatted(name, module);
+    }
+
+    // The properties that app/build.gradle.kts and its manifest read, which -P overrides without an image build
+    static String gradleProperties(String applicationId, String label, String minSdk, int compileSdk) {
+        return """
+                # The application id, also the namespace of the app's own sources
+                applicationId=%s
+                # The name under the launcher icon
+                label=%s
+                # The lowest Android API level, at least the one the image is built for (android.api in the Maven pom)
+                minSdk=%s
+                # The Android API level that the app and the generated library module :mobile compile against
+                compileSdk=%d
+                # The API level the app targets, which Google Play raises every year
+                targetSdk=%d
+                """.formatted(propertyValue(applicationId), propertyValue(label), minSdk, compileSdk, compileSdk);
+    }
+
+    // Gradle reads the file as ISO 8859-1
+    private static String propertyValue(String value) {
+        StringBuilder escaped = new StringBuilder();
+        for (char c : value.toCharArray()) {
+            if (c == '\\') {
+                escaped.append("\\\\");
+            } else if (c < 0x20 || c > 0x7e) {
+                escaped.append("\\u%04x".formatted((int) c));
+            } else {
+                escaped.append(c);
+            }
+        }
+        return escaped.toString();
+    }
+
+    // The Android libraries by the class path entry that names them, each coordinate once, in the class path's order.
+    // Gradle picks the highest of two versions
+    static String buildScript(String name, int compileSdk, String minSdk, Map<String, List<String>> dependencies) {
+        StringBuilder script = new StringBuilder("""
+                // Generated by MobilePackageFeature, every image build rewrites it
+                plugins {
+                    id("com.android.library")
+                }
+
+                android {
+                    namespace = "us.hebi.mobile.image.%s"
+                    compileSdk = providers.gradleProperty("compileSdk").map(String::toInt).getOrElse(%d)
+
+                    defaultConfig {
+                        minSdk = %s
+                        consumerProguardFiles("consumer-rules.pro")
+                    }
+
+                    compileOptions {
+                        sourceCompatibility = JavaVersion.VERSION_1_8
+                        targetCompatibility = JavaVersion.VERSION_1_8
+                    }
+                }
+
+                // Without javac's warning that Java 8 is obsolete
+                tasks.withType<JavaCompile>().configureEach {
+                    options.compilerArgs.add("-Xlint:-options")
+                }
+                """.formatted(name.replaceAll("[^A-Za-z0-9_]", "_"), compileSdk, minSdk));
+        Set<String> written = new TreeSet<>();
+        StringBuilder block = new StringBuilder();
+        dependencies.forEach((source, coordinates) -> {
+            List<String> added = coordinates.stream().filter(written::add).toList();
+            if (!added.isEmpty()) {
+                block.append(block.isEmpty() ? "" : "\n").append("    // ").append(source).append('\n');
+                added.forEach(coordinate -> block.append("    implementation(\"").append(coordinate).append("\")\n"));
+            }
+        });
+        if (!block.isEmpty()) {
+            script.append("\ndependencies {\n").append(block).append("}\n");
+        }
+        return script.toString();
+    }
+
+    // The group:artifact:version lines of a dependencies.txt, without blank lines and # comments
+    static List<String> dependencies(String file, String content) {
+        List<String> coordinates = new ArrayList<>();
+        List<String> lines = content.lines().toList();
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i).strip();
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+            if (!COORDINATE.matcher(line).matches()) {
+                throw new IllegalStateException(file + ":" + (i + 1) + " is no group:artifact:version but " + line);
+            }
+            coordinates.add(line);
+        }
+        return coordinates;
+    }
+
+    // Module name to the children of <application> it brings, in the order of the names. The main class is -H:Class, null
+    // without one
+    static String androidManifest(String name, String mainClass, Set<String> permissions, Map<String, String> components) {
         StringBuilder manifest = new StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
-                .append("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"us.hebi.mobile.image.")
-                .append(name.replaceAll("[^A-Za-z0-9_]", "_")).append("\">\n")
-                // Without one the manifest merger takes the library for a relic and adds storage and phone permissions
-                .append("    <uses-sdk android:minSdkVersion=\"").append(minSdk).append("\" />\n");
+                .append("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n");
         for (String permission : permissions) {
             manifest.append("    <uses-permission android:name=\"").append(permission).append("\" />\n");
         }
         manifest.append("    <application>\n        <meta-data android:name=\"us.hebi.mobile.library\" android:value=\"")
-                .append(name).append("\" />\n")
+                .append(name).append("\" />\n");
+        if (mainClass != null && !mainClass.isEmpty()) {
+            manifest.append("        <meta-data android:name=\"us.hebi.mobile.main\" android:value=\"").append(mainClass).append("\" />\n");
+        }
+        manifest
                 // No window of its own, the system's question or the activity it starts shows over the app's activity
                 .append("        <activity android:name=\"").append(REQUEST_ACTIVITY)
                 .append("\" android:theme=\"@android:style/Theme.Translucent.NoTitleBar\" android:exported=\"false\" />\n");
@@ -378,65 +510,18 @@ public class MobilePackageFeature implements Feature {
         return application.group(2).stripTrailing().stripIndent().strip();
     }
 
-    // Native code finds these classes and their members by name, which R8 does not see
-    private static StringBuilder keepRules(Set<String> classFiles) {
+    // Native code finds these classes and their members by name, which R8 does not see. A source file has one top-level class
+    static String keepRules(Set<String> sourcePaths) {
         StringBuilder rules = new StringBuilder();
-        for (String path : classFiles) {
-            if (path.endsWith(".class")) {
-                String name = path.substring(0, path.length() - ".class".length()).replace('/', '.');
-                rules.append("-keep class ").append(name).append(" { *; }\n");
+        for (String path : sourcePaths) {
+            String name = path.substring(0, path.length() - ".java".length()).replace('/', '.');
+            if (!CLASS_NAME.matcher(name).matches()) {
+                throw new IllegalStateException("The path of the Dalvik source " + MOBILE + DALVIK_SOURCES + path + " is no class name");
             }
+            rules.append("-keep class ").append(name).append(" { *; }\n");
+            rules.append("-keep class ").append(name).append("$* { *; }\n");
         }
-        return rules;
-    }
-
-    // The app's manifest is the app author's, this only shows what the launcher activity of this image looks like
-    static String sampleManifest(String image, boolean jfx, String mainClass) {
-        String activity = jfx
-                ? """
-                        <!-- JavaFX renders into this activity, the value is the image's main class.
-                             singleTask keeps it the only one when another app opens a file with yours -->
-                        <activity
-                            android:name="%s"
-                            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|fontScale"
-                            android:launchMode="singleTask"
-                            android:exported="true">
-                            <meta-data android:name="us.hebi.mobilefx.application" android:value="%s" />
-                """.formatted(FX_ACTIVITY.replace('/', '.'), mainClass.isEmpty() ? "com.example.MyApp" : mainClass)
-                : """
-                        <!-- Your activity, which calls MobileHost.start(this) in onCreate before anything uses the library -->
-                        <activity
-                            android:name=".MainActivity"
-                            android:exported="true">
-                """;
-        return """
-                <?xml version="1.0" encoding="utf-8"?>
-                <!-- A sample for the app that hosts %s: copy it to app/src/main/AndroidManifest.xml once, from then on it is
-                     yours. The permissions of the modules and the library name are in the manifest of the generated library. -->
-                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
-                    <application android:label="My App">
-                %s            <intent-filter>
-                                <action android:name="android.intent.action.MAIN" />
-                                <category android:name="android.intent.category.LAUNCHER" />
-                            </intent-filter>
-                        </activity>
-                    </application>
-
-                </manifest>
-                """.formatted(image, activity);
-    }
-
-    private static Map<String, byte[]> unzip(byte[] archive) throws IOException {
-        Map<String, byte[]> files = new LinkedHashMap<>();
-        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(archive))) {
-            for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
-                if (!entry.isDirectory()) {
-                    files.put(entry.getName(), zip.readAllBytes());
-                }
-            }
-        }
-        return files;
+        return rules.toString();
     }
 
     // The API level of the NDK compiler the image is linked with, e.g. 29 of aarch64-linux-android29-clang
@@ -448,21 +533,6 @@ public class MobilePackageFeature implements Feature {
                     + " NDK compiler such as aarch64-linux-android29-clang, not " + compiler);
         }
         return level.group(1);
-    }
-
-    // Entries without a time, so the same input gives the same file
-    private static byte[] zip(Map<String, byte[]> files) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
-            for (Map.Entry<String, byte[]> file : files.entrySet()) {
-                ZipEntry entry = new ZipEntry(file.getKey());
-                entry.setTime(0);
-                zip.putNextEntry(entry);
-                zip.write(file.getValue());
-                zip.closeEntry();
-            }
-        }
-        return bytes.toByteArray();
     }
 
     private void writeIos(Path image) throws IOException {
@@ -644,7 +714,7 @@ public class MobilePackageFeature implements Feature {
             if (Files.isDirectory(classPathEntry)) {
                 for (String name : names(classPathEntry)) {
                     if (name.startsWith(MOBILE)) {
-                        add(files, name, Files.readAllBytes(classPathEntry.resolve(name)));
+                        files.put(name.substring(MOBILE.length()), Files.readAllBytes(classPathEntry.resolve(name)));
                     }
                 }
             } else if (Files.isRegularFile(classPathEntry)) {
@@ -652,7 +722,7 @@ public class MobilePackageFeature implements Feature {
                     for (ZipEntry entry : jar.stream().filter(entry -> !entry.isDirectory()).toList()) {
                         if (entry.getName().startsWith(MOBILE)) {
                             try (InputStream input = jar.getInputStream(entry)) {
-                                add(files, entry.getName(), input.readAllBytes());
+                                files.put(entry.getName().substring(MOBILE.length()), input.readAllBytes());
                             }
                         }
                     }
@@ -662,20 +732,11 @@ public class MobilePackageFeature implements Feature {
             throw new UncheckedIOException("Could not read " + classPathEntry, ioe);
         }
         if (!files.isEmpty()) {
-            sources.put(sourceName(classPathEntry), files);
-        }
-    }
-
-    // An aar counts only directly in android/
-    private void add(Map<String, byte[]> files, String name, byte[] content) {
-        String path = name.substring(MOBILE.length());
-        if (path.startsWith(ANDROID_LIBRARIES) && path.endsWith(".aar") && path.indexOf('/', ANDROID_LIBRARIES.length()) < 0) {
-            String fileName = path.substring(ANDROID_LIBRARIES.length());
-            if (aars.put(fileName, content) != null) {
-                throw new IllegalStateException("Two class path entries contain " + fileName);
+            String source = sourceName(classPathEntry);
+            sources.put(source, files);
+            if (files.containsKey(DEPENDENCIES)) {
+                dependencies.put(source, dependencies(source + "!" + MOBILE + DEPENDENCIES, new String(files.get(DEPENDENCIES), StandardCharsets.UTF_8)));
             }
-        } else {
-            files.put(path, content);
         }
     }
 

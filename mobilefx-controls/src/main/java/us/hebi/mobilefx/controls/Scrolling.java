@@ -713,7 +713,12 @@ public class Scrolling {
         }
         // [px/s] of the content, positive when scrolling down
         double velocity = -finger.lift(nanoTime.getAsLong(), android ? Motion.Scheme.ANDROID : Motion.Scheme.IOS);
+        // the bars settle after a stretch too, Compose's applyToFling flings on into the edge, whose speed they get
+        double intoEdge = velocity * overscroll > 0 ? velocity : 0;
         if (letGo(velocity)) {
+            for (DoubleConsumer barSettle : barSettles.values()) {
+                barSettle.accept(intoEdge);
+            }
             return;
         }
         var outer = outer();

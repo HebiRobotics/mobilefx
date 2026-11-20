@@ -1,15 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The library :mobile brings the permissions and, for a JavaFX app, the launcher activity FxActivity: intent filters
+     in an <activity> of that name here join it, tools:replace on an attribute or tools:node="remove" changes or removes it -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:label="MobileFX"
+        android:label="${label}"
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true">
         <!-- the Maps app's Google map, a plain surface while the key is empty -->
         <meta-data android:name="com.google.android.geo.API_KEY" android:value="${mapsApiKey}" />
-        <activity android:name="us.hebi.mobilefx.host.android.FxActivity">
-            <meta-data android:name="us.hebi.mobilefx.application" android:value="us.hebi.mobilefx.sampler.Sampler" />
-        </activity>
     </application>
 
 </manifest>

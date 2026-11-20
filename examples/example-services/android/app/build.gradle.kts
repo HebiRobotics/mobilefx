@@ -3,19 +3,19 @@ plugins {
 }
 
 android {
-    namespace = "us.hebi.mobilefx.example.services"
-    compileSdk = 36
+    namespace = providers.gradleProperty("applicationId").get()
+    compileSdk = providers.gradleProperty("compileSdk").get().toInt()
 
     defaultConfig {
-        applicationId = "us.hebi.mobilefx.example.services"
-        minSdk = 28 // android.api in the Maven pom
-        targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        applicationId = providers.gradleProperty("applicationId").get()
+        minSdk = providers.gradleProperty("minSdk").get().toInt()
+        targetSdk = providers.gradleProperty("targetSdk").get().toInt()
+        versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(1)
+        versionName = providers.gradleProperty("versionName").getOrElse("1.0")
+        manifestPlaceholders["label"] = providers.gradleProperty("label").get()
     }
 }
 
 dependencies {
-    // mvn -Pandroid package -pl examples/example-services -am writes it for app.name Services: libservices.so, the modules' Android classes and permissions
-    implementation(files("../../target/services.aar"))
+    implementation(project(":mobile"))
 }

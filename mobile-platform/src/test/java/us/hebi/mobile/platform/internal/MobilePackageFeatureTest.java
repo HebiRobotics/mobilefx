@@ -3,24 +3,25 @@ package us.hebi.mobile.platform.internal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.ByteArrayOutputStream;
-import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermission;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * The manifest of the generated Android library with what modules add to the application, and the class path
- * of the Dalvik sources
+ * The manifest of the generated Android library with what modules add to the application, its build script and
+ * keep rules
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -54,8 +55,7 @@ public class MobilePackageFeatureTest {
                 """.replace("\n", "\r\n"));
         assertEquals("""
                 <?xml version="1.0" encoding="utf-8"?>
-                <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="us.hebi.mobile.image.hello_fx">
-                    <uses-sdk android:minSdkVersion="26" />
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
                     <uses-permission android:name="android.permission.CAMERA" />
                     <uses-permission android:name="android.permission.INTERNET" />
                     <application>
@@ -70,7 +70,7 @@ public class MobilePackageFeatureTest {
                             android:exported="false" />
                     </application>
                 </manifest>
-                """, MobilePackageFeature.androidManifest("hello-fx", "26",
+                """, MobilePackageFeature.androidManifest("hello-fx", null,
                 new TreeSet<>(Set.of("android.permission.INTERNET", "android.permission.CAMERA")),
                 new TreeMap<>(Map.of("mobile-files", files, "mobile-ar", ar))));
     }
@@ -79,14 +79,13 @@ public class MobilePackageFeatureTest {
     public void withoutModulesTheManifestIsAsBefore() {
         assertEquals("""
                 <?xml version="1.0" encoding="utf-8"?>
-                <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="us.hebi.mobile.image.hello">
-                    <uses-sdk android:minSdkVersion="21" />
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
                     <application>
                         <meta-data android:name="us.hebi.mobile.library" android:value="hello" />
                         <activity android:name="us.hebi.mobile.platform.android.RequestActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false" />
                     </application>
                 </manifest>
-                """, MobilePackageFeature.androidManifest("hello", "21", Set.of(), Map.of()));
+                """, MobilePackageFeature.androidManifest("hello", null, Set.of(), Map.of()));
     }
 
     @Test
@@ -271,43 +270,171 @@ public class MobilePackageFeatureTest {
     }
 
     @Test
-    public void sampleManifestNamesTheImagesMainClass() {
-        String manifest = MobilePackageFeature.sampleManifest("libhello_fx.so", true, "us.hebi.mobilefx.example.hello.HelloFx");
-        assertTrue(manifest.contains("<meta-data android:name=\"us.hebi.mobilefx.application\" android:value=\"us.hebi.mobilefx.example.hello.HelloFx\" />"),
-                manifest);
-    }
-
-    // the host's libraries after android.jar, an aar as its classes.jar and without one as nothing
-    @Test
-    public void androidLibrariesJoinTheDalvikClassPath(@TempDir Path directory) throws IOException {
-        Path androidJar = Files.write(directory.resolve("android.jar"), new byte[0]);
-        Path jar = Files.write(directory.resolve("plain.jar"), new byte[0]);
-        Path aar = Files.write(directory.resolve("core-1.56.0.aar"), zip("classes.jar", "the classes"));
-        Path resources = Files.write(directory.resolve("resources.aar"), zip("res/values/values.xml", "<resources/>"));
-        Path extracted = directory.resolve("libraries");
-        String classPath = MobilePackageFeature.javacClassPath(androidJar,
-                String.join(File.pathSeparator, jar.toString(), "", aar.toString(), resources.toString()), extracted);
-        Path classes = extracted.resolve("2-core-1.56.0.aar.jar");
-        assertEquals(String.join(File.pathSeparator, androidJar.toString(), jar.toString(), classes.toString()), classPath);
-        assertEquals("the classes", Files.readString(classes));
-        assertEquals(androidJar.toString(), MobilePackageFeature.javacClassPath(androidJar, null, extracted));
+    public void theManifestNamesTheMainClass() {
+        assertEquals("""
+                <?xml version="1.0" encoding="utf-8"?>
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                    <application>
+                        <meta-data android:name="us.hebi.mobile.library" android:value="hello_fx" />
+                        <meta-data android:name="us.hebi.mobile.main" android:value="us.hebi.mobilefx.example.hello.HelloFx" />
+                        <activity android:name="us.hebi.mobile.platform.android.RequestActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false" />
+                    </application>
+                </manifest>
+                """, MobilePackageFeature.androidManifest("hello_fx", "us.hebi.mobilefx.example.hello.HelloFx", Set.of(), Map.of()));
     }
 
     @Test
-    public void missingAndroidLibrariesAreRefused(@TempDir Path directory) {
-        Path missing = directory.resolve("missing.aar");
+    public void theManifestLeavesTheNamespaceToTheBuildScript() {
+        String manifest = MobilePackageFeature.androidManifest("hello", null, Set.of("android.permission.CAMERA"), Map.of());
+        assertFalse(manifest.contains("package="), manifest);
+        assertFalse(manifest.contains("<uses-sdk"), manifest);
+        String script = MobilePackageFeature.buildScript("hello-fx", 36, "29", Map.of());
+        assertTrue(script.contains("namespace = \"us.hebi.mobile.image.hello_fx\""), script);
+        assertTrue(script.contains("compileSdk = providers.gradleProperty(\"compileSdk\").map(String::toInt).getOrElse(36)"), script);
+        assertTrue(script.contains("minSdk = 29"), script);
+        assertTrue(script.contains("options.compilerArgs.add(\"-Xlint:-options\")"), script);
+        assertFalse(script.contains("dependencies {"), script);
+    }
+
+    @Test
+    public void dependenciesAreOneCoordinatePerLine() {
+        assertEquals(List.of("com.google.android.gms:play-services-maps:20.1.0", "androidx.core:core:1.13.1"),
+                MobilePackageFeature.dependencies("module!file", """
+                        # the map of the Maps app
+
+                        com.google.android.gms:play-services-maps:20.1.0
+                          androidx.core:core:1.13.1\r
+                        """));
+        assertEquals(List.of(), MobilePackageFeature.dependencies("module!file", "# none\n\n"));
+    }
+
+    @Test
+    public void otherDependencyLinesAreRefused() {
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> MobilePackageFeature.dependencies("module!file", """
+                androidx.core:core:1.13.1
+                androidx.core:core
+                """));
+        assertEquals("module!file:2 is no group:artifact:version but androidx.core:core", refused.getMessage());
+        assertThrows(IllegalStateException.class, () -> MobilePackageFeature.dependencies("module!file", "androidx.core:core:1.13.1 # trailing"));
+    }
+
+    @Test
+    public void eachCoordinateIsWrittenOnceUnderItsFirstJar() {
+        Map<String, List<String>> dependencies = new LinkedHashMap<>();
+        dependencies.put("mobile-maps", List.of("com.google.android.gms:play-services-maps:20.1.0", "androidx.core:core:1.13.1"));
+        dependencies.put("mobile-camera", List.of("androidx.core:core:1.13.1"));
+        dependencies.put("example-sampler", List.of("androidx.core:core:1.12.0"));
+        String script = MobilePackageFeature.buildScript("sampler", 36, "29", dependencies);
+        assertTrue(script.endsWith("""
+                dependencies {
+                    // mobile-maps
+                    implementation("com.google.android.gms:play-services-maps:20.1.0")
+                    implementation("androidx.core:core:1.13.1")
+
+                    // example-sampler
+                    implementation("androidx.core:core:1.12.0")
+                }
+                """), script);
+    }
+
+    @Test
+    public void dalvikClassesAndTheirNestedClassesAreKept() {
+        assertEquals("""
+                -keep class Top { *; }
+                -keep class Top$* { *; }
+                -keep class us.hebi.mobile.camera.android.DalvikCamera { *; }
+                -keep class us.hebi.mobile.camera.android.DalvikCamera$* { *; }
+                """, MobilePackageFeature.keepRules(new TreeSet<>(Set.of("us/hebi/mobile/camera/android/DalvikCamera.java", "Top.java"))));
+    }
+
+    @Test
+    public void sourcePathsThatAreNoClassNameAreRefused() {
         IllegalStateException refused = assertThrows(IllegalStateException.class,
-                () -> MobilePackageFeature.javacClassPath(directory.resolve("android.jar"), missing.toString(), directory));
-        assertEquals("-Dmobile.android.classpath names " + missing + ", which is no file", refused.getMessage());
+                () -> MobilePackageFeature.keepRules(Set.of("us/hebi/mobile-camera/DalvikCamera.java")));
+        assertEquals("The path of the Dalvik source META-INF/mobile/android/java/us/hebi/mobile-camera/DalvikCamera.java is no class name",
+                refused.getMessage());
+        assertThrows(IllegalStateException.class, () -> MobilePackageFeature.keepRules(Set.of("us/hebi/.java")));
     }
 
-    private static byte[] zip(String name, String content) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
-            zip.putNextEntry(new ZipEntry(name));
-            zip.write(content.getBytes(StandardCharsets.UTF_8));
-        }
-        return bytes.toByteArray();
+    @Test
+    public void theAppsProjectGetsOnlyTheFilesItHasNot(@TempDir Path project) throws IOException {
+        Files.writeString(project.resolve("gradle.properties"), "label=Mine\n");
+        Map<String, byte[]> files = new LinkedHashMap<>();
+        files.put("gradle.properties", "label=Default\n".getBytes(StandardCharsets.UTF_8));
+        files.put("app/build.gradle.kts", "plugins {}\n".getBytes(StandardCharsets.UTF_8));
+        assertEquals(List.of("app/build.gradle.kts"), MobilePackageFeature.writeProject(project, files));
+        assertEquals("label=Mine\n", Files.readString(project.resolve("gradle.properties")));
+        Files.writeString(project.resolve("app/build.gradle.kts"), "plugins { mine }\n");
+        assertEquals(List.of(), MobilePackageFeature.writeProject(project, files));
+        assertEquals("plugins { mine }\n", Files.readString(project.resolve("app/build.gradle.kts")));
+    }
+
+    @Test
+    public void gradlewIsExecutable(@TempDir Path project) throws IOException {
+        assumeTrue(Files.getFileStore(project).supportsFileAttributeView(PosixFileAttributeView.class), "no POSIX permissions");
+        MobilePackageFeature.writeProject(project, Map.of("gradlew", "#!/bin/sh\n".getBytes(StandardCharsets.UTF_8)));
+        assertTrue(Files.getPosixFilePermissions(project.resolve("gradlew")).containsAll(Set.of(PosixFilePermission.OWNER_EXECUTE,
+                PosixFilePermission.GROUP_EXECUTE, PosixFilePermission.OTHERS_EXECUTE)));
+    }
+
+    @Test
+    public void olderGradleAndPluginVersionsAreNoticed(@TempDir Path project) throws IOException {
+        Map<String, byte[]> files = Map.of(
+                "gradle/wrapper/gradle-wrapper.properties", "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.8.1-bin.zip\n".getBytes(StandardCharsets.UTF_8),
+                "build.gradle.kts", "plugins {\n    id(\"com.android.application\") version \"9.4.1\" apply false\n}\n".getBytes(StandardCharsets.UTF_8));
+        assertEquals(List.of(), MobilePackageFeature.olderVersions(project, files));
+
+        Files.createDirectories(project.resolve("gradle/wrapper"));
+        Files.writeString(project.resolve("gradle/wrapper/gradle-wrapper.properties"), "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.10-all.zip\n");
+        Files.writeString(project.resolve("build.gradle.kts"), "plugins {\n    id(\"com.android.application\") version \"9.4\" apply false\n}\n");
+        String name = project.getFileName().toString();
+        assertEquals(List.of(name + "/build.gradle.kts uses AGP 9.4, the generator writes 9.4.1; delete the file to get the current default"),
+                MobilePackageFeature.olderVersions(project, files));
+
+        Files.writeString(project.resolve("gradle/wrapper/gradle-wrapper.properties"), "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14.3-bin.zip\n");
+        Files.writeString(project.resolve("build.gradle.kts"), "plugins {\n    id(\"com.android.application\") version libs.versions.agp apply false\n}\n");
+        assertEquals(List.of(name + "/gradle/wrapper/gradle-wrapper.properties uses Gradle 8.14.3, the generator writes 9.8.1; delete the"
+                + " file to get the current default"), MobilePackageFeature.olderVersions(project, files));
+    }
+
+    @Test
+    public void theProjectIncludesTheModuleByARelativePath(@TempDir Path app) {
+        Path module = app.resolve("target").resolve("android");
+        assertEquals("../target/android", MobilePackageFeature.relativePath(app.resolve("android"), module));
+        assertEquals("../../" + app.getFileName() + "/target/android",
+                MobilePackageFeature.relativePath(app.resolveSibling("elsewhere").resolve("android"), module));
+        String settings = MobilePackageFeature.settingsScript("HelloFx", "../target/android");
+        assertTrue(settings.contains("""
+                rootProject.name = "HelloFx"
+                """), settings);
+        assertTrue(settings.contains("""
+                project(":mobile").projectDir = file("../target/android")
+                """), settings);
+    }
+
+    @Test
+    public void theApplicationIdIsThePackageOfTheMainClass() {
+        assertEquals("us.hebi.mobilefx.example.hello", MobilePackageFeature.applicationId(null, "us.hebi.mobilefx.example.hello.HelloFx"));
+        assertEquals("com.example.app", MobilePackageFeature.applicationId("com.example.app", "us.hebi.mobilefx.example.hello.HelloFx"));
+        assertEquals("com.example.app", MobilePackageFeature.applicationId("com.example.app", null));
+        assertThrows(IllegalStateException.class, () -> MobilePackageFeature.applicationId(null, ""));
+        assertThrows(IllegalStateException.class, () -> MobilePackageFeature.applicationId("", "Main"));
+    }
+
+    @Test
+    public void gradlePropertiesHaveTheIdentityAndTheSdkLevels() {
+        assertEquals("""
+                # The application id, also the namespace of the app's own sources
+                applicationId=us.hebi.mobilefx.example.hello
+                # The name under the launcher icon
+                label=Caf\\u00e9 \\\\ Bar
+                # The lowest Android API level, at least the one the image is built for (android.api in the Maven pom)
+                minSdk=28
+                # The Android API level that the app and the generated library module :mobile compile against
+                compileSdk=36
+                # The API level the app targets, which Google Play raises every year
+                targetSdk=36
+                """, MobilePackageFeature.gradleProperties("us.hebi.mobilefx.example.hello", "Café \\ Bar", "28", 36));
     }
 
     private static byte[] plist(String keys) {

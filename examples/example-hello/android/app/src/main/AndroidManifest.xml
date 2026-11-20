@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The library :mobile brings the permissions and, for a JavaFX app, the launcher activity FxActivity: intent filters
+     in an <activity> of that name here join it, tools:replace on an attribute or tools:node="remove" changes or removes it -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <application android:label="Hello">
+    <application
+        android:label="${label}"
+        android:enableOnBackInvokedCallback="true">
+        <!-- No JavaFX, so the launcher activity is the app's own, which calls MobileHost.start(this) in onCreate -->
         <activity
             android:name=".MainActivity"
             android:exported="true">

@@ -3,19 +3,19 @@ plugins {
 }
 
 android {
-    namespace = "us.hebi.mobile.example.hello"
-    compileSdk = 36
+    namespace = providers.gradleProperty("applicationId").get()
+    compileSdk = providers.gradleProperty("compileSdk").get().toInt()
 
     defaultConfig {
-        applicationId = "us.hebi.mobile.example.hello"
-        minSdk = 28 // android.api in the Maven pom
-        targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        applicationId = providers.gradleProperty("applicationId").get()
+        minSdk = providers.gradleProperty("minSdk").get().toInt()
+        targetSdk = providers.gradleProperty("targetSdk").get().toInt()
+        versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(1)
+        versionName = providers.gradleProperty("versionName").getOrElse("1.0")
+        manifestPlaceholders["label"] = providers.gradleProperty("label").get()
     }
 }
 
 dependencies {
-    // mvn -Pandroid package -pl examples/example-hello -am writes it for app.name Hello: libhello.so, the modules' Android classes and permissions
-    implementation(files("../../target/hello.aar"))
+    implementation(project(":mobile"))
 }

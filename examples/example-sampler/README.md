@@ -22,7 +22,7 @@ mvn verify -pl mobilefx-styles,examples/example-sampler -am
 
 ## On a phone
 
-The Android image builds on a Linux x86_64 host with the NDK, the iOS framework on an Apple Silicon Mac with Xcode, as [Building](../../docs/building.md) describes. For Android, `examples/example-sampler/target/sampler.aar` is the one dependency of the Gradle project in `android/`, which is also the one example with R8 in its release build:
+The Android image builds on a Linux x86_64 host with the NDK, the iOS framework on an Apple Silicon Mac with Xcode, as [Building](../../docs/building.md) describes. For Android, the library module `examples/example-sampler/target/android` is the one dependency of the Gradle project in `android/`, which is also the one example with R8 in its release build:
 
 ```
 mvn package -Pandroid -pl examples/example-sampler -am

@@ -13,7 +13,7 @@
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <app.name>HelloFx</app.name> <!-- names the image (libhello_fx.so in hello_fx.aar, HelloFx.framework) and the desktop's support directory -->
+        <app.name>HelloFx</app.name> <!-- names the image (libhello_fx.so in target/android, HelloFx.framework) and the desktop's support directory -->
         <app.mainClass>us.hebi.mobilefx.example.hello.HelloFx</app.mainClass>
         <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- installed from graalvm-mobile-platform -->
         <graalvm.version>25.5.5.0.3</graalvm.version> <!-- the GraalVM that builds the image -->
@@ -23,7 +23,7 @@
         <native.optimization>2</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
         <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->
         <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>
-        <android.api>28</android.api> <!-- the minSdk of the aar and the Gradle project -->
+        <android.api>28</android.api> <!-- the minSdk of the generated library module and the app project -->
         <android.sdk>${env.ANDROID_HOME}</android.sdk>
         <ios.min.version>15.0</ios.min.version> <!-- the Xcode project's IPHONEOS_DEPLOYMENT_TARGET has to follow -->
         <maven.deploy.skip>true</maven.deploy.skip> <!-- an app does not go to a Maven repository -->
@@ -130,6 +130,8 @@
                                 <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$ANDROID_AARCH64</buildArg>
                                 <buildArg>-H:CCompilerPath=${android.ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${android.api}-clang</buildArg>
                                 <buildArg>-Dmobile.android.sdk=${android.sdk}</buildArg>
+                                <!-- the app project goes to android/ next to the pom -->
+                                <buildArg>-Dmobile.bundle.dir=${project.basedir}</buildArg>
                                 <!-- FFM stubs follow the builder's calling convention, the JDK reads it before any feature runs -->
                                 <buildArg>-J-Djdk.internal.foreign.CABI=LINUX_AARCH_64</buildArg>
                                 <!-- 16 KB pages, which Google Play requires for Android 15 and later, also with an NDK before r28 that links for 4 KB -->

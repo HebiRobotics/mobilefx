@@ -525,19 +525,16 @@
   $shadow-radius: 32px,
   $shadow-offset-y: 8px
 );
-// iOS has neither, the same panel with the rows of the iPad's sidebar
+// iOS has neither: the side sheet as the same panel, the drawer as the iPad's tab sidebar
 @use "mobile/side-sheet" with (
   $radius: shape.$radius-large,
   $scrim-width: 56px,
   $min-width: 256px,
   $pref-width: 320px,
   $max-width: 400px,
-  $drawer-width: 320px,
-  $drawer-padding: 8px 16px,
   $item-height: 44px,
-  $item-padding: 0 12px,
-  $item-radius: shape.$radius-medium,
-  // the iPad's tab sidebar, measured: 280 pt with rows of 248 x 44 on a capsule, the icon 16 pt into the row
+  // the iPad's tab sidebar, tiled or over the scrim in portrait, measured: 280 pt with rows of 248 x 44 on a capsule,
+  // the icon 16 pt into the row
   $tiled-min-width: 280px,
   $tiled-width: 280px,
   $tiled-padding: 8px 16px,

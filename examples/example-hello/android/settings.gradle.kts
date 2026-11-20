@@ -12,5 +12,9 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "hello-host"
+rootProject.name = "Hello"
 include(":app")
+// The library module that the Android image build writes next to the image, with the image, the modules'
+// Android sources and their permissions
+include(":mobile")
+project(":mobile").projectDir = file("../target/android")

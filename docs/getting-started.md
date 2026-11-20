@@ -2,7 +2,7 @@
 
 From an empty directory to an app that runs on the desktop, on an Android phone and on an iPhone. The desktop part takes a few minutes and needs only a JDK. The phone parts each need their toolchain once.
 
-The steps start from `examples/example-hellofx`, the smallest app of this repository, and copy its two host projects. [Your own project](your-own-project.md) explains every line of the pom, and [Building](building.md) the toolchains.
+The steps start from `examples/example-hellofx`, the smallest app of this repository, copy its iOS host project and let the first Android build write the Android project. [Your own project](your-own-project.md) explains every line of the pom, and [Building](building.md) the toolchains.
 
 ## What you need
 
@@ -30,7 +30,6 @@ mvn install -DskipTests
 myapp/
     pom.xml
     src/main/java/com/example/myapp/MyApp.java
-    android/        a copy of examples/example-hellofx/android
     ios/            a copy of examples/example-hellofx/ios
 ```
 
@@ -95,15 +94,7 @@ export ANDROID_HOME=/path/to/android-sdk
 mvn -Pandroid package
 ```
 
-That writes `target/my_app.aar`: the app as a native library, the Android classes of the modules and their permissions. The name is `app.name` in snake_case.
-
-Three places in the copied `android/` project name the hello example and change:
-
-| File | Change |
-|---|---|
-| `settings.gradle.kts` | `rootProject.name` |
-| `app/build.gradle.kts` | `namespace` and `applicationId` to the app's id, e.g. `com.example.myapp`, and the dependency to `files("../../target/my_app.aar")` |
-| `app/src/main/AndroidManifest.xml` | `android:label`, and the meta-data value to `com.example.myapp.MyApp` |
+That writes `target/android`, a Gradle library module with the app as the native library `libmy_app.so`, `app.name` in snake_case, the Android classes of the modules, their permissions and the launcher activity that starts `com.example.myapp.MyApp`. The first build also writes `android/`, the app's Gradle project, which includes it as `:mobile`. Its `gradle.properties` has `applicationId`, the package of the main class, `com.example.myapp`, and `label`, the name under the launcher icon, `MyApp`; `-Dmobile.app.id` and `-Dmobile.app.label` on the first build give others, and the file is yours to change after it. Commit `android/`: later builds write only the files that are missing, so deleting one brings back the current default.
 
 Then, with a phone connected and USB debugging on:
 
@@ -112,7 +103,7 @@ cd android
 ./gradlew installDebug
 ```
 
-The Gradle step runs on any system, so the `.aar` can be built on Linux and the project opened in Android Studio elsewhere. After a change to the Java code, both commands run again.
+The Gradle step runs on any system, so the image can be built on Linux and the project opened in Android Studio elsewhere, as long as `target/android` comes along next to `android/`. After a change to the Java code, both commands run again, and the Android project stays as it is, also when the app gets other modules or permissions or a newer version of the libraries, which arrive through `:mobile`.
 
 ## 5. Run it on an iPhone
 

@@ -222,6 +222,51 @@ public class BottomAppBarExitAlwaysTest {
         });
     }
 
+    // a page that scrolls less than the bar is high, dragged past its end and let go, settles the bar whole with its
+    // FAB, as Compose's onPostFling after the stretch (AppBar.kt:2585-2596, Scrollable.kt:720-736)
+    @FxTest
+    public void settlesWholeAtTheEndOfAShortPage() {
+        FxTester.runAndWait(() -> {
+            for (double part : new double[]{0.3, 0.7}) {
+                var page = new ScrollPage(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
+                var shell = phone(MobileOs.ANDROID, page);
+                shell.getScene().getPreferences().setReducedMotion(false);
+                var bar = page.getBottomBar();
+                double height = bar.getHeight();
+                double fabTop = inScene(page.fab).getMinY();
+                double range = Math.round(part * height);
+                var content = new Region();
+                content.setPrefHeight(page.scroll.getViewportBounds().getHeight() + range);
+                page.rows.getChildren().setAll(content);
+                layOut(shell);
+
+                var scrolling = (Scrolling) page.scroll.getProperties().get(Scrolling.class);
+                long[] nanos = {0};
+                scrolling.nanoTime = () -> nanos[0];
+                double y = inScene(content).getMinY() + 100;
+                fire(content, MouseEvent.MOUSE_PRESSED, y);
+                // past the slop first, then on past the end into the stretch
+                fire(content, MouseEvent.MOUSE_DRAGGED, y - 20);
+                for (int i = 1; i <= 8; i++) {
+                    nanos[0] += 16_000_000;
+                    fire(content, MouseEvent.MOUSE_DRAGGED, y - 20 - (range + 100) * i / 8);
+                    layOut(shell);
+                }
+                String at = "scrolls " + range + " of " + height;
+                assertEquals(-range, bar.getHeightOffset(), 0.5, at + " part way at the release");
+                // held still, so it does not fling
+                nanos[0] += 1_000_000_000;
+                fire(content, MouseEvent.MOUSE_RELEASED, y - 20 - (range + 100));
+                assertEquals(Animation.Status.RUNNING, bar.barSnap.getStatus(), at);
+                bar.barSnap.jumpTo(bar.barSnap.getTotalDuration());
+                layOut(shell);
+                double to = part < 0.5 ? 0 : -height;
+                assertEquals(to, bar.getHeightOffset(), 0.5, at);
+                assertEquals(fabTop - to, inScene(page.fab).getMinY(), 0.5, at + " the FAB goes with the bar");
+            }
+        });
+    }
+
     // the pinned default stays below the page, iOS's toolbar where it was
     @FxTest
     public void pinnedAndIosStay() {

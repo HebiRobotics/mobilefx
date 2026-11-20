@@ -37,8 +37,6 @@
         <!-- ChartFx (jitpack), the version of Scope Mobile -->
         <chartfx.groupId>com.github.fair-acc.chart-fx</chartfx.groupId>
         <chartfx.version>8fb75317</chartfx.version>
-        <!-- The Maps app's Google map, the version the Gradle host in android/app depends on -->
-        <maps.version>20.1.0</maps.version>
     </properties>
 
     <repositories>
@@ -146,64 +144,5 @@
             </plugin>
         </plugins>
     </build>
-
-    <profiles>
-        <!-- The Maps app's Dalvik class compiles against Google's map, which the Gradle host bundles -->
-        <profile>
-            <id>android</id>
-            <repositories>
-                <repository>
-                    <id>google</id>
-                    <url>https://maven.google.com</url>
-                </repository>
-            </repositories>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-dependency-plugin</artifactId>
-                        <version>3.11.0</version>
-                        <executions>
-                            <execution>
-                                <id>android-classpath</id>
-                                <phase>generate-resources</phase>
-                                <goals>
-                                    <goal>copy</goal>
-                                </goals>
-                                <configuration>
-                                    <artifactItems>
-                                        <artifactItem>
-                                            <groupId>com.google.android.gms</groupId>
-                                            <artifactId>play-services-maps</artifactId>
-                                            <version>${maps.version}</version>
-                                            <type>aar</type>
-                                        </artifactItem>
-                                        <!-- the superclasses of the map's options and coordinates, the version that play-services-maps names -->
-                                        <artifactItem>
-                                            <groupId>com.google.android.gms</groupId>
-                                            <artifactId>play-services-basement</artifactId>
-                                            <version>18.9.0</version>
-                                            <type>aar</type>
-                                        </artifactItem>
-                                    </artifactItems>
-                                    <outputDirectory>${project.build.directory}/android-classpath</outputDirectory>
-                                    <stripVersion>true</stripVersion>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                    <plugin>
-                        <groupId>org.graalvm.buildtools</groupId>
-                        <artifactId>native-maven-plugin</artifactId>
-                        <configuration>
-                            <buildArgs combine.children="append">
-                                <buildArg>-Dmobile.android.classpath=${project.build.directory}/android-classpath/play-services-maps.aar:${project.build.directory}/android-classpath/play-services-basement.aar</buildArg>
-                            </buildArgs>
-                        </configuration>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
-    </profiles>
 
 </project>

@@ -711,7 +711,7 @@ public class ShellNavigationTest {
                 if (platform == MobileOs.ANDROID) {
                     assertEquals(220, panel.getWidth(), "the modal rail's least width for short labels");
                 } else {
-                    assertTrue(panel.getWidth() <= 393 - 56 && panel.getWidth() >= 300, platform + " at " + panel.getWidth());
+                    assertEquals(280, panel.getWidth(), "the iPad's sidebar column");
                 }
                 assertEquals(0, panel.getTranslateX(), 1e-9, "jumps under reduced motion");
                 tap(drawer.lookup(".scrim"));

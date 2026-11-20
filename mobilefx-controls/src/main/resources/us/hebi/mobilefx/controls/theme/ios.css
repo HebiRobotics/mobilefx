@@ -6284,12 +6284,12 @@ Text {
 }
 .navigation-drawer > .panel {
   -fx-min-width: 0;
-  -fx-pref-width: 320px;
-  -fx-max-width: 320px;
+  -fx-pref-width: 360px;
+  -fx-max-width: 360px;
   -fx-background-radius: 0 18px 18px 0;
 }
 .navigation-drawer > .panel > .body {
-  -fx-padding: 8px 16px;
+  -fx-padding: 12px;
 }
 .navigation-drawer > .panel > .body > .headline {
   -fx-text-fill: -color-on-surface-variant;
@@ -6304,9 +6304,9 @@ Text {
   -fx-alignment: center-left;
   -fx-spacing: 12px;
   -fx-min-height: 44px;
-  -fx-padding: 0 12px;
+  -fx-padding: 0 24px 0 16px;
   -fx-background-color: transparent;
-  -fx-background-radius: 10px;
+  -fx-background-radius: 999px;
 }
 .navigation-drawer > .panel > .body > .item .label {
   -fx-text-fill: -color-on-surface-variant;
@@ -6338,41 +6338,42 @@ Text {
 .navigation-drawer:tiled {
   -fx-padding: 0;
 }
-.navigation-drawer:tiled > .panel {
+
+.navigation-drawer > .panel {
   -fx-background-radius: 0;
 }
-.navigation-drawer:tiled > .panel > .body {
+.navigation-drawer > .panel > .body {
   -fx-padding: 8px 16px;
 }
-.navigation-drawer:tiled > .panel > .body > .item {
+.navigation-drawer > .panel > .body > .item {
   -fx-spacing: 12px;
   -fx-padding: 0 16px;
   -fx-background-radius: 999px;
 }
 
-.navigation-drawer:tiled > .panel, .shell .rail {
+.navigation-drawer > .panel, .shell .rail {
   -fx-min-width: 280px;
   -fx-pref-width: 280px;
   -fx-max-width: 280px;
   -fx-background-color: -color-sidebar;
 }
 
-.navigation-drawer:tiled > .panel > .body > .item .label, .shell .rail .tab:icon-start .label {
+.navigation-drawer > .panel > .body > .item .label, .shell .rail .tab:icon-start .label {
   -fx-text-fill: -color-on-surface;
   -fx-font-weight: normal;
 }
-.navigation-drawer:tiled > .panel > .body > .item .icon, .shell .rail .tab:icon-start .icon {
+.navigation-drawer > .panel > .body > .item .icon, .shell .rail .tab:icon-start .icon {
   -fx-border-color: -color-primary;
 }
-.navigation-drawer:tiled > .panel > .body > .item:selected .label, .shell .rail .tab:icon-start:selected .label {
+.navigation-drawer > .panel > .body > .item:selected .label, .shell .rail .tab:icon-start:selected .label {
   -fx-text-fill: -color-on-surface;
   -fx-font-weight: 500;
 }
-.navigation-drawer:tiled > .panel > .body > .item:selected .icon, .shell .rail .tab:icon-start:selected .icon {
+.navigation-drawer > .panel > .body > .item:selected .icon, .shell .rail .tab:icon-start:selected .icon {
   -fx-border-color: -color-primary;
 }
 
-.navigation-drawer:tiled > .panel > .body > .item:selected, .shell .rail .tab:icon-start:selected .pill {
+.navigation-drawer > .panel > .body > .item:selected, .shell .rail .tab:icon-start:selected .pill {
   -fx-background-color: -color-sidebar-selected;
 }
 

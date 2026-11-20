@@ -37,7 +37,7 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with i
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <app.name>HelloFx</app.name> <!-- names the image (libhello_fx.so in hello_fx.aar, HelloFx.framework) and the desktop's support directory -->
+        <app.name>HelloFx</app.name> <!-- names the image (libhello_fx.so in target/android, HelloFx.framework) and the desktop's support directory -->
         <app.mainClass>us.hebi.mobilefx.example.hello.HelloFx</app.mainClass>
         <mobile.version>0.1.0-SNAPSHOT</mobile.version> <!-- installed from graalvm-mobile-platform -->
         <graalvm.version>25.5.5.0.3</graalvm.version> <!-- the GraalVM that builds the image -->
@@ -47,7 +47,7 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with i
         <native.optimization>2</native.optimization> <!-- -Dnative.optimization=b for quick exploration builds -->
         <skipNativeBuild>true</skipNativeBuild> <!-- a target profile turns it on -->
         <android.ndk>${env.ANDROID_NDK_HOME}</android.ndk>
-        <android.api>28</android.api> <!-- the minSdk of the aar and the Gradle project -->
+        <android.api>28</android.api> <!-- the minSdk of the generated library module and the app project -->
         <android.sdk>${env.ANDROID_HOME}</android.sdk>
         <ios.min.version>15.0</ios.min.version> <!-- the Xcode project's IPHONEOS_DEPLOYMENT_TARGET has to follow -->
         <maven.deploy.skip>true</maven.deploy.skip> <!-- an app does not go to a Maven repository -->
@@ -154,6 +154,8 @@ This is `examples/example-hellofx/pom.xml`, the whole pom of a JavaFX app with i
                                 <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$ANDROID_AARCH64</buildArg>
                                 <buildArg>-H:CCompilerPath=${android.ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${android.api}-clang</buildArg>
                                 <buildArg>-Dmobile.android.sdk=${android.sdk}</buildArg>
+                                <!-- the app project goes to android/ next to the pom -->
+                                <buildArg>-Dmobile.bundle.dir=${project.basedir}</buildArg>
                                 <!-- FFM stubs follow the builder's calling convention, the JDK reads it before any feature runs -->
                                 <buildArg>-J-Djdk.internal.foreign.CABI=LINUX_AARCH_64</buildArg>
                                 <!-- 16 KB pages, which Google Play requires for Android 15 and later, also with an NDK before r28 that links for 4 KB -->
@@ -297,15 +299,17 @@ With the host projects next to the pom in `android/` and `ios/`, as in the examp
 
 ```
 mvn compile exec:java          # the JVM preview, no native build
-mvn -Pandroid package          # target/my_app.aar
+mvn -Pandroid package          # target/android, and android/ where it is missing
 mvn -Pios package              # target/iphoneos/MyApp.framework
 mvn -Pios-simulator package    # target/iphonesimulator/MyApp.framework
 mvn -Pdesktop package          # target/MyApp, an executable for the build host
 ```
 
+The Android build stops at the library module, and `./gradlew installDebug` or `./gradlew bundleRelease` in `android/` builds the app from it, as `scripts/ci/android-release.sh` does for a release. The module carries only its namespace, `compileSdk`, `minSdk`, Java 8 and the dependency list, with `compileSdk` from the `compileSdk` property in `android/gradle.properties` when the project sets it and else the newest platform installed in the SDK, so `targetSdk`, the version, signing and the build types stay in the app's project. `examples/example-hello/pom.xml` shows an optional last step that runs the Gradle tasks in `android.gradle` from Maven, its `gradle` execution in the `android` profile and the `android-gradle` profile.
+
 The JVM preview runs the app's `main` inside Maven's JVM, with JavaFX from Maven Central for the desktop it runs on. A `MobileApplication` gets the theme and a window of `desktopSize()` there, a phone's size by default, and Escape stands in for Android's back. Since the main class is not an `Application`, JavaFX logs "Unsupported JavaFX configuration: classes were loaded from 'unnamed module'" at launch, which is expected and harmless. In a project of several modules, `mvn -pl myapp -am compile exec:java` runs the goal in each module of the reactor, so the parent declares the plugin with `<skip>true</skip>` and a placeholder `<mainClass>` and the app's module turns it back on.
 
-The Android project depends on the generated library alone, `implementation(files("../../target/my_app.aar"))` in `android/app/build.gradle.kts`. Its name is `app.name` in snake_case, as the table at the end of [Writing a module with native code](native-modules.md#what-else-a-module-brings) describes. The app's manifest declares `FxActivity` with the app's main class in its meta-data, as `examples/example-hellofx/android/app/src/main/AndroidManifest.xml` does, and `target/AndroidManifest.xml.sample` is one to start from. A project that is checked out on Windows and built on Linux, in a container for example, keeps `gradlew` and its shell scripts at LF line endings, or the Linux side fails to run them. These are the two lines that this repository's `.gitattributes` has for them:
+The Android project depends on the generated library module alone: `android/settings.gradle.kts` includes it as `:mobile` with `project(":mobile").projectDir = file("../target/android")`, and `android/app/build.gradle.kts` has `implementation(project(":mobile"))`. The library's manifest has the permissions of the modules and, for a JavaFX app, `FxActivity` as the launcher activity and the main class in the application meta-data, so the app's manifest has only its label and icon, and what it adds itself, such as the intent filters of `example-services`. The Android build writes such a project to `android/` in `-Dmobile.bundle.dir`, which the pom's `android` profile sets to `${project.basedir}`, file by file where one is missing, so the first build writes all of it and later ones only what was deleted. It is the app's from then on, to commit and change; a new module, permission, main class or version of the libraries needs no change there. A build says in one line when its Gradle wrapper or Android Gradle Plugin is older than the one it would write. Its `gradle.properties` holds the app's `applicationId`, `-Dmobile.app.id` or else the package of the main class, `label`, `-Dmobile.app.label` or else `app.name`, and `compileSdk` and `targetSdk` at the newest platform of the SDK, which its scripts read and `-P` overrides; the Android Gradle Plugin itself does not read these properties. An existing Android app that does not start from the generated project adds the two `:mobile` lines of its `settings.gradle.kts`, the dependency, and a `compileSdk=` line in its `gradle.properties` that matches the app's, so that `:mobile` compiles against the same platform. Without it `:mobile` takes the newest platform installed in the SDK. A project that is checked out on Windows and built on Linux, in a container for example, keeps `gradlew` and its shell scripts at LF line endings, or the Linux side fails to run them. These are the two lines that this repository's `.gitattributes` has for them:
 
 ```
 *.sh text eol=lf

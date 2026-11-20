@@ -7,15 +7,16 @@ fun setting(property: String, variable: String): String? =
     providers.gradleProperty(property).orElse(providers.environmentVariable(variable)).orNull
 
 android {
-    namespace = "us.hebi.mobilefx.sampler"
-    compileSdk = 36
+    namespace = providers.gradleProperty("applicationId").get()
+    compileSdk = providers.gradleProperty("compileSdk").get().toInt()
 
     defaultConfig {
-        applicationId = "us.hebi.mobilefx.sampler"
-        minSdk = 28 // android.api in the Maven pom
-        targetSdk = 36
+        applicationId = providers.gradleProperty("applicationId").get()
+        minSdk = providers.gradleProperty("minSdk").get().toInt()
+        targetSdk = providers.gradleProperty("targetSdk").get().toInt()
         versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(1)
         versionName = providers.gradleProperty("versionName").getOrElse("0.0.0-dev")
+        manifestPlaceholders["label"] = providers.gradleProperty("label").get()
         // The Maps app's Google Maps key, a -P property, ~/.gradle/gradle.properties or the environment, never in the repo
         manifestPlaceholders["mapsApiKey"] = setting("mapsApiKey", "GMAPS_API_KEY") ?: ""
     }
@@ -32,7 +33,7 @@ android {
         }
     }
 
-    // The one example with R8, which checks the keep rules of the .aar's proguard.txt
+    // The one example with R8, which checks the keep rules of the library module's consumer-rules.pro
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -44,8 +45,5 @@ android {
 }
 
 dependencies {
-    // mvn -Pandroid package -pl examples/example-sampler -am writes it for app.name Sampler: libsampler.so, the modules' Android classes and permissions
-    implementation(files("../../target/sampler.aar"))
-    // the Maps app's map, maps.version in the Maven pom
-    implementation("com.google.android.gms:play-services-maps:20.1.0")
+    implementation(project(":mobile"))
 }

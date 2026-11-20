@@ -49,9 +49,9 @@ import java.util.List;
  * Hosts a JavaFX application of a native-image built library: one SurfaceView that glass renders
  * into and that forwards its touches and keys, the editor that the software keyboard works on for
  * the node that takes text, and the reports of the window that MobileFx in the image turns into properties.
- * An app declares it in its manifest with the meta-data
- * {@value #APPLICATION} for the app's main class and needs no code of its own. The library is
- * the one MobileHost finds, unless the activity names another in {@value #LIBRARY}. The window
+ * mobilefx-host declares it as the launcher activity, which starts the library that MobileHost finds and
+ * launches the image's main class from the application meta-data {@value MobileHost#MAIN_CLASS},
+ * so the app needs no code or activity of its own. The window
  * reaches below the system bars and a display cutout on every Android version, as it does since
  * Android 15, so the application keeps what matters inside MobileFx's safe area. It covers the
  * window with the window background of its theme until JavaFX rendered its first frame, as the
@@ -67,29 +67,21 @@ import java.util.List;
  */
 public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
-    public static final String LIBRARY = MobileHost.LIBRARY;
-    public static final String APPLICATION = "us.hebi.mobilefx.application";
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Bundle metaData;
         try {
-            metaData = getPackageManager().getActivityInfo(getComponentName(), PackageManager.GET_META_DATA).metaData;
+            metaData = getPackageManager().getApplicationInfo(getPackageName(), PackageManager.GET_META_DATA).metaData;
         } catch (PackageManager.NameNotFoundException e) {
             throw new IllegalStateException(e);
         }
-        String library = metaData == null ? null : metaData.getString(LIBRARY);
-        application = metaData == null ? null : metaData.getString(APPLICATION);
+        application = metaData == null ? null : metaData.getString(MobileHost.MAIN_CLASS);
         if (application == null) {
-            throw new IllegalStateException("The activity needs the meta-data " + APPLICATION + " in the manifest");
+            throw new IllegalStateException("The application has no meta-data " + MobileHost.MAIN_CLASS + " in the manifest");
         }
         MobileNativeViews.setParent(BELOW_FX);
-        if (library == null) {
-            MobileHost.start(this);
-        } else {
-            MobileHost.start(this, library);
-        }
+        MobileHost.start(this);
         if (savedInstanceState == null) {
             MobileHost.opened(getIntent());
         }

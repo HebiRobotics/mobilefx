@@ -158,8 +158,8 @@ flowchart TB
     project --> image["native-image of Oracle GraalVM 25.5<br/>run by the profile of a target"]
 
     image --> android["mvn -Pandroid package<br/>on Linux x86_64 with the Android NDK"]
-    android --> aar["my_app.aar<br/>the image, the Android classes, the permissions"]
-    aar --> gradle["Gradle project<br/>its manifest declares FxActivity"]
+    android --> module["target/android<br/>a Gradle library module with the image, the Android sources, the permissions, FxActivity"]
+    module --> gradle["Gradle project android/<br/>written by the first build, then the app's"]
     gradle --> apk["APK or AAB"]
 
     image --> ios["mvn -Pios package<br/>on an Apple Silicon Mac with Xcode"]
@@ -190,10 +190,10 @@ flowchart LR
     staticfx --> build
     link --> build
     build --> lib["one native library<br/>Java, JavaFX and all native code"]
-    lib --> pack["MobilePackageFeature<br/>writes the .aar or the .framework"]
+    lib --> pack["MobilePackageFeature<br/>writes the Gradle module or the .framework"]
 ```
 
-The Android project, its manifest and signing, and the Xcode project, its `Info.plist` and signing, stay the app's own. The build writes a sample manifest and a sample `Info.plist` with what the modules ask for, to copy once.
+The Android project, its manifest and signing, and the Xcode project, its `Info.plist` and signing, stay the app's own. On Android the generated library module's manifest carries what the modules ask for, and Gradle merges it into the app's; on iOS the build writes a sample `Info.plist` with their keys, to copy once.
 
 > For agents: [docs/building.md](docs/building.md) has the toolchain and the commands per target, [docs/your-own-project.md](docs/your-own-project.md) the pom with every flag and the table of versions that move together, [docs/store-publishing.md](docs/store-publishing.md) the way to Google Play and TestFlight.
 

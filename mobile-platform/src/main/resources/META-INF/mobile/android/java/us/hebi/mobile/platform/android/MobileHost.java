@@ -71,8 +71,12 @@ public final class MobileHost {
     /** Application meta-data with the library name, which the generated library's manifest sets */
     public static final String LIBRARY = "us.hebi.mobile.library";
 
+    /** Application meta-data with the image's main class, which the generated library's manifest sets */
+    public static final String MAIN_CLASS = "us.hebi.mobile.main";
+
     /**
-     * Starts the library that the app's manifest names in {@value #LIBRARY}
+     * Starts the library that the app's manifest names in {@value #LIBRARY}, with System.out and System.err in logcat
+     * as the tags stdout and stderr
      */
     public static void start(Context context) {
         if (started) {
@@ -88,7 +92,7 @@ public final class MobileHost {
         if (library == null) {
             throw new IllegalStateException("The application has no meta-data " + LIBRARY + " in the manifest");
         }
-        start(context, library);
+        start(context, library, true);
     }
 
     /**
@@ -102,13 +106,6 @@ public final class MobileHost {
             throw new IllegalStateException("The library has started, " + param + " comes too late");
         }
         startParams.add(param);
-    }
-
-    /**
-     * Same as the three argument start with System.out and System.err in logcat as the tags stdout and stderr
-     */
-    public static void start(Context context, String libraryName) {
-        start(context, libraryName, true);
     }
 
     /**

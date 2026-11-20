@@ -14,7 +14,7 @@
     <packaging>pom</packaging>
 
     <name>mobile-examples</name>
-    <description>The example apps, and the target profiles the JavaFX apps build an image with, with JavaFX linked into the image, and the desktop profile. example-hello and example-hellofx carry their own profiles, the libraries have none. An app sets one CamelCase name, app.name, which names the image on every target. The files for the host apps derive from it: on Android lib&lt;snake_case&gt;.so in &lt;snake_case&gt;.aar, on iOS &lt;app.name&gt;.framework</description>
+    <description>The example apps, and the target profiles the JavaFX apps build an image with, with JavaFX linked into the image, and the desktop profile. example-hello and example-hellofx carry their own profiles, the libraries have none. An app sets one CamelCase name, app.name, which names the image on every target. The files for the host apps derive from it: on Android lib&lt;snake_case&gt;.so in the Gradle library module target/android, on iOS &lt;app.name&gt;.framework</description>
 
     <modules>
         <module>example-hello</module>
@@ -28,6 +28,12 @@
         <maven.deploy.skip>true</maven.deploy.skip>
         <!-- The languages of the app's texts, the fallback first (en,de), none for English -->
         <app.languages/>
+        <!-- The directory whose android/ is the app's Android project, which the Android image build writes the files of
+             when they are missing -->
+        <mobile.bundle.dir>${project.basedir}</mobile.bundle.dir>
+        <!-- The Gradle tasks that -Pandroid runs in android/ after the image, such as assembleDebug, none to stop at the image -->
+        <android.gradle/>
+        <android.gradle.skip>true</android.gradle.skip>
     </properties>
 
     <build>
@@ -93,6 +99,7 @@
                                 <buildArg>-Dsvm.platform=org.graalvm.nativeimage.Platform$ANDROID_AARCH64</buildArg>
                                 <buildArg>-H:CCompilerPath=${android.ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android${android.api}-clang</buildArg>
                                 <buildArg>-Dmobile.android.sdk=${android.sdk}</buildArg>
+                                <buildArg>-Dmobile.bundle.dir=${mobile.bundle.dir}</buildArg>
                                 <!-- FFM stubs follow the builder's calling convention, the JDK reads it before any feature runs -->
                                 <buildArg>-J-Djdk.internal.foreign.CABI=LINUX_AARCH_64</buildArg>
                                 <!-- 16 KB pages, which Google Play requires for Android 15 and later, also with an NDK before r28 that links for 4 KB -->
@@ -102,6 +109,25 @@
                                 <buildArg>-H:CLibraryPath=${project.build.directory}/jdk-mobile-libs/lib</buildArg>
                             </buildArgs>
                         </configuration>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>gradle</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <skip>${android.gradle.skip}</skip>
+                                    <executable>${mobile.bundle.dir}/android/gradlew</executable>
+                                    <workingDirectory>${mobile.bundle.dir}/android</workingDirectory>
+                                    <commandlineArgs>${android.gradle}</commandlineArgs>
+                                </configuration>
+                            </execution>
+                        </executions>
                     </plugin>
                 </plugins>
             </build>
@@ -210,6 +236,22 @@
                     </plugin>
                 </plugins>
             </build>
+        </profile>
+        <!-- The Gradle step of -Pandroid, active when android.gradle names tasks, in the apps and not in this pom, which has no
+             src/; not on android/gradlew, which the first image build writes -->
+        <profile>
+            <id>android-gradle</id>
+            <activation>
+                <property>
+                    <name>android.gradle</name>
+                </property>
+                <file>
+                    <exists>${basedir}/src</exists>
+                </file>
+            </activation>
+            <properties>
+                <android.gradle.skip>false</android.gradle.skip>
+            </properties>
         </profile>
     </profiles>
 

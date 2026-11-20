@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What every app that hosts JavaFX has in common, the app adds the meta-data with its main class (and a launchMode
-     or more intent filters if it wants them) to the activity of the same name -->
+<!-- What every app that hosts JavaFX has in common, the app adds a launchMode or more intent filters to the activity of
+     the same name if it wants them -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity
