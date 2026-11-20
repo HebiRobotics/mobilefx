@@ -205,8 +205,6 @@ public class SlowPathsTest {
                         })));
                 lines.addAll(overlay(platform, page + " + sheet", root, () -> fire(content, "Chips in a sheet")));
                 lines.addAll(overlay(platform, page + " + sheet with detents", root, () -> fire(content, "Sheet with detents")));
-            }
-            case "Menus" -> {
                 lines.addAll(overlay(platform, page + " + menu", root, () -> ((MenuButton) content.lookup(".list-item .menu-button")).show()));
                 lines.addAll(overlay(platform, page + " + context menu", root, () -> fire(content, "Show the menu")));
             }

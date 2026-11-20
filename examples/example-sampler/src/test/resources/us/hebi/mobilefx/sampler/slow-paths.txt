@@ -2,6 +2,9 @@ android | Chat - demo | fill-radii | .cell .chat-message VBox.chat-bubble x 6
 android | Date and time pickers + popup | opened
 android | Dialogs and snackbars + alert | opened
 android | Dialogs and snackbars + choice dialog | opened
+android | Dialogs and snackbars + context menu | opened
+android | Dialogs and snackbars + menu | opacity | .context-menu .menu-rows Row.menu-item
+android | Dialogs and snackbars + menu | opened
 android | Dialogs and snackbars + popup | opened
 android | Dialogs and snackbars + prompt | opened
 android | Dialogs and snackbars + sheet with detents | opened
@@ -9,9 +12,6 @@ android | Dialogs and snackbars + sheet | opened
 android | Focus and keyboard | fill-radii | .tab-pane .tab-header-area Region.indicator
 android | List variants | opacity | .list-view #virtual-flow StackPane.corner x 2
 android | Live Charts - demo | fill-radii | .text .slider Region.active-track
-android | Menus + context menu | opened
-android | Menus + menu | opacity | .context-menu .menu-rows Row.menu-item
-android | Menus + menu | opened
 android | Open choice box + popup | opened
 android | Open combo box + popup | opened
 android | Open menu button + popup | opacity | .context-menu .menu-rows Row.menu-item
@@ -124,6 +124,12 @@ ios | Catalog | opacity | .shell .frame Region.edge-fade
 ios | Date and time pickers + popup | opened
 ios | Dialogs and snackbars + alert | opened
 ios | Dialogs and snackbars + choice dialog | opened
+ios | Dialogs and snackbars + context menu | clip | .scene-menu .context-menu MenuRows.menu-rows
+ios | Dialogs and snackbars + context menu | opened
+ios | Dialogs and snackbars + menu | clip | .scene-menu .context-menu MenuRows.menu-rows
+ios | Dialogs and snackbars + menu | opacity | .context-menu .menu-rows Row.menu-item
+ios | Dialogs and snackbars + menu | opacity | .list-item .trailing MenuButton.menu-button.button-icon
+ios | Dialogs and snackbars + menu | opened
 ios | Dialogs and snackbars + popup | opened
 ios | Dialogs and snackbars + prompt | opened
 ios | Dialogs and snackbars + sheet with detents | fill-radii | .viewport .bottom-sheet HBox.footer
@@ -133,12 +139,6 @@ ios | List variants | opacity | .list-view #virtual-flow StackPane.corner x 2
 ios | Live Charts - demo | opacity | .shell .frame Region.edge-fade
 ios | Medium title scrolled - demo | opacity | .pages .page Region.top-edge-fade
 ios | Medium title scrolled - demo | opacity | .shell .frame Region.edge-fade
-ios | Menus + context menu | clip | .scene-menu .context-menu MenuRows.menu-rows
-ios | Menus + context menu | opened
-ios | Menus + menu | clip | .scene-menu .context-menu MenuRows.menu-rows
-ios | Menus + menu | opacity | .context-menu .menu-rows Row.menu-item
-ios | Menus + menu | opacity | .list-item .trailing MenuButton.menu-button.button-icon
-ios | Menus + menu | opened
 ios | Open choice box + popup | clip | .scene-menu .context-menu MenuRows.menu-rows
 ios | Open choice box + popup | opened
 ios | Open combo box + popup | opened

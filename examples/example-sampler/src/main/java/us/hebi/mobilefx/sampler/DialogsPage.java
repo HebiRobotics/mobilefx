@@ -50,8 +50,8 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 import static us.hebi.mobilefx.sampler.SamplerPages.undoSnackbar;
 
 /**
- * Tooltips and tips, dialogs, sheets, a popover and snackbars, and the checks of dialog layouts, stacked overlays and
- * the compact popover
+ * Dialogs, sheets, a popover, menus, snackbars, tooltips and tips, and the checks of dialog layouts, stacked
+ * overlays and the compact popover
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -59,21 +59,21 @@ import static us.hebi.mobilefx.sampler.SamplerPages.undoSnackbar;
 final class DialogsPage {
 
     static Region create() {
-        return joined(new ListSection("Tooltips and tips"), tooltips(), new ListSection("Dialogs"), overlays(),
-                new ListSection("Sheets"), sheets(),
-                new ListSection("Detents and popover"), detents(), new ListSection("Snackbars"), snackbars(),
-                new ListSection("Custom content in a sheet"), sheetContent());
+        return joined(new ListSection("Dialogs"), overlays(), new ListSection("Sheets"), sheets(),
+                new ListSection("Detents and popover"), detents(), new ListSection("Menus"), MenusPage.menus(),
+                new ListSection("Context menu"), MenusPage.contextMenu(), new ListSection("Snackbars"), snackbars(),
+                new ListSection("Tooltips and tips"), tooltips(), new ListSection("Custom content in a sheet"), sheetContent());
     }
 
     // A tooltip and rich tooltips that a long press on their button shows, whose actions name themselves in a row: one
-    // at the top that has no room above and goes below its button, a plain one, and one with a caret, which the
-    // snapshots show open. Below them a Tip that its button shows three times at most, or until its action.
+    // that goes below its button where it has no room above, a plain one, and one with a caret, which the snapshots show
+    // open over the rows above it. Between them a Tip that its button shows three times at most, or until its action.
     private static Region tooltips() {
         var last = new ListItem();
         last.setTitle("Last action");
         last.setValue("None");
 
-        var below = new Button("Hold, no room above");
+        var below = new Button("Hold at the top edge");
         below.setTooltip(richTooltip("Below its button", "A card that does not fit above its button shows below it.", last));
         var withTooltip = new Button("Hold for a tooltip");
         withTooltip.setTooltip(new Tooltip("A tooltip"));
@@ -101,10 +101,7 @@ final class DialogsPage {
         shown.setTitle("Tip");
         shown.valueProperty().bind(Bindings.createStringBinding(() -> tip.isInvalidated()
                 ? "invalidated" : "shown " + tip.getDisplayCount() + " of 3", tip.displayCountProperty(), tip.invalidatedProperty()));
-        // room above the one with a caret for its card, which the snapshots show open
-        var room = new Region();
-        room.setMinHeight(200);
-        return column(below, withTooltip, flow(tooltip), withAction, last, room, withCaret, showTip, shown);
+        return column(withTooltip, flow(tooltip), withAction, below, showTip, shown, last, withCaret);
     }
 
     private static RichTooltip richTooltip(String title, String text, ListItem last) {

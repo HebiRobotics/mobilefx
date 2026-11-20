@@ -170,9 +170,9 @@ public class SamplerBackTest {
         var root = CatalogTest.startSampler(393, 700);
         var split = CatalogTest.split(root);
         var shell = (Shell) root.getContent();
-        CatalogTest.open(split, "Menus");
+        CatalogTest.open(split, "Dialogs and snackbars");
         FxTester.waitForEvents();
-        var menu = FxTester.runAndWait(() -> (MenuButton) split.getDetail().getContent().lookup(".menu-button"));
+        var menu = FxTester.runAndWait(() -> (MenuButton) split.getDetail().getContent().lookup(".list-item .menu-button"));
         FxTester.runAndWait(() -> root.getScene().getPreferences().setReducedMotion(true));
         FxTester.runAndWait(menu::show);
         FxTester.waitForEvents();

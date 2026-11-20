@@ -16,7 +16,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
-import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.Menus;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
@@ -26,7 +25,6 @@ import java.util.stream.IntStream;
 import static us.hebi.mobilefx.sampler.SamplerPages.OPEN;
 import static us.hebi.mobilefx.sampler.SamplerPages.column;
 import static us.hebi.mobilefx.sampler.SamplerPages.flow;
-import static us.hebi.mobilefx.sampler.SamplerPages.joined;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
 
 /**
@@ -40,12 +38,8 @@ final class MenusPage {
     // of a page that ends near the bottom of either phone below the phone sampler's bar, without scrolling
     private static final double LOW_PAGE_HEIGHT = 640;
 
-    static Region create() {
-        return joined(new ListSection("Menus"), menus(), new ListSection("Context menu"), contextMenu());
-    }
-
     // a row with its menu at the end, a submenu and the destructive item last
-    private static Region menus() {
+    static Region menus() {
         var disabled = new MenuItem("Disabled");
         disabled.setDisable(true);
         var sort = new Menu("Sort by", null, new MenuItem("Name"), new MenuItem("Date"), new MenuItem("Size"));
@@ -100,7 +94,7 @@ final class MenusPage {
     // An app's ContextMenu, which shows in the scene: asked for by a long press or a right click on the first
     // button, which iOS lifts, on the second one with a preview of the app's, shown by the third one's action at its
     // left bottom corner
-    private static Region contextMenu() {
+    static Region contextMenu() {
         var delete = new MenuItem("Delete");
         delete.getStyleClass().add(Styles.DESTRUCTIVE);
         var menu = new ContextMenu(new MenuItem("Rename"), new MenuItem("Duplicate"), new SeparatorMenuItem(), delete);

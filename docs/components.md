@@ -81,7 +81,7 @@ The caret, the selection handles, the magnifier and the edit menu come with the 
 
 <img src="images/components/pickers-ios.png" width="240" alt="Pickers page, iOS theme"> <img src="images/components/pickers-android.png" width="240" alt="Pickers page, Android theme">
 
-<img src="images/components/menus-ios.png" width="240" alt="Menus page, iOS theme"> <img src="images/components/menus-android.png" width="240" alt="Menus page, Android theme">
+<img src="images/components/menus-ios.png" width="240" alt="Menus, iOS theme"> <img src="images/components/menus-android.png" width="240" alt="Menus, Android theme">
 
 | MobileFX | UIKit | SwiftUI | Compose Material 3 | Flutter | Notes |
 |---|---|---|---|---|---|
