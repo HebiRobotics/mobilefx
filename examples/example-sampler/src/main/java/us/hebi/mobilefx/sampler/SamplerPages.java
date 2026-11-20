@@ -40,6 +40,7 @@ import us.hebi.mobilefx.sampler.apps.pid.PidPage;
 import us.hebi.mobilefx.sampler.apps.maps.MapsApp;
 import us.hebi.mobilefx.sampler.apps.teleop.TeleopApp;
 import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
+import us.hebi.mobilefx.sampler.apps.web.WebApp;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -284,6 +285,7 @@ public class SamplerPages {
                 demo(DEMOS, "Sign-in Flow", "Email, a one-time code, the keyboard", SignInApp::create),
                 demo(DEMOS, "Native Maps", "JavaFX cards over the platform's map", MapsApp::create)
                         .layers("maps-search", "floating-toolbar"),
+                demo(DEMOS, "Native Web View", "A page that talks to the app, a site to browse", WebApp::create),
                 demo(DEMOS, "Native Camera", "Joysticks over a camera picture, landscape", TeleopApp::create)
                         .layers("teleop-surface"),
                 demo(DEMOS, "Live Charts", "Live PID tuning on a chart", PidPage::create),

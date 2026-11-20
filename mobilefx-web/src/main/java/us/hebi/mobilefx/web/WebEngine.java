@@ -4,6 +4,7 @@ import com.oracle.svm.core.annotate.Substitute;
 import com.oracle.svm.core.annotate.TargetClass;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyDoubleProperty;
@@ -13,9 +14,12 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.concurrent.Worker;
+import javafx.event.EventHandler;
+import javafx.scene.paint.Color;
 import javafx.util.Callback;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.Platform.ANDROID;
@@ -26,6 +30,8 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobileNatives;
+import us.hebi.mobile.platform.MobilePermission;
+import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobile.platform.NativeViewHandle;
 
 import java.lang.ref.WeakReference;
@@ -34,10 +40,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 
 /**
@@ -64,7 +68,7 @@ public final class WebEngine {
         }
     }
 
-    /** Loads the html as the page */
+    /** Loads the html as the page, which needs a viewport meta tag or renders at desktop width */
     public void loadContent(String content) {
         loadContent(content, "text/html");
     }
@@ -111,11 +115,12 @@ public final class WebEngine {
      * open. Departures from JavaFX: asynchronous, as the platforms' web views are, and plain values instead of
      * JSObject: what JSON.stringify gives, so undefined and functions are null, DOM nodes empty maps and dates strings.
      * On the desktop it completes exceptionally at once with UnsupportedOperationException. The future's get and join
-     * throw IllegalStateException on the FX thread before completion, which would wait forever.
+     * throw IllegalStateException on the FX thread before completion, which would wait forever. The scroll position
+     * is executeScript("window.scrollY") and window.scrollTo(0, y).
      */
     public CompletableFuture<Object> executeScript(String script) {
         checkThread();
-        var result = new ScriptResult();
+        var result = new FxFuture<Object>();
         if (closed) {
             result.cancel(false);
         } else if (id == 0) {
@@ -209,6 +214,108 @@ public final class WebEngine {
         userAgent.set(value);
     }
 
+    /**
+     * Told of the page's alert, which waits until it returns. Without a handler the platform's dialog shows; JavaFX
+     * ignores the call
+     */
+    public ObjectProperty<EventHandler<WebEvent<String>>> onAlertProperty() {
+        return onAlert;
+    }
+
+    public EventHandler<WebEvent<String>> getOnAlert() {
+        return onAlert.get();
+    }
+
+    public void setOnAlert(EventHandler<WebEvent<String>> value) {
+        onAlert.set(value);
+    }
+
+    /**
+     * Answers the page's confirm, which waits for it, null for false. Without a handler the platform's dialog shows;
+     * JavaFX ignores the call
+     */
+    public ObjectProperty<Callback<String, Boolean>> confirmHandlerProperty() {
+        return confirmHandler;
+    }
+
+    public Callback<String, Boolean> getConfirmHandler() {
+        return confirmHandler.get();
+    }
+
+    public void setConfirmHandler(Callback<String, Boolean> value) {
+        confirmHandler.set(value);
+    }
+
+    /**
+     * Answers the page's prompt, which waits for it, null for cancelled. Without a handler the platform's dialog
+     * shows; JavaFX ignores the call
+     */
+    public ObjectProperty<Callback<PromptData, String>> promptHandlerProperty() {
+        return promptHandler;
+    }
+
+    public Callback<PromptData, String> getPromptHandler() {
+        return promptHandler.get();
+    }
+
+    public void setPromptHandler(Callback<PromptData, String> value) {
+        promptHandler.set(value);
+    }
+
+    /**
+     * Allows or denies the page's main-frame navigations: FALSE denies, TRUE or null allows and a handler that throws
+     * denies. It is asked for links, script navigations, GET form submits and every redirect hop, not for the engine's
+     * own loads, reloads and history moves nor for anything but GET. On Android an allowed navigation is loaded again
+     * as a plain load of its url. Typical use returns false for mailto:, tel: and foreign hosts and opens them
+     * elsewhere; not in JavaFX
+     */
+    public ObjectProperty<Callback<NavigationRequest, Boolean>> navigationHandlerProperty() {
+        return navigationHandler;
+    }
+
+    public Callback<NavigationRequest, Boolean> getNavigationHandler() {
+        return navigationHandler.get();
+    }
+
+    public void setNavigationHandler(Callback<NavigationRequest, Boolean> handler) {
+        navigationHandler.set(handler);
+    }
+
+    /**
+     * Told of an HTTP_ERROR, a main-frame document with a status of 400 or more whose load still succeeds with the
+     * server's page, and of PROCESS_TERMINATED, the web content process gone with the page, which fails a running
+     * load. Failed loads are on getLoadWorker() and fire no event. After PROCESS_TERMINATED the page stays gone until
+     * reload() or load(), a page from loadContent has to be loaded again and on Android the history starts over
+     */
+    public ObjectProperty<EventHandler<WebErrorEvent>> onErrorProperty() {
+        return onError;
+    }
+
+    public EventHandler<WebErrorEvent> getOnError() {
+        return onError.get();
+    }
+
+    public void setOnError(EventHandler<WebErrorEvent> value) {
+        onError.set(value);
+    }
+
+    /**
+     * Asked when the page wants the camera, microphone or location, answered with grant() or deny() on the event,
+     * now or later. A handler that throws denies. Without a handler each platform does what its web view does alone:
+     * Android denies, iOS asks the user itself. Not in JavaFX
+     */
+    public ObjectProperty<EventHandler<WebPermissionEvent>> onPermissionRequestProperty() {
+        return onPermissionRequest;
+    }
+
+    public EventHandler<WebPermissionEvent> getOnPermissionRequest() {
+        return onPermissionRequest.get();
+    }
+
+    public void setOnPermissionRequest(EventHandler<WebPermissionEvent> value) {
+        onPermissionRequest.set(value);
+    }
+
     WebEngine() {
         checkThread();
         this(create0());
@@ -293,9 +400,26 @@ public final class WebEngine {
         }
     }
 
+    void httpError(String url, int status) {
+        if (!closed) {
+            fireError(new WebErrorEvent(this, WebErrorEvent.HTTP_ERROR, "HTTP status " + status, url, status));
+        }
+    }
+
+    void processGone() {
+        if (closed) {
+            return;
+        }
+        if (loadWorker.isRunning()) {
+            loadWorker.fail(new Exception("web content process terminated"));
+        }
+        cancelScripts();
+        fireError(new WebErrorEvent(this, WebErrorEvent.PROCESS_TERMINATED, "web content process terminated", getLocation(), 0));
+    }
+
     // json is the JSON of the wrapper's string, error a native one, both null for no result
     void scriptFinished(long call, String json, String error) {
-        ScriptResult result = scripts.remove(call);
+        FxFuture<Object> result = scripts.remove(call);
         if (result == null) {
             return;
         }
@@ -362,6 +486,168 @@ public final class WebEngine {
         }
     }
 
+    // the page's alert, confirm or prompt, answered exactly once unless closed
+    void dialogRequested(long call, int kind, String message, String defaultValue) {
+        if (closed) {
+            return;
+        }
+        DialogAnswer answer = DialogAnswer.CANCELLED;
+        try {
+            answer = answerDialog(kind, message, defaultValue);
+        } finally {
+            if (!closed && id != 0) {
+                try (var text0 = MobileNatives.toCString(answer.text)) {
+                    dialogResult0(id, call, answer.ok, text0.get());
+                }
+            }
+        }
+    }
+
+    // cancelled for a handler removed while the call travelled and for one that throws, which is reported
+    DialogAnswer answerDialog(int kind, String message, String defaultValue) {
+        try {
+            if (kind == DIALOG_ALERT && onAlert.get() != null) {
+                onAlert.get().handle(new WebEvent<>(this, WebEvent.ALERT, message));
+                return DialogAnswer.OK;
+            } else if (kind == DIALOG_CONFIRM && confirmHandler.get() != null) {
+                return Boolean.TRUE.equals(confirmHandler.get().call(message)) ? DialogAnswer.OK : DialogAnswer.CANCELLED;
+            } else if (kind == DIALOG_PROMPT && promptHandler.get() != null) {
+                String text = promptHandler.get().call(new PromptData(message, defaultValue));
+                return text == null ? DialogAnswer.CANCELLED : new DialogAnswer(1, text);
+            }
+        } catch (Throwable e) {
+            Thread thread = Thread.currentThread();
+            thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+        }
+        return DialogAnswer.CANCELLED;
+    }
+
+    // the page's navigation, answered exactly once unless closed; the natives report what a denial does to a running load
+    void navigationRequested(long call, String url, boolean userGesture) {
+        if (closed) {
+            return;
+        }
+        boolean allow = false;
+        try {
+            allow = allows(navigationHandler.get(), new NavigationRequest(url, userGesture));
+        } finally {
+            if (!closed && id != 0) {
+                navigationResult0(id, call, allow ? 1 : 0);
+            }
+        }
+    }
+
+    // allowed for no handler, which was removed while the call travelled, denied for one that throws, which is reported
+    static boolean allows(Callback<NavigationRequest, Boolean> handler, NavigationRequest request) {
+        try {
+            return handler == null || !Boolean.FALSE.equals(handler.call(request));
+        } catch (Throwable e) {
+            Thread thread = Thread.currentThread();
+            thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+            return false;
+        }
+    }
+
+    // the page's permission request, denied at once without a handler, unless answered for one that throws, which is reported
+    void permissionRequested(long call, String origin, int kinds) {
+        if (closed) {
+            return;
+        }
+        var handler = onPermissionRequest.get();
+        if (handler == null) {
+            permissionResult(call, false);
+            return;
+        }
+        var permissions = WebPermissions.kindsOf(kinds);
+        var event = new WebPermissionEvent(this, WebPermissionEvent.PERMISSION_REQUEST, origin, permissions,
+                grant -> answerPermission(call, permissions, grant));
+        try {
+            handler.handle(event);
+        } catch (Throwable e) {
+            Thread thread = Thread.currentThread();
+            thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+            event.deny();
+        }
+    }
+
+    // a grant asks the user for what the app does not hold yet and answers on the FX thread
+    private void answerPermission(long call, Set<WebPermission> permissions, boolean grant) {
+        if (!grant) {
+            permissionResult(call, false);
+            return;
+        }
+        CompletableFuture<PermissionStatus> asked;
+        try {
+            asked = MobilePermission.android(WebPermissions.androidNames(permissions)).request();
+        } catch (Throwable e) {
+            permissionResult(call, false);
+            throw e;
+        }
+        asked.whenComplete((all, error) -> {
+            PermissionStatus coarse = MobilePermission.android(WebPermissions.COARSE_LOCATION).check();
+            boolean granted = error == null && WebPermissions.granted(all, coarse, permissions);
+            onFx(() -> permissionResult(call, granted));
+        });
+    }
+
+    private void permissionResult(long call, boolean granted) {
+        if (!closed && id != 0) {
+            permissionResult0(id, call, granted ? 1 : 0);
+        }
+    }
+
+    // the handlers that are set: 1 alert, 2 confirm, 4 prompt
+    int dialogMask() {
+        return (onAlert.get() != null ? 1 : 0) | (confirmHandler.get() != null ? 2 : 0) | (promptHandler.get() != null ? 4 : 0);
+    }
+
+    // WebView's properties, sent to the native unless closed
+    void setZoom(double zoom) {
+        checkThread();
+        if (!closed && id != 0 && sendsScale(zoom)) {
+            setZoom0(id, zoom);
+        }
+    }
+
+    void setFontScale(double scale) {
+        checkThread();
+        if (!closed && id != 0 && sendsScale(scale)) {
+            setFontScale0(id, scale);
+        }
+    }
+
+    void setPageFill(Color fill) {
+        checkThread();
+        if (!closed && id != 0) {
+            setBackground0(id, argb(fill));
+        }
+    }
+
+    void setContextMenuEnabled(boolean enabled) {
+        checkThread();
+        if (!closed && id != 0) {
+            setContextMenuEnabled0(id, enabled ? 1 : 0);
+        }
+    }
+
+    // NaN and values not above zero are ignored
+    static boolean sendsScale(double scale) {
+        return scale > 0;
+    }
+
+    // null is the default, opaque white
+    static int argb(Color color) {
+        if (color == null) {
+            return 0xFFFFFFFF;
+        }
+        return channel(color.getOpacity()) << 24 | channel(color.getRed()) << 16
+                | channel(color.getGreen()) << 8 | channel(color.getBlue());
+    }
+
+    private static int channel(double value) {
+        return (int) Math.round(value * 255);
+    }
+
     // reports exceptions on both platforms, as Android's evaluateJavascript gives null for one
     static String wrapScript(String script) {
         return "(function(){var r;try{r=(0,eval)(" + WebJson.quote(script) + ")}catch(e){return JSON.stringify({e:String("
@@ -383,6 +669,13 @@ public final class WebEngine {
             try (var script0 = MobileNatives.toCString(functions.script())) {
                 setFunctions0(id, script0.get());
             }
+        }
+    }
+
+    private void fireError(WebErrorEvent event) {
+        var handler = onError.get();
+        if (handler != null) {
+            handler.handle(event);
         }
     }
 
@@ -568,29 +861,34 @@ public final class WebEngine {
     }
 
     // waiting on the FX thread would never see the result, which arrives on that thread
-    private static final class ScriptResult extends CompletableFuture<Object> {
+    // ok and the text of a dialog's answer, the text only for a prompt
+    static final class DialogAnswer {
 
-        @Override
-        public Object get() throws InterruptedException, ExecutionException {
-            checkWait();
-            return super.get();
+        static final DialogAnswer OK = new DialogAnswer(1, null);
+        static final DialogAnswer CANCELLED = new DialogAnswer(0, null);
+
+        DialogAnswer(int ok, String text) {
+            this.ok = ok;
+            this.text = text;
+        }
+
+        final int ok;
+        final String text;
+
+    }
+
+    // sends the mask of the set handlers on a change
+    private final class DialogHandlerProperty<T> extends SimpleObjectProperty<T> {
+
+        DialogHandlerProperty(String name) {
+            super(WebEngine.this, name);
         }
 
         @Override
-        public Object get(long timeout, TimeUnit unit) throws InterruptedException, ExecutionException, TimeoutException {
-            checkWait();
-            return super.get(timeout, unit);
-        }
-
-        @Override
-        public Object join() {
-            checkWait();
-            return super.join();
-        }
-
-        private void checkWait() {
-            if (!isDone() && Platform.isFxApplicationThread()) {
-                throw new IllegalStateException("Waiting for a script on the FX thread, which delivers its result");
+        protected void invalidated() {
+            checkThread();
+            if (!closed && id != 0) {
+                setDialogHandlers0(id, dialogMask());
             }
         }
 
@@ -621,15 +919,40 @@ public final class WebEngine {
             }
         }
     };
+    private final ObjectProperty<EventHandler<WebEvent<String>>> onAlert = new DialogHandlerProperty<>("onAlert");
+    private final ObjectProperty<Callback<String, Boolean>> confirmHandler = new DialogHandlerProperty<>("confirmHandler");
+    private final ObjectProperty<Callback<PromptData, String>> promptHandler = new DialogHandlerProperty<>("promptHandler");
+    private final ObjectProperty<Callback<NavigationRequest, Boolean>> navigationHandler = new SimpleObjectProperty<>(this, "navigationHandler") {
+        @Override
+        protected void invalidated() {
+            checkThread();
+            if (!closed && id != 0) {
+                setNavigationHandler0(id, get() != null ? 1 : 0);
+            }
+        }
+    };
+    private final ObjectProperty<EventHandler<WebErrorEvent>> onError = new SimpleObjectProperty<>(this, "onError");
+    private final ObjectProperty<EventHandler<WebPermissionEvent>> onPermissionRequest = new SimpleObjectProperty<>(this, "onPermissionRequest") {
+        @Override
+        protected void invalidated() {
+            checkThread();
+            if (!closed && id != 0) {
+                setPermissionHandler0(id, get() != null ? 1 : 0);
+            }
+        }
+    };
     private boolean closed;
     // the open executeScript calls, FX thread only
-    private final Map<Long, ScriptResult> scripts = new HashMap<>();
+    private final Map<Long, FxFuture<Object>> scripts = new HashMap<>();
     private long lastCall;
     private final WebFunctions functions = new WebFunctions();
     private final WebHistory history = new WebHistory(this);
 
     // the engines by id, weak so an unclosed engine's view goes with its handle's cleaner, FX thread only
     private static final Map<Integer, WeakReference<WebEngine>> engines = new HashMap<>();
+    static final int DIALOG_ALERT = 0;
+    static final int DIALOG_CONFIRM = 1;
+    static final int DIALOG_PROMPT = 2;
     private static final System.Logger logger = System.getLogger("mobilefx-web");
 
     private static void purgeEngines() {
@@ -648,7 +971,7 @@ public final class WebEngine {
         });
     }
 
-    private static void onFx(Runnable deliver) {
+    static void onFx(Runnable deliver) {
         if (Platform.isFxApplicationThread()) {
             deliver.run();
         } else {
@@ -724,6 +1047,41 @@ public final class WebEngine {
         onFx(id, engine -> engine.historyChanged(json0));
     }
 
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_web_on_dialog")
+    static void onDialog(IsolateThread thread, int id, long call, int kind, CCharPointer message, CCharPointer defaultValue) {
+        String message0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(message), "");
+        String defaultValue0 = CTypeConversion.toJavaString(defaultValue);
+        onFx(id, engine -> engine.dialogRequested(call, kind, message0, defaultValue0));
+    }
+
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_web_on_navigation")
+    static void onNavigation(IsolateThread thread, int id, long call, CCharPointer url, int userGesture) {
+        String url0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(url), "");
+        onFx(id, engine -> engine.navigationRequested(call, url0, userGesture != 0));
+    }
+
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_web_on_permission")
+    static void onPermission(IsolateThread thread, int id, long call, CCharPointer origin, int kinds) {
+        String origin0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(origin), "");
+        onFx(id, engine -> engine.permissionRequested(call, origin0, kinds));
+    }
+
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_web_on_http_error")
+    static void onHttpError(IsolateThread thread, int id, CCharPointer url, int status) {
+        String url0 = nonEmpty(url);
+        onFx(id, engine -> engine.httpError(url0, status));
+    }
+
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_web_on_process_gone")
+    static void onProcessGone(IsolateThread thread, int id) {
+        onFx(id, WebEngine::processGone);
+    }
+
     // ================== NATIVE SECTION ==================
 
     // the id of a new web view, 0 on the desktop
@@ -756,6 +1114,22 @@ public final class WebEngine {
         MobileNatives.missing();
     }
 
+    private static void setZoom0(int id, double zoom) {
+        MobileNatives.missing();
+    }
+
+    private static void setFontScale0(int id, double scale) {
+        MobileNatives.missing();
+    }
+
+    private static void setContextMenuEnabled0(int id, int enabled) {
+        MobileNatives.missing();
+    }
+
+    private static void setBackground0(int id, int argb) {
+        MobileNatives.missing();
+    }
+
     // answers with onScriptResult on the main thread
     private static void executeScript0(int id, long call, CCharPointer script) {
         MobileNatives.missing();
@@ -773,6 +1147,36 @@ public final class WebEngine {
 
     // goes back or forward in the platform's list, nothing for an offset outside it
     private static void go0(int id, int offset) {
+        MobileNatives.missing();
+    }
+
+    // the platform's dialog shows for a kind whose bit is clear, onDialog asks for one whose bit is set
+    private static void setDialogHandlers0(int id, int mask) {
+        MobileNatives.missing();
+    }
+
+    // answers the page's call of onDialog, the text only for a prompt with ok = 1
+    private static void dialogResult0(int id, long call, int ok, CCharPointer text) {
+        MobileNatives.missing();
+    }
+
+    // onNavigation asks for the main frame's navigations while on = 1
+    private static void setNavigationHandler0(int id, int on) {
+        MobileNatives.missing();
+    }
+
+    // answers the page's call of onNavigation
+    private static void navigationResult0(int id, long call, int allow) {
+        MobileNatives.missing();
+    }
+
+    // onPermission asks for the page's camera, microphone and location requests while on = 1
+    private static void setPermissionHandler0(int id, int on) {
+        MobileNatives.missing();
+    }
+
+    // answers the page's call of onPermission
+    private static void permissionResult0(int id, long call, int granted) {
         MobileNatives.missing();
     }
 
@@ -812,6 +1216,22 @@ final class WebEngineSubstitutions {
     private static native void setUserAgent0(int id, CCharPointer userAgent);
 
     @Substitute
+    @CFunction("mobilefx_web_set_zoom")
+    private static native void setZoom0(int id, double zoom);
+
+    @Substitute
+    @CFunction("mobilefx_web_set_font_scale")
+    private static native void setFontScale0(int id, double scale);
+
+    @Substitute
+    @CFunction("mobilefx_web_set_context_menu_enabled")
+    private static native void setContextMenuEnabled0(int id, int enabled);
+
+    @Substitute
+    @CFunction("mobilefx_web_set_background")
+    private static native void setBackground0(int id, int argb);
+
+    @Substitute
     @CFunction("mobilefx_web_execute_script")
     private static native void executeScript0(int id, long call, CCharPointer script);
 
@@ -826,5 +1246,29 @@ final class WebEngineSubstitutions {
     @Substitute
     @CFunction("mobilefx_web_go")
     private static native void go0(int id, int offset);
+
+    @Substitute
+    @CFunction("mobilefx_web_set_dialog_handlers")
+    private static native void setDialogHandlers0(int id, int mask);
+
+    @Substitute
+    @CFunction("mobilefx_web_dialog_result")
+    private static native void dialogResult0(int id, long call, int ok, CCharPointer text);
+
+    @Substitute
+    @CFunction("mobilefx_web_set_navigation_handler")
+    private static native void setNavigationHandler0(int id, int on);
+
+    @Substitute
+    @CFunction("mobilefx_web_navigation_result")
+    private static native void navigationResult0(int id, long call, int allow);
+
+    @Substitute
+    @CFunction("mobilefx_web_set_permission_handler")
+    private static native void setPermissionHandler0(int id, int on);
+
+    @Substitute
+    @CFunction("mobilefx_web_permission_result")
+    private static native void permissionResult0(int id, long call, int granted);
 
 }

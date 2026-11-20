@@ -15,6 +15,13 @@ void mobilefx_web_on_location(void *thread, int id, const char *url);
 void mobilefx_web_on_script_result(void *thread, int id, long long call, const char *json, const char *error);
 void mobilefx_web_on_function_call(void *thread, int id, long long call, const char *message);
 void mobilefx_web_on_history(void *thread, int id, const char *json);
+void mobilefx_web_on_dialog(void *thread, int id, long long call, int kind, const char *message, const char *defaultValue);
+void mobilefx_web_on_navigation(void *thread, int id, long long call, const char *url, int userGesture);
+void mobilefx_web_on_permission(void *thread, int id, long long call, const char *origin, int kinds);
+void mobilefx_web_on_http_error(void *thread, int id, const char *url, int status);
+void mobilefx_web_on_process_gone(void *thread, int id);
+void mobilefx_web_on_cookies(void *thread, long long call, const char *json);
+void mobilefx_web_on_data_done(void *thread, long long call, int ok);
 
 // The name of the function channel's message handler
 static NSString *const FUNCTIONS = @"__mobilefx";
@@ -37,19 +44,32 @@ static const char *utf8(NSString *string) {
     return string == nil ? "" : string.UTF8String;
 }
 
+// A string of UIKit's own table, the key itself where it has none
+static NSString *uikitString(NSString *key) {
+    return [[NSBundle bundleForClass:UIApplication.class] localizedStringForKey:key value:key table:nil];
+}
+
 // The web view's URL, "" for none
 static const char *urlString(WKWebView *webView) {
     return utf8(webView.URL.absoluteString);
 }
 
-// Main thread only: the navigation delegate and observer of one view, which the web view holds weakly, and
-// the handler of its functions, which the content controller holds until detach removes it
-@interface MobilefxWebDelegate : NSObject <WKNavigationDelegate, WKScriptMessageHandlerWithReply>
+// Main thread only: the navigation and UI delegate and observer of one view, which the web view holds weakly,
+// and the handler of its functions, which the content controller holds until detach removes it
+@interface MobilefxWebDelegate : NSObject <WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply>
 @property (nonatomic, readonly) int viewId;
 @property (nonatomic, readonly) WKWebView *webView;
 @property (nonatomic) BOOL javaScriptEnabled;
+@property (nonatomic) int dialogHandlers;
+@property (nonatomic) BOOL navigationHandler;
+@property (nonatomic) BOOL permissionHandler;
+@property (nonatomic) BOOL ownLoad;
+@property (nonatomic) double fontScale;
 - (void)setFunctions:(NSString *)script;
 - (void)answer:(long long)call reply:(NSString *)reply;
+- (void)answerDialog:(long long)call ok:(BOOL)ok text:(NSString *)text;
+- (void)answerNavigation:(long long)call allow:(BOOL)allow;
+- (void)answerPermission:(long long)call granted:(BOOL)granted;
 @end
 
 // Main thread only, by view id
@@ -62,9 +82,15 @@ static MobilefxWebDelegate *delegateOf(int viewId) {
 
 @implementation MobilefxWebDelegate {
     WKUserScript *_functions;
+    WKUserScript *_textSize;
     long long _lastCall;
     NSMutableDictionary<NSNumber *, void (^)(id, NSString *)> *_calls;
     NSString *_lastHistory;
+    NSMutableDictionary<NSNumber *, void (^)(BOOL, NSString *)> *_dialogs;
+    UIAlertController *_dialog;
+    void (^_dialogAnswer)(BOOL, NSString *);
+    NSMutableDictionary<NSNumber *, void (^)(BOOL)> *_navigations;
+    NSMutableDictionary<NSNumber *, void (^)(WKPermissionDecision)> *_permissions;
 }
 
 - (instancetype)initWithId:(int)viewId webView:(WKWebView *)webView {
@@ -72,11 +98,16 @@ static MobilefxWebDelegate *delegateOf(int viewId) {
         _viewId = viewId;
         _webView = webView;
         _javaScriptEnabled = YES;
+        _fontScale = 1.0;
         _calls = [NSMutableDictionary dictionary];
+        _dialogs = [NSMutableDictionary dictionary];
+        _navigations = [NSMutableDictionary dictionary];
+        _permissions = [NSMutableDictionary dictionary];
         for (NSString *key in observedKeys()) {
             [webView addObserver:self forKeyPath:key options:NSKeyValueObservingOptionNew context:OBSERVED];
         }
         webView.navigationDelegate = self;
+        webView.UIDelegate = self;
     }
     return self;
 }
@@ -86,31 +117,79 @@ static MobilefxWebDelegate *delegateOf(int viewId) {
         [_webView removeObserver:self forKeyPath:key context:OBSERVED];
     }
     _webView.navigationDelegate = nil;
+    _webView.UIDelegate = nil;
     [_webView stopLoading];
     for (void (^reply)(id, NSString *) in _calls.allValues) {
         reply(nil, @"closed");
     }
     [_calls removeAllObjects];
+    [self cancelOpen];
     [self setFunctions:nil];
 }
 
-// WebKit has no single script removal, and the functions are the only user script
+// Detach and the terminated content process call this on the main thread
+- (void)cancelOpen {
+    // WebKit raises when a dialog's completion handler goes uncalled
+    if (_dialog != nil) {
+        [_dialog dismissViewControllerAnimated:NO completion:nil];
+        [self closeDialog:NO];
+    }
+    for (void (^answer)(BOOL, NSString *) in _dialogs.allValues) {
+        answer(NO, nil);
+    }
+    [_dialogs removeAllObjects];
+    // and when a navigation's decision handler goes uncalled
+    for (void (^decide)(BOOL) in _navigations.allValues) {
+        decide(NO);
+    }
+    [_navigations removeAllObjects];
+    for (void (^decide)(WKPermissionDecision) in _permissions.allValues) {
+        decide(WKPermissionDecisionDeny);
+    }
+    [_permissions removeAllObjects];
+}
+
+// A document start script of the main frame in the page world
+static WKUserScript *startScript(NSString *source) {
+    return [[WKUserScript alloc] initWithSource:source injectionTime:WKUserScriptInjectionTimeAtDocumentStart
+            forMainFrameOnly:YES inContentWorld:WKContentWorld.pageWorld];
+}
+
+// WebKit has no single script removal, so the functions and the text size are added again together
+- (void)updateUserScripts {
+    WKUserContentController *controller = _webView.configuration.userContentController;
+    [controller removeAllUserScripts];
+    if (_functions != nil) {
+        [controller addUserScript:_functions];
+    }
+    if (_textSize != nil) {
+        [controller addUserScript:_textSize];
+    }
+}
+
 - (void)setFunctions:(NSString *)script {
     WKUserContentController *controller = _webView.configuration.userContentController;
     if (_functions != nil) {
-        [controller removeAllUserScripts];
         if (script == nil) {
             [controller removeScriptMessageHandlerForName:FUNCTIONS contentWorld:WKContentWorld.pageWorld];
         }
     } else if (script != nil) {
         [controller addScriptMessageHandlerWithReply:self contentWorld:WKContentWorld.pageWorld name:FUNCTIONS];
     }
-    _functions = script == nil ? nil : [[WKUserScript alloc] initWithSource:script
-            injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES
-            inContentWorld:WKContentWorld.pageWorld];
-    if (_functions != nil) {
-        [controller addUserScript:_functions];
-    }
+    _functions = script == nil ? nil : startScript(script);
+    [self updateUserScripts];
+}
+
+// WebKit has no text zoom, so the root's text size adjust stands in, and 1.0 leaves the page alone
+- (void)setFontScale:(double)scale {
+    _fontScale = scale;
+    NSString *style = scale == 1.0
+            ? @"document.documentElement.style.removeProperty('-webkit-text-size-adjust')"
+            : [NSString stringWithFormat:@"document.documentElement.style.setProperty('-webkit-text-size-adjust', "
+                    "'%g%%', 'important')", scale * 100];
+    _textSize = scale == 1.0 ? nil : startScript(style);
+    [self updateUserScripts];
+    [_webView evaluateJavaScript:style completionHandler:nil];
 }
 
 - (void)answer:(long long)call reply:(NSString *)reply {
@@ -194,7 +273,52 @@ static MobilefxWebDelegate *delegateOf(int viewId) {
                                                           preferences:(WKWebpagePreferences *)preferences
                                                       decisionHandler:(void (^)(WKNavigationActionPolicy, WKWebpagePreferences *))decisionHandler {
     preferences.allowsContentJavaScript = _javaScriptEnabled;
-    decisionHandler(WKNavigationActionPolicyAllow, preferences);
+    WKFrameInfo *target = navigationAction.targetFrame;
+    NSURLRequest *request = navigationAction.request;
+    BOOL ownLoad = _ownLoad && target.isMainFrame;
+    if (target.isMainFrame) {
+        _ownLoad = NO;
+    }
+    // window.open and target=_blank load in this view, as no other view exists for them
+    __weak MobilefxWebDelegate *weakSelf = self;
+    void (^decide)(BOOL) = ^(BOOL allow) {
+        if (target == nil) {
+            decisionHandler(WKNavigationActionPolicyCancel, preferences);
+            if (allow) {
+                [weakSelf loadOwn:request];
+            }
+        } else {
+            decisionHandler(allow ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel, preferences);
+        }
+    };
+    WKNavigationType type = navigationAction.navigationType;
+    BOOL ask = _navigationHandler && !ownLoad && (target == nil || target.isMainFrame)
+            && type != WKNavigationTypeReload && type != WKNavigationTypeBackForward
+            && [request.HTTPMethod isEqualToString:@"GET"];
+    void *thread = ask ? mobile_platform_thread() : NULL;
+    if (thread == NULL) {
+        decide(YES);
+        return;
+    }
+    long long call = ++_lastCall;
+    _navigations[@(call)] = decide;
+    mobilefx_web_on_navigation(thread, _viewId, call, utf8(request.URL.absoluteString),
+            type == WKNavigationTypeLinkActivated || type == WKNavigationTypeFormSubmitted);
+}
+
+// The policy decision and the loads of the image call this on the main thread: a load the navigation
+// handler is not asked about
+- (void)loadOwn:(NSURLRequest *)request {
+    _ownLoad = YES;
+    [_webView loadRequest:request];
+}
+
+- (void)answerNavigation:(long long)call allow:(BOOL)allow {
+    void (^decide)(BOOL) = _navigations[@(call)];
+    if (decide != nil) {
+        [_navigations removeObjectForKey:@(call)];
+        decide(allow);
+    }
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
@@ -219,7 +343,9 @@ static MobilefxWebDelegate *delegateOf(int viewId) {
 - (void)failed:(NSError *)error {
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
-        BOOL cancelled = [error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled;
+        // a navigation the policy cancelled fails as frame load interrupted
+        BOOL cancelled = ([error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled)
+                || ([error.domain isEqualToString:@"WebKitErrorDomain"] && error.code == 102);
         mobilefx_web_on_load_failed(thread, _viewId, cancelled, urlString(_webView), utf8(error.localizedDescription));
     }
 }
@@ -232,10 +358,150 @@ static MobilefxWebDelegate *delegateOf(int viewId) {
     [self failed:error];
 }
 
+// The navigation delegate calls this on the main thread once the response of a navigation arrived
+- (void)webView:(WKWebView *)webView decidePolicyForNavigationResponse:(WKNavigationResponse *)navigationResponse
+                                                       decisionHandler:(void (^)(WKNavigationResponsePolicy))decisionHandler {
+    NSURLResponse *response = navigationResponse.response;
+    if (navigationResponse.isForMainFrame && [response isKindOfClass:[NSHTTPURLResponse class]]) {
+        NSInteger status = ((NSHTTPURLResponse *) response).statusCode;
+        void *thread = status >= 400 ? mobile_platform_thread() : NULL;
+        if (thread != NULL) {
+            mobilefx_web_on_http_error(thread, _viewId, utf8(response.URL.absoluteString), (int) status);
+        }
+    }
+    decisionHandler(navigationResponse.canShowMIMEType ? WKNavigationResponsePolicyAllow : WKNavigationResponsePolicyCancel);
+}
+
+// The navigation delegate calls this on the main thread: the page is gone with the open calls of its dialogs,
+// navigations and permissions
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
+    [self cancelOpen];
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
-        mobilefx_web_on_load_failed(thread, _viewId, 0, urlString(webView), "The web content process terminated");
+        mobilefx_web_on_process_gone(thread, _viewId);
+    }
+}
+
+// The UI delegate calls this on the main thread: a call of the image when it handles kind, else UIKit's dialog
+- (void)dialog:(int)kind message:(NSString *)message defaultText:(NSString *)defaultText frame:(WKFrameInfo *)frame
+        answer:(void (^)(BOOL, NSString *))answer {
+    if ((_dialogHandlers & (1 << kind)) == 0) {
+        [self showDialog:kind message:message defaultText:defaultText frame:frame answer:answer];
+        return;
+    }
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        answer(NO, nil);
+        return;
+    }
+    long long call = ++_lastCall;
+    _dialogs[@(call)] = answer;
+    mobilefx_web_on_dialog(thread, _viewId, call, kind, utf8(message), kind == 2 ? utf8(defaultText) : NULL);
+}
+
+// The platform's dialog, presented from the topmost controller of the view's window, cancelled without one
+- (void)showDialog:(int)kind message:(NSString *)message defaultText:(NSString *)defaultText frame:(WKFrameInfo *)frame
+            answer:(void (^)(BOOL, NSString *))answer {
+    UIViewController *presenter = _webView.window.rootViewController;
+    while (presenter.presentedViewController != nil) {
+        presenter = presenter.presentedViewController;
+    }
+    if (presenter == nil || _dialog != nil) {
+        answer(NO, nil);
+        return;
+    }
+    NSString *host = frame.securityOrigin.host;
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:host.length == 0 ? nil : host
+            message:message preferredStyle:UIAlertControllerStyleAlert];
+    __weak MobilefxWebDelegate *weakSelf = self;
+    if (kind == 2) {
+        [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+            field.text = defaultText;
+        }];
+    }
+    if (kind != 0) {
+        [alert addAction:[UIAlertAction actionWithTitle:uikitString(@"Cancel") style:UIAlertActionStyleCancel
+                handler:^(UIAlertAction *action) {
+            [weakSelf closeDialog:NO];
+        }]];
+    }
+    [alert addAction:[UIAlertAction actionWithTitle:uikitString(@"OK") style:UIAlertActionStyleDefault
+            handler:^(UIAlertAction *action) {
+        [weakSelf closeDialog:YES];
+    }]];
+    _dialog = alert;
+    _dialogAnswer = answer;
+    [presenter presentViewController:alert animated:YES completion:nil];
+}
+
+// The platform's dialog's actions and cancelOpen call this on the main thread, once the dialog is gone
+- (void)closeDialog:(BOOL)ok {
+    void (^answer)(BOOL, NSString *) = _dialogAnswer;
+    NSString *text = ok ? _dialog.textFields.firstObject.text : nil;
+    _dialog = nil;
+    _dialogAnswer = nil;
+    if (answer != nil) {
+        answer(ok, text);
+    }
+}
+
+- (void)answerDialog:(long long)call ok:(BOOL)ok text:(NSString *)text {
+    void (^answer)(BOOL, NSString *) = _dialogs[@(call)];
+    if (answer != nil) {
+        [_dialogs removeObjectForKey:@(call)];
+        answer(ok, text);
+    }
+}
+
+- (void)webView:(WKWebView *)webView runJavaScriptAlertPanelWithMessage:(NSString *)message
+        initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(void))completionHandler {
+    [self dialog:0 message:message defaultText:nil frame:frame answer:^(BOOL ok, NSString *text) {
+        completionHandler();
+    }];
+}
+
+- (void)webView:(WKWebView *)webView runJavaScriptConfirmPanelWithMessage:(NSString *)message
+        initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(BOOL))completionHandler {
+    [self dialog:1 message:message defaultText:nil frame:frame answer:^(BOOL ok, NSString *text) {
+        completionHandler(ok);
+    }];
+}
+
+- (void)webView:(WKWebView *)webView runJavaScriptTextInputPanelWithPrompt:(NSString *)prompt
+        defaultText:(NSString *)defaultText initiatedByFrame:(WKFrameInfo *)frame
+        completionHandler:(void (^)(NSString *))completionHandler {
+    [self dialog:2 message:prompt defaultText:defaultText frame:frame answer:^(BOOL ok, NSString *text) {
+        completionHandler(ok ? text : nil);
+    }];
+}
+
+// The UI delegate calls this on the main thread: a call of the image when it handles permissions, else WebKit's
+// own question
+- (void)webView:(WKWebView *)webView requestMediaCapturePermissionForOrigin:(WKSecurityOrigin *)origin
+        initiatedByFrame:(WKFrameInfo *)frame type:(WKMediaCaptureType)type
+        decisionHandler:(void (^)(WKPermissionDecision))decisionHandler {
+    if (!_permissionHandler) {
+        decisionHandler(WKPermissionDecisionPrompt);
+        return;
+    }
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        decisionHandler(WKPermissionDecisionDeny);
+        return;
+    }
+    int kinds = type == WKMediaCaptureTypeCamera ? 1 : type == WKMediaCaptureTypeMicrophone ? 2 : 3;
+    NSString *name = origin.port == 0 ? [NSString stringWithFormat:@"%@://%@", origin.protocol, origin.host]
+            : [NSString stringWithFormat:@"%@://%@:%ld", origin.protocol, origin.host, (long) origin.port];
+    long long call = ++_lastCall;
+    _permissions[@(call)] = decisionHandler;
+    mobilefx_web_on_permission(thread, _viewId, call, utf8(name), kinds);
+}
+
+- (void)answerPermission:(long long)call granted:(BOOL)granted {
+    void (^decide)(WKPermissionDecision) = _permissions[@(call)];
+    if (decide != nil) {
+        [_permissions removeObjectForKey:@(call)];
+        decide(granted ? WKPermissionDecisionGrant : WKPermissionDecisionDeny);
     }
 }
 
@@ -247,7 +513,10 @@ static MobilefxWebDelegate *delegateOf(int viewId) {
 int mobilefx_web_create(void) {
     __block int viewId = 0;
     viewId = mobile_platform_native_view_add(^UIView *{
-        return [[WKWebView alloc] initWithFrame:CGRectZero configuration:[[WKWebViewConfiguration alloc] init]];
+        WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
+        // Videos play in the page instead of fullscreen, as in Safari
+        configuration.allowsInlineMediaPlayback = YES;
+        return [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
     }, ^(UIView *view) {
         [delegateOf(viewId) detach];
         [delegates removeObjectForKey:@(viewId)];
@@ -282,7 +551,7 @@ void mobilefx_web_load(int viewId, const char *url) {
             }
             return;
         }
-        [delegate.webView loadRequest:[NSURLRequest requestWithURL:parsed]];
+        [delegate loadOwn:[NSURLRequest requestWithURL:parsed]];
     });
 }
 
@@ -293,10 +562,12 @@ void mobilefx_web_load_content(int viewId, const char *content, const char *mime
     NSString *mimeString = copyString(mimeType);
     NSString *baseString = copyString(baseUri);
     dispatch_async(dispatch_get_main_queue(), ^{
-        WKWebView *webView = delegateOf(viewId).webView;
+        MobilefxWebDelegate *delegate = delegateOf(viewId);
+        WKWebView *webView = delegate.webView;
         if (webView == nil || contentString == nil || mimeString == nil) {
             return;
         }
+        delegate.ownLoad = YES;
         NSURL *base = baseString == nil ? nil : [NSURL URLWithString:baseString];
         if ([mimeString caseInsensitiveCompare:@"text/html"] == NSOrderedSame) {
             [webView loadHTMLString:contentString baseURL:base];
@@ -361,6 +632,27 @@ void mobilefx_web_set_background(int viewId, int argb) {
     });
 }
 
+// WebEngine.setZoom0 in the image calls this from any thread
+void mobilefx_web_set_zoom(int viewId, double zoom) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        delegateOf(viewId).webView.pageZoom = zoom;
+    });
+}
+
+// WebEngine.setFontScale0 in the image calls this from any thread
+void mobilefx_web_set_font_scale(int viewId, double scale) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        delegateOf(viewId).fontScale = scale;
+    });
+}
+
+// WebEngine.setContextMenuEnabled0 in the image calls this from any thread, the long press menu of links and images
+void mobilefx_web_set_context_menu_enabled(int viewId, int enabled) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        delegateOf(viewId).webView.allowsLinkPreview = enabled != 0;
+    });
+}
+
 // The result as JSON, NULL for undefined and null or one JSON cannot hold
 static NSString *jsonOf(id result) {
     if (result == nil || result == [NSNull null]) {
@@ -415,5 +707,136 @@ void mobilefx_web_function_result(int viewId, long long call, const char *reply)
     NSString *string = copyString(reply);
     dispatch_async(dispatch_get_main_queue(), ^{
         [delegateOf(viewId) answer:call reply:string];
+    });
+}
+
+// WebEngine.setDialogHandlers0 in the image calls this from any thread: the kinds the image answers
+// (1 alert, 2 confirm, 4 prompt), the platform's dialog shows for the others
+void mobilefx_web_set_dialog_handlers(int viewId, int mask) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        delegateOf(viewId).dialogHandlers = mask;
+    });
+}
+
+// WebEngine.dialogResult0 in the image calls this from any thread, once per call, text only for a prompt's
+// OK; an unknown or answered call does nothing
+void mobilefx_web_dialog_result(int viewId, long long call, int ok, const char *text) {
+    NSString *string = copyString(text);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [delegateOf(viewId) answerDialog:call ok:ok != 0 text:string];
+    });
+}
+
+// WebEngine.setNavigationHandler0 in the image calls this from any thread: whether the image decides the
+// main-frame navigations the page starts
+void mobilefx_web_set_navigation_handler(int viewId, int on) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        delegateOf(viewId).navigationHandler = on != 0;
+    });
+}
+
+// WebEngine.navigationResult0 in the image calls this from any thread, once per call; an unknown or answered
+// call does nothing
+void mobilefx_web_navigation_result(int viewId, long long call, int allow) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [delegateOf(viewId) answerNavigation:call allow:allow != 0];
+    });
+}
+
+// WebEngine.setPermissionHandler0 in the image calls this from any thread: whether the image answers the camera
+// and microphone requests of the page, else WebKit asks the user
+void mobilefx_web_set_permission_handler(int viewId, int on) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        delegateOf(viewId).permissionHandler = on != 0;
+    });
+}
+
+// WebEngine.permissionResult0 in the image calls this from any thread, once per call; an unknown or answered
+// call does nothing
+void mobilefx_web_permission_result(int viewId, long long call, int granted) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [delegateOf(viewId) answerPermission:call granted:granted != 0];
+    });
+}
+
+// Hands the end of call to the image
+static void dataDone(long long call, BOOL ok) {
+    void *thread = mobile_platform_thread();
+    if (thread != NULL) {
+        mobilefx_web_on_data_done(thread, call, ok ? 1 : 0);
+    }
+}
+
+// WebData.getCookies0 in the image calls this from any thread, and the JSON of every cookie of the store
+// every view uses follows on the main thread, NULL if it fails. The image filters by url, which is unused here
+void mobilefx_web_get_cookies(long long call, const char *url) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [WKWebsiteDataStore.defaultDataStore.httpCookieStore getAllCookies:^(NSArray<NSHTTPCookie *> *cookies) {
+            NSMutableArray *list = [NSMutableArray arrayWithCapacity:cookies.count];
+            for (NSHTTPCookie *cookie in cookies) {
+                NSMutableDictionary *entry = [@{@"name": cookie.name, @"value": cookie.value, @"domain": cookie.domain,
+                        @"path": cookie.path, @"secure": @(cookie.secure), @"httpOnly": @(cookie.HTTPOnly)} mutableCopy];
+                if (cookie.expiresDate != nil) {
+                    entry[@"expires"] = @((long long) cookie.expiresDate.timeIntervalSince1970);
+                }
+                [list addObject:entry];
+            }
+            NSData *data = [NSJSONSerialization dataWithJSONObject:list options:0 error:nil];
+            NSString *json = data == nil ? nil : [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+            void *thread = mobile_platform_thread();
+            if (thread != NULL) {
+                mobilefx_web_on_cookies(thread, call, json == nil ? NULL : json.UTF8String);
+            }
+        }];
+    });
+}
+
+// WebData.setCookie0 in the image calls this from any thread with one Set-Cookie line, and the end of call
+// follows on the main thread once every cookie it parses is stored, not ok if it parses none
+void mobilefx_web_set_cookie(long long call, const char *url, const char *setCookie) {
+    NSString *urlString = copyString(url);
+    NSString *line = copyString(setCookie);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSURL *nsUrl = urlString == nil ? nil : [NSURL URLWithString:urlString];
+        NSArray<NSHTTPCookie *> *cookies = nsUrl == nil || line == nil ? @[]
+                : [NSHTTPCookie cookiesWithResponseHeaderFields:@{@"Set-Cookie": line} forURL:nsUrl];
+        if (cookies.count == 0) {
+            dataDone(call, NO);
+            return;
+        }
+        dispatch_group_t group = dispatch_group_create();
+        for (NSHTTPCookie *cookie in cookies) {
+            dispatch_group_enter(group);
+            [WKWebsiteDataStore.defaultDataStore.httpCookieStore setCookie:cookie completionHandler:^{
+                dispatch_group_leave(group);
+            }];
+        }
+        dispatch_group_notify(group, dispatch_get_main_queue(), ^{
+            dataDone(call, YES);
+        });
+    });
+}
+
+// WebData.clearData0 in the image calls this from any thread with the kinds to remove (1 cookies, 2 cache,
+// 4 storage), and the end of call follows on the main thread
+void mobilefx_web_clear_data(long long call, int types) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSMutableSet<NSString *> *kinds = [NSMutableSet set];
+        if (types & 1) {
+            [kinds addObject:WKWebsiteDataTypeCookies];
+        }
+        if (types & 2) {
+            [kinds addObjectsFromArray:@[WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache,
+                    WKWebsiteDataTypeFetchCache]];
+        }
+        if (types & 4) {
+            [kinds addObjectsFromArray:@[WKWebsiteDataTypeLocalStorage, WKWebsiteDataTypeSessionStorage,
+                    WKWebsiteDataTypeIndexedDBDatabases, WKWebsiteDataTypeWebSQLDatabases,
+                    WKWebsiteDataTypeServiceWorkerRegistrations]];
+        }
+        [WKWebsiteDataStore.defaultDataStore removeDataOfTypes:kinds modifiedSince:NSDate.distantPast
+                completionHandler:^{
+            dataDone(call, YES);
+        }];
     });
 }

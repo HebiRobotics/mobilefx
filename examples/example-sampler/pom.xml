@@ -72,6 +72,11 @@
             <groupId>us.hebi.mobile</groupId>
             <artifactId>mobile-camera</artifactId>
         </dependency>
+        <!-- the Native Web View demo -->
+        <dependency>
+            <groupId>us.hebi.mobilefx</groupId>
+            <artifactId>mobilefx-web</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
