@@ -51,6 +51,7 @@ class Chrome {
 
     Chrome(Shell shell, StackPane pages) {
         this.shell = shell;
+        this.pages = pages;
         frame.getStyleClass().add("frame");
         // the pages take the touches above the bar
         floating.setPickOnBounds(false);
@@ -363,9 +364,12 @@ class Chrome {
         boolean none = insets == null || insets.equals(Insets.EMPTY);
         // a page under the system bars takes the whole window, its bars, a FAB and its scroller's ends keep out of them
         boolean under = !none && page.isExtendsUnderSystemBars();
+        // UIKit's undimmed sheet over the window docks on the screen's bottom, the page's area keeps out of the home indicator
+        boolean docked = !none && !under && !material && !bottomVisible && panes.stream().anyMatch(pane -> pane.getBottomSheet() != null);
+        dockedHome = docked ? insets.getBottom() : 0;
         frame.setPadding(none || under ? Insets.EMPTY : new Insets(
                 visible ? 0 : insets.getTop(), insets.getRight(),
-                bottomVisible ? 0 : insets.getBottom(), insets.getLeft()));
+                bottomVisible || docked ? 0 : insets.getBottom(), insets.getLeft()));
         boolean sides = under && (insets.getLeft() > 0 || insets.getRight() > 0);
         boolean drawerVisible = visible && tiledDrawer != null;
         if (tiledDrawer != null) {
@@ -402,9 +406,9 @@ class Chrome {
             double start = pane == first ? left : 0;
             double end = pane == last ? right : 0;
             padForSafeArea(pane.getTopAppBar(), none ? null : new Insets(insets.getTop(), end, 0, start));
-            // the content's area below the status bar in place of a hidden top bar, see Shell.fill
             if (pane.getContent() != null && pane.getContent().getParent() instanceof Region area) {
-                padForSafeArea(area, none && row == 0 || under || !visible || pane.isTopAppBarVisible() ? null : new Insets(safeTop, 0, 0, 0));
+                boolean barTop = none && row == 0 || under || !visible || pane.isTopAppBarVisible();
+                padArea(area, barTop && !docked ? null : new Insets(barTop ? 0 : safeTop, 0, 0, 0));
             }
             if (pane != page) {
                 pane.setSafeArea(under ? new Insets(visible && pane.isTopAppBarVisible() ? 0 : safeTop, end, bottomEdge, start) : Insets.EMPTY);
@@ -430,6 +434,24 @@ class Chrome {
             padForSafeArea(tiledDrawer.getPanel(), none ? null
                     : new Insets(insets.getTop(), 0, under ? insets.getBottom() : 0, under ? insets.getLeft() : 0));
         }
+    }
+
+    // the keyboard's lift taken off the home indicator under a docked sheet, after Shell.padPages
+    void liftAreas(Page page) {
+        if (dockedHome == 0 || page == null) {
+            return;
+        }
+        for (Page pane : Shell.panes(page)) {
+            if (pane.getContent() != null && pane.getContent().getParent() instanceof Region area) {
+                padArea(area, SafeArea.of(area).inset);
+            }
+        }
+    }
+
+    // the content's area below the status bar in place of a hidden top bar, see Shell.fill, and under a docked sheet out
+    // of the home indicator less the keyboard's lift of the pages, which keeps them out of it. Null for none.
+    private void padArea(Region area, Insets top) {
+        padForSafeArea(area, top == null ? null : new Insets(top.getTop(), 0, Math.max(0, dockedHome - pages.getPadding().getBottom()), 0));
     }
 
     private void arrangeTabs() {
@@ -1234,6 +1256,7 @@ class Chrome {
     }
 
     private final Shell shell;
+    private final StackPane pages;
     private final BorderPane frame = new BorderPane();
     private final StackPane body = new StackPane();
     // holds the bottom bar while it floats over the pages, the frame's own slot holds it otherwise
@@ -1293,6 +1316,8 @@ class Chrome {
     private SideSheet tiledDrawer;
     // the drawer's items on the rail in place of the tabs, null for the tabs
     private List<Shell.Tab> drawerTabs;
+    // [px] the home indicator under a docked sheet as of the last apply, else 0
+    private double dockedHome;
 
     // Material's menu_open, the menu button of the expanded rail
     static final Icon MENU_OPEN = Icon.ofPath("menu-open", Icons.MENU.getText(), "M4 7h11M4 12h8M4 17h11M20 8l-4 4 4 4");

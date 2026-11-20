@@ -378,6 +378,41 @@ public class ShellKeyboardTest {
         }
     }
 
+    // the page's area under a docked sheet keeps out of the home indicator only below the keyboard's lift, so its
+    // scroller ends at the keyboard as on a page under the system bars
+    @FxTest
+    public void dockedSheetsPageEndsAtTheKeyboard() {
+        FxTester.runAndWait(() -> {
+            var field = new TextField("Search");
+            var scroll = new ScrollPane(field);
+            var page = new Page("First", scroll);
+            var sheet = new BottomSheet("Places").detents(BottomSheet.Detent.height(200));
+            page.setBottomSheet(sheet);
+            var shell = new Shell(page);
+            var scene = new Scene(new MobileRoot(shell), PHONE_WIDTH, 852);
+            scene.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            scene.getPreferences().setReducedMotion(true);
+            shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
+            layOut(shell);
+            layOut(shell);
+            var dock = ModalSheet.of(sheet);
+            assertEquals(818, bounds(scroll).getMaxY(), 0.5, "above the home indicator");
+            assertEquals(852, bounds(dock).getMaxY(), 0.5, "docked on the screen's bottom");
+            field.requestFocus();
+            assertSame(field, scene.getFocusOwner());
+
+            MobileRoot.of(shell).applyKeyboard(336, Duration.ZERO, Motion.STANDARD);
+            layOut(shell);
+            assertEquals(852 - 336, bounds(scroll).getMaxY(), 0.5, "at the keyboard");
+            assertEquals(852 - 336, bounds(dock).getMaxY(), 0.5, "docked on the keyboard");
+
+            MobileRoot.of(shell).applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
+            layOut(shell);
+            assertEquals(818, bounds(scroll).getMaxY(), 0.5, "above the home indicator again");
+            assertEquals(852, bounds(dock).getMaxY(), 0.5, "on the screen's bottom again");
+        });
+    }
+
     // the keyboard's height is its overlap of the scene, which a shell above the scene's bottom edge sees less of
     @FxTest
     public void shellAboveTheSceneBottomLiftsByLess() {

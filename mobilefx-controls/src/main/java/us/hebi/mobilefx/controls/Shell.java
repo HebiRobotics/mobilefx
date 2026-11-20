@@ -2026,6 +2026,7 @@ public class Shell extends StackPane {
         }
         if (keyboardCovers) {
             pages.setPadding(Insets.EMPTY);
+            chrome.liftAreas(getCurrentPage());
             return true;
         }
         if (!laidOut) {
@@ -2039,6 +2040,7 @@ public class Shell extends StackPane {
         }
         double belowPages = getHeight() - frame.getLayoutY() - body.getBoundsInParent().getMaxY();
         pages.setPadding(new Insets(0, 0, Math.max(0, height - belowPages), 0));
+        chrome.liftAreas(getCurrentPage());
         return true;
     }
 

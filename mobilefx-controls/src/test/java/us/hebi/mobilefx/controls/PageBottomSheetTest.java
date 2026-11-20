@@ -53,7 +53,7 @@ public class PageBottomSheetTest {
                 assertTrue(sheet.isShowing(), platform + " without a show");
                 assertEquals(Detent.height(PEEK), sheet.getSelectedDetent(), platform + " at its smallest");
                 var scroll = scroll(sheet);
-                assertEquals(PEEK, inScene(scroll.getParent()).getMaxY() - inScene(scroll).getMinY(), 0.5, platform + " peeks");
+                assertEquals(PEEK, shown(scroll), 0.5, platform + " peeks");
                 assertTrue(shell.lookupAll(".scrim").stream().noneMatch(Node::isVisible), platform + " no scrim");
                 assertSame(content, Touch.tap(shell.getScene(), 200, 300), platform + " the content takes taps");
                 assertTrue(isIn(Touch.tap(shell.getScene(), 200, inScene(scroll).getMinY() + 40), sheet), platform + " the sheet its own");
@@ -118,7 +118,7 @@ public class PageBottomSheetTest {
             double capsuleTop = inScene(shell.lookup(".tab-bar")).getMinY();
             assertTrue(page.getContentInset() > 0, "under a floating bar");
             var scroll = scroll(sheet);
-            assertEquals(PEEK, capsuleTop - inScene(scroll).getMinY(), 0.5, "peeks above the capsule");
+            assertEquals(PEEK, shown(scroll), 0.5, "peeks above the capsule");
             var dock = ModalSheet.of(sheet);
             assertEquals(capsuleTop, dock.localToScene(dock.getClip().getLayoutBounds()).getMaxY(), 0.5, "ends there");
         });
@@ -139,15 +139,23 @@ public class PageBottomSheetTest {
                 var bar = inScene(page.getTopAppBar());
                 double bottom = inScene(dock).getMaxY();
                 double inBar = (SAFE_TOP + bar.getMaxY()) / 2;
-                assertEquals(PEEK, bottom - inScene(scroll).getMinY(), 0.5, platform + " peeks");
+                assertEquals(PEEK, shown(scroll), 0.5, platform + " peeks");
                 assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), page.getTopAppBar()), platform + " the bar takes taps at the peek");
+                if (platform == MobileOs.ANDROID) {
+                    assertEquals(WIDTH, inScene(scroll).getWidth(), 0.5, "full width at the peek");
+                    assertFalse(isCard(scroll), "no card at the peek");
+                }
 
                 sheet.setSelectedDetent(Detent.MEDIUM);
                 layOut(shell);
-                // UIKit's half the screen, Compose's half the sheet at most
-                double medium = platform == MobileOs.IOS ? dock.getHeight() / 2 : Math.min(dock.getHeight(), scroll.getHeight()) / 2;
+                // UIKit's card top at the undimmed sheet's in the screen, Compose's half the sheet at most
+                double medium = platform == MobileOs.IOS ? bottom - HEIGHT * MEDIUM_TOP : Math.min(dock.getHeight(), scroll.getHeight()) / 2;
                 assertEquals(medium, bottom - inScene(scroll).getMinY(), 0.5, platform + " at the platform's medium");
                 assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), page.getTopAppBar()), platform + " the bar takes taps at medium");
+                if (platform == MobileOs.ANDROID) {
+                    assertEquals(WIDTH, inScene(scroll).getWidth(), 0.5, "full width at medium");
+                    assertFalse(isCard(scroll), "no card at medium");
+                }
 
                 sheet.setSelectedDetent(Detent.LARGE);
                 layOut(shell);
@@ -160,6 +168,100 @@ public class PageBottomSheetTest {
                 }
             });
         }
+    }
+
+    // UIKit's undimmed sheet on an iPhone floats at medium() as the dimmed one's card, at large() it is full width
+    // (native-reference.md "Undimmed sheet")
+    @FxTest
+    public void floatsAsACardAtMediumOnAnIphone() {
+        FxTester.runAndWait(() -> {
+            var page = new Page("Map", new StackPane());
+            // its area down to the screen's bottom, as UIKit's sheet over the window
+            page.setExtendsUnderSystemBars(true);
+            var sheet = tallSheet().detents(Detent.height(300), Detent.MEDIUM, Detent.LARGE);
+            sheet.setSelectedDetent(Detent.MEDIUM);
+            page.setBottomSheet(sheet);
+            var shell = phone(MobileOs.IOS, new Shell(page), 393, 852);
+            assertEquals(852, inScene(ModalSheet.of(sheet)).getMaxY(), 0.5, "docked on the screen's bottom");
+            var scroll = scroll(sheet);
+            var card = inScene(scroll);
+            assertEquals(Detent.MEDIUM, sheet.getSelectedDetent());
+            assertEquals(8, card.getMinX(), 0.5, "in from the sides");
+            assertEquals(377, card.getWidth(), 0.5);
+            assertEquals(403.7, card.getMinY(), 0.5, "the dimmed one's top");
+            var viewport = scroll.lookup(".viewport");
+            assertEquals(844, inScene(viewport).getMaxY(), 0.5, "above the bottom");
+            assertTrue(isCard(scroll));
+
+            // a custom detent's card, the height and the home indicator scaled to its width, (300 + 34) x 377 / 393
+            sheet.setSelectedDetent(Detent.height(300));
+            layOut(shell);
+            assertEquals(523.6, inScene(scroll).getMinY(), 0.5, "the custom detent's top");
+            assertEquals(844, inScene(viewport).getMaxY(), 0.5, "above the bottom");
+
+            sheet.setSelectedDetent(Detent.LARGE);
+            layOut(shell);
+            card = inScene(scroll);
+            assertEquals(0, card.getMinX(), 0.5, "full width");
+            assertEquals(393, card.getWidth(), 0.5);
+            assertFalse(isCard(scroll), "no card");
+        });
+    }
+
+    // UIKit's undimmed sheet is presented over the window, so on a page in the safe area it docks on the screen's bottom
+    // as well and keeps its content out of the home indicator, which the page's content still ends above
+    @FxTest
+    public void docksOnTheScreensBottomOnAPageInTheSafeArea() {
+        FxTester.runAndWait(() -> {
+            var content = new Region();
+            var page = new Page("Map", content);
+            var sheet = tallSheet().detents(Detent.height(300), Detent.MEDIUM, Detent.LARGE);
+            sheet.setSelectedDetent(Detent.MEDIUM);
+            page.setBottomSheet(sheet);
+            var shell = phone(MobileOs.IOS, new Shell(page), 393, 852);
+            assertEquals(852, inScene(ModalSheet.of(sheet)).getMaxY(), 0.5, "docked on the screen's bottom");
+            assertEquals(818, inScene(content).getMaxY(), 0.5, "the page's content above the home indicator");
+            var scroll = scroll(sheet);
+            assertEquals(403.7, inScene(scroll).getMinY(), 0.5, "the dimmed one's top");
+            var viewport = scroll.lookup(".viewport");
+            assertEquals(844, inScene(viewport).getMaxY(), 0.5, "above the bottom");
+
+            sheet.setSelectedDetent(Detent.height(300));
+            layOut(shell);
+            assertEquals(523.6, inScene(scroll).getMinY(), 0.5, "the custom detent's top");
+
+            sheet.setSelectedDetent(Detent.LARGE);
+            layOut(shell);
+            assertEquals(852, inScene(scroll).getMaxY(), 0.5, "on the screen's bottom");
+            assertEquals(34, sheet.snappedBottomInset(), 0.5, "its content out of the home indicator");
+        });
+    }
+
+    // a tab bar that comes moves the dock's bottom in its own layout, after the area's height, the card's top stays where
+    // the undimmed sheet's is in the screen
+    @FxTest
+    public void followsTheDocksNewBottomAtMedium() {
+        FxTester.runAndWait(() -> {
+            var page = new Page("Map", new StackPane());
+            var sheet = rowSheet(400).detents(Detent.height(PEEK), Detent.MEDIUM);
+            sheet.setSelectedDetent(Detent.MEDIUM);
+            page.setBottomSheet(sheet);
+            var shell = new Shell();
+            shell.addTab("One", Icons.CHECK, page);
+            phone(MobileOs.IOS, shell);
+            var scroll = scroll(sheet);
+            double height = scroll.getHeight();
+            double bottom = clip(ModalSheet.of(sheet)).getMaxY();
+            assertEquals(HEIGHT * MEDIUM_TOP, inScene(scroll).getMinY(), 0.5, "at medium");
+            assertEquals(34, sheet.snappedBottomInset(), 0.5, "its content out of the home indicator");
+
+            shell.addTab("Two", Icons.REFRESH, new Page("Two", new StackPane()));
+            layOut(shell);
+            assertTrue(clip(ModalSheet.of(sheet)).getMaxY() < bottom - 0.5, "above the tab bar");
+            assertTrue(sheet.snappedBottomInset() < 34, "its content's own padding above the tab bar");
+            assertEquals(height - 34 + sheet.snappedBottomInset(), scroll.getHeight(), 0.5, "as high as its content");
+            assertEquals(HEIGHT * MEDIUM_TOP, inScene(scroll).getMinY(), 0.5, "again");
+        });
     }
 
     // BottomSheetScaffold's sheet is measured in the whole scaffold and expanded at its height above the bottom, so one
@@ -239,13 +341,16 @@ public class PageBottomSheetTest {
         for (var platform : PLATFORMS) {
             FxTester.runAndWait(() -> {
                 var page = new Page("Map", new StackPane());
-                var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
+                var sheet = tallSheet().detents(Detent.height(PEEK), Detent.MEDIUM, Detent.LARGE);
+                sheet.setSelectedDetent(Detent.MEDIUM);
                 var hidden = new int[1];
                 sheet.setOnHidden(() -> hidden[0]++);
                 page.setBottomSheet(sheet);
                 var shell = phone(platform, page);
+                assertEquals(platform == MobileOs.IOS, isCard(sheet), platform + " a card at medium");
                 page.setBottomSheet(null);
                 layOut(shell);
+                assertFalse(isCard(sheet), platform + " no card");
                 assertNull(shell.lookup(".bottom-sheet"), platform.name());
                 assertFalse(sheet.isShowing(), platform.name());
                 assertFalse(sheet.showingProperty().get(), platform.name());
@@ -587,7 +692,11 @@ public class PageBottomSheetTest {
     }
 
     private static Shell phone(MobileOs platform, Shell shell) {
-        var scene = new Scene(new MobileRoot(shell), WIDTH, HEIGHT);
+        return phone(platform, shell, WIDTH, HEIGHT);
+    }
+
+    private static Shell phone(MobileOs platform, Shell shell, double width, double height) {
+        var scene = new Scene(new MobileRoot(shell), width, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
         shell.safeAreaProperty().set(new Insets(SAFE_TOP, 0, 34, 0));
@@ -655,6 +764,16 @@ public class PageBottomSheetTest {
                 false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
     }
 
+    // [px] of the sheet the screen shows, from its top down to its card's bottom or where its dock clips it
+    private static double shown(ScrollPane scroll) {
+        double bottom = Math.min(inScene(scroll.lookup(".viewport")).getMaxY(), clip(ModalSheet.of(scroll)).getMaxY());
+        return bottom - inScene(scroll).getMinY();
+    }
+
+    private static boolean isCard(Node node) {
+        return node.getPseudoClassStates().contains(CARD);
+    }
+
     private static boolean isIn(Node node, Node parent) {
         for (Node at = node; at != null; at = at.getParent()) {
             if (at == parent) {
@@ -667,6 +786,9 @@ public class PageBottomSheetTest {
     // [px] of the peek, a fixed height
     private static final double PEEK = 120;
     private static final double SAFE_TOP = 59;
+    private static final PseudoClass CARD = PseudoClass.getPseudoClass("card");
+    // UIKit's medium() card's top on the iPhone 14 Pro, of its screen's height
+    private static final double MEDIUM_TOP = 403.69 / 852;
     private static final List<EventType<MouseEvent>> GESTURE = List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_DRAGGED,
             MouseEvent.MOUSE_DRAGGED, MouseEvent.MOUSE_RELEASED);
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};

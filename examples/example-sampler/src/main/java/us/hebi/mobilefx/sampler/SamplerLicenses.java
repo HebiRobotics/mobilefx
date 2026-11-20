@@ -22,7 +22,8 @@ final class SamplerLicenses {
 
     static List<License> chartFx() {
         return List.of(
-                new License("ChartFX", "LGPLv3", CHART_FX, read("licenses/lgpl-3.0.txt") + "\n\n" + read("licenses/gpl-3.0.txt")),
+                new License("ChartFX", "LGPL 3.0 or later with the LGPL 3.0 linking exception", CHART_FX,
+                        read("licenses/lgpl-3.0-linking-exception.txt") + "\n\n" + read("licenses/lgpl-3.0.txt") + "\n\n" + read("licenses/gpl-3.0.txt")),
                 License.fromResource("Ikonli", "Apache License 2.0", "Copyright 2015-2022 Andres Almiray", LicensesPage.class, APACHE),
                 License.fromResource("Font Awesome", "SIL Open Font License 1.1, CC BY 4.0", FONT_AWESOME, SamplerLicenses.class, "licenses/ofl-1.1.txt"),
                 License.fromResource("JTransforms", "BSD 2-Clause License", "Copyright (c) 2007 onward, Piotr Wendykier\nAll rights reserved.", SamplerLicenses.class, "licenses/bsd-2-clause.txt"),

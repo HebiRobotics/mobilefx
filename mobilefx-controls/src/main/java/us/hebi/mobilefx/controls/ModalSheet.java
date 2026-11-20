@@ -122,6 +122,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         if (content != null && content.getProperties().remove(ModalSheet.class) instanceof ModalSheet sheet) {
             sheet.closed();
             sheet.releaseArea();
+            sheet.finishMotion();
+            content.pseudoClassStateChanged(CARD, false);
             if (sheet.list != null) {
                 sheet.list.removePull(sheet.pull);
             }
@@ -412,6 +414,18 @@ class ModalSheet extends StackPane implements LayerEntry {
         if (at == BottomSheet.Detent.CONTENT && fillsScreen()) {
             resized.invalidated(bottomSheet.getChildren());
         }
+        // UIKit's docked content keeps out of the home indicator where the dock ends at the screen's bottom, see Chrome.apply
+        if (docked) {
+            var safe = Shell.safeArea(from);
+            boolean bottom = !material && safe != null && dockedBottom() >= screenHeight() - 0.5;
+            Chrome.padForSafeArea(content, new Insets(0, 0, bottom ? safe.getBottom() : 0, 0));
+        }
+        // a docked one's rest follows its bottom and the screen's height, which only its own layout knows, after the area's
+        if (docked && (dockedBottom() != restBottom || screenHeight() != restScreen)) {
+            restBottom = dockedBottom();
+            restScreen = screenHeight();
+            resized.invalidated(heightProperty());
+        }
         // an iPhone's card where the sheet is, again where its new height moved the detents
         double height = scroll.getHeight();
         fitCard();
@@ -438,7 +452,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         }
         if (top < 0) {
             double left = snappedLeftInset();
-            layoutInArea(scroll, left, top, getWidth() - left - snappedRightInset(), bottom - top, 0, HPos.CENTER, VPos.BOTTOM);
+            layoutInArea(scroll, left, top, getWidth() - left - snappedRightInset(), bottom - top, 0, StackPane.getMargin(scroll),
+                    HPos.CENTER, VPos.BOTTOM);
         } else {
             super.layoutChildren();
         }
@@ -858,9 +873,9 @@ class ModalSheet extends StackPane implements LayerEntry {
         content.pseudoClassStateChanged(CARD, card);
     }
 
-    // as UIKit's sheet on an iPhone, see fitCard
+    // as UIKit's sheet on an iPhone, docked as its undimmed one, see fitCard
     private boolean floats() {
-        return !material && style.get() != Motion.Scheme.ANDROID && !alert && !docked && bottomSheet != null
+        return !material && style.get() != Motion.Scheme.ANDROID && !alert && bottomSheet != null
                 && area.getWidth() < Shell.MEDIUM_WIDTH;
     }
 
@@ -889,19 +904,27 @@ class ModalSheet extends StackPane implements LayerEntry {
         return CARD_INSETS[i - 1] + along * (CARD_INSETS[i] - CARD_INSETS[i - 1]);
     }
 
-    // [px] from the status bar to the bottom of the screen, a docked one's to its bottom above a floating bar, from
-    // where it lies below the shell's top by layout, which a slide of the page does not move
+    // [px] from the status bar to the bottom of the screen, a docked one's to its bottom above a floating bar
     private double largeHeight() {
         var safe = Shell.safeArea(from);
         double statusBar = safe == null ? 0 : safe.getTop();
-        if (!docked) {
-            return area.getHeight() - statusBar;
-        }
+        return (docked ? dockedBottom() : area.getHeight()) - statusBar;
+    }
+
+    // [px] from the shell's top to a docked one's bottom above a floating bar, where it lies by layout, which a slide of
+    // the page does not move
+    private double dockedBottom() {
         double below = 0;
         for (Node node = this; node != null && !(node instanceof Shell); node = node.getParent()) {
             below += node.getLayoutY();
         }
-        return below + getHeight() - snappedBottomInset() - statusBar;
+        return below + getHeight() - snappedBottomInset();
+    }
+
+    // [px] the screen's height, a docked one's its shell's
+    private double screenHeight() {
+        var shell = docked ? Shell.of(this) : null;
+        return shell != null ? shell.getHeight() : area.getHeight();
     }
 
     // [px] a docked Material sheet's most, from the page view's top to its bottom above a floating bar, as
@@ -1015,13 +1038,17 @@ class ModalSheet extends StackPane implements LayerEntry {
         }
         if (detent != BottomSheet.Detent.MEDIUM) {
             double above = detent.getHeight();
-            if (floats()) {
+            if (floats() && (!docked || dockedBottom() >= screenHeight() - 0.5)) {
                 // UIKit's custom detent on an iPhone, a card as high as the height and the home indicator's safe area
-                // scaled to its width, 8 pt above the bottom (native-reference.md "Sheet with one custom detent, rule")
+                // scaled to its width, 8 pt above the bottom (native-reference.md "Sheet with one custom detent, rule"),
+                // docked where it ends at the screen's bottom
                 var safe = Shell.safeArea(from);
                 double width = area.getWidth();
                 double card = (above + (safe == null ? 0 : safe.getBottom())) * (width - 2 * CARD_INSETS[0]) / width;
                 above = card + CARD_INSETS[0];
+            } else if (floats()) {
+                // on a dock not ending at the screen's bottom a card as high as the height, as UIKit's is never shorter
+                above += CARD_INSETS[0];
             }
             return Math.max(0, height - above);
         }
@@ -1030,6 +1057,10 @@ class ModalSheet extends StackPane implements LayerEntry {
         if (!material && !docked) {
             // UIKit's medium(), its card's top where the iPhone 14 Pro's is, the only screen measured
             medium = screen * (1 - MEDIUM_TOP);
+        } else if (!material && floats()) {
+            // docked, its card's top where the undimmed sheet's is in the screen (native-reference.md "Undimmed sheet"),
+            // above a floating bar a shorter card, none on a dock that ends above that top
+            medium = Math.max(0, dockedBottom() - screenHeight() * MEDIUM_TOP);
         } else if (!material) {
             // a docked one's medium() "approximately half the height of the screen", not measured
             medium = screen / 2;
@@ -1170,6 +1201,9 @@ class ModalSheet extends StackPane implements LayerEntry {
             moveTo(rest());
         }
     };
+    // [px] a docked one's bottom and screen height at its last layout, see layoutChildren
+    private double restBottom = Double.NaN;
+    private double restScreen = Double.NaN;
     private final InvalidationListener detentsChanged = obs -> detentsChanged();
     private final InvalidationListener fit = obs -> cardChanged();
     // [px] of the scroll pane's bottom padding that ends an iPhone's card where the screen shows it, see fitCard

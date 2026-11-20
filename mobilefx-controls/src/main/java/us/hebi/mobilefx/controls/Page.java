@@ -172,9 +172,10 @@ public class Page {
     /**
      * A standard bottom sheet docked on the page, as Compose's BottomSheetScaffold and UIKit's sheet with
      * largestUndimmedDetentIdentifier: it shows with the page without a scrim and rests at its smallest detent as a
-     * peek, e.g. a {@link BottomSheet.Detent#height}, a drag moves it between its detents but never away, at LARGE it
-     * covers the top app bar on iOS as UIKit's does, and the content behind it takes taps. Null for none, which takes
-     * one off.
+     * peek, e.g. a {@link BottomSheet.Detent#height}, a drag moves it between its detents but never away, on an iPhone
+     * it is a floating card below LARGE, like the modal sheet, and at LARGE covers the top app bar, and the content
+     * behind it takes taps. The card sits at the screen's bottom only on a page that extends under the system bars.
+     * Null for none, which takes one off.
      */
     public final ObjectProperty<BottomSheet> bottomSheetProperty() {
         return bottomSheet;
