@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.sampler;
 
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.scene.control.Alert;
@@ -26,11 +27,13 @@ import us.hebi.mobilefx.controls.ListSection;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Popover;
+import us.hebi.mobilefx.controls.RichTooltip;
 import us.hebi.mobilefx.controls.SceneDialog;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SideSheet;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.controls.Tip;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplePage;
 
 import static us.hebi.mobilefx.sampler.SamplerPages.LOGS;
@@ -47,7 +50,8 @@ import static us.hebi.mobilefx.sampler.SamplerPages.section;
 import static us.hebi.mobilefx.sampler.SamplerPages.undoSnackbar;
 
 /**
- * Dialogs, sheets, a popover and snackbars, and the checks of dialog layouts, stacked overlays and the compact popover
+ * Tooltips and tips, dialogs, sheets, a popover and snackbars, and the checks of dialog layouts, stacked overlays and
+ * the compact popover
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -55,18 +59,64 @@ import static us.hebi.mobilefx.sampler.SamplerPages.undoSnackbar;
 final class DialogsPage {
 
     static Region create() {
-        return joined(new ListSection("Dialogs"), overlays(), new ListSection("Sheets"), sheets(),
+        return joined(new ListSection("Tooltips and tips"), tooltips(), new ListSection("Dialogs"), overlays(),
+                new ListSection("Sheets"), sheets(),
                 new ListSection("Detents and popover"), detents(), new ListSection("Snackbars"), snackbars(),
                 new ListSection("Custom content in a sheet"), sheetContent());
     }
 
-    private static Region overlays() {
+    // A tooltip and rich tooltips that a long press on their button shows, whose actions name themselves in a row: one
+    // at the top that has no room above and goes below its button, a plain one, and one with a caret, which the
+    // snapshots show open. Below them a Tip that its button shows three times at most, or until its action.
+    private static Region tooltips() {
+        var last = new ListItem();
+        last.setTitle("Last action");
+        last.setValue("None");
+
+        var below = new Button("Hold, no room above");
+        below.setTooltip(richTooltip("Below its button", "A card that does not fit above its button shows below it.", last));
         var withTooltip = new Button("Hold for a tooltip");
         withTooltip.setTooltip(new Tooltip("A tooltip"));
-        // the look of a tooltip and a dialog without their windows, so the snapshots show them, the dialog as a
-        // destructive alert without a preferred action
+        // the look of a tooltip without its window, so the snapshots show it
         var tooltip = new Label("A tooltip");
         tooltip.getStyleClass().add("tooltip");
+
+        var withAction = new Button("Hold for a rich tooltip");
+        withAction.setTooltip(richTooltip("Save for later", GAINS, last));
+
+        var withCaret = new Button("Hold for one with a caret");
+        var caret = richTooltip("Points at its button", GAINS, last);
+        caret.setCaretVisible(true);
+        withCaret.setTooltip(caret);
+        withCaret.setId(SamplerPages.OPEN);
+
+        var tip = new Tip("sampler.tips.gains");
+        tip.setTitle("Keep your gains");
+        tip.setText("Save a module's gains to apply them to the next module you connect.");
+        tip.setActionText("Got it");
+        tip.setMaxDisplayCount(3);
+        var showTip = new Button("Show the tip");
+        showTip.setOnAction(event -> tip.show(showTip));
+        var shown = new ListItem();
+        shown.setTitle("Tip");
+        shown.valueProperty().bind(Bindings.createStringBinding(() -> tip.isInvalidated()
+                ? "invalidated" : "shown " + tip.getDisplayCount() + " of 3", tip.displayCountProperty(), tip.invalidatedProperty()));
+        // room above the one with a caret for its card, which the snapshots show open
+        var room = new Region();
+        room.setMinHeight(200);
+        return column(below, withTooltip, flow(tooltip), withAction, last, room, withCaret, showTip, shown);
+    }
+
+    private static RichTooltip richTooltip(String title, String text, ListItem last) {
+        var tip = new RichTooltip(title, text);
+        tip.setActionText("Learn more");
+        tip.setOnAction(event -> last.setValue(title));
+        return tip;
+    }
+
+    private static Region overlays() {
+        // the look of a dialog without its window, so the snapshots show it, as a destructive alert without a
+        // preferred action
         // JavaFX's DialogPane has no content bias, so a parent sizes it at prefHeight(-1), and outside a Dialog its
         // layoutChildren then grows it past its slot
         var pane = new DialogPane() {
@@ -113,8 +163,7 @@ final class DialogsPage {
         var message = new Button("Message");
         message.setOnAction(event -> closeWithPage(message, SceneDialog.alert(message, "Message", "Saved",
                 result -> Sampler.log("sampler: dismissed with " + result))));
-        return column(section("Tooltip"), withTooltip, flow(tooltip), section("Dialog"), pane,
-                flow(update, alert, delete, rename, secure, message));
+        return column(pane, flow(update, alert, delete, rename, secure, message));
     }
 
     // Dialogs in roots of their own, so each shows in the place of the sample over its scrim: plain, with two actions
@@ -317,6 +366,8 @@ final class DialogsPage {
         });
         return column(open);
     }
+
+    private static final String GAINS = "Keep a module's gains to apply them to the next module you connect.";
 
     // [px] the standard sheet's peek, its handle and title
     private static final double STANDARD_SHEET_PEEK = 96;

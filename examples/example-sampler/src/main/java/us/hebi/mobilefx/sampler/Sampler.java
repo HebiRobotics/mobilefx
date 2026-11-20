@@ -44,7 +44,7 @@ import java.util.Locale;
  * platform library, and the host's frame counter and the slow paths' outlines in the settings. JavaFX's and the controls' stock
  * texts are in the phone's language where the library has it, dates and numbers in the phone's format. In {@link DevMode} it logs
  * the locale and time zone it started with, then every change of the scene's color scheme and reduced motion, and a stylesheet pushed into the theme directory of its files
- * replaces the theme's ({@link CssReload}).
+ * replaces the theme's ({@link CssReload}), and a page named in its files opens at the start ({@link LaunchPage}).
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -120,7 +120,8 @@ public class Sampler implements MobileApplication {
         var scene = root.getScene();
         CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
         SamplerFonts.install(scene);
-        SamplerExport.autoExport(shell, components, settings, bars, system != MobileOs.DESKTOP);
+        boolean exporting = SamplerExport.autoExport(shell, components, settings, bars, system != MobileOs.DESKTOP);
+        LaunchPage.open(shell, settings, exporting);
 
         scene.getPreferences().colorSchemeProperty().addListener(obs -> log(scene));
         scene.getPreferences().reducedMotionProperty().addListener(obs -> log(scene));

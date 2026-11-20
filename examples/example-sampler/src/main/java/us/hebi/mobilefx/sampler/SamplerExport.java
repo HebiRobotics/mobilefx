@@ -119,23 +119,23 @@ final class SamplerExport {
     /**
      * Exports the catalog's pages in every style at every text size into the zip that mobilefx.sampler.autoExport
      * names, the app's or a desktop's -D over the image's, after the first layout, unless the zip is there already, and
-     * on a phone once the window fills the screen
+     * on a phone once the window fills the screen, and returns whether it runs
      */
-    static void autoExport(Shell shell, Shell.Tab components, Shell.Tab settings, SystemBarsPreview bars,
+    static boolean autoExport(Shell shell, Shell.Tab components, Shell.Tab settings, SystemBarsPreview bars,
             boolean phone) {
         String runtime = System.getProperty("mobilefx.sampler.autoExport", "");
         String name = runtime.isEmpty() ? AutoExport.BUILT : runtime;
         if (name.isEmpty()) {
-            return;
+            return false;
         }
         if (name.contains("/") || name.contains("\\") || name.contains("..")) {
             Sampler.log("sampler: auto export ignores " + name + ", a file name in the documents directory only");
-            return;
+            return false;
         }
         var file = documents().resolve(name);
         if (Files.exists(file)) {
             Sampler.log("sampler: auto export " + name + " is there already");
-            return;
+            return false;
         }
         var pages = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).toList();
         var sizes = List.of(TextSize.SMALLEST, TextSize.DEFAULT, TextSize.LARGE, TextSize.LARGER, TextSize.LARGEST);
@@ -160,6 +160,7 @@ final class SamplerExport {
 
             private boolean waiting;
         });
+        return true;
     }
 
     private static String size(double width, double height) {
@@ -199,7 +200,7 @@ final class SamplerExport {
         return support().resolve("sampler-export.properties");
     }
 
-    private static Path support() {
+    static Path support() {
         return directory != null ? directory : MobilePlatform.getSupportDirectory();
     }
 

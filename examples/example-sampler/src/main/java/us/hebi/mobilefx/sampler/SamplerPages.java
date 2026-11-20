@@ -75,7 +75,7 @@ public class SamplerPages {
             this.group = group;
             this.name = name;
             this.description = description;
-            this.content = () -> intro(null, null);
+            this.content = () -> intro(null);
             this.width = width;
             this.demo = demo;
         }
@@ -131,13 +131,12 @@ public class SamplerPages {
             var root = MobileRoot.of(from);
             var shell = demo.get();
             var layers = surfaces == null ? null : new ShowLayers(shell, surfaces).showingProperty();
-            var settings = shell.getProperties().get(SETTINGS) instanceof Supplier<?> made ? made : null;
             Runnable info = () -> {
                 // one overlay at a time: the drawer that the demo opened with closes for the intro
                 shell.hideDrawer();
                 // whole at its large detent, which Material's medium one cut in half below half the screen
                 var sheet = new BottomSheet(name);
-                sheet.scrollArea(intro(layers, settings == null ? null : (Node) settings.get()));
+                sheet.scrollArea(intro(layers));
                 // the intro's grouped background behind the title too, as a sheet of inset-grouped sections on iOS
                 sheet.getStyleClass().add(Styles.GROUPED);
                 sheet.show(shell);
@@ -154,8 +153,8 @@ public class SamplerPages {
             return shell;
         }
 
-        // the demo's preview, what it shows, and the open demo's layers and settings where given
-        private Region intro(BooleanProperty layers, Node settings) {
+        // the demo's preview, what it shows, and the open demo's layers where given
+        private Region intro(BooleanProperty layers) {
             var intro = new VBox();
             var preview = CatalogApps.introPreview(name);
             if (preview != null) {
@@ -167,9 +166,6 @@ public class SamplerPages {
             intro.getChildren().add(about);
             if (layers != null) {
                 intro.getChildren().add(new ListGroup(null, ListItem.toggle("Show layers", layers)));
-            }
-            if (settings != null) {
-                intro.getChildren().add(settings);
             }
             intro.getStyleClass().add(Styles.GROUPED);
             return intro;
@@ -252,12 +248,6 @@ public class SamplerPages {
         return new SamplerPage(group, name, description, width, demo);
     }
 
-    // the open demo's settings below its intro, made anew for each sheet, e.g. its drawer
-    static Shell settings(Shell shell, Supplier<Node> settings) {
-        shell.getProperties().put(SETTINGS, settings);
-        return shell;
-    }
-
     // what a demo opens over itself as it shows, e.g. its popover
     static Shell opening(Shell shell, Runnable opened) {
         shell.getProperties().put(OPENED, opened);
@@ -282,11 +272,10 @@ public class SamplerPages {
                 new SamplerPage(CONTENT, "Carousels", "Carousels, pager, page indicator", CarouselsPage::create),
                 new SamplerPage(CONTENT, "Progress and empty states", "Progress, skeletons, empty states", ProgressPage::create),
                 new SamplerPage(NAVIGATION, "Top app bars", "Titles, actions, selection mode", TopAppBarsPage::create),
-                demo(NAVIGATION, "Adaptive navigation", "Tabs, rail, sidebar and a drawer by width",
+                demo(NAVIGATION, "Adaptive navigation", "Tabs, rail, sidebar, and drawer",
                         AdaptiveNavigationPage::create, AdaptiveNavigationPage.WIDTH),
-                new SamplerPage(DIALOGS, "Dialogs and snackbars", "Alerts, dialogs, sheets, popover, snackbar",
+                new SamplerPage(DIALOGS, "Dialogs and snackbars", "Alerts, dialogs, sheets, tooltips, snackbar",
                         DialogsPage::create),
-                new SamplerPage(DIALOGS, "Tips", "Rich tooltips with an action and a caret", TipsPage::create),
                 new SamplerPage(STYLES, "Color", "The theme's colors by role", ColorPage::create),
                 new SamplerPage(STYLES, "Typography", "The platform's text styles", TypographyPage::create),
                 new SamplerPage(STYLES, "Icons", "The built-in icons by name", IconsPage::create),
@@ -507,19 +496,12 @@ public class SamplerPages {
     private static final String OPENED = "sampler-opened";
     private static final String SHOW_INFO = "sampler-show-info";
     private static final String CLOSE_PINNED = "sampler-close-pinned";
-    private static final String SETTINGS = "sampler-settings";
 
     // the demo's robots: name, family and firmware, status
     static final String[][] ROSTER = {
             {"Arm", "T8-9 and T5-4, firmware 2.4.1", "Connected"},
             {"Gripper", "T5-1, firmware 2.4.1", "Connected"},
             {"Mobile base", "R8-16, firmware 2.3.0", "Not responding"}};
-
-    // the roster's robots and their modules
-    static final String[][] ROBOT_MODULES = {
-            {"Arm", "Arm base", "Shoulder", "Elbow", "Wrist 1", "Wrist 2", "Wrist 3"},
-            {"Gripper", "Gripper", "Gripper camera"},
-            {"Mobile base", "Wheel front left", "Wheel front right", "Wheel rear left", "Wheel rear right", "Camera mast", "Lift"}};
 
     // the logs: robot and what, when and how long
     static final String[][] RECORDINGS = {{"Arm, pick and place", "Today 14:02, 3 min"}, {"Mobile base, hallway", "Today 11:40, 12 min"},
@@ -532,13 +514,11 @@ public class SamplerPages {
             {"Mobile base, hallway", "Nov 3, 11 min"}, {"Gripper, slip test", "Oct 31, 5 min"},
             {"Arm, calibration", "Oct 30, 1 min"}, {"Arm, step response", "Oct 29, 1 min"}};
 
-    // a module's housing with its output, a stack of groups and a log's lines, in the 24x24 box and stroke of the
+    // a module's housing with its output and a log's lines, in the 24x24 box and stroke of the
     // built-in icons
     static final Icon MODULE = Icon.ofPath("module", "Modules",
             "M5.5 7h13a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1 -2.5 2.5h-13a2.5 2.5 0 0 1 -2.5 -2.5v-9a2.5 2.5 0 0 1 2.5 -2.5z"
                     + "M9 7V4h6v3M12 15a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z");
-    static final Icon GROUPS = Icon.ofPath("groups", "Groups",
-            "M4 13h7v7H4zM13 13h7v7h-7zM8.5 4h7v7h-7z");
     static final Icon LOGS = Icon.ofPath("logs", "Logs",
             "M5.5 3h8l5 5v13h-13zM13.5 3v5h5M9 11.5h6M9 15h6M9 18.5h3");
 

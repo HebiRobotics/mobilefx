@@ -41,6 +41,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
@@ -125,6 +126,21 @@ public class PhoneCheckPagesTest {
                 assertSame(first, shell.getCurrentPage(), phone.name());
             });
         }
+    }
+
+    // the FAB's action in iOS's top bar shows something (iPhone round db7250fc)
+    @FxTest
+    public void shellsFabActionShowsASnackbar() throws Exception {
+        var content = showInThePhoneSampler(Phone.IPHONE_14_PRO, "Shell navigation");
+        var root = FxTester.runAndWait(() -> content.getScene().getRoot());
+        FxTester.runAndWait(() -> {
+            var shell = (Shell) content.lookup(".shell");
+            var add = (IconButton) shell.getCurrentPage().getTopAppBar().lookup(".fab-action");
+            assertNull(root.lookup(".snackbar"));
+            add.fire();
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> assertNotNull(root.lookup(".snackbar")));
     }
 
     // from the bar's button a popover below it on iOS, Android's bottom sheet; without a source the sheet over the page

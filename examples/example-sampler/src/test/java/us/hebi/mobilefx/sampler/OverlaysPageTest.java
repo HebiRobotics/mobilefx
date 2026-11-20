@@ -167,7 +167,7 @@ public class OverlaysPageTest {
     // its shell
     @Test
     public void demosShowTheirOverlaysOnTheRoot() {
-        String[][] pages = {{"Adaptive navigation", ".side-sheet", "Filters"}, {"Popover compact", ".overlay .popover-sheet", null}};
+        String[][] pages = {{"Stacked overlays", ".side-sheet", "Side sheet"}, {"Popover compact", ".overlay .popover-sheet", null}};
         for (String[] page : pages) {
             FxTester.runAndWait(() -> {
                 var sample = SamplerPages.all().stream().filter(each -> each.getName().equals(page[0])).findFirst().orElseThrow();

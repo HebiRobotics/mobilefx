@@ -21,7 +21,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.EmptyState;
-import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.FloatingActionButton;
 import us.hebi.mobilefx.controls.ListDetailPage;
 import us.hebi.mobilefx.controls.ListGroup;
@@ -91,7 +90,7 @@ public class CatalogTest {
             var catalog = new Catalog("Components", SamplerPages.all());
             var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
             catalog.search.setText("DRAWER");
-            assertEquals(List.of("# Navigation", "Adaptive navigation - Tabs, rail, sidebar and a drawer by width"),
+            assertEquals(List.of("# Navigation", "Adaptive navigation - Tabs, rail, sidebar, and drawer"),
                     lines(matches), "by name");
             catalog.search.setText("segments");
             assertEquals(List.of("# Controls", "Selection - Check box, switch, segments, chips"), lines(matches), "by what it shows");
@@ -121,7 +120,7 @@ public class CatalogTest {
             assertTrue(new Sampler().back(root));
             assertFalse(catalog.search.isExpanded());
             assertEquals("drawer", catalog.search.getText());
-            assertEquals(List.of("# Navigation", "Adaptive navigation - Tabs, rail, sidebar and a drawer by width"),
+            assertEquals(List.of("# Navigation", "Adaptive navigation - Tabs, rail, sidebar, and drawer"),
                     lines(rows(catalog)));
             catalog.search.setText("");
             long expected = SamplerPages.all().stream().filter(page -> !page.getGroup().equals(SamplerPages.CHECKS)).count() - 4;
@@ -412,21 +411,6 @@ public class CatalogTest {
         });
         FxTester.waitOut(Duration.seconds(1));
         FxTester.runAndWait(() -> assertNull(root.lookup(".full-screen-cover"), "gone after its exit"));
-    }
-
-    // the FAB's action in iOS's top bar shows something (iPhone round db7250fc)
-    @Test
-    public void theShellDemosAddShowsASnackbar() throws Exception {
-        var root = startSampler(393, 852);
-        open(split(root), "Adaptive navigation");
-        var demo = openDemo(root);
-        FxTester.runAndWait(() -> {
-            var add = (IconButton) demo.getCurrentPage().getTopAppBar().lookup(".fab-action");
-            assertNull(root.lookup(".snackbar"));
-            add.fire();
-        });
-        FxTester.waitForEvents();
-        FxTester.runAndWait(() -> assertNotNull(root.lookup(".snackbar")));
     }
 
     @Test

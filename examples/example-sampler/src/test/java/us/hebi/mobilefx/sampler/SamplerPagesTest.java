@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.application.ColorScheme;
+import javafx.css.PseudoClass;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -31,6 +32,7 @@ import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.Pulses;
+import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Switch;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
@@ -162,7 +164,7 @@ public class SamplerPagesTest {
                 var demo = CatalogTest.openDemo(root);
                 FxTester.runAndWait(() -> {
                     var demoPane = paneOf(demo.getCurrentPage().getTopAppBar());
-                    assertEquals("Modules", demoPane.queryAccessibleAttribute(AccessibleAttribute.TEXT), "the demo's page");
+                    assertEquals("Options", demoPane.queryAccessibleAttribute(AccessibleAttribute.TEXT), "the demo's page");
                     root.hideFullScreen(demo);
                 });
                 continue;
@@ -208,9 +210,9 @@ public class SamplerPagesTest {
         var shell = FxTester.runAndWait(() -> demo("Adaptive navigation").openDemo(root.getContent()));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
-            introSwitches(root, shell).getFirst().fire();
-            ((BottomSheet) root.lookup(".bottom-sheet")).hide();
-            FxTester.finishTransitions();
+            // as narrow as the bar of a page with actions of its own
+            shell.getCurrentPage().getTopAppBar().setMaxActions(2);
+            options(shell).getLast().getSegments().get(1).fire();
         });
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
@@ -224,50 +226,66 @@ public class SamplerPagesTest {
         });
     }
 
-    // Adaptive navigation's intro adds the drawer to the open demo and tiles it beside the pages, which it can only while
-    // the drawer is on, and takes it away again
+    // Adaptive navigation's options narrow the shell to a phone, which has the tab bar, and to a tablet, which has
+    // Material's rail and the iPad's tab bar at the top, and set its drawer modal or beside the pages
     @Test
-    public void adaptiveNavigationsIntroSetsUpTheDrawer() throws Exception {
+    public void adaptiveNavigationsOptionsChangeTheShell() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
             var root = FxTester.runAndWait(() -> new MobileRoot(new StackPane()));
             var scene = FxTester.showScene(() -> new Scene(root), 1210, 834);
             var shell = FxTester.runAndWait(() -> demo("Adaptive navigation").openDemo(root.getContent()));
             FxTester.waitForEvents();
-            var switches = FxTester.runAndWait(() -> {
+            var options = FxTester.runAndWait(() -> options(shell));
+            var width = options.getFirst().getSegments();
+            var drawer = options.getLast().getSegments();
+            FxTester.runAndWait(() -> {
                 assertNull(shell.getDrawer(), platform + " tabs only");
-                var both = introSwitches(root, shell);
-                assertTrue(both.getLast().isDisabled(), platform + " beside the pages without a drawer");
-                both.getFirst().fire();
-                return both;
+                assertFalse(shell.lookupAll(".rail .tab").isEmpty(), platform + " the sidebar or the rail on a desktop");
+                width.get(0).fire();
+            });
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                assertEquals(SamplerPages.PHONE_WIDTH, shell.getWidth(), platform + " a phone's width");
+                assertEquals(Shell.WidthClass.COMPACT, shell.getWidthClass(), platform + " a phone");
+                assertTrue(shell.lookupAll(".rail .tab").isEmpty(), platform + " the tab bar on a phone");
+                width.get(1).fire();
+            });
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> {
+                assertEquals(SamplerPages.TABLET_WIDTH, shell.getWidth(), platform + " a tablet's width");
+                if (platform == MobileOs.ANDROID) {
+                    assertFalse(shell.lookupAll(".rail .tab").isEmpty(), platform + " the rail on a tablet");
+                } else {
+                    assertTrue(shell.getPseudoClassStates().contains(PseudoClass.getPseudoClass("top-tabs")),
+                            platform + " the tab bar at the top on a tablet");
+                }
+                width.get(2).fire();
+                drawer.get(1).fire();
             });
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 assertNotNull(shell.getDrawer(), platform + " the drawer");
                 assertFalse(shell.isDrawerTiled(), platform + " modal");
-                assertFalse(switches.getLast().isDisabled(), platform + " beside the pages with the drawer");
-                switches.getLast().fire();
+                drawer.get(2).fire();
             });
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 assertTrue(shell.isDrawerTiled(), platform + " beside the pages");
-                switches.getFirst().fire();
+                drawer.get(0).fire();
             });
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 assertNull(shell.getDrawer(), platform + " off again");
-                assertTrue(switches.getLast().isDisabled(), platform + " beside the pages off again");
                 scene.getWindow().hide();
             });
         }
         FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
     }
 
-    // the switches of the open demo's intro, which its info button shows
-    private static List<Switch> introSwitches(MobileRoot root, Shell shell) {
-        SamplerPages.showInfo(shell);
-        FxTester.finishTransitions();
-        return root.lookupAll(".bottom-sheet .switch").stream().map(Switch.class::cast).toList();
+    // Adaptive navigation's width and drawer options on its first tab
+    private static List<SegmentedControl> options(Shell shell) {
+        return shell.lookupAll(".segmented-control").stream().map(SegmentedControl.class::cast).toList();
     }
 
     // a demo's info shows its preview on top and what it shows below, nothing else, and Maps its Show layers after
@@ -634,7 +652,7 @@ public class SamplerPagesTest {
             {"Library forms", "Progress and empty states", "EmptyState"},
             {"Shell", "Shell navigation", null},
             {"Navigation drawer", "Adaptive navigation", null},
-            {"Side sheet", "Adaptive navigation", "Modules"},
+            {"Side sheet", "Stacked overlays", null},
             // the bottom app bar's and the search's pages are pushed from the large title's tab
             {"Bottom app bar", "Shell navigation", "Large title"},
             {"Large title", "Shell navigation", "Large title"},
@@ -670,7 +688,7 @@ public class SamplerPagesTest {
             {"PID controller", "Live Charts", null},
             {"3D viewer", "3D Viewer", null},
             {"Gallery", "Photo Viewer", null},
-            {"Tips", "Tips", null},
+            {"Tips", "Dialogs and snackbars", "Tooltips and tips"},
             {"Emoji", "Text rendering", "Common emoji"},
             {"Tags in rows", "Avatars and tags", "Tags in rows"},
             {"Scrolling", "Scroll panes", null},

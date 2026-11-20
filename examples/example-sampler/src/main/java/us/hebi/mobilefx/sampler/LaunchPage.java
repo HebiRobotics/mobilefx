@@ -1,0 +1,81 @@
+package us.hebi.mobilefx.sampler;
+
+import javafx.application.Platform;
+import us.hebi.mobilefx.controls.ListDetailPage;
+import us.hebi.mobilefx.controls.Shell;
+import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
+/**
+ * Debug hook of the phone sampler: the page that sampler-launch.properties of the support directory names, by its
+ * catalog name or its export's file name, opens at the start as a tap on its row would, so the device scripts need no
+ * taps to reach it. The file stays for the next start.
+ *
+ * @author Florian Enner
+ * @since 20 Nov 2026
+ */
+final class LaunchPage {
+
+    /**
+     * Opens the file's page after the first layout, unless the auto export runs
+     */
+    static void open(Shell shell, Shell.Tab settings, boolean exporting) {
+        Path file = SamplerExport.support().resolve("sampler-launch.properties");
+        // an empty one counts as none for a host that can copy files but not remove them
+        if (CssReload.attributes(file) == null) {
+            return;
+        }
+        var launch = new Properties();
+        try (var reader = Files.newBufferedReader(file)) {
+            launch.load(reader);
+        } catch (IOException | IllegalArgumentException e) {
+            Sampler.log("sampler: launch page cannot read " + file + ": " + e);
+            return;
+        }
+        String name = launch.getProperty("page", "").trim();
+        if (name.isEmpty()) {
+            return;
+        }
+        if (exporting) {
+            Sampler.log("sampler: launch page " + name + " skipped, the auto export runs");
+            return;
+        }
+        var page = SamplerPages.all().stream()
+                .filter(sample -> SamplerExport.fileName(sample.getName()).equals(SamplerExport.fileName(name)))
+                .findFirst().orElse(null);
+        if (page == null) {
+            Sampler.log("sampler: launch page " + name + " not found");
+            return;
+        }
+        var scene = shell.getScene();
+        scene.addPostLayoutPulseListener(new Runnable() {
+            @Override
+            public void run() {
+                scene.removePostLayoutPulseListener(this);
+                Platform.runLater(() -> show(shell, settings, page));
+            }
+        });
+    }
+
+    // as a tap on its row: a demo over the catalog, a test page pushed by the Settings tab's catalog, any other shown by
+    // the Sampler tab's catalog
+    private static void show(Shell shell, Shell.Tab settings, SamplerPage page) {
+        if (page.isDemo()) {
+            page.openDemo(shell);
+        } else if (page.getGroup().equals(SamplerPages.CHECKS)) {
+            shell.select(settings);
+            shell.push(Sampler.detail(page));
+        } else {
+            ((ListDetailPage) shell.getCurrentPage()).showDetail(Sampler.detail(page));
+        }
+        Sampler.log("sampler: launch page " + page.getName());
+    }
+
+    private LaunchPage() {
+    }
+
+}

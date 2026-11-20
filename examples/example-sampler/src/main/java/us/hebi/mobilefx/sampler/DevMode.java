@@ -2,8 +2,8 @@ package us.hebi.mobilefx.sampler;
 
 /**
  * Whether the sampler was started or its phone image built with -Dmobilefx.sampler.mode=dev, which adds the tools
- * of the tests and the device scripts: the test pages, the logs, the CSS reload and the auto export. Off in a
- * store build.
+ * of the tests and the device scripts: the test pages, the logs, the CSS reload, the auto export and the launch page.
+ * Off in a store build.
  *
  * @author Florian Enner
  * @since 17 Nov 2026
