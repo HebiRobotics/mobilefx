@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.web;
 
-import javafx.concurrent.Worker.State;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,7 +11,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * An HTTP error is only reported, a gone process also fails the running load and cancels the open scripts
+ * An HTTP error is only reported, a gone process also ends the running load and cancels the open scripts
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -27,21 +26,24 @@ public class WebErrorTest {
     @BeforeEach
     public void createEngine() {
         FxTester.runAndWait(() -> {
-            engine = new WebEngine(1000);
-            engine.setOnError(events::add);
+            view = new WebView(1000);
+            engine = view.engine();
+            view.setOnError(events::add);
         });
     }
 
     @Test
     public void httpErrorKeepsTheLoad() {
         FxTester.runAndWait(() -> {
-            var worker = engine.getLoadWorker();
-            engine.load("https://example.com/missing");
+            var finished = new ArrayList<String>();
+            view.setOnPageFinished(event -> finished.add(event.getData()));
+            view.load("https://example.com/missing");
             engine.loadStarted("https://example.com/missing");
             engine.httpError("https://example.com/missing", 404);
-            assertEquals(State.RUNNING, worker.getState(), "the server's page still loads");
-            engine.loadFinished();
-            assertEquals(State.SUCCEEDED, worker.getState());
+            assertTrue(view.isLoading(), "the server's page still loads");
+            engine.loadFinished("https://example.com/missing");
+            assertEquals(List.of("https://example.com/missing"), finished);
+            assertEquals(1, events.size());
 
             var event = events.get(0);
             assertEquals(WebErrorEvent.HTTP_ERROR, event.getEventType());
@@ -53,16 +55,15 @@ public class WebErrorTest {
     }
 
     @Test
-    public void processGoneFailsTheLoadAndScripts() {
+    public void processGoneEndsTheLoadAndScripts() {
         FxTester.runAndWait(() -> {
-            var worker = engine.getLoadWorker();
-            engine.load("https://example.com");
+            view.load("https://example.com");
             engine.loadStarted("https://example.com/");
-            var script = engine.executeScript("1");
+            var script = view.executeScript("1");
             engine.processGone();
-            assertEquals(State.FAILED, worker.getState());
-            assertEquals("web content process terminated", worker.getException().getMessage());
+            assertFalse(view.isLoading());
             assertTrue(script.isCancelled());
+            assertEquals(1, events.size(), "no LOAD_FAILED besides");
 
             var event = events.get(0);
             assertEquals(WebErrorEvent.PROCESS_TERMINATED, event.getEventType());
@@ -73,10 +74,10 @@ public class WebErrorTest {
     }
 
     @Test
-    public void processGoneWithoutLoadKeepsTheWorker() {
+    public void processGoneWithoutLoadIsOnlyReported() {
         FxTester.runAndWait(() -> {
             engine.processGone();
-            assertEquals(State.READY, engine.getLoadWorker().getState());
+            assertFalse(view.isLoading());
             assertEquals(1, events.size());
         });
     }
@@ -84,7 +85,7 @@ public class WebErrorTest {
     @Test
     public void noHandlerDropsTheEvents() {
         FxTester.runAndWait(() -> {
-            engine.setOnError(null);
+            view.setOnError(null);
             engine.httpError("https://example.com/", 500);
             engine.processGone();
             assertTrue(events.isEmpty());
@@ -94,7 +95,7 @@ public class WebErrorTest {
     @Test
     public void closedEngineFiresNothing() {
         FxTester.runAndWait(() -> {
-            engine.close();
+            view.close();
             engine.httpError("https://example.com/", 500);
             engine.processGone();
             assertTrue(events.isEmpty());
@@ -110,7 +111,7 @@ public class WebErrorTest {
             thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
             try {
                 var failure = new IllegalStateException("handler");
-                engine.setOnError(event -> {
+                view.setOnError(event -> {
                     throw failure;
                 });
                 WebEngine.onProcessGone(null, 1000);
@@ -121,6 +122,7 @@ public class WebErrorTest {
         });
     }
 
+    private WebView view;
     private WebEngine engine;
     private final List<WebErrorEvent> events = new ArrayList<>();
 

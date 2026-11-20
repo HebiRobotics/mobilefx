@@ -14,16 +14,18 @@ void mobilefx_web_on_title(void *thread, int id, const char *title);
 void mobilefx_web_on_location(void *thread, int id, const char *url);
 void mobilefx_web_on_script_result(void *thread, int id, long long call, const char *json, const char *error);
 void mobilefx_web_on_function_call(void *thread, int id, long long call, const char *message);
-void mobilefx_web_on_history(void *thread, int id, const char *json);
+void mobilefx_web_on_back_forward(void *thread, int id, int canGoBack, int canGoForward);
 void mobilefx_web_on_dialog(void *thread, int id, long long call, int kind, const char *message, const char *defaultValue);
 void mobilefx_web_on_navigation(void *thread, int id, long long call, const char *url, int userGesture);
 void mobilefx_web_on_permission(void *thread, int id, long long call, const char *origin, int kinds);
+void mobilefx_web_on_http_auth(void *thread, int id, long long call, const char *host, const char *realm);
 void mobilefx_web_on_http_error(void *thread, int id, const char *url, int status);
 void mobilefx_web_on_process_gone(void *thread, int id);
 void mobilefx_web_on_download(void *thread, int id, const char *url, const char *mimeType, const char *suggestedName,
         long long contentLength);
 void mobilefx_web_on_cookies(void *thread, long long call, const char *json);
 void mobilefx_web_on_data_done(void *thread, long long call, int ok);
+void mobilefx_web_on_console(void *thread, int id, int level, const char *message);
 
 static jclass webViewClass; // a global ref in Dalvik
 
@@ -71,9 +73,37 @@ int mobilefx_web_create(void) {
     return viewId;
 }
 
-// Loads a URL, called directly by the image
-void mobilefx_web_load(int id, const char *url) {
-    callString("load", id, url);
+// Loads a URL with its headers as a JSON object, which may be NULL. Called directly by the image
+void mobilefx_web_load(int id, const char *url, const char *headers) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("load", "(ILjava/lang/String;Ljava/lang/String;)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    jstring dalvikUrl = mobile_platform_new_string(dalvikEnv, url);
+    jstring dalvikHeaders = mobile_platform_new_string(dalvikEnv, headers);
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, dalvikUrl, dalvikHeaders);
+    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikUrl);
+    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikHeaders);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// Posts the length bytes of the body to a URL as a form, called directly by the image
+void mobilefx_web_post(int id, const char *url, const char *body, int length) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("post", "(ILjava/lang/String;[B)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    jstring dalvikUrl = mobile_platform_new_string(dalvikEnv, url);
+    jbyteArray dalvikBody = (*dalvikEnv)->NewByteArray(dalvikEnv, length);
+    (*dalvikEnv)->SetByteArrayRegion(dalvikEnv, dalvikBody, 0, length, (const jbyte *) body);
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, dalvikUrl, dalvikBody);
+    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikBody);
+    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikUrl);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
 // Loads content of a MIME type as UTF-8, relative URLs against baseUri, which may be NULL. Called directly by the image
@@ -147,19 +177,15 @@ void mobilefx_web_set_font_scale(int id, double scale) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// android.webkit.WebView has no long-press menu for links and images, so there is nothing to switch
-void mobilefx_web_set_context_menu_enabled(int id, int enabled) {
-}
-
-// Moves by offset in the history if there is an entry there, called directly by the image
-void mobilefx_web_go(int id, int offset) {
+// Goes back for -1 and forward for 1 if there is a page there, called directly by the image
+void mobilefx_web_go(int id, int direction) {
     int attached;
     jmethodID method;
     JNIEnv *dalvikEnv = findDalvik("go", "(II)V", &method, &attached);
     if (dalvikEnv == NULL) {
         return;
     }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jint) offset);
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jint) direction);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
@@ -196,7 +222,7 @@ void mobilefx_web_function_result(int id, long long call, const char *reply) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// Sets which of the page's dialogs the image answers, 1 alert, 2 confirm, 4 prompt. Called directly by the image
+// Sets whether the image answers the page's dialogs, nonzero for all three. Called directly by the image
 void mobilefx_web_set_dialog_handlers(int id, int mask) {
     int attached;
     jmethodID method;
@@ -273,6 +299,35 @@ void mobilefx_web_permission_result(int id, long long call, int granted) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
+// Sets whether the image answers the servers' logins, called directly by the image
+void mobilefx_web_set_http_auth_handler(int id, int on) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("setHttpAuthHandler", "(IZ)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (on != 0));
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// Logs in or cancels a login, user and password only with ok. Called directly by the image
+void mobilefx_web_http_auth_result(int id, long long call, int ok, const char *user, const char *password) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("httpAuthResult", "(IJZLjava/lang/String;Ljava/lang/String;)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    jstring dalvikUser = mobile_platform_new_string(dalvikEnv, user);
+    jstring dalvikPassword = mobile_platform_new_string(dalvikEnv, password);
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jlong) call, (jboolean) (ok != 0),
+            dalvikUser, dalvikPassword);
+    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikUser);
+    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikPassword);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
 // Reads the cookies of a URL from the app's store, called directly by the image. nativeCookies answers with the call
 void mobilefx_web_get_cookies(long long call, const char *url) {
     int attached;
@@ -312,6 +367,30 @@ void mobilefx_web_clear_data(long long call, int types) {
         return;
     }
     (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jlong) call, (jint) types);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// Sets whether chrome://inspect may attach to every WebView of the process, called directly by the image
+void mobilefx_web_set_inspectable(int on) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("setInspectable", "(Z)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jboolean) (on != 0));
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// Sets whether the image hears the page's console, called directly by the image
+void mobilefx_web_set_console_handler(int id, int on) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("setConsoleHandler", "(IZ)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (on != 0));
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
@@ -413,16 +492,14 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeFun
     free(messageChars);
 }
 
-// The back-forward list as JSON text
-JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeHistory(
-        JNIEnv *env, jclass type, jint id, jstring json) {
+// Whether the view can go back and forward
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeBackForward(
+        JNIEnv *env, jclass type, jint id, jboolean canGoBack, jboolean canGoForward) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
-    char *jsonChars = mobile_platform_utf8_chars(env, json);
-    mobilefx_web_on_history(thread, id, jsonChars);
-    free(jsonChars);
+    mobilefx_web_on_back_forward(thread, id, canGoBack, canGoForward);
 }
 
 // The page raised a dialog, kind 0 alert, 1 confirm, 2 prompt; mobilefx_web_dialog_result answers with the call
@@ -461,6 +538,20 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativePer
     char *originChars = mobile_platform_utf8_chars(env, origin);
     mobilefx_web_on_permission(thread, id, call, originChars, kinds);
     free(originChars);
+}
+
+// A server asks for a login; mobilefx_web_http_auth_result answers with the call
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeHttpAuth(
+        JNIEnv *env, jclass type, jint id, jlong call, jstring host, jstring realm) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    char *hostChars = mobile_platform_utf8_chars(env, host);
+    char *realmChars = mobile_platform_utf8_chars(env, realm);
+    mobilefx_web_on_http_auth(thread, id, call, hostChars, realmChars);
+    free(hostChars);
+    free(realmChars);
 }
 
 // The main frame's document came with an HTTP error status
@@ -521,4 +612,16 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeDat
         return;
     }
     mobilefx_web_on_data_done(thread, call, ok);
+}
+
+// The page wrote to its console, level 0 log, 1 debug, 2 info, 3 warning, 4 error
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeConsole(
+        JNIEnv *env, jclass type, jint id, jint level, jstring message) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    char *messageChars = mobile_platform_utf8_chars(env, message);
+    mobilefx_web_on_console(thread, id, level, messageChars);
+    free(messageChars);
 }

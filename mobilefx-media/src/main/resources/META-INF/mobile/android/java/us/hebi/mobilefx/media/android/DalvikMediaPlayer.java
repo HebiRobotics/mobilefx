@@ -144,6 +144,23 @@ public final class DalvikMediaPlayer {
         });
     }
 
+    // A player that mixes leaves the audio focus alone, so other apps keep playing
+    static void setMixWithOthers(final int id, final boolean mix) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = found(id);
+                if (state == null) {
+                    return;
+                }
+                state.mixWithOthers = mix;
+                if (state.player != null) {
+                    state.player.setAudioAttributes(MEDIA, !mix);
+                }
+            }
+        });
+    }
+
     // Nothing reaches the image for this player once it ran
     static void close(final int id) {
         MAIN.post(new Runnable() {
@@ -219,7 +236,7 @@ public final class DalvikMediaPlayer {
             return; // waits for a later call
         }
         ExoPlayer player = new ExoPlayer.Builder(activity.getApplicationContext()).build();
-        player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).build(), true);
+        player.setAudioAttributes(MEDIA, !state.mixWithOthers);
         player.setRepeatMode(state.looping ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
         player.setPlaybackParameters(new PlaybackParameters((float) state.rate));
         player.setVolume((float) state.volume);
@@ -402,6 +419,7 @@ public final class DalvikMediaPlayer {
         double rate = 1;
         double volume = 1;
         boolean looping;
+        boolean mixWithOthers;
         int view; // the id of the view that shows the player, 0 for none
         boolean ready;
         boolean ticking;
@@ -433,6 +451,7 @@ public final class DalvikMediaPlayer {
     private static final AtomicInteger lastId = new AtomicInteger();
     private static final Map<Integer, State> states = new HashMap<>(); // UI thread only
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final AudioAttributes MEDIA = new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).build();
     private static final long TICK_MS = 100;
 
 }

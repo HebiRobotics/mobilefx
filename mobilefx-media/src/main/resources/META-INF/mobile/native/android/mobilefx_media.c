@@ -110,6 +110,18 @@ void mobilefx_media_player_set_looping(int player, int looping) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
+// Leaves the audio focus alone while mixing, called directly by the image
+void mobilefx_media_player_set_mix_with_others(int player, int mix) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findPlayer("setMixWithOthers", "(IZ)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, playerClass, method, (jint) player, (jboolean) (mix != 0));
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
 // Removes the listeners, unbinds and releases the player, called directly by the image
 void mobilefx_media_player_close(int player) {
     callId("close", player);
@@ -137,6 +149,18 @@ void mobilefx_media_view_set_player(int view, int player) {
         return;
     }
     (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, viewClass, method, (jint) view, (jint) player);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// Crops a video of that size to the view's frame, 0 by 0 to stretch it there. Called directly by the image
+void mobilefx_media_view_set_crop(int view, int width, int height) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findView("setCrop", "(III)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, viewClass, method, (jint) view, (jint) width, (jint) height);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 

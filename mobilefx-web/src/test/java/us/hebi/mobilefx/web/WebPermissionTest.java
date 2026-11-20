@@ -29,7 +29,10 @@ public class WebPermissionTest {
 
     @BeforeEach
     public void createEngine() {
-        FxTester.runAndWait(() -> engine = new WebEngine(1001));
+        FxTester.runAndWait(() -> {
+            view = new WebView(1001);
+            engine = view.engine();
+        });
     }
 
     @Test
@@ -65,11 +68,11 @@ public class WebPermissionTest {
     public void handlerSeesOriginAndKinds() {
         FxTester.runAndWait(() -> {
             var events = new ArrayList<WebPermissionEvent>();
-            engine.setOnPermissionRequest(events::add);
+            view.setOnPermissionRequest(events::add);
             engine.permissionRequested(1, "https://example.com", 3);
             assertEquals(1, events.size());
             assertSame(WebPermissionEvent.PERMISSION_REQUEST, events.get(0).getEventType());
-            assertSame(engine, events.get(0).getSource());
+            assertSame(view, events.get(0).getSource());
             assertEquals("https://example.com", events.get(0).getOrigin());
             assertEquals(Set.of(CAMERA, MICROPHONE), events.get(0).getPermissions());
             assertNotNull(events.get(0).toString());
@@ -81,18 +84,18 @@ public class WebPermissionTest {
     public void secondAnswerDoesNothing() {
         FxTester.runAndWait(() -> {
             var answers = new ArrayList<Boolean>();
-            var event = new WebPermissionEvent(engine, WebPermissionEvent.PERMISSION_REQUEST, "https://example.com",
+            var event = new WebPermissionEvent(view, WebPermissionEvent.PERMISSION_REQUEST, "https://example.com",
                     Set.of(LOCATION), answers::add);
             event.deny();
             event.grant();
-            ((WebPermissionEvent) event.copyFor(engine, null)).grant();
+            ((WebPermissionEvent) event.copyFor(view, null)).grant();
             assertEquals(List.of(false), answers);
         });
     }
 
     @Test
     public void answersOffTheFxThreadFail() {
-        var event = new WebPermissionEvent(engine, WebPermissionEvent.PERMISSION_REQUEST, "https://example.com",
+        var event = new WebPermissionEvent(view, WebPermissionEvent.PERMISSION_REQUEST, "https://example.com",
                 Set.of(CAMERA), answer -> fail());
         assertThrows(IllegalStateException.class, event::grant);
     }
@@ -102,8 +105,8 @@ public class WebPermissionTest {
         FxTester.runAndWait(() -> {
             engine.permissionRequested(1, "https://example.com", 1);
             var events = new ArrayList<WebPermissionEvent>();
-            engine.setOnPermissionRequest(events::add);
-            engine.close();
+            view.setOnPermissionRequest(events::add);
+            view.close();
             engine.permissionRequested(2, "https://example.com", 1);
             assertEquals(List.of(), events);
         });
@@ -119,7 +122,7 @@ public class WebPermissionTest {
             try {
                 var failure = new IllegalStateException("handler");
                 var events = new ArrayList<WebPermissionEvent>();
-                engine.setOnPermissionRequest(event -> {
+                view.setOnPermissionRequest(event -> {
                     events.add(event);
                     throw failure;
                 });
@@ -132,6 +135,7 @@ public class WebPermissionTest {
         });
     }
 
+    private WebView view;
     private WebEngine engine;
 
 }

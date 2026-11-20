@@ -26,8 +26,9 @@ public class WebDownloadTest {
     @BeforeEach
     public void createEngine() {
         FxTester.runAndWait(() -> {
-            engine = new WebEngine(1000);
-            engine.setOnDownload(events::add);
+            view = new WebView(1000);
+            engine = view.engine();
+            view.setOnDownload(events::add);
         });
     }
 
@@ -55,7 +56,7 @@ public class WebDownloadTest {
     @Test
     public void noHandlerDropsTheEvent() {
         FxTester.runAndWait(() -> {
-            engine.setOnDownload(null);
+            view.setOnDownload(null);
             engine.downloadStarted("https://example.com/a.zip", "application/zip", "a.zip", 10);
             assertTrue(events.isEmpty());
         });
@@ -64,7 +65,7 @@ public class WebDownloadTest {
     @Test
     public void closedEngineFiresNothing() {
         FxTester.runAndWait(() -> {
-            engine.close();
+            view.close();
             engine.downloadStarted("https://example.com/a.zip", "application/zip", "a.zip", 10);
             assertTrue(events.isEmpty());
         });
@@ -79,7 +80,7 @@ public class WebDownloadTest {
             thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
             try {
                 var failure = new IllegalStateException("handler");
-                engine.setOnDownload(event -> {
+                view.setOnDownload(event -> {
                     throw failure;
                 });
                 WebEngine.onFx(() -> engine.downloadStarted("https://example.com/a.zip", "application/zip", "a.zip", 10));
@@ -90,6 +91,7 @@ public class WebDownloadTest {
         });
     }
 
+    private WebView view;
     private WebEngine engine;
     private final List<WebDownloadEvent> events = new ArrayList<>();
 

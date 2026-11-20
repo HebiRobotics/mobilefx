@@ -20,7 +20,6 @@ import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Styles;
-import us.hebi.mobilefx.media.Media;
 import us.hebi.mobilefx.media.MediaPlayer;
 import us.hebi.mobilefx.media.MediaView;
 
@@ -42,8 +41,9 @@ public final class VideoPage extends Page {
         bundled.setSelected(true);
         bundled.setOnAction(event -> open(CLIP));
         hls.setOnAction(event -> open(HLS));
-        loop.selectedProperty().addListener(obs -> player.setCycleCount(loop.isSelected() ? MediaPlayer.INDEFINITE : 1));
-        getTopAppBar().getOverflowItems().addAll(bundled, hls, new SeparatorMenuItem(), loop);
+        loop.selectedProperty().addListener(obs -> player.setLooping(loop.isSelected()));
+        mix.selectedProperty().addListener(obs -> player.setMixWithOthers(mix.isSelected()));
+        getTopAppBar().getOverflowItems().addAll(bundled, hls, new SeparatorMenuItem(), loop, mix);
 
         // follows the player while not dragged and seeks once let go, also after a tap on the track
         position.valueProperty().addListener(obs -> {
@@ -68,7 +68,7 @@ public final class VideoPage extends Page {
         failed.setIcon(Icons.WARNING);
         failed.setTitle("Cannot play");
         failed.setVisible(false);
-        view.setPreserveRatio(true);
+        view.setFit(MediaView.Fit.FIT);
         open(CLIP);
 
         content.getStyleClass().add("video");
@@ -76,7 +76,7 @@ public final class VideoPage extends Page {
         // the player and the view close with the page, which the sampler makes anew for each visit
         content.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
-                player.dispose();
+                player.close();
                 view.close();
             }
         });
@@ -110,30 +110,30 @@ public final class VideoPage extends Page {
     // a new player for the source in place of the old one
     private void open(String source) {
         if (player != null) {
-            player.statusProperty().removeListener(statusChanged);
+            player.playingProperty().removeListener(playingChanged);
+            player.bufferingProperty().removeListener(playingChanged);
+            player.errorProperty().removeListener(errorChanged);
             player.currentTimeProperty().removeListener(timeChanged);
-            player.getMedia().durationProperty().removeListener(durationChanged);
-            player.dispose();
+            player.durationProperty().removeListener(durationChanged);
+            player.close();
         }
-        player = new MediaPlayer(new Media(source));
-        player.setCycleCount(loop.isSelected() ? MediaPlayer.INDEFINITE : 1);
-        player.setOnError(() -> {
-            failed.setText(player.getError().getMessage());
-            failed.setVisible(true);
-        });
-        player.statusProperty().addListener(statusChanged);
+        player = new MediaPlayer(source);
+        player.setLooping(loop.isSelected());
+        player.setMixWithOthers(mix.isSelected());
+        player.playingProperty().addListener(playingChanged);
+        player.bufferingProperty().addListener(playingChanged);
+        player.errorProperty().addListener(errorChanged);
         player.currentTimeProperty().addListener(timeChanged);
-        player.getMedia().durationProperty().addListener(durationChanged);
+        player.durationProperty().addListener(durationChanged);
         view.setMediaPlayer(player);
-        failed.setVisible(false);
-        statusChanged.invalidated(null);
+        playingChanged.invalidated(null);
+        errorChanged.invalidated(null);
         durationChanged.invalidated(null);
         timeChanged.invalidated(null);
     }
 
     private boolean isPlaying() {
-        var status = player.getStatus();
-        return status == MediaPlayer.Status.PLAYING || status == MediaPlayer.Status.STALLED;
+        return player.isPlaying() || player.isBuffering();
     }
 
     private void updateTime() {
@@ -168,9 +168,17 @@ public final class VideoPage extends Page {
     private final RadioMenuItem bundled = new RadioMenuItem("Bundled clip");
     private final RadioMenuItem hls = new RadioMenuItem("HLS stream");
     private final CheckMenuItem loop = new CheckMenuItem("Loop");
-    private final InvalidationListener statusChanged = obs -> play.setIcon(isPlaying() ? Icons.PAUSE : Icons.PLAY);
+    private final CheckMenuItem mix = new CheckMenuItem("Mix with other audio");
+    private final InvalidationListener playingChanged = obs -> play.setIcon(isPlaying() ? Icons.PAUSE : Icons.PLAY);
+    private final InvalidationListener errorChanged = obs -> {
+        var error = player.getError();
+        if (error != null) {
+            failed.setText(error.getMessage());
+        }
+        failed.setVisible(error != null);
+    };
     private final InvalidationListener durationChanged = obs -> {
-        var duration = player.getMedia().getDuration();
+        var duration = player.getDuration();
         boolean known = !duration.isUnknown() && !duration.isIndefinite();
         following = true;
         position.setDisable(!known);

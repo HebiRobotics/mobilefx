@@ -13,7 +13,7 @@
     <groupId>us.hebi.mobilefx</groupId>
     <artifactId>mobilefx-media</artifactId>
     <name>mobilefx-media</name>
-    <description>Audio and video in the scene, AVPlayer and Media3 ExoPlayer behind JavaFX's Media, MediaPlayer and MediaView API</description>
+    <description>Audio and video in the scene, a MediaPlayer over AVPlayer and Media3 ExoPlayer and a MediaView of its video</description>
 
     <properties>
         <maven.deploy.skip>false</maven.deploy.skip>

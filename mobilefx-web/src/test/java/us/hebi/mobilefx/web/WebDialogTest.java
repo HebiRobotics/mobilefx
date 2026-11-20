@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.web;
 
+import javafx.event.EventType;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,10 +10,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static us.hebi.mobilefx.web.WebEngine.*;
+import static us.hebi.mobilefx.web.WebDialogEvent.*;
 
 /**
- * Alert, confirm and prompt follow JavaFX's handler semantics and tell the native which handlers are set
+ * Alert, confirm and prompt reach the handler as one event, which is answered once, now or later
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -26,69 +27,97 @@ public class WebDialogTest {
 
     @BeforeEach
     public void createEngine() {
-        FxTester.runAndWait(() -> engine = new WebEngine(1000));
+        FxTester.runAndWait(() -> {
+            view = new WebView(1000);
+            engine = view.engine();
+        });
     }
 
     @Test
-    public void alertTellsTheHandler() {
+    public void handlerSeesTypeMessageAndDefault() {
         FxTester.runAndWait(() -> {
-            var events = new ArrayList<WebEvent<String>>();
-            engine.setOnAlert(events::add);
-            assertAnswer(1, null, engine.answerDialog(DIALOG_ALERT, "hi", null));
+            var events = new ArrayList<WebDialogEvent>();
+            view.setOnDialog(events::add);
+            request(ALERT, "hi", "ignored");
+            request(CONFIRM, "sure?", null);
+            request(PROMPT, "name?", "def");
+            assertEquals(List.of(ALERT, CONFIRM, PROMPT), events.stream().map(WebDialogEvent::getEventType).toList());
+            assertSame(view, events.get(0).getSource());
+            assertEquals("hi", events.get(0).getMessage());
+            assertNull(events.get(0).getDefaultValue());
+            assertEquals("def", events.get(2).getDefaultValue());
+            assertNotNull(events.get(2).toString());
+            events.forEach(WebDialogEvent::cancel);
+        });
+    }
+
+    @Test
+    public void answersCarryOkAndThePromptsText() {
+        FxTester.runAndWait(() -> {
+            view.setOnDialog(event -> event.confirm("text"));
+            assertEquals(List.of("ok null"), request(ALERT, "hi", null));
+            assertEquals(List.of("ok null"), request(CONFIRM, "sure?", null));
+            assertEquals(List.of("ok text"), request(PROMPT, "name?", "def"));
+            view.setOnDialog(WebDialogEvent::confirm);
+            assertEquals(List.of("ok def"), request(PROMPT, "name?", "def"));
+            assertEquals(List.of("ok "), request(PROMPT, "name?", null));
+            view.setOnDialog(event -> event.confirm(null));
+            assertEquals(List.of("ok "), request(PROMPT, "name?", "def"));
+            view.setOnDialog(WebDialogEvent::cancel);
+            assertEquals(List.of("cancel null"), request(CONFIRM, "sure?", null));
+            assertEquals(List.of("cancel null"), request(PROMPT, "name?", "def"));
+        });
+    }
+
+    @Test
+    public void answerGivenLater() {
+        var events = new ArrayList<WebDialogEvent>();
+        var answers = FxTester.runAndWait(() -> {
+            view.setOnDialog(events::add);
+            return request(PROMPT, "name?", "def");
+        });
+        FxTester.runAndWait(() -> {
+            assertEquals(List.of(), answers);
+            events.get(0).confirm("later");
+            assertEquals(List.of("ok later"), answers);
+        });
+    }
+
+    @Test
+    public void secondAnswerDoesNothing() {
+        FxTester.runAndWait(() -> {
+            view.setOnDialog(event -> {
+                event.cancel();
+                event.confirm("text");
+                ((WebDialogEvent) event.copyFor(view, null)).confirm();
+            });
+            assertEquals(List.of("cancel null"), request(PROMPT, "name?", "def"));
+        });
+    }
+
+    @Test
+    public void answersOffTheFxThreadFail() {
+        var event = new WebDialogEvent(view, ALERT, "hi", null, (ok, text) -> fail());
+        assertThrows(IllegalStateException.class, event::confirm);
+    }
+
+    @Test
+    public void missingHandlerOrClosedEngineCancels() {
+        FxTester.runAndWait(() -> {
+            assertEquals(List.of("cancel null"), request(PROMPT, "name?", ""));
+            engine.dialogRequested(1, 2, "name?", "");
+            var events = new ArrayList<WebDialogEvent>();
+            view.setOnDialog(events::add);
+            engine.dialogRequested(2, 1, "sure?", null);
+            view.close();
+            events.get(0).confirm();
+            engine.dialogRequested(3, 1, "sure?", null);
             assertEquals(1, events.size());
-            assertSame(WebEvent.ALERT, events.get(0).getEventType());
-            assertSame(engine, events.get(0).getSource());
-            assertEquals("hi", events.get(0).getData());
-            assertNotNull(events.get(0).toString());
         });
     }
 
     @Test
-    public void confirmAnswersTheBoolean() {
-        FxTester.runAndWait(() -> {
-            var messages = new ArrayList<String>();
-            List<Boolean> results = new ArrayList<>(List.of(true, false));
-            results.add(null);
-            engine.setConfirmHandler(message -> {
-                messages.add(message);
-                return results.remove(0);
-            });
-            assertAnswer(1, null, engine.answerDialog(DIALOG_CONFIRM, "sure?", null));
-            assertAnswer(0, null, engine.answerDialog(DIALOG_CONFIRM, "sure?", null));
-            assertAnswer(0, null, engine.answerDialog(DIALOG_CONFIRM, "sure?", null));
-            assertEquals(List.of("sure?", "sure?", "sure?"), messages);
-        });
-    }
-
-    @Test
-    public void promptAnswersTheText() {
-        FxTester.runAndWait(() -> {
-            var data = new ArrayList<PromptData>();
-            engine.setPromptHandler(prompt -> {
-                data.add(prompt);
-                return data.size() == 1 ? "text" : null;
-            });
-            assertAnswer(1, "text", engine.answerDialog(DIALOG_PROMPT, "name?", "def"));
-            assertAnswer(0, null, engine.answerDialog(DIALOG_PROMPT, "name?", null));
-            assertEquals("name?", data.get(0).getMessage());
-            assertEquals("def", data.get(0).getDefaultValue());
-            assertNull(data.get(1).getDefaultValue());
-            assertNotNull(data.get(0).toString());
-        });
-    }
-
-    @Test
-    public void missingHandlerAnswersCancelled() {
-        FxTester.runAndWait(() -> {
-            assertAnswer(0, null, engine.answerDialog(DIALOG_ALERT, "hi", null));
-            assertAnswer(0, null, engine.answerDialog(DIALOG_CONFIRM, "sure?", null));
-            assertAnswer(0, null, engine.answerDialog(DIALOG_PROMPT, "name?", ""));
-            engine.dialogRequested(1, DIALOG_PROMPT, "name?", "");
-        });
-    }
-
-    @Test
-    public void throwingHandlerAnswersCancelledAndReports() {
+    public void throwingHandlerCancelsAndReports() {
         FxTester.runAndWait(() -> {
             var thread = Thread.currentThread();
             var previous = thread.getUncaughtExceptionHandler();
@@ -96,11 +125,11 @@ public class WebDialogTest {
             thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
             try {
                 var failure = new IllegalStateException("handler");
-                engine.setConfirmHandler(message -> {
+                view.setOnDialog(event -> {
                     throw failure;
                 });
-                assertAnswer(0, null, engine.answerDialog(DIALOG_CONFIRM, "sure?", null));
-                engine.dialogRequested(1, DIALOG_CONFIRM, "sure?", null);
+                assertEquals(List.of("cancel null"), request(CONFIRM, "sure?", null));
+                engine.dialogRequested(1, 1, "sure?", null);
                 assertEquals(List.of(failure, failure), reported);
             } finally {
                 thread.setUncaughtExceptionHandler(previous);
@@ -108,23 +137,14 @@ public class WebDialogTest {
         });
     }
 
-    @Test
-    public void maskHasTheSetHandlers() {
-        FxTester.runAndWait(() -> {
-            for (int mask = 0; mask < 8; mask++) {
-                engine.setOnAlert((mask & 1) != 0 ? event -> { } : null);
-                engine.setConfirmHandler((mask & 2) != 0 ? message -> true : null);
-                engine.setPromptHandler((mask & 4) != 0 ? prompt -> "" : null);
-                assertEquals(mask, engine.dialogMask());
-            }
-        });
+    // the answers as "ok text" or "cancel text"
+    private List<String> request(EventType<WebDialogEvent> type, String message, String defaultValue) {
+        var answers = new ArrayList<String>();
+        engine.requestDialog(type, message, defaultValue, (ok, text) -> answers.add((ok ? "ok " : "cancel ") + text));
+        return answers;
     }
 
-    private static void assertAnswer(int ok, String text, WebEngine.DialogAnswer answer) {
-        assertEquals(ok, answer.ok, "ok");
-        assertEquals(text, answer.text, "text");
-    }
-
+    private WebView view;
     private WebEngine engine;
 
 }

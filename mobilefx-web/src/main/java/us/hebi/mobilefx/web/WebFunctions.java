@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
- * The functions an engine offers its pages as window.app, the shim that defines them and the calls they get
+ * The functions a view offers its pages as window.app, the shim that defines them and the calls they get
  *
  * @author Florian Enner
  * @since 20 Nov 2026

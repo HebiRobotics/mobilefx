@@ -13,18 +13,18 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.GeolocationPermissions;
+import android.webkit.HttpAuthHandler;
 import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
-import android.webkit.WebBackForwardList;
 import android.webkit.WebChromeClient;
-import android.webkit.WebHistoryItem;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -86,7 +86,9 @@ public final class DalvikWebView {
         return state.id;
     }
 
-    static void load(final int id, final String url) {
+    // The headers as a JSON object of strings, which may be null
+    static void load(final int id, final String url, String headers) {
+        final Map<String, String> headerMap = headers(headers);
         MAIN.post(new Runnable() {
             @Override
             public void run() {
@@ -95,10 +97,32 @@ public final class DalvikWebView {
                     return;
                 }
                 state.lastUrl = url;
+                state.lastHeaders = headerMap;
                 if (state.view != null) {
-                    state.view.loadUrl(url);
+                    state.view.loadUrl(url, headerMap);
                 } else {
                     state.setPending(url, null, null, null);
+                }
+            }
+        });
+    }
+
+    // A form post, which a reload without history, as after the render process died, does not repeat
+    static void post(final int id, final String url, final byte[] body) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = states.get(id);
+                if (state == null) {
+                    return;
+                }
+                state.lastUrl = null;
+                state.lastHeaders = Collections.emptyMap();
+                if (state.view != null) {
+                    state.view.postUrl(url, body);
+                } else {
+                    state.setPending(url, null, null, null);
+                    state.body = body;
                 }
             }
         });
@@ -114,6 +138,7 @@ public final class DalvikWebView {
                     return;
                 }
                 state.lastUrl = null;
+                state.lastHeaders = Collections.emptyMap();
                 if (state.view != null) {
                     state.view.loadDataWithBaseURL(baseUri, content, mimeType, "UTF-8", null);
                 } else {
@@ -124,7 +149,7 @@ public final class DalvikWebView {
     }
 
     // Before the view exists the pending load is the reload. A view with no history, as after its render process
-    // died, loads the last url or a blank page
+    // died, loads the last url with its headers or a blank page
     static void reload(final int id) {
         MAIN.post(new Runnable() {
             @Override
@@ -134,7 +159,7 @@ public final class DalvikWebView {
                     return;
                 }
                 if (state.view.copyBackForwardList().getSize() == 0) {
-                    state.view.loadUrl(state.lastUrl != null ? state.lastUrl : "about:blank");
+                    state.view.loadUrl(state.lastUrl != null ? state.lastUrl : "about:blank", state.lastHeaders);
                 } else {
                     state.view.reload();
                 }
@@ -225,14 +250,19 @@ public final class DalvikWebView {
         });
     }
 
-    // Moves by offset in the history, nothing without a view or an entry there
-    static void go(final int id, final int offset) {
+    // Goes back for -1 and forward for 1, nothing without a view or a page there
+    static void go(final int id, final int direction) {
         MAIN.post(new Runnable() {
             @Override
             public void run() {
                 State state = states.get(id);
-                if (state != null && state.view != null && state.view.canGoBackOrForward(offset)) {
-                    state.view.goBackOrForward(offset);
+                if (state == null || state.view == null) {
+                    return;
+                }
+                if (direction < 0 && state.view.canGoBack()) {
+                    state.view.goBack();
+                } else if (direction > 0 && state.view.canGoForward()) {
+                    state.view.goForward();
                 }
             }
         });
@@ -292,7 +322,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Which dialogs the image answers, 1 alert, 2 confirm, 4 prompt; read when the page raises one
+    // Whether the image answers the page's dialogs, nonzero for all three; read when the page raises one
     static void setDialogHandlers(final int id, final int mask) {
         MAIN.post(new Runnable() {
             @Override
@@ -382,6 +412,39 @@ public final class DalvikWebView {
         });
     }
 
+    // Whether the image answers the servers' logins; read when a server asks
+    static void setHttpAuthHandler(final int id, final boolean on) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = states.get(id);
+                if (state != null) {
+                    state.httpAuthHandler = on;
+                }
+            }
+        });
+    }
+
+    // Logs in or cancels an open login, user and password only with ok; nothing for an unknown or answered one
+    static void httpAuthResult(final int id, final long call, final boolean ok, final String user,
+            final String password) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = states.get(id);
+                HttpAuthHandler handler = state == null ? null : state.httpAuths.remove(call);
+                if (handler == null) {
+                    return;
+                }
+                if (ok) {
+                    handler.proceed(user, password);
+                } else {
+                    handler.cancel();
+                }
+            }
+        });
+    }
+
     // Answers with nativeCookies: the url's cookies as JSON, name and value only since CookieManager hands out no more
     static void getCookies(final long call, final String url) {
         MAIN.post(new Runnable() {
@@ -449,6 +512,45 @@ public final class DalvikWebView {
         });
     }
 
+    // Whether chrome://inspect may attach, a switch of the whole process that WebView wants on the UI thread
+    static void setInspectable(final boolean on) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                WebView.setWebContentsDebuggingEnabled(on);
+            }
+        });
+    }
+
+    // Whether the image hears the page's console; read when the page logs
+    static void setConsoleHandler(final int id, final boolean on) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = states.get(id);
+                if (state != null) {
+                    state.consoleHandler = on;
+                }
+            }
+        });
+    }
+
+    // The image's level: 0 log, 1 debug, 2 info for a tip, 3 warning, 4 error
+    private static int consoleLevel(ConsoleMessage.MessageLevel level) {
+        switch (level) {
+            case DEBUG:
+                return 1;
+            case TIP:
+                return 2;
+            case WARNING:
+                return 3;
+            case ERROR:
+                return 4;
+            default:
+                return 0;
+        }
+    }
+
     // On the UI thread: the cache is the app's, so any live view clears it, else a temporary one; false without activity
     private static boolean clearCache() {
         for (State state : states.values()) {
@@ -507,26 +609,12 @@ public final class DalvikWebView {
         }
     }
 
-    // On the UI thread: the back-forward list as JSON to the image, unless it equals the last one sent
-    private static void sendHistory(State state, WebView view) {
-        WebBackForwardList list = view.copyBackForwardList();
-        String json;
-        try {
-            JSONArray entries = new JSONArray();
-            for (int i = 0; i < list.getSize(); i++) {
-                WebHistoryItem item = list.getItemAtIndex(i);
-                String title = item.getTitle();
-                entries.put(new JSONObject()
-                        .put("url", item.getUrl())
-                        .put("title", title == null || title.isEmpty() ? JSONObject.NULL : title));
-            }
-            json = new JSONObject().put("index", list.getCurrentIndex()).put("entries", entries).toString();
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
-        }
-        if (!json.equals(state.history)) {
-            state.history = json;
-            nativeHistory(state.id, json);
+    // On the UI thread: whether the view can go back and forward to the image, unless it equals the last one sent
+    private static void sendBackForward(State state, WebView view) {
+        int backForward = (view.canGoBack() ? 1 : 0) | (view.canGoForward() ? 2 : 0);
+        if (backForward != state.backForward) {
+            state.backForward = backForward;
+            nativeBackForward(state.id, (backForward & 1) != 0, (backForward & 2) != 0);
         }
     }
 
@@ -558,12 +646,32 @@ public final class DalvikWebView {
         dead.destroy();
         state.functionsHandler = null;
         state.listening = false;
-        state.history = null;
+        state.backForward = -1;
         state.view = state.newWebView(state.container.getContext());
         state.container.addView(state.view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         nativeProcessGone(state.id);
-        sendHistory(state, state.view);
+        sendBackForward(state, state.view);
+    }
+
+    // The headers of a load, empty for null or JSON that does not parse
+    private static Map<String, String> headers(String json) {
+        Map<String, String> headers = new HashMap<>();
+        if (json == null) {
+            return headers;
+        }
+        try {
+            JSONObject object = new JSONObject(json);
+            for (Iterator<String> keys = object.keys(); keys.hasNext(); ) {
+                String key = keys.next();
+                if (!object.isNull(key)) {
+                    headers.put(key, object.getString(key));
+                }
+            }
+        } catch (JSONException e) {
+            headers.clear();
+        }
+        return headers;
     }
 
     // The uris of a file chooser's result, null when canceled
@@ -600,8 +708,8 @@ public final class DalvikWebView {
         }
     }
 
-    // On the UI thread: answers the open scripts, cancels the open dialogs, denies the open permission requests, drops
-    // the open calls and navigations
+    // On the UI thread: answers the open scripts, cancels the open dialogs and logins, denies the open permission
+    // requests, drops the open calls and navigations
     private static void cancelCalls(State state) {
         for (long call : state.calls) {
             nativeScriptResult(state.id, call, null, "closed");
@@ -615,6 +723,10 @@ public final class DalvikWebView {
             permission.answer(false);
         }
         state.permissions.clear();
+        for (HttpAuthHandler handler : state.httpAuths.values()) {
+            handler.cancel();
+        }
+        state.httpAuths.clear();
         state.functionCalls.clear();
         state.navigations.clear();
     }
@@ -628,8 +740,10 @@ public final class DalvikWebView {
             WebView view = newWebView(activity);
             container.addView(view, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            if (url != null) {
-                view.loadUrl(url);
+            if (url != null && body != null) {
+                view.postUrl(url, body);
+            } else if (url != null) {
+                view.loadUrl(url, lastHeaders);
             } else if (content != null) {
                 view.loadDataWithBaseURL(baseUri, content, mimeType, "UTF-8", null);
             }
@@ -676,7 +790,7 @@ public final class DalvikWebView {
                 @Override
                 public void onPageFinished(WebView view, String url) {
                     nativeLoadFinished(id, url);
-                    sendHistory(State.this, view);
+                    sendBackForward(State.this, view);
                 }
 
                 @Override
@@ -697,7 +811,19 @@ public final class DalvikWebView {
                 @Override
                 public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
                     nativeLocation(id, url);
-                    sendHistory(State.this, view);
+                    sendBackForward(State.this, view);
+                }
+
+                @Override
+                public void onReceivedHttpAuthRequest(WebView view, HttpAuthHandler handler, String host,
+                        String realm) {
+                    if (!httpAuthHandler) {
+                        super.onReceivedHttpAuthRequest(view, handler, host, realm);
+                        return;
+                    }
+                    long call = ++lastHttpAuth;
+                    httpAuths.put(call, handler);
+                    nativeHttpAuth(id, call, host, realm);
                 }
 
                 @Override
@@ -717,7 +843,6 @@ public final class DalvikWebView {
                 @Override
                 public void onReceivedTitle(WebView view, String title) {
                     nativeTitle(id, title);
-                    sendHistory(State.this, view);
                 }
 
                 @Override
@@ -734,6 +859,15 @@ public final class DalvikWebView {
                 public boolean onJsPrompt(WebView view, String url, String message, String defaultValue,
                         JsPromptResult result) {
                     return dialog(PROMPT, message, defaultValue, result);
+                }
+
+                @Override
+                public boolean onConsoleMessage(ConsoleMessage message) {
+                    if (!consoleHandler) {
+                        return false;
+                    }
+                    nativeConsole(id, consoleLevel(message.messageLevel()), message.message());
+                    return true;
                 }
 
                 @Override
@@ -809,7 +943,7 @@ public final class DalvikWebView {
 
         // On the UI thread: false for the WebView's own dialog, else keeps the result and hands the dialog to the image
         boolean dialog(int kind, String message, String defaultValue, JsResult result) {
-            if ((dialogMask & (1 << kind)) == 0) {
+            if (dialogMask == 0) {
                 return false;
             }
             long call = ++lastDialog;
@@ -846,6 +980,7 @@ public final class DalvikWebView {
             this.content = content;
             this.mimeType = mimeType;
             this.baseUri = baseUri;
+            this.body = null;
         }
 
         int id;
@@ -859,15 +994,17 @@ public final class DalvikWebView {
         String content;
         String mimeType;
         String baseUri;
-        String lastUrl; // of the last load, null after a loadContent
+        byte[] body; // of a pending post
+        String lastUrl; // of the last load, null after a loadContent or post
+        Map<String, String> lastHeaders = Collections.emptyMap(); // of the last load
         final Set<Long> calls = new HashSet<>();
         String functions;
         ScriptHandler functionsHandler;
         boolean listening;
         long lastFunctionCall;
         final Map<Long, JavaScriptReplyProxy> functionCalls = new HashMap<>();
-        String history; // the last JSON sent
-        int dialogMask; // 1 alert, 2 confirm, 4 prompt
+        int backForward; // the last flags sent, 1 back, 2 forward, -1 to send them again
+        int dialogMask; // nonzero while the image answers all three
         long lastDialog;
         final Map<Long, Dialog> dialogs = new HashMap<>();
         boolean navigationHandler;
@@ -876,6 +1013,10 @@ public final class DalvikWebView {
         boolean permissionHandler;
         long lastPermission;
         final Map<Long, Permission> permissions = new HashMap<>();
+        boolean httpAuthHandler;
+        long lastHttpAuth;
+        final Map<Long, HttpAuthHandler> httpAuths = new HashMap<>();
+        boolean consoleHandler;
 
     }
 
@@ -992,13 +1133,15 @@ public final class DalvikWebView {
 
     private static native void nativeFunctionCall(int id, long call, String message);
 
-    private static native void nativeHistory(int id, String json);
+    private static native void nativeBackForward(int id, boolean canGoBack, boolean canGoForward);
 
     private static native void nativeDialog(int id, long call, int kind, String message, String defaultValue);
 
     private static native void nativeNavigation(int id, long call, String url, boolean userGesture);
 
     private static native void nativePermission(int id, long call, String origin, int kinds);
+
+    private static native void nativeHttpAuth(int id, long call, String host, String realm);
 
     private static native void nativeHttpError(int id, String url, int status);
 
@@ -1010,6 +1153,8 @@ public final class DalvikWebView {
     private static native void nativeCookies(long call, String json);
 
     private static native void nativeDataDone(long call, boolean ok);
+
+    private static native void nativeConsole(int id, int level, String message);
 
     private DalvikWebView() {
     }

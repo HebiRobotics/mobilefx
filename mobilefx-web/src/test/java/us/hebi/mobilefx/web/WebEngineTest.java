@@ -1,21 +1,21 @@
 package us.hebi.mobilefx.web;
 
-import javafx.concurrent.Worker;
-import javafx.concurrent.Worker.State;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The load worker follows the native's events as JavaFX's does, and the engine keeps to the FX thread
+ * Loading, progress and the page events follow the native's, and the view keeps to the FX thread
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -31,104 +31,111 @@ public class WebEngineTest {
     public void createEngine() {
         FxTester.runAndWait(() -> {
             // a made up view id: the natives do nothing on the JVM, so loads and scripts wait for the events handed in
-            engine = new WebEngine(1000);
-            desktop = new WebEngine();
+            view = new WebView(1000);
+            engine = view.engine();
+            desktop = new WebView();
+            view.setOnPageStarted(event -> started.add(event.getData()));
+            view.setOnPageFinished(event -> finished.add(event.getData()));
+            view.setOnError(errors::add);
+            desktop.setOnError(errors::add);
         });
-        worker = engine.getLoadWorker();
     }
 
     @Test
-    public void loadGoesThroughTheStates() {
+    public void loadFollowsTheNativeEvents() {
         FxTester.runAndWait(() -> {
-            var states = new ArrayList<State>();
-            worker.stateProperty().addListener((obs, old, state) -> states.add(state));
-            assertEquals(State.READY, worker.getState());
-            engine.load("https://example.com");
-            assertTrue(worker.isRunning(), "scheduled");
+            view.load("https://example.com");
+            assertFalse(view.isLoading(), "until the native starts it");
             engine.loadStarted("https://example.com/");
-            assertEquals("https://example.com/", engine.getLocation());
+            assertTrue(view.isLoading());
+            assertEquals("https://example.com/", view.getUrl());
+            assertEquals(List.of("https://example.com/"), started);
             engine.progressed(0.25);
-            assertEquals(25, worker.getWorkDone());
-            assertEquals(100, worker.getTotalWork());
-            assertEquals(0.25, worker.getProgress());
-            engine.loadFinished();
-            assertEquals(1, worker.getProgress());
-            assertFalse(worker.isRunning());
-            assertEquals(List.of(State.SCHEDULED, State.RUNNING, State.SUCCEEDED), states);
+            assertEquals(0.25, view.getProgress());
+            engine.progressed(1.5);
+            assertEquals(1, view.getProgress(), "clamped");
+            engine.loadFinished("https://example.com/");
+            assertFalse(view.isLoading());
+            assertEquals(List.of("https://example.com/"), finished);
+            assertTrue(errors.isEmpty());
         });
     }
 
     @Test
-    public void eachLoadIsScheduledAgain() {
+    public void eachLoadStartsAgain() {
         FxTester.runAndWait(() -> {
-            engine.loadContent("<p>one</p>");
+            view.loadContent("<p>one</p>");
             engine.loadStarted("about:blank");
-            engine.loadFinished();
-            var states = new ArrayList<State>();
-            worker.stateProperty().addListener((obs, old, state) -> states.add(state));
-            engine.reload();
-            assertEquals(-1, worker.getProgress(), "reset");
+            engine.loadFinished("about:blank");
+            view.reload();
             engine.loadStarted("about:blank");
-            engine.loadFinished();
+            assertEquals(0, view.getProgress(), "reset");
+            engine.loadFinished("about:blank");
             engine.loadStarted("https://example.com/link");
-            assertEquals(List.of(State.SCHEDULED, State.RUNNING, State.SUCCEEDED, State.SCHEDULED, State.RUNNING), states,
-                    "a link the page follows too");
+            assertTrue(view.isLoading(), "a link the page follows too");
+            assertEquals(List.of("about:blank", "about:blank", "https://example.com/link"), started);
+            assertEquals(List.of("about:blank", "about:blank"), finished);
         });
     }
 
     @Test
-    public void failedHasTheMessage() {
+    public void failedFiresLoadFailed() {
         FxTester.runAndWait(() -> {
-            engine.load("https://example.invalid");
+            view.load("https://example.invalid");
             engine.loadStarted("https://example.invalid/");
-            engine.loadFailed(false, "host not found");
-            assertEquals(State.FAILED, worker.getState());
-            assertEquals("host not found", worker.getException().getMessage());
-            engine.load("https://example.com");
-            assertNull(worker.getException(), "reset");
+            engine.loadFailed(false, "https://example.invalid/", "host not found");
+            assertFalse(view.isLoading());
+            assertTrue(finished.isEmpty());
+            var event = errors.getFirst();
+            assertEquals(WebErrorEvent.LOAD_FAILED, event.getEventType());
+            assertEquals("https://example.invalid/", event.getUrl());
+            assertEquals("host not found", event.getMessage());
+            assertEquals(0, event.getStatusCode());
         });
     }
 
     @Test
-    public void failedAsCancelledIsCancelled() {
+    public void cancelledFiresNothing() {
         FxTester.runAndWait(() -> {
-            engine.load("https://example.com");
+            view.load("https://example.com");
             engine.loadStarted("https://example.com/");
-            engine.loadFailed(true, "cancelled");
-            assertEquals(State.CANCELLED, worker.getState());
-            assertNull(worker.getException());
+            engine.loadFailed(true, "https://example.com/", "cancelled");
+            assertFalse(view.isLoading());
+            assertTrue(errors.isEmpty());
+            assertTrue(finished.isEmpty());
         });
     }
 
     @Test
-    public void cancelIgnoresTheRestOfThatLoad() {
+    public void stopLoadingIgnoresTheRestOfThatLoad() {
         FxTester.runAndWait(() -> {
-            assertFalse(worker.cancel(), "nothing to cancel");
-            engine.load("https://example.com");
+            view.stopLoading();
+            view.load("https://example.com");
             engine.loadStarted("https://example.com/");
             engine.progressed(0.5);
-            assertTrue(worker.cancel());
-            assertEquals(State.CANCELLED, worker.getState());
-            assertFalse(worker.cancel());
+            view.stopLoading();
+            assertFalse(view.isLoading());
             engine.progressed(0.9);
-            engine.loadFinished();
-            assertEquals(State.CANCELLED, worker.getState());
-            assertEquals(0.5, worker.getProgress());
+            engine.loadFinished("https://example.com/");
+            engine.loadFailed(false, "https://example.com/", "late");
+            assertEquals(0.5, view.getProgress());
+            assertTrue(finished.isEmpty());
+            assertTrue(errors.isEmpty());
             engine.loadStarted("https://example.com/");
-            assertEquals(State.RUNNING, worker.getState(), "the next load");
+            assertTrue(view.isLoading(), "the next load");
         });
     }
 
     @Test
-    public void titleAndLocation() {
+    public void titleAndUrl() {
         FxTester.runAndWait(() -> {
-            assertNull(engine.getTitle());
+            assertNull(view.getTitle());
             engine.titleChanged("Example");
-            assertEquals("Example", engine.getTitle());
-            engine.locationChanged("https://example.com/#top");
-            assertEquals("https://example.com/#top", engine.getLocation());
-            assertTrue(engine.isJavaScriptEnabled());
-            assertNull(engine.getUserAgent(), "the platform's");
+            assertEquals("Example", view.getTitle());
+            engine.urlChanged("https://example.com/#top");
+            assertEquals("https://example.com/#top", view.getUrl());
+            assertTrue(view.isJavaScriptEnabled());
+            assertNull(view.getUserAgent(), "the platform's");
         });
     }
 
@@ -136,34 +143,35 @@ public class WebEngineTest {
     public void loadStartedClearsTheTitle() {
         FxTester.runAndWait(() -> {
             engine.titleChanged("Example");
-            engine.load("https://example.com/other");
-            assertEquals("Example", engine.getTitle(), "until the load starts");
+            view.load("https://example.com/other");
+            assertEquals("Example", view.getTitle(), "until the load starts");
             engine.loadStarted("https://example.com/other");
-            assertNull(engine.getTitle());
+            assertNull(view.getTitle());
         });
     }
 
     @Test
     public void reloadWithoutAPageDoesNothing() {
         FxTester.runAndWait(() -> {
-            engine.reload();
-            assertEquals(State.READY, worker.getState());
+            desktop.reload();
+            assertTrue(errors.isEmpty(), "no failed load either");
         });
     }
 
     @Test
     public void eventsAfterCloseAreIgnored() {
         FxTester.runAndWait(() -> {
-            engine.load("https://example.com");
-            engine.close();
+            view.load("https://example.com");
+            view.close();
             engine.loadStarted("https://example.com/");
             engine.titleChanged("Example");
-            engine.locationChanged("https://example.com/");
-            assertEquals(State.CANCELLED, worker.getState());
-            assertNull(engine.getTitle());
-            assertNull(engine.getLocation());
-            engine.reload();
-            engine.close();
+            engine.urlChanged("https://example.com/");
+            assertFalse(view.isLoading());
+            assertTrue(started.isEmpty());
+            assertNull(view.getTitle());
+            assertNull(view.getUrl());
+            view.reload();
+            view.close();
         });
     }
 
@@ -171,50 +179,49 @@ public class WebEngineTest {
     public void closeCancelsTheLoadAndUnregisters() {
         FxTester.runAndWait(() -> {
             assertSame(engine, WebEngine.lookup(1000));
-            engine.load("https://example.com");
+            view.load("https://example.com");
             engine.loadStarted("https://example.com/");
-            engine.close();
-            assertEquals(State.CANCELLED, worker.getState());
-            assertFalse(worker.isRunning());
+            view.close();
+            assertFalse(view.isLoading());
             assertNull(WebEngine.lookup(1000));
         });
     }
 
     @Test
     public void otherThreadsThrow() {
-        assertThrows(IllegalStateException.class, () -> engine.load("https://example.com"));
-        assertThrows(IllegalStateException.class, () -> engine.loadContent("<p>one</p>"));
-        assertThrows(IllegalStateException.class, () -> engine.reload());
-        assertThrows(IllegalStateException.class, () -> engine.setJavaScriptEnabled(false));
-        assertThrows(IllegalStateException.class, () -> worker.cancel());
-        assertThrows(IllegalStateException.class, WebEngine::new);
-        assertThrows(IllegalStateException.class, () -> engine.executeScript("1"));
-        assertThrows(IllegalStateException.class, () -> engine.addFunction("f", arg -> null));
-        assertThrows(IllegalStateException.class, () -> engine.removeFunction("f"));
+        assertThrows(IllegalStateException.class, () -> view.load("https://example.com"));
+        assertThrows(IllegalStateException.class, () -> view.loadContent("<p>one</p>"));
+        assertThrows(IllegalStateException.class, () -> view.reload());
+        assertThrows(IllegalStateException.class, () -> view.setJavaScriptEnabled(false));
+        assertThrows(IllegalStateException.class, () -> view.stopLoading());
+        assertThrows(IllegalStateException.class, WebView::new);
+        assertThrows(IllegalStateException.class, () -> view.executeScript("1"));
+        assertThrows(IllegalStateException.class, () -> view.addFunction("f", arg -> null));
+        assertThrows(IllegalStateException.class, () -> view.removeFunction("f"));
     }
 
     @Test
     public void functionNamesAreIdentifiers() {
         FxTester.runAndWait(() -> {
-            engine.addFunction("ok", arg -> arg);
+            view.addFunction("ok", arg -> arg);
             desktop.addFunction("ok", arg -> arg);
-            assertThrows(IllegalArgumentException.class, () -> engine.addFunction("not ok", arg -> arg));
-            engine.removeFunction("ok");
-            engine.removeFunction("unknown");
+            assertThrows(IllegalArgumentException.class, () -> view.addFunction("not ok", arg -> arg));
+            view.removeFunction("ok");
+            view.removeFunction("unknown");
         });
     }
 
     @Test
     public void scriptResultsArePlainValues() throws Exception {
         var result = FxTester.runAndWait(() -> {
-            var future = engine.executeScript("[1, 2.5, 'a']");
+            var future = view.executeScript("[1, 2.5, 'a']");
             assertFalse(future.isDone());
             engine.scriptFinished(1, WebJson.quote("{\"v\":[1,2.5,\"a\"]}"), null);
             return future;
         });
         assertEquals(List.of(1, 2.5, "a"), result.get());
         assertNull(FxTester.runAndWait(() -> {
-            var future = engine.executeScript("undefined");
+            var future = view.executeScript("undefined");
             engine.scriptFinished(2, WebJson.quote("{\"v\":null}"), null);
             return future;
         }).get());
@@ -223,8 +230,8 @@ public class WebEngineTest {
     @Test
     public void scriptErrorsCompleteExceptionally() {
         FxTester.runAndWait(() -> {
-            var thrown = engine.executeScript("missing()");
-            var noView = engine.executeScript("1");
+            var thrown = view.executeScript("missing()");
+            var noView = view.executeScript("1");
             engine.scriptFinished(1, WebJson.quote("{\"e\":\"missing is not defined\"}"), null);
             engine.scriptFinished(2, null, "no web view");
             assertEquals("missing is not defined", thrown.exceptionNow().getMessage());
@@ -235,7 +242,7 @@ public class WebEngineTest {
     @Test
     public void badScriptResultsCompleteExceptionally() {
         FxTester.runAndWait(() -> {
-            var future = engine.executeScript("1");
+            var future = view.executeScript("1");
             engine.scriptFinished(1, WebJson.quote("null"), null);
             assertTrue(future.exceptionNow().getMessage().startsWith("bad script result"), future.exceptionNow().getMessage());
         });
@@ -244,22 +251,22 @@ public class WebEngineTest {
     @Test
     public void loadAndCloseCancelOpenScripts() {
         FxTester.runAndWait(() -> {
-            var beforeLoad = engine.executeScript("1");
+            var beforeLoad = view.executeScript("1");
             engine.loadStarted("https://example.com/");
             assertTrue(beforeLoad.isCancelled());
             engine.scriptFinished(1, WebJson.quote("{\"v\":1}"), null);
             assertTrue(beforeLoad.isCancelled(), "a late result is ignored");
-            var beforeClose = engine.executeScript("2");
-            engine.close();
+            var beforeClose = view.executeScript("2");
+            view.close();
             assertTrue(beforeClose.isCancelled());
-            assertTrue(engine.executeScript("3").isCancelled(), "after close");
+            assertTrue(view.executeScript("3").isCancelled(), "after close");
         });
     }
 
     @Test
     public void waitingOnTheFxThreadThrows() {
         FxTester.runAndWait(() -> {
-            var future = engine.executeScript("1");
+            var future = view.executeScript("1");
             assertThrows(IllegalStateException.class, future::get);
             assertThrows(IllegalStateException.class, () -> future.get(1, TimeUnit.SECONDS));
             assertThrows(IllegalStateException.class, future::join);
@@ -272,25 +279,98 @@ public class WebEngineTest {
     public void desktopFails() {
         FxTester.runAndWait(() -> {
             assertInstanceOf(UnsupportedOperationException.class, desktop.executeScript("1").exceptionNow());
-            var states = new ArrayList<State>();
-            desktop.getLoadWorker().stateProperty().addListener((obs, old, state) -> states.add(state));
             desktop.load("https://example.com");
-            assertEquals(List.of(State.SCHEDULED, State.FAILED), states);
-            assertInstanceOf(UnsupportedOperationException.class, desktop.getLoadWorker().getException());
-            assertFalse(desktop.getLoadWorker().isRunning());
+            var event = errors.getFirst();
+            assertEquals(WebErrorEvent.LOAD_FAILED, event.getEventType());
+            assertEquals("https://example.com", event.getUrl());
+            assertEquals("no web view on the desktop", event.getMessage());
+            assertFalse(desktop.isLoading());
+        });
+    }
+
+    @Test
+    public void loadWithHeaders() {
+        FxTester.runAndWait(() -> {
+            view.load("https://example.com", null);
+            view.load("https://example.com", Map.of());
+            view.load("https://example.com", Map.of("Authorization", "Bearer token"));
+            engine.loadStarted("https://example.com/");
+            assertTrue(view.isLoading(), "the natives load it");
+            desktop.load("https://example.com", Map.of("Authorization", "Bearer token"));
+            assertEquals(WebErrorEvent.LOAD_FAILED, errors.getFirst().getEventType());
+            assertEquals("https://example.com", errors.getFirst().getUrl());
+            desktop.close();
+            desktop.load("https://example.com", Map.of("Accept-Language", "de"));
+            assertEquals(1, errors.size(), "nothing once closed");
+        });
+    }
+
+    @Test
+    public void inspectableIsOffUntilSwitchedOn() {
+        assertThrows(IllegalStateException.class, () -> WebView.setInspectable(true));
+        FxTester.runAndWait(() -> {
+            assertFalse(WebView.isInspectable());
+            try {
+                WebView.setInspectable(true);
+                assertTrue(WebView.isInspectable());
+            } finally {
+                WebView.setInspectable(false);
+            }
+            assertFalse(WebView.isInspectable());
+        });
+    }
+
+    @Test
+    public void postAForm() {
+        FxTester.runAndWait(() -> {
+            // the body is pinned for the natives, which only an image can
+            assertThrows(NullPointerException.class, () -> view.post(null, null));
+            desktop.post("https://example.com/form", "a=1&b=2".getBytes(StandardCharsets.UTF_8));
+            desktop.post("https://example.com/form", null);
+            assertEquals(2, errors.size());
+            assertEquals(WebErrorEvent.LOAD_FAILED, errors.getFirst().getEventType());
+            assertEquals("https://example.com/form", errors.getFirst().getUrl());
+            desktop.close();
+            desktop.post("https://example.com/form", new byte[]{1});
+            assertEquals(2, errors.size(), "nothing once closed");
+        });
+    }
+
+    @Test
+    public void consoleMessagesCarryTheirLevel() {
+        FxTester.runAndWait(() -> {
+            engine.consoleMessage(0, "before a handler");
+            var events = new ArrayList<WebEvent<String>>();
+            view.setOnConsoleMessage(events::add);
+            for (int level = 0; level <= 5; level++) {
+                engine.consoleMessage(level, "message " + level);
+            }
+            assertEquals(List.of(WebEvent.CONSOLE_LOG, WebEvent.CONSOLE_DEBUG, WebEvent.CONSOLE_INFO, WebEvent.CONSOLE_WARNING,
+                    WebEvent.CONSOLE_ERROR, WebEvent.CONSOLE_LOG), events.stream().map(WebEvent::getEventType).toList());
+            assertEquals("message 3", events.get(3).getData());
+            assertSame(view, events.get(0).getSource());
+            view.setOnConsoleMessage(null);
+            engine.consoleMessage(4, "after the handler");
+            view.setOnConsoleMessage(events::add);
+            view.close();
+            engine.consoleMessage(4, "after close");
+            assertEquals(6, events.size());
         });
     }
 
     @AfterEach
     public void closeEngines() {
         FxTester.runAndWait(() -> {
-            engine.close();
+            view.close();
             desktop.close();
         });
     }
 
+    private WebView view;
     private WebEngine engine;
-    private WebEngine desktop;
-    private Worker<Void> worker;
+    private WebView desktop;
+    private final List<String> started = new ArrayList<>();
+    private final List<String> finished = new ArrayList<>();
+    private final List<WebErrorEvent> errors = new ArrayList<>();
 
 }

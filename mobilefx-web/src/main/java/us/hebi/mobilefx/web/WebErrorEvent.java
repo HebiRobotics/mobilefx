@@ -4,8 +4,8 @@ import javafx.event.Event;
 import javafx.event.EventType;
 
 /**
- * WebErrorEvent: an error of a WebEngine that is not a failed load, after JavaFX's WebErrorEvent. Departure from
- * JavaFX: the types are HTTP_ERROR and PROCESS_TERMINATED, and there is a url and a status code but no exception.
+ * WebErrorEvent: an error of a WebView, after JavaFX's WebErrorEvent. Departure from JavaFX: the types are
+ * LOAD_FAILED, HTTP_ERROR and PROCESS_TERMINATED, and there is a url and a status code but no exception.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -14,6 +14,9 @@ public final class WebErrorEvent extends Event {
 
     /** The supertype of all web error events */
     public static final EventType<WebErrorEvent> ANY = new EventType<>(Event.ANY, "WEB_ERROR");
+
+    /** The main frame's load failed, the message is the platform's */
+    public static final EventType<WebErrorEvent> LOAD_FAILED = new EventType<>(ANY, "LOAD_FAILED");
 
     /** The main frame's document came with an HTTP status of 400 or more */
     public static final EventType<WebErrorEvent> HTTP_ERROR = new EventType<>(ANY, "HTTP_ERROR");
@@ -32,7 +35,7 @@ public final class WebErrorEvent extends Event {
         return message;
     }
 
-    /** The document's url, the engine's location for PROCESS_TERMINATED */
+    /** The document's url, the view's url for PROCESS_TERMINATED */
     public String getUrl() {
         return url;
     }

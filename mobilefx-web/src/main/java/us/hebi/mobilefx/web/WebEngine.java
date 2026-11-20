@@ -3,25 +3,12 @@ package us.hebi.mobilefx.web;
 import com.oracle.svm.core.annotate.Substitute;
 import com.oracle.svm.core.annotate.TargetClass;
 import javafx.application.Platform;
-import javafx.beans.property.BooleanProperty;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.ReadOnlyBooleanProperty;
-import javafx.beans.property.ReadOnlyBooleanWrapper;
-import javafx.beans.property.ReadOnlyDoubleProperty;
-import javafx.beans.property.ReadOnlyDoubleWrapper;
-import javafx.beans.property.ReadOnlyObjectProperty;
-import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.beans.property.ReadOnlyStringProperty;
-import javafx.beans.property.ReadOnlyStringWrapper;
-import javafx.beans.property.SimpleBooleanProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.property.StringProperty;
-import javafx.concurrent.Worker;
 import javafx.event.EventHandler;
+import javafx.event.EventType;
 import javafx.scene.paint.Color;
 import javafx.util.Callback;
 import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.PinnedObject;
 import org.graalvm.nativeimage.Platform.ANDROID;
 import org.graalvm.nativeimage.Platform.IOS;
 import org.graalvm.nativeimage.Platforms;
@@ -37,58 +24,58 @@ import us.hebi.mobile.platform.NativeViewHandle;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * WebEngine: loads the pages of its WebView, after JavaFX's WebEngine. Use it from the FX thread only, other
- * threads get an IllegalStateException as in JavaFX. Departures from JavaFX: no public constructor, as the engine
- * needs its view (WebView.getEngine), and a null userAgent stands for the platform's own. On the desktop it loads
- * nothing: its loads fail and its scripts complete exceptionally, both with UnsupportedOperationException.
+ * WebEngine: the native web view of a WebView, with its upcalls and the state of its loads, scripts and page functions.
+ * FX thread only, as the view's members that it backs.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
  */
-public final class WebEngine {
+final class WebEngine {
 
-    /** Loads the page at the url, null or empty for an empty page */
-    public void load(String url) {
+    void load(String url, Map<String, String> headers) {
         checkThread();
         if (closed) {
             return;
         }
-        if (scheduleLoad()) {
-            try (var url0 = MobileNatives.toCString(url == null || url.isEmpty() ? "about:blank" : url)) {
-                load0(id, url0.get());
+        if (scheduleLoad(url)) {
+            String json = headers == null || headers.isEmpty() ? null : WebJson.write(headers);
+            try (var url0 = MobileNatives.toCString(url == null || url.isEmpty() ? "about:blank" : url);
+                 var headers0 = MobileNatives.toCString(json)) {
+                load0(id, url0.get(), headers0.get());
             }
         }
     }
 
-    /** Loads the html as the page, which needs a viewport meta tag or renders at desktop width */
-    public void loadContent(String content) {
-        loadContent(content, "text/html");
+    void post(String url, byte[] body) {
+        checkThread();
+        Objects.requireNonNull(url, "url");
+        if (closed) {
+            return;
+        }
+        if (scheduleLoad(url)) {
+            // a pinned array of no elements has no address
+            byte[] bytes = body == null || body.length == 0 ? new byte[1] : body;
+            try (var url0 = MobileNatives.toCString(url);
+                 PinnedObject pinned = PinnedObject.create(bytes)) {
+                post0(id, url0.get(), pinned.addressOfArrayElement(0), body == null ? 0 : body.length);
+            }
+        }
     }
 
-    public void loadContent(String content, String contentType) {
-        loadContent(content, contentType, null);
-    }
-
-    /**
-     * Loads the content as a page of the type. Not in JavaFX's WebEngine
-     *
-     * @param contentType the content's MIME type, null for text/html
-     * @param baseUrl what relative links of the content resolve against, null for none
-     */
-    public void loadContent(String content, String contentType, String baseUrl) {
+    void loadContent(String content, String contentType, String baseUrl) {
         checkThread();
         if (closed) {
             return;
         }
-        if (scheduleLoad()) {
+        if (scheduleLoad(baseUrl)) {
             try (var content0 = MobileNatives.toCString(Objects.requireNonNullElse(content, ""));
                  var type0 = MobileNatives.toCString(Objects.requireNonNullElse(contentType, "text/html"));
                  var base0 = MobileNatives.toCString(baseUrl)) {
@@ -97,28 +84,28 @@ public final class WebEngine {
         }
     }
 
-    /** Loads the current page again, nothing without one */
-    public void reload() {
+    void reload() {
         checkThread();
-        if (closed || location.get() == null) {
+        if (closed || view.getUrl() == null) {
             return;
         }
-        if (scheduleLoad()) {
+        if (scheduleLoad(view.getUrl())) {
             reload0(id);
         }
     }
 
-    /**
-     * Runs the script in the page's global scope as JavaFX's executeScript, completing on the FX thread with its
-     * result: null, Boolean, Integer when whole and in int range else Double, String, List or Map in key order. A
-     * script exception completes exceptionally with its message, and a new load or close cancels the calls still
-     * open. Departures from JavaFX: asynchronous, as the platforms' web views are, and plain values instead of
-     * JSObject: what JSON.stringify gives, so undefined and functions are null, DOM nodes empty maps and dates strings.
-     * On the desktop it completes exceptionally at once with UnsupportedOperationException. The future's get and join
-     * throw IllegalStateException on the FX thread before completion, which would wait forever. The scroll position
-     * is executeScript("window.scrollY") and window.scrollTo(0, y).
-     */
-    public CompletableFuture<Object> executeScript(String script) {
+    void stopLoading() {
+        checkThread();
+        if (!view.isLoading()) {
+            return;
+        }
+        if (id != 0) {
+            stop0(id);
+        }
+        view.loading.set(false);
+    }
+
+    CompletableFuture<Object> executeScript(String script) {
         checkThread();
         var result = new FxFuture<Object>();
         if (closed) {
@@ -135,212 +122,45 @@ public final class WebEngine {
         return result;
     }
 
-    /**
-     * Offers the function to pages, which call it with await app.name(arg). Not in JavaFX, which sets JSObject members.
-     * The page's window.app is defined at document start only while at least one function is registered, so changes
-     * take effect for pages loaded afterwards, and in the main frame only. Every page loaded in the main frame can call
-     * them, so an app that shows foreign pages checks getLocation() in the function. The function takes exactly one
-     * argument: none passes null, more reject with a TypeError. Values map as executeScript's in both directions. The
-     * function runs on the FX thread, and a returned CompletionStage answers once it completes. A thrown exception or
-     * an exceptional stage rejects with an Error of its message, as does a return value other than null, Boolean,
-     * Number, String, List or Map, which is logged too.
-     *
-     * @param name a JavaScript identifier, IllegalArgumentException otherwise. An existing name is replaced
-     */
-    public void addFunction(String name, Callback<Object, Object> function) {
+    void addFunction(String name, Callback<Object, Object> function) {
         checkThread();
         functions.put(name, function);
         updateFunctions();
     }
 
-    /** Removes the function from pages loaded afterwards, nothing for an unknown name */
-    public void removeFunction(String name) {
+    void removeFunction(String name) {
         checkThread();
         functions.remove(name);
         updateFunctions();
     }
 
-    /** The state and progress of the current page's load. The engine's methods start a new one, as do links */
-    public Worker<Void> getLoadWorker() {
-        return loadWorker;
-    }
-
-    /** The pages of this engine's session */
-    public WebHistory getHistory() {
-        return history;
-    }
-
-    /** The url of the current page */
-    public ReadOnlyStringProperty locationProperty() {
-        return location.getReadOnlyProperty();
-    }
-
-    public String getLocation() {
-        return location.get();
-    }
-
-    /** The current page's title, null for none */
-    public ReadOnlyStringProperty titleProperty() {
-        return title.getReadOnlyProperty();
-    }
-
-    public String getTitle() {
-        return title.get();
-    }
-
-    /** Whether pages run their JavaScript, true by default */
-    public BooleanProperty javaScriptEnabledProperty() {
-        return javaScriptEnabled;
-    }
-
-    public boolean isJavaScriptEnabled() {
-        return javaScriptEnabled.get();
-    }
-
-    public void setJavaScriptEnabled(boolean value) {
-        javaScriptEnabled.set(value);
-    }
-
-    /** The user agent the pages are loaded with, null by default for the platform's own */
-    public StringProperty userAgentProperty() {
-        return userAgent;
-    }
-
-    public String getUserAgent() {
-        return userAgent.get();
-    }
-
-    public void setUserAgent(String value) {
-        userAgent.set(value);
-    }
-
-    /**
-     * Told of the page's alert, which waits until it returns. Without a handler the platform's dialog shows; JavaFX
-     * ignores the call
-     */
-    public ObjectProperty<EventHandler<WebEvent<String>>> onAlertProperty() {
-        return onAlert;
-    }
-
-    public EventHandler<WebEvent<String>> getOnAlert() {
-        return onAlert.get();
-    }
-
-    public void setOnAlert(EventHandler<WebEvent<String>> value) {
-        onAlert.set(value);
-    }
-
-    /**
-     * Answers the page's confirm, which waits for it, null for false. Without a handler the platform's dialog shows;
-     * JavaFX ignores the call
-     */
-    public ObjectProperty<Callback<String, Boolean>> confirmHandlerProperty() {
-        return confirmHandler;
-    }
-
-    public Callback<String, Boolean> getConfirmHandler() {
-        return confirmHandler.get();
-    }
-
-    public void setConfirmHandler(Callback<String, Boolean> value) {
-        confirmHandler.set(value);
-    }
-
-    /**
-     * Answers the page's prompt, which waits for it, null for cancelled. Without a handler the platform's dialog
-     * shows; JavaFX ignores the call
-     */
-    public ObjectProperty<Callback<PromptData, String>> promptHandlerProperty() {
-        return promptHandler;
-    }
-
-    public Callback<PromptData, String> getPromptHandler() {
-        return promptHandler.get();
-    }
-
-    public void setPromptHandler(Callback<PromptData, String> value) {
-        promptHandler.set(value);
-    }
-
-    /**
-     * Allows or denies the page's main-frame navigations: FALSE denies, TRUE or null allows and a handler that throws
-     * denies. It is asked for links, script navigations, GET form submits and every redirect hop, not for the engine's
-     * own loads, reloads and history moves nor for anything but GET. On Android an allowed navigation is loaded again
-     * as a plain load of its url. Typical use returns false for mailto:, tel: and foreign hosts and opens them
-     * elsewhere; not in JavaFX
-     */
-    public ObjectProperty<Callback<NavigationRequest, Boolean>> navigationHandlerProperty() {
-        return navigationHandler;
-    }
-
-    public Callback<NavigationRequest, Boolean> getNavigationHandler() {
-        return navigationHandler.get();
-    }
-
-    public void setNavigationHandler(Callback<NavigationRequest, Boolean> handler) {
-        navigationHandler.set(handler);
-    }
-
-    /**
-     * Told of an HTTP_ERROR, a main-frame document with a status of 400 or more whose load still succeeds with the
-     * server's page, and of PROCESS_TERMINATED, the web content process gone with the page, which fails a running
-     * load. Failed loads are on getLoadWorker() and fire no event. After PROCESS_TERMINATED the page stays gone until
-     * reload() or load(), a page from loadContent has to be loaded again and on Android the history starts over
-     */
-    public ObjectProperty<EventHandler<WebErrorEvent>> onErrorProperty() {
-        return onError;
-    }
-
-    public EventHandler<WebErrorEvent> getOnError() {
-        return onError.get();
-    }
-
-    public void setOnError(EventHandler<WebErrorEvent> value) {
-        onError.set(value);
-    }
-
-    /**
-     * Told when a navigation turns out to be a file, from android.webkit.DownloadListener and a WKNavigationResponse
-     * that WebKit cannot show. Nothing is downloaded and the page stays: the app answers with MobilePlatform.openUrl
-     * or its own HTTP client. blob: and data: urls arrive too and are of no use outside the page. PDFs show inline on
-     * iOS and are downloads on Android. Not in JavaFX
-     */
-    public ObjectProperty<EventHandler<WebDownloadEvent>> onDownloadProperty() {
-        return onDownload;
-    }
-
-    public EventHandler<WebDownloadEvent> getOnDownload() {
-        return onDownload.get();
-    }
-
-    public void setOnDownload(EventHandler<WebDownloadEvent> value) {
-        onDownload.set(value);
-    }
-
-    /**
-     * Asked when the page wants the camera, microphone or location, answered with grant() or deny() on the event,
-     * now or later. A handler that throws denies. Without a handler each platform does what its web view does alone:
-     * Android denies, iOS asks the user itself. Not in JavaFX
-     */
-    public ObjectProperty<EventHandler<WebPermissionEvent>> onPermissionRequestProperty() {
-        return onPermissionRequest;
-    }
-
-    public EventHandler<WebPermissionEvent> getOnPermissionRequest() {
-        return onPermissionRequest.get();
-    }
-
-    public void setOnPermissionRequest(EventHandler<WebPermissionEvent> value) {
-        onPermissionRequest.set(value);
-    }
-
-    WebEngine() {
+    void goBack() {
         checkThread();
-        this(create0());
+        if (view.canGoBack() && id != 0) {
+            go0(id, -1);
+        }
+    }
+
+    void goForward() {
+        checkThread();
+        if (view.canGoForward() && id != 0) {
+            go0(id, 1);
+        }
+    }
+
+    static void setInspectable(boolean value) {
+        setInspectable0(value ? 1 : 0);
+    }
+
+    // the id of a new view, FX thread only
+    static int create() {
+        checkThread();
+        return create0();
     }
 
     // with the id of a view, a made up one in tests
-    WebEngine(int id) {
+    WebEngine(WebView view, int id) {
+        this.view = view;
         this.id = id;
         handle = NativeViewHandle.of(id);
         if (id != 0) {
@@ -360,9 +180,10 @@ public final class WebEngine {
             return;
         }
         closed = true;
-        loadWorker.cancel();
+        view.loading.set(false);
         cancelScripts();
-        history.update(0, List.of(), List.of());
+        view.canGoBack.set(false);
+        view.canGoForward.set(false);
         if (id != 0) {
             engines.remove(id);
         }
@@ -382,45 +203,54 @@ public final class WebEngine {
         if (closed) {
             return;
         }
-        title.set(null);
-        location.set(url);
-        loadWorker.start(url);
+        view.title.set(null);
+        view.url.set(url);
+        view.progress.set(0);
+        view.loading.set(true);
         cancelScripts();
+        firePage(view.getOnPageStarted(), WebEvent.PAGE_STARTED, url);
     }
 
+    // the rest of a stopped load is ignored
     void progressed(double progress) {
-        if (!closed && loadWorker.getState() == Worker.State.RUNNING) {
-            loadWorker.updateProgress(Math.max(0, Math.min(1, progress)));
+        if (view.isLoading()) {
+            view.progress.set(Math.max(0, Math.min(1, progress)));
         }
     }
 
-    void loadFinished() {
-        if (!closed && loadWorker.getState() == Worker.State.RUNNING) {
-            loadWorker.succeed();
+    void loadFinished(String url) {
+        if (view.isLoading()) {
+            view.progress.set(1);
+            view.loading.set(false);
+            firePage(view.getOnPageFinished(), WebEvent.PAGE_FINISHED, url);
         }
     }
 
-    void loadFailed(boolean cancelled, String message) {
-        if (!closed && loadWorker.getState() == Worker.State.RUNNING) {
-            loadWorker.fail(cancelled, message);
+    // a cancelled load only ends
+    void loadFailed(boolean cancelled, String url, String message) {
+        if (view.isLoading()) {
+            view.loading.set(false);
+            if (!cancelled) {
+                fireError(new WebErrorEvent(view, WebErrorEvent.LOAD_FAILED, message, url, 0));
+            }
         }
     }
 
     void titleChanged(String title) {
         if (!closed) {
-            this.title.set(title);
+            view.title.set(title);
         }
     }
 
-    void locationChanged(String url) {
+    void urlChanged(String url) {
         if (!closed) {
-            location.set(url);
+            view.url.set(url);
         }
     }
 
     void httpError(String url, int status) {
         if (!closed) {
-            fireError(new WebErrorEvent(this, WebErrorEvent.HTTP_ERROR, "HTTP status " + status, url, status));
+            fireError(new WebErrorEvent(view, WebErrorEvent.HTTP_ERROR, "HTTP status " + status, url, status));
         }
     }
 
@@ -428,20 +258,18 @@ public final class WebEngine {
         if (closed) {
             return;
         }
-        if (loadWorker.isRunning()) {
-            loadWorker.fail(new Exception("web content process terminated"));
-        }
+        view.loading.set(false);
         cancelScripts();
-        fireError(new WebErrorEvent(this, WebErrorEvent.PROCESS_TERMINATED, "web content process terminated", getLocation(), 0));
+        fireError(new WebErrorEvent(view, WebErrorEvent.PROCESS_TERMINATED, "web content process terminated", view.getUrl(), 0));
     }
 
     // dropped without a handler, one that throws is reported
     void downloadStarted(String url, String mimeType, String suggestedName, long contentLength) {
-        var handler = onDownload.get();
+        var handler = view.getOnDownload();
         if (closed || handler == null) {
             return;
         }
-        handler.handle(new WebDownloadEvent(this, WebDownloadEvent.DOWNLOAD, url, mimeType, suggestedName, contentLength));
+        handler.handle(new WebDownloadEvent(view, WebDownloadEvent.DOWNLOAD, url, mimeType, suggestedName, contentLength));
     }
 
     // json is the JSON of the wrapper's string, error a native one, both null for no result
@@ -487,68 +315,59 @@ public final class WebEngine {
         }));
     }
 
-    // {"index":..,"entries":[{"url":..,"title":..},..]}, bad JSON is logged and ignored
-    void historyChanged(String json) {
-        if (closed) {
-            return;
-        }
-        try {
-            var map = (Map<?, ?>) WebJson.parse(json);
-            int index = (Integer) map.get("index");
-            var urls = new ArrayList<String>();
-            var titles = new ArrayList<String>();
-            for (Object item : (List<?>) map.get("entries")) {
-                var entry = (Map<?, ?>) item;
-                urls.add((String) Objects.requireNonNull(entry.get("url"), "url"));
-                titles.add((String) entry.get("title"));
-            }
-            history.update(index, urls, titles);
-        } catch (IllegalArgumentException | ClassCastException | NullPointerException e) {
-            logger.log(System.Logger.Level.WARNING, "bad history " + json, e);
+    void backForwardChanged(boolean back, boolean forward) {
+        if (!closed) {
+            view.canGoBack.set(back);
+            view.canGoForward.set(forward);
         }
     }
 
-    // the native ignores an offset it cannot go to, as this list can lag its own
-    void go(int offset) {
-        if (!closed && id != 0) {
-            go0(id, offset);
-        }
-    }
-
-    // the page's alert, confirm or prompt, answered exactly once unless closed
+    // the page's alert, confirm or prompt, kind 0, 1 or 2, answered once unless closed by then
     void dialogRequested(long call, int kind, String message, String defaultValue) {
         if (closed) {
             return;
         }
-        DialogAnswer answer = DialogAnswer.CANCELLED;
-        try {
-            answer = answerDialog(kind, message, defaultValue);
-        } finally {
+        var type = kind == 0 ? WebDialogEvent.ALERT : kind == 1 ? WebDialogEvent.CONFIRM : WebDialogEvent.PROMPT;
+        requestDialog(type, message, defaultValue, (ok, text) -> {
             if (!closed && id != 0) {
-                try (var text0 = MobileNatives.toCString(answer.text)) {
-                    dialogResult0(id, call, answer.ok, text0.get());
+                try (var text0 = MobileNatives.toCString(text)) {
+                    dialogResult0(id, call, ok ? 1 : 0, text0.get());
                 }
             }
-        }
+        });
     }
 
-    // cancelled for a handler removed while the call travelled and for one that throws, which is reported
-    DialogAnswer answerDialog(int kind, String message, String defaultValue) {
+    // cancelled at once for no handler, which was removed while the call travelled, and for one that throws, which is reported
+    void requestDialog(EventType<WebDialogEvent> type, String message, String defaultValue, BiConsumer<Boolean, String> answer) {
+        var event = new WebDialogEvent(view, type, message, type == WebDialogEvent.PROMPT ? defaultValue : null, answer);
+        var handler = view.getOnDialog();
+        if (handler == null) {
+            event.cancel();
+            return;
+        }
         try {
-            if (kind == DIALOG_ALERT && onAlert.get() != null) {
-                onAlert.get().handle(new WebEvent<>(this, WebEvent.ALERT, message));
-                return DialogAnswer.OK;
-            } else if (kind == DIALOG_CONFIRM && confirmHandler.get() != null) {
-                return Boolean.TRUE.equals(confirmHandler.get().call(message)) ? DialogAnswer.OK : DialogAnswer.CANCELLED;
-            } else if (kind == DIALOG_PROMPT && promptHandler.get() != null) {
-                String text = promptHandler.get().call(new PromptData(message, defaultValue));
-                return text == null ? DialogAnswer.CANCELLED : new DialogAnswer(1, text);
-            }
+            handler.handle(event);
         } catch (Throwable e) {
             Thread thread = Thread.currentThread();
             thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+            event.cancel();
         }
-        return DialogAnswer.CANCELLED;
+    }
+
+    // level 0 log, 1 debug, 2 info, 3 warning, 4 error; dropped without a handler, which was removed while it travelled
+    void consoleMessage(int level, String message) {
+        var handler = view.getOnConsoleMessage();
+        if (closed || handler == null) {
+            return;
+        }
+        var type = switch (level) {
+            case 1 -> WebEvent.CONSOLE_DEBUG;
+            case 2 -> WebEvent.CONSOLE_INFO;
+            case 3 -> WebEvent.CONSOLE_WARNING;
+            case 4 -> WebEvent.CONSOLE_ERROR;
+            default -> WebEvent.CONSOLE_LOG;
+        };
+        handler.handle(new WebEvent<>(view, type, message));
     }
 
     // the page's navigation, answered exactly once unless closed; the natives report what a denial does to a running load
@@ -558,7 +377,7 @@ public final class WebEngine {
         }
         boolean allow = false;
         try {
-            allow = allows(navigationHandler.get(), new NavigationRequest(url, userGesture));
+            allow = allows(view.getNavigationHandler(), new NavigationRequest(url, userGesture));
         } finally {
             if (!closed && id != 0) {
                 navigationResult0(id, call, allow ? 1 : 0);
@@ -582,13 +401,13 @@ public final class WebEngine {
         if (closed) {
             return;
         }
-        var handler = onPermissionRequest.get();
+        var handler = view.getOnPermissionRequest();
         if (handler == null) {
             permissionResult(call, false);
             return;
         }
         var permissions = WebPermissions.kindsOf(kinds);
-        var event = new WebPermissionEvent(this, WebPermissionEvent.PERMISSION_REQUEST, origin, permissions,
+        var event = new WebPermissionEvent(view, WebPermissionEvent.PERMISSION_REQUEST, origin, permissions,
                 grant -> answerPermission(call, permissions, grant));
         try {
             handler.handle(event);
@@ -600,6 +419,38 @@ public final class WebEngine {
     }
 
     // a grant asks the user for what the app does not hold yet and answers on the FX thread
+    // the server's login request, answered once unless closed by then
+    void httpAuthRequested(long call, String host, String realm) {
+        if (closed) {
+            return;
+        }
+        requestHttpAuth(host, realm, (user, password) -> {
+            if (!closed && id != 0) {
+                try (var user0 = MobileNatives.toCString(user);
+                     var password0 = MobileNatives.toCString(password)) {
+                    httpAuthResult0(id, call, user != null ? 1 : 0, user0.get(), password0.get());
+                }
+            }
+        });
+    }
+
+    // cancelled at once for no handler, which was removed while the call travelled, and for one that throws, which is reported
+    void requestHttpAuth(String host, String realm, BiConsumer<String, String> answer) {
+        var event = new WebAuthEvent(view, WebAuthEvent.HTTP_AUTH_REQUEST, host, realm, answer);
+        var handler = view.getOnHttpAuthRequest();
+        if (handler == null) {
+            event.cancel();
+            return;
+        }
+        try {
+            handler.handle(event);
+        } catch (Throwable e) {
+            Thread thread = Thread.currentThread();
+            thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+            event.cancel();
+        }
+    }
+
     private void answerPermission(long call, Set<WebPermission> permissions, boolean grant) {
         if (!grant) {
             permissionResult(call, false);
@@ -625,12 +476,7 @@ public final class WebEngine {
         }
     }
 
-    // the handlers that are set: 1 alert, 2 confirm, 4 prompt
-    int dialogMask() {
-        return (onAlert.get() != null ? 1 : 0) | (confirmHandler.get() != null ? 2 : 0) | (promptHandler.get() != null ? 4 : 0);
-    }
-
-    // WebView's properties, sent to the native unless closed
+    // the view's properties, sent to the native unless closed
     void setFontScale(double scale) {
         checkThread();
         if (!closed && id != 0 && sendsScale(scale)) {
@@ -645,10 +491,55 @@ public final class WebEngine {
         }
     }
 
-    void setContextMenuEnabled(boolean enabled) {
+    void setJavaScriptEnabled(boolean enabled) {
         checkThread();
         if (!closed && id != 0) {
-            setContextMenuEnabled0(id, enabled ? 1 : 0);
+            setJavaScriptEnabled0(id, enabled ? 1 : 0);
+        }
+    }
+
+    void setUserAgent(String userAgent) {
+        checkThread();
+        if (!closed && id != 0) {
+            try (var ua0 = MobileNatives.toCString(userAgent)) {
+                setUserAgent0(id, ua0.get());
+            }
+        }
+    }
+
+    // whether the view has the handler, which the natives ask instead of the platform's own
+    void setDialogHandler(boolean on) {
+        checkThread();
+        if (!closed && id != 0) {
+            setDialogHandler0(id, on ? 1 : 0);
+        }
+    }
+
+    void setNavigationHandler(boolean on) {
+        checkThread();
+        if (!closed && id != 0) {
+            setNavigationHandler0(id, on ? 1 : 0);
+        }
+    }
+
+    void setPermissionHandler(boolean on) {
+        checkThread();
+        if (!closed && id != 0) {
+            setPermissionHandler0(id, on ? 1 : 0);
+        }
+    }
+
+    void setHttpAuthHandler(boolean on) {
+        checkThread();
+        if (!closed && id != 0) {
+            setHttpAuthHandler0(id, on ? 1 : 0);
+        }
+    }
+
+    void setConsoleHandler(boolean on) {
+        checkThread();
+        if (!closed && id != 0) {
+            setConsoleHandler0(id, on ? 1 : 0);
         }
     }
 
@@ -678,10 +569,9 @@ public final class WebEngine {
     }
 
     // true where the natives load it, on the desktop the load fails at once
-    private boolean scheduleLoad() {
-        loadWorker.schedule();
+    private boolean scheduleLoad(String url) {
         if (id == 0) {
-            loadWorker.fail(new UnsupportedOperationException("no web view on the desktop"));
+            fireError(new WebErrorEvent(view, WebErrorEvent.LOAD_FAILED, "no web view on the desktop", url, 0));
         }
         return id != 0;
     }
@@ -695,9 +585,15 @@ public final class WebEngine {
     }
 
     private void fireError(WebErrorEvent event) {
-        var handler = onError.get();
+        var handler = view.getOnError();
         if (handler != null) {
             handler.handle(event);
+        }
+    }
+
+    private void firePage(EventHandler<WebEvent<String>> handler, EventType<WebEvent> type, String url) {
+        if (handler != null) {
+            handler.handle(new WebEvent<>(view, type, url));
         }
     }
 
@@ -713,269 +609,17 @@ public final class WebEngine {
         }
     }
 
-    // JavaFX's LoadWorker: each load goes through SCHEDULED, events of a cancelled one are ignored as it no longer runs
-    private final class LoadWorker implements Worker<Void> {
-
-        void schedule() {
-            exception.set(null);
-            message.set("");
-            totalWork.set(-1);
-            workDone.set(-1);
-            progress.set(-1);
-            updateState(State.SCHEDULED);
-        }
-
-        void start(String url) {
-            if (getState() != State.SCHEDULED) {
-                schedule();
-            }
-            message.set("Loading " + url);
-            updateProgress(0);
-            updateState(State.RUNNING);
-        }
-
-        void updateProgress(double value) {
-            totalWork.set(100);
-            workDone.set(value * 100);
-            progress.set(value);
-        }
-
-        void succeed() {
-            message.set("Loading complete");
-            updateProgress(1);
-            updateState(State.SUCCEEDED);
-        }
-
-        void fail(boolean cancelled, String reason) {
-            if (cancelled) {
-                message.set("Loading cancelled");
-                updateState(State.CANCELLED);
-            } else {
-                fail(new Exception(reason));
-            }
-        }
-
-        void fail(Throwable cause) {
-            message.set("Loading failed");
-            exception.set(cause);
-            updateState(State.FAILED);
-        }
-
-        private void updateState(State value) {
-            state.set(value);
-            running.set(value == State.SCHEDULED || value == State.RUNNING);
-        }
-
-        @Override
-        public State getState() {
-            return state.get();
-        }
-
-        @Override
-        public ReadOnlyObjectProperty<State> stateProperty() {
-            return state.getReadOnlyProperty();
-        }
-
-        @Override
-        public Void getValue() {
-            return null;
-        }
-
-        @Override
-        public ReadOnlyObjectProperty<Void> valueProperty() {
-            return value.getReadOnlyProperty();
-        }
-
-        @Override
-        public Throwable getException() {
-            return exception.get();
-        }
-
-        @Override
-        public ReadOnlyObjectProperty<Throwable> exceptionProperty() {
-            return exception.getReadOnlyProperty();
-        }
-
-        @Override
-        public double getWorkDone() {
-            return workDone.get();
-        }
-
-        @Override
-        public ReadOnlyDoubleProperty workDoneProperty() {
-            return workDone.getReadOnlyProperty();
-        }
-
-        @Override
-        public double getTotalWork() {
-            return totalWork.get();
-        }
-
-        @Override
-        public ReadOnlyDoubleProperty totalWorkProperty() {
-            return totalWork.getReadOnlyProperty();
-        }
-
-        @Override
-        public double getProgress() {
-            return progress.get();
-        }
-
-        @Override
-        public ReadOnlyDoubleProperty progressProperty() {
-            return progress.getReadOnlyProperty();
-        }
-
-        @Override
-        public boolean isRunning() {
-            return running.get();
-        }
-
-        @Override
-        public ReadOnlyBooleanProperty runningProperty() {
-            return running.getReadOnlyProperty();
-        }
-
-        @Override
-        public String getMessage() {
-            return message.get();
-        }
-
-        @Override
-        public ReadOnlyStringProperty messageProperty() {
-            return message.getReadOnlyProperty();
-        }
-
-        @Override
-        public String getTitle() {
-            return title.get();
-        }
-
-        @Override
-        public ReadOnlyStringProperty titleProperty() {
-            return title.getReadOnlyProperty();
-        }
-
-        @Override
-        public boolean cancel() {
-            checkThread();
-            if (!isRunning()) {
-                return false;
-            }
-            if (!closed && id != 0) {
-                stop0(id);
-            }
-            message.set("Loading cancelled");
-            updateState(State.CANCELLED);
-            return true;
-        }
-
-        private final ReadOnlyObjectWrapper<State> state = new ReadOnlyObjectWrapper<>(this, "state", State.READY);
-        private final ReadOnlyObjectWrapper<Void> value = new ReadOnlyObjectWrapper<>(this, "value");
-        private final ReadOnlyObjectWrapper<Throwable> exception = new ReadOnlyObjectWrapper<>(this, "exception");
-        private final ReadOnlyDoubleWrapper workDone = new ReadOnlyDoubleWrapper(this, "workDone", -1);
-        private final ReadOnlyDoubleWrapper totalWork = new ReadOnlyDoubleWrapper(this, "totalWork", -1);
-        private final ReadOnlyDoubleWrapper progress = new ReadOnlyDoubleWrapper(this, "progress", -1);
-        private final ReadOnlyBooleanWrapper running = new ReadOnlyBooleanWrapper(this, "running", false);
-        private final ReadOnlyStringWrapper message = new ReadOnlyStringWrapper(this, "message", "");
-        private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(this, "title", "WebEngine Loader");
-
-    }
-
-    // waiting on the FX thread would never see the result, which arrives on that thread
-    // ok and the text of a dialog's answer, the text only for a prompt
-    static final class DialogAnswer {
-
-        static final DialogAnswer OK = new DialogAnswer(1, null);
-        static final DialogAnswer CANCELLED = new DialogAnswer(0, null);
-
-        DialogAnswer(int ok, String text) {
-            this.ok = ok;
-            this.text = text;
-        }
-
-        final int ok;
-        final String text;
-
-    }
-
-    // sends the mask of the set handlers on a change
-    private final class DialogHandlerProperty<T> extends SimpleObjectProperty<T> {
-
-        DialogHandlerProperty(String name) {
-            super(WebEngine.this, name);
-        }
-
-        @Override
-        protected void invalidated() {
-            checkThread();
-            if (!closed && id != 0) {
-                setDialogHandlers0(id, dialogMask());
-            }
-        }
-
-    }
-
+    private final WebView view;
     private final int id;
     private final NativeViewHandle handle;
-    private final LoadWorker loadWorker = new LoadWorker();
-    private final ReadOnlyStringWrapper location = new ReadOnlyStringWrapper(this, "location");
-    private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(this, "title");
-    private final BooleanProperty javaScriptEnabled = new SimpleBooleanProperty(this, "javaScriptEnabled", true) {
-        @Override
-        protected void invalidated() {
-            checkThread();
-            if (!closed && id != 0) {
-                setJavaScriptEnabled0(id, get() ? 1 : 0);
-            }
-        }
-    };
-    private final StringProperty userAgent = new SimpleStringProperty(this, "userAgent") {
-        @Override
-        protected void invalidated() {
-            checkThread();
-            if (!closed && id != 0) {
-                try (var ua0 = MobileNatives.toCString(get())) {
-                    setUserAgent0(id, ua0.get());
-                }
-            }
-        }
-    };
-    private final ObjectProperty<EventHandler<WebEvent<String>>> onAlert = new DialogHandlerProperty<>("onAlert");
-    private final ObjectProperty<Callback<String, Boolean>> confirmHandler = new DialogHandlerProperty<>("confirmHandler");
-    private final ObjectProperty<Callback<PromptData, String>> promptHandler = new DialogHandlerProperty<>("promptHandler");
-    private final ObjectProperty<Callback<NavigationRequest, Boolean>> navigationHandler = new SimpleObjectProperty<>(this, "navigationHandler") {
-        @Override
-        protected void invalidated() {
-            checkThread();
-            if (!closed && id != 0) {
-                setNavigationHandler0(id, get() != null ? 1 : 0);
-            }
-        }
-    };
-    private final ObjectProperty<EventHandler<WebErrorEvent>> onError = new SimpleObjectProperty<>(this, "onError");
-    private final ObjectProperty<EventHandler<WebDownloadEvent>> onDownload = new SimpleObjectProperty<>(this, "onDownload");
-    private final ObjectProperty<EventHandler<WebPermissionEvent>> onPermissionRequest = new SimpleObjectProperty<>(this, "onPermissionRequest") {
-        @Override
-        protected void invalidated() {
-            checkThread();
-            if (!closed && id != 0) {
-                setPermissionHandler0(id, get() != null ? 1 : 0);
-            }
-        }
-    };
     private boolean closed;
     // the open executeScript calls, FX thread only
     private final Map<Long, FxFuture<Object>> scripts = new HashMap<>();
     private long lastCall;
     private final WebFunctions functions = new WebFunctions();
-    private final WebHistory history = new WebHistory(this);
 
     // the engines by id, weak so an unclosed engine's view goes with its handle's cleaner, FX thread only
     private static final Map<Integer, WeakReference<WebEngine>> engines = new HashMap<>();
-    static final int DIALOG_ALERT = 0;
-    static final int DIALOG_CONFIRM = 1;
-    static final int DIALOG_PROMPT = 2;
     private static final System.Logger logger = System.getLogger("mobilefx-web");
 
     private static void purgeEngines() {
@@ -1029,14 +673,16 @@ public final class WebEngine {
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_load_finished")
     static void onLoadFinished(IsolateThread thread, int id, CCharPointer url) {
-        onFx(id, WebEngine::loadFinished);
+        String url0 = nonEmpty(url);
+        onFx(id, engine -> engine.loadFinished(url0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_load_failed")
     static void onLoadFailed(IsolateThread thread, int id, int cancelled, CCharPointer url, CCharPointer message) {
+        String url0 = nonEmpty(url);
         String message0 = CTypeConversion.toJavaString(message);
-        onFx(id, engine -> engine.loadFailed(cancelled != 0, message0));
+        onFx(id, engine -> engine.loadFailed(cancelled != 0, url0, message0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
@@ -1050,7 +696,7 @@ public final class WebEngine {
     @CEntryPoint(name = "mobilefx_web_on_location")
     static void onLocation(IsolateThread thread, int id, CCharPointer url) {
         String url0 = nonEmpty(url);
-        onFx(id, engine -> engine.locationChanged(url0));
+        onFx(id, engine -> engine.urlChanged(url0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
@@ -1069,10 +715,9 @@ public final class WebEngine {
     }
 
     @Platforms({ANDROID.class, IOS.class})
-    @CEntryPoint(name = "mobilefx_web_on_history")
-    static void onHistory(IsolateThread thread, int id, CCharPointer json) {
-        String json0 = CTypeConversion.toJavaString(json);
-        onFx(id, engine -> engine.historyChanged(json0));
+    @CEntryPoint(name = "mobilefx_web_on_back_forward")
+    static void onBackForward(IsolateThread thread, int id, int canGoBack, int canGoForward) {
+        onFx(id, engine -> engine.backForwardChanged(canGoBack != 0, canGoForward != 0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
@@ -1098,6 +743,14 @@ public final class WebEngine {
     }
 
     @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_web_on_http_auth")
+    static void onHttpAuth(IsolateThread thread, int id, long call, CCharPointer host, CCharPointer realm) {
+        String host0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(host), "");
+        String realm0 = nonEmpty(realm);
+        onFx(id, engine -> engine.httpAuthRequested(call, host0, realm0));
+    }
+
+    @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_http_error")
     static void onHttpError(IsolateThread thread, int id, CCharPointer url, int status) {
         String url0 = nonEmpty(url);
@@ -1119,6 +772,13 @@ public final class WebEngine {
         onFx(id, engine -> engine.downloadStarted(url0, mimeType0, suggestedName0, contentLength));
     }
 
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_web_on_console")
+    static void onConsole(IsolateThread thread, int id, int level, CCharPointer message) {
+        String message0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(message), "");
+        onFx(id, engine -> engine.consoleMessage(level, message0));
+    }
+
     // ================== NATIVE SECTION ==================
 
     // the id of a new web view, 0 on the desktop
@@ -1127,7 +787,12 @@ public final class WebEngine {
         return 0;
     }
 
-    private static void load0(int id, CCharPointer url) {
+    // the headers as a JSON object, NULL for none
+    private static void load0(int id, CCharPointer url, CCharPointer headers) {
+        MobileNatives.missing();
+    }
+
+    private static void post0(int id, CCharPointer url, CCharPointer body, int length) {
         MobileNatives.missing();
     }
 
@@ -1155,10 +820,6 @@ public final class WebEngine {
         MobileNatives.missing();
     }
 
-    private static void setContextMenuEnabled0(int id, int enabled) {
-        MobileNatives.missing();
-    }
-
     private static void setBackground0(int id, int argb) {
         MobileNatives.missing();
     }
@@ -1178,13 +839,13 @@ public final class WebEngine {
         MobileNatives.missing();
     }
 
-    // goes back or forward in the platform's list, nothing for an offset outside it
-    private static void go0(int id, int offset) {
+    // goes back for -1 and forward for 1, nothing without a page there
+    private static void go0(int id, int direction) {
         MobileNatives.missing();
     }
 
-    // the platform's dialog shows for a kind whose bit is clear, onDialog asks for one whose bit is set
-    private static void setDialogHandlers0(int id, int mask) {
+    // onDialog asks for the page's alerts, confirms and prompts while on = 1, else the platform's dialog shows
+    private static void setDialogHandler0(int id, int on) {
         MobileNatives.missing();
     }
 
@@ -1213,6 +874,26 @@ public final class WebEngine {
         MobileNatives.missing();
     }
 
+    // onHttpAuth asks for the servers' login requests while on = 1
+    private static void setHttpAuthHandler0(int id, int on) {
+        MobileNatives.missing();
+    }
+
+    // answers the page's call of onHttpAuth, the user and password only with ok = 1
+    private static void httpAuthResult0(int id, long call, int ok, CCharPointer user, CCharPointer password) {
+        MobileNatives.missing();
+    }
+
+    // the inspectors may attach to every view, the existing and the new ones, while on = 1
+    private static void setInspectable0(int on) {
+        MobileNatives.missing();
+    }
+
+    // onConsole hears the page's console while on = 1
+    private static void setConsoleHandler0(int id, int on) {
+        MobileNatives.missing();
+    }
+
 }
 
 // see META-INF/mobile/native/android/mobilefx_web.c and ios/mobilefx_web.m
@@ -1226,7 +907,11 @@ final class WebEngineSubstitutions {
 
     @Substitute
     @CFunction("mobilefx_web_load")
-    private static native void load0(int id, CCharPointer url);
+    private static native void load0(int id, CCharPointer url, CCharPointer headers);
+
+    @Substitute
+    @CFunction("mobilefx_web_post")
+    private static native void post0(int id, CCharPointer url, CCharPointer body, int length);
 
     @Substitute
     @CFunction("mobilefx_web_load_content")
@@ -1253,10 +938,6 @@ final class WebEngineSubstitutions {
     private static native void setFontScale0(int id, double scale);
 
     @Substitute
-    @CFunction("mobilefx_web_set_context_menu_enabled")
-    private static native void setContextMenuEnabled0(int id, int enabled);
-
-    @Substitute
     @CFunction("mobilefx_web_set_background")
     private static native void setBackground0(int id, int argb);
 
@@ -1274,11 +955,11 @@ final class WebEngineSubstitutions {
 
     @Substitute
     @CFunction("mobilefx_web_go")
-    private static native void go0(int id, int offset);
+    private static native void go0(int id, int direction);
 
     @Substitute
     @CFunction("mobilefx_web_set_dialog_handlers")
-    private static native void setDialogHandlers0(int id, int mask);
+    private static native void setDialogHandler0(int id, int on);
 
     @Substitute
     @CFunction("mobilefx_web_dialog_result")
@@ -1299,5 +980,21 @@ final class WebEngineSubstitutions {
     @Substitute
     @CFunction("mobilefx_web_permission_result")
     private static native void permissionResult0(int id, long call, int granted);
+
+    @Substitute
+    @CFunction("mobilefx_web_set_http_auth_handler")
+    private static native void setHttpAuthHandler0(int id, int on);
+
+    @Substitute
+    @CFunction("mobilefx_web_http_auth_result")
+    private static native void httpAuthResult0(int id, long call, int ok, CCharPointer user, CCharPointer password);
+
+    @Substitute
+    @CFunction("mobilefx_web_set_inspectable")
+    private static native void setInspectable0(int on);
+
+    @Substitute
+    @CFunction("mobilefx_web_set_console_handler")
+    private static native void setConsoleHandler0(int id, int on);
 
 }

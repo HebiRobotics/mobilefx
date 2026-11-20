@@ -7,6 +7,7 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.NativeView;
+import us.hebi.mobilefx.media.MediaView.Fit;
 import us.hebi.mobilefx.testing.FxTester;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,15 +27,35 @@ public class MediaViewTest {
 
     @Test
     public void fitKeepsTheRatio() {
-        assertEquals(new Rectangle2D(0, 115.625, 300, 168.75), MediaView.fit(300, 400, 1920, 1080, true));
-        assertEquals(new Rectangle2D(75, 0, 150, 400), MediaView.fit(300, 400, 300, 800, true), "pillarbox");
-        assertEquals(new Rectangle2D(0, 0, 300, 400), MediaView.fit(300, 400, 1920, 1080, false));
-        assertEquals(new Rectangle2D(0, 0, 300, 400), MediaView.fit(300, 400, 0, 0, true), "unknown");
+        assertEquals(new Rectangle2D(0, 115.625, 300, 168.75), MediaView.fit(300, 400, 1920, 1080, Fit.FIT));
+        assertEquals(new Rectangle2D(75, 0, 150, 400), MediaView.fit(300, 400, 300, 800, Fit.FIT), "pillarbox");
+        assertEquals(new Rectangle2D(0, 0, 300, 400), MediaView.fit(300, 400, 0, 0, Fit.FIT), "unknown");
+    }
+
+    @Test
+    public void cropAndStretchTakeTheWholeArea() {
+        assertEquals(new Rectangle2D(0, 0, 300, 400), MediaView.fit(300, 400, 1920, 1080, Fit.CROP), "the native crops");
+        assertEquals(new Rectangle2D(0, 0, 300, 400), MediaView.fit(300, 400, 1920, 1080, Fit.STRETCH));
+    }
+
+    @Test
+    public void cropKeepsTheRatioForThePrefSize() {
+        FxTester.runAndWait(() -> {
+            var player = new MediaPlayer("file:/clip.mp4", 1005);
+            var view = new MediaView(player);
+            player.videoSize(1920, 1080);
+            view.setFit(Fit.CROP);
+            assertEquals(Orientation.HORIZONTAL, view.getContentBias());
+            assertEquals(168.75, view.prefHeight(300));
+            view.setFit(Fit.STRETCH);
+            assertNull(view.getContentBias());
+            assertEquals(1080, view.prefHeight(300));
+        });
     }
 
     @Test
     public void nativeViewAtTheFit() throws Exception {
-        var player = FxTester.runAndWait(() -> new MediaPlayer(new Media("file:/clip.mp4"), 1001));
+        var player = FxTester.runAndWait(() -> new MediaPlayer("file:/clip.mp4", 1001));
         var view = FxTester.runAndWait(() -> new MediaView(player));
         var scene = FxTester.showScene(() -> new Scene(new StackPane(view), 300, 400), 300, 400);
         FxTester.runAndWait(() -> {
@@ -59,7 +80,7 @@ public class MediaViewTest {
     @Test
     public void bindingMovesThePlayer() {
         FxTester.runAndWait(() -> {
-            var player = new MediaPlayer(new Media("file:/clip.mp4"), 1002);
+            var player = new MediaPlayer("file:/clip.mp4", 1002);
             var first = new MediaView(player);
             var second = new MediaView();
             second.setMediaPlayer(player);
@@ -76,12 +97,12 @@ public class MediaViewTest {
     @Test
     public void closeOnce() {
         FxTester.runAndWait(() -> {
-            var player = new MediaPlayer(new Media("file:/clip.mp4"), 1003);
+            var player = new MediaPlayer("file:/clip.mp4", 1003);
             var view = new MediaView(player);
             view.close();
             assertTrue(view.getChildrenUnmodifiable().isEmpty());
             view.close();
-            assertEquals(MediaPlayer.Status.UNKNOWN, player.getStatus(), "not the player");
+            assertFalse(player.isClosed(), "not the player");
             view.setMediaPlayer(null);
         });
     }
@@ -89,7 +110,7 @@ public class MediaViewTest {
     @Test
     public void closeUnbindsThePlayer() {
         FxTester.runAndWait(() -> {
-            var player = new MediaPlayer(new Media("file:/clip.mp4"), 1004);
+            var player = new MediaPlayer("file:/clip.mp4", 1004);
             var view = new MediaView(player);
             view.close();
             assertNull(view.getMediaPlayer());

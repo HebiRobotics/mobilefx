@@ -1,7 +1,7 @@
 package us.hebi.mobilefx.web;
 
 /**
- * NavigationRequest: a main-frame navigation of the page that the engine's navigation handler allows or denies. Not
+ * NavigationRequest: a main-frame navigation of the page that the view's navigation handler allows or denies. Not
  * in JavaFX
  *
  * @author Florian Enner

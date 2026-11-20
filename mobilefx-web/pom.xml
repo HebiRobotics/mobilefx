@@ -13,7 +13,7 @@
     <groupId>us.hebi.mobilefx</groupId>
     <artifactId>mobilefx-web</artifactId>
     <name>mobilefx-web</name>
-    <description>A web page in the scene, WKWebView and android.webkit.WebView behind JavaFX's WebView and WebEngine API</description>
+    <description>A web page in the scene, a WebView over WKWebView and android.webkit.WebView</description>
 
     <properties>
         <maven.deploy.skip>false</maven.deploy.skip>

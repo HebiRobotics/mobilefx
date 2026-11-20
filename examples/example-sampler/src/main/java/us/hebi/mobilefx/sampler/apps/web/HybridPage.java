@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.sampler.apps.web;
 
 import javafx.beans.InvalidationListener;
-import javafx.concurrent.Worker;
 import javafx.scene.control.Button;
 import javafx.scene.paint.Color;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -29,18 +28,14 @@ public final class HybridPage extends Page {
 
     HybridPage() {
         super("Page");
-        var engine = webView.getEngine();
-        engine.addFunction("deviceInfo", arg -> deviceInfo());
-        engine.getLoadWorker().stateProperty().addListener((obs, old, state) -> {
-            if (state == Worker.State.SUCCEEDED) {
-                dark.invalidated(null);
-            }
-        });
+        webView.addFunction("deviceInfo", arg -> deviceInfo());
+        webView.setOnPageFinished(event -> dark.invalidated(null));
+
         ask.getStyleClass().add(Styles.FLAT);
         ask.setOnAction(event -> ask());
         getTopAppBar().getActions().add(ask);
         webView.setPageFill(MobileTheme.isDark() ? DARK : LIGHT);
-        engine.loadContent(read("page.html"));
+        webView.loadContent(read("page.html"));
 
         // follows the app's light or dark while the page shows and closes with the page, which the sampler makes anew
         // for each visit
@@ -66,7 +61,7 @@ public final class HybridPage extends Page {
 
     // the reason instead where the script fails, always on the desktop, which has no web view
     private void ask() {
-        webView.getEngine().executeScript("taps()").whenComplete((taps, error) -> Snackbar.show(ask, error == null
+        webView.executeScript("taps()").whenComplete((taps, error) -> Snackbar.show(ask, error == null
                 ? "The page counted " + taps + " taps"
                 : "The page did not answer: " + error.getMessage()));
     }
@@ -100,8 +95,8 @@ public final class HybridPage extends Page {
     private final InvalidationListener dark = obs -> {
         boolean on = MobileTheme.isDark();
         webView.setPageFill(on ? DARK : LIGHT);
-        if (webView.getEngine().getLoadWorker().getState() == Worker.State.SUCCEEDED) {
-            webView.getEngine().executeScript("setTheme(" + on + ")");
+        if (!webView.isLoading() && webView.getUrl() != null) {
+            webView.executeScript("setTheme(" + on + ")");
         }
     };
 

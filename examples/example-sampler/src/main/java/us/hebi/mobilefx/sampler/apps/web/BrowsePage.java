@@ -2,7 +2,6 @@ package us.hebi.mobilefx.sampler.apps.web;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.DoubleProperty;
-import javafx.concurrent.Worker;
 import javafx.scene.control.Button;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
@@ -17,6 +16,7 @@ import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.web.WebErrorEvent;
 import us.hebi.mobilefx.web.WebView;
 
 import java.net.URI;
@@ -24,47 +24,46 @@ import java.net.URI;
 /**
  * HEBI's site in a web view: the top bar shows the page's title, goes back and forward through the history and
  * reloads, a thin bar along the top shows the progress while a load runs, and the overflow menu sets the text
- * size. A failed load shows the worker's message and a button to try again
+ * size. A failed load shows the platform's message and a button to try again
  */
 public final class BrowsePage extends Page {
 
     BrowsePage() {
         super("Browse");
-        var engine = webView.getEngine();
-        var history = engine.getHistory();
-        var worker = engine.getLoadWorker();
         var bar = getTopAppBar();
         bar.titleProperty().bind(Bindings.createStringBinding(
-                () -> engine.getTitle() == null || engine.getTitle().isBlank() ? "Browse" : engine.getTitle(),
-                engine.titleProperty()));
-        back.disableProperty().bind(history.currentIndexProperty().lessThanOrEqualTo(0));
-        forward.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> history.getCurrentIndex() >= history.getEntries().size() - 1,
-                history.currentIndexProperty(), history.getEntries()));
+                () -> webView.getTitle() == null || webView.getTitle().isBlank() ? "Browse" : webView.getTitle(),
+                webView.titleProperty()));
+        back.disableProperty().bind(webView.canGoBackProperty().not());
+        forward.disableProperty().bind(webView.canGoForwardProperty().not());
         bar.getActions().addAll(back, forward, reload);
         var open = new MenuItem("Open in browser");
-        open.setOnAction(event -> MobileBrowser.open(URI.create(engine.getLocation())));
+        open.setOnAction(event -> MobileBrowser.open(URI.create(webView.getUrl())));
         open.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> engine.getLocation() == null || !engine.getLocation().startsWith("http"), engine.locationProperty()));
+                () -> webView.getUrl() == null || !webView.getUrl().startsWith("http"), webView.urlProperty()));
         bar.getOverflowItems().addAll(percents("Text size", webView.fontScaleProperty()), open);
 
         // never indeterminate, nothing turns at rest
-        progress.progressProperty().bind(Bindings.max(0, worker.progressProperty()));
-        progress.visibleProperty().bind(worker.stateProperty().isEqualTo(Worker.State.RUNNING));
+        progress.progressProperty().bind(webView.progressProperty());
+        progress.visibleProperty().bind(webView.loadingProperty());
         progress.setManaged(false);
 
         var retry = new Button("Try again");
         retry.getStyleClass().add(Styles.FLAT);
         retry.setOnAction(event -> reload());
         failed.setIcon(Icons.WARNING);
-        failed.titleProperty().bind(worker.messageProperty());
-        failed.textProperty().bind(Bindings.createStringBinding(
-                () -> worker.getException() == null ? null : worker.getException().getMessage(),
-                worker.exceptionProperty()));
+        failed.setTitle("Loading failed");
         failed.setAction(retry);
-        failed.visibleProperty().bind(worker.stateProperty().isEqualTo(Worker.State.FAILED));
+        failed.setVisible(false);
+        webView.setOnPageStarted(event -> failed.setVisible(false));
+        webView.setOnError(event -> {
+            if (event.getEventType() == WebErrorEvent.LOAD_FAILED) {
+                failed.setText(event.getMessage());
+                failed.setVisible(true);
+            }
+        });
         webView.visibleProperty().bind(failed.visibleProperty().not());
-        engine.load(HOME);
+        webView.load(HOME);
 
         // closes with the page, which the sampler makes anew for each visit
         content.sceneProperty().addListener((obs, old, scene) -> {
@@ -97,10 +96,10 @@ public final class BrowsePage extends Page {
 
     // the site again where the first load failed and left no page
     private void reload() {
-        if (webView.getEngine().getLocation() == null) {
-            webView.getEngine().load(HOME);
+        if (webView.getUrl() == null) {
+            webView.load(HOME);
         } else {
-            webView.getEngine().reload();
+            webView.reload();
         }
     }
 
@@ -123,9 +122,8 @@ public final class BrowsePage extends Page {
     // back goes through the site's history first
     @Override
     public boolean onBack() {
-        var history = webView.getEngine().getHistory();
-        if (history.getCurrentIndex() > 0) {
-            history.go(-1);
+        if (webView.canGoBack()) {
+            webView.goBack();
             return true;
         }
         return false;
@@ -137,8 +135,8 @@ public final class BrowsePage extends Page {
     private static final Icon FORWARD = Icon.ofPath("forward", "Forward", "M9 5l7 7-7 7");
 
     private final WebView webView = new WebView();
-    private final IconButton back = new IconButton(Icons.BACK, () -> webView.getEngine().getHistory().go(-1));
-    private final IconButton forward = new IconButton(FORWARD, () -> webView.getEngine().getHistory().go(1));
+    private final IconButton back = new IconButton(Icons.BACK, () -> webView.goBack());
+    private final IconButton forward = new IconButton(FORWARD, () -> webView.goForward());
     private final IconButton reload = new IconButton(Icons.REFRESH, this::reload);
     private final ProgressBar progress = new ProgressBar(0);
     private final EmptyState failed = new EmptyState();

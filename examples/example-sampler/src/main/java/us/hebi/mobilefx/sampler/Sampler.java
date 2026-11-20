@@ -29,6 +29,7 @@ import us.hebi.mobilefx.host.MobileApplication;
 import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.host.MobileFxLauncher;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
+import us.hebi.mobilefx.web.WebView;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -44,7 +45,8 @@ import java.util.Locale;
  * platform library, and the host's frame counter and the slow paths' outlines in the settings. JavaFX's and the controls' stock
  * texts are in the phone's language where the library has it, dates and numbers in the phone's format. In {@link DevMode} it logs
  * the locale and time zone it started with, then every change of the scene's color scheme and reduced motion, and a stylesheet pushed into the theme directory of its files
- * replaces the theme's ({@link CssReload}), and a page named in its files opens at the start ({@link LaunchPage}).
+ * replaces the theme's ({@link CssReload}), a page named in its files opens at the start ({@link LaunchPage}) and the
+ * web inspectors may attach to its web pages.
  *
  * @author Florian Enner
  * @since 11 Oct 2026
@@ -118,6 +120,7 @@ public class Sampler implements MobileApplication {
             return;
         }
         var scene = root.getScene();
+        WebView.setInspectable(true);
         CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));
         SamplerFonts.install(scene);
         boolean exporting = SamplerExport.autoExport(shell, components, settings, bars, system != MobileOs.DESKTOP);

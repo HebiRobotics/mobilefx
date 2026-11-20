@@ -2,6 +2,7 @@ package us.hebi.mobilefx.media.android;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.SurfaceView;
@@ -15,7 +16,9 @@ import java.util.Map;
 
 /**
  * The views of the image's media views, called by the image through JNI (mobilefx_media.c) on any thread. A view
- * shows one player, which DalvikMediaPlayer puts on the view's SurfaceView, stretched to the frame the image lays out.
+ * shows one player, which DalvikMediaPlayer puts on the view's SurfaceView, stretched to the frame the image lays out,
+ * or sized past it to crop, as media3's AspectRatioFrameLayout zooms, clipped to the frame by its container and its
+ * own clip bounds.
  * A black shutter over the surface hides the last frame a SurfaceView keeps until the player renders its first one.
  *
  * @author Florian Enner
@@ -29,7 +32,30 @@ public final class DalvikMediaView {
         state.id = MobileNativeViews.add(new MobileNativeViews.Factory() {
             @Override
             public View create(Activity activity) {
-                FrameLayout container = new FrameLayout(activity);
+                FrameLayout container = new FrameLayout(activity) {
+                    @Override
+                    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+                        super.onLayout(changed, left, top, right, bottom);
+                        if (state.surface == null) {
+                            return;
+                        }
+                        if (state.cropWidth <= 0 || state.cropHeight <= 0) {
+                            state.surface.setClipBounds(null);
+                        } else {
+                            int width = right - left;
+                            int height = bottom - top;
+                            float scale = Math.max((float) width / state.cropWidth, (float) height / state.cropHeight);
+                            int cropWidth = Math.round(state.cropWidth * scale);
+                            int cropHeight = Math.round(state.cropHeight * scale);
+                            state.surface.measure(MeasureSpec.makeMeasureSpec(cropWidth, MeasureSpec.EXACTLY),
+                                    MeasureSpec.makeMeasureSpec(cropHeight, MeasureSpec.EXACTLY));
+                            int x = (width - cropWidth) / 2;
+                            int y = (height - cropHeight) / 2;
+                            state.surface.layout(x, y, x + cropWidth, y + cropHeight);
+                            state.surface.setClipBounds(new Rect(-x, -y, width - x, height - y));
+                        }
+                    }
+                };
                 state.surface = new SurfaceView(activity);
                 container.addView(state.surface, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -76,6 +102,24 @@ public final class DalvikMediaView {
         });
     }
 
+    // Crops a video of that size to the view's frame, 0 by 0 to stretch it there
+    static void setCrop(final int view, final int width, final int height) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = states.get(view);
+                if (state == null) {
+                    return;
+                }
+                state.cropWidth = width;
+                state.cropHeight = height;
+                if (state.surface != null) {
+                    state.surface.requestLayout();
+                }
+            }
+        });
+    }
+
     // On the UI thread: the surface of a view, null for none and before the view was created
     static SurfaceView surface(int view) {
         State state = states.get(view);
@@ -98,10 +142,11 @@ public final class DalvikMediaView {
         }
     }
 
-    // One view's player and, once created, its surface and the shutter over it
+    // One view's player, the video size it crops to and, once created, its surface and the shutter over it
     private static final class State {
         int id;
         int player; // 0 for none
+        int cropWidth, cropHeight; // 0 by 0 to stretch
         SurfaceView surface;
         View shutter;
     }

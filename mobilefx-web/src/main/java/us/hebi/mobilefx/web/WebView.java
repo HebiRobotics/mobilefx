@@ -3,26 +3,43 @@ package us.hebi.mobilefx.web;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.ReadOnlyDoubleProperty;
+import javafx.beans.property.ReadOnlyDoubleWrapper;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
+import javafx.event.EventHandler;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
+import javafx.util.Callback;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.host.MobileFx;
 
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+
 /**
- * WebView as WKWebView and android.webkit.WebView: a web page in the scene, after JavaFX's WebView, with the style
- * class web-view. Create and use it on the FX thread. Departure from JavaFX: close(), as NativeViewHandle's, frees the
- * native view. It is the normal path: an unclosed WebView that becomes unreachable has its native view closed by the
- * handle's cleaner, but until a GC notices, the page keeps its web content process, timers and audio running. Its
+ * WebView as WKWebView and android.webkit.WebView: a web page in the scene, after JavaFX's WebView and its WebEngine,
+ * with the style class web-view. Create and use it on the FX thread only, other threads get an IllegalStateException
+ * as in JavaFX. Departures from JavaFX: there is no getEngine(), the engine's members are the view's, a null userAgent
+ * stands for the platform's own, loading, progress and the page handlers stand for the load worker and canGoBack and
+ * canGoForward with goBack and goForward for the history, as on both platforms. close(), as NativeViewHandle's, frees
+ * the native view. It is the normal path: an unclosed WebView that becomes unreachable has its native view closed by
+ * the handle's cleaner, but until a GC notices, the page keeps its web content process, timers and audio running. Its
  * properties are not CSS styleable, and there is no fontSmoothingType or userStyleSheetLocation. On the desktop it
- * shows NativeView's placeholder and loads nothing.
+ * shows NativeView's placeholder and loads nothing: its loads fire LOAD_FAILED on onError and its scripts complete
+ * exceptionally with UnsupportedOperationException.
  * <p>
- * Back goes into the page's history when the owning Page overrides onBack(), history being getEngine().getHistory():
+ * Back goes into the page's history when the owning Page overrides onBack():
  * <pre>{@code
- * if (history.getCurrentIndex() > 0) {
- *     history.go(-1);
+ * if (webView.canGoBack()) {
+ *     webView.goBack();
  *     return true;
  * }
  * return false;
@@ -37,14 +54,344 @@ import us.hebi.mobilefx.host.MobileFx;
 public class WebView extends Region implements AutoCloseable {
 
     public WebView() {
+        this(WebEngine.create());
+    }
+
+    // with the id of a native view, a made up one in tests
+    WebView(int id) {
+        engine = new WebEngine(this, id);
         getStyleClass().add("web-view");
         view = MobileFx.nativeView(engine.getHandle());
         view.accessibleTextProperty().bind(accessibleTextProperty());
         getChildren().add(view);
     }
 
-    public final WebEngine getEngine() {
-        return engine;
+    /** Loads the page at the url, null or empty for an empty page */
+    public final void load(String url) {
+        load(url, null);
+    }
+
+    /** Loads the page at the url with the headers on its own request only, null or empty for none. Not in JavaFX */
+    public final void load(String url, Map<String, String> headers) {
+        engine.load(url, headers);
+    }
+
+    /** Posts the body to the url as a form, application/x-www-form-urlencoded, null for an empty one. Not in JavaFX */
+    public final void post(String url, byte[] body) {
+        engine.post(url, body);
+    }
+
+    /** Loads the html as the page, which needs a viewport meta tag or renders at desktop width */
+    public final void loadContent(String content) {
+        loadContent(content, "text/html", null);
+    }
+
+    /**
+     * Loads the content as a page of the type. Not in JavaFX's WebEngine
+     *
+     * @param contentType the content's MIME type, null for text/html
+     * @param baseUrl what relative links of the content resolve against, null for none
+     */
+    public final void loadContent(String content, String contentType, String baseUrl) {
+        engine.loadContent(content, contentType, baseUrl);
+    }
+
+    /** Loads the current page again, nothing without one */
+    public final void reload() {
+        engine.reload();
+    }
+
+    /** Stops the current page's load, which then fires nothing more */
+    public final void stopLoading() {
+        engine.stopLoading();
+    }
+
+    /**
+     * Runs the script in the page's global scope as JavaFX's executeScript, completing on the FX thread with its
+     * result: null, Boolean, Integer when whole and in int range else Double, String, List or Map in key order. A
+     * script exception completes exceptionally with its message, and a new load or close cancels the calls still
+     * open. Departures from JavaFX: asynchronous, as the platforms' web views are, and plain values instead of
+     * JSObject: what JSON.stringify gives, so undefined and functions are null, DOM nodes empty maps and dates strings.
+     * On the desktop it completes exceptionally at once with UnsupportedOperationException. The future's get and join
+     * throw IllegalStateException on the FX thread before completion, which would wait forever. The scroll position
+     * is executeScript("window.scrollY") and window.scrollTo(0, y).
+     */
+    public final CompletableFuture<Object> executeScript(String script) {
+        return engine.executeScript(script);
+    }
+
+    /**
+     * Offers the function to pages, which call it with await app.name(arg). Not in JavaFX, which sets JSObject members.
+     * The page's window.app is defined at document start only while at least one function is registered, so changes
+     * take effect for pages loaded afterwards, and in the main frame only. Every page loaded in the main frame can call
+     * them, so an app that shows foreign pages checks getUrl() in the function. The function takes exactly one
+     * argument: none passes null, more reject with a TypeError. Values map as executeScript's in both directions. The
+     * function runs on the FX thread, and a returned CompletionStage answers once it completes. A thrown exception or
+     * an exceptional stage rejects with an Error of its message, as does a return value other than null, Boolean,
+     * Number, String, List or Map, which is logged too.
+     *
+     * @param name a JavaScript identifier, IllegalArgumentException otherwise. An existing name is replaced
+     */
+    public final void addFunction(String name, Callback<Object, Object> function) {
+        engine.addFunction(name, function);
+    }
+
+    /** Removes the function from pages loaded afterwards, nothing for an unknown name */
+    public final void removeFunction(String name) {
+        engine.removeFunction(name);
+    }
+
+    /** Whether a page is loading, from its start until it finishes, fails or stops; links start loads too */
+    public final ReadOnlyBooleanProperty loadingProperty() {
+        return loading.getReadOnlyProperty();
+    }
+
+    public final boolean isLoading() {
+        return loading.get();
+    }
+
+    /** How far the current page's load is, 0 to 1 */
+    public final ReadOnlyDoubleProperty progressProperty() {
+        return progress.getReadOnlyProperty();
+    }
+
+    public final double getProgress() {
+        return progress.get();
+    }
+
+    /** Told with the url when a page starts to load */
+    public final ObjectProperty<EventHandler<WebEvent<String>>> onPageStartedProperty() {
+        return onPageStarted;
+    }
+
+    public final EventHandler<WebEvent<String>> getOnPageStarted() {
+        return onPageStarted.get();
+    }
+
+    public final void setOnPageStarted(EventHandler<WebEvent<String>> value) {
+        onPageStarted.set(value);
+    }
+
+    /** Told with the url when a page has loaded, not for a failed or stopped load */
+    public final ObjectProperty<EventHandler<WebEvent<String>>> onPageFinishedProperty() {
+        return onPageFinished;
+    }
+
+    public final EventHandler<WebEvent<String>> getOnPageFinished() {
+        return onPageFinished.get();
+    }
+
+    public final void setOnPageFinished(EventHandler<WebEvent<String>> value) {
+        onPageFinished.set(value);
+    }
+
+    /** Whether there is a page to go back to */
+    public final ReadOnlyBooleanProperty canGoBackProperty() {
+        return canGoBack.getReadOnlyProperty();
+    }
+
+    public final boolean canGoBack() {
+        return canGoBack.get();
+    }
+
+    /** Whether there is a page to go forward to */
+    public final ReadOnlyBooleanProperty canGoForwardProperty() {
+        return canGoForward.getReadOnlyProperty();
+    }
+
+    public final boolean canGoForward() {
+        return canGoForward.get();
+    }
+
+    /** Goes to the previous page, nothing when there is none */
+    public final void goBack() {
+        engine.goBack();
+    }
+
+    /** Goes to the next page, nothing when there is none */
+    public final void goForward() {
+        engine.goForward();
+    }
+
+    /** The url of the current page */
+    public final ReadOnlyStringProperty urlProperty() {
+        return url.getReadOnlyProperty();
+    }
+
+    public final String getUrl() {
+        return url.get();
+    }
+
+    /** The current page's title, null for none */
+    public final ReadOnlyStringProperty titleProperty() {
+        return title.getReadOnlyProperty();
+    }
+
+    public final String getTitle() {
+        return title.get();
+    }
+
+    /** Whether pages run their JavaScript, true by default */
+    public final BooleanProperty javaScriptEnabledProperty() {
+        return javaScriptEnabled;
+    }
+
+    public final boolean isJavaScriptEnabled() {
+        return javaScriptEnabled.get();
+    }
+
+    public final void setJavaScriptEnabled(boolean value) {
+        javaScriptEnabled.set(value);
+    }
+
+    /** The user agent the pages are loaded with, null by default for the platform's own */
+    public final StringProperty userAgentProperty() {
+        return userAgent;
+    }
+
+    public final String getUserAgent() {
+        return userAgent.get();
+    }
+
+    public final void setUserAgent(String value) {
+        userAgent.set(value);
+    }
+
+    /**
+     * Answers the page's alert, confirm and prompt, which wait for the event's answer, now or later; a handler that
+     * throws cancels. Without a handler the platform's dialog shows; not in JavaFX
+     */
+    public final ObjectProperty<EventHandler<WebDialogEvent>> onDialogProperty() {
+        return onDialog;
+    }
+
+    public final EventHandler<WebDialogEvent> getOnDialog() {
+        return onDialog.get();
+    }
+
+    public final void setOnDialog(EventHandler<WebDialogEvent> value) {
+        onDialog.set(value);
+    }
+
+    /**
+     * Allows or denies the page's main-frame navigations: FALSE denies, TRUE or null allows and a handler that throws
+     * denies. It is asked for links, script navigations, GET form submits and every redirect hop, not for the view's
+     * own loads, reloads and history moves nor for anything but GET. On Android an allowed navigation is loaded again
+     * as a plain load of its url. Typical use returns false for mailto:, tel: and foreign hosts and opens them
+     * elsewhere; not in JavaFX
+     */
+    public final ObjectProperty<Callback<NavigationRequest, Boolean>> navigationHandlerProperty() {
+        return navigationHandler;
+    }
+
+    public final Callback<NavigationRequest, Boolean> getNavigationHandler() {
+        return navigationHandler.get();
+    }
+
+    public final void setNavigationHandler(Callback<NavigationRequest, Boolean> handler) {
+        navigationHandler.set(handler);
+    }
+
+    /**
+     * Told of LOAD_FAILED, a main-frame load that failed, but not one stopped or replaced by another, of an
+     * HTTP_ERROR, a main-frame document with a status of 400 or more whose load still succeeds with the server's page,
+     * and of PROCESS_TERMINATED, the web content process gone with the page, which ends a running load. After
+     * PROCESS_TERMINATED the page stays gone until reload() or load(), a page from loadContent has to be loaded again
+     * and on Android the history starts over. On the desktop every load fails at once with LOAD_FAILED
+     */
+    public final ObjectProperty<EventHandler<WebErrorEvent>> onErrorProperty() {
+        return onError;
+    }
+
+    public final EventHandler<WebErrorEvent> getOnError() {
+        return onError.get();
+    }
+
+    public final void setOnError(EventHandler<WebErrorEvent> value) {
+        onError.set(value);
+    }
+
+    /**
+     * Told when a navigation turns out to be a file, from android.webkit.DownloadListener and a WKNavigationResponse
+     * that WebKit cannot show. Nothing is downloaded and the page stays: the app answers with MobilePlatform.openUrl
+     * or its own HTTP client. blob: and data: urls arrive too and are of no use outside the page. PDFs show inline on
+     * iOS and are downloads on Android. Not in JavaFX
+     */
+    public final ObjectProperty<EventHandler<WebDownloadEvent>> onDownloadProperty() {
+        return onDownload;
+    }
+
+    public final EventHandler<WebDownloadEvent> getOnDownload() {
+        return onDownload.get();
+    }
+
+    public final void setOnDownload(EventHandler<WebDownloadEvent> value) {
+        onDownload.set(value);
+    }
+
+    /**
+     * Asked when the page wants the camera, microphone or location, answered with grant() or deny() on the event,
+     * now or later. A handler that throws denies. Without a handler each platform does what its web view does alone:
+     * Android denies, iOS asks the user itself. Not in JavaFX
+     */
+    public final ObjectProperty<EventHandler<WebPermissionEvent>> onPermissionRequestProperty() {
+        return onPermissionRequest;
+    }
+
+    public final EventHandler<WebPermissionEvent> getOnPermissionRequest() {
+        return onPermissionRequest.get();
+    }
+
+    public final void setOnPermissionRequest(EventHandler<WebPermissionEvent> value) {
+        onPermissionRequest.set(value);
+    }
+
+    /**
+     * Asked when a server wants a user and password (HTTP basic or digest), answered with proceed() or cancel() on the
+     * event, now or later. A handler that throws cancels, and without a handler the login is cancelled, which shows the
+     * server's page for it. Not in JavaFX
+     */
+    public final ObjectProperty<EventHandler<WebAuthEvent>> onHttpAuthRequestProperty() {
+        return onHttpAuthRequest;
+    }
+
+    public final EventHandler<WebAuthEvent> getOnHttpAuthRequest() {
+        return onHttpAuthRequest.get();
+    }
+
+    public final void setOnHttpAuthRequest(EventHandler<WebAuthEvent> value) {
+        onHttpAuthRequest.set(value);
+    }
+
+    /**
+     * Told of the page's console.log, debug, info, warn and error by the CONSOLE types of WebEvent, with the message
+     * only as iOS has no source or line. Android's tips arrive as CONSOLE_INFO, and on iOS, which has no API for it, a
+     * script wraps the main frame's console. Not in JavaFX
+     */
+    public final ObjectProperty<EventHandler<WebEvent<String>>> onConsoleMessageProperty() {
+        return onConsoleMessage;
+    }
+
+    public final EventHandler<WebEvent<String>> getOnConsoleMessage() {
+        return onConsoleMessage.get();
+    }
+
+    public final void setOnConsoleMessage(EventHandler<WebEvent<String>> value) {
+        onConsoleMessage.set(value);
+    }
+
+    /**
+     * Lets Safari's Web Inspector and chrome://inspect attach to the pages of every WebView, off by default and meant
+     * for debug builds. Android's switch is for the whole process, iOS's needs 16.4; not in JavaFX
+     */
+    public static void setInspectable(boolean value) {
+        WebEngine.checkThread();
+        inspectable = value;
+        WebEngine.setInspectable(value);
+    }
+
+    public static boolean isInspectable() {
+        return inspectable;
     }
 
     public final double getFontScale() {
@@ -79,26 +426,21 @@ public class WebView extends Region implements AutoCloseable {
         return pageFill;
     }
 
-    public final boolean isContextMenuEnabled() {
-        return contextMenuEnabled.get();
-    }
-
-    public final void setContextMenuEnabled(boolean value) {
-        contextMenuEnabled.set(value);
-    }
-
-    /** The menu on a long press of a link or image, iOS only (allowsLinkPreview) as Android's WebView has none */
-    public final BooleanProperty contextMenuEnabledProperty() {
-        return contextMenuEnabled;
-    }
-
-    /** Closes the engine and the native view, later calls do nothing. Not in JavaFX's WebView */
+    /**
+     * Closes the native view, which removes it, and cancels the load; later calls and events do nothing. Not in
+     * JavaFX's WebView
+     */
     @Override
     public void close() {
         WebEngine.checkThread();
         if (getChildren().remove(view)) {
             engine.close();
         }
+    }
+
+    // for the tests, which drive the upcalls
+    WebEngine engine() {
+        return engine;
     }
 
     @Override
@@ -119,7 +461,60 @@ public class WebView extends Region implements AutoCloseable {
         return 600;
     }
 
-    private final WebEngine engine = new WebEngine();
+    private final WebEngine engine;
+    private final NativeView view;
+    final ReadOnlyBooleanWrapper loading = new ReadOnlyBooleanWrapper(this, "loading");
+    final ReadOnlyBooleanWrapper canGoBack = new ReadOnlyBooleanWrapper(this, "canGoBack");
+    final ReadOnlyBooleanWrapper canGoForward = new ReadOnlyBooleanWrapper(this, "canGoForward");
+    final ReadOnlyDoubleWrapper progress = new ReadOnlyDoubleWrapper(this, "progress");
+    final ReadOnlyStringWrapper url = new ReadOnlyStringWrapper(this, "url");
+    final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(this, "title");
+    private final ObjectProperty<EventHandler<WebEvent<String>>> onPageStarted = new SimpleObjectProperty<>(this, "onPageStarted");
+    private final ObjectProperty<EventHandler<WebEvent<String>>> onPageFinished = new SimpleObjectProperty<>(this, "onPageFinished");
+    private final BooleanProperty javaScriptEnabled = new SimpleBooleanProperty(this, "javaScriptEnabled", true) {
+        @Override
+        protected void invalidated() {
+            engine.setJavaScriptEnabled(get());
+        }
+    };
+    private final StringProperty userAgent = new SimpleStringProperty(this, "userAgent") {
+        @Override
+        protected void invalidated() {
+            engine.setUserAgent(get());
+        }
+    };
+    private final ObjectProperty<EventHandler<WebDialogEvent>> onDialog = new SimpleObjectProperty<>(this, "onDialog") {
+        @Override
+        protected void invalidated() {
+            engine.setDialogHandler(get() != null);
+        }
+    };
+    private final ObjectProperty<Callback<NavigationRequest, Boolean>> navigationHandler = new SimpleObjectProperty<>(this, "navigationHandler") {
+        @Override
+        protected void invalidated() {
+            engine.setNavigationHandler(get() != null);
+        }
+    };
+    private final ObjectProperty<EventHandler<WebErrorEvent>> onError = new SimpleObjectProperty<>(this, "onError");
+    private final ObjectProperty<EventHandler<WebDownloadEvent>> onDownload = new SimpleObjectProperty<>(this, "onDownload");
+    private final ObjectProperty<EventHandler<WebPermissionEvent>> onPermissionRequest = new SimpleObjectProperty<>(this, "onPermissionRequest") {
+        @Override
+        protected void invalidated() {
+            engine.setPermissionHandler(get() != null);
+        }
+    };
+    private final ObjectProperty<EventHandler<WebAuthEvent>> onHttpAuthRequest = new SimpleObjectProperty<>(this, "onHttpAuthRequest") {
+        @Override
+        protected void invalidated() {
+            engine.setHttpAuthHandler(get() != null);
+        }
+    };
+    private final ObjectProperty<EventHandler<WebEvent<String>>> onConsoleMessage = new SimpleObjectProperty<>(this, "onConsoleMessage") {
+        @Override
+        protected void invalidated() {
+            engine.setConsoleHandler(get() != null);
+        }
+    };
     private final DoubleProperty fontScale = new SimpleDoubleProperty(this, "fontScale", 1) {
         @Override
         protected void invalidated() {
@@ -132,12 +527,7 @@ public class WebView extends Region implements AutoCloseable {
             engine.setPageFill(get());
         }
     };
-    private final BooleanProperty contextMenuEnabled = new SimpleBooleanProperty(this, "contextMenuEnabled", true) {
-        @Override
-        protected void invalidated() {
-            engine.setContextMenuEnabled(get());
-        }
-    };
-    private final NativeView view;
+
+    private static boolean inspectable; // FX thread only
 
 }

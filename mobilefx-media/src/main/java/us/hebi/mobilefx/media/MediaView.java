@@ -3,9 +3,7 @@ package us.hebi.mobilefx.media;
 import com.oracle.svm.core.annotate.Substitute;
 import com.oracle.svm.core.annotate.TargetClass;
 import javafx.beans.InvalidationListener;
-import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Orientation;
 import javafx.geometry.Rectangle2D;
@@ -22,16 +20,19 @@ import us.hebi.mobilefx.host.MobileFx;
 /**
  * MediaView as AVPlayerLayer and media3's SurfaceView: the video of a MediaPlayer in the scene, after JavaFX's
  * MediaView, with the style class media-view. Create and use it on the FX thread. The video fits the view's layout
- * size, letterboxed in the view's own background with preserveRatio, and the pref size is the media's. Taps go to the
- * nodes over it. A player shows in one view at a time, so binding it here sets the other view's mediaPlayer to null.
- * Departures from JavaFX: no fitWidth, fitHeight, x, y, viewport or smooth, as the layout size is the fit box, and
- * close() frees the native view, which a cleaner does otherwise once a GC notices. On the desktop it shows
- * NativeView's placeholder.
+ * size, letterboxed in the view's own background, cropped or stretched by fit, and the pref size is the media's. Taps
+ * go to the nodes over it. A player shows in one view at a time, so binding it here sets the other view's mediaPlayer
+ * to null. Departures from JavaFX: fit instead of preserveRatio, no fitWidth, fitHeight, x, y, viewport or smooth, as
+ * the layout size is the fit box, and close() frees the native view, which a cleaner does otherwise once a GC
+ * notices. On the desktop it shows NativeView's placeholder.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
  */
 public class MediaView extends Region implements AutoCloseable {
+
+    /** How the video fills the view: whole and letterboxed, cropped to fill it, or stretched to it */
+    public enum Fit {FIT, CROP, STRETCH}
 
     public MediaView() {
         getStyleClass().add("media-view");
@@ -59,17 +60,17 @@ public class MediaView extends Region implements AutoCloseable {
         return mediaPlayer;
     }
 
-    public final boolean isPreserveRatio() {
-        return preserveRatio.get();
+    public final Fit getFit() {
+        return fit.get();
     }
 
-    public final void setPreserveRatio(boolean value) {
-        preserveRatio.set(value);
+    public final void setFit(Fit value) {
+        fit.set(value);
     }
 
-    /** Whether the video keeps its aspect ratio, true by default, else it stretches to the view */
-    public final BooleanProperty preserveRatioProperty() {
-        return preserveRatio;
+    /** How the video fills the view, FIT by default. CROP crops natively, as the view gets the whole area */
+    public final ObjectProperty<Fit> fitProperty() {
+        return fit;
     }
 
     /** Closes the native view, never the player, later calls do nothing. Not in JavaFX's MediaView */
@@ -87,13 +88,20 @@ public class MediaView extends Region implements AutoCloseable {
     protected void layoutChildren() {
         Rectangle2D fit = fit(Math.max(0, getWidth() - snappedLeftInset() - snappedRightInset()),
                 Math.max(0, getHeight() - snappedTopInset() - snappedBottomInset()),
-                mediaWidth(), mediaHeight(), isPreserveRatio());
+                mediaWidth(), mediaHeight(), getFit());
         view.resizeRelocate(snappedLeftInset() + fit.getMinX(), snappedTopInset() + fit.getMinY(), fit.getWidth(), fit.getHeight());
+        int cropWidth = getFit() == Fit.CROP ? mediaWidth() : 0;
+        int cropHeight = getFit() == Fit.CROP ? mediaHeight() : 0;
+        if ((cropWidth != croppedWidth || cropHeight != croppedHeight) && handle.getId() != 0) {
+            setCrop0(handle.getId(), cropWidth, cropHeight);
+        }
+        croppedWidth = cropWidth;
+        croppedHeight = cropHeight;
     }
 
     @Override
     public Orientation getContentBias() {
-        return mediaWidth() > 0 && mediaHeight() > 0 && isPreserveRatio() ? Orientation.HORIZONTAL : null;
+        return mediaWidth() > 0 && mediaHeight() > 0 && getFit() != Fit.STRETCH ? Orientation.HORIZONTAL : null;
     }
 
     @Override
@@ -108,9 +116,10 @@ public class MediaView extends Region implements AutoCloseable {
         return snappedTopInset() + height + snappedBottomInset();
     }
 
-    // the video's place in an area of that size, centered at the media's aspect ratio, the whole area while unknown
-    static Rectangle2D fit(double width, double height, int mediaWidth, int mediaHeight, boolean preserveRatio) {
-        if (!preserveRatio || mediaWidth <= 0 || mediaHeight <= 0) {
+    // the native view's place in an area of that size: centered at the media's aspect ratio for FIT, else the whole
+    // area, which CROP's native fills. The whole area while unknown
+    static Rectangle2D fit(double width, double height, int mediaWidth, int mediaHeight, Fit fit) {
+        if (fit != Fit.FIT || mediaWidth <= 0 || mediaHeight <= 0) {
             return new Rectangle2D(0, 0, width, height);
         }
         double scale = Math.min(width / mediaWidth, height / mediaHeight);
@@ -120,17 +129,19 @@ public class MediaView extends Region implements AutoCloseable {
     }
 
     private int mediaWidth() {
-        return shown == null ? 0 : shown.getMedia().getWidth();
+        return shown == null ? 0 : shown.getVideoWidth();
     }
 
     private int mediaHeight() {
-        return shown == null ? 0 : shown.getMedia().getHeight();
+        return shown == null ? 0 : shown.getVideoHeight();
     }
 
     private final NativeViewHandle handle = NativeViewHandle.of(create0());
     private final NativeView view;
-    // the player bound here, whose media size this view follows
+    // the player bound here, whose video size this view follows
     private MediaPlayer shown;
+    // the media size last sent to crop to, 0 by 0 for none
+    private int croppedWidth, croppedHeight;
     private final InvalidationListener sizeChanged = obs -> requestLayout();
     private final ObjectProperty<MediaPlayer> mediaPlayer = new SimpleObjectProperty<>(this, "mediaPlayer") {
         @Override
@@ -141,8 +152,8 @@ public class MediaView extends Region implements AutoCloseable {
                 return;
             }
             if (shown != null) {
-                shown.getMedia().widthProperty().removeListener(sizeChanged);
-                shown.getMedia().heightProperty().removeListener(sizeChanged);
+                shown.videoWidthProperty().removeListener(sizeChanged);
+                shown.videoHeightProperty().removeListener(sizeChanged);
                 if (shown.view == MediaView.this) {
                     shown.view = null;
                 }
@@ -153,8 +164,8 @@ public class MediaView extends Region implements AutoCloseable {
             shown = player;
             if (player != null) {
                 player.view = MediaView.this;
-                player.getMedia().widthProperty().addListener(sizeChanged);
-                player.getMedia().heightProperty().addListener(sizeChanged);
+                player.videoWidthProperty().addListener(sizeChanged);
+                player.videoHeightProperty().addListener(sizeChanged);
             }
             if (handle.getId() != 0) {
                 setPlayer0(handle.getId(), player == null ? 0 : player.getId());
@@ -162,7 +173,7 @@ public class MediaView extends Region implements AutoCloseable {
             requestLayout();
         }
     };
-    private final BooleanProperty preserveRatio = new SimpleBooleanProperty(this, "preserveRatio", true) {
+    private final ObjectProperty<Fit> fit = new SimpleObjectProperty<>(this, "fit", Fit.FIT) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -181,6 +192,11 @@ public class MediaView extends Region implements AutoCloseable {
         MobileNatives.missing();
     }
 
+    // crops a video of that size to the view's frame, 0 by 0 to stretch it there
+    private static void setCrop0(int view, int width, int height) {
+        MobileNatives.missing();
+    }
+
 }
 
 // see META-INF/mobile/native/android/mobilefx_media.c and ios/mobilefx_media.m
@@ -195,5 +211,9 @@ final class MediaViewSubstitutions {
     @Substitute
     @CFunction("mobilefx_media_view_set_player")
     private static native void setPlayer0(int view, int player);
+
+    @Substitute
+    @CFunction("mobilefx_media_view_set_crop")
+    private static native void setCrop0(int view, int width, int height);
 
 }

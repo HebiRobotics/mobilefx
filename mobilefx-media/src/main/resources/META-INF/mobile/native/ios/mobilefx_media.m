@@ -61,12 +61,14 @@ static int errorType(NSError *error) {
 @property (nonatomic, readonly) int playerId;
 @property (nonatomic, readonly) AVPlayer *player;
 @property (nonatomic) int viewId;
+@property (nonatomic) BOOL mixWithOthers;
 - (void)seek:(long long)positionMs;
 - (void)setLooping:(BOOL)looping;
 - (void)close;
 @end
 
-// Main thread only: a view whose layer shows a player, stretched to its frame as Java places it at the fit
+// Main thread only: a view whose layer shows a player, stretched to its frame as Java places it at the fit, or
+// cropped to fill it
 @interface MobilefxMediaView : UIView
 @property (nonatomic) int playerId;
 @end
@@ -100,8 +102,8 @@ static MobilefxMediaView *viewOf(int viewId) {
 // Main thread only, by player id
 static NSMutableDictionary<NSNumber *, MobilefxMediaPlayer *> *players;
 
-// Main thread only: whether a play switched the app to the Playback category
-static BOOL playbackCategory;
+// Main thread only: the Playback category applied last, -1 before the first play, 1 when mixing with other apps
+static int playbackMix = -1;
 
 // The last player id, 0 = no native
 static atomic_int lastPlayer;
@@ -109,6 +111,23 @@ static atomic_int lastPlayer;
 // The player of an id, nil for none and once closed
 static MobilefxMediaPlayer *playerOf(int playerId) {
     return players[@(playerId)];
+}
+
+// Main thread only: the session is app-wide, so it mixes only while every playing player does, the starting one too
+static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
+    int mix = 1;
+    for (MobilefxMediaPlayer *mediaPlayer in players.allValues) {
+        if ((mediaPlayer == starting || mediaPlayer.player.rate != 0) && !mediaPlayer.mixWithOthers) {
+            mix = 0;
+            break;
+        }
+    }
+    if (mix == playbackMix) {
+        return;
+    }
+    playbackMix = mix;
+    AVAudioSessionCategoryOptions options = mix ? AVAudioSessionCategoryOptionMixWithOthers : 0;
+    [AVAudioSession.sharedInstance setCategory:AVAudioSessionCategoryPlayback withOptions:options error:nil];
 }
 
 @implementation MobilefxMediaPlayer {
@@ -357,18 +376,15 @@ int mobilefx_media_player_create(const char *url) {
     return playerId;
 }
 
-// MediaPlayer.play in the image calls this from any thread at the rate set last. The first play switches the app
-// to the Playback category, as the ring switch silences the default one
+// MediaPlayer.play in the image calls this from any thread at the rate set last. Plays switch the app to the
+// Playback category, as the ring switch silences the default one
 void mobilefx_media_player_play(int player) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxMediaPlayer *mediaPlayer = playerOf(player);
         if (mediaPlayer == nil) {
             return;
         }
-        if (!playbackCategory) {
-            playbackCategory = YES;
-            [AVAudioSession.sharedInstance setCategory:AVAudioSessionCategoryPlayback error:nil];
-        }
+        updatePlaybackCategory(mediaPlayer);
         [mediaPlayer.player play];
     });
 }
@@ -406,14 +422,25 @@ void mobilefx_media_player_set_volume(int player, double volume) {
     });
 }
 
-// MediaPlayer's cycle count in the image calls this from any thread
+// MediaPlayer's looping in the image calls this from any thread
 void mobilefx_media_player_set_looping(int player, int looping) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [playerOf(player) setLooping:looping != 0];
     });
 }
 
-// MediaPlayer.dispose in the image calls this from any thread: removes the observers, unbinds and releases the player
+// MediaPlayer's mixWithOthers in the image calls this from any thread, applied to the session at once while playing
+void mobilefx_media_player_set_mix_with_others(int player, int mix) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMediaPlayer *mediaPlayer = playerOf(player);
+        mediaPlayer.mixWithOthers = mix != 0;
+        if (mediaPlayer.player.rate != 0) {
+            updatePlaybackCategory(nil);
+        }
+    });
+}
+
+// MediaPlayer.close in the image calls this from any thread: removes the observers, unbinds and releases the player
 void mobilefx_media_player_close(int player) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [playerOf(player) close];
@@ -449,5 +476,14 @@ void mobilefx_media_view_set_player(int view, int player) {
             mediaPlayer.viewId = view;
             [mediaView setPlayer:mediaPlayer.player playerId:player];
         }
+    });
+}
+
+// MediaView's layout in the image calls this from any thread: a video size to crop to the view's frame, 0 by 0 to
+// stretch it there. The layer only needs to know which
+void mobilefx_media_view_set_crop(int view, int width, int height) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        ((AVPlayerLayer *) viewOf(view).layer).videoGravity = width > 0 && height > 0
+                ? AVLayerVideoGravityResizeAspectFill : AVLayerVideoGravityResize;
     });
 }

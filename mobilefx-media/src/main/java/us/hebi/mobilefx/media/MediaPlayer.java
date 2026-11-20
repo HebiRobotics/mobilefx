@@ -5,15 +5,15 @@ import com.oracle.svm.core.annotate.TargetClass;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
-import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
-import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.util.Duration;
@@ -36,19 +36,19 @@ import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * MediaPlayer as AVPlayer and media3 ExoPlayer: plays a Media, after JavaFX's MediaPlayer. Use it from the FX thread
- * only, other threads get an IllegalStateException. The constructor prepares the media at once, paused, and copies a
- * classpath source into the cache directory first. The status follows the platform's player rather than the calls,
- * so a pause by the system (audio focus, a call) shows as PAUSED. The player pauses when the app goes to the
- * background. Departures from JavaFX: STALLED also while the first frames buffer after play(), PAUSED at the end of
- * the last cycle, where play() starts over, onEndOfMedia at the end of every cycle, close() for dispose(), and no
- * startTime, stopTime, balance, spectrum, equalizer, onStopped, onHalted or onRepeat. A player that plays is not
- * collected, one at rest that becomes unreachable is closed by a cleaner. On the desktop it plays nothing and halts
+ * MediaPlayer as AVPlayer and media3 ExoPlayer: plays audio or video from a source. The source is a URI with a scheme:
+ * file: (Path.toUri()), http: or https: for progressive files and HLS, or a classpath resource as JavaFX's idiom
+ * getClass().getResource("clip.mp4").toExternalForm(). Android recognizes HLS by an .m3u8 path, and both systems block
+ * cleartext http by default. Use it from the FX thread only, other threads get an IllegalStateException. The
+ * constructor prepares the media at once, paused, and copies a classpath source into the cache directory first. A
+ * play() before the media is ready starts it once ready. Ready, playing and buffering follow the platform's player
+ * rather than the calls, so a pause by the system (audio focus, a call) ends playing. The player pauses when the app
+ * goes to the background, and at the end unless looping, where play() starts over. A player that plays is not
+ * collected, one at rest that becomes unreachable is closed by a cleaner. On the desktop it plays nothing and fails
  * with OPERATION_UNSUPPORTED right after construction.
  *
  * @author Florian Enner
@@ -56,38 +56,30 @@ import java.util.function.Consumer;
  */
 public final class MediaPlayer implements AutoCloseable {
 
-    /** JavaFX's MediaPlayer.Status */
-    public enum Status {
-        UNKNOWN, READY, PAUSED, PLAYING, STOPPED, STALLED, HALTED, DISPOSED
-    }
-
-    /** The cycleCount that repeats until stopped */
-    public static final int INDEFINITE = -1;
-
-    /** @throws MediaException MEDIA_INACCESSIBLE when a classpath source cannot be copied */
-    public MediaPlayer(Media media) {
+    /**
+     * @throws IllegalArgumentException for null, a malformed URI or one without a scheme, such as a plain file path
+     * @throws MediaException MEDIA_INACCESSIBLE when a classpath source cannot be copied
+     */
+    public MediaPlayer(String source) {
         checkThread();
-        this(media, create(Objects.requireNonNull(media, "media").getSource()));
+        this(source, create(MediaSources.check(source)));
         if (id == 0) {
             Platform.runLater(() -> failed(MediaException.Type.OPERATION_UNSUPPORTED.ordinal(), "no media player on the desktop"));
         }
     }
 
-    public Media getMedia() {
-        return media;
+    public String getSource() {
+        return source;
     }
 
-    /** Plays from the current time, from the start once the last cycle ended */
+    /** Plays from the current time, from the start once the media ended without looping */
     public void play() {
         checkThread();
         if (!usable()) {
             return;
         }
-        requested = true;
         if (ended) {
             ended = false;
-            currentCount.set(0);
-            updateLooping();
             seekTo(0);
         }
         play0(id);
@@ -98,26 +90,7 @@ public final class MediaPlayer implements AutoCloseable {
         if (!usable()) {
             return;
         }
-        requested = true;
         pause0(id);
-        rest = Status.PAUSED;
-        updateStatus();
-    }
-
-    /** Pauses and seeks to the start */
-    public void stop() {
-        checkThread();
-        if (!usable()) {
-            return;
-        }
-        requested = true;
-        pause0(id);
-        rest = Status.STOPPED;
-        ended = false;
-        currentCount.set(0);
-        updateLooping();
-        seekTo(0);
-        updateStatus();
     }
 
     /**
@@ -126,11 +99,11 @@ public final class MediaPlayer implements AutoCloseable {
      */
     public void seek(Duration time) {
         checkThread();
-        if (!usable() || time == null || time.isUnknown() || media.getDuration().isIndefinite()) {
+        if (!usable() || time == null || time.isUnknown() || getDuration().isIndefinite()) {
             return;
         }
         double millis = time.toMillis();
-        Duration duration = media.getDuration();
+        Duration duration = getDuration();
         if (!duration.isUnknown()) {
             millis = Math.min(millis, duration.toMillis());
         } else if (time.isIndefinite()) {
@@ -141,37 +114,24 @@ public final class MediaPlayer implements AutoCloseable {
     }
 
     /** Stops and frees the native player, later calls and events do nothing. Idempotent */
-    public void dispose() {
+    @Override
+    public void close() {
         checkThread();
-        if (disposed) {
+        if (closed) {
             return;
         }
-        disposed = true;
+        closed = true;
         rested();
         if (id != 0) {
             players.remove(id);
             cleanable.clean();
         }
-        updateStatus();
+        updateState();
     }
 
-    /** dispose() */
-    @Override
-    public void close() {
-        dispose();
-    }
-
-    public boolean isAutoPlay() {
-        return autoPlay.get();
-    }
-
-    public void setAutoPlay(boolean value) {
-        autoPlay.set(value);
-    }
-
-    /** Plays once ready unless play, pause or stop came first */
-    public BooleanProperty autoPlayProperty() {
-        return autoPlay;
+    /** Whether close() ran */
+    public boolean isClosed() {
+        return closed;
     }
 
     public double getRate() {
@@ -200,46 +160,97 @@ public final class MediaPlayer implements AutoCloseable {
         return volume;
     }
 
-    public boolean isMute() {
-        return mute.get();
+    public boolean isMuted() {
+        return muted.get();
     }
 
-    public void setMute(boolean value) {
-        mute.set(value);
+    public void setMuted(boolean value) {
+        muted.set(value);
     }
 
-    public BooleanProperty muteProperty() {
-        return mute;
+    /** Silent without changing the volume */
+    public BooleanProperty mutedProperty() {
+        return muted;
     }
 
-    public int getCycleCount() {
-        return cycleCount.get();
+    public boolean isLooping() {
+        return looping.get();
     }
 
-    public void setCycleCount(int value) {
-        cycleCount.set(value);
+    public void setLooping(boolean value) {
+        looping.set(value);
     }
 
-    /** How often the media plays, INDEFINITE to repeat until stopped, values below 1 count as 1 */
-    public IntegerProperty cycleCountProperty() {
-        return cycleCount;
+    /** Starts over at the end instead of pausing there */
+    public BooleanProperty loopingProperty() {
+        return looping;
     }
 
-    public int getCurrentCount() {
-        return currentCount.get();
+    public boolean isMixWithOthers() {
+        return mixWithOthers.get();
     }
 
-    /** The cycles that ended, reset by stop() and by play() after the last */
-    public ReadOnlyIntegerProperty currentCountProperty() {
-        return currentCount.getReadOnlyProperty();
+    public void setMixWithOthers(boolean value) {
+        mixWithOthers.set(value);
     }
 
-    public Status getStatus() {
-        return status.get();
+    /** Plays without taking the audio from other apps */
+    public BooleanProperty mixWithOthersProperty() {
+        return mixWithOthers;
     }
 
-    public ReadOnlyObjectProperty<Status> statusProperty() {
-        return status.getReadOnlyProperty();
+    public boolean isReady() {
+        return ready.get();
+    }
+
+    /** The duration and size are known and seek works, false again after an error or close() */
+    public ReadOnlyBooleanProperty readyProperty() {
+        return ready.getReadOnlyProperty();
+    }
+
+    public boolean isPlaying() {
+        return playing.get();
+    }
+
+    /** The time advances, which a pause by the system ends as well */
+    public ReadOnlyBooleanProperty playingProperty() {
+        return playing.getReadOnlyProperty();
+    }
+
+    public boolean isBuffering() {
+        return buffering.get();
+    }
+
+    /** Wants to play and waits for data, also before ready */
+    public ReadOnlyBooleanProperty bufferingProperty() {
+        return buffering.getReadOnlyProperty();
+    }
+
+    public Duration getDuration() {
+        return duration.get();
+    }
+
+    /** UNKNOWN until ready, INDEFINITE for a live stream */
+    public ReadOnlyObjectProperty<Duration> durationProperty() {
+        return duration.getReadOnlyProperty();
+    }
+
+    public int getVideoWidth() {
+        return videoWidth.get();
+    }
+
+    /** The display width in pixels with rotation and pixel aspect applied, 0 until known and for audio */
+    public ReadOnlyIntegerProperty videoWidthProperty() {
+        return videoWidth.getReadOnlyProperty();
+    }
+
+    public int getVideoHeight() {
+        return videoHeight.get();
+    }
+
+    /** The display height in pixels with rotation and pixel aspect applied, 0 until known and for audio */
+    public ReadOnlyIntegerProperty videoHeightProperty() {
+        return videoHeight.getReadOnlyProperty();
     }
 
     public Duration getCurrentTime() {
@@ -251,79 +262,22 @@ public final class MediaPlayer implements AutoCloseable {
         return currentTime.getReadOnlyProperty();
     }
 
-    public Duration getTotalDuration() {
-        return totalDuration.get();
-    }
-
-    /** The media's duration times the cycleCount, INDEFINITE for INDEFINITE cycles */
-    public ReadOnlyObjectProperty<Duration> totalDurationProperty() {
-        return totalDuration.getReadOnlyProperty();
-    }
-
-    public Duration getBufferProgressTime() {
-        return bufferProgressTime.get();
+    public Duration getBufferedTime() {
+        return bufferedTime.get();
     }
 
     /** How far the media is buffered */
-    public ReadOnlyObjectProperty<Duration> bufferProgressTimeProperty() {
-        return bufferProgressTime.getReadOnlyProperty();
+    public ReadOnlyObjectProperty<Duration> bufferedTimeProperty() {
+        return bufferedTime.getReadOnlyProperty();
     }
 
     public MediaException getError() {
         return error.get();
     }
 
-    /** The error that halted the player, null for none */
+    /** The error that stopped the player for good, null for none */
     public ReadOnlyObjectProperty<MediaException> errorProperty() {
         return error.getReadOnlyProperty();
-    }
-
-    public Runnable getOnReady() {
-        return onReady.get();
-    }
-
-    public void setOnReady(Runnable value) {
-        onReady.set(value);
-    }
-
-    public ObjectProperty<Runnable> onReadyProperty() {
-        return onReady;
-    }
-
-    public Runnable getOnPlaying() {
-        return onPlaying.get();
-    }
-
-    public void setOnPlaying(Runnable value) {
-        onPlaying.set(value);
-    }
-
-    public ObjectProperty<Runnable> onPlayingProperty() {
-        return onPlaying;
-    }
-
-    public Runnable getOnPaused() {
-        return onPaused.get();
-    }
-
-    public void setOnPaused(Runnable value) {
-        onPaused.set(value);
-    }
-
-    public ObjectProperty<Runnable> onPausedProperty() {
-        return onPaused;
-    }
-
-    public Runnable getOnStalled() {
-        return onStalled.get();
-    }
-
-    public void setOnStalled(Runnable value) {
-        onStalled.set(value);
-    }
-
-    public ObjectProperty<Runnable> onStalledProperty() {
-        return onStalled;
     }
 
     public Runnable getOnEndOfMedia() {
@@ -334,26 +288,14 @@ public final class MediaPlayer implements AutoCloseable {
         onEndOfMedia.set(value);
     }
 
-    /** At the end of every cycle */
+    /** At every end, also while looping */
     public ObjectProperty<Runnable> onEndOfMediaProperty() {
         return onEndOfMedia;
     }
 
-    public Runnable getOnError() {
-        return onError.get();
-    }
-
-    public void setOnError(Runnable value) {
-        onError.set(value);
-    }
-
-    public ObjectProperty<Runnable> onErrorProperty() {
-        return onError;
-    }
-
     // with the id of a native player, a made up one in tests
-    MediaPlayer(Media media, int id) {
-        this.media = media;
+    MediaPlayer(String source, int id) {
+        this.source = source;
         this.id = id;
         cleanable = id == 0 ? null : CLEANER.register(this, new Closer(id));
         if (id != 0) {
@@ -376,31 +318,26 @@ public final class MediaPlayer implements AutoCloseable {
     }
 
     void ready(long durationMs) {
-        if (disposed || ready) {
+        if (closed || prepared) {
             return;
         }
-        ready = true;
-        media.ready(durationMs == -2 ? Duration.INDEFINITE : durationMs < 0 ? Duration.UNKNOWN : Duration.millis(durationMs));
-        updateTotalDuration();
-        updateStatus();
-        run(onReady.get());
-        if (isAutoPlay() && !requested) {
-            play();
-        }
+        prepared = true;
+        duration.set(durationMs == -2 ? Duration.INDEFINITE : durationMs < 0 ? Duration.UNKNOWN : Duration.millis(durationMs));
+        updateState();
     }
 
     void videoSize(int width, int height) {
-        if (!disposed) {
-            media.videoSize(width, height);
+        if (!closed) {
+            videoWidth.set(width);
+            videoHeight.set(height);
         }
     }
 
     void stateChanged(int state) {
-        if (disposed) {
+        if (closed) {
             return;
         }
         if (state != 0) {
-            rest = Status.PAUSED;
             if (this.state == 0) {
                 active.add(this);
                 MobileFx.appStateProperty().addListener(background);
@@ -409,57 +346,39 @@ public final class MediaPlayer implements AutoCloseable {
             rested();
         }
         this.state = state;
-        updateStatus();
+        updateState();
     }
 
     void timeChanged(long positionMs) {
-        if (!disposed) {
+        if (!closed) {
             currentTime.set(Duration.millis(positionMs));
         }
     }
 
     void bufferChanged(long bufferedMs) {
-        if (!disposed) {
-            bufferProgressTime.set(Duration.millis(bufferedMs));
+        if (!closed) {
+            bufferedTime.set(Duration.millis(bufferedMs));
         }
     }
 
     void ended() {
-        if (disposed) {
+        if (closed) {
             return;
         }
-        currentCount.set(currentCount.get() + 1);
-        ended = getCycleCount() != INDEFINITE && getCurrentCount() >= Math.max(getCycleCount(), 1);
-        updateLooping();
+        ended = !isLooping();
         run(onEndOfMedia.get());
     }
 
     void failed(int type, String message) {
-        if (disposed || error.get() != null) {
+        if (closed || error.get() != null) {
             return;
         }
-        var exception = new MediaException(MediaException.type(type), message);
-        error.set(exception);
-        media.failed(exception);
-        updateStatus();
+        error.set(new MediaException(MediaException.type(type), message));
+        updateState();
     }
 
-    static Status status(boolean disposed, boolean halted, boolean ready, int state, Status rest) {
-        return disposed ? Status.DISPOSED
-                : halted ? Status.HALTED
-                : !ready ? Status.UNKNOWN
-                : state == 1 ? Status.PLAYING
-                : state == 2 ? Status.STALLED
-                : rest;
-    }
-
-    // whether the native loops at the next end: while more than one cycle remains
-    static boolean loops(int cycleCount, int currentCount) {
-        return cycleCount == INDEFINITE || Math.max(cycleCount, 1) - currentCount > 1;
-    }
-
-    static double nativeVolume(double volume, boolean mute) {
-        return mute || !(volume > 0) ? 0 : Math.min(volume, 1);
+    static double nativeVolume(double volume, boolean muted) {
+        return muted || !(volume > 0) ? 0 : Math.min(volume, 1);
     }
 
     static boolean sendsRate(double rate) {
@@ -473,7 +392,7 @@ public final class MediaPlayer implements AutoCloseable {
     }
 
     private boolean usable() {
-        return !disposed && error.get() == null && id != 0;
+        return !closed && error.get() == null && id != 0;
     }
 
     private void seekTo(double millis) {
@@ -488,41 +407,17 @@ public final class MediaPlayer implements AutoCloseable {
         }
     }
 
-    private void updateStatus() {
-        Status next = status(disposed, error.get() != null, ready, state, rest);
-        if (next == status.get()) {
-            return;
-        }
-        status.set(next);
-        switch (next) {
-            case PLAYING -> run(onPlaying.get());
-            case PAUSED -> run(onPaused.get());
-            case STALLED -> run(onStalled.get());
-            case HALTED -> run(onError.get());
-            default -> {
-            }
-        }
-    }
-
-    private void updateLooping() {
-        boolean on = loops(getCycleCount(), getCurrentCount());
-        if (on != looping && usable()) {
-            looping = on;
-            setLooping0(id, on ? 1 : 0);
-        }
-    }
-
-    private void updateTotalDuration() {
-        Duration duration = media.getDuration();
-        totalDuration.set(duration.isUnknown() || duration.isIndefinite() ? duration
-                : getCycleCount() == INDEFINITE ? Duration.INDEFINITE
-                : duration.multiply(Math.max(getCycleCount(), 1)));
+    private void updateState() {
+        boolean live = !closed && error.get() == null;
+        ready.set(live && prepared);
+        playing.set(live && state == 1);
+        buffering.set(live && state == 2);
     }
 
     private void sendVolume() {
         checkThread();
         if (usable()) {
-            setVolume0(id, nativeVolume(getVolume(), isMute()));
+            setVolume0(id, nativeVolume(getVolume(), isMuted()));
         }
     }
 
@@ -560,19 +455,15 @@ public final class MediaPlayer implements AutoCloseable {
 
     }
 
-    private final Media media;
+    private final String source;
     private final int id;
     private final Cleaner.Cleanable cleanable;
-    private boolean disposed;
-    private boolean ready;
+    private boolean closed;
+    // whether the native reported ready
+    private boolean prepared;
     private boolean ended;
-    private boolean looping;
-    // whether play, pause or stop was called, which autoPlay leaves alone
-    private boolean requested;
     // the native's 0 resting, 1 playing, 2 waiting
     private int state;
-    // what state 0 shows as
-    private Status rest = Status.READY;
     // the one MediaView that shows it, as ExoPlayer has one video surface
     MediaView view;
     private final ChangeListener<AppState> background = (obs, old, appState) -> {
@@ -581,7 +472,6 @@ public final class MediaPlayer implements AutoCloseable {
         }
     };
 
-    private final BooleanProperty autoPlay = new SimpleBooleanProperty(this, "autoPlay");
     private final DoubleProperty rate = new SimpleDoubleProperty(this, "rate", 1) {
         @Override
         protected void invalidated() {
@@ -597,34 +487,42 @@ public final class MediaPlayer implements AutoCloseable {
             sendVolume();
         }
     };
-    private final BooleanProperty mute = new SimpleBooleanProperty(this, "mute") {
+    private final BooleanProperty muted = new SimpleBooleanProperty(this, "muted") {
         @Override
         protected void invalidated() {
             sendVolume();
         }
     };
-    private final IntegerProperty cycleCount = new SimpleIntegerProperty(this, "cycleCount", 1) {
+    private final BooleanProperty looping = new SimpleBooleanProperty(this, "looping") {
         @Override
         protected void invalidated() {
             checkThread();
-            updateLooping();
-            updateTotalDuration();
+            if (usable()) {
+                setLooping0(id, get() ? 1 : 0);
+            }
         }
     };
-    private final ReadOnlyIntegerWrapper currentCount = new ReadOnlyIntegerWrapper(this, "currentCount");
-    private final ReadOnlyObjectWrapper<Status> status = new ReadOnlyObjectWrapper<>(this, "status", Status.UNKNOWN);
+    private final BooleanProperty mixWithOthers = new SimpleBooleanProperty(this, "mixWithOthers") {
+        @Override
+        protected void invalidated() {
+            checkThread();
+            if (usable()) {
+                setMixWithOthers0(id, get() ? 1 : 0);
+            }
+        }
+    };
+    private final ReadOnlyBooleanWrapper ready = new ReadOnlyBooleanWrapper(this, "ready");
+    private final ReadOnlyBooleanWrapper playing = new ReadOnlyBooleanWrapper(this, "playing");
+    private final ReadOnlyBooleanWrapper buffering = new ReadOnlyBooleanWrapper(this, "buffering");
+    private final ReadOnlyObjectWrapper<Duration> duration = new ReadOnlyObjectWrapper<>(this, "duration", Duration.UNKNOWN);
+    private final ReadOnlyIntegerWrapper videoWidth = new ReadOnlyIntegerWrapper(this, "videoWidth");
+    private final ReadOnlyIntegerWrapper videoHeight = new ReadOnlyIntegerWrapper(this, "videoHeight");
     private final ReadOnlyObjectWrapper<Duration> currentTime = new ReadOnlyObjectWrapper<>(this, "currentTime", Duration.ZERO);
-    private final ReadOnlyObjectWrapper<Duration> totalDuration = new ReadOnlyObjectWrapper<>(this, "totalDuration", Duration.UNKNOWN);
-    private final ReadOnlyObjectWrapper<Duration> bufferProgressTime = new ReadOnlyObjectWrapper<>(this, "bufferProgressTime", Duration.ZERO);
+    private final ReadOnlyObjectWrapper<Duration> bufferedTime = new ReadOnlyObjectWrapper<>(this, "bufferedTime", Duration.ZERO);
     private final ReadOnlyObjectWrapper<MediaException> error = new ReadOnlyObjectWrapper<>(this, "error");
-    private final ObjectProperty<Runnable> onReady = new SimpleObjectProperty<>(this, "onReady");
-    private final ObjectProperty<Runnable> onPlaying = new SimpleObjectProperty<>(this, "onPlaying");
-    private final ObjectProperty<Runnable> onPaused = new SimpleObjectProperty<>(this, "onPaused");
-    private final ObjectProperty<Runnable> onStalled = new SimpleObjectProperty<>(this, "onStalled");
     private final ObjectProperty<Runnable> onEndOfMedia = new SimpleObjectProperty<>(this, "onEndOfMedia");
-    private final ObjectProperty<Runnable> onError = new SimpleObjectProperty<>(this, "onError");
 
-    // JavaFX's maximum
+    // the same cap on both platforms
     private static final double MAX_RATE = 8;
     private static final Cleaner CLEANER = Cleaner.create();
     // the players by id, weak so an unreachable one at rest goes with its cleaner, FX thread only
@@ -733,6 +631,10 @@ public final class MediaPlayer implements AutoCloseable {
         MobileNatives.missing();
     }
 
+    private static void setMixWithOthers0(int id, int mix) {
+        MobileNatives.missing();
+    }
+
     private static void close0(int id) {
         MobileNatives.missing();
     }
@@ -771,6 +673,10 @@ final class MediaPlayerSubstitutions {
     @Substitute
     @CFunction("mobilefx_media_player_set_looping")
     private static native void setLooping0(int id, int looping);
+
+    @Substitute
+    @CFunction("mobilefx_media_player_set_mix_with_others")
+    private static native void setMixWithOthers0(int id, int mix);
 
     @Substitute
     @CFunction("mobilefx_media_player_close")

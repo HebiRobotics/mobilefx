@@ -1,9 +1,9 @@
 package us.hebi.mobilefx.sampler;
 
 import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
-import javafx.concurrent.Worker;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -19,6 +19,7 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.web.WebData;
+import us.hebi.mobilefx.web.WebErrorEvent;
 import us.hebi.mobilefx.web.WebPermissionEvent;
 import us.hebi.mobilefx.web.WebView;
 
@@ -45,7 +46,8 @@ final class WebChecksPage {
         var shell = new Shell();
         var rows = new VBox(
                 row(shell, "app", "App on a page without a base", WebChecksPage::app),
-                row(shell, "dialogs", "Alert, confirm and prompt", check -> check.load("dialogs.html")),
+                row(shell, "dialogs", "Alert, confirm and prompt", WebChecksPage::dialogs),
+                row(shell, "auth", "An HTTP login", WebChecksPage::auth),
                 row(shell, "cookies", "Cookies, cache and storage", WebChecksPage::cookies),
                 row(shell, "media", "Camera and microphone", check -> permissions(check, "media.html")),
                 row(shell, "location", "Location", check -> permissions(check, "location.html")),
@@ -70,17 +72,46 @@ final class WebChecksPage {
 
     // typeof app as the app reads it, the page's await app.ping(1) through its report
     private static void app(Check check) {
-        var engine = check.webView.getEngine();
-        engine.addFunction("ping", arg -> ((Number) arg).intValue() + 1);
-        check.loaded = () -> check.outcome("typeof app", engine.executeScript("typeof app"));
+        var webView = check.webView;
+        webView.addFunction("ping", arg -> ((Number) arg).intValue() + 1);
+        check.loaded = () -> check.outcome("typeof app", webView.executeScript("typeof app"));
         check.load("app.html");
     }
 
+    // the platform's dialogs without a handler, else the app's answer on a later turn of the FX thread
+    private static void dialogs(Check check) {
+        var webView = check.webView;
+        var handler = new SegmentedControl("None", "App, later");
+        handler.setSelectedIndex(0);
+        handler.selectedIndexProperty().addListener((obs, old, index) -> webView.setOnDialog(index.intValue() <= 0
+                ? null : event -> Platform.runLater(() -> {
+                    event.confirm("from the app");
+                    check.log("answered " + event.getEventType() + " " + event.getMessage());
+                })));
+        check.buttons.getChildren().add(handler);
+        check.load("dialogs.html");
+    }
+
+    // the server's 401 page without a handler, else the app's login on a later turn of the FX thread
+    private static void auth(Check check) {
+        var webView = check.webView;
+        var handler = new SegmentedControl("None", "App, later");
+        handler.setSelectedIndex(0);
+        handler.selectedIndexProperty().addListener((obs, old, index) -> webView.setOnHttpAuthRequest(index.intValue() <= 0
+                ? null : event -> Platform.runLater(() -> {
+                    event.proceed("user", "passwd");
+                    check.log("answered " + event.getHost() + " " + event.getRealm());
+                })));
+        check.buttons.getChildren().add(handler);
+        check.button("Load", () -> webView.load(AUTH));
+        webView.load(AUTH);
+    }
+
     private static void cookies(Check check) {
-        var engine = check.webView.getEngine();
-        check.loaded = () -> check.outcome("document.cookie", engine.executeScript("document.cookie"));
+        var webView = check.webView;
+        check.loaded = () -> check.outcome("document.cookie", webView.executeScript("document.cookie"));
         check.button("Set", () -> check.outcome("set", WebData.setCookie(SITE, new HttpCookie("mfx", "1"))));
-        check.button("Load", () -> engine.load(SITE));
+        check.button("Load", () -> webView.load(SITE));
         check.button("Get", () -> check.outcome("get", WebData.getCookies(SITE)));
         check.button("Clear cookies", () -> check.outcome("clear cookies", WebData.clearCookies()));
         check.button("Clear cache", () -> check.outcome("clear cache", WebData.clearCache()));
@@ -89,10 +120,10 @@ final class WebChecksPage {
 
     // on the site's origin, a secure context, with the handler picked: none for the platform's own answer
     private static void permissions(Check check, String fixture) {
-        var engine = check.webView.getEngine();
+        var webView = check.webView;
         var handler = new SegmentedControl("None", "Grant", "Deny", "Grant in 2 s");
         handler.setSelectedIndex(0);
-        handler.selectedIndexProperty().addListener((obs, old, index) -> engine.setOnPermissionRequest(
+        handler.selectedIndexProperty().addListener((obs, old, index) -> webView.setOnPermissionRequest(
                 index.intValue() <= 0 ? null : event -> answer(check, event, index.intValue())));
         check.buttons.getChildren().add(handler);
         check.load(fixture, SITE + "/");
@@ -116,14 +147,14 @@ final class WebChecksPage {
         }
     }
 
-    // the load worker a second after a tap, which must not stay running
+    // whether the view loads a second after a tap, which must not stay on
     private static void download(Check check) {
-        var engine = check.webView.getEngine();
-        engine.setOnDownload(event -> check.log("download " + event.getUrl() + " " + event.getContentType() + " "
+        var webView = check.webView;
+        webView.setOnDownload(event -> check.log("download " + event.getUrl() + " " + event.getContentType() + " "
                 + event.getSuggestedName() + " " + event.getContentLength()));
-        engine.addFunction("tapped", link -> {
+        webView.addFunction("tapped", link -> {
             check.log("tap " + link);
-            later(1, () -> check.log("worker " + engine.getLoadWorker().getState()));
+            later(1, () -> check.log("loading " + webView.isLoading()));
             return null;
         });
         check.load("download.html");
@@ -131,7 +162,7 @@ final class WebChecksPage {
 
     // logged only, the page shows the count, so the app does not redraw each second
     private static void timer(Check check) {
-        check.webView.getEngine().addFunction("tick", ticks -> {
+        check.webView.addFunction("tick", ticks -> {
             Sampler.log("sampler: web timer " + ticks);
             return null;
         });
@@ -139,13 +170,13 @@ final class WebChecksPage {
     }
 
     private static void history(Check check) {
-        var engine = check.webView.getEngine();
-        var history = engine.getHistory();
-        InvalidationListener changed = obs -> check.log("entries " + history.getEntries().size() + " index "
-                + history.getCurrentIndex());
-        history.getEntries().addListener(changed);
-        history.currentIndexProperty().addListener(changed);
-        engine.addFunction("pushed", length -> {
+        var webView = check.webView;
+        InvalidationListener changed = obs -> check.log("back " + webView.canGoBack() + " forward "
+                + webView.canGoForward());
+        webView.canGoBackProperty().addListener(changed);
+        webView.canGoForwardProperty().addListener(changed);
+        check.button("Go back", webView::goBack);
+        webView.addFunction("pushed", length -> {
             check.log("page length " + length);
             return null;
         });
@@ -154,9 +185,13 @@ final class WebChecksPage {
 
     // the app fixture again after the renderer is gone, whose ping shows that the new page talks to the app
     private static void crash(Check check) {
-        var engine = check.webView.getEngine();
-        engine.addFunction("ping", arg -> ((Number) arg).intValue() + 1);
-        engine.setOnError(event -> {
+        var webView = check.webView;
+        webView.addFunction("ping", arg -> ((Number) arg).intValue() + 1);
+        webView.setOnError(event -> {
+            if (event.getEventType() == WebErrorEvent.LOAD_FAILED) {
+                check.log("load FAILED " + event.getMessage());
+                return;
+            }
             check.log("error " + event.getEventType() + " " + event.getMessage());
             check.log("view " + (check.webView.getChildrenUnmodifiable().isEmpty() ? "closed" : "open"));
             check.load("app.html");
@@ -165,7 +200,7 @@ final class WebChecksPage {
             if (MobilePlatform.isIos()) {
                 check.log("kill out of reach on iOS");
             }
-            engine.load("chrome://crash");
+            webView.load("chrome://crash");
         });
         check.load("app.html");
     }
@@ -219,19 +254,19 @@ final class WebChecksPage {
         Check(String name, String title) {
             super(title);
             this.name = name;
-            var engine = webView.getEngine();
-            engine.addFunction("log", line -> {
+            webView.addFunction("log", line -> {
                 log(String.valueOf(line));
                 return null;
             });
-            engine.getLoadWorker().stateProperty().addListener((obs, old, state) -> {
-                if (state == Worker.State.FAILED) {
-                    log("load FAILED " + engine.getLoadWorker().getException().getMessage());
-                } else if (state == Worker.State.SUCCEEDED) {
-                    log("load SUCCEEDED");
-                    if (loaded != null) {
-                        loaded.run();
-                    }
+            webView.setOnError(event -> {
+                if (event.getEventType() == WebErrorEvent.LOAD_FAILED) {
+                    log("load FAILED " + event.getMessage());
+                }
+            });
+            webView.setOnPageFinished(event -> {
+                log("load SUCCEEDED");
+                if (loaded != null) {
+                    loaded.run();
                 }
             });
             buttons.setHgap(8);
@@ -283,7 +318,7 @@ final class WebChecksPage {
         }
 
         void load(String fixture, String baseUrl) {
-            webView.getEngine().loadContent(read("checks/web/head.html") + read("checks/web/" + fixture), "text/html",
+            webView.loadContent(read("checks/web/head.html") + read("checks/web/" + fixture), "text/html",
                     baseUrl);
         }
 
@@ -300,5 +335,6 @@ final class WebChecksPage {
     }
 
     private static final String SITE = "https://www.hebirobotics.com";
+    private static final String AUTH = "https://httpbin.org/basic-auth/user/passwd"; // a login for user and passwd
 
 }

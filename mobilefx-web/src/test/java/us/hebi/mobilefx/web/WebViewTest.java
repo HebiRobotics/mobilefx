@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.web;
 
-import javafx.concurrent.Worker;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
@@ -9,10 +8,12 @@ import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.util.ArrayList;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The view fills itself with its engine's native view and lets it go once
+ * The view fills itself with its native view and lets it go once
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -26,12 +27,11 @@ public class WebViewTest {
 
     @Test
     public void nativeViewFillsTheView() throws Exception {
-        var view = FxTester.runAndWait(WebView::new);
+        var view = FxTester.runAndWait(() -> new WebView());
         var scene = FxTester.showScene(() -> new Scene(new StackPane(view), 300, 400), 300, 400);
         FxTester.runAndWait(() -> {
             FxTester.layoutPulse(scene);
             assertTrue(view.getStyleClass().contains("web-view"));
-            assertNotNull(view.getEngine());
             var child = assertInstanceOf(NativeView.class, view.getChildrenUnmodifiable().getFirst());
             assertEquals(300, child.getWidth());
             assertEquals(400, child.getHeight());
@@ -55,11 +55,12 @@ public class WebViewTest {
             view.close();
             assertTrue(view.getChildrenUnmodifiable().isEmpty());
             view.close();
-            view.getEngine().load("https://example.com");
-            assertEquals(Worker.State.READY, view.getEngine().getLoadWorker().getState(), "closed");
+            var errors = new ArrayList<WebErrorEvent>();
+            view.setOnError(errors::add);
+            view.load("https://example.com");
+            assertTrue(errors.isEmpty(), "closed, not failed as on the desktop");
             view.setFontScale(1.5);
             view.setPageFill(Color.BLACK);
-            view.setContextMenuEnabled(false);
         });
     }
 
@@ -69,7 +70,6 @@ public class WebViewTest {
             var view = new WebView();
             assertEquals(1, view.getFontScale());
             assertEquals(Color.WHITE, view.getPageFill());
-            assertTrue(view.isContextMenuEnabled());
             view.close();
         });
     }

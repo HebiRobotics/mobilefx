@@ -14,19 +14,30 @@ void mobilefx_web_on_title(void *thread, int id, const char *title);
 void mobilefx_web_on_location(void *thread, int id, const char *url);
 void mobilefx_web_on_script_result(void *thread, int id, long long call, const char *json, const char *error);
 void mobilefx_web_on_function_call(void *thread, int id, long long call, const char *message);
-void mobilefx_web_on_history(void *thread, int id, const char *json);
+void mobilefx_web_on_back_forward(void *thread, int id, int canGoBack, int canGoForward);
 void mobilefx_web_on_dialog(void *thread, int id, long long call, int kind, const char *message, const char *defaultValue);
 void mobilefx_web_on_navigation(void *thread, int id, long long call, const char *url, int userGesture);
 void mobilefx_web_on_permission(void *thread, int id, long long call, const char *origin, int kinds);
+void mobilefx_web_on_http_auth(void *thread, int id, long long call, const char *host, const char *realm);
 void mobilefx_web_on_http_error(void *thread, int id, const char *url, int status);
 void mobilefx_web_on_process_gone(void *thread, int id);
 void mobilefx_web_on_download(void *thread, int id, const char *url, const char *mimeType, const char *suggestedName,
         long long contentLength);
 void mobilefx_web_on_cookies(void *thread, long long call, const char *json);
 void mobilefx_web_on_data_done(void *thread, long long call, int ok);
+void mobilefx_web_on_console(void *thread, int id, int level, const char *message);
 
 // The name of the function channel's message handler
 static NSString *const FUNCTIONS = @"__mobilefx";
+
+// The name of the console's message handler, and the document start script that wraps console.log, debug, info,
+// warn and error, once per page, to post their level 0 to 4 and message to it while it is there
+static NSString *const CONSOLE = @"__mobilefxConsole";
+static NSString *const CONSOLE_SCRIPT = @"(function(){if(window.__mobilefxConsole)return;window.__mobilefxConsole=true;"
+        "['log','debug','info','warn','error'].forEach(function(name,level){var original=console[name];"
+        "console[name]=function(){try{var handler=window.webkit.messageHandlers.__mobilefxConsole;if(handler)"
+        "handler.postMessage({level:level,message:Array.prototype.map.call(arguments,String).join(' ')})}catch(e){}"
+        "return original.apply(console,arguments)}})})()";
 
 // The KVO context of the delegates
 static void *const OBSERVED = (void *) &OBSERVED;
@@ -57,21 +68,25 @@ static const char *urlString(WKWebView *webView) {
 }
 
 // Main thread only: the navigation and UI delegate and observer of one view, which the web view holds weakly,
-// and the handler of its functions, which the content controller holds until detach removes it
-@interface MobilefxWebDelegate : NSObject <WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply>
+// and the handler of its functions and console, which the content controller holds until detach removes them
+@interface MobilefxWebDelegate : NSObject <WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply,
+        WKScriptMessageHandler>
 @property (nonatomic, readonly) int viewId;
 @property (nonatomic, readonly) WKWebView *webView;
 @property (nonatomic) BOOL javaScriptEnabled;
 @property (nonatomic) int dialogHandlers;
 @property (nonatomic) BOOL navigationHandler;
 @property (nonatomic) BOOL permissionHandler;
+@property (nonatomic) BOOL httpAuthHandler;
 @property (nonatomic) BOOL ownLoad;
 @property (nonatomic) double fontScale;
 - (void)setFunctions:(NSString *)script;
+- (void)setConsoleHandler:(BOOL)on;
 - (void)answer:(long long)call reply:(NSString *)reply;
 - (void)answerDialog:(long long)call ok:(BOOL)ok text:(NSString *)text;
 - (void)answerNavigation:(long long)call allow:(BOOL)allow;
 - (void)answerPermission:(long long)call granted:(BOOL)granted;
+- (void)answerHttpAuth:(long long)call user:(NSString *)user password:(NSString *)password;
 @end
 
 // Main thread only, by view id
@@ -82,17 +97,28 @@ static MobilefxWebDelegate *delegateOf(int viewId) {
     return delegates[@(viewId)];
 }
 
+// Main thread only: whether Safari's Web Inspector may attach to every view
+static BOOL inspectable;
+
+// WebKit has the switch per view and from iOS 16.4
+static void applyInspectable(WKWebView *webView) {
+    if (@available(iOS 16.4, *)) {
+        webView.inspectable = inspectable;
+    }
+}
+
 @implementation MobilefxWebDelegate {
     WKUserScript *_functions;
     WKUserScript *_textSize;
+    WKUserScript *_console;
     long long _lastCall;
     NSMutableDictionary<NSNumber *, void (^)(id, NSString *)> *_calls;
-    NSString *_lastHistory;
     NSMutableDictionary<NSNumber *, void (^)(BOOL, NSString *)> *_dialogs;
     UIAlertController *_dialog;
     void (^_dialogAnswer)(BOOL, NSString *);
     NSMutableDictionary<NSNumber *, void (^)(BOOL)> *_navigations;
     NSMutableDictionary<NSNumber *, void (^)(WKPermissionDecision)> *_permissions;
+    NSMutableDictionary<NSNumber *, void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential *)> *_httpAuths;
 }
 
 - (instancetype)initWithId:(int)viewId webView:(WKWebView *)webView {
@@ -105,6 +131,7 @@ static MobilefxWebDelegate *delegateOf(int viewId) {
         _dialogs = [NSMutableDictionary dictionary];
         _navigations = [NSMutableDictionary dictionary];
         _permissions = [NSMutableDictionary dictionary];
+        _httpAuths = [NSMutableDictionary dictionary];
         for (NSString *key in observedKeys()) {
             [webView addObserver:self forKeyPath:key options:NSKeyValueObservingOptionNew context:OBSERVED];
         }
@@ -127,6 +154,7 @@ static MobilefxWebDelegate *delegateOf(int viewId) {
     [_calls removeAllObjects];
     [self cancelOpen];
     [self setFunctions:nil];
+    [self setConsoleHandler:NO];
 }
 
 // Detach and the terminated content process call this on the main thread
@@ -149,6 +177,10 @@ static MobilefxWebDelegate *delegateOf(int viewId) {
         decide(WKPermissionDecisionDeny);
     }
     [_permissions removeAllObjects];
+    for (void (^answer)(NSURLSessionAuthChallengeDisposition, NSURLCredential *) in _httpAuths.allValues) {
+        answer(NSURLSessionAuthChallengeCancelAuthenticationChallenge, nil);
+    }
+    [_httpAuths removeAllObjects];
 }
 
 // A document start script of the main frame in the page world
@@ -157,7 +189,7 @@ static WKUserScript *startScript(NSString *source) {
             forMainFrameOnly:YES inContentWorld:WKContentWorld.pageWorld];
 }
 
-// WebKit has no single script removal, so the functions and the text size are added again together
+// WebKit has no single script removal, so the functions, the text size and the console are added again together
 - (void)updateUserScripts {
     WKUserContentController *controller = _webView.configuration.userContentController;
     [controller removeAllUserScripts];
@@ -166,6 +198,37 @@ static WKUserScript *startScript(NSString *source) {
     }
     if (_textSize != nil) {
         [controller addUserScript:_textSize];
+    }
+    if (_console != nil) {
+        [controller addUserScript:_console];
+    }
+}
+
+// WebKit has no console API, so the console script wraps it in the current page and the ones loaded afterwards
+- (void)setConsoleHandler:(BOOL)on {
+    if ((_console != nil) == on) {
+        return;
+    }
+    WKUserContentController *controller = _webView.configuration.userContentController;
+    if (on) {
+        [controller addScriptMessageHandler:self contentWorld:WKContentWorld.pageWorld name:CONSOLE];
+        [_webView evaluateJavaScript:CONSOLE_SCRIPT completionHandler:nil];
+    } else {
+        [controller removeScriptMessageHandlerForName:CONSOLE contentWorld:WKContentWorld.pageWorld];
+    }
+    _console = on ? startScript(CONSOLE_SCRIPT) : nil;
+    [self updateUserScripts];
+}
+
+- (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
+    NSDictionary *body = message.body;
+    if (![body isKindOfClass:NSDictionary.class] || ![body[@"level"] isKindOfClass:NSNumber.class]
+            || ![body[@"message"] isKindOfClass:NSString.class]) {
+        return;
+    }
+    void *thread = mobile_platform_thread();
+    if (thread != NULL) {
+        mobilefx_web_on_console(thread, _viewId, [body[@"level"] intValue], utf8(body[@"message"]));
     }
 }
 
@@ -234,40 +297,13 @@ static WKUserScript *startScript(NSString *source) {
     }
     if ([keyPath isEqualToString:@"title"]) {
         mobilefx_web_on_title(thread, _viewId, utf8(_webView.title));
-        [self sendHistory];
     } else if ([keyPath isEqualToString:@"URL"]) {
         mobilefx_web_on_location(thread, _viewId, urlString(_webView));
-        [self sendHistory];
     } else if ([keyPath isEqualToString:@"estimatedProgress"]) {
         mobilefx_web_on_progress(thread, _viewId, _webView.estimatedProgress);
     } else {
-        [self sendHistory];
+        mobilefx_web_on_back_forward(thread, _viewId, _webView.canGoBack, _webView.canGoForward);
     }
-}
-
-// The delegate calls this on the main thread: the back-forward list as JSON, sent only when it changed
-- (void)sendHistory {
-    WKBackForwardList *list = _webView.backForwardList;
-    NSMutableArray<WKBackForwardListItem *> *items = [NSMutableArray arrayWithArray:list.backList];
-    if (list.currentItem != nil) {
-        [items addObject:list.currentItem];
-    }
-    [items addObjectsFromArray:list.forwardList];
-    NSMutableArray *entries = [NSMutableArray arrayWithCapacity:items.count];
-    for (WKBackForwardListItem *item in items) {
-        NSString *title = item.title;
-        [entries addObject:@{@"url": item.URL.absoluteString ?: @"",
-                @"title": title.length == 0 ? [NSNull null] : title}];
-    }
-    NSData *data = [NSJSONSerialization dataWithJSONObject:@{@"index": @(list.backList.count), @"entries": entries}
-            options:NSJSONWritingWithoutEscapingSlashes error:nil];
-    NSString *json = data == nil ? nil : [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-    void *thread = mobile_platform_thread();
-    if (json == nil || thread == NULL || [json isEqualToString:_lastHistory]) {
-        return;
-    }
-    _lastHistory = json;
-    mobilefx_web_on_history(thread, _viewId, json.UTF8String);
 }
 
 // The configuration is copied at creation, so JavaScript is set per navigation and changes with the next one
@@ -339,16 +375,11 @@ static WKUserScript *startScript(NSString *source) {
     }
 }
 
-- (void)webView:(WKWebView *)webView didCommitNavigation:(WKNavigation *)navigation {
-    [self sendHistory];
-}
-
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
         mobilefx_web_on_load_finished(thread, _viewId, urlString(webView));
     }
-    [self sendHistory];
 }
 
 - (void)failed:(NSError *)error {
@@ -400,10 +431,10 @@ static WKUserScript *startScript(NSString *source) {
     }
 }
 
-// The UI delegate calls this on the main thread: a call of the image when it handles kind, else UIKit's dialog
+// The UI delegate calls this on the main thread: a call of the image when it handles dialogs, else UIKit's dialog
 - (void)dialog:(int)kind message:(NSString *)message defaultText:(NSString *)defaultText frame:(WKFrameInfo *)frame
         answer:(void (^)(BOOL, NSString *))answer {
-    if ((_dialogHandlers & (1 << kind)) == 0) {
+    if (_dialogHandlers == 0) {
         [self showDialog:kind message:message defaultText:defaultText frame:frame answer:answer];
         return;
     }
@@ -530,6 +561,39 @@ static WKUserScript *startScript(NSString *source) {
     }
 }
 
+// The navigation delegate calls this on the main thread: a call of the image for a login when it handles them,
+// else WebKit's default handling, which also answers server trust and client certificates
+- (void)webView:(WKWebView *)webView didReceiveAuthenticationChallenge:(NSURLAuthenticationChallenge *)challenge
+        completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential *))completionHandler {
+    NSURLProtectionSpace *space = challenge.protectionSpace;
+    NSString *method = space.authenticationMethod;
+    BOOL login = [method isEqualToString:NSURLAuthenticationMethodHTTPBasic]
+            || [method isEqualToString:NSURLAuthenticationMethodHTTPDigest]
+            || [method isEqualToString:NSURLAuthenticationMethodNTLM];
+    void *thread = login && _httpAuthHandler ? mobile_platform_thread() : NULL;
+    if (thread == NULL) {
+        completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, nil);
+        return;
+    }
+    long long call = ++_lastCall;
+    _httpAuths[@(call)] = completionHandler;
+    mobilefx_web_on_http_auth(thread, _viewId, call, utf8(space.host), utf8(space.realm));
+}
+
+- (void)answerHttpAuth:(long long)call user:(NSString *)user password:(NSString *)password {
+    void (^answer)(NSURLSessionAuthChallengeDisposition, NSURLCredential *) = _httpAuths[@(call)];
+    if (answer == nil) {
+        return;
+    }
+    [_httpAuths removeObjectForKey:@(call)];
+    if (user == nil) {
+        answer(NSURLSessionAuthChallengeCancelAuthenticationChallenge, nil);
+    } else {
+        answer(NSURLSessionAuthChallengeUseCredential, [NSURLCredential credentialWithUser:user password:password
+                persistence:NSURLCredentialPersistenceForSession]);
+    }
+}
+
 @end
 
 // WebEngine.create0 in the image calls this from any thread: the id of a new web view, whose delegate
@@ -559,14 +623,17 @@ int mobilefx_web_create(void) {
                 delegates = [NSMutableDictionary dictionary];
             }
             delegates[@(viewId)] = [[MobilefxWebDelegate alloc] initWithId:viewId webView:webView];
+            applyInspectable(webView);
         }
     });
     return viewId;
 }
 
-// WebEngine.load0 in the image calls this from any thread, a URL that does not parse fails the load
-void mobilefx_web_load(int viewId, const char *url) {
+// WebEngine.load0 in the image calls this from any thread, the headers a JSON object or NULL, a URL that does not
+// parse fails the load
+void mobilefx_web_load(int viewId, const char *url, const char *headers) {
     NSString *string = copyString(url);
+    NSString *headerString = copyString(headers);
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxWebDelegate *delegate = delegateOf(viewId);
         NSURL *parsed = string == nil ? nil : [NSURL URLWithString:string];
@@ -582,7 +649,44 @@ void mobilefx_web_load(int viewId, const char *url) {
             }
             return;
         }
-        [delegate loadOwn:[NSURLRequest requestWithURL:parsed]];
+        NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:parsed];
+        NSData *headerData = [headerString dataUsingEncoding:NSUTF8StringEncoding];
+        id fields = headerData == nil ? nil : [NSJSONSerialization JSONObjectWithData:headerData options:0 error:nil];
+        if ([fields isKindOfClass:NSDictionary.class]) {
+            [fields enumerateKeysAndObjectsUsingBlock:^(id name, id value, BOOL *stop) {
+                if ([value isKindOfClass:NSString.class]) {
+                    [request setValue:value forHTTPHeaderField:name];
+                }
+            }];
+        }
+        [delegate loadOwn:request];
+    });
+}
+
+// WebEngine.post0 in the image calls this from any thread: a form post of the length bytes of the body, a URL that
+// does not parse fails the load
+void mobilefx_web_post(int viewId, const char *url, const char *body, int length) {
+    NSString *string = copyString(url);
+    NSData *data = [NSData dataWithBytes:body length:(NSUInteger) length];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxWebDelegate *delegate = delegateOf(viewId);
+        NSURL *parsed = string == nil ? nil : [NSURL URLWithString:string];
+        if (delegate == nil) {
+            return;
+        }
+        if (parsed == nil) {
+            void *thread = mobile_platform_thread();
+            if (thread != NULL) {
+                mobilefx_web_on_load_started(thread, viewId, utf8(string));
+                mobilefx_web_on_load_failed(thread, viewId, 0, utf8(string), "Invalid URL");
+            }
+            return;
+        }
+        NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:parsed];
+        request.HTTPMethod = @"POST";
+        request.HTTPBody = data;
+        [request setValue:@"application/x-www-form-urlencoded" forHTTPHeaderField:@"Content-Type"];
+        [delegate loadOwn:request];
     });
 }
 
@@ -615,13 +719,14 @@ void mobilefx_web_reload(int viewId) {
     });
 }
 
-// WebEngine.go0 in the image calls this from any thread, an offset without an entry does nothing
-void mobilefx_web_go(int viewId, int offset) {
+// WebEngine.go0 in the image calls this from any thread, back for -1 and forward for 1, nothing without a page there
+void mobilefx_web_go(int viewId, int direction) {
     dispatch_async(dispatch_get_main_queue(), ^{
         WKWebView *webView = delegateOf(viewId).webView;
-        WKBackForwardListItem *item = offset == 0 ? nil : [webView.backForwardList itemAtIndex:offset];
-        if (item != nil) {
-            [webView goToBackForwardListItem:item];
+        if (direction < 0) {
+            [webView goBack];
+        } else {
+            [webView goForward];
         }
     });
 }
@@ -667,13 +772,6 @@ void mobilefx_web_set_background(int viewId, int argb) {
 void mobilefx_web_set_font_scale(int viewId, double scale) {
     dispatch_async(dispatch_get_main_queue(), ^{
         delegateOf(viewId).fontScale = scale;
-    });
-}
-
-// WebEngine.setContextMenuEnabled0 in the image calls this from any thread, the long press menu of links and images
-void mobilefx_web_set_context_menu_enabled(int viewId, int enabled) {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        delegateOf(viewId).webView.allowsLinkPreview = enabled != 0;
     });
 }
 
@@ -734,8 +832,8 @@ void mobilefx_web_function_result(int viewId, long long call, const char *reply)
     });
 }
 
-// WebEngine.setDialogHandlers0 in the image calls this from any thread: the kinds the image answers
-// (1 alert, 2 confirm, 4 prompt), the platform's dialog shows for the others
+// WebEngine.setDialogHandler0 in the image calls this from any thread: nonzero while the image answers alert,
+// confirm and prompt, the platform's dialog shows otherwise
 void mobilefx_web_set_dialog_handlers(int viewId, int mask) {
     dispatch_async(dispatch_get_main_queue(), ^{
         delegateOf(viewId).dialogHandlers = mask;
@@ -780,6 +878,42 @@ void mobilefx_web_set_permission_handler(int viewId, int on) {
 void mobilefx_web_permission_result(int viewId, long long call, int granted) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [delegateOf(viewId) answerPermission:call granted:granted != 0];
+    });
+}
+
+// WebEngine.setHttpAuthHandler0 in the image calls this from any thread: whether the image answers the servers'
+// logins, else WebKit's default handling cancels them
+void mobilefx_web_set_http_auth_handler(int viewId, int on) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        delegateOf(viewId).httpAuthHandler = on != 0;
+    });
+}
+
+// WebEngine.httpAuthResult0 in the image calls this from any thread, once per call, user and password only with
+// ok; an unknown or answered call does nothing
+void mobilefx_web_http_auth_result(int viewId, long long call, int ok, const char *user, const char *password) {
+    NSString *user0 = ok != 0 ? copyString(user) : nil;
+    NSString *password0 = copyString(password);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [delegateOf(viewId) answerHttpAuth:call user:user0 password:password0];
+    });
+}
+
+// WebEngine.setInspectable0 in the image calls this from any thread: whether Safari's Web Inspector may attach to
+// the views there are and the ones created afterwards
+void mobilefx_web_set_inspectable(int on) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        inspectable = on != 0;
+        for (MobilefxWebDelegate *delegate in delegates.allValues) {
+            applyInspectable(delegate.webView);
+        }
+    });
+}
+
+// WebEngine.setConsoleHandler0 in the image calls this from any thread: whether the image hears the page's console
+void mobilefx_web_set_console_handler(int viewId, int on) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [delegateOf(viewId) setConsoleHandler:on != 0];
     });
 }
 
