@@ -54,7 +54,7 @@ public final class MapsView {
                 follow(activity, view);
                 return view;
             }
-        });
+        }, null);
     }
 
     // Moves the map of the id to the point [deg] once it is ready, on any thread. Nothing for a surface or once closed

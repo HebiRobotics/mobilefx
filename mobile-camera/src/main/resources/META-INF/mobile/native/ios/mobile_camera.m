@@ -466,7 +466,7 @@ int mobile_camera_preview(void) {
         previewLayer.session = previewSession;
         [previewView.layer addSublayer:previewLayer];
         return previewView;
-    });
+    }, nil);
 }
 
 // Capture queue

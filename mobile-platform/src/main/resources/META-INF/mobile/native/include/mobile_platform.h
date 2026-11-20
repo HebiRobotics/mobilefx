@@ -50,8 +50,9 @@ void mobile_platform_open_url(NSURL *url, bool inPlace);
 // A platform view below the app, for a NativeViewHandle. Any thread, returns the id at once, from 1
 // and never reused. create runs once on the main thread, right away when already there, and is then
 // released. The view goes where the host's parent puts it, into the app's window above its views
-// without one, and a frame or shown set before that is kept.
-int mobile_platform_native_view_add(UIView *(^create)(void));
+// without one, and a frame or shown set before that is kept. close, nil for none, runs once on the main
+// thread with the view when the id is closed, before the view leaves its superview.
+int mobile_platform_native_view_add(UIView *(^create)(void), void (^close)(UIView *view));
 
 // Main thread: from now on insert puts each view in place, views added before are inserted again at
 // once, in the order of their ids.

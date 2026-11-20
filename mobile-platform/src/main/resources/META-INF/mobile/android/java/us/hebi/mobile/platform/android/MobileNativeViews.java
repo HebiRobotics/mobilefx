@@ -28,6 +28,13 @@ public final class MobileNativeViews {
 
     }
 
+    /** Tears down a created view on the UI thread when its id is closed, before it leaves its parent */
+    public interface Closer {
+
+        void close(View view);
+
+    }
+
     /** Puts a new view into the activity's window, on the UI thread */
     public interface Parent {
 
@@ -42,17 +49,18 @@ public final class MobileNativeViews {
 
     /**
      * Adds a view that the factory creates on the UI thread, right away when called there, once the app
-     * has an activity. On any thread.
+     * has an activity. The closer, null for none, runs once when the id is closed. On any thread.
      *
      * @return the view's id at once, which starts at 1 and is never reused
      */
-    public static int add(final Factory factory) {
+    public static int add(final Factory factory, final Closer closer) {
         final int id = lastId.incrementAndGet();
         onUi(new Runnable() {
             @Override
             public void run() {
                 Entry entry = new Entry();
                 entry.factory = factory;
+                entry.closer = closer;
                 entries.put(id, entry);
                 update(id, entry);
             }
@@ -125,7 +133,13 @@ public final class MobileNativeViews {
             @Override
             public void run() {
                 Entry entry = entries.remove(id);
-                if (entry != null && entry.view != null && entry.view.getParent() != null) {
+                if (entry == null || entry.view == null) {
+                    return;
+                }
+                if (entry.closer != null) {
+                    entry.closer.close(entry.view);
+                }
+                if (entry.view.getParent() != null) {
                     ((ViewGroup) entry.view.getParent()).removeView(entry.view);
                 }
             }
@@ -149,7 +163,11 @@ public final class MobileNativeViews {
 
                 @Override
                 public void onViewDetachedFromWindow(View view) {
-                    entries.remove(id);
+                    // gone with its activity, close already removed the entry and ran the closer
+                    Entry gone = entries.remove(id);
+                    if (gone != null && gone.closer != null) {
+                        gone.closer.close(view);
+                    }
                 }
             });
             parent.add(activity, entry.view, new FrameLayout.LayoutParams(1, 1));
@@ -197,6 +215,7 @@ public final class MobileNativeViews {
     // One view's state, the factory until it ran and the frame in dp, null until set
     private static final class Entry {
         Factory factory;
+        Closer closer;
         View view;
         double[] frame;
         boolean shown = true;

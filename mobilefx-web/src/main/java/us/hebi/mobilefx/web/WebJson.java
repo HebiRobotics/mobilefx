@@ -1,0 +1,277 @@
+package us.hebi.mobilefx.web;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The JSON of executeScript's results and of the page's function calls: a strict reader to plain values and writers
+ * of them and of the script's string literal
+ *
+ * @author Florian Enner
+ * @since 20 Nov 2026
+ */
+final class WebJson {
+
+    /**
+     * @return null, Boolean, Integer when whole and in int range else Double, String, List or Map in the text's order
+     * @throws IllegalArgumentException with the offset of bad input
+     */
+    static Object parse(String json) {
+        var reader = new WebJson(json);
+        Object value = reader.readValue();
+        reader.skipSpace();
+        if (reader.pos != json.length()) {
+            throw reader.error("end of input expected");
+        }
+        return value;
+    }
+
+    /** The string as a JSON string literal, which JavaScript reads too */
+    static String quote(String string) {
+        var builder = new StringBuilder(string.length() + 2).append('"');
+        for (int i = 0; i < string.length(); i++) {
+            char c = string.charAt(i);
+            switch (c) {
+                case '"' -> builder.append("\\\"");
+                case '\\' -> builder.append("\\\\");
+                case '\n' -> builder.append("\\n");
+                case '\r' -> builder.append("\\r");
+                case '\t' -> builder.append("\\t");
+                case '\b' -> builder.append("\\b");
+                case '\f' -> builder.append("\\f");
+                default -> {
+                    if (c < 0x20 || c == ' ' || c == ' ') {
+                        builder.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        builder.append(c);
+                    }
+                }
+            }
+        }
+        return builder.append('"').toString();
+    }
+
+    /**
+     * The JSON of a plain value as parse gives them, with NaN and infinities null as in JSON.stringify
+     *
+     * @throws IllegalArgumentException for anything but null, Boolean, Number, String, List or Map
+     */
+    static String write(Object value) {
+        var builder = new StringBuilder();
+        write(builder, value);
+        return builder.toString();
+    }
+
+    private static void write(StringBuilder builder, Object value) {
+        if (value == null) {
+            builder.append("null");
+        } else if (value instanceof Boolean || value instanceof Integer || value instanceof Long
+                || value instanceof Short || value instanceof Byte) {
+            builder.append(value);
+        } else if (value instanceof Number number) {
+            double d = number.doubleValue();
+            if (!Double.isFinite(d)) {
+                builder.append("null");
+            } else if (d == Math.rint(d) && Math.abs(d) < 1e15) {
+                builder.append((long) d);
+            } else {
+                builder.append(d);
+            }
+        } else if (value instanceof String string) {
+            builder.append(quote(string));
+        } else if (value instanceof List<?> list) {
+            builder.append('[');
+            for (int i = 0; i < list.size(); i++) {
+                builder.append(i == 0 ? "" : ",");
+                write(builder, list.get(i));
+            }
+            builder.append(']');
+        } else if (value instanceof Map<?, ?> map) {
+            builder.append('{');
+            String separator = "";
+            for (var entry : map.entrySet()) {
+                builder.append(separator).append(quote(String.valueOf(entry.getKey()))).append(':');
+                write(builder, entry.getValue());
+                separator = ",";
+            }
+            builder.append('}');
+        } else {
+            throw new IllegalArgumentException("unsupported value " + value.getClass().getName());
+        }
+    }
+
+    private WebJson(String json) {
+        this.json = json;
+    }
+
+    private Object readValue() {
+        skipSpace();
+        return switch (peek()) {
+            case '{' -> readObject();
+            case '[' -> readArray();
+            case '"' -> readString();
+            case 't' -> readWord("true", Boolean.TRUE);
+            case 'f' -> readWord("false", Boolean.FALSE);
+            case 'n' -> readWord("null", null);
+            default -> readNumber();
+        };
+    }
+
+    private Map<String, Object> readObject() {
+        expect('{');
+        var map = new LinkedHashMap<String, Object>();
+        skipSpace();
+        if (accept('}')) {
+            return map;
+        }
+        do {
+            skipSpace();
+            String key = readString();
+            skipSpace();
+            expect(':');
+            map.put(key, readValue());
+            skipSpace();
+        } while (next(',', '}'));
+        return map;
+    }
+
+    private List<Object> readArray() {
+        expect('[');
+        var list = new ArrayList<Object>();
+        skipSpace();
+        if (accept(']')) {
+            return list;
+        }
+        do {
+            list.add(readValue());
+            skipSpace();
+        } while (next(',', ']'));
+        return list;
+    }
+
+    private String readString() {
+        expect('"');
+        var builder = new StringBuilder();
+        while (true) {
+            char c = peek();
+            pos++;
+            if (c == '"') {
+                return builder.toString();
+            } else if (c < 0x20) {
+                throw error("control character in string");
+            } else if (c != '\\') {
+                builder.append(c);
+                continue;
+            }
+            char escape = peek();
+            pos++;
+            switch (escape) {
+                case '"', '\\', '/' -> builder.append(escape);
+                case 'n' -> builder.append('\n');
+                case 'r' -> builder.append('\r');
+                case 't' -> builder.append('\t');
+                case 'b' -> builder.append('\b');
+                case 'f' -> builder.append('\f');
+                case 'u' -> {
+                    if (pos + 4 > json.length()) {
+                        throw error("bad unicode escape");
+                    }
+                    try {
+                        builder.append((char) Integer.parseInt(json, pos, pos + 4, 16));
+                    } catch (NumberFormatException e) {
+                        throw error("bad unicode escape");
+                    }
+                    pos += 4;
+                }
+                default -> throw error("bad escape");
+            }
+        }
+    }
+
+    private Object readWord(String word, Object value) {
+        if (!json.startsWith(word, pos)) {
+            throw error("value expected");
+        }
+        pos += word.length();
+        return value;
+    }
+
+    // JavaFX's rule: Integer when whole and in int range, else Double
+    private Object readNumber() {
+        int start = pos;
+        accept('-');
+        if (!accept('0')) {
+            requireDigits();
+        }
+        if (accept('.')) {
+            requireDigits();
+        }
+        if (accept('e') || accept('E')) {
+            if (!accept('+')) {
+                accept('-');
+            }
+            requireDigits();
+        }
+        double value = Double.parseDouble(json.substring(start, pos));
+        if (value == Math.rint(value) && value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE) {
+            return (int) value;
+        }
+        return value;
+    }
+
+    private void requireDigits() {
+        int start = pos;
+        while (pos < json.length() && json.charAt(pos) >= '0' && json.charAt(pos) <= '9') {
+            pos++;
+        }
+        if (pos == start) {
+            throw error("digit expected");
+        }
+    }
+
+    // the separator continues, the end stops
+    private boolean next(char separator, char end) {
+        if (accept(separator)) {
+            return true;
+        }
+        expect(end);
+        return false;
+    }
+
+    private void expect(char c) {
+        if (!accept(c)) {
+            throw error("'" + c + "' expected");
+        }
+    }
+
+    private boolean accept(char c) {
+        if (pos < json.length() && json.charAt(pos) == c) {
+            pos++;
+            return true;
+        }
+        return false;
+    }
+
+    private char peek() {
+        if (pos >= json.length()) {
+            throw error("unexpected end of input");
+        }
+        return json.charAt(pos);
+    }
+
+    private void skipSpace() {
+        while (pos < json.length() && " \t\r\n".indexOf(json.charAt(pos)) >= 0) {
+            pos++;
+        }
+    }
+
+    private IllegalArgumentException error(String message) {
+        return new IllegalArgumentException(message + " at offset " + pos);
+    }
+
+    private final String json;
+    private int pos;
+
+}

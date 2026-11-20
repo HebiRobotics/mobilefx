@@ -15,7 +15,7 @@ int sampler_maps_create(double latitudeDeg, double longitudeDeg, int dark) {
         view.region = MKCoordinateRegionMakeWithDistance(CLLocationCoordinate2DMake(latitudeDeg, longitudeDeg), SPAN, SPAN);
         view.overrideUserInterfaceStyle = dark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
         return view;
-    });
+    }, nil);
 }
 
 // NativeMap.center0 in the image calls this from any thread, after the add's block, nothing once the map is closed

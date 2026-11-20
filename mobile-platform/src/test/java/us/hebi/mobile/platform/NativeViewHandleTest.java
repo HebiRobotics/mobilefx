@@ -26,6 +26,17 @@ public class NativeViewHandleTest {
         assertDoesNotThrow(() -> useAndClose(NativeViewHandle.of(7)));
     }
 
+    @Test
+    public void closesInTryWithResources() {
+        NativeViewHandle outer;
+        try (NativeViewHandle view = NativeViewHandle.of(3)) {
+            outer = view;
+            assertEquals(3, view.getId());
+        }
+        assertTrue(outer.isClosed());
+        assertEquals(0, outer.getId());
+    }
+
     private static void useAndClose(NativeViewHandle view) {
         view.setFrame(10, 20, 300, 200);
         view.setShown(false);

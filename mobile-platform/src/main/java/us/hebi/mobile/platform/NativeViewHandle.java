@@ -6,20 +6,24 @@ import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CFunction;
 
+import java.lang.ref.Cleaner;
+
 /**
  * NativeViewHandle: a view of the platform below the app's, placed in scene px
  * <p>
  * Scene px are points on iOS and dp on Android. The id comes from the platform's add, which a
  * module's own natives call and hand the id back from. Its owner closes it once the view is no longer
- * needed, which frees the native view.
+ * needed, which frees the native view. A handle that becomes unreachable unclosed closes its view from the
+ * cleaner's thread, which is fine since the natives only post to the main thread.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
  */
-public final class NativeViewHandle {
+public final class NativeViewHandle implements AutoCloseable {
 
     /**
-     * @return the handle of the view with that id, 0 for none, whose calls do nothing (the desktop)
+     * @return the one handle of the view with that id, 0 for none, whose calls do nothing (the desktop).
+     * A second handle of the same id would close the view under the first
      */
     public static NativeViewHandle of(int id) {
         return new NativeViewHandle(id);
@@ -47,11 +51,12 @@ public final class NativeViewHandle {
     }
 
     /** Removes the view, every later call does nothing */
+    @Override
     public void close() {
         closed = true;
-        if (id != 0) {
-            close0(id);
-            id = 0;
+        id = 0;
+        if (cleanable != null) {
+            cleanable.clean();
         }
     }
 
@@ -67,10 +72,29 @@ public final class NativeViewHandle {
 
     private NativeViewHandle(int id) {
         this.id = id;
+        this.cleanable = id == 0 ? null : CLEANER.register(this, new Closer(id));
+    }
+
+    // Holds only the id, so the handle can become unreachable
+    private static final class Closer implements Runnable {
+
+        Closer(int id) {
+            this.id = id;
+        }
+
+        @Override
+        public void run() {
+            close0(id);
+        }
+
+        private final int id;
+
     }
 
     private volatile int id;
     private volatile boolean closed;
+    private final Cleaner.Cleanable cleanable;
+    private static final Cleaner CLEANER = Cleaner.create();
 
     // ================== NATIVE SECTION ==================
 

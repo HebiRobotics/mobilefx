@@ -59,6 +59,7 @@
         <module>mobile-pictures</module>
         <module>mobilefx-styles</module>
         <module>mobilefx-controls</module>
+        <module>mobilefx-web</module>
         <module>examples</module>
     </modules>
 
@@ -123,6 +124,11 @@
             <dependency>
                 <groupId>us.hebi.mobilefx</groupId>
                 <artifactId>mobilefx-host</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.mobilefx</groupId>
+                <artifactId>mobilefx-web</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

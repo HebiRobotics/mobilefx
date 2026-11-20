@@ -110,7 +110,7 @@ public final class DalvikCamera {
             public View create(Activity activity) {
                 return new PreviewView(activity);
             }
-        });
+        }, null);
     }
 
     // Fill or fit for the shown preview and every later one

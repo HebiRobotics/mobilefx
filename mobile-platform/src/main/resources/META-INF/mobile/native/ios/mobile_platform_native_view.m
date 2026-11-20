@@ -9,6 +9,7 @@
 
 @interface MobilePlatformNativeView : NSObject
 @property (nonatomic) UIView *view;
+@property (nonatomic, copy) void (^close)(UIView *view);
 @property (nonatomic) CGRect frame;
 @property (nonatomic) BOOL shown;
 @property (nonatomic) BOOL hasFrame;
@@ -91,7 +92,7 @@ static void place(UIView *view) {
     }
 }
 
-int mobile_platform_native_view_add(UIView *(^create)(void)) {
+int mobile_platform_native_view_add(UIView *(^create)(void), void (^close)(UIView *view)) {
     int viewId = atomic_fetch_add(&nextId, 1);
     __block UIView *(^factory)(void) = create;
     onMain(^{
@@ -99,6 +100,7 @@ int mobile_platform_native_view_add(UIView *(^create)(void)) {
         entry.shown = YES;
         entry.interactive = YES;
         entry.view = factory();
+        entry.close = close;
         factory = nil;
         if (views == nil) {
             views = [NSMutableDictionary dictionary];
@@ -255,6 +257,10 @@ void mobile_platform_native_view_close(int viewId) {
     withEntry(viewId, ^(MobilePlatformNativeView *entry) {
         if (entry.visible) {
             atomic_fetch_sub(&visibleViews, 1);
+        }
+        if (entry.close != nil) {
+            entry.close(entry.view);
+            entry.close = nil;
         }
         [entry.view removeFromSuperview];
         [views removeObjectForKey:@(viewId)];
