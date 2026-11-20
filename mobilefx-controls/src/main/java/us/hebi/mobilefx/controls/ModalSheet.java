@@ -6,7 +6,6 @@ import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.InvalidationListener;
-import javafx.beans.WeakInvalidationListener;
 import javafx.beans.value.ChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
@@ -68,6 +67,7 @@ class ModalSheet extends StackPane implements LayerEntry {
                 handedOver = true;
                 previous.finishMotion();
                 previous.closed();
+                previous.releaseArea();
                 if (previous.getParent() != null) {
                     overlays.remove(previous);
                 }
@@ -121,6 +121,7 @@ class ModalSheet extends StackPane implements LayerEntry {
     static void undock(BottomSheet content) {
         if (content != null && content.getProperties().remove(ModalSheet.class) instanceof ModalSheet sheet) {
             sheet.closed();
+            sheet.releaseArea();
             if (sheet.list != null) {
                 sheet.list.removePull(sheet.pull);
             }
@@ -270,10 +271,9 @@ class ModalSheet extends StackPane implements LayerEntry {
             scroll.setFitToHeight(true);
             list = Scrolling.install(bottomSheet.getScrollArea()).onPullDown(pull);
         }
-        // an iPhone's card follows the sheet before its footer does
+        // an iPhone's card follows the sheet and the screen's width, and the sheet's height in layout
         scroll.translateYProperty().addListener(fit);
-        scroll.heightProperty().addListener(fit);
-        area.widthProperty().addListener(new WeakInvalidationListener(fit));
+        area.widthProperty().addListener(fit);
         if (bottomSheet != null) {
             bottomSheet.selectedDetentProperty().addListener(selected);
             bottomSheet.getDetents().addListener(detentsChanged);
@@ -284,7 +284,7 @@ class ModalSheet extends StackPane implements LayerEntry {
             scroll.viewportBoundsProperty().addListener(pin);
         }
         scroll.heightProperty().addListener(resized);
-        area.heightProperty().addListener(new WeakInvalidationListener(resized));
+        area.heightProperty().addListener(resized);
         // the safe area that pad sets and the stylesheet's padding, which the scroll pane's skin styles in its CSS pass
         content.insetsProperty().addListener(obs -> {
             if (showing && !docked) {
@@ -389,7 +389,7 @@ class ModalSheet extends StackPane implements LayerEntry {
     // first. A sheet squeezed between the keyboard and the status bar scrolls.
     void setKeyboard(double height) {
         keyboard = height;
-        fitCard();
+        cardChanged();
         if (height <= 0 && getPadding().getTop() == 0 && getPadding().getBottom() == 0) {
             return;
         }
@@ -400,9 +400,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         setPadding(new Insets(statusBar, 0, height <= 0 ? 0 : Math.max(0, height - sheetPadding + Shell.KEYBOARD_GAP), 0));
     }
 
-    // docked, it moves as the platform it is styled for, known from the CSS pass before its first layout, its clip
-    // ends above its bottom padding, and one that fills the screen reaches up from there over the top app bar, as does
-    // a Material one taller than the area
+    // docked, it moves as the platform it is styled for, known from the CSS pass before its first layout
     @Override
     protected void layoutChildren() {
         boolean android = style.get() == Motion.Scheme.ANDROID;
@@ -410,6 +408,18 @@ class ModalSheet extends StackPane implements LayerEntry {
             material = android;
             placeShown();
         }
+        // an iPhone's card where the sheet is, again where its new height moved the detents
+        double height = scroll.getHeight();
+        fitCard();
+        layOutScroll();
+        if (scroll.getHeight() != height && fitCard()) {
+            layOutScroll();
+        }
+    }
+
+    // a docked one's clip ends above its bottom padding, and one that fills the screen reaches up from there over the
+    // top app bar, as does a Material one taller than the area
+    private void layOutScroll() {
         double bottom = getHeight() - snappedBottomInset();
         double top = 0;
         if (docked && fillsScreen()) {
@@ -565,9 +575,16 @@ class ModalSheet extends StackPane implements LayerEntry {
         finishMotion();
         bottomSheet.selectedDetentProperty().removeListener(selected);
         bottomSheet.getDetents().removeListener(detentsChanged);
+        releaseArea();
         if (list != null) {
             list.removePull(pull);
         }
+    }
+
+    // the screen, which outlives the sheet
+    private void releaseArea() {
+        area.widthProperty().removeListener(fit);
+        area.heightProperty().removeListener(resized);
     }
 
     private void remove() {
@@ -591,6 +608,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         }
         // a sheet that the app keeps would hold on to the page's node
         focusReturn.clear();
+        releaseArea();
         // a BottomSheet that the app keeps would drag the sheet that went
         if (list != null) {
             list.removePull(pull);
@@ -803,8 +821,9 @@ class ModalSheet extends StackPane implements LayerEntry {
     // UIKit's sheet below large() on an iPhone floats as a card in from the sides and the bottom of the screen, here as
     // the scroll pane's margin at the sides, where its skin would put the scroll bar into a padding, and its bottom
     // padding: down to the smallest detent its viewport ends at the card's bottom, which the viewport draws, and below
-    // it the card moves down whole. Above the keyboard the gap takes the bottom inset's place.
-    private void fitCard() {
+    // it the card moves down whole. Above the keyboard the gap takes the bottom inset's place. In layout, true where
+    // its margin changed.
+    private boolean fitCard() {
         boolean card = floats();
         double down = scroll.getTranslateY();
         double inset = card ? scroll.snapSpaceX(cardInset(down)) : 0;
@@ -813,12 +832,26 @@ class ModalSheet extends StackPane implements LayerEntry {
         if (!padding.equals(scroll.getPadding())) {
             scroll.setPadding(padding);
         }
-        if (inset != cardSide) {
-            cardSide = inset;
-            StackPane.setMargin(scroll, inset > 0 ? new Insets(0, inset, 0, inset) : null);
+        // in step where only a new height took the inset across zero, e.g. on a rotation, styled in the next pulse
+        styleCard(inset > 0);
+        if (inset == cardSide) {
+            return false;
         }
-        scroll.pseudoClassStateChanged(CARD, inset > 0);
-        content.pseudoClassStateChanged(CARD, inset > 0);
+        cardSide = inset;
+        StackPane.setMargin(scroll, inset > 0 ? new Insets(0, inset, 0, inset) : null);
+        return true;
+    }
+
+    // before the pulse's CSS pass, the card's look where the sheet's move, the screen's width or the keyboard takes its
+    // inset across zero, and its inset and padding in the layout after
+    private void cardChanged() {
+        styleCard(floats() && scroll.snapSpaceX(cardInset(scroll.getTranslateY())) > 0);
+        requestLayout();
+    }
+
+    private void styleCard(boolean card) {
+        scroll.pseudoClassStateChanged(CARD, card);
+        content.pseudoClassStateChanged(CARD, card);
     }
 
     // as UIKit's sheet on an iPhone, see fitCard
@@ -1125,7 +1158,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         }
     };
     private final InvalidationListener detentsChanged = obs -> detentsChanged();
-    private final InvalidationListener fit = obs -> fitCard();
+    private final InvalidationListener fit = obs -> cardChanged();
     // [px] of the scroll pane's bottom padding that ends an iPhone's card where the screen shows it, see fitCard
     private double cardBelow;
     // [px] of the scroll pane's margin at either side, see fitCard

@@ -5,6 +5,7 @@ import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -14,6 +15,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
+import us.hebi.mobilefx.testing.Touch;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -137,6 +139,13 @@ public class FloatingToolbarTest {
                     for (var group : groups) {
                         assertFalse(group.getBackground().isEmpty(), "a capsule of its own");
                     }
+
+                    var behind = new Region();
+                    behind.setPickOnBounds(true);
+                    ((StackPane) toolbar.getScene().getRoot()).getChildren().addFirst(behind);
+                    relayOut(toolbar);
+                    var gap = (left.getMaxX() + right.getMinX()) / 2;
+                    assertSame(behind, Touch.tap(toolbar.getScene(), gap, left.getCenterY()), "a touch between the capsules reaches the content below");
                 } else {
                     var pill = inScene(container);
                     assertFalse(container.getBackground().isEmpty(), "one pill");
@@ -150,12 +159,31 @@ public class FloatingToolbarTest {
 
                 toolbar.getItems().remove(spacer);
                 relayOut(toolbar);
+                assertFalse(spacer.isMouseTransparent(), platform + " the spacer's own mouse transparency back");
                 assertTrue(toolbar.lookupAll(".group").isEmpty(), platform + " no groups without a spacer");
                 assertEquals(toolbar.prefWidth(-1), toolbar.getWidth(), platform + " one capsule at its preferred width");
                 assertEquals(inScene(toolbar).getCenterX(), 393 / 2.0, 0.5, platform + " centered");
                 assertFalse(container.getBackground().isEmpty(), platform + " one capsule");
             });
         }
+    }
+
+    // only an empty region splits the groups, a control that grows stays in its capsule
+    @FxTest
+    public void growingControlIsNoSpacerOnIos() {
+        FxTester.runAndWait(() -> {
+            var field = new TextField();
+            HBox.setHgrow(field, Priority.ALWAYS);
+            var icon = new IconButton(Icons.EDIT, () -> {
+            });
+            var toolbar = new FloatingToolbar(field, icon);
+            layOut(MobileOs.IOS, toolbar);
+            var container = container(toolbar);
+            assertTrue(toolbar.lookupAll(".group").isEmpty(), "no groups");
+            assertFalse(container.getBackground().isEmpty(), "one capsule");
+            assertTrue(inScene(container).contains(inScene(field)), "the field inside it");
+            assertFalse(field.isMouseTransparent());
+        });
     }
 
     @FxTest

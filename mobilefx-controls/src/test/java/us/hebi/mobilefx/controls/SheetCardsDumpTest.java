@@ -16,6 +16,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.transform.Transform;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import us.hebi.mobilefx.controls.BottomSheet.Detent;
 import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
@@ -29,11 +30,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Pictures of an iPhone's sheet cards to look at, not a reference: at medium, half way to large, at large, with a row
- * pressed at the card's bottom, and one as tall as its content, light and dark, in target/sheet-cards
+ * pressed at the card's bottom, and one as tall as its content, light and dark, in target/sheet-cards. It runs only on
+ * request, with -Dmobilefx.sheetCards=true.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
  */
+@EnabledIfSystemProperty(named = "mobilefx.sheetCards", matches = "true")
 public class SheetCardsDumpTest {
 
     @BeforeAll

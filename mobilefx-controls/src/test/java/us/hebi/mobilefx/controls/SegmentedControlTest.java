@@ -132,6 +132,13 @@ public class SegmentedControlTest {
                 control.layout();
                 assertTrue(indicator(control).isVisible(), platform.name());
                 assertEquals(control.getSegments().get(2).getLayoutX(), indicator(control).getLayoutX(), platform.name());
+
+                // nor from the first segment when it starts with none
+                var empty = new SegmentedControl("One", "Two", "Three");
+                layOut(platform, false, empty);
+                empty.setSelectedIndex(2);
+                empty.layout();
+                assertEquals(empty.getSegments().get(2).getLayoutX(), indicator(empty).getLayoutX(), platform.name() + " starts empty");
             });
         }
     }

@@ -85,6 +85,7 @@ $vibrant: true !default;
       -fx-padding: 0 $group-margin;
 
       > .container {
+        // null, a transparent fill would take the touches between the groups
         -fx-background-color: #{"null"};
 
         > .items > .group {

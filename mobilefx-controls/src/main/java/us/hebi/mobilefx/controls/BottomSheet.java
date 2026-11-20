@@ -69,7 +69,8 @@ public class BottomSheet extends VBox implements Overlay {
 
         /**
          * [px] the sheet this high from its top edge, as UIKit's Detent.custom and the peek height of Compose's
-         * BottomSheetScaffold, at most the whole sheet
+         * BottomSheetScaffold, at most the whole sheet. On an iPhone, as UIKit's, the card's top rises 28.4 pt above
+         * that height (one sample at 300 pt).
          */
         public static Detent height(double pixels) {
             if (!(pixels > 0) || Double.isInfinite(pixels)) {

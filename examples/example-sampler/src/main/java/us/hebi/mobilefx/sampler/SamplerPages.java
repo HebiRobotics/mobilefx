@@ -134,7 +134,6 @@ public class SamplerPages {
             Runnable info = () -> {
                 // one overlay at a time: the drawer that the demo opened with closes for the intro
                 shell.hideDrawer();
-                // whole at its large detent, which Material's medium one cut in half below half the screen
                 var sheet = new BottomSheet(name);
                 sheet.scrollArea(intro(layers));
                 // the intro's grouped background behind the title too, as a sheet of inset-grouped sections on iOS

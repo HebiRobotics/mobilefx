@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.controls;
 
+import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Insets;
@@ -696,6 +697,48 @@ public class SheetDetentsTest {
                 }
             });
         }
+    }
+
+    // the sheet's new height takes the card to its inset in the pulse that lays it out, e.g. back from landscape, where
+    // it filled the width
+    @FxTest
+    public void cardFitsANewHeightInOnePulse() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS);
+            var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
+            bottomSheet.show(shell);
+            FxTester.finishTransitions();
+            FxTester.layoutPulse(shell.getScene());
+            var root = (Region) shell.getScene().getRoot();
+            var scroll = (ScrollPane) root.lookup(".sheet-scroll");
+            root.resize(HEIGHT, WIDTH);
+            FxTester.layoutPulse(shell.getScene());
+            root.resize(WIDTH, HEIGHT);
+            FxTester.layoutPulse(shell.getScene());
+            var card = bounds(scroll.lookup(".viewport"));
+            assertEquals(8, card.getMinX(), 0.5, "8 pt from the left");
+            assertEquals(WIDTH - 8, card.getMaxX(), 0.5, "and from the right");
+            assertEquals(HEIGHT - 8, card.getMaxY(), 0.5, "and above the bottom");
+        });
+    }
+
+    // a sheet that went leaves the BottomSheet that the app keeps as it was, also when the screen changes after
+    @FxTest
+    public void hiddenSheetIgnoresTheScreen() {
+        FxTester.runAndWait(() -> {
+            var content = new StackPane();
+            var root = root(Kind.IOS, content);
+            var bottomSheet = tallSheet();
+            var sheet = ModalSheet.show(content, bottomSheet, null);
+            layOut(root);
+            assertTrue(bottomSheet.getPseudoClassStates().contains(PseudoClass.getPseudoClass("card")), "a card while it shows");
+            sheet.hide();
+            FxTester.finishTransitions();
+            assertFalse(sheet.isShowing());
+            root.resize(WIDTH - 10, HEIGHT);
+            root.layout();
+            assertFalse(bottomSheet.getPseudoClassStates().contains(PseudoClass.getPseudoClass("card")), "no card once it went");
+        });
     }
 
     @FxTest

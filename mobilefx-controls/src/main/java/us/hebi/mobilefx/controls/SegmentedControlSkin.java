@@ -514,6 +514,7 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
         }
         updateStates(getSkinnable().getSelectedIndex());
         position.set(Math.max(0, getSkinnable().getSelectedIndex()));
+        cleared = getSkinnable().getSelectedIndex() < 0;
         checked = isMultiple() ? -1 : getSkinnable().getSelectedIndex();
         unchecked = -1;
         checkedShift.set(1);

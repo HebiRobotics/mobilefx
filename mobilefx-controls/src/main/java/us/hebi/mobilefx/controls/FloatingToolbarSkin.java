@@ -12,6 +12,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
+import javafx.scene.control.Control;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
@@ -24,7 +25,9 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The items of a {@link FloatingToolbar} at their preferred sizes in one pill ("container") and its FAB after it, 8 dp
@@ -73,6 +76,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     public void dispose() {
         progress.stop();
         items.getChildren().clear();
+        restoreSpacers();
         getSkinnable().pseudoClassStateChanged(GROUPED, false);
         super.dispose();
     }
@@ -178,10 +182,18 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     }
 
     // :control-first and :control-last while an end item is not an icon item, which the iOS capsule insets as UIToolbar's,
-    // on each group with spacers, behind the items. Touches between the groups reach the content below.
+    // on each group with spacers, behind the items. Touches between the groups reach the content below, past the
+    // spacers, which are mouse transparent while they are items.
     private void updateItems() {
         var list = getSkinnable().getItems();
         boolean grouped = list.stream().anyMatch(FloatingToolbarSkin::isSpacer);
+        restoreSpacers();
+        for (Node item : list) {
+            if (isSpacer(item)) {
+                spacers.put(item, item.isMouseTransparent());
+                item.setMouseTransparent(true);
+            }
+        }
         groups.clear();
         if (grouped) {
             int start = 0;
@@ -205,6 +217,12 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         getSkinnable().pseudoClassStateChanged(GROUPED, grouped);
     }
 
+    // the app's mouse transparency back on the spacers
+    private void restoreSpacers() {
+        spacers.forEach(Node::setMouseTransparent);
+        spacers.clear();
+    }
+
     private static Region group(List<Node> run) {
         var group = new Region();
         group.getStyleClass().add("group");
@@ -214,9 +232,10 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         return group;
     }
 
-    // as a JavaFX ToolBar's spacer, a region that grows in its HBox
+    // as a JavaFX ToolBar's spacer, an empty region that grows in its HBox
     private static boolean isSpacer(Node item) {
-        return item instanceof Region && HBox.getHgrow(item) == Priority.ALWAYS;
+        return item instanceof Region region && !(item instanceof Control) && region.getChildrenUnmodifiable().isEmpty()
+                && HBox.getHgrow(item) == Priority.ALWAYS;
     }
 
     private boolean fills() {
@@ -298,8 +317,8 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
             double width = getWidth() - x - snappedRightInset();
             double height = getHeight() - y - snappedBottomInset();
             var managed = getManagedChildren();
-            long spacers = managed.stream().filter(FloatingToolbarSkin::isSpacer).count();
-            double extra = isHorizontal() && spacers > 0 ? Math.max(0, getWidth() - prefWidth(-1)) / spacers : 0;
+            long spacerCount = managed.stream().filter(spacers::containsKey).count();
+            double extra = isHorizontal() && spacerCount > 0 ? Math.max(0, getWidth() - prefWidth(-1)) / spacerCount : 0;
             int next = 0;
             Region group = null;
             double groupStart = 0;
@@ -308,7 +327,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
                     double itemHeight = itemHeight(item);
                     layoutInArea(item, x, y, width, itemHeight, 0, Insets.EMPTY, false, false, HPos.CENTER, VPos.CENTER);
                     y += itemHeight;
-                } else if (isSpacer(item)) {
+                } else if (spacers.containsKey(item)) {
                     if (group != null) {
                         x = endGroup(group, groupStart, x, y, height);
                         group = null;
@@ -352,6 +371,8 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     private final StackPane container = new StackPane(items);
     // the regions behind the groups of items that spacers split, none without spacers
     private final List<Region> groups = new ArrayList<>();
+    // the spacers among the items, each with the app's mouse transparency
+    private final Map<Node, Boolean> spacers = new HashMap<>();
     private boolean grouped;
     // the groups of a row as capsules of their own, the spacers as gaps
     private final StyleableBooleanProperty groupCapsules = new SimpleStyleableBooleanProperty(GROUP_CAPSULES, this, "groupCapsules", false) {
