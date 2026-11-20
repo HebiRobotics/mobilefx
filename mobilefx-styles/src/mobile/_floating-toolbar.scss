@@ -1,0 +1,90 @@
+// FloatingToolbar: Compose's HorizontalFloatingToolbar and VerticalFloatingToolbar on Android, a pill on the surface
+// container around 48 dp items with the FAB beside it; the floating toolbar items of iOS on iOS, one capsule of
+// 48 pt items with the look of the bottom app bar's discs. The pill is the "container", the colors are
+// -color-floating-toolbar-bg and -fg, the style class vibrant takes Material 3's vibrant ones.
+@use "shape";
+
+$padding: 8px !default;
+$item-size: 48px !default;
+$fg: -color-on-surface !default;
+$outline-width: 0 !default;
+// the pill's while the toolbar has a FAB
+$elevation: none !default;
+$fab-size: 56px !default;
+// the FAB's size while :collapsed, null for the same
+$fab-size-collapsed: null !default;
+// a FAB with the pill's fill, rim and shape and no shadow, in place of its own
+$fab-on-container: false !default;
+
+.floating-toolbar {
+  -color-floating-toolbar-bg: -color-surface-container;
+  -color-floating-toolbar-fg: $fg;
+
+  > .container {
+    -fx-background-color: if($outline-width == 0, -color-floating-toolbar-bg, (-color-outline-variant, -color-floating-toolbar-bg));
+    -fx-background-insets: if($outline-width == 0, 0, (-$outline-width, 0));
+    -fx-background-radius: shape.$radius-full;
+    -fx-padding: $padding;
+
+    > .icon-button {
+      -fx-min-width: $item-size;
+      -fx-min-height: $item-size;
+      -fx-max-width: $item-size;
+      -fx-max-height: $item-size;
+    }
+  }
+
+  @if $elevation != none {
+    &:has-fab > .container {
+      -fx-effect: $elevation;
+    }
+  }
+
+  > .button.fab {
+    -fx-min-width: $fab-size;
+    -fx-min-height: $fab-size;
+    -fx-pref-width: $fab-size;
+    -fx-pref-height: $fab-size;
+  }
+
+  @if $fab-size-collapsed {
+    &:collapsed > .button.fab {
+      -fx-pref-width: $fab-size-collapsed;
+      -fx-pref-height: $fab-size-collapsed;
+    }
+  }
+
+  @if $fab-on-container {
+    > .button.fab {
+      -color-fab-fg: -color-floating-toolbar-fg;
+      -fx-effect: none;
+
+      &, &:hover, &:focused, &:armed {
+        -fx-background-color: -color-outline-variant, -color-floating-toolbar-bg, transparent;
+        -fx-background-insets: -$outline-width, 0, 0;
+        -fx-background-radius: shape.$radius-full;
+      }
+
+      &:armed {
+        -fx-background-color: -color-outline-variant, -color-floating-toolbar-bg, -color-pressed;
+      }
+    }
+  }
+
+  &.vibrant {
+    -color-floating-toolbar-bg: -color-primary-container;
+    -color-floating-toolbar-fg: -color-on-primary-container;
+
+    @if not $fab-on-container {
+      > .button.fab {
+        -color-fab-bg: -color-tertiary-container;
+        -color-fab-fg: -color-on-tertiary-container;
+      }
+    }
+  }
+}
+
+// a plain icon button's glyph, below the variants' three classes, so that a filled or tonal one keeps its own
+.floating-toolbar IconButton .icon {
+  -fx-border-color: -color-floating-toolbar-fg;
+}

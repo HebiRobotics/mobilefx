@@ -15,8 +15,6 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
 import javafx.scene.input.ZoomEvent;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.PhongMaterial;
@@ -28,8 +26,8 @@ import javafx.scene.transform.Scale;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.AssistChip;
 import us.hebi.mobilefx.controls.BottomSheet;
-import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.Icon;
+import us.hebi.mobilefx.controls.FloatingToolbar;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListGroup;
@@ -90,11 +88,7 @@ final class ViewerPage extends Page {
             }
         });
         orbit.spinningProperty().addListener((obs, old, on) -> turntable.setSelected(on));
-        var row = new HBox(8, presets, turntable);
-        row.setAlignment(Pos.CENTER);
-        var controls = new Card(Card.Kind.ELEVATED, row);
-        controls.getStyleClass().add("viewer3d-controls");
-        controls.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        var controls = new FloatingToolbar(presets, turntable);
         StackPane.setAlignment(controls, Pos.BOTTOM_CENTER);
         StackPane.setMargin(controls, new Insets(16));
 
@@ -255,7 +249,8 @@ final class ViewerPage extends Page {
                 variant("T8-3+", "8 N·m peak, 4 N·m continuous", "110 RPM"),
                 variant("T8-9+", "23 N·m peak, 10 N·m continuous", "39 RPM"),
                 variant("T8-16+", "44 N·m peak, 20 N·m continuous", "20 RPM"));
-        return new BottomSheet("T8 actuator").content(actuator).content(variants);
+        return new BottomSheet("T8 actuator").detents(BottomSheet.Detent.MEDIUM, BottomSheet.Detent.LARGE)
+                .content(actuator).content(variants);
     }
 
     private static ListItem row(String title, String value) {

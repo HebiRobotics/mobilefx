@@ -5968,6 +5968,48 @@ Text {
   -color-icon-button-fg: -color-on-surface;
 }
 
+.floating-toolbar {
+  -color-floating-toolbar-bg: -color-surface-container;
+  -color-floating-toolbar-fg: -color-on-surface;
+}
+.floating-toolbar > .container {
+  -fx-background-color: -color-floating-toolbar-bg;
+  -fx-background-insets: 0;
+  -fx-background-radius: 999px;
+  -fx-padding: 8px;
+}
+.floating-toolbar > .container > .icon-button {
+  -fx-min-width: 48px;
+  -fx-min-height: 48px;
+  -fx-max-width: 48px;
+  -fx-max-height: 48px;
+}
+.floating-toolbar:has-fab > .container {
+  -fx-effect: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
+}
+.floating-toolbar > .button.fab {
+  -fx-min-width: 56px;
+  -fx-min-height: 56px;
+  -fx-pref-width: 56px;
+  -fx-pref-height: 56px;
+}
+.floating-toolbar:collapsed > .button.fab {
+  -fx-pref-width: 80px;
+  -fx-pref-height: 80px;
+}
+.floating-toolbar.vibrant {
+  -color-floating-toolbar-bg: -color-primary-container;
+  -color-floating-toolbar-fg: -color-on-primary-container;
+}
+.floating-toolbar.vibrant > .button.fab {
+  -color-fab-bg: -color-tertiary-container;
+  -color-fab-fg: -color-on-tertiary-container;
+}
+
+.floating-toolbar IconButton .icon {
+  -fx-border-color: -color-floating-toolbar-fg;
+}
+
 .large-title {
   -fx-alignment: bottom-left;
 }

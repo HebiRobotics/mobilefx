@@ -2,6 +2,7 @@ package us.hebi.mobilefx.sampler.apps.maps;
 
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.MenuButton;
@@ -11,7 +12,6 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -21,6 +21,7 @@ import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobilefx.controls.Card;
+import us.hebi.mobilefx.controls.FloatingToolbar;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
@@ -78,10 +79,9 @@ public final class MapsPage extends Page {
         types.getItems().addAll(standard, satellite, hybrid, new SeparatorMenuItem(), underBars);
         types.getStyleClass().add(Styles.BUTTON_ICON);
         types.setAccessibleText("Map options");
-        var bottom = new VBox(12, button(types), button(myLocation));
-        bottom.setAlignment(Pos.BOTTOM_RIGHT);
-        // touches beside the cards go to the map
-        bottom.setPickOnBounds(false);
+        var bottom = new FloatingToolbar(types, myLocation);
+        bottom.setOrientation(Orientation.VERTICAL);
+        BorderPane.setAlignment(bottom, Pos.BOTTOM_RIGHT);
         var overlay = new BorderPane(null, searchCard, null, bottom, null);
         overlay.getStyleClass().add("maps-overlay");
         overlay.setPickOnBounds(false);
@@ -210,14 +210,6 @@ public final class MapsPage extends Page {
             item.setSelected(true);
         });
         return item;
-    }
-
-    // a small round card around the button
-    private static Card button(Region button) {
-        var card = new Card(Card.Kind.ELEVATED, button);
-        card.getStyleClass().add("maps-button");
-        card.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        return card;
     }
 
     // Material's location_on, SF Symbols' mappin

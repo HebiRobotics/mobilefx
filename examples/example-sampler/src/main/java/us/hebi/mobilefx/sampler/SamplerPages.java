@@ -296,7 +296,7 @@ public class SamplerPages {
                 demo(DEMOS, "Cards & Sheets", "Chips, cards in a grid, a product sheet", ShopPage::create),
                 demo(DEMOS, "Sign-in Flow", "Email, a one-time code, the keyboard", SignInApp::create),
                 demo(DEMOS, "Native Maps", "JavaFX cards over the platform's map", MapsApp::create)
-                        .layers("maps-search", "maps-button"),
+                        .layers("maps-search", "floating-toolbar"),
                 demo(DEMOS, "Native Camera", "Joysticks over a camera picture, landscape", TeleopApp::create)
                         .layers("teleop-surface"),
                 demo(DEMOS, "Live Charts", "Live PID tuning on a chart", PidPage::create),

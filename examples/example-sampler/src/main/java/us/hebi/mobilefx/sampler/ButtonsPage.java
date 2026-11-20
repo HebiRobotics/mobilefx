@@ -2,6 +2,7 @@ package us.hebi.mobilefx.sampler;
 
 import javafx.animation.Animation;
 import javafx.animation.PauseTransition;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
@@ -14,6 +15,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.FloatingActionButton;
+import us.hebi.mobilefx.controls.FloatingToolbar;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
@@ -28,7 +30,7 @@ import static us.hebi.mobilefx.sampler.SamplerPages.flow;
 import static us.hebi.mobilefx.sampler.SamplerPages.section;
 
 /**
- * Buttons in each style, toggles, icon buttons and the floating action buttons
+ * Buttons in each style, toggles, icon buttons, the floating action buttons and floating toolbars
  *
  * @author Florian Enner
  * @since 19 Nov 2026
@@ -99,7 +101,27 @@ final class ButtonsPage {
                 flow(fab(FloatingActionButton.Size.SMALL), fab(FloatingActionButton.Size.REGULAR), fab(FloatingActionButton.Size.MEDIUM),
                         fab(FloatingActionButton.Size.LARGE), new FloatingActionButton(Icons.ADD, "Action", () -> {
                         }))));
+        page.addAll(List.of(section("FloatingToolbar"), floatingToolbars()));
         return column(page.toArray(Node[]::new));
+    }
+
+    // a row with a FAB, which the button collapses into the FAB and back, and a column of two as Apple Maps' Map Modes
+    // and Tracking
+    private static Node floatingToolbars() {
+        var row = new FloatingToolbar(action(Icons.EDIT), action(Icons.SHARE), action(Icons.BOOKMARK), action(Icons.DELETE));
+        row.setFloatingActionButton(new FloatingActionButton(Icons.ADD, () -> {
+        }));
+        var column = new FloatingToolbar(action(Icons.IMAGE), action(Icons.SEND));
+        column.setOrientation(Orientation.VERTICAL);
+        var expand = new Button();
+        expand.textProperty().bind(row.expandedProperty().map(expanded -> expanded ? "Collapse" : "Expand"));
+        expand.setOnAction(event -> row.setExpanded(!row.isExpanded()));
+        return flow(row, column, expand);
+    }
+
+    private static IconButton action(Icons icon) {
+        return new IconButton(icon, () -> {
+        });
     }
 
     // UIButton's showsActivityIndicator: an indicator as the graphic for a few seconds after a tap, the title stays

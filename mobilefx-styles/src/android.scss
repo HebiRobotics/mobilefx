@@ -486,6 +486,18 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
   $border-width: 0,
   $item-color: -color-on-surface
 );
+// Compose's floating toolbars (FloatingToolbar.kt, androidx-main 0fdef378): 64 dp thick (ContainerSize, :635) as 48 dp
+// items in 8 dp of padding (ContentPadding, :677-683), the full shape (:671), on the surface container in onSurface
+// (standardFloatingToolbarColors, :1108-1125), level 1 with a FAB and none without (:640-666), the FAB 56 dp expanded and
+// 80 collapsed (FabSizeRange, :1153) in its own colors and level 3 shadow, where Compose's is level 2 (:887-907)
+@use "mobile/floating-toolbar" with (
+  $padding: 8px,
+  $item-size: 48px,
+  $fg: -color-on-surface,
+  $elevation: $elevation-level1,
+  $fab-size: 56px,
+  $fab-size-collapsed: 80px
+);
 // Compose's MediumFlexibleTopAppBar and LargeFlexibleTopAppBar (AppBar.kt:618, :814, androidx-main 0fdef378): 112 and
 // 120 dp with the 64 dp row, 136 and 152 dp with a subtitle (AppBar.kt:2001-2020), the title in Headline Medium and
 // Display Small, the subtitle in Label Large and Title Medium (tokens/AppBarMediumFlexibleTokens.kt,

@@ -1,5 +1,5 @@
-/* The Maps demo (MapsPage): elevated cards over the platform's map, the search one low around its field, the
-   map type and re-center ones round around their icon buttons. */
+/* The Maps demo (MapsPage): an elevated card over the platform's map, low around the search field, and a column of
+   two icon buttons in a floating toolbar. */
 
 .maps-overlay {
     -fx-padding: 16px;
@@ -9,18 +9,13 @@
     -fx-padding: 4px 8px 4px 4px;
 }
 
-.maps .card.maps-button {
-    -fx-padding: 0;
-    -fx-background-radius: 24px;
-}
-
-/* Show layers: the JavaFX cards outlined in the accent, outside the layout */
-.show-layers .maps .card.maps-search, .show-layers .maps .card.maps-button {
+/* Show layers: the JavaFX surfaces outlined in the accent, outside the layout */
+.show-layers .maps .card.maps-search, .show-layers .maps .floating-toolbar {
     -fx-border-color: -color-primary;
     -fx-border-width: 2px;
     -fx-border-insets: -2px;
 }
 
-.show-layers .maps .card.maps-button {
+.show-layers .maps .floating-toolbar {
     -fx-border-radius: 26px;
 }

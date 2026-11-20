@@ -17,6 +17,7 @@ import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
 import us.hebi.mobilefx.controls.BottomSheet;
+import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ImageRegion;
@@ -189,9 +190,9 @@ final class TopAppBarsPage {
         snapshot.setOnAction(event -> Snackbar.show(snapshot, "In the scheme of its button"));
         var label = new Label("In a dark container");
         label.getStyleClass().add(Styles.TEXT_MUTED);
-        var dark = SamplerPages.column(label, SamplerPages.flow(menu, details, snapshot));
+        var dark = new Card(Card.Kind.FILLED, label, SamplerPages.flow(menu, details, snapshot));
         dark.getStyleClass().add(Styles.DARK_SCHEME);
-        return section("Dark area on a light page", dark);
+        return section("Dark area on a light page", SamplerPages.column(dark));
     }
 
     private static Region section(String header, Node body) {

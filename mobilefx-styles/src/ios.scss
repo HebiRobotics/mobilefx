@@ -470,6 +470,17 @@
   $item-size: 48px,
   $item-outline-width: math.div(2px, 3)
 );
+// The floating controls of Apple Maps on iOS 27: one capsule of 48 pt items, no gap and no divider between them, a
+// lone item its own 48 pt circle (native-reference.md). Glass there; here the bottom app bar's discs, the surface
+// container with a rim of two pixels at 3x and no shadow, as one capsule, the FAB a disc of the same.
+@use "mobile/floating-toolbar" with (
+  $padding: 0,
+  $item-size: 48px,
+  $fg: -color-on-surface,
+  $outline-width: math.div(2px, 3),
+  $fab-size: 48px,
+  $fab-on-container: true
+);
 // UINavigationBar's large title, one size, in SF Bold: 800 on iOS, where bold is SF Semibold. With UINavigationItem's
 // subtitle (iOS 27) the band is 71.33 pt at Large and grows with the text from there (subtitle-bar.md), the subtitle
 // 11 pt medium in secondaryLabel, both placed by TopAppBar.

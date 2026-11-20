@@ -6079,6 +6079,49 @@ Text {
   -fx-max-width: -1;
 }
 
+.floating-toolbar {
+  -color-floating-toolbar-bg: -color-surface-container;
+  -color-floating-toolbar-fg: -color-on-surface;
+}
+.floating-toolbar > .container {
+  -fx-background-color: -color-outline-variant, -color-floating-toolbar-bg;
+  -fx-background-insets: -0.6666666667px, 0;
+  -fx-background-radius: 999px;
+  -fx-padding: 0;
+}
+.floating-toolbar > .container > .icon-button {
+  -fx-min-width: 48px;
+  -fx-min-height: 48px;
+  -fx-max-width: 48px;
+  -fx-max-height: 48px;
+}
+.floating-toolbar > .button.fab {
+  -fx-min-width: 48px;
+  -fx-min-height: 48px;
+  -fx-pref-width: 48px;
+  -fx-pref-height: 48px;
+}
+.floating-toolbar > .button.fab {
+  -color-fab-fg: -color-floating-toolbar-fg;
+  -fx-effect: none;
+}
+.floating-toolbar > .button.fab, .floating-toolbar > .button.fab:hover, .floating-toolbar > .button.fab:focused, .floating-toolbar > .button.fab:armed {
+  -fx-background-color: -color-outline-variant, -color-floating-toolbar-bg, transparent;
+  -fx-background-insets: -0.6666666667px, 0, 0;
+  -fx-background-radius: 999px;
+}
+.floating-toolbar > .button.fab:armed {
+  -fx-background-color: -color-outline-variant, -color-floating-toolbar-bg, -color-pressed;
+}
+.floating-toolbar.vibrant {
+  -color-floating-toolbar-bg: -color-primary-container;
+  -color-floating-toolbar-fg: -color-on-primary-container;
+}
+
+.floating-toolbar IconButton .icon {
+  -fx-border-color: -color-floating-toolbar-fg;
+}
+
 .large-title {
   -fx-alignment: bottom-left;
 }

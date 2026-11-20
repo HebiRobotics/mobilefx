@@ -11,6 +11,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.BottomSheet;
+import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.FormField;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
@@ -135,12 +136,12 @@ final class RowsAndFieldsPage {
 
     // the same row in a dark-scheme container and outside it, whose overlays take the scheme of where they come from
     private static Region scopedScheme() {
-        var dark = schemeRow("In a dark container");
+        var dark = new Card(Card.Kind.FILLED, schemeRow("In a dark container"));
         dark.getStyleClass().add(Styles.DARK_SCHEME);
-        return section("Scoped scheme", new VBox(dark, schemeRow("Outside")));
+        return section("Scoped scheme", new VBox(SamplerPages.column(dark), SamplerPages.column(schemeRow("Outside"))));
     }
 
-    private static Region schemeRow(String text) {
+    private static Node[] schemeRow(String text) {
         var menu = new MenuButton("Menu", null, new MenuItem("Copy"), new MenuItem("Rename"), new MenuItem("Delete"));
         var sheet = new Button("Sheet");
         sheet.setOnAction(event -> new BottomSheet("Sheet").message("In the scheme of its button.").show(sheet));
@@ -148,7 +149,7 @@ final class RowsAndFieldsPage {
         snackbar.setOnAction(event -> Snackbar.show(snackbar, "In the scheme of its button"));
         var label = new Label(text);
         label.getStyleClass().add(Styles.TEXT_MUTED);
-        return SamplerPages.column(label, SamplerPages.flow(menu, sheet, snackbar));
+        return new Node[]{label, SamplerPages.flow(menu, sheet, snackbar)};
     }
 
     private static Region section(String header, Node body) {

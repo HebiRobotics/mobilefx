@@ -19,7 +19,7 @@
 }
 
 .root:dark .shop-picture {
-    -color-image-region-bg: -color-surface-container-high;
+    -color-image-region-bg: transparent;
 }
 
 .shop-details {

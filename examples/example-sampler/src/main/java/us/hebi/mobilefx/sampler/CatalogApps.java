@@ -233,7 +233,7 @@ final class CatalogApps extends VBox {
 
     // an isometric cube in the accent's orbit, the orbit's back half behind it and its front half with the arrow before
     private static Node cubeInOrbit() {
-        double cx = 66, cy = 34, rx = 58, ry = 15;
+        double cx = 66, cy = 34, rx = 52, ry = 14;
         var back = new Arc(cx, cy, rx, ry, 0, 180);
         var front = new Arc(cx, cy, rx, ry, 200, 135);
         back.getStyleClass().add("app-preview-orbit");
