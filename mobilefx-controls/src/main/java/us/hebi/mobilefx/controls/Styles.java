@@ -38,6 +38,9 @@ public final class Styles {
     /** A button or menu button with an outline, bordered on iOS, and an icon button or card with an outline */
     public static final String OUTLINED = "outlined";
 
+    /** A floating toolbar in Material 3's vibrant colors, on Android only */
+    public static final String VIBRANT = "vibrant";
+
     /** A button or menu button that shows only its graphic */
     public static final String BUTTON_ICON = "button-icon";
 

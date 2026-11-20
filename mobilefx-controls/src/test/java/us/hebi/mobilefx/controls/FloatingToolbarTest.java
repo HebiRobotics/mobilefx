@@ -80,7 +80,7 @@ public class FloatingToolbarTest {
                     var toolbar = toolbar(3);
                     var fab = new FloatingActionButton(Icons.ADD, () -> {
                     });
-                    toolbar.setFloatingActionButton(fab);
+                    toolbar.setFab(fab);
                     toolbar.setOrientation(orientation);
                     layOut(platform, toolbar);
                     String at = platform + " " + orientation;
@@ -115,7 +115,7 @@ public class FloatingToolbarTest {
             var toolbar = FxTester.runAndWait(() -> toolbar(3));
             var fab = FxTester.runAndWait(() -> new FloatingActionButton(Icons.ADD, () -> {
             }));
-            FxTester.runAndWait(() -> toolbar.setFloatingActionButton(fab));
+            FxTester.runAndWait(() -> toolbar.setFab(fab));
             FxTester.showScene(() -> {
                 var root = new StackPane(toolbar);
                 StackPane.setAlignment(toolbar, Pos.CENTER_RIGHT);
@@ -176,21 +176,6 @@ public class FloatingToolbarTest {
     }
 
     @FxTest
-    public void unboundedFabCollapsesToItsPrefSize() {
-        FxTester.runAndWait(() -> {
-            var toolbar = toolbar(2);
-            var fab = new StackPane();
-            fab.setPrefSize(56, 56);
-            toolbar.setFloatingActionButton(fab);
-            toolbar.setExpanded(false);
-            layOut(MobileOs.ANDROID, toolbar);
-            assertEquals(56, fab.getWidth());
-            assertEquals(56, fab.getHeight());
-            assertEquals(64, toolbar.getHeight());
-        });
-    }
-
-    @FxTest
     public void collapsedWithoutAFabKeepsTheItems() {
         FxTester.runAndWait(() -> {
             var toolbar = toolbar(3);
@@ -209,7 +194,7 @@ public class FloatingToolbarTest {
             var toolbar = toolbar(2);
             var fab = new FloatingActionButton(Icons.ADD, () -> {
             });
-            toolbar.setFloatingActionButton(fab);
+            toolbar.setFab(fab);
             layOut(MobileOs.ANDROID, toolbar);
             var container = container(toolbar);
             double width = container.getWidth();

@@ -91,10 +91,10 @@ public class ShellFabSwapTest {
                 });
                 page.setFab(fab);
                 assertSame(dock, ModalSheet.of(sheet), platform + " the same dock");
-                assertSame(area, dock.getParent(), platform.name());
+                assertSame(area.getParent(), dock.getParent(), platform.name());
                 assertTrue(isIn(fab, area), platform.name());
-                assertTrue(area.getChildrenUnmodifiable().indexOf(fab) < area.getChildrenUnmodifiable().indexOf(dock),
-                        platform + " under the sheet");
+                var view = area.getParent().getChildrenUnmodifiable();
+                assertTrue(view.indexOf(area) < view.indexOf(dock), platform + " under the sheet");
                 assertNull(fab.getSkin(), platform + " styled in the pulse");
 
                 page.setFab(null);

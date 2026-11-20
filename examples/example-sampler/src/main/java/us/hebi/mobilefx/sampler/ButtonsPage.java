@@ -108,14 +108,15 @@ final class ButtonsPage {
         return column(page.toArray(Node[]::new));
     }
 
-    // a row with a FAB, which the button collapses into the FAB and back, a column of two as Apple Maps' Map Modes
-    // and Tracking, and a page whose toolbar leaves as its list scrolls down
+    // a row with a FAB, which the button collapses into the FAB and back, a vibrant column of two as Apple Maps' Map
+    // Modes and Tracking, and a page whose toolbar leaves as its list scrolls down
     private static Node floatingToolbars() {
         var row = new FloatingToolbar(action(Icons.EDIT), action(Icons.SHARE), action(Icons.BOOKMARK), action(Icons.DELETE));
-        row.setFloatingActionButton(new FloatingActionButton(Icons.ADD, () -> {
+        row.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
         var column = new FloatingToolbar(action(Icons.IMAGE), action(Icons.SEND));
         column.setOrientation(Orientation.VERTICAL);
+        column.getStyleClass().add(Styles.VIBRANT);
         var expand = new Button();
         expand.textProperty().bind(row.expandedProperty().map(expanded -> expanded ? "Collapse" : "Expand"));
         expand.setOnAction(event -> row.setExpanded(!row.isExpanded()));
@@ -134,7 +135,7 @@ final class ButtonsPage {
             rows.getChildren().add(row);
         }
         var toolbar = new FloatingToolbar(action(Icons.EDIT), action(Icons.SHARE), action(Icons.BOOKMARK), action(Icons.DELETE));
-        toolbar.setFloatingActionButton(new FloatingActionButton(Icons.ADD, () -> {
+        toolbar.setFab(new FloatingActionButton(Icons.ADD, () -> {
         }));
         toolbar.setScrollBehavior(FloatingToolbar.ScrollBehavior.EXIT_ALWAYS);
         var page = new Page("Notes", Page.scrollPane(rows));

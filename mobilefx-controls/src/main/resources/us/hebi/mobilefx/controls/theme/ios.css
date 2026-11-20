@@ -2443,11 +2443,14 @@ Text {
   -fx-padding: 0;
 }
 
-.top-app-bar .menu-button.button-icon, .bottom-app-bar .menu-button.button-icon {
+.top-app-bar .menu-button.button-icon, .bottom-app-bar .menu-button.button-icon,
+.floating-toolbar .menu-button.button-icon {
   -fx-background-color: transparent;
   -fx-background-insets: 0;
 }
-.top-app-bar .menu-button.button-icon:armed, .top-app-bar .menu-button.button-icon:showing, .bottom-app-bar .menu-button.button-icon:armed, .bottom-app-bar .menu-button.button-icon:showing {
+.top-app-bar .menu-button.button-icon:armed, .top-app-bar .menu-button.button-icon:showing, .bottom-app-bar .menu-button.button-icon:armed, .bottom-app-bar .menu-button.button-icon:showing,
+.floating-toolbar .menu-button.button-icon:armed,
+.floating-toolbar .menu-button.button-icon:showing {
   -fx-background-color: -color-pressed;
   -fx-opacity: 1;
 }
@@ -3839,7 +3842,7 @@ Text {
 /* Bottom sheet */
 .bottom-sheet {
   -fx-background-color: -color-list-cell;
-  -fx-background-radius: 18px 18px 0 0;
+  -fx-background-radius: 39px 39px 0 0;
   -fx-padding: 8px 0 16px 0;
 }
 .bottom-sheet .grab {
@@ -6089,7 +6092,7 @@ Text {
   -fx-background-radius: 999px;
   -fx-padding: 0;
 }
-.floating-toolbar > .container > .items > .icon-button {
+.floating-toolbar > .container > .items > .icon-button, .floating-toolbar > .container > .items > .menu-button.button-icon {
   -fx-min-width: 48px;
   -fx-min-height: 48px;
   -fx-max-width: 48px;
@@ -6115,12 +6118,8 @@ Text {
 .floating-toolbar > .button.fab:armed {
   -fx-background-color: -color-outline-variant, -color-floating-toolbar-bg, -color-pressed;
 }
-.floating-toolbar.vibrant {
-  -color-floating-toolbar-bg: -color-primary-container;
-  -color-floating-toolbar-fg: -color-on-primary-container;
-}
 
-.floating-toolbar IconButton .icon {
+.floating-toolbar IconButton .icon, .floating-toolbar .menu-button.button-icon .icon {
   -fx-border-color: -color-floating-toolbar-fg;
 }
 

@@ -6,6 +6,7 @@ import javafx.beans.value.ChangeListener;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
@@ -731,6 +732,7 @@ public class RootOverlaysTest {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxTester.runAndWait(() -> {
                 var shell = shell();
+                shell.safeAreaProperty().set(new Insets(59, 0, 0, 0));
                 var root = root(platform, shell);
                 var scene = root.getScene();
                 scene.getPreferences().setReducedMotion(false);
@@ -747,7 +749,7 @@ public class RootOverlaysTest {
                 double translate = lowerScroll.getTranslateY();
                 double height = lowerScroll.getHeight();
 
-                var second = new BottomSheet("Rate").message("Message");
+                var second = new BottomSheet("Rate").message("Message").detents(BottomSheet.Detent.MEDIUM);
                 shell.showSheet(second, () -> closed.add("Rate"));
                 var upper = ModalSheet.of(second);
                 assertNotNull(upper.motion, platform + " comes up as it does alone");

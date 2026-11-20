@@ -18,12 +18,13 @@ import us.hebi.mobilefx.controls.motion.SpringTransition;
 /**
  * FloatingToolbar as Compose's HorizontalFloatingToolbar / VerticalFloatingToolbar and the floating toolbar items of
  * iOS: a few actions of a page, usually IconButtons, in one pill over the content, a row or by
- * {@link #orientationProperty()} a column, with an optional FAB after it, to the right or below. A ToolBar with its own
+ * {@link #orientationProperty()} a column, with an optional FAB after it, to the right or below. IconButtons and
+ * icon-only MenuButtons take the toolbar's item size and colors, other items keep their own. A ToolBar with its own
  * skin and the style class "floating-toolbar": it has no overflow menu, the pill is as long as its items. Collapsed by
  * {@link #expandedProperty()} the pill shrinks into the FAB and leaves it alone, on Android the FAB grows to the medium
- * size meanwhile as Compose's. The style class "vibrant" takes Material 3's vibrant colors. Touches beside the pill
- * and the FAB reach the content below. A {@link Page#floatingToolbarProperty() page's} floating toolbar can leave the
- * screen as the page scrolls by {@link #scrollBehaviorProperty()}.
+ * size meanwhile as Compose's. {@link Styles#VIBRANT} takes Material 3's vibrant colors, iOS keeps its capsule. Touches
+ * beside the pill and the FAB reach the content below. A {@link Page#floatingToolbarProperty() page's} floating toolbar
+ * can leave the screen as the page scrolls by {@link #scrollBehaviorProperty()}.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -59,16 +60,16 @@ public class FloatingToolbar extends ToolBar {
     /**
      * The FAB after the items, null for none. The toolbar is :has-fab while it has one.
      */
-    public final ObjectProperty<Node> floatingActionButtonProperty() {
-        return floatingActionButton;
+    public final ObjectProperty<FloatingActionButton> fabProperty() {
+        return fab;
     }
 
-    public final Node getFloatingActionButton() {
-        return floatingActionButton.get();
+    public final FloatingActionButton getFab() {
+        return fab.get();
     }
 
-    public final void setFloatingActionButton(Node value) {
-        floatingActionButton.set(value);
+    public final void setFab(FloatingActionButton value) {
+        fab.set(value);
     }
 
     /**
@@ -163,7 +164,7 @@ public class FloatingToolbar extends ToolBar {
         exit.clamp();
     }
 
-    private final ObjectProperty<Node> floatingActionButton = new SimpleObjectProperty<>(this, "floatingActionButton") {
+    private final ObjectProperty<FloatingActionButton> fab = new SimpleObjectProperty<>(this, "fab") {
         @Override
         protected void invalidated() {
             pseudoClassStateChanged(HAS_FAB, get() != null);

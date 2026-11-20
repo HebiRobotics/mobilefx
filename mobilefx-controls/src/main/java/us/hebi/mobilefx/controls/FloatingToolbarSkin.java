@@ -39,7 +39,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         updateChildren();
         registerListChangeListener(control.getItems(), change -> items.getChildren().setAll(control.getItems()));
         registerChangeListener(control.orientationProperty(), obs -> items.requestLayout());
-        registerChangeListener(control.floatingActionButtonProperty(), obs -> updateChildren());
+        registerChangeListener(control.fabProperty(), obs -> updateChildren());
         registerChangeListener(control.expandedProperty(), obs -> animateExpanded());
     }
 
@@ -64,7 +64,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double width = snapSizeX(container.prefWidth(-1));
-        var fab = getSkinnable().getFloatingActionButton();
+        var fab = getSkinnable().getFab();
         if (fab != null) {
             width = isHorizontal() ? width + GAP + snapSizeX(fabMinWidth(fab)) : Math.max(width, snapSizeX(fabMaxWidth(fab)));
         }
@@ -74,7 +74,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset, double leftInset) {
         double height = snapSizeY(container.prefHeight(-1));
-        var fab = getSkinnable().getFloatingActionButton();
+        var fab = getSkinnable().getFab();
         if (fab != null) {
             height = isHorizontal() ? Math.max(height, snapSizeY(fabMaxHeight(fab))) : height + GAP + snapSizeY(fabMinHeight(fab));
         }
@@ -85,7 +85,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     protected void layoutChildren(double x, double y, double width, double height) {
         double length = isHorizontal() ? snapSizeX(container.prefWidth(-1)) : snapSizeY(container.prefHeight(-1));
         double thickness = isHorizontal() ? snapSizeY(container.prefHeight(-1)) : snapSizeX(container.prefWidth(-1));
-        var fab = getSkinnable().getFloatingActionButton();
+        var fab = getSkinnable().getFab();
         if (fab == null) {
             items.setClip(null);
             container.setVisible(true);
@@ -128,7 +128,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
 
     private void animateExpanded() {
         double target = getSkinnable().isExpanded() ? 1 : 0;
-        if (getSkinnable().getFloatingActionButton() == null || !isAnimated()) {
+        if (getSkinnable().getFab() == null || !isAnimated()) {
             progress.set(target);
             return;
         }
@@ -137,7 +137,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
     }
 
     private void updateChildren() {
-        var fab = getSkinnable().getFloatingActionButton();
+        var fab = getSkinnable().getFab();
         if (fab == null) {
             getChildren().setAll(container);
         } else {

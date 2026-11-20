@@ -250,7 +250,6 @@ ios | [pressed] | opacity | .button-bar .container Button.button
 ios | [pressed] | opacity | .button-bar .container Button.button.cancel
 ios | [pressed] | opacity | .button-bar .container Button.button.destructive
 ios | [pressed] | opacity | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment
-ios | [pressed] | opacity | .container .items MenuButton.menu-button.button-icon
 ios | [pressed] | opacity | .items .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [pressed] | opacity | .large-title-content .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [pressed] | opacity | .list-item .trailing Button.button

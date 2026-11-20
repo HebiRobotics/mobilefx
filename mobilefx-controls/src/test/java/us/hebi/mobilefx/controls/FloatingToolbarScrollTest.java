@@ -74,7 +74,7 @@ public class FloatingToolbarScrollTest {
                 show(platform, shell);
                 var tabBar = (Region) shell.lookup(".tab-bar");
                 assertTrue(tabBar.isVisible(), platform + " shows the tab bar");
-                assertTrue(inScene(page.toolbar).getMaxY() <= inScene(tabBar).getMinY() - 16 + 0.5, platform + " 16 above the tab bar");
+                assertEquals(inScene(tabBar).getMinY() - 16, inScene(page.toolbar).getMaxY(), 0.5, platform + " 16 above the tab bar");
             }
         });
     }
@@ -186,7 +186,7 @@ public class FloatingToolbarScrollTest {
             var snackbar = new Snackbar("Saved");
             snackbar.show(shell);
             layOut(shell);
-            assertTrue(inScene(snackbar.lookup(".bar")).getMaxY() <= inScene(page.toolbar).getMinY() + 0.5);
+            assertEquals(inScene(page.toolbar).getMinY() - 16, inScene(snackbar.lookup(".bar")).getMaxY(), 0.5);
         });
     }
 
@@ -238,12 +238,13 @@ public class FloatingToolbarScrollTest {
             var shell = phone(MobileOs.ANDROID, page);
             var area = (StackPane) page.scroll.getParent();
             var dock = ModalSheet.of(sheet);
-            assertEquals(List.of(page.scroll, page.toolbar, dock), area.getChildren());
+            assertEquals(List.of(page.scroll, page.toolbar), area.getChildren());
+            assertEquals(dock, area.getParent().getChildrenUnmodifiable().getLast(), "the sheet over the area");
             var other = new FloatingToolbar(new IconButton(Icons.EDIT, () -> {
             }));
             page.setFloatingToolbar(other);
             assertNull(page.toolbar.getParent());
-            assertEquals(List.of(page.scroll, other, dock), area.getChildren(), "under the sheet");
+            assertEquals(List.of(page.scroll, other), area.getChildren(), "in its place");
             assertSame(dock, ModalSheet.of(sheet), "the sheet stays docked");
             assertNull(other.getSkin(), "styled in the pulse");
             layOut(shell);
@@ -332,7 +333,7 @@ public class FloatingToolbarScrollTest {
                 rows.getChildren().add(row);
             }
             scroll.setFitToWidth(true);
-            toolbar.setFloatingActionButton(fab);
+            toolbar.setFab(fab);
             toolbar.setScrollBehavior(behavior);
             setFloatingToolbar(toolbar);
             setContent(scroll);

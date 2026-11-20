@@ -53,7 +53,7 @@ public class PageBottomSheetTest {
                 assertTrue(sheet.isShowing(), platform + " without a show");
                 assertEquals(Detent.height(PEEK), sheet.getSelectedDetent(), platform + " at its smallest");
                 var scroll = scroll(sheet);
-                assertEquals(PEEK, inScene(scroll.getParent().getParent()).getMaxY() - inScene(scroll).getMinY(), 0.5, platform + " peeks");
+                assertEquals(PEEK, inScene(scroll.getParent()).getMaxY() - inScene(scroll).getMinY(), 0.5, platform + " peeks");
                 assertTrue(shell.lookupAll(".scrim").stream().noneMatch(Node::isVisible), platform + " no scrim");
                 assertSame(content, Touch.tap(shell.getScene(), 200, 300), platform + " the content takes taps");
                 assertTrue(isIn(Touch.tap(shell.getScene(), 200, inScene(scroll).getMinY() + 40), sheet), platform + " the sheet its own");
@@ -122,6 +122,47 @@ public class PageBottomSheetTest {
             var dock = ModalSheet.of(sheet);
             assertEquals(capsuleTop, dock.localToScene(dock.getClip().getLayoutBounds()).getMaxY(), 0.5, "ends there");
         });
+    }
+
+    // UIKit's sheet up to its largestUndimmedDetentIdentifier at large() reaches up to the status bar over the
+    // navigation bar as a shown one does, below it the bar takes taps, BottomSheetScaffold's stays below the top app bar
+    @FxTest
+    public void coversTheTopAppBarAtLargeOnIos() {
+        for (var platform : PLATFORMS) {
+            FxTester.runAndWait(() -> {
+                var page = new Page("Map", new StackPane());
+                var sheet = tallSheet().detents(Detent.height(PEEK), Detent.MEDIUM, Detent.LARGE);
+                page.setBottomSheet(sheet);
+                var shell = phone(platform, page);
+                var scroll = scroll(sheet);
+                var dock = ModalSheet.of(sheet);
+                var bar = inScene(page.getTopAppBar());
+                double bottom = inScene(dock).getMaxY();
+                double inBar = (SAFE_TOP + bar.getMaxY()) / 2;
+                assertEquals(PEEK, bottom - inScene(scroll).getMinY(), 0.5, platform + " peeks");
+                assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), page.getTopAppBar()), platform + " the bar takes taps at the peek");
+
+                sheet.setSelectedDetent(Detent.MEDIUM);
+                layOut(shell);
+                // UIKit's half the screen, Compose's half the sheet at most
+                double medium = platform == MobileOs.IOS ? dock.getHeight() / 2 : Math.min(dock.getHeight(), scroll.getHeight()) / 2;
+                assertEquals(medium, bottom - inScene(scroll).getMinY(), 0.5, platform + " at the platform's medium");
+                assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), page.getTopAppBar()), platform + " the bar takes taps at medium");
+
+                sheet.setSelectedDetent(Detent.LARGE);
+                layOut(shell);
+                assertEquals(bottom, inScene(scroll).getMaxY(), 0.5, platform + " its bottom stays");
+                if (platform == MobileOs.IOS) {
+                    assertEquals(SAFE_TOP, inScene(scroll).getMinY(), 0.5, "from the status bar");
+                    assertEquals(SAFE_TOP, dock.localToScene(dock.getClip().getLayoutBounds()).getMinY(), 0.5, "shows from there");
+                    assertEquals(WIDTH, inScene(scroll).getWidth(), 0.5, "full width");
+                    assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), sheet), "over the bar");
+                } else {
+                    assertTrue(inScene(scroll).getMinY() >= bar.getMaxY(), "below the bar");
+                    assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), page.getTopAppBar()), "the bar takes taps");
+                }
+            });
+        }
     }
 
     // each show builds the page's view anew, which docks the sheet again
@@ -488,7 +529,7 @@ public class PageBottomSheetTest {
         var scene = new Scene(new MobileRoot(shell), WIDTH, HEIGHT);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
-        shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
+        shell.safeAreaProperty().set(new Insets(SAFE_TOP, 0, 34, 0));
         for (int i = 0; i < 2; i++) {
             layOut(shell);
         }
@@ -560,6 +601,7 @@ public class PageBottomSheetTest {
 
     // [px] of the peek, a fixed height
     private static final double PEEK = 120;
+    private static final double SAFE_TOP = 59;
     private static final List<EventType<MouseEvent>> GESTURE = List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_DRAGGED,
             MouseEvent.MOUSE_DRAGGED, MouseEvent.MOUSE_RELEASED);
     private static final MobileOs[] PLATFORMS = {MobileOs.IOS, MobileOs.ANDROID};

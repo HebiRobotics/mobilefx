@@ -33,7 +33,8 @@ import java.util.function.ToDoubleFunction;
  * BottomSheet as UISheetPresentationController's sheet and Material 3's modal bottom sheet: a sheet that slides
  * over the bottom of the screen, shown by {@link #show}. Holds grouped
  * actions (the selection's action sheet), a message with buttons (a confirmation), a list that
- * scrolls below a fixed top (Add robot) or {@link #content(Node)} of its own. It rests at its {@link #detents(Detent...)}, the whole sheet by default.
+ * scrolls below a fixed top (Add robot) or {@link #content(Node)} of its own. It rests at its {@link #detents(Detent...)},
+ * the whole sheet by default, which on an iPhone fills the screen below the status bar.
  * {@link Page#setBottomSheet} docks it on a page instead, as the standard bottom sheet of Compose's BottomSheetScaffold.
  *
  * @author Florian Enner
@@ -56,7 +57,8 @@ public class BottomSheet extends VBox implements Overlay {
         public static final Detent MEDIUM = new Detent("MEDIUM", Double.NaN);
 
         /**
-         * The whole sheet, as tall as its content up to most of the screen (Compose's Expanded)
+         * The whole sheet, as tall as its content up to most of the screen (Compose's Expanded), on an iPhone the screen
+         * below the status bar whatever its content (UIKit's large())
          */
         public static final Detent LARGE = new Detent("LARGE", Double.NaN);
 
@@ -529,12 +531,20 @@ public class BottomSheet extends VBox implements Overlay {
         return scrollArea;
     }
 
-    // the footer's surface down through the sheet's padding for the safe area, which the content would show in under it
-    // (sampler sheet with two detents, S20 polish8)
+    // as tall as its sheet's viewport while that fills the screen
+    @Override
+    protected double computeMinHeight(double width) {
+        var sheet = ModalSheet.of(this);
+        return Math.max(super.computeMinHeight(width), sheet == null ? 0 : sheet.fillHeight());
+    }
+
+    // the footer at the bottom of a sheet taller than its content, and its surface down through the sheet's padding for
+    // the safe area, which the content would show in under it (sampler sheet with two detents, S20 polish8)
     @Override
     protected void layoutChildren() {
         super.layoutChildren();
         if (footer != null) {
+            footer.setLayoutY(Math.max(footer.getLayoutY(), snapPositionY(getHeight() - snappedBottomInset() - footer.getHeight())));
             footer.resize(footer.getWidth(), snapSizeY(getHeight() - footer.getLayoutY()));
         }
         pinFooter();

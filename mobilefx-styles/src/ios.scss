@@ -87,6 +87,8 @@
   // UIStepper's halves
   $spinner-button-width: 47px,
   $spinner-button-height: 32px,
+  // UIKit's sheet at the large detent, native-reference.md
+  $bottom-sheet-radius: 39px,
   // UIAlertController's actions of iOS 27: capsules 48 pt tall, 8 pt apart
   $alert-button-height: 48px,
   $alert-button-spacing: 8px,
@@ -479,7 +481,8 @@
   $fg: -color-on-surface,
   $outline-width: math.div(2px, 3),
   $fab-size: 48px,
-  $fab-on-container: true
+  $fab-on-container: true,
+  $vibrant: false
 );
 // UINavigationBar's large title, one size, in SF Bold: 800 on iOS, where bold is SF Semibold. With UINavigationItem's
 // subtitle (iOS 27) the band is 71.33 pt at Large and grows with the text from there (subtitle-bar.md), the subtitle

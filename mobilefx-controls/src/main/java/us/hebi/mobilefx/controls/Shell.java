@@ -1510,13 +1510,16 @@ public class Shell extends StackPane {
                 return pane != null ? pane : super.queryAccessibleAttribute(attribute, parameters);
             }
 
-            // the bar's edge fade below it, over the top of the content
+            // the bar's edge fade below it, over the top of the content, and a docked sheet where the area is
             @Override
             protected void layoutChildren() {
                 super.layoutChildren();
                 if (!getChildren().isEmpty() && getChildren().getFirst() instanceof TopAppBar bar && bar.getEdgeFade().getParent() == this) {
                     bar.getEdgeFade().resizeRelocate(bar.getLayoutX(), bar.getLayoutY() + bar.getHeight(), bar.getWidth(),
                             bar.isVisible() && !bar.isTransparent() ? Chrome.EDGE_FADE_REACH : 0);
+                }
+                if (getChildren().size() > 1 && getChildren().getLast() instanceof ModalSheet dock && getChildren().get(1) instanceof Region area) {
+                    dock.resizeRelocate(area.getLayoutX(), area.getLayoutY(), area.getWidth(), area.getHeight());
                 }
             }
         };
@@ -1547,16 +1550,19 @@ public class Shell extends StackPane {
         area.getChildren().removeIf(child -> child != content);
         placeFab(area, page);
         placeFloatingToolbar(area, page);
-        // over the FAB, as the sheet comes up over the content
-        var sheet = page.getBottomSheet();
-        if (sheet != null) {
-            area.getChildren().add(ModalSheet.dock(area, sheet));
-        }
         page.getTopAppBar().pseudoClassStateChanged(GROUPED, page.isGrouped());
         page.getTopAppBar().getEdgeFade().pseudoClassStateChanged(GROUPED, page.isGrouped());
+        view.getChildren().removeIf(ModalSheet.class::isInstance);
         var children = List.of(page.getTopAppBar(), area, page.getTopAppBar().getEdgeFade());
         if (!view.getChildren().equals(children)) {
             view.getChildren().setAll(children);
+        }
+        // over the FAB and the bars, as UIKit's sheet at its large detent covers the navigation bar, on the area
+        var sheet = page.getBottomSheet();
+        if (sheet != null) {
+            var dock = ModalSheet.dock(area, sheet);
+            dock.setManaged(false);
+            view.getChildren().add(dock);
         }
         VBox.setVgrow(area, Priority.ALWAYS);
         inset(view, page);
@@ -1590,8 +1596,7 @@ public class Shell extends StackPane {
             toolbar.exitWith(scroller(page.getScroller()) instanceof ScrollPane scroll ? scroll : null);
             StackPane.setAlignment(toolbar, Pos.BOTTOM_CENTER);
             StackPane.setMargin(toolbar, Chrome.floatingToolbarMargin(page));
-            var sheet = children.stream().filter(ModalSheet.class::isInstance).findFirst();
-            children.add(sheet.map(children::indexOf).orElse(children.size()), toolbar);
+            children.add(toolbar);
         }
     }
 

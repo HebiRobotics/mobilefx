@@ -14,7 +14,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Every {@link Styles} class has a rule in both compiled themes, read as text, but grouped, which only iOS draws
- * and the library reads on both (Page.isGrouped), and toggleStyleClass adds and removes
+ * and the library reads on both (Page.isGrouped), and vibrant, which only Android draws, and toggleStyleClass adds and
+ * removes
  *
  * @author Florian Enner
  * @since 13 Nov 2026
@@ -29,6 +30,9 @@ public class StylesTest {
                 if (Modifier.isStatic(field.getModifiers()) && field.getType() == String.class) {
                     String styleClass = (String) field.get(null);
                     if (styleClass.equals(Styles.GROUPED) && name.endsWith("android.css")) {
+                        continue;
+                    }
+                    if (styleClass.equals(Styles.VIBRANT) && name.endsWith("ios.css")) {
                         continue;
                     }
                     var selector = Pattern.compile("\\." + Pattern.quote(styleClass) + "(?![\\w-])");

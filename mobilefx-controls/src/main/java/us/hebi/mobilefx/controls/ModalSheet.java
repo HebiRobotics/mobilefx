@@ -11,8 +11,10 @@ import javafx.beans.value.ChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
+import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
@@ -31,13 +33,13 @@ import java.util.stream.DoubleStream;
 
 /**
  * A sheet over a scrim on the root's sheet layer ("overlay"), as {@link Shell#showSheet} shows it: the
- * content in a ScrollPane ("sheet-scroll") at the bottom, or in the middle for UIAlertController's action
- * sheet. It slides up over the fading scrim and can be dragged down, and between the {@link BottomSheet}'s
- * detents, as the platform moves its own (see {@link Motion}): a drag up below the largest detent moves the
- * sheet before its content scrolls, as UISheetPresentationController's prefersScrollingExpandsWhenScrolledToEdge
- * and the nested scrolling of Compose's ModalBottomSheet. The action sheet's card moves as the alert instead. It
- * takes the focus while it shows and stays a gap above the keyboard. A sheet {@link #dock}ed on a page has no scrim and
- * does not close.
+ * content in a ScrollPane ("sheet-scroll") at the bottom, on an iPhone at its large detent from the status bar down, or
+ * in the middle for UIAlertController's action sheet. It slides up over the fading scrim and can be dragged down, and
+ * between the {@link BottomSheet}'s detents, as the platform moves its own (see {@link Motion}): a drag up below the
+ * largest detent moves the sheet before its content scrolls, as UISheetPresentationController's
+ * prefersScrollingExpandsWhenScrolledToEdge and the nested scrolling of Compose's ModalBottomSheet. The action sheet's
+ * card moves as the alert instead. It takes the focus while it shows and stays a gap above the keyboard. A sheet
+ * {@link #dock}ed on a page has no scrim and does not close.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -157,6 +159,9 @@ class ModalSheet extends StackPane implements LayerEntry {
         scroll = new ScrollPane(content) {
             @Override
             protected double computePrefHeight(double width) {
+                if (fillsScreen()) {
+                    return largeHeight();
+                }
                 // the skin asks the content without a width, which counts a wrapped message as one line
                 double contentWidth = Math.min(area.getWidth(), MAX_SHEET_WIDTH) - snappedLeftInset() - snappedRightInset();
                 return snappedTopInset() + content.prefHeight(contentWidth) + snappedBottomInset();
@@ -165,7 +170,7 @@ class ModalSheet extends StackPane implements LayerEntry {
             @Override
             protected double computeMaxHeight(double width) {
                 // as tall as the sheet, a fixed maximum would stretch it and leave the sheet at its top
-                return Math.min(computePrefHeight(width), area.getHeight() * MAX_SHEET_HEIGHT);
+                return fillsScreen() ? largeHeight() : Math.min(computePrefHeight(width), area.getHeight() * MAX_SHEET_HEIGHT);
             }
         };
         scroll.getStyleClass().add("sheet-scroll");
@@ -385,8 +390,8 @@ class ModalSheet extends StackPane implements LayerEntry {
         setPadding(new Insets(statusBar, 0, height <= 0 ? 0 : Math.max(0, height - sheetPadding + Shell.KEYBOARD_GAP), 0));
     }
 
-    // docked, it moves as the platform it is styled for, known from the CSS pass before its first layout, and its clip
-    // ends above its bottom padding
+    // docked, it moves as the platform it is styled for, known from the CSS pass before its first layout, its clip
+    // ends above its bottom padding, and one that fills the screen reaches up from there over the top app bar
     @Override
     protected void layoutChildren() {
         boolean android = style.get() == Motion.Scheme.ANDROID;
@@ -394,11 +399,19 @@ class ModalSheet extends StackPane implements LayerEntry {
             material = android;
             placeShown();
         }
+        double bottom = getHeight() - snappedBottomInset();
+        double top = docked && fillsScreen() ? bottom - largeHeight() : 0;
         if (getClip() instanceof Rectangle clip) {
+            clip.setY(top);
             clip.setWidth(getWidth());
-            clip.setHeight(getHeight() - snappedBottomInset());
+            clip.setHeight(bottom - top);
         }
-        super.layoutChildren();
+        if (top < 0) {
+            double left = snappedLeftInset();
+            layoutInArea(scroll, left, top, getWidth() - left - snappedRightInset(), bottom - top, 0, HPos.CENTER, VPos.BOTTOM);
+        } else {
+            super.layoutChildren();
+        }
     }
 
     // jumps a running slide to its end
@@ -751,6 +764,33 @@ class ModalSheet extends StackPane implements LayerEntry {
         double factor = Math.max(0, above) / DAMPENING_ZONE;
         double dampened = pixelsPerSecond * factor * factor;
         return pixelsPerSecond >= DISMISS_FLING ? Math.max(dampened, DISMISS_FLING) : dampened;
+    }
+
+    // UIKit's sheet with a large() detent, which reaches up to the status bar whatever its content (measured), also a
+    // docked one over the top app bar, at the compact width only until the iPad's page and form sheets are built
+    private boolean fillsScreen() {
+        return !material && !alert && bottomSheet != null && detents().contains(BottomSheet.Detent.LARGE)
+                && area.getWidth() < Shell.MEDIUM_WIDTH;
+    }
+
+    // [px] the content's least height, its viewport's while it fills the screen, so its surface and footer reach the bottom
+    double fillHeight() {
+        return fillsScreen() ? scroll.getHeight() - scroll.snappedTopInset() - scroll.snappedBottomInset() : 0;
+    }
+
+    // [px] from the status bar to the bottom of the screen, a docked one's to its bottom above a floating bar, from
+    // where it lies below the shell's top by layout, which a slide of the page does not move
+    private double largeHeight() {
+        var safe = Shell.safeArea(from);
+        double statusBar = safe == null ? 0 : safe.getTop();
+        if (!docked) {
+            return area.getHeight() - statusBar;
+        }
+        double below = 0;
+        for (Node node = this; node != null && !(node instanceof Shell); node = node.getParent()) {
+            below += node.getLayoutY();
+        }
+        return below + getHeight() - snappedBottomInset() - statusBar;
     }
 
     // the height it has, or will have until its first layout
