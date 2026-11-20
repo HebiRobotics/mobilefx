@@ -1965,6 +1965,11 @@ public class Shell extends StackPane {
         chrome.padSnackbar(snackbar);
     }
 
+    // see TabBarMinimize
+    double getTabBarOffset() {
+        return tabBarMinimize.getHeightOffset();
+    }
+
     // Pads the pages from the bottom up to the keyboard, which covers the tab bar. The root moves the overlays. Not a
     // page without a scroller, which keeps its height: a UIStackView's rows keep their frames under the keyboard
     // (iPhone 14 Pro, iOS 27), and Android resizes a window with a scroll container anywhere in it, else it pans.

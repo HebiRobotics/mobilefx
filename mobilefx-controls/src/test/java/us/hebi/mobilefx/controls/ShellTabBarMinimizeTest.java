@@ -210,6 +210,33 @@ public class ShellTabBarMinimizeTest {
         });
     }
 
+    // both go down with the bar as it scrolls away, as Scaffold places them on the bar's height
+    @FxTest
+    public void fabFollowsTheBarDownOnAndroid() {
+        FxTester.runAndWait(() -> {
+            var page = new ScrollPage();
+            page.setFab(new FloatingActionButton(Icons.ADD, () -> {
+            }));
+            var shell = phone(MobileOs.ANDROID, page, true);
+            var bar = (Region) shell.lookup(".tab-bar");
+            double height = bar.getHeight();
+            var snackbar = new Snackbar("Saved");
+            snackbar.show(shell);
+            layOut(shell);
+            double fabHeight = page.getFab().getHeight();
+            // [px] scrolled to, how far the bar went down after it
+            double[][] steps = {{0, 0}, {30, 30}, {400, height}, {380, height - 20}};
+            for (double[] step : steps) {
+                scrollTo(shell, page.scroll, step[0]);
+                String at = "at " + step[0];
+                assertEquals(step[1], bar.getTranslateY(), 0.5, at);
+                double fab = HEIGHT - height + step[1] - 16;
+                assertEquals(fab, inScene(page.getFab()).getMaxY(), 0.5, "the FAB 16 above the bar " + at);
+                assertEquals(fab - fabHeight - 16, inScene(snackbar.lookup(".bar")).getMaxY(), 0.5, "the snackbar 16 above the FAB " + at);
+            }
+        });
+    }
+
     // and as before above the one the page ends above
     @FxTest
     public void fabAboveTheBarByDefaultOnAndroid() {

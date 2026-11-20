@@ -125,7 +125,7 @@ public class PageBottomSheetTest {
     }
 
     // UIKit's sheet up to its largestUndimmedDetentIdentifier at large() reaches up to the status bar over the
-    // navigation bar as a shown one does, below it the bar takes taps, BottomSheetScaffold's stays below the top app bar
+    // navigation bar as a shown one does, below it the bar takes taps
     @FxTest
     public void coversTheTopAppBarAtLargeOnIos() {
         for (var platform : PLATFORMS) {
@@ -157,12 +157,56 @@ public class PageBottomSheetTest {
                     assertEquals(SAFE_TOP, dock.localToScene(dock.getClip().getLayoutBounds()).getMinY(), 0.5, "shows from there");
                     assertEquals(WIDTH, inScene(scroll).getWidth(), 0.5, "full width");
                     assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), sheet), "over the bar");
-                } else {
-                    assertTrue(inScene(scroll).getMinY() >= bar.getMaxY(), "below the bar");
-                    assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), page.getTopAppBar()), "the bar takes taps");
                 }
             });
         }
+    }
+
+    // BottomSheetScaffold's sheet is measured in the whole scaffold and expanded at its height above the bottom, so one
+    // taller than the area grows up over the top app bar as far as its content needs, up to the view's top, and a short
+    // one stays as high as its content above the bottom
+    @FxTest
+    public void growsOverTheTopAppBarAsItsContentNeedsOnAndroid() {
+        FxTester.runAndWait(() -> {
+            var page = new Page("Map", new StackPane());
+            var sheet = tallSheet().detents(Detent.height(PEEK), Detent.LARGE);
+            page.setBottomSheet(sheet);
+            var shell = phone(MobileOs.ANDROID, page);
+            var scroll = scroll(sheet);
+            var dock = ModalSheet.of(sheet);
+            var view = inScene(dock.getParent());
+            var area = inScene(dock);
+            var bar = inScene(page.getTopAppBar());
+            double inBar = (SAFE_TOP + bar.getMaxY()) / 2;
+            assertEquals(PEEK, area.getMaxY() - inScene(scroll).getMinY(), 0.5, "peeks from the area's bottom");
+            assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), page.getTopAppBar()), "the bar takes taps at the peek");
+
+            sheet.setSelectedDetent(Detent.LARGE);
+            layOut(shell);
+            assertEquals(area.getMaxY(), inScene(scroll).getMaxY(), 0.5, "its bottom stays");
+            assertEquals(view.getMinY(), inScene(scroll).getMinY(), 0.5, "up to the view's top");
+            assertEquals(view.getMinY(), clip(dock).getMinY(), 0.5, "shows from there");
+            assertTrue(isIn(Touch.tap(shell.getScene(), 200, inBar), sheet), "over the bar");
+
+            // a little taller than the area, as high as its content
+            var taller = rowSheet(area.getHeight() - 20);
+            phone(MobileOs.ANDROID, atLargest(taller));
+            scroll = scroll(taller);
+            assertEquals(scroll.prefHeight(-1), scroll.getHeight(), 0.5, "its content's height");
+            assertEquals(area.getMaxY(), inScene(scroll).getMaxY(), 0.5, "on the area's bottom");
+            assertTrue(inScene(scroll).getMinY() < area.getMinY(), "over the bar");
+            assertTrue(inScene(scroll).getMinY() > view.getMinY(), "below the view's top");
+
+            // a short one as before, on the area, where the bar takes taps
+            var low = rowSheet(60);
+            var lowPage = atLargest(low);
+            var lowShell = phone(MobileOs.ANDROID, lowPage);
+            scroll = scroll(low);
+            assertEquals(scroll.prefHeight(-1), scroll.getHeight(), 0.5, "its content's height");
+            assertEquals(area.getMaxY(), inScene(scroll).getMaxY(), 0.5, "on the area's bottom");
+            assertEquals(area.getMinY(), clip(ModalSheet.of(low)).getMinY(), 0.5, "shows on the area");
+            assertTrue(isIn(Touch.tap(lowShell.getScene(), 200, inBar), lowPage.getTopAppBar()), "the bar takes taps");
+        });
     }
 
     // each show builds the page's view anew, which docks the sheet again
@@ -516,6 +560,23 @@ public class PageBottomSheetTest {
         return sheet;
     }
 
+    private static BottomSheet rowSheet(double height) {
+        var sheet = new BottomSheet("Places");
+        var row = new Region();
+        row.setPrefHeight(height);
+        row.setMinHeight(height);
+        sheet.getChildren().add(row);
+        return sheet;
+    }
+
+    // a page with the sheet docked at its largest detent
+    private static Page atLargest(BottomSheet sheet) {
+        var page = new Page("Map", new StackPane());
+        sheet.detents(Detent.height(PEEK), Detent.LARGE).setSelectedDetent(Detent.LARGE);
+        page.setBottomSheet(sheet);
+        return page;
+    }
+
     // a tab per page on a phone's screen with its safe area, under reduced motion, so nothing bounces or slides
     private static Shell phone(MobileOs platform, Page page) {
         var shell = new Shell();
@@ -546,6 +607,10 @@ public class PageBottomSheetTest {
 
     private static Bounds inScene(Node node) {
         return node.localToScene(node.getLayoutBounds());
+    }
+
+    private static Bounds clip(ModalSheet dock) {
+        return dock.localToScene(dock.getClip().getLayoutBounds());
     }
 
     private static long[] clock(ScrollPane scroll) {

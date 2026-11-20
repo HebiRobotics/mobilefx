@@ -42,9 +42,12 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class ShopAppTest {
 
+    private static List<Product> products;
+
     @BeforeAll
     public static void install() throws Exception {
         FxTester.useTheme(MobileOs.IOS, ColorScheme.LIGHT);
+        products = Products.all();
         FxTester.runAndWait(() -> MobileTheme.animationsProperty().set(Animations.OFF));
     }
 
@@ -62,11 +65,11 @@ public class ShopAppTest {
     public void aCollectionChipFiltersTheGrid() throws Exception {
         var page = show();
         FxTester.runAndWait(() -> {
-            assertEquals(Products.all().size(), page.getGrid().getChildren().size(), "all to start with");
+            assertEquals(products.size(), page.getGrid().getChildren().size(), "all to start with");
             chip(page, Collection.ARMS).fire();
             assertEquals(List.of("6-DoF T-Series Arm", "T25/T8 7-DoF Arm", "R25/R8 7-DoF Arm"), names(page));
             chip(page, null).fire();
-            assertEquals(Products.all().size(), page.getGrid().getChildren().size());
+            assertEquals(products.size(), page.getGrid().getChildren().size());
         });
     }
 
@@ -116,7 +119,7 @@ public class ShopAppTest {
         FxTester.runAndWait(() -> tap(page, "CR1 Inspection Camera"));
         FxTester.waitForEvents();
         var texts = new ArrayList<String>();
-        for (Product product : Products.all()) {
+        for (Product product : products) {
             assertFalse(product.picture().isError(), product.name());
             assertTrue(product.picture().getWidth() > 0, product.name());
             texts.addAll(Stream.concat(Stream.of(product.name(), product.collection().text(), product.text()), product.variants().stream()).toList());

@@ -170,7 +170,10 @@ class ModalSheet extends StackPane implements LayerEntry {
             @Override
             protected double computeMaxHeight(double width) {
                 // as tall as the sheet, a fixed maximum would stretch it and leave the sheet at its top
-                return fillsScreen() ? largeHeight() : Math.min(computePrefHeight(width), area.getHeight() * MAX_SHEET_HEIGHT);
+                if (fillsScreen()) {
+                    return largeHeight();
+                }
+                return Math.min(computePrefHeight(width), docked && material ? scaffoldHeight() : area.getHeight() * MAX_SHEET_HEIGHT);
             }
         };
         scroll.getStyleClass().add("sheet-scroll");
@@ -268,6 +271,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         }
         if (bottomSheet != null) {
             bottomSheet.selectedDetentProperty().addListener(selected);
+            bottomSheet.getDetents().addListener(detentsChanged);
             // its footer stays where the sheet shows, also while it scrolls, moves or the keyboard squeezes it
             InvalidationListener pin = obs -> bottomSheet.pinFooter();
             scroll.vvalueProperty().addListener(pin);
@@ -391,7 +395,8 @@ class ModalSheet extends StackPane implements LayerEntry {
     }
 
     // docked, it moves as the platform it is styled for, known from the CSS pass before its first layout, its clip
-    // ends above its bottom padding, and one that fills the screen reaches up from there over the top app bar
+    // ends above its bottom padding, and one that fills the screen reaches up from there over the top app bar, as does
+    // a Material one taller than the area
     @Override
     protected void layoutChildren() {
         boolean android = style.get() == Motion.Scheme.ANDROID;
@@ -400,7 +405,12 @@ class ModalSheet extends StackPane implements LayerEntry {
             placeShown();
         }
         double bottom = getHeight() - snappedBottomInset();
-        double top = docked && fillsScreen() ? bottom - largeHeight() : 0;
+        double top = 0;
+        if (docked && fillsScreen()) {
+            top = bottom - largeHeight();
+        } else if (docked && material) {
+            top = Math.min(0, bottom - Math.min(scroll.prefHeight(-1), scroll.maxHeight(-1)));
+        }
         if (getClip() instanceof Rectangle clip) {
             clip.setY(top);
             clip.setWidth(getWidth());
@@ -531,6 +541,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         pending = null;
         if (bottomSheet != null) {
             bottomSheet.selectedDetentProperty().removeListener(selected);
+            bottomSheet.getDetents().removeListener(detentsChanged);
             // opens at its smallest the next time, as Compose's show()
             bottomSheet.setSelectedDetent(null);
         }
@@ -547,6 +558,7 @@ class ModalSheet extends StackPane implements LayerEntry {
         showing = false;
         finishMotion();
         bottomSheet.selectedDetentProperty().removeListener(selected);
+        bottomSheet.getDetents().removeListener(detentsChanged);
         if (list != null) {
             list.removePull(pull);
         }
@@ -793,6 +805,19 @@ class ModalSheet extends StackPane implements LayerEntry {
         return below + getHeight() - snappedBottomInset() - statusBar;
     }
 
+    // [px] a docked Material sheet's most, from the page view's top to its bottom above a floating bar, as
+    // BottomSheetScaffold measures its sheet in the whole scaffold, whose top is the window's edge to edge
+    private double scaffoldHeight() {
+        return getLayoutY() + getHeight() - snappedBottomInset();
+    }
+
+    // [px] as tall as its content, as a sheet that does not fill the screen, capped as one
+    private double contentHeight() {
+        double width = Math.min(area.getWidth(), MAX_SHEET_WIDTH) - scroll.snappedLeftInset() - scroll.snappedRightInset();
+        double height = scroll.snappedTopInset() + bottomSheet.contentHeight(width) + scroll.snappedBottomInset();
+        return Math.min(height, area.getHeight() * MAX_SHEET_HEIGHT);
+    }
+
     // the height it has, or will have until its first layout
     private double sheetHeight() {
         return scroll.getHeight() > 0 ? scroll.getHeight() : Math.min(scroll.prefHeight(-1), scroll.maxHeight(-1));
@@ -829,6 +854,15 @@ class ModalSheet extends StackPane implements LayerEntry {
         settle(down, pixelsPerSecond, up ? Motion.Token.DEFAULT_SPATIAL : Motion.Token.FAST_EFFECTS);
     }
 
+    // the app's new detents while it shows size it anew, at its detent or the largest where that went
+    private void detentsChanged() {
+        scroll.requestLayout();
+        if (!detents().contains(at)) {
+            restAt(largestDetent());
+        }
+        resized.invalidated(bottomSheet.getDetents());
+    }
+
     // rests at the detent from here on and tells the app
     private void restAt(BottomSheet.Detent detent) {
         at = detent;
@@ -838,7 +872,7 @@ class ModalSheet extends StackPane implements LayerEntry {
     }
 
     private List<BottomSheet.Detent> detents() {
-        return bottomSheet != null && !bottomSheet.getDetents().isEmpty() ? bottomSheet.getDetents() : List.of(BottomSheet.Detent.LARGE);
+        return bottomSheet != null && !bottomSheet.getDetents().isEmpty() ? bottomSheet.getDetents() : List.of(BottomSheet.Detent.CONTENT);
     }
 
     BottomSheet.Detent largestDetent() {
@@ -877,6 +911,9 @@ class ModalSheet extends StackPane implements LayerEntry {
             return 0;
         }
         double height = sheetHeight();
+        if (detent == BottomSheet.Detent.CONTENT) {
+            return fillsScreen() ? Math.max(0, height - contentHeight()) : 0;
+        }
         if (detent != BottomSheet.Detent.MEDIUM) {
             return Math.max(0, height - detent.getHeight());
         }
@@ -978,12 +1015,12 @@ class ModalSheet extends StackPane implements LayerEntry {
     private final Region area;
     private final boolean docked;
     private final Region content;
-    // the content when it is one, null otherwise, which rests only at LARGE
+    // the content when it is one, null otherwise, which rests only at CONTENT
     private final BottomSheet bottomSheet;
     private final ChangeListener<BottomSheet.Detent> selected = (obs, old, detent) -> select(detent);
     // the detents by the height each has here, the smallest first
     private final Comparator<BottomSheet.Detent> byHeight = BottomSheet.Detent.byHeight(detent -> -rest(detent));
-    private BottomSheet.Detent at = BottomSheet.Detent.LARGE;
+    private BottomSheet.Detent at = BottomSheet.Detent.CONTENT;
     private final Region scrim = Scrim.create(this::hide);
     private final ScrollPane scroll;
     private final Scrolling.Pull pull;
@@ -1020,6 +1057,7 @@ class ModalSheet extends StackPane implements LayerEntry {
             moveTo(rest());
         }
     };
+    private final InvalidationListener detentsChanged = obs -> detentsChanged();
     // of a BottomSheet's own list, which the pull drags down too
     private Scrolling list;
 

@@ -25,7 +25,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A BottomSheet's detents: the whole sheet alone by default, opening at the smallest at the platform's medium height, a
+ * A BottomSheet's detents: as tall as its content alone by default, opening at the smallest at the platform's medium height, a
  * drag or fling between them and away from the smallest, a drag up that moves the sheet before its content scrolls and
  * the content that scrolls back before the sheet follows a drag down, back with Compose's schemes, the app's selection
  * and the handle for a screen reader, and the footer at the bottom of the screen at each
@@ -41,19 +41,19 @@ public class SheetDetentsTest {
     }
 
     @FxTest
-    public void wholeSheetAloneByDefault() {
+    public void contentAloneByDefault() {
         for (var kind : Kind.values()) {
             FxTester.runAndWait(() -> {
                 var content = new StackPane();
                 var root = root(kind, content);
                 var bottomSheet = tallSheet();
-                assertEquals(List.of(Detent.LARGE), bottomSheet.getDetents(), kind.name());
+                assertEquals(List.of(Detent.CONTENT), bottomSheet.getDetents(), kind.name());
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 var scroll = scroll(sheet);
-                assertEquals(Detent.LARGE, bottomSheet.getSelectedDetent(), kind.name());
+                assertEquals(Detent.CONTENT, bottomSheet.getSelectedDetent(), kind.name());
                 assertEquals(0, scroll.getTranslateY(), kind + " shows whole");
-                assertEquals(kind.sheet(), scroll.getHeight(), 0.5, kind + " up to most of the screen");
+                assertEquals(HEIGHT * 0.92, scroll.getHeight(), 0.5, kind + " up to most of the screen");
 
                 // a drag up scrolls the content and leaves the sheet
                 var nanos = clock(scroll);
@@ -68,7 +68,7 @@ public class SheetDetentsTest {
 
     // UIKit's large() reaches up to the status bar whatever the content, Compose's ModalBottomSheet is as tall as it
     @FxTest
-    public void shortSheetFillsTheScreenOnlyOnIos() {
+    public void shortSheetAtLargeFillsTheScreenOnlyOnIos() {
         for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
             FxTester.runAndWait(() -> {
                 var shell = new Shell();
@@ -79,7 +79,7 @@ public class SheetDetentsTest {
                 shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
                 FxTester.layoutPulse(scene);
                 var done = new Button("Done");
-                var bottomSheet = new BottomSheet("Short").content(new Label("One line")).footer(done);
+                var bottomSheet = new BottomSheet("Short").content(new Label("One line")).footer(done).detents(Detent.LARGE);
                 bottomSheet.show(shell);
                 FxTester.finishTransitions();
                 FxTester.layoutPulse(scene);
@@ -101,6 +101,112 @@ public class SheetDetentsTest {
                 }
             });
         }
+    }
+
+    // a custom detent of UIKit's that returns the content's height, and with MEDIUM alone the sheet is as tall as well,
+    // also above the keyboard
+    @FxTest
+    public void shortSheetStaysAsTallAsItsContent() {
+        for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            for (var detents : List.of(List.of(Detent.CONTENT), List.of(Detent.MEDIUM))) {
+                FxTester.runAndWait(() -> {
+                    var shell = shell(platform);
+                    var done = new Button("Done");
+                    var bottomSheet = new BottomSheet("Short").content(new Label("One line")).footer(done)
+                            .detents(detents.toArray(Detent[]::new));
+                    bottomSheet.show(shell);
+                    FxTester.finishTransitions();
+                    FxTester.layoutPulse(shell.getScene());
+                    var scroll = (ScrollPane) shell.getScene().getRoot().lookup(".sheet-scroll");
+                    String name = platform + " " + detents;
+                    assertEquals(scroll.prefHeight(WIDTH), scroll.getHeight(), 0.5, name + " as tall as its content");
+                    assertTrue(scroll.getHeight() < HEIGHT / 2, name + " short");
+                    if (platform == MobileOs.ANDROID && detents.contains(Detent.MEDIUM)) {
+                        // half of it shows, as with Compose's PartiallyExpanded
+                        return;
+                    }
+                    assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, name + " at the bottom");
+                    ((MobileRoot) shell.getScene().getRoot()).applyKeyboard(300, Duration.ZERO, null);
+                    FxTester.layoutPulse(shell.getScene());
+                    double footerPadding = ((Region) done.getParent()).snappedBottomInset();
+                    assertEquals(Shell.KEYBOARD_GAP, HEIGHT - 300 - bounds(done).getMaxY() - footerPadding, 0.5,
+                            name + " its footer a gap above the keyboard");
+                });
+            }
+        }
+    }
+
+    // UIKit's medium() of a sheet with large() that fills the screen whatever its content
+    @FxTest
+    public void shortSheetAtMediumAndLargeOnIos() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS);
+            var bottomSheet = new BottomSheet("Short").content(new Label("One line")).detents(Detent.MEDIUM, Detent.LARGE);
+            bottomSheet.show(shell);
+            FxTester.finishTransitions();
+            FxTester.layoutPulse(shell.getScene());
+            var scroll = (ScrollPane) shell.getScene().getRoot().lookup(".sheet-scroll");
+            assertEquals(Detent.MEDIUM, bottomSheet.getSelectedDetent());
+            assertEquals(HEIGHT / 2, HEIGHT - bounds(scroll).getMinY(), 0.5, "at half the screen");
+            bottomSheet.setSelectedDetent(Detent.LARGE);
+            FxTester.finishTransitions();
+            FxTester.layoutPulse(shell.getScene());
+            assertEquals(59, bounds(scroll).getMinY(), 0.5, "from the status bar");
+            assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, "to the bottom");
+        });
+    }
+
+    // below large() on iOS the content's height, on Android as large
+    @FxTest
+    public void contentBelowLarge() {
+        for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var shell = shell(platform);
+                var bottomSheet = new BottomSheet("Short").content(new Label("One line")).detents(Detent.CONTENT, Detent.LARGE);
+                bottomSheet.show(shell);
+                FxTester.finishTransitions();
+                FxTester.layoutPulse(shell.getScene());
+                var scroll = (ScrollPane) shell.getScene().getRoot().lookup(".sheet-scroll");
+                double shown = HEIGHT - bounds(scroll).getMinY();
+                assertEquals(Detent.CONTENT, bottomSheet.getSelectedDetent(), platform.name());
+                assertTrue(shown < HEIGHT / 2, platform + " short: " + shown);
+                bottomSheet.setSelectedDetent(Detent.LARGE);
+                FxTester.finishTransitions();
+                FxTester.layoutPulse(shell.getScene());
+                assertEquals(platform == MobileOs.IOS ? 59 : HEIGHT - shown, bounds(scroll).getMinY(), 0.5, platform.name());
+            });
+        }
+    }
+
+    // new detents while it shows size it anew, at the largest where its detent went, and none once it closed
+    @FxTest
+    public void detentsChangedWhileItShows() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS);
+            var bottomSheet = new BottomSheet("Short").content(new Label("One line"));
+            bottomSheet.show(shell);
+            FxTester.finishTransitions();
+            FxTester.layoutPulse(shell.getScene());
+            var scroll = (ScrollPane) shell.getScene().getRoot().lookup(".sheet-scroll");
+            double shown = HEIGHT - bounds(scroll).getMinY();
+            assertTrue(shown < HEIGHT / 2, "as tall as its content: " + shown);
+
+            bottomSheet.detents(Detent.MEDIUM, Detent.LARGE);
+            FxTester.layoutPulse(shell.getScene());
+            assertEquals(Detent.LARGE, bottomSheet.getSelectedDetent(), "at the largest");
+            assertEquals(59, bounds(scroll).getMinY(), 0.5, "fills the screen");
+            assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, "to the bottom");
+
+            bottomSheet.detents(Detent.MEDIUM, Detent.CONTENT);
+            FxTester.layoutPulse(shell.getScene());
+            assertEquals(Detent.CONTENT, bottomSheet.getSelectedDetent(), "at the largest again");
+            assertEquals(shown, HEIGHT - bounds(scroll).getMinY(), 0.5, "as tall as its content again");
+            assertEquals(HEIGHT, bounds(scroll).getMaxY(), 0.5, "at the bottom");
+
+            bottomSheet.hide();
+            bottomSheet.detents(Detent.LARGE);
+            assertNull(bottomSheet.getSelectedDetent(), "closed");
+        });
     }
 
     // not as a column on an iPad, whose sheets are not built yet
@@ -467,6 +573,7 @@ public class SheetDetentsTest {
         assertEquals("height(120.0)", Detent.height(120).toString());
         assertEquals("MEDIUM", Detent.MEDIUM.toString());
         assertTrue(Double.isNaN(Detent.LARGE.getHeight()));
+        assertTrue(Double.isNaN(Detent.CONTENT.getHeight()));
         for (double invalid : new double[]{0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
             assertThrows(IllegalArgumentException.class, () -> Detent.height(invalid), String.valueOf(invalid));
         }
@@ -542,6 +649,18 @@ public class SheetDetentsTest {
             sheet.getChildren().add(row);
         }
         return sheet;
+    }
+
+    // a phone's with its status bar and home indicator
+    private static Shell shell(MobileOs platform) {
+        var shell = new Shell();
+        shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
+        var scene = new Scene(new MobileRoot(shell), WIDTH, HEIGHT);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
+        FxTester.layoutPulse(scene);
+        return shell;
     }
 
     private static MobileRoot root(Kind kind, Node content) {

@@ -60,7 +60,7 @@ final class Catalog extends Page {
                 add(list, found);
             }
         }
-        if (footer != null && rows.getChildren().getLast() instanceof ListGroup last) {
+        if (footer != null && query.isEmpty() && rows.getChildren().getLast() instanceof ListGroup last) {
             last.setFooter(footer);
         }
     }

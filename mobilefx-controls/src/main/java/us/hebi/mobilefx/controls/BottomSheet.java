@@ -34,7 +34,7 @@ import java.util.function.ToDoubleFunction;
  * over the bottom of the screen, shown by {@link #show}. Holds grouped
  * actions (the selection's action sheet), a message with buttons (a confirmation), a list that
  * scrolls below a fixed top (Add robot) or {@link #content(Node)} of its own. It rests at its {@link #detents(Detent...)},
- * the whole sheet by default, which on an iPhone fills the screen below the status bar.
+ * as tall as its content by default.
  * {@link Page#setBottomSheet} docks it on a page instead, as the standard bottom sheet of Compose's BottomSheetScaffold.
  *
  * @author Florian Enner
@@ -57,10 +57,15 @@ public class BottomSheet extends VBox implements Overlay {
         public static final Detent MEDIUM = new Detent("MEDIUM", Double.NaN);
 
         /**
-         * The whole sheet, as tall as its content up to most of the screen (Compose's Expanded), on an iPhone the screen
-         * below the status bar whatever its content (UIKit's large())
+         * The whole sheet: on iOS up to the status bar whatever its content (UIKit's large()), on Android as tall as its
+         * content, as {@link #CONTENT}
          */
         public static final Detent LARGE = new Detent("LARGE", Double.NaN);
+
+        /**
+         * The sheet as tall as its content, as a UIKit custom detent that returns the content's height; Compose's Expanded
+         */
+        public static final Detent CONTENT = new Detent("CONTENT", Double.NaN);
 
         /**
          * [px] the sheet this high from its top edge, as UIKit's Detent.custom and the peek height of Compose's
@@ -79,7 +84,7 @@ public class BottomSheet extends VBox implements Overlay {
         }
 
         /**
-         * [px] of {@link #height(double)}, NaN for {@link #MEDIUM} and {@link #LARGE}
+         * [px] of {@link #height(double)}, NaN for {@link #MEDIUM}, {@link #LARGE} and {@link #CONTENT}
          */
         public double getHeight() {
             return height;
@@ -101,15 +106,15 @@ public class BottomSheet extends VBox implements Overlay {
         }
 
         /**
-         * Ascending by the height each has where the sheet shows, and of detents as high LARGE above MEDIUM above a fixed
-         * one
+         * Ascending by the height each has where the sheet shows, and of detents as high LARGE above CONTENT above MEDIUM
+         * above a fixed one
          */
         static Comparator<Detent> byHeight(ToDoubleFunction<Detent> resolved) {
             return Comparator.comparingDouble(resolved).thenComparingInt(Detent::rank).thenComparingDouble(Detent::getHeight);
         }
 
         private int rank() {
-            return this == LARGE ? 2 : this == MEDIUM ? 1 : 0;
+            return this == LARGE ? 3 : this == CONTENT ? 2 : this == MEDIUM ? 1 : 0;
         }
 
         private final String name;
@@ -409,7 +414,7 @@ public class BottomSheet extends VBox implements Overlay {
 
     /**
      * The heights where the sheet rests, as UISheetPresentationController's detents. A drag moves it between them and
-     * one up from below the largest expands it before its content scrolls. {@link Detent#LARGE} alone by default.
+     * one up from below the largest expands it before its content scrolls. {@link Detent#CONTENT} alone by default.
      */
     public BottomSheet detents(Detent... detents) {
         if (detents.length == 0) {
@@ -421,7 +426,7 @@ public class BottomSheet extends VBox implements Overlay {
 
     /**
      * The detents as {@link #detents(Detent...)} sets them, each once. The sheet orders them by their height where it
-     * shows. Empty rests at {@link Detent#LARGE}.
+     * shows. Empty rests at {@link Detent#CONTENT}.
      */
     public final ObservableList<Detent> getDetents() {
         return detents;
@@ -524,11 +529,17 @@ public class BottomSheet extends VBox implements Overlay {
         if (sheet != null) {
             return sheet.largestDetent();
         }
-        return getDetents().isEmpty() || getDetents().contains(Detent.LARGE) ? Detent.LARGE : getDetents().getLast();
+        return getDetents().contains(Detent.LARGE) ? Detent.LARGE
+                : getDetents().isEmpty() || getDetents().contains(Detent.CONTENT) ? Detent.CONTENT : getDetents().getLast();
     }
 
     ScrollPane getScrollArea() {
         return scrollArea;
+    }
+
+    // [px] as tall as its content, without the viewport of a sheet that fills the screen
+    double contentHeight(double width) {
+        return Math.max(super.computeMinHeight(width), computePrefHeight(width));
     }
 
     // as tall as its sheet's viewport while that fills the screen
@@ -563,7 +574,7 @@ public class BottomSheet extends VBox implements Overlay {
     }
 
     private final Label titleLabel = new Label();
-    private final ObservableList<Detent> detents = FXCollections.observableArrayList(Detent.LARGE);
+    private final ObservableList<Detent> detents = FXCollections.observableArrayList(Detent.CONTENT);
     private final ObjectProperty<Detent> selectedDetent = new SimpleObjectProperty<>(this, "selectedDetent");
     private final OverlayState overlayState = new OverlayState(this, this::isShowing);
     private Node lastAction;

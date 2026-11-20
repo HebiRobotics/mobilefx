@@ -66,7 +66,7 @@ public class SheetContentTest {
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 var scroll = scroll(sheet);
-                assertEquals(platform == MobileOs.IOS ? HEIGHT : HEIGHT * 0.92, scroll.getHeight(), 0.5, platform + " up to most of the screen");
+                assertEquals(HEIGHT * 0.92, scroll.getHeight(), 0.5, platform + " up to most of the screen");
                 assertTrue(scroll.getContent().getLayoutBounds().getHeight() > scroll.getViewportBounds().getHeight(),
                         platform + " scrolls in the sheet");
             });

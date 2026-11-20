@@ -96,11 +96,16 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
                     indicator.setOpacity(0);
                     dissolve.playFromStart();
                     position.set(index);
+                } else if (cleared) {
+                    // from no fill, not from the segment that had it before
+                    position.set(index);
                 } else {
                     position.animateTo(index, tapped ? Motion.SEGMENT_TAP : Motion.SEGMENT);
                 }
                 tapped = false;
+                cleared = false;
             } else {
+                cleared = true;
                 // UISegmentedControl at noSegment and Compose's SegmentedButton with none selected show no fill, and
                 // nothing lays the indicator out again to hide it
                 dissolve.stop();
@@ -586,6 +591,8 @@ class SegmentedControlSkin extends MotionSkin<SegmentedControl> {
     };
     private final ChangeListener<Boolean> onSegmentDisabled = (obs, old, disabled) -> updateDimmed();
     private boolean tapped;
+    // whether the selection was cleared, so the next one places the indicator without motion
+    private boolean cleared;
     // where a press went down on iOS, until it drags or lifts
     private Point2D grab;
     private boolean dragging;

@@ -118,6 +118,24 @@ public class SegmentedControlTest {
         }
     }
 
+    // from no fill, not sliding in from the segment that had it before the clear
+    @FxTest
+    public void indicatorPlacedAfterAClear() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var control = new SegmentedControl("One", "Two", "Three");
+                control.setSelectedIndex(0);
+                layOut(platform, false, control);
+                control.setSelectedIndex(-1);
+                control.layout();
+                control.setSelectedIndex(2);
+                control.layout();
+                assertTrue(indicator(control).isVisible(), platform.name());
+                assertEquals(control.getSegments().get(2).getLayoutX(), indicator(control).getLayoutX(), platform.name());
+            });
+        }
+    }
+
     @FxTest
     public void pressedSegmentDims() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {

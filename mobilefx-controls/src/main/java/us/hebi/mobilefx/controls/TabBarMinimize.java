@@ -21,9 +21,16 @@ final class TabBarMinimize {
         exit = new ExitAlways(chrome.getTabBar(), () -> true, this::exited);
     }
 
-    // Material's bar down off the screen
+    // Material's bar down off the screen, and the shell's layout, which puts the FAB, a floating toolbar and a snackbar
+    // above the bar where it is now
     private void exited() {
         chrome.getTabBar().setTranslateY(-exit.getHeightOffset());
+        shell.requestLayout();
+    }
+
+    // [px] of Material's bar that has gone down, negative, 0 for a whole bar and on iOS
+    double getHeightOffset() {
+        return exit.getHeightOffset();
     }
 
     // The current page's ScrollPane, null for none or while the bar stays. Another one starts with the bar whole.

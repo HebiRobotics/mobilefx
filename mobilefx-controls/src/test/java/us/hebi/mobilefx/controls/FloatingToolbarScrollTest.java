@@ -79,6 +79,61 @@ public class FloatingToolbarScrollTest {
         });
     }
 
+    // a pinned one and a snackbar above it go down with Android's tab bar as it scrolls away, iOS's stays above the
+    // capsule that minimizes in place
+    @FxTest
+    public void followsTheTabBarDown() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+                var page = new ScrollPage(FloatingToolbar.ScrollBehavior.PINNED);
+                var shell = new Shell();
+                shell.setTabBarMinimizesOnScroll(true);
+                shell.addTab("One", Icons.CHECK, page);
+                shell.addTab("Two", Icons.REFRESH, new Page("Two", new VBox()));
+                show(platform, shell);
+                var tabBar = (Region) shell.lookup(".tab-bar");
+                double atRest = inScene(tabBar).getMinY() - 16;
+                double height = platform == MobileOs.ANDROID ? tabBar.getHeight() : 0;
+                var snackbar = new Snackbar("Saved");
+                snackbar.show(shell);
+                layOut(shell);
+                double toolbarHeight = page.toolbar.getHeight();
+                // [px] scrolled to, how far the toolbar went down with Android's bar
+                double[][] steps = {{0, 0}, {30, Math.min(30, height)}, {400, height}};
+                for (double[] step : steps) {
+                    scrollTo(shell, page.scroll, step[0]);
+                    String at = platform + " at " + step[0];
+                    double toolbar = atRest + step[1];
+                    assertEquals(toolbar, inScene(page.toolbar).getMaxY(), 0.5, at);
+                    if (platform == MobileOs.ANDROID) {
+                        assertEquals(toolbar - toolbarHeight - 16, inScene(snackbar.lookup(".bar")).getMaxY(), 0.5, "the snackbar " + at);
+                    }
+                }
+            }
+        });
+    }
+
+    // a pinned one goes down with Android's bottom bar as it exits on scroll
+    @FxTest
+    public void followsTheBottomBarDown() {
+        FxTester.runAndWait(() -> {
+            var page = new ScrollPage(FloatingToolbar.ScrollBehavior.PINNED);
+            var bar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+            }));
+            bar.setScrollBehavior(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
+            page.setBottomBar(bar);
+            var shell = phone(MobileOs.ANDROID, page);
+            double atRest = inScene(bar).getMinY() - 16;
+            double height = bar.getHeight();
+            // [px] scrolled to, how far the toolbar went down with the bar
+            double[][] steps = {{0, 0}, {30, Math.min(30, height)}, {400, height}};
+            for (double[] step : steps) {
+                scrollTo(shell, page.scroll, step[0]);
+                assertEquals(atRest + step[1], inScene(page.toolbar).getMaxY(), 0.5, "at " + step[0]);
+            }
+        });
+    }
+
     @FxTest
     public void exitsOnScrollDownAndReturnsOnScrollUp() {
         FxTester.runAndWait(() -> {

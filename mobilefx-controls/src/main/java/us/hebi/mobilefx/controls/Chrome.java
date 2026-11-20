@@ -526,7 +526,7 @@ class Chrome {
     // or tab bar that floats over the end of a page that scrolls on under it (Scaffold.kt:234-243)
     static Insets fabMargin(Page page) {
         var safe = page.getSafeArea();
-        double bar = Shell.scroller(page.getScroller()) != null ? page.getContentInset() : 0;
+        double bar = floatingBar(page, false);
         return new Insets(FAB_MARGIN, FAB_MARGIN + safe.getRight(), FAB_MARGIN + safe.getBottom() + bar, FAB_MARGIN + safe.getLeft());
     }
 
@@ -534,8 +534,23 @@ class Chrome {
     // bottom bar or tab bar that floats over the end of a page that scrolls on under it
     static Insets floatingToolbarMargin(Page page) {
         var safe = page.getSafeArea();
-        double bar = Shell.scroller(page.getScroller()) != null ? page.getContentInset() : 0;
+        double bar = floatingBar(page, true);
         return new Insets(0, safe.getRight(), SCREEN_OFFSET + safe.getBottom() + bar, safe.getLeft());
+    }
+
+    // [px] of the bar over a page that scrolls on under it, less the part of Material's tab bar that has gone down as it
+    // exits, as Scaffold places them on the bar's height. A FAB in a bottom bar goes down on its own.
+    private static double floatingBar(Page page, boolean followBottomBar) {
+        if (Shell.scroller(page.getScroller()) == null) {
+            return 0;
+        }
+        double exited = 0;
+        if (page.getBottomBar() != null) {
+            exited = followBottomBar ? page.getBottomBar().getHeightOffset() : 0;
+        } else if (page.getShell() != null) {
+            exited = page.getShell().getTabBarOffset();
+        }
+        return Math.max(0, page.getContentInset() + exited);
     }
 
     // The panel reaches under the status bar and the bottom edge's bars, its body stays out of them and
@@ -558,7 +573,8 @@ class Chrome {
             double end = frame.getPadding().getBottom();
             if (bottom.isVisible()) {
                 // less the part of an exiting bar that has gone down, as Scaffold places it on the bar's height
-                below = bottom.prefHeight(-1) + (bottom instanceof BottomAppBar bar ? bar.getHeightOffset() : 0);
+                double exited = bottom instanceof BottomAppBar bar ? bar.getHeightOffset() : bottom == tabBar ? shell.getTabBarOffset() : 0;
+                below = bottom.prefHeight(-1) + exited;
                 end += bottom == frame.getBottom() ? below : 0;
             }
             var page = shell.getCurrentPage() == null ? null : Shell.bottomPane(shell.getCurrentPage());

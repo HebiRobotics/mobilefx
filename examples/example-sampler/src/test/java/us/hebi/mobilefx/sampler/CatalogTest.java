@@ -364,6 +364,8 @@ public class CatalogTest {
             catalog.search.setText("drawer");
             var matches = (VBox) ((ScrollPane) catalog.search.getResults()).getContent();
             assertTrue(matches.lookupAll(".label").stream().noneMatch(label -> Sampler.ABOUT.equals(((Label) label).getText())));
+            assertTrue(rows(catalog).lookupAll(".label").stream().noneMatch(label -> Sampler.ABOUT.equals(((Label) label).getText())),
+                    "nor under the filtered list");
             catalog.search.setText("");
         });
     }
