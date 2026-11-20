@@ -36,6 +36,8 @@ $tiled-padding: $drawer-padding !default;
 $tiled-item-radius: $item-radius !default;
 $tiled-item-padding: $item-padding !default;
 $tiled-item-spacing: $item-spacing !default;
+// the iPad sidebar's pressed row, measured: a black label shows #9b9da0 over #e0e4e7
+$tiled-item-pressed-opacity: 0.3 !default;
 // Shell's rail as the iPad's tab sidebar on iOS: its button that hides it in the top bar's band, the rows below it,
 // each tab's pill as the row's selection with the icon at its start
 $sidebar-header-padding: 0 !default;
@@ -222,6 +224,12 @@ $rail-item-gap: 8px !default;
 
   .navigation-drawer > .panel > .body > .item:selected, .shell .rail .tab:icon-start:selected .pill {
     -fx-background-color: -color-sidebar-selected;
+  }
+
+  // pressed, measured: no fill, the row's icon and label fade to about a third and a selected one's capsule nearly away
+  .navigation-drawer > .panel > .body > .item:active {
+    -fx-background-color: transparent;
+    -fx-opacity: $tiled-item-pressed-opacity;
   }
 
   // Shell lays out each tab's row with its pill as the selection, the icon at the pill's start

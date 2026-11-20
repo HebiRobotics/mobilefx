@@ -235,11 +235,19 @@ public class Shell extends StackPane {
 
     private void followWidth(double width) {
         var next = width >= EXPANDED_WIDTH ? WidthClass.EXPANDED : width >= MEDIUM_WIDTH ? WidthClass.MEDIUM : WidthClass.COMPACT;
-        // the user's choice stays across it, as UIKit keeps it through a rotation
+        // the user's choice stays across it upwards, as UIKit keeps it through a rotation
         boolean crossed = (width >= SIDEBAR_WIDTH) != (classWidth >= SIDEBAR_WIDTH);
         boolean topCrossed = (width >= TOP_TAB_BAR_WIDTH) != (classWidth >= TOP_TAB_BAR_WIDTH);
+        // downwards the shown sidebar goes to the tab bar at the top as iPadOS's in portrait, also from the first width
+        // that the stylesheet's platform has, where an app's open sidebar starts hidden
+        boolean styled = motion.getStyleOrigin() != null && width > 0;
+        boolean hides = styled && !isMaterial() && width < SIDEBAR_WIDTH && (classWidth >= SIDEBAR_WIDTH || !widthFollowed);
+        widthFollowed |= styled;
         classWidth = width;
         widthClass.set(next);
+        if (hides) {
+            setSidebarExpanded(false);
+        }
         if (crossed) {
             setSidebarButtons();
         }
@@ -389,6 +397,10 @@ public class Shell extends StackPane {
                 popToRoot();
             } else {
                 select(tab);
+            }
+            // a row of the sidebar over the pages closes it
+            if (isSidebarOverlay()) {
+                setSidebarExpanded(false);
             }
         });
         tabs.add(tab);
@@ -762,6 +774,17 @@ public class Shell extends StackPane {
         return isSidebarWide() && isSidebarExpanded();
     }
 
+    // below the sidebar's width the tab bar at the top has the show button and the sidebar shows over the pages, as
+    // iPadOS's in portrait
+    boolean isSidebarNarrow() {
+        return !isMaterial() && isSidebarExpandable() && classWidth < SIDEBAR_WIDTH && isTabBarOnTop();
+    }
+
+    // the iPad's tab sidebar over the pages with a scrim, the tab bar hidden (Chrome.apply)
+    boolean isSidebarOverlay() {
+        return isSidebarNarrow() && isSidebarExpanded();
+    }
+
     // UITabBarController's floating tab bar of iPadOS 18 at the top at a regular width while the tab sidebar is hidden,
     // not at a compact height, where a phone in landscape keeps the bar at the bottom
     boolean isTabBarOnTop() {
@@ -853,8 +876,9 @@ public class Shell extends StackPane {
 
     /**
      * Whether the sidebar shows, false by default: true is Compose's expanded WideNavigationRail on Android and on iOS
-     * UITabBarController's .tabSidebar, its sidebar open from 1061 pt; the shell writes it only for its buttons, the
-     * scrim, Escape and back
+     * UITabBarController's .tabSidebar, its sidebar beside the pages from 1061 pt and over them below, down to the tab
+     * bar at the top's width; the shell writes it for its buttons, the scrim, Escape and back, a tap on a row over the
+     * pages, and on iOS false where the width goes below 1061 pt, also for the first width there
      */
     public final BooleanProperty sidebarExpandedProperty() {
         return sidebarExpanded;
@@ -2525,6 +2549,8 @@ public class Shell extends StackPane {
     private final ReadOnlyBooleanWrapper drawerTiled = new ReadOnlyBooleanWrapper(this, "drawerTiled");
     // [px] the width that the size classes follow
     private double classWidth;
+    // a width with the stylesheet's platform has been followed, see followWidth
+    private boolean widthFollowed;
     private final ChangeListener<Boolean> drawerChanged = (obs, old, showing) -> drawerShowing.set(showing);
     // the drawer's items on the rail, see railDrawer
     private boolean drawerOnRail;

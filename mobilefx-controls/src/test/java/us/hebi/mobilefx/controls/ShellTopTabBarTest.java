@@ -92,7 +92,7 @@ public class ShellTopTabBarTest {
         FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 834, 834);
             layOut(shell, 834, 834);
-            assertFalse(isShown(show(shell)), "no sidebar below its width");
+            assertTrue(isShown(show(shell)), "for the sidebar over the pages below its width");
 
             layOut(shell, 1210, 834);
             var tabBar = (Region) shell.lookup(".tab-bar");

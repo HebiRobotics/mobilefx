@@ -6377,6 +6377,11 @@ Text {
   -fx-background-color: -color-sidebar-selected;
 }
 
+.navigation-drawer > .panel > .body > .item:active {
+  -fx-background-color: transparent;
+  -fx-opacity: 0.3;
+}
+
 .shell .rail > .header {
   -fx-alignment: top-right;
   -fx-padding: 0 10px 0 0;

@@ -376,9 +376,10 @@ public class ShellWideRailTest {
     @FxTest
     public void iosShowsNoRail() {
         FxTester.runAndWait(() -> {
-            var shell = shell(MobileOs.IOS, 1000);
+            // below the tab bar at the top, whose sidebar shows over the pages
+            var shell = shell(MobileOs.IOS, 680);
             shell.setSidebarExpanded(true);
-            layOut(shell, 1000);
+            layOut(shell, 680);
             assertFalse(rail(shell).isVisible());
             assertTrue(shell.lookup(".tab-bar").isVisible());
             assertSame(shell.lookup(".tab-bar"), tab(shell, "First").getParent());

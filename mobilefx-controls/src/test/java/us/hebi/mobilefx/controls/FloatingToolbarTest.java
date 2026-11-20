@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.controls;
 
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -347,6 +348,32 @@ public class FloatingToolbarTest {
             assertNull(toolbar.getItems().stream().filter(item -> item.getParent().getParent() != container).findAny().orElse(null));
             assertEquals(inScene(container).getMinX() + container.snappedLeftInset(), inScene(added).getMinX());
         });
+    }
+
+    // UIToolbar's capsules sit 28 pt above the screen's bottom with a 34 pt safe area, Compose's 16 dp above it
+    @FxTest
+    public void bottomOffsetInTheSafeArea() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var page = new Page("Notes");
+                var toolbar = toolbar(3);
+                page.setFloatingToolbar(toolbar);
+                page.setExtendsUnderSystemBars(true);
+                page.setTabBarVisible(false);
+                var shell = new Shell();
+                shell.addTab("One", Icons.CHECK, page);
+                var scene = new Scene(new MobileRoot(shell), 393, 800);
+                scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+                shell.safeAreaProperty().set(new Insets(47, 0, 34, 0));
+                for (int i = 0; i < 2; i++) {
+                    MobileRoot.of(shell).applyCss();
+                    MobileRoot.of(shell).resize(393, 800);
+                    MobileRoot.of(shell).layout();
+                }
+                double above = platform == MobileOs.IOS ? 28 : 16 + 34;
+                assertEquals(above, 800 - inScene(container(toolbar)).getMaxY(), 0.5, platform.name());
+            });
+        }
     }
 
     private static FloatingToolbar toolbar(int items) {

@@ -408,6 +408,10 @@ class ModalSheet extends StackPane implements LayerEntry {
             material = android;
             placeShown();
         }
+        // UIKit's sheet at its content's height follows that content, which lays it out when it changes, see resized
+        if (at == BottomSheet.Detent.CONTENT && fillsScreen()) {
+            resized.invalidated(bottomSheet.getChildren());
+        }
         // an iPhone's card where the sheet is, again where its new height moved the detents
         double height = scroll.getHeight();
         fitCard();
@@ -1010,8 +1014,16 @@ class ModalSheet extends StackPane implements LayerEntry {
             return fillsScreen() ? Math.max(0, height - contentHeight()) : 0;
         }
         if (detent != BottomSheet.Detent.MEDIUM) {
-            // UIKit's custom detent on an iPhone, a card whose top is above the height by its own inset
-            return Math.max(0, height - detent.getHeight() - (floats() ? CUSTOM_ABOVE : 0));
+            double above = detent.getHeight();
+            if (floats()) {
+                // UIKit's custom detent on an iPhone, a card as high as the height and the home indicator's safe area
+                // scaled to its width, 8 pt above the bottom (native-reference.md "Sheet with one custom detent, rule")
+                var safe = Shell.safeArea(from);
+                double width = area.getWidth();
+                double card = (above + (safe == null ? 0 : safe.getBottom())) * (width - 2 * CARD_INSETS[0]) / width;
+                above = card + CARD_INSETS[0];
+            }
+            return Math.max(0, height - above);
         }
         double screen = area.getHeight();
         double medium;
@@ -1151,7 +1163,8 @@ class ModalSheet extends StackPane implements LayerEntry {
     private double origin = Double.NaN;
     // the detent the app selected while a finger held the sheet, where the release takes it
     private BottomSheet.Detent pending;
-    // a medium detent's rest follows the sheet's and the screen's height, e.g. after the first layout or the keyboard
+    // a medium detent's rest follows the sheet's and the screen's height, e.g. after the first layout or the keyboard,
+    // and a content detent's its content's
     private final InvalidationListener resized = obs -> {
         if (showing && !alert && motion == null && Double.isNaN(origin)) {
             moveTo(rest());
@@ -1178,9 +1191,6 @@ class ModalSheet extends StackPane implements LayerEntry {
     private static final double CLOSE_SLIDE = 0.12;
     // UIKit's medium() card's top on the iPhone 14 Pro, 403.69 of its 852 pt (native-reference.md "Sheets and popovers")
     private static final double MEDIUM_TOP = 403.69 / 852;
-    // [pt] UIKit's custom detent's card top above its height: 300 pt rose to 328.4 above the screen's bottom, 320.4 high
-    // and 8 above it, one sample on the iPhone 14 Pro (native-reference.md "Sheets and popovers", p17)
-    private static final double CUSTOM_ABOVE = 28.4;
     // UIKit's card's inset [pt] by its way up to large(): 8 pt at rest below it, closing continuously while dragged up
     // from medium (native-reference.md "Sheets and popovers", p17)
     private static final double[] CARD_PROGRESS = {0, 0.10, 0.25, 0.50, 0.75, 0.90, 1};

@@ -533,12 +533,13 @@ public class SheetDetentsTest {
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 var scroll = scroll(sheet);
-                // an iPhone's card rises 28.4 pt above the height
-                double above = kind == Kind.IOS ? 28.4 : 0;
+                // an iPhone's card scaled to its width 8 pt in from the sides, 8 above the bottom, without a safe area here
+                double scale = kind == Kind.IOS ? (WIDTH - 16) / WIDTH : 1;
+                double below = kind == Kind.IOS ? 8 : 0;
                 assertEquals(Detent.height(200), bottomSheet.getSelectedDetent(), kind + " opens at the smallest");
-                assertEquals(200 + above, HEIGHT - bounds(scroll).getMinY(), 0.5, kind + " shows that high");
+                assertEquals(200 * scale + below, HEIGHT - bounds(scroll).getMinY(), 0.5, kind + " shows that high");
                 bottomSheet.setSelectedDetent(Detent.height(600));
-                assertEquals(600 + above, HEIGHT - bounds(scroll).getMinY(), 0.5, kind.name());
+                assertEquals(600 * scale + below, HEIGHT - bounds(scroll).getMinY(), 0.5, kind.name());
                 assertEquals(Detent.LARGE, sheet.largestDetent(), kind.name());
 
                 // a fling down from there goes to the next one down, the medium one below it, and BottomSheetBehavior's
@@ -692,9 +693,27 @@ public class SheetDetentsTest {
                 if (detent == Detent.CONTENT) {
                     assertEquals(bounds(bottomSheet).getHeight(), card.getHeight(), 0.5, "as tall as its content");
                 } else {
-                    assertEquals(HEIGHT - (300 + 28.4), card.getMinY(), 0.5, "its top 28.4 pt above the height");
-                    assertEquals(320.4, card.getHeight(), 0.5, "20.4 pt taller");
+                    double high = (300 + 34) * (WIDTH - 16) / WIDTH;
+                    assertEquals(HEIGHT - 8 - high, card.getMinY(), 0.5, "its top 8 pt above the card's height");
+                    assertEquals(high, card.getHeight(), 0.5, "the height and the safe area scaled to its width");
                 }
+            });
+        }
+    }
+
+    // on the iPhone 14 Pro the card is as high as the detent and the 34 pt safe area scaled from 393 to its 377 pt
+    @FxTest
+    public void customDetentOnAnIphone() {
+        for (double height : new double[]{200, 300, 450}) {
+            FxTester.runAndWait(() -> {
+                var shell = shell(MobileOs.IOS, 393, 852);
+                tallSheet().detents(Detent.height(height)).show(shell);
+                FxTester.finishTransitions();
+                FxTester.layoutPulse(shell.getScene());
+                var scroll = (ScrollPane) shell.getScene().getRoot().lookup(".sheet-scroll");
+                var card = bounds(scroll.lookup(".viewport"));
+                assertEquals((height + 34) * 377 / 393, card.getHeight(), 0.5, height + " as high as UIKit's");
+                assertEquals(852 - 8, card.getMaxY(), 0.5, height + " 8 pt above the bottom");
             });
         }
     }
@@ -719,6 +738,41 @@ public class SheetDetentsTest {
             assertEquals(8, card.getMinX(), 0.5, "8 pt from the left");
             assertEquals(WIDTH - 8, card.getMaxX(), 0.5, "and from the right");
             assertEquals(HEIGHT - 8, card.getMaxY(), 0.5, "and above the bottom");
+        });
+    }
+
+    // UIKit's sheet at its content's height follows that content while it shows, as with invalidateDetents
+    @FxTest
+    public void contentFollowsItsHeight() {
+        FxTester.runAndWait(() -> {
+            var shell = shell(MobileOs.IOS);
+            var bottomSheet = tallSheet().detents(Detent.CONTENT, Detent.LARGE);
+            var rows = List.copyOf(bottomSheet.getChildren().subList(bottomSheet.getChildren().size() - 38, bottomSheet.getChildren().size()));
+            bottomSheet.show(shell);
+            FxTester.finishTransitions();
+            FxTester.layoutPulse(shell.getScene());
+            var scroll = (ScrollPane) shell.getScene().getRoot().lookup(".sheet-scroll");
+            double tall = bounds(scroll).getMinY();
+            assertEquals(Detent.CONTENT, bottomSheet.getSelectedDetent());
+
+            var shortShell = shell(MobileOs.IOS);
+            var shortSheet = tallSheet().detents(Detent.CONTENT, Detent.LARGE);
+            shortSheet.getChildren().remove(shortSheet.getChildren().size() - 38, shortSheet.getChildren().size());
+            shortSheet.show(shortShell);
+            FxTester.finishTransitions();
+            FxTester.layoutPulse(shortShell.getScene());
+            double low = bounds(shortShell.getScene().getRoot().lookup(".sheet-scroll")).getMinY();
+            assertTrue(low > HEIGHT / 2, "two rows near the bottom: " + low);
+
+            bottomSheet.getChildren().removeAll(rows);
+            FxTester.layoutPulse(shell.getScene());
+            assertEquals(low, bounds(scroll).getMinY(), 0.5, "down to two rows");
+            assertEquals(HEIGHT - 8, bounds(scroll.lookup(".viewport")).getMaxY(), 0.5, "a card above the bottom");
+            assertEquals(Detent.CONTENT, bottomSheet.getSelectedDetent(), "still at its content");
+
+            bottomSheet.getChildren().addAll(rows);
+            FxTester.layoutPulse(shell.getScene());
+            assertEquals(tall, bounds(scroll).getMinY(), 0.5, "up again with all rows");
         });
     }
 
@@ -787,9 +841,13 @@ public class SheetDetentsTest {
 
     // a phone's with its status bar and home indicator
     private static Shell shell(MobileOs platform) {
+        return shell(platform, WIDTH, HEIGHT);
+    }
+
+    private static Shell shell(MobileOs platform, double width, double height) {
         var shell = new Shell();
         shell.addTab("Page", Icons.CHECK, new Page("Page", new StackPane()));
-        var scene = new Scene(new MobileRoot(shell), WIDTH, HEIGHT);
+        var scene = new Scene(new MobileRoot(shell), width, height);
         scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
         scene.getPreferences().setReducedMotion(true);
         shell.safeAreaProperty().set(new Insets(59, 0, 34, 0));
