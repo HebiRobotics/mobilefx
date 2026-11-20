@@ -50,7 +50,7 @@ public class SheetContentTest {
                 layOut(root);
                 var message = bottomSheet.lookup(".message");
                 assertTrue(bounds(cells).getMinY() >= bounds(message).getMaxY() - 0.5, platform + " below the message");
-                assertEquals(bounds(scroll(sheet)).getWidth(), cells.getWidth(), 0.5, platform + " edge to edge");
+                assertEquals(bounds(bottomSheet).getWidth(), cells.getWidth(), 0.5, platform + " edge to edge");
                 assertEquals(112, cells.getHeight(), 0.5, platform + " wraps to a second row");
             });
         }

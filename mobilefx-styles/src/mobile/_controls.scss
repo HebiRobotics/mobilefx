@@ -1557,6 +1557,7 @@ $tab-badge-offset-y: null !default;
 $top-app-bar-padding: 0 4px !default;
 $bottom-sheet-padding: 8px 0 16px 0 !default;
 $bottom-sheet-radius: shape.$radius-large !default;
+$bottom-sheet-card-radius: $bottom-sheet-radius !default;
 // safeAreaInsets.top and .bottom of the iPhone 14 Pro
 $ios-safe-area-top: 59px !default;
 $ios-safe-area-bottom: 34px !default;
@@ -2757,6 +2758,19 @@ $ios-safe-area-bottom: 34px !default;
   -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius 0 0;
   -fx-padding: $bottom-sheet-padding;
 
+  // an iPhone's card below large(), whose viewport draws the surface (.sheet-scroll:card), so that content scrolled in it
+  // keeps the round bottom. The footer's surface rounds there too.
+  @if $ios {
+    &:card {
+      -fx-background-color: transparent;
+      -fx-background-radius: 0;
+    }
+
+    &:card > .footer {
+      -fx-background-radius: 0 0 $bottom-sheet-card-radius $bottom-sheet-card-radius;
+    }
+  }
+
   .grab {
     -fx-min-width: if($ios, 36px, 32px);
     -fx-max-width: if($ios, 36px, 32px);
@@ -2896,6 +2910,14 @@ $ios-safe-area-bottom: 34px !default;
 
   > .viewport {
     -fx-background-color: transparent;
+  }
+}
+
+// UIKit's sheet below large() on an iPhone, a card that floats in the scroll pane's padding (ModalSheet.fitCard)
+@if $ios {
+  .sheet-scroll:card > .viewport {
+    -fx-background-color: -color-list-cell;
+    -fx-background-radius: $bottom-sheet-radius $bottom-sheet-radius $bottom-sheet-card-radius $bottom-sheet-card-radius;
   }
 }
 

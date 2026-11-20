@@ -3845,6 +3845,13 @@ Text {
   -fx-background-radius: 39px 39px 0 0;
   -fx-padding: 8px 0 16px 0;
 }
+.bottom-sheet:card {
+  -fx-background-color: transparent;
+  -fx-background-radius: 0;
+}
+.bottom-sheet:card > .footer {
+  -fx-background-radius: 0 0 47px 47px;
+}
 .bottom-sheet .grab {
   -fx-min-width: 36px;
   -fx-max-width: 36px;
@@ -3955,6 +3962,11 @@ Text {
 }
 .sheet-scroll > .viewport, .sheet-list > .viewport {
   -fx-background-color: transparent;
+}
+
+.sheet-scroll:card > .viewport {
+  -fx-background-color: -color-list-cell;
+  -fx-background-radius: 39px 39px 47px 47px;
 }
 
 /* Empty state */
@@ -6085,6 +6097,7 @@ Text {
 .floating-toolbar {
   -color-floating-toolbar-bg: -color-surface-container;
   -color-floating-toolbar-fg: -color-on-surface;
+  -mobile-group-capsules: true;
 }
 .floating-toolbar > .container {
   -fx-background-color: -color-outline-variant, -color-floating-toolbar-bg;
@@ -6097,6 +6110,34 @@ Text {
   -fx-min-height: 48px;
   -fx-max-width: 48px;
   -fx-max-height: 48px;
+}
+.floating-toolbar:horizontal > .container > .items:control-first, .floating-toolbar:horizontal > .container > .items > .group:control-first {
+  -fx-padding: 0 0 0 5px;
+}
+.floating-toolbar:horizontal > .container > .items:control-last, .floating-toolbar:horizontal > .container > .items > .group:control-last {
+  -fx-padding: 0 5px 0 0;
+}
+.floating-toolbar:horizontal > .container > .items:control-first:control-last, .floating-toolbar:horizontal > .container > .items > .group:control-first:control-last {
+  -fx-padding: 0 5px;
+}
+.floating-toolbar > .container > .items > .segmented-control {
+  -fx-min-height: 48px;
+  -fx-background-radius: 999px;
+  -fx-border-radius: 999px;
+}
+.floating-toolbar > .container > .items > .segmented-control > .indicator, .floating-toolbar > .container > .items > .segmented-control > .segment {
+  -fx-background-radius: 999px;
+}
+.floating-toolbar:grouped:horizontal {
+  -fx-padding: 0 28px;
+}
+.floating-toolbar:grouped:horizontal > .container {
+  -fx-background-color: null;
+}
+.floating-toolbar:grouped:horizontal > .container > .items > .group {
+  -fx-background-color: -color-outline-variant, -color-floating-toolbar-bg;
+  -fx-background-insets: -0.6666666667px, 0;
+  -fx-background-radius: 999px;
 }
 .floating-toolbar > .button.fab {
   -fx-min-width: 48px;

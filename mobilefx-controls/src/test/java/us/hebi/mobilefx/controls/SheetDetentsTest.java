@@ -147,7 +147,7 @@ public class SheetDetentsTest {
             FxTester.layoutPulse(shell.getScene());
             var scroll = (ScrollPane) shell.getScene().getRoot().lookup(".sheet-scroll");
             assertEquals(Detent.MEDIUM, bottomSheet.getSelectedDetent());
-            assertEquals(HEIGHT / 2, HEIGHT - bounds(scroll).getMinY(), 0.5, "at half the screen");
+            assertEquals(HEIGHT * MEDIUM, HEIGHT - bounds(scroll).getMinY(), 0.5, "at the iPhone's medium");
             bottomSheet.setSelectedDetent(Detent.LARGE);
             FxTester.finishTransitions();
             FxTester.layoutPulse(shell.getScene());
@@ -265,15 +265,16 @@ public class SheetDetentsTest {
                 assertEquals(rest - 100, scroll.getTranslateY(), 0.5, kind + " the sheet follows the finger");
                 assertEquals(0, scroll.getVvalue(), kind + " the content stays");
 
-                // on up past the largest detent, from where the content scrolls
-                y = move(scroll, nanos, y, -(rest - 100 + 50), 7);
+                // on up past the largest detent, from where the content scrolls, laid out each frame as an iPhone's card
+                // follows the sheet in its viewport
+                y = moveInFrames(root, scroll, nanos, y, -(rest - 100 + 50), 7);
                 assertEquals(0, scroll.getTranslateY(), kind + " at its largest");
                 double scrolled = scroll.getVvalue() * (scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight());
                 assertEquals(50, scrolled, 0.5, kind + " the content scrolls with the rest of the finger");
                 assertEquals(Detent.LARGE, bottomSheet.getSelectedDetent(), kind.name());
 
                 // down, the content back to its top first, then the sheet
-                y = move(scroll, nanos, y, 90, 10);
+                y = moveInFrames(root, scroll, nanos, y, 90, 10);
                 assertEquals(0, scroll.getVvalue(), kind + " the content at its top");
                 assertEquals(40, scroll.getTranslateY(), 0.5, kind + " the sheet follows");
                 release(scroll, nanos, y, 400);
@@ -342,8 +343,8 @@ public class SheetDetentsTest {
         assertEquals(300, ModalSheet.settles(null, rests, 700, 100, 1500), "iOS: a fast finger to the next one down");
         assertEquals(700, ModalSheet.settles(null, rests, 700, 310, 1500), "iOS: away below the smallest");
         assertEquals(0, ModalSheet.settles(null, rests, 700, 100, -1500), "iOS: up");
-        assertEquals(700, ModalSheet.settles(null, rests, 700, 405, 0), "iOS: a quarter of the smallest below it");
-        assertEquals(300, ModalSheet.settles(null, rests, 700, 390, 0), "iOS: short of it to the nearest");
+        assertEquals(700, ModalSheet.settles(null, rests, 700, 505, 0), "iOS: past half of the smallest below it");
+        assertEquals(300, ModalSheet.settles(null, rests, 700, 495, 0), "iOS: short of it to the nearest");
         assertEquals(0, ModalSheet.settles(null, rests, 700, 140, 0), "iOS: the nearest");
     }
 
@@ -491,7 +492,7 @@ public class SheetDetentsTest {
                 root.resize(WIDTH, 600);
                 root.layout();
                 double medium = switch (kind) {
-                    case IOS -> 300;
+                    case IOS -> 600 * MEDIUM;
                     case COMPOSE -> 600 * 0.92 / 2;
                     case VIEWS -> 600 - WIDTH * 9 / 16;
                 };
@@ -531,10 +532,12 @@ public class SheetDetentsTest {
                 var sheet = ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 var scroll = scroll(sheet);
+                // an iPhone's card rises 28.4 pt above the height
+                double above = kind == Kind.IOS ? 28.4 : 0;
                 assertEquals(Detent.height(200), bottomSheet.getSelectedDetent(), kind + " opens at the smallest");
-                assertEquals(200, HEIGHT - bounds(scroll).getMinY(), 0.5, kind + " shows that high");
+                assertEquals(200 + above, HEIGHT - bounds(scroll).getMinY(), 0.5, kind + " shows that high");
                 bottomSheet.setSelectedDetent(Detent.height(600));
-                assertEquals(600, HEIGHT - bounds(scroll).getMinY(), 0.5, kind.name());
+                assertEquals(600 + above, HEIGHT - bounds(scroll).getMinY(), 0.5, kind.name());
                 assertEquals(Detent.LARGE, sheet.largestDetent(), kind.name());
 
                 // a fling down from there goes to the next one down, the medium one below it, and BottomSheetBehavior's
@@ -599,10 +602,98 @@ public class SheetDetentsTest {
                 ModalSheet.show(content, bottomSheet, null);
                 layOut(root);
                 double bottom = HEIGHT - bottomSheet.snappedBottomInset() - ((Region) add.getParent()).snappedBottomInset();
-                assertEquals(bottom, bounds(add).getMaxY(), 0.5, kind + " at the medium detent");
+                // at the bottom of an iPhone's card
+                double card = kind == Kind.IOS ? 8 : 0;
+                assertEquals(bottom - card, bounds(add).getMaxY(), 0.5, kind + " at the medium detent");
                 bottomSheet.setSelectedDetent(Detent.LARGE);
                 layOut(root);
                 assertEquals(bottom, bounds(add).getMaxY(), 0.5, kind + " at the large one");
+            });
+        }
+    }
+
+    // UIKit's sheet below large() on an iPhone floats as a card 8 pt in from the sides and the bottom, at medium() with
+    // its top where the iPhone 14 Pro's is, and fills the width at large(); Compose's sheet fills it at both
+    @FxTest
+    public void floatsAsACardBelowLargeOnIos() {
+        for (var platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var shell = shell(platform);
+                var bottomSheet = tallSheet().detents(Detent.MEDIUM, Detent.LARGE);
+                bottomSheet.show(shell);
+                FxTester.finishTransitions();
+                FxTester.layoutPulse(shell.getScene());
+                var scroll = (ScrollPane) shell.getScene().getRoot().lookup(".sheet-scroll");
+                var card = bounds(scroll.lookup(".viewport"));
+                if (platform == MobileOs.ANDROID) {
+                    assertEquals(0, card.getMinX(), 0.5, "the whole width");
+                    assertEquals(WIDTH, card.getMaxX(), 0.5, "the whole width");
+                    assertTrue(card.getMaxY() > HEIGHT, "on below the screen");
+                    return;
+                }
+                assertEquals(8, card.getMinX(), 0.5, "8 pt from the left");
+                assertEquals(WIDTH - 8, card.getMaxX(), 0.5, "and from the right");
+                assertEquals(HEIGHT - 8, card.getMaxY(), 0.5, "and above the bottom");
+                assertEquals(HEIGHT * (1 - MEDIUM), card.getMinY(), 0.5, "its top as on the iPhone 14 Pro");
+                bottomSheet.setSelectedDetent(Detent.LARGE);
+                FxTester.finishTransitions();
+                FxTester.layoutPulse(shell.getScene());
+                card = bounds(scroll.lookup(".viewport"));
+                assertEquals(0, card.getMinX(), 0.5, "the whole width at large");
+                assertEquals(WIDTH, card.getMaxX(), 0.5, "the whole width at large");
+                assertEquals(HEIGHT, card.getMaxY(), 0.5, "down to the bottom at large");
+            });
+        }
+    }
+
+    // its inset closes on the way up from medium() to large() as on the iPhone 14 Pro, 4.1 pt half way and 0.6 at 0.9
+    @FxTest
+    public void cardWidensOnItsWayToLarge() {
+        FxTester.runAndWait(() -> {
+            var content = new StackPane();
+            var root = root(Kind.IOS, content);
+            var sheet = ModalSheet.show(content, tallSheet().detents(Detent.MEDIUM, Detent.LARGE), null);
+            layOut(root);
+            var scroll = scroll(sheet);
+            double rest = scroll.getTranslateY();
+            var nanos = clock(scroll);
+            double y = drag(scroll, nanos, 700, -rest / 2, 10);
+            layOut(root);
+            var card = bounds(scroll.lookup(".viewport"));
+            assertEquals(rest / 2, scroll.getTranslateY(), 0.5, "half way up");
+            assertEquals(4.1, card.getMinX(), 0.5, "from the left");
+            assertEquals(WIDTH - 4.1, card.getMaxX(), 0.5, "from the right");
+            assertEquals(HEIGHT - 4.1, card.getMaxY(), 0.5, "above the bottom");
+            move(scroll, nanos, y, -rest * 0.4, 10);
+            layOut(root);
+            card = bounds(scroll.lookup(".viewport"));
+            assertEquals(0.6, card.getMinX(), 0.5, "at 0.9 of the way");
+            assertEquals(HEIGHT - 0.6, card.getMaxY(), 0.5, "at 0.9 of the way");
+        });
+    }
+
+    // UIKit's custom detents float as the medium one does: a fixed height, and one of the content's height
+    @FxTest
+    public void customDetentsFloatAsCardsOnIos() {
+        for (var detent : List.of(Detent.height(300), Detent.CONTENT)) {
+            FxTester.runAndWait(() -> {
+                var shell = shell(MobileOs.IOS);
+                var bottomSheet = detent == Detent.CONTENT ? new BottomSheet("Short").content(new Label("One line"))
+                        : tallSheet().detents(detent);
+                bottomSheet.show(shell);
+                FxTester.finishTransitions();
+                FxTester.layoutPulse(shell.getScene());
+                var scroll = (ScrollPane) shell.getScene().getRoot().lookup(".sheet-scroll");
+                var card = bounds(scroll.lookup(".viewport"));
+                assertEquals(8, card.getMinX(), 0.5, detent + " 8 pt from the left");
+                assertEquals(WIDTH - 8, card.getMaxX(), 0.5, detent + " and from the right");
+                assertEquals(HEIGHT - 8, card.getMaxY(), 0.5, detent + " and above the bottom");
+                if (detent == Detent.CONTENT) {
+                    assertEquals(bounds(bottomSheet).getHeight(), card.getHeight(), 0.5, "as tall as its content");
+                } else {
+                    assertEquals(HEIGHT - (300 + 28.4), card.getMinY(), 0.5, "its top 28.4 pt above the height");
+                    assertEquals(320.4, card.getHeight(), 0.5, "20.4 pt taller");
+                }
             });
         }
     }
@@ -615,7 +706,7 @@ public class SheetDetentsTest {
 
     // the medium height on a screen of 400 x 800, where the sheet is all of it on iOS and 736 px (92 %) on Android
     private enum Kind {
-        IOS(MobileOs.IOS, null, 400),
+        IOS(MobileOs.IOS, null, HEIGHT * MEDIUM),
         // half the sheet, at most half the screen
         COMPOSE(MobileOs.ANDROID, MobileTheme.AndroidMotion.STANDARD, 368),
         // BottomSheetBehavior's peek height, 800 - 400 * 9 / 16
@@ -720,6 +811,15 @@ public class SheetDetentsTest {
         return y;
     }
 
+    // on with the finger that is down, a layout after each step
+    private static double moveInFrames(MobileRoot root, ScrollPane scroll, long[] nanos, double y, double pixels, double step) {
+        for (double left = Math.abs(pixels); left > 0; left -= step) {
+            y = move(scroll, nanos, y, Math.signum(pixels) * Math.min(step, left), step);
+            root.layout();
+        }
+        return y;
+    }
+
     /**
      * Lets go after the pause, 0 for a fling with the drag's speed
      */
@@ -736,5 +836,7 @@ public class SheetDetentsTest {
 
     private static final double WIDTH = 400;
     private static final double HEIGHT = 800;
+    // of the screen below the top of UIKit's medium() card on the iPhone 14 Pro, 403.69 of 852 pt
+    private static final double MEDIUM = 1 - 403.69 / 852;
 
 }

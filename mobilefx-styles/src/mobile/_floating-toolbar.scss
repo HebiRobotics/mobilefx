@@ -1,12 +1,20 @@
 // FloatingToolbar: Compose's HorizontalFloatingToolbar and VerticalFloatingToolbar on Android, a pill on the surface
 // container around 48 dp items with the FAB beside it; the floating toolbar items of iOS on iOS, one capsule of
 // 48 pt items with the look of the bottom app bar's discs. The pill is the "container" around the "items", the colors
-// are -color-floating-toolbar-bg and -fg, the style class vibrant takes Material 3's vibrant ones.
+// are -color-floating-toolbar-bg and -fg, the style class vibrant takes Material 3's vibrant ones. Spacers split a row into
+// groups (:grouped), each a "group" region behind its items.
 @use "shape";
 
 $padding: 8px !default;
 $item-size: 48px !default;
+// a row's first or last item that is not an icon item this far inside the pill's end, 0 for none
+$control-inset: 0 !default;
 $fg: -color-on-surface !default;
+// a segmented control among the items at this height with a full radius, null for its own
+$segmented-height: null !default;
+// the groups of a row as capsules of their own with the pill's look and the toolbar as wide as it is given, this far
+// inside its ends, null for the one pill with the spacers in it
+$group-margin: null !default;
 $outline-width: 0 !default;
 // the pill's while the toolbar has a FAB
 $elevation: none !default;
@@ -20,14 +28,20 @@ $fab-on-container: false !default;
 // the style class vibrant in Material 3's vibrant colors, false for none
 $vibrant: true !default;
 
+// the pill's fill and rim, each group's with capsules
+@mixin pill {
+  -fx-background-color: if($outline-width == 0, -color-floating-toolbar-bg, (-color-outline-variant, -color-floating-toolbar-bg));
+  -fx-background-insets: if($outline-width == 0, 0, (-$outline-width, 0));
+  -fx-background-radius: shape.$radius-full;
+}
+
 .floating-toolbar {
   -color-floating-toolbar-bg: -color-surface-container;
   -color-floating-toolbar-fg: $fg;
+  -mobile-group-capsules: if($group-margin, true, false);
 
   > .container {
-    -fx-background-color: if($outline-width == 0, -color-floating-toolbar-bg, (-color-outline-variant, -color-floating-toolbar-bg));
-    -fx-background-insets: if($outline-width == 0, 0, (-$outline-width, 0));
-    -fx-background-radius: shape.$radius-full;
+    @include pill;
     -fx-padding: $padding;
 
     > .items > .icon-button, > .items > .menu-button.button-icon {
@@ -35,6 +49,48 @@ $vibrant: true !default;
       -fx-min-height: $item-size;
       -fx-max-width: $item-size;
       -fx-max-height: $item-size;
+    }
+  }
+
+  @if $control-inset != 0 {
+    &:horizontal > .container > .items {
+      &:control-first, > .group:control-first {
+        -fx-padding: 0 0 0 $control-inset;
+      }
+
+      &:control-last, > .group:control-last {
+        -fx-padding: 0 $control-inset 0 0;
+      }
+
+      &:control-first:control-last, > .group:control-first:control-last {
+        -fx-padding: 0 $control-inset;
+      }
+    }
+  }
+
+  @if $segmented-height {
+    > .container > .items > .segmented-control {
+      -fx-min-height: $segmented-height;
+      -fx-background-radius: shape.$radius-full;
+      -fx-border-radius: shape.$radius-full;
+
+      > .indicator, > .segment {
+        -fx-background-radius: shape.$radius-full;
+      }
+    }
+  }
+
+  @if $group-margin {
+    &:grouped:horizontal {
+      -fx-padding: 0 $group-margin;
+
+      > .container {
+        -fx-background-color: #{"null"};
+
+        > .items > .group {
+          @include pill;
+        }
+      }
     }
   }
 

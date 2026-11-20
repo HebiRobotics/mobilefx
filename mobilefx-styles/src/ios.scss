@@ -89,6 +89,9 @@
   $spinner-button-height: 32px,
   // UIKit's sheet at the large detent, native-reference.md
   $bottom-sheet-radius: 39px,
+  // UIKit's card below large() at its bottom, ~45-48 pt, concentric with its 8 pt inset on the display's ~55 pt corner
+  // (native-reference.md "Sheets and popovers", p17)
+  $bottom-sheet-card-radius: 47px,
   // UIAlertController's actions of iOS 27: capsules 48 pt tall, 8 pt apart
   $alert-button-height: 48px,
   $alert-button-spacing: 8px,
@@ -474,10 +477,16 @@
 );
 // The floating controls of Apple Maps on iOS 27: one capsule of 48 pt items, no gap and no divider between them, a
 // lone item its own 48 pt circle (native-reference.md). Glass there; here the bottom app bar's discs, the surface
-// container with a rim of two pixels at 3x and no shadow, as one capsule, the FAB a disc of the same.
+// container with a rim of two pixels at 3x and no shadow, as one capsule, the FAB a disc of the same. UIToolbar's
+// segmented control sits 5 pt inside the ends of its capsule, 48 pt high with a full radius (174 x 48, radius 24).
+// Spacers split the items into a capsule per group across the width, 28 pt inside the screen's edges (MotionRef,
+// iPhone 14 Pro, iOS 27).
 @use "mobile/floating-toolbar" with (
   $padding: 0,
   $item-size: 48px,
+  $control-inset: 5px,
+  $segmented-height: 48px,
+  $group-margin: 28px,
   $fg: -color-on-surface,
   $outline-width: math.div(2px, 3),
   $fab-size: 48px,

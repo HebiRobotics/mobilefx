@@ -15,6 +15,9 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.input.TouchEvent;
 import javafx.scene.input.TouchPoint;
 import javafx.scene.input.ZoomEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.PhongMaterial;
@@ -88,9 +91,11 @@ final class ViewerPage extends Page {
             }
         });
         orbit.spinningProperty().addListener((obs, old, on) -> turntable.setSelected(on));
-        var controls = new FloatingToolbar(presets, turntable);
+        var spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        var controls = new FloatingToolbar(presets, spacer, turntable);
         StackPane.setAlignment(controls, Pos.BOTTOM_CENTER);
-        StackPane.setMargin(controls, new Insets(16));
+        StackPane.setMargin(controls, new Insets(16, 0, 16, 0));
 
         specs = specs(bounds);
         summary.setIcon(Icons.INFO);

@@ -8,6 +8,7 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -120,6 +121,10 @@ public class OverlaySchemeTest {
         return FxTester.runAndWait(() -> {
             assertTrue(sheet.isShowing());
             var fill = sheet.getBackground().getFills().get(0).getFill();
+            // an iPhone's card, whose viewport draws its surface
+            if (Color.TRANSPARENT.equals(fill)) {
+                fill = ((Region) ModalSheet.of(sheet).lookup(".viewport")).getBackground().getFills().get(0).getFill();
+            }
             sheet.hide();
             return fill;
         });

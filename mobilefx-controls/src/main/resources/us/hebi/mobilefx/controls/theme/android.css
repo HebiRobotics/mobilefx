@@ -5971,6 +5971,7 @@ Text {
 .floating-toolbar {
   -color-floating-toolbar-bg: -color-surface-container;
   -color-floating-toolbar-fg: -color-on-surface;
+  -mobile-group-capsules: false;
 }
 .floating-toolbar > .container {
   -fx-background-color: -color-floating-toolbar-bg;

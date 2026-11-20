@@ -22,7 +22,7 @@ The library's own CSS properties that an app may set, 11 of them, with the value
 
 ### May change
 
-The properties the themes set for the controls' own use, 29 of them. They carry no compatibility promise and may change or go in any release.
+The properties the themes set for the controls' own use, 30 of them. They carry no compatibility promise and may change or go in any release.
 
 | Property | Values | Default | Inherits | Controls |
 |---|---|---|---|---|
@@ -31,6 +31,7 @@ The properties the themes set for the controls' own use, 29 of them. They carry 
 | `-mobile-chevron-rotate-expanded` | double | `90.0` (ios), `270.0` (android) | no | TitledPane |
 | `-mobile-content-gap` | integer | `8.0` | no | ListItem |
 | `-mobile-edge-dot-scale` | double | `0.4125` (ios), `0.5` (android) | no | PageIndicator |
+| `-mobile-group-capsules` | `true`, `false` | `true` (ios), `false` (android) | no | FloatingToolbar |
 | `-mobile-image-radius` | double | `6.0` (ios), `8.0` (android) | no | Skeleton |
 | `-mobile-item-opacity` | double | `0.35` (ios), `1.0` (android) | no | WheelPicker |
 | `-mobile-item-spacing` | double | `8.0` | no | Carousel |

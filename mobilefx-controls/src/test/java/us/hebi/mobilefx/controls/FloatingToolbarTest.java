@@ -5,6 +5,8 @@ import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
@@ -17,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The items side by side or stacked in the pill at the theme's thickness, the FAB 8 dp after them, the pill narrowing
- * into the FAB, which grows to Compose's 80 dp on Android, and back, and a relayout as items come and go
+ * into the FAB, which grows to Compose's 80 dp on Android, and back, a control 5 pt inside the iOS capsule's end and a
+ * relayout as items come and go
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -47,6 +50,110 @@ public class FloatingToolbarTest {
                     assertEquals(48, item.getWidth(), platform + " item " + i);
                     assertEquals(inScene(container).getCenterY(), item.getCenterY(), 0.5, platform + " centered " + i);
                 }
+            });
+        }
+    }
+
+    // UIToolbar's segmented control 5 pt inside its capsule, the icon item after it at its end
+    @FxTest
+    public void controlInsideTheCapsuleOnIos() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var segmented = new SegmentedControl("Home", "Top", "Side");
+                var icon = new IconButton(Icons.EDIT, () -> {
+                });
+                var toolbar = new FloatingToolbar(segmented, icon);
+                layOut(platform, toolbar);
+                var container = container(toolbar);
+                double inset = platform == MobileOs.IOS ? 5 : container.snappedLeftInset();
+                var pill = inScene(container);
+                var control = inScene(segmented);
+                var item = inScene(icon);
+                assertEquals(inset, control.getMinX() - pill.getMinX(), platform + " the control's start");
+                assertEquals(item.getMinX(), control.getMaxX(), platform + " the icon right after it");
+                assertEquals(48, item.getWidth(), platform + " the icon's size");
+                assertEquals(container.snappedRightInset(), pill.getMaxX() - item.getMaxX(), platform + " the icon at the end");
+                assertEquals(inset + segmented.getWidth() + 48 + container.snappedRightInset(), container.getWidth(), platform.name());
+
+                toolbar.getItems().setAll(icon, segmented);
+                relayOut(toolbar);
+                double endInset = platform == MobileOs.IOS ? 5 : container.snappedRightInset();
+                assertEquals(container.snappedLeftInset(), inScene(icon).getMinX() - inScene(container).getMinX(), platform + " the icon at the start");
+                assertEquals(endInset, inScene(container).getMaxX() - inScene(segmented).getMaxX(), platform + " the control's end");
+            });
+        }
+    }
+
+    // UIToolbar's segmented control at the capsule's 48 pt with a full radius, Compose's keeps its own
+    @FxTest
+    public void segmentedControlAtTheItemHeightOnIos() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var segmented = new SegmentedControl("Home", "Top", "Side");
+                var toolbar = new FloatingToolbar(segmented);
+                layOut(platform, toolbar);
+                if (platform == MobileOs.IOS) {
+                    assertEquals(48, segmented.getHeight(), "the item height");
+                    var radii = segmented.getBackground().getFills().getFirst().getRadii();
+                    assertTrue(radii.isUniform() && radii.getTopLeftHorizontalRadius() >= 24, "a full radius");
+                } else {
+                    assertEquals(segmented.prefHeight(-1), segmented.getHeight(), "its own height");
+                    assertTrue(segmented.getHeight() < 48, platform.name());
+                }
+            });
+        }
+    }
+
+    // UIToolbar's floating bar splits its items at a spacer into capsules across the width, 28 pt inside its ends,
+    // Compose's keeps the one pill
+    @FxTest
+    public void spacerSplitsTheCapsulesOnIos() {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var segmented = new SegmentedControl("Home", "Top", "Side");
+                var spacer = new Region();
+                HBox.setHgrow(spacer, Priority.ALWAYS);
+                var icon = new IconButton(Icons.EDIT, () -> {
+                });
+                var toolbar = new FloatingToolbar(segmented, spacer, icon);
+                layOut(platform, toolbar);
+                var container = container(toolbar);
+                var groups = toolbar.lookupAll(".group").stream().map(Region.class::cast).toList();
+                assertEquals(2, groups.size(), platform.name());
+                if (platform == MobileOs.IOS) {
+                    assertEquals(393, toolbar.getWidth(), "across the width");
+                    assertTrue(container.getBackground() == null || container.getBackground().isEmpty(), "no pill behind the groups");
+                    var left = inScene(groups.get(0));
+                    var right = inScene(groups.get(1));
+                    assertEquals(28, left.getMinX(), "the first capsule's start");
+                    assertEquals(5 + segmented.getWidth() + 5, left.getWidth(), "the control 5 pt inside its ends");
+                    assertEquals(left.getMinX() + 5, inScene(segmented).getMinX());
+                    assertEquals(48, left.getHeight());
+                    assertEquals(48, right.getWidth());
+                    assertEquals(48, right.getHeight());
+                    assertEquals(393 - 28, right.getMaxX(), "the last capsule at the end");
+                    assertEquals(right, inScene(icon));
+                    assertTrue(right.getMinX() - left.getMaxX() > 0, "a gap between them");
+                    for (var group : groups) {
+                        assertFalse(group.getBackground().isEmpty(), "a capsule of its own");
+                    }
+                } else {
+                    var pill = inScene(container);
+                    assertFalse(container.getBackground().isEmpty(), "one pill");
+                    assertEquals(toolbar.prefWidth(-1), toolbar.getWidth(), "at its preferred width");
+                    assertEquals(container.snappedLeftInset() + segmented.getWidth() + 48 + container.snappedRightInset(), pill.getWidth());
+                    assertEquals(inScene(segmented).getMaxX(), inScene(icon).getMinX(), "the spacer at its preferred width");
+                    for (var group : groups) {
+                        assertTrue(group.getBackground() == null || group.getBackground().isEmpty(), "no capsules");
+                    }
+                }
+
+                toolbar.getItems().remove(spacer);
+                relayOut(toolbar);
+                assertTrue(toolbar.lookupAll(".group").isEmpty(), platform + " no groups without a spacer");
+                assertEquals(toolbar.prefWidth(-1), toolbar.getWidth(), platform + " one capsule at its preferred width");
+                assertEquals(inScene(toolbar).getCenterX(), 393 / 2.0, 0.5, platform + " centered");
+                assertFalse(container.getBackground().isEmpty(), platform + " one capsule");
             });
         }
     }

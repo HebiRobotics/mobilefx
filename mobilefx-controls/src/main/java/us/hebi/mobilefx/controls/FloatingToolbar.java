@@ -16,15 +16,20 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
- * FloatingToolbar as Compose's HorizontalFloatingToolbar / VerticalFloatingToolbar and the floating toolbar items of
- * iOS: a few actions of a page, usually IconButtons, in one pill over the content, a row or by
- * {@link #orientationProperty()} a column, with an optional FAB after it, to the right or below. IconButtons and
- * icon-only MenuButtons take the toolbar's item size and colors, other items keep their own. A ToolBar with its own
- * skin and the style class "floating-toolbar": it has no overflow menu, the pill is as long as its items. Collapsed by
+ * FloatingToolbar as Compose's HorizontalFloatingToolbar / VerticalFloatingToolbar and UIToolbar's floating bar of
+ * iOS 26 (UIKit's _UIFloatingBarContainerView, one glass capsule per item group): a few actions of a page, usually
+ * IconButtons, in one pill over the content, a row or by {@link #orientationProperty()} a column, with an optional FAB
+ * after it, to the right or below. IconButtons and icon-only MenuButtons take the toolbar's item size and colors,
+ * other items keep their own. A ToolBar with its own skin and the style class "floating-toolbar": it has no overflow
+ * menu, the pill is as long as its items. A spacer among the items of a row, a Region with
+ * {@code HBox.setHgrow(spacer, Priority.ALWAYS)} as in a ToolBar, splits them into groups and makes the toolbar
+ * :grouped: on iOS each group is its own capsule and the toolbar spans the width it is given, the capsules 28 pt inside
+ * its ends as UIToolbar's, on Android the spacer is space in the one pill at its preferred width. Collapsed by
  * {@link #expandedProperty()} the pill shrinks into the FAB and leaves it alone, on Android the FAB grows to the medium
- * size meanwhile as Compose's. {@link Styles#VIBRANT} takes Material 3's vibrant colors, iOS keeps its capsule. Touches
- * beside the pill and the FAB reach the content below. A {@link Page#floatingToolbarProperty() page's} floating toolbar
- * can leave the screen as the page scrolls by {@link #scrollBehaviorProperty()}.
+ * size meanwhile as Compose's. {@link Styles#VIBRANT} takes Material 3's vibrant colors, iOS keeps its capsule.
+ * Touches beside the pill and the FAB reach the content below. A
+ * {@link Page#floatingToolbarProperty() page's} floating toolbar can leave the screen as the page scrolls by
+ * {@link #scrollBehaviorProperty()}.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -45,7 +50,6 @@ public class FloatingToolbar extends ToolBar {
     public FloatingToolbar() {
         getStyleClass().add("floating-toolbar");
         setPickOnBounds(false);
-        setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         scrollBehavior.addListener(obs -> {
             exit.clamp();
             settleWith();
