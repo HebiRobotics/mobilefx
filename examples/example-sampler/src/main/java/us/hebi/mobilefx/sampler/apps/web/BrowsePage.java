@@ -5,10 +5,12 @@ import javafx.beans.property.DoubleProperty;
 import javafx.concurrent.Worker;
 import javafx.scene.control.Button;
 import javafx.scene.control.Menu;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.StackPane;
+import us.hebi.mobile.browser.MobileBrowser;
 import us.hebi.mobilefx.controls.EmptyState;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
@@ -17,10 +19,12 @@ import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.web.WebView;
 
+import java.net.URI;
+
 /**
  * HEBI's site in a web view: the top bar shows the page's title, goes back and forward through the history and
- * reloads, a thin bar along the top shows the progress while a load runs, and the overflow menu sets the page zoom and
- * the text size. A failed load shows the worker's message and a button to try again
+ * reloads, a thin bar along the top shows the progress while a load runs, and the overflow menu sets the text
+ * size. A failed load shows the worker's message and a button to try again
  */
 public final class BrowsePage extends Page {
 
@@ -38,8 +42,11 @@ public final class BrowsePage extends Page {
                 () -> history.getCurrentIndex() >= history.getEntries().size() - 1,
                 history.currentIndexProperty(), history.getEntries()));
         bar.getActions().addAll(back, forward, reload);
-        bar.getOverflowItems().addAll(percents("Page zoom", webView.zoomProperty()),
-                percents("Text size", webView.fontScaleProperty()));
+        var open = new MenuItem("Open in browser");
+        open.setOnAction(event -> MobileBrowser.open(URI.create(engine.getLocation())));
+        open.disableProperty().bind(Bindings.createBooleanBinding(
+                () -> engine.getLocation() == null || !engine.getLocation().startsWith("http"), engine.locationProperty()));
+        bar.getOverflowItems().addAll(percents("Text size", webView.fontScaleProperty()), open);
 
         // never indeterminate, nothing turns at rest
         progress.progressProperty().bind(Bindings.max(0, worker.progressProperty()));

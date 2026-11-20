@@ -1,0 +1,3 @@
+# ExoPlayer behind DalvikMediaPlayer, with HLS for the .m3u8 streams AVPlayer plays natively
+androidx.media3:media3-exoplayer:1.11.1
+androidx.media3:media3-exoplayer-hls:1.11.1

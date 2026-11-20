@@ -40,6 +40,7 @@ import us.hebi.mobilefx.sampler.apps.pid.PidPage;
 import us.hebi.mobilefx.sampler.apps.maps.MapsApp;
 import us.hebi.mobilefx.sampler.apps.teleop.TeleopApp;
 import us.hebi.mobilefx.sampler.apps.viewer3d.Viewer3dApp;
+import us.hebi.mobilefx.sampler.apps.video.VideoApp;
 import us.hebi.mobilefx.sampler.apps.web.WebApp;
 
 import java.util.ArrayList;
@@ -286,6 +287,7 @@ public class SamplerPages {
                 demo(DEMOS, "Native Maps", "JavaFX cards over the platform's map", MapsApp::create)
                         .layers("maps-search", "floating-toolbar"),
                 demo(DEMOS, "Native Web View", "A page that talks to the app, a site to browse", WebApp::create),
+                demo(DEMOS, "Native Video", "JavaFX controls over the platform's video player", VideoApp::create),
                 demo(DEMOS, "Native Camera", "Joysticks over a camera picture, landscape", TeleopApp::create)
                         .layers("teleop-surface"),
                 demo(DEMOS, "Live Charts", "Live PID tuning on a chart", PidPage::create),
@@ -309,6 +311,7 @@ public class SamplerPages {
                 demo(CHECKS, "Tab bar list", "List view under the tab bar", ShellNavigationPage::tabBarList),
                 demo(CHECKS, "Shell navigation", "Push, action sheets, tab bar, bars, search", ShellNavigationPage::create),
                 demo(CHECKS, "Orientation lock", "Landscape pages, screen on, a portrait cover", OrientationLockPage::create),
+                demo(CHECKS, "Web checks", "One web view behavior per row, logged", WebChecksPage::create),
                 new SamplerPage(CHECKS, "Text rendering", "Font sizes, weights, scripts and emoji", TextRenderingPage::create),
                 new SamplerPage(CHECKS, "Input masks", "Card number, IBAN and phone masks", TextFieldsPage::inputMasks),
                 new SamplerPage(CHECKS, "Edit menu", "Text field and a tall text area", TextFieldsPage::editMenu),

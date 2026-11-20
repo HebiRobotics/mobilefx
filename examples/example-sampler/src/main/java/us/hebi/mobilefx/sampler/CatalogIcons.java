@@ -7,6 +7,7 @@ import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.sampler.SamplerPages.SamplerPage;
 import us.hebi.mobilefx.sampler.apps.maps.MapsPage;
+import us.hebi.mobilefx.sampler.apps.video.VideoApp;
 import us.hebi.mobilefx.sampler.apps.web.WebApp;
 
 import java.util.Locale;
@@ -55,6 +56,7 @@ final class CatalogIcons {
             case "Native Camera" -> tile(Icons.CAMERA, Tint.GRAY);
             case "Native Maps" -> tile(MapsPage.PLACE, Tint.GREEN);
             case "Native Web View" -> tile(WebApp.GLOBE, Tint.BLUE);
+            case "Native Video" -> tile(VideoApp.MOVIE, Tint.RED);
             case "Live Charts" -> tile(CHART, Tint.BLUE);
             case "3D Viewer" -> tile(CUBE, Tint.PURPLE);
             case "Stacked overlays" -> tile(LAYERS, Tint.PURPLE);

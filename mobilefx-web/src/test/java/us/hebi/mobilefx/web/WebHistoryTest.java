@@ -51,7 +51,7 @@ public class WebHistoryTest {
             assertEquals("B", b.getTitle(), "title of a kept entry");
             assertEquals("d", history.getEntries().get(2).getUrl());
             assertEquals(1, changes.size(), "one list change");
-            assertEquals("[url: a, title: A, date: null]", a.toString());
+            assertEquals("[url: a, title: A]", a.toString());
         });
     }
 
@@ -68,26 +68,6 @@ public class WebHistoryTest {
             engine.historyChanged(json(1, "a", null, "d", null));
             engine.historyChanged(json(0, "e", null));
             assertEquals(List.of("a", "a", "c", "b", "d", "a", "e"), checks);
-        });
-    }
-
-    @Test
-    public void lastVisitedDateIsSetOnBecomingCurrent() {
-        FxTester.runAndWait(() -> {
-            engine.historyChanged(json(0, "a", null));
-            var a = history.getEntries().get(0);
-            var aDate = a.getLastVisitedDate();
-            assertNotNull(aDate);
-            engine.historyChanged(json(1, "a", null, "b", null));
-            var b = history.getEntries().get(1);
-            assertNotNull(b.getLastVisitedDate());
-            assertSame(aDate, a.getLastVisitedDate(), "kept when not current");
-            var bDate = b.getLastVisitedDate();
-            engine.historyChanged(json(1, "a", "A", "b", "B"));
-            assertSame(bDate, b.getLastVisitedDate(), "kept when staying current");
-            engine.historyChanged(json(0, "a", "A", "b", "B"));
-            assertNotSame(aDate, a.getLastVisitedDate(), "set again on going back");
-            assertSame(bDate, b.getLastVisitedDate());
         });
     }
 

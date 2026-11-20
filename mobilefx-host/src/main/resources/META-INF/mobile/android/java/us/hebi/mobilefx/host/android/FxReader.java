@@ -5,13 +5,18 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+
+import us.hebi.mobile.platform.android.MobileNativeViews;
 
 /**
  * The nodes of the JavaFX scene that the image sent, as virtual views of the surface: TalkBack reads them,
@@ -71,6 +76,7 @@ final class FxReader extends AccessibilityNodeProvider {
         if (after == null) {
             focused = HOST_VIEW_ID;
         }
+        adopt(taken);
         send(HOST_VIEW_ID, AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE);
         // a new sheet, dialog, menu or page, whose title TalkBack says as Compose's pane appears
         if (pane != null && Build.VERSION.SDK_INT >= 28 && readerOn && activity.view.getParent() != null) {
@@ -115,6 +121,17 @@ final class FxReader extends AccessibilityNodeProvider {
     // The smallest one that holds the place, a menu's row over its full-screen "Dismiss popup", of equal ones
     // the last, which lies on top
     int at(float x, float y) {
+        ReaderElement found = elementAt(x, y);
+        return found == null || found.kind == KIND_NATIVE ? HOST_VIEW_ID : found.id;
+    }
+
+    // The platform's own view that at() finds there, which gets the exploring finger itself, null for none
+    View nativeAt(float x, float y) {
+        ReaderElement found = elementAt(x, y);
+        return found == null || found.kind != KIND_NATIVE ? null : nativeView(found);
+    }
+
+    private ReaderElement elementAt(float x, float y) {
         ReaderElement found = null;
         for (int i = elements.size() - 1; i >= 0; i--) {
             ReaderElement element = elements.get(i);
@@ -124,7 +141,41 @@ final class FxReader extends AccessibilityNodeProvider {
                 found = element;
             }
         }
-        return found == null ? HOST_VIEW_ID : found.id;
+        return found;
+    }
+
+    private static View nativeView(ReaderElement element) {
+        return MobileNativeViews.get(Integer.parseInt(element.value));
+    }
+
+    // The platform's views of the tree name the surface as their parent, where TalkBack finds them, and one
+    // without content of its own, a video or a camera's preview, says its label. A view of the app's own
+    // delegate keeps it
+    private void adopt(List<ReaderElement> taken) {
+        Map<View, NativeDelegate> kept = new HashMap<View, NativeDelegate>();
+        for (ReaderElement element : taken) {
+            View view = element.kind == KIND_NATIVE ? nativeView(element) : null;
+            if (view == null) {
+                continue;
+            }
+            NativeDelegate delegate = adopted.remove(view);
+            if (delegate == null) {
+                if (Build.VERSION.SDK_INT >= 29 && view.getAccessibilityDelegate() != null) {
+                    continue;
+                }
+                delegate = new NativeDelegate();
+                view.setAccessibilityDelegate(delegate);
+            }
+            delegate.label = view instanceof ViewGroup ? "" : element.label;
+            if (!delegate.label.isEmpty()) {
+                view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            }
+            kept.put(view, delegate);
+        }
+        for (View dropped : adopted.keySet()) {
+            dropped.setAccessibilityDelegate(null);
+        }
+        adopted = kept;
     }
 
     void hover(int id) {
@@ -149,12 +200,17 @@ final class FxReader extends AccessibilityNodeProvider {
             AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(view);
             view.onInitializeAccessibilityNodeInfo(info);
             for (ReaderElement element : elements) {
-                info.addChild(view, element.id);
+                View nativeView = element.kind == KIND_NATIVE ? nativeView(element) : null;
+                if (nativeView != null) {
+                    info.addChild(nativeView);
+                } else if (element.kind != KIND_NATIVE) {
+                    info.addChild(view, element.id);
+                }
             }
             return info;
         }
         ReaderElement element = find(id);
-        if (element == null) {
+        if (element == null || element.kind == KIND_NATIVE) {
             return null;
         }
         AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(view, id);
@@ -233,7 +289,7 @@ final class FxReader extends AccessibilityNodeProvider {
             return activity.view.performAccessibilityAction(action, arguments);
         }
         ReaderElement element = find(id);
-        if (element == null) {
+        if (element == null || element.kind == KIND_NATIVE) {
             return false;
         }
         boolean enabled = (element.flags & READER_DISABLED) == 0;
@@ -358,6 +414,21 @@ final class FxReader extends AccessibilityNodeProvider {
 
     }
 
+    private final class NativeDelegate extends View.AccessibilityDelegate {
+
+        @Override
+        public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(host, info);
+            info.setParent(activity.view);
+            if (!label.isEmpty()) {
+                info.setContentDescription(label);
+            }
+        }
+
+        String label = "";
+
+    }
+
     private final FxActivity activity;
     static boolean readerOn; // UI thread only, TalkBack explores by touch
 
@@ -365,6 +436,7 @@ final class FxReader extends AccessibilityNodeProvider {
     private List<ReaderElement> elements = new ArrayList<ReaderElement>();
     private int focused = HOST_VIEW_ID; // the element with TalkBack's focus
     private int hovered = HOST_VIEW_ID; // under the exploring finger
+    private Map<View, NativeDelegate> adopted = new HashMap<View, NativeDelegate>(); // the platform's views of the tree
 
     // AccessibleTree in the image: Kind by its order, the flags and ScreenReader's actions
     private static final int KIND_SWITCH = 1;
@@ -378,6 +450,7 @@ final class FxReader extends AccessibilityNodeProvider {
     private static final int KIND_POPUP_BUTTON = 11;
     private static final int KIND_SPINNER = 12;
     private static final int KIND_PROGRESS = 13;
+    private static final int KIND_NATIVE = 14;
     private static final int READER_DISABLED = 1;
     private static final int READER_SELECTED = 1 << 1;
     private static final int READER_FOCUSED = 1 << 2;

@@ -39,6 +39,16 @@ public class WebViewTest {
     }
 
     @Test
+    public void accessibleTextReachesTheNativeView() {
+        FxTester.runAndWait(() -> {
+            var view = new WebView();
+            view.setAccessibleText("page");
+            var child = assertInstanceOf(NativeView.class, view.getChildrenUnmodifiable().getFirst());
+            assertEquals("page", child.getAccessibleText());
+        });
+    }
+
+    @Test
     public void closeOnce() {
         FxTester.runAndWait(() -> {
             var view = new WebView();
@@ -47,7 +57,6 @@ public class WebViewTest {
             view.close();
             view.getEngine().load("https://example.com");
             assertEquals(Worker.State.READY, view.getEngine().getLoadWorker().getState(), "closed");
-            view.setZoom(2);
             view.setFontScale(1.5);
             view.setPageFill(Color.BLACK);
             view.setContextMenuEnabled(false);
@@ -58,7 +67,6 @@ public class WebViewTest {
     public void propertiesHaveJavaFxDefaults() {
         FxTester.runAndWait(() -> {
             var view = new WebView();
-            assertEquals(1, view.getZoom());
             assertEquals(1, view.getFontScale());
             assertEquals(Color.WHITE, view.getPageFill());
             assertTrue(view.isContextMenuEnabled());

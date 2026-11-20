@@ -581,7 +581,19 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
             if (!FxReader.readerOn) {
                 return super.dispatchHoverEvent(event);
             }
-            switch (event.getActionMasked()) {
+            int action = event.getActionMasked();
+            View under = action == MotionEvent.ACTION_HOVER_EXIT ? null : reader.nativeAt(event.getX(), event.getY());
+            if (hoveredNative != null && hoveredNative != under) {
+                hoverNative(hoveredNative, event, MotionEvent.ACTION_HOVER_EXIT);
+                hoveredNative = null;
+            }
+            if (under != null && (action == MotionEvent.ACTION_HOVER_ENTER || action == MotionEvent.ACTION_HOVER_MOVE)) {
+                reader.hover(AccessibilityNodeProvider.HOST_VIEW_ID);
+                hoverNative(under, event, hoveredNative == null ? MotionEvent.ACTION_HOVER_ENTER : MotionEvent.ACTION_HOVER_MOVE);
+                hoveredNative = under;
+                return true;
+            }
+            switch (action) {
                 case MotionEvent.ACTION_HOVER_ENTER:
                 case MotionEvent.ACTION_HOVER_MOVE:
                     reader.hover(reader.at(event.getX(), event.getY()));
@@ -592,6 +604,20 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 default:
                     return super.dispatchHoverEvent(event);
             }
+        }
+
+        // The finger over a platform view below the surface, in the view's coordinates. Its dispatchHoverEvent
+        // is protected, the generic dispatch hands a hover to it
+        private void hoverNative(View target, MotionEvent event, int action) {
+            int[] from = new int[2];
+            int[] to = new int[2];
+            getLocationInWindow(from);
+            target.getLocationInWindow(to);
+            MotionEvent copy = MotionEvent.obtain(event);
+            copy.setAction(action);
+            copy.offsetLocation(from[0] - to[0], from[1] - to[1]);
+            target.dispatchGenericMotionEvent(copy);
+            copy.recycle();
         }
 
         // TextView's own: back ends a selection before the keyboard sees it, which stays up
@@ -621,6 +647,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         public void autofill(SparseArray<AutofillValue> values) {
             textInput.autofill(values);
         }
+
+        private View hoveredNative; // UI thread only, the platform view under the exploring finger
 
     }
 

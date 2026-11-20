@@ -77,6 +77,16 @@
             <groupId>us.hebi.mobilefx</groupId>
             <artifactId>mobilefx-web</artifactId>
         </dependency>
+        <!-- Browse's Open in browser -->
+        <dependency>
+            <groupId>us.hebi.mobile</groupId>
+            <artifactId>mobile-browser</artifactId>
+        </dependency>
+        <!-- the Native Video demo -->
+        <dependency>
+            <groupId>us.hebi.mobilefx</groupId>
+            <artifactId>mobilefx-media</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>

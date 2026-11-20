@@ -52,6 +52,21 @@ public class WebFunctionsTest {
     }
 
     @Test
+    public void errorsReject() {
+        functions.put("deep", arg -> {
+            throw new StackOverflowError("too deep");
+        });
+        assertEquals(List.of("{\"c\":1,\"e\":\"too deep\"}"), call("{\"c\":1,\"f\":\"deep\"}"));
+    }
+
+    @Test
+    public void badCallsGetNoReply() {
+        for (String message : List.of("null", "1", "[]", "{\"c\":1,\"f\":2}", "{")) {
+            assertEquals(List.of(), call(message), message);
+        }
+    }
+
+    @Test
     public void unsupportedValuesReject() {
         functions.put("object", arg -> new Object());
         assertEquals(List.of("{\"c\":1,\"e\":\"unsupported value java.lang.Object\"}"), call("{\"c\":1,\"f\":\"object\"}"));

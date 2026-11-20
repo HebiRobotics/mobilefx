@@ -1,14 +1,22 @@
 package us.hebi.mobilefx.host;
 
+import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.scene.Scene;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.NativeViewHandle;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.testing.FxTester;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -103,6 +111,30 @@ public class MobileFxTest {
             MobileFx.checkReady();
             return null;
         });
+    }
+
+    @Test
+    public void nativeViewFollowsTheAppearanceWhileShown() throws Exception {
+        FxTester.useTheme(MobileTheme.getPlatform(), ColorScheme.LIGHT);
+        var seen = new ArrayList<MobilePlatform.Appearance>();
+        var handle = NativeViewHandle.of(9);
+        handle.setOnAppearance(seen::add);
+        var view = onFx(() -> MobileFx.nativeView(handle));
+        assertEquals(List.of(MobilePlatform.Appearance.LIGHT), seen, "at creation");
+
+        view.setPrefSize(200, 100);
+        var root = new Pane(view);
+        var scene = FxTester.showScene(() -> new Scene(root, 300, 400), 300, 400);
+        FxTester.runAndWait(() -> FxTester.layoutPulse(scene));
+        FxTester.runAndWait(() -> MobileTheme.setAppearance(MobileTheme.Appearance.DARK));
+        assertEquals(List.of(MobilePlatform.Appearance.LIGHT, MobilePlatform.Appearance.LIGHT, MobilePlatform.Appearance.DARK), seen, "shown, then dark");
+
+        FxTester.runAndWait(() -> {
+            root.getChildren().clear();
+            MobileTheme.setAppearance(MobileTheme.Appearance.LIGHT);
+        });
+        assertEquals(3, seen.size(), "out of the scene");
+        FxTester.resetTheme();
     }
 
     // a resized window resizes its scene in a later event

@@ -12,6 +12,7 @@ What an app can ask of the phone beyond its user interface: the base that every 
 | one picture from the system's camera | `mobile-pictures` | `us.hebi.mobile.pictures.MobilePictures` |
 | location | `mobile-location` | `us.hebi.mobile.location.MobileLocation` |
 | share sheet and document picker | `mobile-files` | `us.hebi.mobile.files.MobileFiles` |
+| web pages over the app | `mobile-browser` | `us.hebi.mobile.browser.MobileBrowser` |
 | UDP on the local network, https for `HttpURLConnection` | `mobile-network` | `us.hebi.mobile.network.MobileNetwork` |
 
 A module is one Maven dependency of the group `us.hebi.mobile`. Its jar brings the native code, the Android permissions and the `Info.plist` entries it needs, which the app's build compiles and collects, see [Writing a module with native code](native-modules.md).
@@ -183,6 +184,21 @@ MobileFiles.pickFiles(directory, List.of("pdf", "csv")).thenAcceptAsync(copies -
 Good to know: on Android only files in the app's own directories can be shared, which the directories of `MobilePlatform` are. An empty list of extensions takes any file.
 
 On the desktop `isAvailable()` is false, a share does nothing and `pickFiles` completes empty at once. A desktop build of the app uses JavaFX's `FileChooser` there.
+
+## MobileBrowser
+
+The in-app browser: Safari's view controller on iOS, a Chrome Custom Tab on Android. It shows a web page over the app, with the system's Done or close button to return, and needs no permission. The app cannot read or change the page, and `MobilePlatform.openUrl` hands a URL to another app instead.
+
+```java
+MobileBrowser.setOnClosed(this::refresh, Platform::runLater);
+MobileBrowser.open(URI.create("https://example.com/help"), MobileBrowser.Options.DEFAULT.withToolbarColor(0xFFE96E38));
+```
+
+Only http and https URIs open. The options set the toolbar's color, whether Android shows the page's title and whether iOS starts in reader mode.
+
+Good to know: on Android without a browser that offers Custom Tabs the default browser opens the page and `isAvailable()` is false. Only iOS can close the browser from the app, Android leaves that to the user.
+
+On the desktop `isAvailable()` is false and `open` does nothing. A desktop build of the app uses `MobilePlatform.openUrl` there.
 
 ## MobileNetwork
 

@@ -1,0 +1,6 @@
+<p><a href="data:text/plain,hello" download="hello.txt" onclick="app.tapped('data')">data: hello.txt</a></p>
+<p><a id="blob" download="blob.txt" onclick="app.tapped('blob')">blob: blob.txt</a></p>
+<p><a href="https://www.hebirobotics.com/robots.txt" download onclick="app.tapped('https')">https: robots.txt</a></p>
+<script>
+    document.getElementById('blob').href = URL.createObjectURL(new Blob(['hello'], {type: 'text/plain'}));
+</script>

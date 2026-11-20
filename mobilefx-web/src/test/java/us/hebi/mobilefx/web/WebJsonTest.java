@@ -48,6 +48,15 @@ public class WebJsonTest {
     }
 
     @Test
+    public void nestingIsLimited() {
+        assertInstanceOf(List.class, WebJson.parse("[".repeat(512) + "]".repeat(512)));
+        for (int depth : new int[]{513, 100_000}) {
+            var e = assertThrows(IllegalArgumentException.class, () -> WebJson.parse("[".repeat(depth) + "]".repeat(depth)));
+            assertTrue(e.getMessage().startsWith("nesting deeper than 512"), e.getMessage());
+        }
+    }
+
+    @Test
     public void escapes() {
         assertEquals("\"\\/\n\r\t\b\f\u00e9\u2028", WebJson.parse("\"\\\"\\\\\\/\\n\\r\\t\\b\\f\\u00E9\\u2028\""));
     }

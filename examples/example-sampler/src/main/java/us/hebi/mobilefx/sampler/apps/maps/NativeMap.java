@@ -6,6 +6,7 @@ import javafx.geometry.Insets;
 import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CFunction;
+import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.NativeViewHandle;
 
 /**
@@ -26,9 +27,11 @@ final class NativeMap {
     static final int SATELLITE = 1;
     static final int HYBRID = 2;
 
-    // A new map at the office, light or dark, which its owner closes
+    // A new map at the office, light or dark until the handle's first appearance, which its owner closes
     static NativeViewHandle create(boolean dark) {
-        return NativeViewHandle.of(create0(LATITUDE, LONGITUDE, dark ? 1 : 0));
+        var map = NativeViewHandle.of(create0(LATITUDE, LONGITUDE, dark ? 1 : 0));
+        map.setOnAppearance(appearance -> setDark(map, appearance == MobilePlatform.Appearance.DARK));
+        return map;
     }
 
     // Moves the map to the point [deg], animated, nothing once it is closed

@@ -8,14 +8,12 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 /**
  * WebHistory: the pages of a WebEngine's session, after JavaFX's WebHistory. Use it from the FX thread only.
  * Departures from JavaFX: there is no maxSize, as the platform keeps what it keeps, the entries are those the
- * platform reports, and lastVisitedDate is when this engine saw the entry become the current one. On the desktop
- * and after the view is closed the list is empty.
+ * platform reports and there is no lastVisitedDate. On the desktop and after the view is closed the list is empty.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -38,20 +36,10 @@ public final class WebHistory {
             return title.get();
         }
 
-        /** When this engine last saw the entry become the current one, null before that */
-        public ReadOnlyObjectProperty<Date> lastVisitedDateProperty() {
-            return lastVisitedDate.getReadOnlyProperty();
-        }
-
-        public Date getLastVisitedDate() {
-            return lastVisitedDate.get();
-        }
-
         @Override
         public String toString() {
             return "[url: " + getUrl()
                     + ", title: " + getTitle()
-                    + ", date: " + getLastVisitedDate()
                     + "]";
         }
 
@@ -62,7 +50,6 @@ public final class WebHistory {
 
         private final String url;
         private final ReadOnlyObjectWrapper<String> title = new ReadOnlyObjectWrapper<>(this, "title");
-        private final ReadOnlyObjectWrapper<Date> lastVisitedDate = new ReadOnlyObjectWrapper<>(this, "lastVisitedDate");
 
     }
 
@@ -100,8 +87,6 @@ public final class WebHistory {
 
     // the platform's list, keeping the entries of the common prefix; an index out of range is clamped
     void update(int index, List<String> urls, List<String> titles) {
-        int oldIndex = currentIndex.get();
-        Entry oldCurrent = oldIndex < entries.size() ? entries.get(oldIndex) : null;
         int common = 0;
         while (common < urls.size() && common < entries.size() && entries.get(common).url.equals(urls.get(common))) {
             entries.get(common).title.set(titles.get(common));
@@ -129,11 +114,6 @@ public final class WebHistory {
         }
         if (!indexFirst) {
             currentIndex.set(newIndex);
-        }
-
-        Entry current = newIndex < entries.size() ? entries.get(newIndex) : null;
-        if (current != null && current != oldCurrent) {
-            current.lastVisitedDate.set(new Date());
         }
     }
 

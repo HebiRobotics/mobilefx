@@ -109,14 +109,22 @@ final class WebJson {
     private Object readValue() {
         skipSpace();
         return switch (peek()) {
-            case '{' -> readObject();
-            case '[' -> readArray();
+            case '{', '[' -> readNested();
             case '"' -> readString();
             case 't' -> readWord("true", Boolean.TRUE);
             case 'f' -> readWord("false", Boolean.FALSE);
             case 'n' -> readWord("null", null);
             default -> readNumber();
         };
+    }
+
+    private Object readNested() {
+        if (++depth > MAX_DEPTH) {
+            throw error("nesting deeper than " + MAX_DEPTH);
+        }
+        Object value = peek() == '{' ? readObject() : readArray();
+        depth--;
+        return value;
     }
 
     private Map<String, Object> readObject() {
@@ -273,5 +281,8 @@ final class WebJson {
 
     private final String json;
     private int pos;
+    private int depth;
+
+    private static final int MAX_DEPTH = 512;
 
 }

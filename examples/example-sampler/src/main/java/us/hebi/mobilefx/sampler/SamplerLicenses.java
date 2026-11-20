@@ -12,8 +12,8 @@ import java.util.List;
 
 /**
  * The licenses the sampler adds to the library's: ChartFX, which the Module app's chart uses, and what it brings
- * along, and androidx.webkit of the web view demo on Android, with the copyright lines, notices and texts that their
- * jars and sources ship
+ * along, and androidx.webkit of the web view demo and AndroidX Media3 of the video demo on Android, with the copyright
+ * lines, notices and texts that their jars and sources ship
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -36,7 +36,8 @@ final class SamplerLicenses {
                 License.fromResource("HdrHistogram", "Public Domain, per Creative Commons CC0", null, SamplerLicenses.class, "licenses/hdrhistogram.txt"),
                 License.fromResource("SLF4J", "MIT License", "Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland)", SamplerLicenses.class, "licenses/mit-slf4j.txt"),
                 License.fromResource("JetBrains Annotations", "Apache License 2.0", "Copyright 2000-2021 JetBrains s.r.o.", LicensesPage.class, APACHE),
-                License.fromResource("androidx.webkit", "Apache License 2.0", "Copyright The Android Open Source Project", LicensesPage.class, APACHE));
+                License.fromResource("androidx.webkit", "Apache License 2.0", "Copyright The Android Open Source Project", LicensesPage.class, APACHE),
+                License.fromResource("AndroidX Media3", "Apache License 2.0", "Copyright The Android Open Source Project", LicensesPage.class, APACHE));
     }
 
     private static String read(String resource) {

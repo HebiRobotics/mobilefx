@@ -28,7 +28,7 @@ public final class MobileNativeViews {
 
     }
 
-    /** Tears down a created view on the UI thread when its id is closed, before it leaves its parent */
+    /** Tears down the view (null if never created) on the UI thread when its id closes, before it leaves its parent */
     public interface Closer {
 
         void close(View view);
@@ -133,13 +133,13 @@ public final class MobileNativeViews {
             @Override
             public void run() {
                 Entry entry = entries.remove(id);
-                if (entry == null || entry.view == null) {
+                if (entry == null) {
                     return;
                 }
                 if (entry.closer != null) {
                     entry.closer.close(entry.view);
                 }
-                if (entry.view.getParent() != null) {
+                if (entry.view != null && entry.view.getParent() != null) {
                     ((ViewGroup) entry.view.getParent()).removeView(entry.view);
                 }
             }

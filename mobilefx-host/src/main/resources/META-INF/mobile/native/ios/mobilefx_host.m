@@ -1605,7 +1605,7 @@ void mobilefx_host_reader_action(void *thread, int id, int action);
 // AccessibleTree.java, Kind by its order and the flags
 enum { KIND_BUTTON, KIND_SWITCH, KIND_TOGGLE_BUTTON, KIND_CHECK_BOX, KIND_RADIO_BUTTON, KIND_TEXT_FIELD, KIND_TEXT,
        KIND_LIST_ITEM, KIND_LINK, KIND_SLIDER, KIND_TAB, KIND_POPUP_BUTTON, KIND_SPINNER,
-       KIND_PROGRESS };
+       KIND_PROGRESS, KIND_NATIVE };
 #define FLAG_DISABLED 1
 #define FLAG_SELECTED 2
 #define FLAG_FOCUSED 4
@@ -1772,7 +1772,7 @@ void mobilefx_host_reader_tree(const unichar *chars, int length) {
         return;
     }
     NSString *encoded = [NSString stringWithCharacters:chars length:length];
-    NSMutableArray<MobileFxReaderElement *> *elements = [NSMutableArray array];
+    NSMutableArray *elements = [NSMutableArray array];
     NSMutableDictionary<NSNumber *, MobileFxReaderElement *> *kept = [NSMutableDictionary dictionary];
     NSUInteger reused = 0;
     NSString *announcement = nil;
@@ -1794,6 +1794,25 @@ void mobilefx_host_reader_tree(const unichar *chars, int length) {
         CGRect frame = CGRectMake(fields[3].doubleValue, fields[4].doubleValue, fields[5].doubleValue, fields[6].doubleValue);
         NSString *label = fields[7];
         NSString *value = fields[8];
+
+        // a native view below Glass's view takes its place itself, so VoiceOver enters a web page's or a map's
+        // content; one without content of its own is read as one element with the node's text
+        if (kind == KIND_NATIVE) {
+            UIView *view = mobile_platform_native_view_get(value.intValue);
+            if (view == nil) {
+                continue;
+            }
+            BOOL container = [view isKindOfClass:NSClassFromString(@"WKWebView")]
+                || [view isKindOfClass:NSClassFromString(@"MKMapView")] || view.accessibilityElementCount > 0;
+            if (!container) {
+                view.isAccessibilityElement = YES;
+                if (label.length > 0) {
+                    view.accessibilityLabel = label;
+                }
+            }
+            [elements addObject:view];
+            continue;
+        }
 
         MobileFxReaderElement *element = readerElements[ident];
         if (element == nil) {

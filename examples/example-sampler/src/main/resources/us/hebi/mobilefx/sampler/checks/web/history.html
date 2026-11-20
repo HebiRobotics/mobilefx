@@ -1,0 +1,18 @@
+<button onclick="pushTwice()">Push two states</button>
+<button onclick="history.go(-1)">Go back</button>
+<p>history.length <span id="length"></span></p>
+<script>
+    let pushes = 0;
+    function pushTwice() {
+        try {
+            history.pushState({n: ++pushes}, '', '#' + pushes);
+            history.pushState({n: ++pushes}, '', '#' + pushes);
+        } catch (e) {
+            report('push failed ' + e.name + ' ' + e.message);
+        }
+        document.getElementById('length').textContent = history.length;
+        app.pushed(history.length);
+    }
+    addEventListener('popstate', event => report('popstate ' + JSON.stringify(event.state)));
+    document.getElementById('length').textContent = history.length;
+</script>

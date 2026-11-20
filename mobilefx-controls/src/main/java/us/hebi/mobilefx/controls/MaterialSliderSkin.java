@@ -80,7 +80,7 @@ public class MaterialSliderSkin extends SliderSkin {
 
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        super.layoutChildren(x, y, width, height);
+        Skins.layOutSlider(getSkinnable(), thumb, x, y, height, () -> super.layoutChildren(x, y, width, height));
         placeParts();
     }
 

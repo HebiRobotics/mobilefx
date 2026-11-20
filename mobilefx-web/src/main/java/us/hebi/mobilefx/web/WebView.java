@@ -39,27 +39,12 @@ public class WebView extends Region implements AutoCloseable {
     public WebView() {
         getStyleClass().add("web-view");
         view = MobileFx.nativeView(engine.getHandle());
+        view.accessibleTextProperty().bind(accessibleTextProperty());
         getChildren().add(view);
     }
 
     public final WebEngine getEngine() {
         return engine;
-    }
-
-    public final double getZoom() {
-        return zoom.get();
-    }
-
-    public final void setZoom(double value) {
-        zoom.set(value);
-    }
-
-    /**
-     * The page zoom, exact as pageZoom on iOS, a CSS zoom style on Android that does not run while javaScriptEnabled
-     * is false. NaN and values not above zero are ignored
-     */
-    public final DoubleProperty zoomProperty() {
-        return zoom;
     }
 
     public final double getFontScale() {
@@ -135,12 +120,6 @@ public class WebView extends Region implements AutoCloseable {
     }
 
     private final WebEngine engine = new WebEngine();
-    private final DoubleProperty zoom = new SimpleDoubleProperty(this, "zoom", 1) {
-        @Override
-        protected void invalidated() {
-            engine.setZoom(get());
-        }
-    };
     private final DoubleProperty fontScale = new SimpleDoubleProperty(this, "fontScale", 1) {
         @Override
         protected void invalidated() {

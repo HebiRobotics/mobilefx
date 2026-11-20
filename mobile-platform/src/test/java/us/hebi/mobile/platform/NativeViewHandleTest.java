@@ -2,6 +2,9 @@ package us.hebi.mobile.platform;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -37,11 +40,27 @@ public class NativeViewHandleTest {
         assertEquals(0, outer.getId());
     }
 
+    @Test
+    public void appearanceGoesToTheHandler() {
+        List<MobilePlatform.Appearance> seen = new ArrayList<>();
+        NativeViewHandle view = NativeViewHandle.of(5);
+        view.setOnAppearance(seen::add);
+        view.setAppearance(MobilePlatform.Appearance.DARK);
+        view.setAppearance(MobilePlatform.Appearance.SYSTEM);
+        view.close();
+        view.setAppearance(MobilePlatform.Appearance.LIGHT);
+        NativeViewHandle none = NativeViewHandle.of(0);
+        none.setOnAppearance(seen::add);
+        none.setAppearance(MobilePlatform.Appearance.LIGHT);
+        assertEquals(List.of(MobilePlatform.Appearance.DARK, MobilePlatform.Appearance.SYSTEM), seen);
+    }
+
     private static void useAndClose(NativeViewHandle view) {
         view.setFrame(10, 20, 300, 200);
         view.setShown(false);
         view.setShown(true);
         view.setInteractive(false);
+        view.setAppearance(MobilePlatform.Appearance.DARK);
         view.close();
         view.close();
     }

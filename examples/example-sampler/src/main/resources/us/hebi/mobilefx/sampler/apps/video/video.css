@@ -1,0 +1,14 @@
+/* The Native Video demo (VideoPage): the video letterboxed in black, and the controls over it on a translucent near
+   black in the dark scheme, as video is dark whatever the app's theme. */
+
+.video .media-view {
+    -fx-background-color: black;
+}
+
+.video-controls {
+    -fx-background-color: rgba(20, 18, 24, 0.72);
+    -fx-background-radius: 24px;
+    -fx-padding: 0 16px 0 4px;
+    -fx-spacing: 8px;
+    -fx-alignment: center-left;
+}

@@ -66,7 +66,7 @@ public class CupertinoSliderSkin extends SliderSkin {
     protected void layoutChildren(double x, double y, double width, double height) {
         inLayout = true;
         try {
-            super.layoutChildren(x, y, width, height);
+            Skins.layOutSlider(getSkinnable(), thumb, x, y, height, () -> super.layoutChildren(x, y, width, height));
         } finally {
             inLayout = false;
         }

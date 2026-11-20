@@ -101,6 +101,26 @@ public class WebErrorTest {
         });
     }
 
+    @Test
+    public void throwingHandlerIsReported() {
+        FxTester.runAndWait(() -> {
+            var thread = Thread.currentThread();
+            var previous = thread.getUncaughtExceptionHandler();
+            var reported = new ArrayList<Throwable>();
+            thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
+            try {
+                var failure = new IllegalStateException("handler");
+                engine.setOnError(event -> {
+                    throw failure;
+                });
+                WebEngine.onProcessGone(null, 1000);
+                assertEquals(List.of(failure), reported);
+            } finally {
+                thread.setUncaughtExceptionHandler(previous);
+            }
+        });
+    }
+
     private WebEngine engine;
     private final List<WebErrorEvent> events = new ArrayList<>();
 

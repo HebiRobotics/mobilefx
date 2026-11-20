@@ -140,6 +140,25 @@ final class Skins {
         });
     }
 
+    /**
+     * Runs SliderSkin's layout and puts the thumb at the minimum of a slider without a range, where SliderSkin puts
+     * it at NaN, which differs from itself and asks the slider for another pass every pass. Such a thumb sits out
+     * the slider's layout requests.
+     */
+    static void layOutSlider(Slider slider, Region thumb, double x, double y, double height, Runnable layout) {
+        boolean empty = !(slider.getMax() > slider.getMin());
+        thumb.setManaged(!empty);
+        layout.run();
+        if (!empty) {
+            return;
+        }
+        if (slider.getOrientation() == Orientation.HORIZONTAL) {
+            thumb.setLayoutX(x);
+        } else {
+            thumb.setLayoutY(y + slider.snapSizeY(height - thumb.getHeight()));
+        }
+    }
+
     private static final class ThumbGrab {
         // in the slider, and the value's fraction of the range there
         Point2D at;

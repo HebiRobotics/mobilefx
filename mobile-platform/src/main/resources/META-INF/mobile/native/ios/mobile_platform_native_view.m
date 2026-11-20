@@ -250,6 +250,13 @@ void mobile_platform_native_view_set_interactive(int viewId, int interactive) {
     });
 }
 
+void mobile_platform_native_view_set_appearance(int viewId, int appearance) {
+    withEntry(viewId, ^(MobilePlatformNativeView *entry) {
+        entry.view.overrideUserInterfaceStyle = appearance < 0 ? UIUserInterfaceStyleUnspecified
+                : appearance == 0 ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark;
+    });
+}
+
 void mobile_platform_native_view_close(int viewId) {
     os_unfair_lock_lock(&pendingLock);
     [pending removeObjectForKey:@(viewId)];

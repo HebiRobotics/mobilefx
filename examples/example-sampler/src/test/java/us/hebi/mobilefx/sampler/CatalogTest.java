@@ -264,7 +264,8 @@ public class CatalogTest {
             assertEquals(List.of("Demos", "Patterns", "Components", "Styles"), catalog.getContent().lookupAll(".app-section-title")
                     .stream().map(title -> ((Label) title).getText()).toList());
             var groups = rows(catalog).getChildren().stream().filter(ListGroup.class::isInstance).map(ListGroup.class::cast).toList();
-            assertEquals(List.of("Chat", "Swipe Lists", "Photo Viewer", "Cards & Sheets", "Sign-in Flow"), titles(groups.getFirst()));
+            assertEquals(List.of("Chat", "Swipe Lists", "Photo Viewer", "Cards & Sheets", "Sign-in Flow", "Native Web View",
+                    "Native Video"), titles(groups.getFirst()));
             assertEquals(List.of("Color", "Typography", "Icons"), titles(groups.getLast()));
             assertNull(groups.getFirst().getHeader());
             assertNull(groups.getLast().getHeader());

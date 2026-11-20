@@ -55,11 +55,13 @@
         <module>mobile-sensors</module>
         <module>mobile-location</module>
         <module>mobile-files</module>
+        <module>mobile-browser</module>
         <module>mobile-camera</module>
         <module>mobile-pictures</module>
         <module>mobilefx-styles</module>
         <module>mobilefx-controls</module>
         <module>mobilefx-web</module>
+        <module>mobilefx-media</module>
         <module>examples</module>
     </modules>
 
@@ -132,6 +134,11 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
+                <groupId>us.hebi.mobilefx</groupId>
+                <artifactId>mobilefx-media</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobile-network</artifactId>
                 <version>${project.version}</version>
@@ -149,6 +156,11 @@
             <dependency>
                 <groupId>us.hebi.mobile</groupId>
                 <artifactId>mobile-files</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.mobile</groupId>
+                <artifactId>mobile-browser</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

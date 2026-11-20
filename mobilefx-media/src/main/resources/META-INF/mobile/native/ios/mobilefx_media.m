@@ -1,0 +1,453 @@
+// iOS natives of the media player and view, linked into the image: an AVPlayer per player and an AVPlayerLayer per
+// view, whose observers call back into the image on the main thread.
+
+#import <UIKit/UIKit.h>
+#import <AVFoundation/AVFoundation.h>
+#include <stdatomic.h>
+#include "mobile_platform.h"
+
+// Entry points of the image, whose header does not exist yet when this compiles
+void mobilefx_media_on_ready(void *thread, int player, long long durationMs);
+void mobilefx_media_on_video_size(void *thread, int player, int width, int height);
+void mobilefx_media_on_state(void *thread, int player, int state);
+void mobilefx_media_on_time(void *thread, int player, long long positionMs);
+void mobilefx_media_on_buffer(void *thread, int player, long long bufferedMs);
+void mobilefx_media_on_end(void *thread, int player);
+void mobilefx_media_on_error(void *thread, int player, int type, const char *message);
+
+// The KVO context of the players
+static void *const OBSERVED = (void *) &OBSERVED;
+
+// The interval of the time upcalls while playing, video_player's
+static const double TIME_INTERVAL_SECONDS = 0.1;
+
+// A copy of a C string, nil for NULL or bytes that are not UTF-8
+static NSString *copyString(const char *string) {
+    return string == NULL ? nil : [NSString stringWithUTF8String:string];
+}
+
+// The bytes of a string for an upcall, "" for nil, which the image copies before they are released
+static const char *utf8(NSString *string) {
+    return string == nil ? "" : string.UTF8String;
+}
+
+// A time in milliseconds, -1 for an invalid or indefinite one
+static long long millisOf(CMTime time) {
+    return CMTIME_IS_NUMERIC(time) ? llround(CMTimeGetSeconds(time) * 1000) : -1;
+}
+
+// MediaException.Type of an error or the first of its underlying errors that tells
+static int errorType(NSError *error) {
+    for (NSError *cause = error; cause != nil; cause = cause.userInfo[NSUnderlyingErrorKey]) {
+        if ([cause.domain isEqualToString:NSURLErrorDomain]) {
+            return 1;
+        }
+        if ([cause.domain isEqualToString:AVFoundationErrorDomain]) {
+            switch (cause.code) {
+                case AVErrorFileFormatNotRecognized:
+                case AVErrorDecoderNotFound:
+                case AVErrorFormatUnsupported:
+                    return 2;
+                case AVErrorFileFailedToParse:
+                    return 3;
+            }
+        }
+    }
+    return 4;
+}
+
+// Main thread only: an AVPlayer and its observers, which close removes
+@interface MobilefxMediaPlayer : NSObject
+@property (nonatomic, readonly) int playerId;
+@property (nonatomic, readonly) AVPlayer *player;
+@property (nonatomic) int viewId;
+- (void)seek:(long long)positionMs;
+- (void)setLooping:(BOOL)looping;
+- (void)close;
+@end
+
+// Main thread only: a view whose layer shows a player, stretched to its frame as Java places it at the fit
+@interface MobilefxMediaView : UIView
+@property (nonatomic) int playerId;
+@end
+
+@implementation MobilefxMediaView
+
++ (Class)layerClass {
+    return AVPlayerLayer.class;
+}
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        ((AVPlayerLayer *) self.layer).videoGravity = AVLayerVideoGravityResize;
+    }
+    return self;
+}
+
+- (void)setPlayer:(AVPlayer *)player playerId:(int)playerId {
+    ((AVPlayerLayer *) self.layer).player = player;
+    _playerId = playerId;
+}
+
+@end
+
+// The media view of an id, nil for none, another kind and once closed
+static MobilefxMediaView *viewOf(int viewId) {
+    UIView *view = viewId == 0 ? nil : mobile_platform_native_view_get(viewId);
+    return [view isKindOfClass:MobilefxMediaView.class] ? (MobilefxMediaView *) view : nil;
+}
+
+// Main thread only, by player id
+static NSMutableDictionary<NSNumber *, MobilefxMediaPlayer *> *players;
+
+// Main thread only: whether a play switched the app to the Playback category
+static BOOL playbackCategory;
+
+// The last player id, 0 = no native
+static atomic_int lastPlayer;
+
+// The player of an id, nil for none and once closed
+static MobilefxMediaPlayer *playerOf(int playerId) {
+    return players[@(playerId)];
+}
+
+@implementation MobilefxMediaPlayer {
+    AVPlayerItem *_item;
+    id _timeObserver;
+    id _endObserver;
+    id _failObserver;
+    id _foregroundObserver;
+    BOOL _looping;
+    BOOL _ready;
+    BOOL _failed;
+    BOOL _closed;
+    int _state;
+    CGSize _videoSize;
+    long long _buffered;
+}
+
+- (instancetype)initWithId:(int)playerId url:(NSURL *)url {
+    if ((self = [super init])) {
+        _playerId = playerId;
+        _item = [AVPlayerItem playerItemWithURL:url];
+        _player = [AVPlayer playerWithPlayerItem:_item];
+        _player.actionAtItemEnd = AVPlayerActionAtItemEndPause;
+        _buffered = -1;
+        [_item addObserver:self forKeyPath:@"status" options:NSKeyValueObservingOptionInitial context:OBSERVED];
+        [_item addObserver:self forKeyPath:@"presentationSize" options:0 context:OBSERVED];
+        [_item addObserver:self forKeyPath:@"loadedTimeRanges" options:0 context:OBSERVED];
+        [_player addObserver:self forKeyPath:@"timeControlStatus" options:0 context:OBSERVED];
+        __weak MobilefxMediaPlayer *weakSelf = self;
+        NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+        _endObserver = [center addObserverForName:AVPlayerItemDidPlayToEndTimeNotification object:_item
+                queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
+            [weakSelf ended];
+        }];
+        _failObserver = [center addObserverForName:AVPlayerItemFailedToPlayToEndTimeNotification object:_item
+                queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
+            [weakSelf fail:notification.userInfo[AVPlayerItemFailedToPlayToEndTimeErrorKey]];
+        }];
+        // The layer drops its picture in the background and comes back at the keyframe before a paused time
+        _foregroundObserver = [center addObserverForName:UIApplicationWillEnterForegroundNotification object:nil
+                queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
+            MobilefxMediaPlayer *player = weakSelf;
+            if (player != nil && player->_player.rate == 0) {
+                [player->_player seekToTime:player->_player.currentTime toleranceBefore:kCMTimeZero
+                             toleranceAfter:kCMTimeZero];
+            }
+        }];
+    }
+    return self;
+}
+
+- (void)close {
+    _closed = YES;
+    [self removeTimeObserver];
+    [_item removeObserver:self forKeyPath:@"status" context:OBSERVED];
+    [_item removeObserver:self forKeyPath:@"presentationSize" context:OBSERVED];
+    [_item removeObserver:self forKeyPath:@"loadedTimeRanges" context:OBSERVED];
+    [_player removeObserver:self forKeyPath:@"timeControlStatus" context:OBSERVED];
+    [NSNotificationCenter.defaultCenter removeObserver:_endObserver];
+    [NSNotificationCenter.defaultCenter removeObserver:_failObserver];
+    [NSNotificationCenter.defaultCenter removeObserver:_foregroundObserver];
+    [viewOf(_viewId) setPlayer:nil playerId:0];
+    _viewId = 0;
+    [_player pause];
+    [_player replaceCurrentItemWithPlayerItem:nil];
+}
+
+- (void)removeTimeObserver {
+    if (_timeObserver != nil) {
+        [_player removeTimeObserver:_timeObserver];
+        _timeObserver = nil;
+    }
+}
+
+// AVFoundation may change these on another thread, the upcalls go on the main thread
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change
+                       context:(void *)context {
+    if (context != OBSERVED) {
+        [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
+        return;
+    }
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self changed:keyPath];
+        });
+        return;
+    }
+    [self changed:keyPath];
+}
+
+- (void)changed:(NSString *)keyPath {
+    void *thread = mobile_platform_thread();
+    if (_closed || thread == NULL) {
+        return;
+    }
+    if ([keyPath isEqualToString:@"status"]) {
+        if (_item.status == AVPlayerItemStatusReadyToPlay && !_ready) {
+            _ready = YES;
+            [self sendVideoSize:thread];
+            CMTime duration = _item.duration;
+            mobilefx_media_on_ready(thread, _playerId, CMTIME_IS_INDEFINITE(duration) ? -2 : millisOf(duration));
+        } else if (_item.status == AVPlayerItemStatusFailed) {
+            [self fail:_item.error];
+        }
+    } else if ([keyPath isEqualToString:@"presentationSize"]) {
+        [self sendVideoSize:thread];
+    } else if ([keyPath isEqualToString:@"loadedTimeRanges"]) {
+        [self sendBuffer:thread];
+    } else {
+        [self sendState:thread];
+    }
+}
+
+// presentationSize is display oriented, 0 x 0 for audio and while unknown
+- (void)sendVideoSize:(void *)thread {
+    CGSize size = _item.presentationSize;
+    if (size.width > 0 && size.height > 0 && !CGSizeEqualToSize(size, _videoSize)) {
+        _videoSize = size;
+        mobilefx_media_on_video_size(thread, _playerId, (int) lround(size.width), (int) lround(size.height));
+    }
+}
+
+// The end of the loaded range at the current time, the current time where none holds it
+- (void)sendBuffer:(void *)thread {
+    CMTime now = _item.currentTime;
+    CMTime end = now;
+    for (NSValue *value in _item.loadedTimeRanges) {
+        CMTimeRange range = value.CMTimeRangeValue;
+        if (CMTimeRangeContainsTime(range, now) || CMTimeCompare(CMTimeRangeGetEnd(range), now) == 0) {
+            end = CMTimeMaximum(end, CMTimeRangeGetEnd(range));
+        }
+    }
+    long long buffered = millisOf(end);
+    if (buffered >= 0 && buffered != _buffered) {
+        _buffered = buffered;
+        mobilefx_media_on_buffer(thread, _playerId, buffered);
+    }
+}
+
+// The periodic observer exists only while not at rest, so nothing calls into the image there
+- (void)sendState:(void *)thread {
+    AVPlayerTimeControlStatus status = _player.timeControlStatus;
+    int state = status == AVPlayerTimeControlStatusPlaying ? 1
+            : status == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate ? 2 : 0;
+    if (state == _state) {
+        return;
+    }
+    _state = state;
+    if (state == 0) {
+        [self removeTimeObserver];
+        [self sendTime:thread];
+    } else if (_timeObserver == nil) {
+        __weak MobilefxMediaPlayer *weakSelf = self;
+        _timeObserver = [_player addPeriodicTimeObserverForInterval:CMTimeMakeWithSeconds(TIME_INTERVAL_SECONDS,
+                NSEC_PER_SEC) queue:dispatch_get_main_queue() usingBlock:^(CMTime time) {
+            [weakSelf timeChanged];
+        }];
+    }
+    mobilefx_media_on_state(thread, _playerId, state);
+}
+
+- (void)timeChanged {
+    void *thread = mobile_platform_thread();
+    if (!_closed && _state == 1 && thread != NULL) {
+        [self sendTime:thread];
+    }
+}
+
+- (void)sendTime:(void *)thread {
+    long long position = millisOf(_player.currentTime);
+    if (position >= 0) {
+        mobilefx_media_on_time(thread, _playerId, position);
+    }
+}
+
+- (void)seek:(long long)positionMs {
+    __weak MobilefxMediaPlayer *weakSelf = self;
+    [_player seekToTime:CMTimeMake(positionMs, 1000) toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero
+            completionHandler:^(BOOL finished) {
+        if (finished) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [weakSelf timeSought];
+            });
+        }
+    }];
+}
+
+- (void)timeSought {
+    void *thread = mobile_platform_thread();
+    if (!_closed && thread != NULL) {
+        [self sendTime:thread];
+    }
+}
+
+// Looping keeps the rate at the end, so the seek to zero plays on without a pause in between
+- (void)setLooping:(BOOL)looping {
+    _looping = looping;
+    _player.actionAtItemEnd = looping ? AVPlayerActionAtItemEndNone : AVPlayerActionAtItemEndPause;
+}
+
+- (void)ended {
+    void *thread = mobile_platform_thread();
+    if (_closed || thread == NULL) {
+        return;
+    }
+    [self sendTime:thread];
+    mobilefx_media_on_end(thread, _playerId);
+    if (_looping) {
+        [_player seekToTime:kCMTimeZero toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero];
+        [_player play];
+    }
+}
+
+// Every error is fatal in the image, so only the first is sent
+- (void)fail:(NSError *)error {
+    void *thread = mobile_platform_thread();
+    if (_closed || _failed || thread == NULL) {
+        return;
+    }
+    _failed = YES;
+    NSString *message = error.localizedDescription ?: @"Playback failed";
+    mobilefx_media_on_error(thread, _playerId, errorType(error), utf8(message));
+}
+
+@end
+
+// MediaPlayer in the image calls this from any thread: the id of a new paused player, which prepares on the main
+// queue. A URL that does not parse fails as inaccessible
+int mobilefx_media_player_create(const char *url) {
+    NSString *string = copyString(url);
+    int playerId = atomic_fetch_add(&lastPlayer, 1) + 1;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSURL *parsed = string == nil ? nil : [NSURL URLWithString:string];
+        if (parsed == nil) {
+            void *thread = mobile_platform_thread();
+            if (thread != NULL) {
+                mobilefx_media_on_error(thread, playerId, 1, "Invalid URL");
+            }
+            return;
+        }
+        if (players == nil) {
+            players = [NSMutableDictionary dictionary];
+        }
+        players[@(playerId)] = [[MobilefxMediaPlayer alloc] initWithId:playerId url:parsed];
+    });
+    return playerId;
+}
+
+// MediaPlayer.play in the image calls this from any thread at the rate set last. The first play switches the app
+// to the Playback category, as the ring switch silences the default one
+void mobilefx_media_player_play(int player) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMediaPlayer *mediaPlayer = playerOf(player);
+        if (mediaPlayer == nil) {
+            return;
+        }
+        if (!playbackCategory) {
+            playbackCategory = YES;
+            [AVAudioSession.sharedInstance setCategory:AVAudioSessionCategoryPlayback error:nil];
+        }
+        [mediaPlayer.player play];
+    });
+}
+
+// MediaPlayer.pause in the image calls this from any thread
+void mobilefx_media_player_pause(int player) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [playerOf(player).player pause];
+    });
+}
+
+// MediaPlayer.seek in the image calls this from any thread, the position in milliseconds
+void mobilefx_media_player_seek(int player, long long positionMs) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [playerOf(player) seek:positionMs];
+    });
+}
+
+// MediaPlayer's rate in the image calls this from any thread, now when playing, else at the next play. Writing
+// AVPlayer.rate at rest would start playback, play takes defaultRate
+void mobilefx_media_player_set_rate(int player, double rate) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        AVPlayer *avPlayer = playerOf(player).player;
+        avPlayer.defaultRate = (float) rate;
+        if (avPlayer.rate != 0) {
+            avPlayer.rate = (float) rate;
+        }
+    });
+}
+
+// MediaPlayer's volume in the image calls this from any thread, from 0 to 1
+void mobilefx_media_player_set_volume(int player, double volume) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        playerOf(player).player.volume = (float) volume;
+    });
+}
+
+// MediaPlayer's cycle count in the image calls this from any thread
+void mobilefx_media_player_set_looping(int player, int looping) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [playerOf(player) setLooping:looping != 0];
+    });
+}
+
+// MediaPlayer.dispose in the image calls this from any thread: removes the observers, unbinds and releases the player
+void mobilefx_media_player_close(int player) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [playerOf(player) close];
+        [players removeObjectForKey:@(player)];
+    });
+}
+
+// MediaView in the image calls this from any thread: the id of a new view. Closing the handle unbinds its player,
+// which plays on as audio
+int mobilefx_media_view_create(void) {
+    return mobile_platform_native_view_add(^UIView *{
+        return [[MobilefxMediaView alloc] initWithFrame:CGRectZero];
+    }, ^(UIView *view) {
+        MobilefxMediaView *mediaView = (MobilefxMediaView *) view;
+        playerOf(mediaView.playerId).viewId = 0;
+        [mediaView setPlayer:nil playerId:0];
+    });
+}
+
+// MediaView's player in the image calls this from any thread, 0 for none. One view per player, so a player
+// another view shows moves here
+void mobilefx_media_view_set_player(int view, int player) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMediaView *mediaView = viewOf(view);
+        if (mediaView == nil) {
+            return;
+        }
+        playerOf(mediaView.playerId).viewId = 0;
+        [mediaView setPlayer:nil playerId:0];
+        MobilefxMediaPlayer *mediaPlayer = playerOf(player);
+        if (mediaPlayer != nil) {
+            [viewOf(mediaPlayer.viewId) setPlayer:nil playerId:0];
+            mediaPlayer.viewId = view;
+            [mediaView setPlayer:mediaPlayer.player playerId:player];
+        }
+    });
+}

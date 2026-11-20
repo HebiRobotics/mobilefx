@@ -23,6 +23,7 @@ void mobile_platform_add_start_param(const char *param);
 void mobile_platform_native_view_set_frame(int id, double x, double y, double width, double height);
 void mobile_platform_native_view_set_shown(int id, int shown);
 void mobile_platform_native_view_set_interactive(int id, int interactive);
+void mobile_platform_native_view_set_appearance(int id, int appearance);
 void mobile_platform_native_view_close(int id);
 
 #ifdef __APPLE__

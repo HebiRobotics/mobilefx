@@ -267,6 +267,7 @@ ios | [pressed] | opacity | .list-item .trailing Button.button.outlined
 ios | [pressed] | opacity | .list-item .trailing Button.button.success
 ios | [pressed] | opacity | .list-item .trailing Button.button.tonal
 ios | [pressed] | opacity | .list-item .trailing MenuButton.menu-button.button-icon
+ios | [pressed] | opacity | .page .empty-state Button.button.flat
 ios | [pressed] | opacity | .page .sign-in Button.button.accent.fill-width
 ios | [pressed] | opacity | .page .sign-in Button.button.flat.fill-width
 ios | [pressed] | opacity | .scroll-pane .viewport Button.button

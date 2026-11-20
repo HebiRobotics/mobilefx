@@ -20,6 +20,8 @@ void mobilefx_web_on_navigation(void *thread, int id, long long call, const char
 void mobilefx_web_on_permission(void *thread, int id, long long call, const char *origin, int kinds);
 void mobilefx_web_on_http_error(void *thread, int id, const char *url, int status);
 void mobilefx_web_on_process_gone(void *thread, int id);
+void mobilefx_web_on_download(void *thread, int id, const char *url, const char *mimeType, const char *suggestedName,
+        long long contentLength);
 void mobilefx_web_on_cookies(void *thread, long long call, const char *json);
 void mobilefx_web_on_data_done(void *thread, long long call, int ok);
 
@@ -274,6 +276,15 @@ static WKUserScript *startScript(NSString *source) {
                                                       decisionHandler:(void (^)(WKNavigationActionPolicy, WKWebpagePreferences *))decisionHandler {
     preferences.allowsContentJavaScript = _javaScriptEnabled;
     WKFrameInfo *target = navigationAction.targetFrame;
+    // A link with the download attribute is a download event, not a page, as on Android
+    if (navigationAction.shouldPerformDownload && (target == nil || target.isMainFrame)) {
+        decisionHandler(WKNavigationActionPolicyCancel, preferences);
+        void *thread = mobile_platform_thread();
+        if (thread != NULL) {
+            mobilefx_web_on_download(thread, _viewId, utf8(navigationAction.request.URL.absoluteString), "", "", -1);
+        }
+        return;
+    }
     NSURLRequest *request = navigationAction.request;
     BOOL ownLoad = _ownLoad && target.isMainFrame;
     if (target.isMainFrame) {
@@ -367,6 +378,13 @@ static WKUserScript *startScript(NSString *source) {
         void *thread = status >= 400 ? mobile_platform_thread() : NULL;
         if (thread != NULL) {
             mobilefx_web_on_http_error(thread, _viewId, utf8(response.URL.absoluteString), (int) status);
+        }
+    }
+    if (navigationResponse.isForMainFrame && !navigationResponse.canShowMIMEType) {
+        void *thread = mobile_platform_thread();
+        if (thread != NULL) {
+            mobilefx_web_on_download(thread, _viewId, utf8(response.URL.absoluteString), utf8(response.MIMEType),
+                    utf8(response.suggestedFilename), response.expectedContentLength);
         }
     }
     decisionHandler(navigationResponse.canShowMIMEType ? WKNavigationResponsePolicyAllow : WKNavigationResponsePolicyCancel);
@@ -480,6 +498,13 @@ static WKUserScript *startScript(NSString *source) {
 - (void)webView:(WKWebView *)webView requestMediaCapturePermissionForOrigin:(WKSecurityOrigin *)origin
         initiatedByFrame:(WKFrameInfo *)frame type:(WKMediaCaptureType)type
         decisionHandler:(void (^)(WKPermissionDecision))decisionHandler {
+    // iOS ends the app when a capture starts without the Info.plist's reason, so a page cannot ask then
+    NSDictionary *info = NSBundle.mainBundle.infoDictionary;
+    if ((type != WKMediaCaptureTypeMicrophone && info[@"NSCameraUsageDescription"] == nil)
+            || (type != WKMediaCaptureTypeCamera && info[@"NSMicrophoneUsageDescription"] == nil)) {
+        decisionHandler(WKPermissionDecisionDeny);
+        return;
+    }
     if (!_permissionHandler) {
         decisionHandler(WKPermissionDecisionPrompt);
         return;
@@ -518,8 +543,14 @@ int mobilefx_web_create(void) {
         configuration.allowsInlineMediaPlayback = YES;
         return [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
     }, ^(UIView *view) {
-        [delegateOf(viewId) detach];
+        MobilefxWebDelegate *delegate = delegateOf(viewId);
+        [delegate detach];
         [delegates removeObjectForKey:@(viewId)];
+        // A close from inside one of the delegate's callbacks returns into it, so both live until the next turn
+        dispatch_async(dispatch_get_main_queue(), ^{
+            (void) delegate;
+            (void) view;
+        });
     });
     dispatch_async(dispatch_get_main_queue(), ^{
         WKWebView *webView = (WKWebView *) mobile_platform_native_view_get(viewId);
@@ -555,8 +586,8 @@ void mobilefx_web_load(int viewId, const char *url) {
     });
 }
 
-// WebEngine.loadContent0 in the image calls this from any thread: text/html as a string, anything else as
-// UTF-8 data, whose base URL may not be nil and is about:blank without one
+// WebEngine.loadContent0 in the image calls this from any thread: as a simulated response of the base URL, or
+// about:blank without one, since loadHTMLString and loadData keep the page out of the history (no pushState)
 void mobilefx_web_load_content(int viewId, const char *content, const char *mimeType, const char *baseUri) {
     NSString *contentString = copyString(content);
     NSString *mimeString = copyString(mimeType);
@@ -569,12 +600,11 @@ void mobilefx_web_load_content(int viewId, const char *content, const char *mime
         }
         delegate.ownLoad = YES;
         NSURL *base = baseString == nil ? nil : [NSURL URLWithString:baseString];
-        if ([mimeString caseInsensitiveCompare:@"text/html"] == NSOrderedSame) {
-            [webView loadHTMLString:contentString baseURL:base];
-        } else {
-            [webView loadData:[contentString dataUsingEncoding:NSUTF8StringEncoding] MIMEType:mimeString
-                    characterEncodingName:@"UTF-8" baseURL:base ?: [NSURL URLWithString:@"about:blank"]];
-        }
+        NSURL *url = base ?: [NSURL URLWithString:@"about:blank"];
+        NSData *data = [contentString dataUsingEncoding:NSUTF8StringEncoding];
+        NSURLResponse *response = [[NSURLResponse alloc] initWithURL:url MIMEType:mimeString
+                expectedContentLength:(NSInteger) data.length textEncodingName:@"UTF-8"];
+        [webView loadSimulatedRequest:[NSURLRequest requestWithURL:url] response:response responseData:data];
     });
 }
 
@@ -618,24 +648,18 @@ void mobilefx_web_set_user_agent(int viewId, const char *ua) {
     });
 }
 
-// WebEngine.setBackground0 in the image calls this from any thread, opaque only at full alpha
+// WebEngine.setBackground0 in the image calls this from any thread. Never opaque: an opaque web view draws white
+// under the page instead of this color
 void mobilefx_web_set_background(int viewId, int argb) {
     dispatch_async(dispatch_get_main_queue(), ^{
         WKWebView *webView = delegateOf(viewId).webView;
         unsigned int alpha = ((unsigned int) argb >> 24) & 0xff;
         UIColor *color = [UIColor colorWithRed:((argb >> 16) & 0xff) / 255.0 green:((argb >> 8) & 0xff) / 255.0
                                           blue:(argb & 0xff) / 255.0 alpha:alpha / 255.0];
-        webView.opaque = alpha == 0xff;
+        webView.opaque = NO;
         webView.backgroundColor = color;
         webView.scrollView.backgroundColor = color;
         webView.underPageBackgroundColor = color;
-    });
-}
-
-// WebEngine.setZoom0 in the image calls this from any thread
-void mobilefx_web_set_zoom(int viewId, double zoom) {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        delegateOf(viewId).webView.pageZoom = zoom;
     });
 }
 

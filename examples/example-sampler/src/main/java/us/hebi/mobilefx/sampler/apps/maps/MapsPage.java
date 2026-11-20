@@ -1,7 +1,6 @@
 package us.hebi.mobilefx.sampler.apps.maps;
 
 import javafx.application.Platform;
-import javafx.beans.InvalidationListener;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckMenuItem;
@@ -94,16 +93,12 @@ public final class MapsPage extends Page {
         content.getStyleClass().add("maps");
         content.getStylesheets().add(STYLESHEET);
         content.getChildren().setAll(map, overlay);
-        // the map follows the app's light or dark while the page shows and closes with the page, which the sampler
-        // makes anew for each visit
+        // the map closes with the page, which the sampler makes anew for each visit
         content.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
-                MobileTheme.darkProperty().removeListener(dark);
                 stopLocating();
                 handle.close();
             } else if (old == null) {
-                MobileTheme.darkProperty().addListener(dark);
-                dark.invalidated(null);
                 if (MobileLocation.checkPermission() == PermissionStatus.GRANTED) {
                     NativeMap.showUserLocation(handle);
                 }
@@ -230,7 +225,6 @@ public final class MapsPage extends Page {
 
     private final StackPane content = new StackPane();
     private final NativeViewHandle handle = NativeMap.create(MobileTheme.isDark());
-    private final InvalidationListener dark = obs -> NativeMap.setDark(handle, MobileTheme.isDark());
     private final NativeView map = MobileFx.nativeView(handle);
     private final IconButton back = new IconButton(Icons.ARROW_BACK, button -> MobileRoot.of(button).back());
     private final SearchBar search = new SearchBar();

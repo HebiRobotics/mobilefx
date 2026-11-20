@@ -14,11 +14,13 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.DownloadListener;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebBackForwardList;
 import android.webkit.WebChromeClient;
@@ -202,22 +204,6 @@ public final class DalvikWebView {
                 state.background = argb;
                 if (state.view != null) {
                     state.view.setBackgroundColor(argb);
-                }
-            }
-        });
-    }
-
-    static void setZoom(final int id, final double zoom) {
-        MAIN.post(new Runnable() {
-            @Override
-            public void run() {
-                State state = states.get(id);
-                if (state == null) {
-                    return;
-                }
-                state.zoom = zoom;
-                if (state.view != null) {
-                    applyZoom(state, state.view);
                 }
             }
         });
@@ -521,30 +507,6 @@ public final class DalvikWebView {
         }
     }
 
-    // On the UI thread: CSS zoom on the root from a document-start script and on the page that shows now, none at 1
-    private static void applyZoom(State state, WebView view) {
-        if (state.zoomHandler != null) {
-            state.zoomHandler.remove();
-            state.zoomHandler = null;
-        }
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            if (!zoomWarned) {
-                Log.w("mobilefx-web", "This WebView has no document-start script, so no zoom");
-                zoomWarned = true;
-            }
-            return;
-        }
-        String script;
-        if (state.zoom != 1) {
-            script = "document.documentElement.style.setProperty('zoom', '" + Double.toString(state.zoom)
-                    + "', 'important');";
-            state.zoomHandler = WebViewCompat.addDocumentStartJavaScript(view, script, ALL_ORIGINS);
-        } else {
-            script = "document.documentElement.style.removeProperty('zoom');";
-        }
-        view.evaluateJavascript(script, null);
-    }
-
     // On the UI thread: the back-forward list as JSON to the image, unless it equals the last one sent
     private static void sendHistory(State state, WebView view) {
         WebBackForwardList list = view.copyBackForwardList();
@@ -595,7 +557,6 @@ public final class DalvikWebView {
         state.container.removeView(dead);
         dead.destroy();
         state.functionsHandler = null;
-        state.zoomHandler = null;
         state.listening = false;
         state.history = null;
         state.view = state.newWebView(state.container.getContext());
@@ -829,11 +790,16 @@ public final class DalvikWebView {
                     return true;
                 }
             });
+            view.setDownloadListener(new DownloadListener() {
+                @Override
+                public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype,
+                        long contentLength) {
+                    nativeDownload(id, url, mimetype, URLUtil.guessFileName(url, contentDisposition, mimetype),
+                            contentLength <= 0 ? -1 : contentLength);
+                }
+            });
             if (functions != null) {
                 applyFunctions(this, view);
-            }
-            if (zoom != 1) {
-                applyZoom(this, view);
             }
             if (stopped) {
                 view.onPause();
@@ -888,7 +854,6 @@ public final class DalvikWebView {
         boolean javaScript = true;
         String userAgent;
         Integer background;
-        double zoom = 1;
         double fontScale = 1;
         String url;
         String content;
@@ -898,7 +863,6 @@ public final class DalvikWebView {
         final Set<Long> calls = new HashSet<>();
         String functions;
         ScriptHandler functionsHandler;
-        ScriptHandler zoomHandler;
         boolean listening;
         long lastFunctionCall;
         final Map<Long, JavaScriptReplyProxy> functionCalls = new HashMap<>();
@@ -1040,6 +1004,9 @@ public final class DalvikWebView {
 
     private static native void nativeProcessGone(int id);
 
+    private static native void nativeDownload(int id, String url, String mimeType, String suggestedName,
+            long contentLength);
+
     private static native void nativeCookies(long call, String json);
 
     private static native void nativeDataDone(long call, boolean ok);
@@ -1052,7 +1019,6 @@ public final class DalvikWebView {
     private static final String CHANNEL = "__mobilefx"; // window.__mobilefx, the page's end of the message channel
     private static final Set<String> ALL_ORIGINS = Collections.singleton("*");
     private static boolean functionsWarned; // UI thread only
-    private static boolean zoomWarned; // UI thread only
     private static final Activities ACTIVITIES = new Activities();
     private static Application watched; // UI thread only, while a view exists
     private static boolean stopped; // UI thread only, the app's activity while watched

@@ -30,6 +30,7 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
@@ -172,6 +173,33 @@ public class AccessibleTreeTest {
             assertFalse(labels.contains("Under"), platform + " " + labels);
             assertFalse(labels.contains("Root"), platform + " no title of the page under it: " + labels);
         }
+    }
+
+    @Test
+    public void nativeViewAsOneElementInOrder() {
+        List<List<Element>> trees = onFx(() -> {
+            var camera = MobileFx.nativeView(NativeViewHandle.of(7));
+            camera.setAccessibleText("Camera");
+            camera.setPrefSize(100, 80);
+            var shell = new Shell(new Page("Root", new VBox(new Button("Before"), camera, new Button("After"))));
+            var root = new MobileRoot(shell);
+            show(root);
+            root.getScene().setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            root.getScene().getPreferences().setReducedMotion(true);
+            root.applyCss();
+            root.layout();
+            var before = new AccessibleTree().build();
+            shell.push(new Page("Pushed", new VBox(new Button("Over"))));
+            FxTester.finishTransitions();
+            root.applyCss();
+            root.layout();
+            return List.of(before, new AccessibleTree().build());
+        });
+        var shown = trees.getFirst().stream().filter(element -> element.kind() != Kind.TEXT).toList();
+        assertEquals(List.of(Kind.BUTTON, Kind.NATIVE, Kind.BUTTON), shown.stream().map(Element::kind).toList());
+        assertEquals("Camera", shown.get(1).label());
+        assertEquals("7", shown.get(1).value(), "the host finds its view by the handle's id");
+        assertTrue(trees.getLast().stream().noneMatch(element -> element.kind() == Kind.NATIVE), "not under the pushed page");
     }
 
     @Test

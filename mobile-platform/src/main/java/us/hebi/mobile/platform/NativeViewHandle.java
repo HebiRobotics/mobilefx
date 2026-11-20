@@ -7,6 +7,7 @@ import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CFunction;
 
 import java.lang.ref.Cleaner;
+import java.util.function.Consumer;
 
 /**
  * NativeViewHandle: a view of the platform below the app's, placed in scene px
@@ -48,6 +49,28 @@ public final class NativeViewHandle implements AutoCloseable {
         if (id != 0) {
             setInteractive0(id, interactive ? 1 : 0);
         }
+    }
+
+    /** Light or dark for the view, the handler's if one is set, else iOS's overrideUserInterfaceStyle and nothing on Android */
+    public void setAppearance(MobilePlatform.Appearance appearance) {
+        if (id == 0) {
+            return;
+        }
+        Consumer<MobilePlatform.Appearance> handler = onAppearance;
+        if (handler != null) {
+            handler.accept(appearance);
+            return;
+        }
+        setAppearance0(id, switch (appearance) {
+            case SYSTEM -> -1;
+            case LIGHT -> 0;
+            case DARK -> 1;
+        });
+    }
+
+    /** For a view that styles its own contents: gets setAppearance's value on the caller's thread instead of the default */
+    public void setOnAppearance(Consumer<MobilePlatform.Appearance> handler) {
+        onAppearance = handler;
     }
 
     /** Removes the view, every later call does nothing */
@@ -93,6 +116,7 @@ public final class NativeViewHandle implements AutoCloseable {
 
     private volatile int id;
     private volatile boolean closed;
+    private volatile Consumer<MobilePlatform.Appearance> onAppearance;
     private final Cleaner.Cleanable cleanable;
     private static final Cleaner CLEANER = Cleaner.create();
 
@@ -107,6 +131,10 @@ public final class NativeViewHandle implements AutoCloseable {
     }
 
     private static void setInteractive0(int id, int interactive) {
+        MobileNatives.missing();
+    }
+
+    private static void setAppearance0(int id, int appearance) {
         MobileNatives.missing();
     }
 
@@ -132,6 +160,10 @@ final class NativeViewHandleSubstitutions {
     @Substitute
     @CFunction("mobile_platform_native_view_set_interactive")
     private static native void setInteractive0(int id, int interactive);
+
+    @Substitute
+    @CFunction("mobile_platform_native_view_set_appearance")
+    private static native void setAppearance0(int id, int appearance);
 
     @Substitute
     @CFunction("mobile_platform_native_view_close")

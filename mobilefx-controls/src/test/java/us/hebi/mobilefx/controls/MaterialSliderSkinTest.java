@@ -327,6 +327,17 @@ public class MaterialSliderSkinTest {
         });
     }
 
+    @FxTest
+    public void emptyRangeRestsAtTheStart() throws Exception {
+        FxTester.runAndWait(() -> {
+            var slider = new Slider(0, 0, 0);
+            layOut(slider, MobileOs.ANDROID);
+            slider.getParent().layout();
+            assertEquals(slider.snappedLeftInset(), part(slider, "thumb").getLayoutX(), 0.5, "at the minimum");
+            assertFalse(slider.isNeedsLayout(), "no further pass");
+        });
+    }
+
     private static class PressableSlider extends Slider {
 
         PressableSlider(double min, double max, double value) {

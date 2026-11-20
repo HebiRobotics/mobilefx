@@ -697,5 +697,7 @@ public class SamplerPagesTest {
             {"Custom content in a sheet", "Dialogs and snackbars", "Custom content in a sheet"},
             {"List rows with controls", "Lists", "Disclosure and switch"},
             {"Orientation lock", "Orientation lock", "Push a landscape page with the screen on"},
-            {"Native Web View", "Native Web View", null}};
+            {"Native Web View", "Native Web View", null},
+            {"Native Video", "Native Video", null},
+            {"Web checks", "Web checks", null}};
 }

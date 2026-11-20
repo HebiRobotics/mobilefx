@@ -300,6 +300,24 @@ public final class WebEngine {
     }
 
     /**
+     * Told when a navigation turns out to be a file, from android.webkit.DownloadListener and a WKNavigationResponse
+     * that WebKit cannot show. Nothing is downloaded and the page stays: the app answers with MobilePlatform.openUrl
+     * or its own HTTP client. blob: and data: urls arrive too and are of no use outside the page. PDFs show inline on
+     * iOS and are downloads on Android. Not in JavaFX
+     */
+    public ObjectProperty<EventHandler<WebDownloadEvent>> onDownloadProperty() {
+        return onDownload;
+    }
+
+    public EventHandler<WebDownloadEvent> getOnDownload() {
+        return onDownload.get();
+    }
+
+    public void setOnDownload(EventHandler<WebDownloadEvent> value) {
+        onDownload.set(value);
+    }
+
+    /**
      * Asked when the page wants the camera, microphone or location, answered with grant() or deny() on the event,
      * now or later. A handler that throws denies. Without a handler each platform does what its web view does alone:
      * Android denies, iOS asks the user itself. Not in JavaFX
@@ -417,6 +435,15 @@ public final class WebEngine {
         fireError(new WebErrorEvent(this, WebErrorEvent.PROCESS_TERMINATED, "web content process terminated", getLocation(), 0));
     }
 
+    // dropped without a handler, one that throws is reported
+    void downloadStarted(String url, String mimeType, String suggestedName, long contentLength) {
+        var handler = onDownload.get();
+        if (closed || handler == null) {
+            return;
+        }
+        handler.handle(new WebDownloadEvent(this, WebDownloadEvent.DOWNLOAD, url, mimeType, suggestedName, contentLength));
+    }
+
     // json is the JSON of the wrapper's string, error a native one, both null for no result
     void scriptFinished(long call, String json, String error) {
         FxFuture<Object> result = scripts.remove(call);
@@ -433,7 +460,9 @@ public final class WebEngine {
                 result.complete(null);
                 return;
             }
-            var map = (Map<?, ?>) WebJson.parse((String) answer);
+            if (!(WebJson.parse((String) answer) instanceof Map<?, ?> map)) {
+                throw new IllegalArgumentException("object expected");
+            }
             if (map.containsKey("e")) {
                 result.completeExceptionally(new Exception(String.valueOf(map.get("e"))));
             } else {
@@ -602,13 +631,6 @@ public final class WebEngine {
     }
 
     // WebView's properties, sent to the native unless closed
-    void setZoom(double zoom) {
-        checkThread();
-        if (!closed && id != 0 && sendsScale(zoom)) {
-            setZoom0(id, zoom);
-        }
-    }
-
     void setFontScale(double scale) {
         checkThread();
         if (!closed && id != 0 && sendsScale(scale)) {
@@ -932,6 +954,7 @@ public final class WebEngine {
         }
     };
     private final ObjectProperty<EventHandler<WebErrorEvent>> onError = new SimpleObjectProperty<>(this, "onError");
+    private final ObjectProperty<EventHandler<WebDownloadEvent>> onDownload = new SimpleObjectProperty<>(this, "onDownload");
     private final ObjectProperty<EventHandler<WebPermissionEvent>> onPermissionRequest = new SimpleObjectProperty<>(this, "onPermissionRequest") {
         @Override
         protected void invalidated() {
@@ -973,7 +996,12 @@ public final class WebEngine {
 
     static void onFx(Runnable deliver) {
         if (Platform.isFxApplicationThread()) {
-            deliver.run();
+            try {
+                deliver.run();
+            } catch (Throwable e) {
+                Thread thread = Thread.currentThread();
+                thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+            }
         } else {
             Platform.runLater(deliver);
         }
@@ -1082,6 +1110,15 @@ public final class WebEngine {
         onFx(id, WebEngine::processGone);
     }
 
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_web_on_download")
+    static void onDownload(IsolateThread thread, int id, CCharPointer url, CCharPointer mimeType, CCharPointer suggestedName, long contentLength) {
+        String url0 = nonEmpty(url);
+        String mimeType0 = nonEmpty(mimeType);
+        String suggestedName0 = nonEmpty(suggestedName);
+        onFx(id, engine -> engine.downloadStarted(url0, mimeType0, suggestedName0, contentLength));
+    }
+
     // ================== NATIVE SECTION ==================
 
     // the id of a new web view, 0 on the desktop
@@ -1111,10 +1148,6 @@ public final class WebEngine {
     }
 
     private static void setUserAgent0(int id, CCharPointer userAgent) {
-        MobileNatives.missing();
-    }
-
-    private static void setZoom0(int id, double zoom) {
         MobileNatives.missing();
     }
 
@@ -1214,10 +1247,6 @@ final class WebEngineSubstitutions {
     @Substitute
     @CFunction("mobilefx_web_set_user_agent")
     private static native void setUserAgent0(int id, CCharPointer userAgent);
-
-    @Substitute
-    @CFunction("mobilefx_web_set_zoom")
-    private static native void setZoom0(int id, double zoom);
 
     @Substitute
     @CFunction("mobilefx_web_set_font_scale")

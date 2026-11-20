@@ -1,0 +1,14 @@
+<button onclick="ask()">Camera and microphone</button>
+<video id="video" autoplay playsinline muted style="width: 100%"></video>
+<script>
+    show('secure ' + window.isSecureContext);
+    async function ask() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({video: true, audio: true});
+            document.getElementById('video').srcObject = stream;
+            report('resolved ' + stream.getTracks().map(track => track.kind).join(','));
+        } catch (e) {
+            report('rejected ' + e.name + ' ' + e.message);
+        }
+    }
+</script>

@@ -21,6 +21,8 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Window;
+import us.hebi.mobile.platform.NativeViewHandle;
+import us.hebi.mobilefx.controls.NativeView;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
@@ -47,7 +49,8 @@ final class AccessibleTree {
      */
     enum Kind {
         BUTTON, SWITCH, TOGGLE_BUTTON, CHECK_BOX, RADIO_BUTTON, TEXT_FIELD, TEXT, LIST_ITEM, LINK, SLIDER, TAB, POPUP_BUTTON,
-        SPINNER, PROGRESS
+        SPINNER, PROGRESS,
+        NATIVE // the platform's own view, the value its NativeViewHandle id
     }
 
     /**
@@ -202,6 +205,18 @@ final class AccessibleTree {
             if (clip == null) {
                 return;
             }
+        }
+        // the platform's view is one element that the host reads through to, a placeholder without a handle is none
+        if (node instanceof NativeView) {
+            Bounds shown = intersect(clip, node.localToScreen(node.getBoundsInLocal()));
+            if (shown != null && node.getProperties().get(NativeViewHandle.class) instanceof NativeViewHandle handle
+                    && !handle.isClosed() && handle.getId() != 0) {
+                Element element = new Element(node, idOf(node), Kind.NATIVE, string(node.getAccessibleText()),
+                        String.valueOf(handle.getId()), 0, shown, scroller, -1, -1);
+                list.add(element);
+                elements.put(element.id(), element);
+            }
+            return;
         }
         // a Pagination's dots, arrows and page number are one adjustable page control after its page, as UIPageControl
         Node read = node.getParent() instanceof Pagination pagination && node.getStyleClass().contains("pagination-control")

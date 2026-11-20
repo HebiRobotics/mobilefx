@@ -1,0 +1,8 @@
+<p>One file <input type="file" id="single"></p>
+<p>Several files <input type="file" id="multiple" multiple></p>
+<script>
+    for (const input of document.querySelectorAll('input')) {
+        input.addEventListener('change', () => report(input.id + ' ' + Array.from(input.files).map(file => file.name).join(',')));
+        input.addEventListener('cancel', () => report(input.id + ' cancelled'));
+    }
+</script>

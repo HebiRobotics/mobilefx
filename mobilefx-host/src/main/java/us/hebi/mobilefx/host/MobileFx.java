@@ -52,9 +52,11 @@ public final class MobileFx {
     }
 
     /**
-     * A NativeView of the platform's view, e.g. MobileCamera.getPreview() of mobile-camera; closing the handle stays the app's
+     * A NativeView of the platform's view, e.g. MobileCamera.getPreview() of mobile-camera, light or dark as the app while shown; closing the handle stays the app's
      */
     public static NativeView nativeView(NativeViewHandle view) {
+        InvalidationListener appearance = ignored -> pushAppearance(view);
+        pushAppearance(view);
         var node = new NativeView(new NativeView.Handle() {
             @Override
             public void setFrame(double x, double y, double width, double height) {
@@ -64,6 +66,11 @@ public final class MobileFx {
             @Override
             public void setShown(boolean shown) {
                 betweenRenders(() -> view.setShown(shown));
+                MobileTheme.darkProperty().removeListener(appearance);
+                if (shown) {
+                    MobileTheme.darkProperty().addListener(appearance);
+                    pushAppearance(view);
+                }
             }
 
             @Override
@@ -74,6 +81,12 @@ public final class MobileFx {
         // for the touches that HostBridge's pick gives the view
         node.getProperties().put(NativeViewHandle.class, view);
         return node;
+    }
+
+    // The app's appearance, which a shown view follows
+    private static void pushAppearance(NativeViewHandle view) {
+        var appearance = MobileTheme.isDark() ? MobilePlatform.Appearance.DARK : MobilePlatform.Appearance.LIGHT;
+        betweenRenders(() -> view.setAppearance(appearance));
     }
 
     // On iOS between two renders, so the next present takes the change along with the frame that shows it

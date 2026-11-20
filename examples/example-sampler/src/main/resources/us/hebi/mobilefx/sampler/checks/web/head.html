@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- The head of every web check's fixture (WebChecksPage): report shows a line and logs it through app.log -->
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 16px; }
+        button { font-size: 16px; margin: 4px 0; }
+    </style>
+    <script>
+        function show(line) {
+            const p = document.createElement('p');
+            p.textContent = line;
+            document.body.appendChild(p);
+        }
+        function report(line) {
+            show(line);
+            if (window.app) {
+                app.log(line);
+            }
+        }
+    </script>
+</head>
+<body>

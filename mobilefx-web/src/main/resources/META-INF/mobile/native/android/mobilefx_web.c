@@ -20,6 +20,8 @@ void mobilefx_web_on_navigation(void *thread, int id, long long call, const char
 void mobilefx_web_on_permission(void *thread, int id, long long call, const char *origin, int kinds);
 void mobilefx_web_on_http_error(void *thread, int id, const char *url, int status);
 void mobilefx_web_on_process_gone(void *thread, int id);
+void mobilefx_web_on_download(void *thread, int id, const char *url, const char *mimeType, const char *suggestedName,
+        long long contentLength);
 void mobilefx_web_on_cookies(void *thread, long long call, const char *json);
 void mobilefx_web_on_data_done(void *thread, long long call, int ok);
 
@@ -130,18 +132,6 @@ void mobilefx_web_set_background(int id, int argb) {
         return;
     }
     (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jint) argb);
-    mobile_platform_detach_dalvik(dalvikEnv, attached);
-}
-
-// Sets the page zoom, called directly by the image
-void mobilefx_web_set_zoom(int id, double zoom) {
-    int attached;
-    jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("setZoom", "(ID)V", &method, &attached);
-    if (dalvikEnv == NULL) {
-        return;
-    }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jdouble) zoom);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
@@ -493,6 +483,22 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativePro
         return;
     }
     mobilefx_web_on_process_gone(thread, id);
+}
+
+// A navigation turned out to be a file, contentLength -1 when unknown
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeDownload(
+        JNIEnv *env, jclass type, jint id, jstring url, jstring mimeType, jstring suggestedName, jlong contentLength) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    char *urlChars = mobile_platform_utf8_chars(env, url);
+    char *mimeTypeChars = mobile_platform_utf8_chars(env, mimeType);
+    char *suggestedNameChars = mobile_platform_utf8_chars(env, suggestedName);
+    mobilefx_web_on_download(thread, id, urlChars, mimeTypeChars, suggestedNameChars, contentLength);
+    free(urlChars);
+    free(mimeTypeChars);
+    free(suggestedNameChars);
 }
 
 // A URL's cookies as JSON text, NULL when reading them failed

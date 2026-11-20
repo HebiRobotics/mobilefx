@@ -1,0 +1,11 @@
+<p>A page without a base url that calls the app</p>
+<script>
+    show('typeof app ' + typeof app);
+    (async () => {
+        try {
+            report('ping ' + await app.ping(1));
+        } catch (e) {
+            report('ping failed ' + e);
+        }
+    })();
+</script>

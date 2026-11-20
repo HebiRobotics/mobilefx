@@ -206,6 +206,18 @@ public class CupertinoSliderSkinTest {
         });
     }
 
+    @FxTest
+    public void emptyRangeRestsAtTheStart() throws Exception {
+        FxTester.runAndWait(() -> {
+            var slider = new Slider(0, 0, 0);
+            layOut(slider, true);
+            slider.getParent().layout();
+            var thumb = part(slider, "thumb");
+            assertEquals(slider.snappedLeftInset(), thumb.getLayoutX() + thumb.getTranslateX(), 0.5, "at the minimum");
+            assertFalse(slider.isNeedsLayout(), "no further pass");
+        });
+    }
+
     private static void layOut(Slider slider, boolean reducedMotion) {
         var root = new StackPane(slider);
         var scene = new Scene(root, 300, 300);

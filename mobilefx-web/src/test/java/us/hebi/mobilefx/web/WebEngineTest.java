@@ -233,6 +233,15 @@ public class WebEngineTest {
     }
 
     @Test
+    public void badScriptResultsCompleteExceptionally() {
+        FxTester.runAndWait(() -> {
+            var future = engine.executeScript("1");
+            engine.scriptFinished(1, WebJson.quote("null"), null);
+            assertTrue(future.exceptionNow().getMessage().startsWith("bad script result"), future.exceptionNow().getMessage());
+        });
+    }
+
+    @Test
     public void loadAndCloseCancelOpenScripts() {
         FxTester.runAndWait(() -> {
             var beforeLoad = engine.executeScript("1");

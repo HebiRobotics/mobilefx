@@ -84,6 +84,7 @@ public class MobilePackageFeature implements Feature {
     private static final String MANIFEST_PART = "android/manifest.xml";
     private static final Pattern MANIFEST = Pattern.compile("<manifest\\b([^>]*)>(.*)</manifest>", Pattern.DOTALL);
     private static final Pattern APPLICATION = Pattern.compile("<application\\b([^>]*)>(.*)</application>", Pattern.DOTALL);
+    private static final Pattern QUERIES = Pattern.compile("<queries\\b([^>]*)>(.*)</queries>", Pattern.DOTALL);
     private static final Pattern ANDROID_NAMESPACE = Pattern.compile("(\\s+xmlns:android=\"[^\"]*\")?\\s*");
     private static final Pattern XML_COMMENT = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
     private static final String REQUEST_ACTIVITY = "us.hebi.mobile.platform.android.RequestActivity";
@@ -207,6 +208,7 @@ public class MobilePackageFeature implements Feature {
             }
         }));
         Set<String> permissions = new TreeSet<>();
+        Map<String, String> queries = new TreeMap<>();
         Map<String, String> components = new TreeMap<>();
         for (Map.Entry<String, Map<String, byte[]>> source : sources.entrySet()) {
             byte[] part = source.getValue().get(MANIFEST_PART);
@@ -214,6 +216,10 @@ public class MobilePackageFeature implements Feature {
                 String file = source.getKey() + "!" + MOBILE + MANIFEST_PART;
                 String manifest = manifestChildren(file, new String(part, StandardCharsets.UTF_8));
                 permissions.addAll(permissions(manifest));
+                String visible = queries(file, manifest);
+                if (!visible.isEmpty()) {
+                    queries.put(source.getKey(), visible);
+                }
                 String children = applicationChildren(file, manifest);
                 if (!children.isEmpty()) {
                     components.put(source.getKey(), children);
@@ -232,7 +238,7 @@ public class MobilePackageFeature implements Feature {
         }
         Path jniLibs = Files.createDirectories(main.resolve("jniLibs").resolve("arm64-v8a"));
         Files.copy(image, jniLibs.resolve(fileName));
-        Files.writeString(main.resolve("AndroidManifest.xml"), androidManifest(name, mainClass, permissions, components));
+        Files.writeString(main.resolve("AndroidManifest.xml"), androidManifest(name, mainClass, permissions, queries, components));
         Files.writeString(module.resolve("build.gradle.kts"), buildScript(name, compileSdk, androidMinSdk(), dependencies));
         Files.writeString(module.resolve("consumer-rules.pro"), keepRules(javaSources.keySet()));
 
@@ -447,13 +453,22 @@ public class MobilePackageFeature implements Feature {
         return coordinates;
     }
 
-    // Module name to the children of <application> it brings, in the order of the names. The main class is -H:Class, null
-    // without one
-    static String androidManifest(String name, String mainClass, Set<String> permissions, Map<String, String> components) {
+    // Module name to the children of <queries> and of <application> it brings, in the order of the names. The main class
+    // is -H:Class, null without one
+    static String androidManifest(String name, String mainClass, Set<String> permissions, Map<String, String> queries,
+                                  Map<String, String> components) {
         StringBuilder manifest = new StringBuilder("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
                 .append("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n");
         for (String permission : permissions) {
             manifest.append("    <uses-permission android:name=\"").append(permission).append("\" />\n");
+        }
+        if (!queries.isEmpty()) {
+            manifest.append("    <queries>\n");
+            queries.forEach((module, children) -> {
+                manifest.append("        <!-- ").append(module).append(" -->\n");
+                children.lines().forEach(line -> manifest.append(line.isBlank() ? "" : "        " + line).append('\n'));
+            });
+            manifest.append("    </queries>\n");
         }
         manifest.append("    <application>\n        <meta-data android:name=\"us.hebi.mobile.library\" android:value=\"")
                 .append(name).append("\" />\n");
@@ -508,6 +523,19 @@ public class MobilePackageFeature implements Feature {
         }
         // stripIndent counts the closing tag's line even when it is blank
         return application.group(2).stripTrailing().stripIndent().strip();
+    }
+
+    // What a module's <manifest> has inside its <queries>, the other apps it needs to see, if it has one
+    static String queries(String file, String manifest) {
+        Matcher queries = QUERIES.matcher(manifest);
+        if (!queries.find()) {
+            return "";
+        }
+        if (!ANDROID_NAMESPACE.matcher(queries.group(1)).matches()) {
+            throw new IllegalStateException(file + " has more than xmlns:android on <queries>, which has no attributes:"
+                    + queries.group(1));
+        }
+        return queries.group(2).stripTrailing().stripIndent().strip();
     }
 
     // Native code finds these classes and their members by name, which R8 does not see. A source file has one top-level class

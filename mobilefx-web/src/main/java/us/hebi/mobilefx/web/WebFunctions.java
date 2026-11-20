@@ -65,7 +65,9 @@ final class WebFunctions {
         String name;
         Object argument;
         try {
-            var request = (Map<?, ?>) WebJson.parse(message);
+            if (!(WebJson.parse(message) instanceof Map<?, ?> request)) {
+                throw new IllegalArgumentException("object expected");
+            }
             call = WebJson.write(request.get("c"));
             name = (String) request.get("f");
             argument = request.get("a");
@@ -81,7 +83,7 @@ final class WebFunctions {
         Object result;
         try {
             result = function.call(argument);
-        } catch (RuntimeException e) {
+        } catch (Throwable e) {
             reply.accept(error(call, messageOf(e)));
             return;
         }

@@ -71,7 +71,7 @@ public class MobilePackageFeatureTest {
                     </application>
                 </manifest>
                 """, MobilePackageFeature.androidManifest("hello-fx", null,
-                new TreeSet<>(Set.of("android.permission.INTERNET", "android.permission.CAMERA")),
+                new TreeSet<>(Set.of("android.permission.INTERNET", "android.permission.CAMERA")), Map.of(),
                 new TreeMap<>(Map.of("mobile-files", files, "mobile-ar", ar))));
     }
 
@@ -85,7 +85,37 @@ public class MobilePackageFeatureTest {
                         <activity android:name="us.hebi.mobile.platform.android.RequestActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false" />
                     </application>
                 </manifest>
-                """, MobilePackageFeature.androidManifest("hello", null, Set.of(), Map.of()));
+                """, MobilePackageFeature.androidManifest("hello", null, Set.of(), Map.of(), Map.of()));
+    }
+
+    @Test
+    public void queriesOfModulesGoIntoTheManifest() {
+        String browser = MobilePackageFeature.manifestChildren("module!file", """
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                    <queries>
+                        <intent>
+                            <action android:name="android.support.customtabs.action.CustomTabsService" />
+                        </intent>
+                    </queries>
+                </manifest>
+                """);
+        assertEquals("", MobilePackageFeature.applicationChildren("module!file", browser));
+        assertEquals("""
+                <?xml version="1.0" encoding="utf-8"?>
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                    <queries>
+                        <!-- mobile-browser -->
+                        <intent>
+                            <action android:name="android.support.customtabs.action.CustomTabsService" />
+                        </intent>
+                    </queries>
+                    <application>
+                        <meta-data android:name="us.hebi.mobile.library" android:value="hello" />
+                        <activity android:name="us.hebi.mobile.platform.android.RequestActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false" />
+                    </application>
+                </manifest>
+                """, MobilePackageFeature.androidManifest("hello", null, Set.of(),
+                Map.of("mobile-browser", MobilePackageFeature.queries("module!file", browser)), Map.of()));
     }
 
     @Test
@@ -280,12 +310,12 @@ public class MobilePackageFeatureTest {
                         <activity android:name="us.hebi.mobile.platform.android.RequestActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false" />
                     </application>
                 </manifest>
-                """, MobilePackageFeature.androidManifest("hello_fx", "us.hebi.mobilefx.example.hello.HelloFx", Set.of(), Map.of()));
+                """, MobilePackageFeature.androidManifest("hello_fx", "us.hebi.mobilefx.example.hello.HelloFx", Set.of(), Map.of(), Map.of()));
     }
 
     @Test
     public void theManifestLeavesTheNamespaceToTheBuildScript() {
-        String manifest = MobilePackageFeature.androidManifest("hello", null, Set.of("android.permission.CAMERA"), Map.of());
+        String manifest = MobilePackageFeature.androidManifest("hello", null, Set.of("android.permission.CAMERA"), Map.of(), Map.of());
         assertFalse(manifest.contains("package="), manifest);
         assertFalse(manifest.contains("<uses-sdk"), manifest);
         String script = MobilePackageFeature.buildScript("hello-fx", 36, "29", Map.of());
