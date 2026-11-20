@@ -1262,6 +1262,7 @@ public class Shell extends StackPane {
                 pane.scrollerProperty().addListener(barsChanged);
                 pane.fabProperty().addListener(barsChanged);
                 pane.bottomBarProperty().addListener(barsChanged);
+                pane.floatingToolbarProperty().addListener(barsChanged);
                 pane.bottomSheetProperty().addListener(barsChanged);
                 pane.topAppBarVisibleProperty().addListener(behaviorChanged);
                 pane.topAppBarTransparentProperty().addListener(behaviorChanged);
@@ -1272,6 +1273,7 @@ public class Shell extends StackPane {
                 pane.scrollerProperty().removeListener(barsChanged);
                 pane.fabProperty().removeListener(barsChanged);
                 pane.bottomBarProperty().removeListener(barsChanged);
+                pane.floatingToolbarProperty().removeListener(barsChanged);
                 pane.bottomSheetProperty().removeListener(barsChanged);
                 pane.topAppBarVisibleProperty().removeListener(behaviorChanged);
                 pane.topAppBarTransparentProperty().removeListener(behaviorChanged);
@@ -1437,15 +1439,24 @@ public class Shell extends StackPane {
         var page = getCurrentPage();
         if (old instanceof BottomAppBar bar) {
             bar.setFab(null);
+            bar.exitWith(null);
             listenToBehavior(bar, false);
         }
         if (value instanceof BottomAppBar bar) {
             listenToBehavior(bar, true);
         }
-        // a FAB swaps in place, a docked sheet stays and the pulse styles the new one
-        var swapped = panes(page).stream().filter(pane -> pane.fabProperty() == obs).findFirst();
+        if (old instanceof FloatingToolbar toolbar) {
+            toolbar.exitWith(null);
+        }
+        // a FAB or floating toolbar swaps in place, a docked sheet stays and the pulse styles the new one
+        var swapped = panes(page).stream().filter(pane -> pane.fabProperty() == obs || pane.floatingToolbarProperty() == obs).findFirst();
         if (swapped.isPresent() && swapped.get().getContent() != null) {
-            placeFab((StackPane) swapped.get().getContent().getParent(), swapped.get());
+            var area = (StackPane) swapped.get().getContent().getParent();
+            if (obs == swapped.get().fabProperty()) {
+                placeFab(area, swapped.get());
+            } else {
+                placeFloatingToolbar(area, swapped.get());
+            }
         } else {
             fill(shownView, page);
             shownView.applyCss();
@@ -1535,6 +1546,7 @@ public class Shell extends StackPane {
         area.setAlignment(Pos.TOP_LEFT);
         area.getChildren().removeIf(child -> child != content);
         placeFab(area, page);
+        placeFloatingToolbar(area, page);
         // over the FAB, as the sheet comes up over the content
         var sheet = page.getBottomSheet();
         if (sheet != null) {
@@ -1566,6 +1578,20 @@ public class Shell extends StackPane {
             StackPane.setAlignment(fab, Pos.BOTTOM_RIGHT);
             StackPane.setMargin(fab, Chrome.fabMargin(page));
             area.getChildren().add(Math.min(1, area.getChildren().size()), fab);
+        }
+    }
+
+    // the page's floating toolbar over the bottom center of the content, over the FAB and under a docked sheet
+    private static void placeFloatingToolbar(StackPane area, Page page) {
+        var toolbar = page.getFloatingToolbar();
+        var children = area.getChildren();
+        children.removeIf(child -> child instanceof FloatingToolbar);
+        if (toolbar != null) {
+            toolbar.exitWith(scroller(page.getScroller()) instanceof ScrollPane scroll ? scroll : null);
+            StackPane.setAlignment(toolbar, Pos.BOTTOM_CENTER);
+            StackPane.setMargin(toolbar, Chrome.floatingToolbarMargin(page));
+            var sheet = children.stream().filter(ModalSheet.class::isInstance).findFirst();
+            children.add(sheet.map(children::indexOf).orElse(children.size()), toolbar);
         }
     }
 
@@ -1677,6 +1703,10 @@ public class Shell extends StackPane {
                 }
                 if (fab != null && !Chrome.fabMargin(pane).equals(StackPane.getMargin(fab))) {
                     StackPane.setMargin(fab, Chrome.fabMargin(pane));
+                }
+                var toolbar = pane.getFloatingToolbar();
+                if (toolbar != null && !Chrome.floatingToolbarMargin(pane).equals(StackPane.getMargin(toolbar))) {
+                    StackPane.setMargin(toolbar, Chrome.floatingToolbarMargin(pane));
                 }
             }
         }

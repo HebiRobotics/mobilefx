@@ -18,6 +18,8 @@ import us.hebi.mobilefx.testing.FxTest;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
 
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -261,10 +263,12 @@ public class BottomAppBarExitAlwaysTest {
             var page = new ScrollPage(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
             var shell = phone(MobileOs.ANDROID, page);
             var bar = page.getBottomBar();
+            var settles = ((Scrolling) page.scroll.getProperties().get(Scrolling.class)).barSettles;
             scrollTo(shell, page.scroll, 400);
             assertEquals(-bar.getHeight(), bar.getHeightOffset());
             bar.setScrollBehavior(BottomAppBar.ScrollBehavior.PINNED);
             layOut(shell);
+            assertTrue(settles.isEmpty(), "a pinned one is not settled");
             assertEquals(0, bar.getHeightOffset());
             assertNull(bar.getClip());
             assertEquals(inScene(bar).getMinY(), inScene(page.scroll).getMaxY(), "the page ends above the bar");
@@ -274,6 +278,7 @@ public class BottomAppBarExitAlwaysTest {
             assertEquals(HEIGHT, inScene(page.scroll).getMaxY(), "the page under the bar again");
             scrollTo(shell, page.scroll, 420);
             assertEquals(-20, bar.getHeightOffset(), 0.5);
+            assertEquals(Set.of(bar), settles.keySet());
         });
     }
 
@@ -341,6 +346,7 @@ public class BottomAppBarExitAlwaysTest {
 
             page.setBottomBar(null);
             layOut(shell);
+            assertTrue(((Scrolling) page.scroll.getProperties().get(Scrolling.class)).barSettles.isEmpty(), "no longer settled");
             assertEquals(0, other.getTranslateY());
             assertEquals(HEIGHT - 24 - 16, inScene(other).getMaxY(), 0.5, "16 above the page's end");
         });

@@ -304,6 +304,10 @@ class Chrome {
                         : pane.isFabVisibleWithoutChrome() && (material || pane.getBottomBar() == null));
                 Nodes.setShown(pane.getFab().toolbarButton(), !material);
             }
+            if (pane.getFloatingToolbar() != null) {
+                pane.getFloatingToolbar().setMaterial(material);
+                Nodes.setShown(pane.getFloatingToolbar(), visible);
+            }
         }
         var twin = fabInRail ? first.getFab().railButton() : null;
         railFab.getChildren().setAll(twin != null ? List.of(twin) : List.of());
@@ -390,6 +394,10 @@ class Chrome {
             var fab = pane.getFab();
             if (fab != null && !fabMargin(pane).equals(StackPane.getMargin(fab))) {
                 StackPane.setMargin(fab, fabMargin(pane));
+            }
+            var toolbar = pane.getFloatingToolbar();
+            if (toolbar != null && !floatingToolbarMargin(pane).equals(StackPane.getMargin(toolbar))) {
+                StackPane.setMargin(toolbar, floatingToolbarMargin(pane));
             }
         }
         padForSafeArea(rail, none ? null : new Insets(insets.getTop(), 0, 0, under ? insets.getLeft() : 0));
@@ -522,6 +530,14 @@ class Chrome {
         return new Insets(FAB_MARGIN, FAB_MARGIN + safe.getRight(), FAB_MARGIN + safe.getBottom() + bar, FAB_MARGIN + safe.getLeft());
     }
 
+    // Compose's ScreenOffset below a floating toolbar over the bottom center of the content, above the safe area and the
+    // bottom bar or tab bar that floats over the end of a page that scrolls on under it
+    static Insets floatingToolbarMargin(Page page) {
+        var safe = page.getSafeArea();
+        double bar = Shell.scroller(page.getScroller()) != null ? page.getContentInset() : 0;
+        return new Insets(0, safe.getRight(), SCREEN_OFFSET + safe.getBottom() + bar, safe.getLeft());
+    }
+
     // The panel reaches under the status bar and the bottom edge's bars, its body stays out of them and
     // out of a cutout on the panel's side
     void padSideSheet(SideSheet side) {
@@ -538,13 +554,22 @@ class Chrome {
             double below = insets.getBottom();
             // Material's bar floats only while it scrolls away
             var bottom = (Region) (frame.getBottom() != null ? frame.getBottom() : floating.getBottom());
+            // where the page's area ends, above the frame's padding or a bar in the frame, under a floating one
+            double end = frame.getPadding().getBottom();
             if (bottom.isVisible()) {
                 // less the part of an exiting bar that has gone down, as Scaffold places it on the bar's height
                 below = bottom.prefHeight(-1) + (bottom instanceof BottomAppBar bar ? bar.getHeightOffset() : 0);
+                end += bottom == frame.getBottom() ? below : 0;
             }
             var page = shell.getCurrentPage() == null ? null : Shell.bottomPane(shell.getCurrentPage());
             if (page != null && page.getFab() != null && page.getFab().isVisible()) {
                 below += FAB_MARGIN + page.getFab().prefHeight(-1);
+            }
+            // or above a floating toolbar's top, less the part that has gone down
+            var toolbar = page == null ? null : page.getFloatingToolbar();
+            if (toolbar != null && toolbar.isVisible()) {
+                double top = floatingToolbarMargin(page).getBottom() + toolbar.prefHeight(-1) + toolbar.getHeightOffset();
+                below = Math.max(below, end + Math.max(0, top));
             }
             // its own padding above what is below it
             SafeArea.of(snackbar).set(new Insets(0, insets.getRight(), 0, insets.getLeft()), below);
@@ -1194,6 +1219,8 @@ class Chrome {
     private static final double RAIL_EXPANDED_MAX_WIDTH = 360;
     // Material's 16 dp between the FAB and the edges of the content
     static final double FAB_MARGIN = 16;
+    // [px] FloatingToolbarDefaults.ScreenOffset (FloatingToolbar.kt:690, androidx-main 0fdef378)
+    static final double SCREEN_OFFSET = 16;
     // [px] UIKit's ScrollEdgeEffectView at the top reaches 40 pt below the navigation bar's 113 (153 pt, iPhone 14 Pro,
     // MotionRef), for the top bar's fade and taken for the bottom one
     static final double EDGE_FADE_REACH = 40;

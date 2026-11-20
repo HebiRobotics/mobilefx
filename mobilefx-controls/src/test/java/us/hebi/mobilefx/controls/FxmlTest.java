@@ -3,6 +3,7 @@ package us.hebi.mobilefx.controls;
 import javafx.beans.NamedArg;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -157,6 +158,9 @@ public class FxmlTest {
 
             assertEquals(2, controller.bottomAppBar.getActions().size());
             assertEquals(3, ((Parent) controller.bottomAppBar.lookup(".items")).getChildrenUnmodifiable().size(), "and the space between them");
+            assertEquals(Orientation.VERTICAL, controller.floatingToolbar.getOrientation());
+            assertEquals(FloatingToolbar.ScrollBehavior.EXIT_ALWAYS, controller.floatingToolbar.getScrollBehavior());
+            assertEquals(2, controller.floatingToolbar.getItems().size());
         });
     }
 
@@ -325,6 +329,7 @@ public class FxmlTest {
         expected.add(ListReorder.class.getName());
         expected.add(Menus.class.getName());
         expected.add(RichTooltip.class.getName()); // <tooltip><RichTooltip title="..."/></tooltip>
+        expected.add(Orientation.class.getName()); // <FloatingToolbar orientation="VERTICAL"/>, a setter of ToolBar's
         assertEquals(expected, registered);
     }
 
@@ -408,6 +413,7 @@ public class FxmlTest {
         public IconButton appIconButton;
         public TopAppBar topBar;
         public BottomAppBar bottomAppBar;
+        public FloatingToolbar floatingToolbar;
         public Tag tag;
         public Card card;
         public FilterChip chip;

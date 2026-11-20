@@ -6100,6 +6100,8 @@ Text {
   -fx-min-height: 48px;
   -fx-pref-width: 48px;
   -fx-pref-height: 48px;
+  -fx-max-width: 48px;
+  -fx-max-height: 48px;
 }
 .floating-toolbar > .button.fab {
   -color-fab-fg: -color-floating-toolbar-fg;

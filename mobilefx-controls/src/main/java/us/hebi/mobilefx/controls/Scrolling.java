@@ -31,6 +31,8 @@ import us.hebi.mobilefx.controls.motion.Fling;
 import us.hebi.mobilefx.controls.motion.Spring;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
 import java.util.function.DoubleUnaryOperator;
@@ -199,13 +201,20 @@ public class Scrolling {
 
     /**
      * Settles a bar that moves with the content but not the content itself, e.g. an exit always bottom app bar, as
-     * Compose's onPostFling does once the content is done
+     * Compose's onPostFling does once the content is done, each bar's last one, a floating toolbar's beside a bar's
      *
      * @param barSettle [px/s] the speed a fling still had where an edge stopped it, positive toward the end, else 0
      */
-    Scrolling onBarSettle(DoubleConsumer barSettle) {
-        this.barSettle = barSettle;
+    Scrolling onBarSettle(Object bar, DoubleConsumer barSettle) {
+        barSettles.put(bar, barSettle);
         return this;
+    }
+
+    // the bar's settle off a scroll it no longer follows, e.g. a replaced floating toolbar, without installing one
+    static void removeBarSettle(ScrollPane scroll, Object bar) {
+        if (scroll.getProperties().get(Scrolling.class) instanceof Scrolling installed) {
+            installed.barSettles.remove(bar);
+        }
     }
 
     /**
@@ -790,7 +799,7 @@ public class Scrolling {
      * @param velocity [px/s] of the content, positive toward the end
      */
     private void rest(double velocity) {
-        if (barSettle != null) {
+        for (DoubleConsumer barSettle : barSettles.values()) {
             barSettle.accept(0);
         }
         if (snap == null || overscroll != 0) {
@@ -1351,7 +1360,7 @@ public class Scrolling {
                 if (edgeFling != null) {
                     edgeFling.accept(velocity);
                 }
-                if (barSettle != null) {
+                for (DoubleConsumer barSettle : barSettles.values()) {
                     barSettle.accept(velocity);
                 }
                 // what this one cannot take goes back to the stretch of the one inside, Compose's applyToFling
@@ -1705,7 +1714,7 @@ public class Scrolling {
     private DoubleUnaryOperator snap;
     private DoubleSupplier snapHeight;
     private DoubleConsumer edgeFling;
-    private DoubleConsumer barSettle;
+    final Map<Object, DoubleConsumer> barSettles = new LinkedHashMap<>();
     private double start = Double.NaN;
     // the press is on a list inside that scrolls the same way
     private boolean nested;

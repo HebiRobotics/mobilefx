@@ -52,6 +52,8 @@
 );
 // Material 3's elevation level 1 (ElevationTokens.Level1, 1 dp) of the elevated card, button and chips
 $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
+// level 2 (Level2, 3 dp) between level 1 and the FAB's level 3 (12, 4), not measured
+$elevation-level2: dropshadow(gaussian, -color-shadow, 6, 0, 0, 2);
 @use "mobile/controls" with (
   $bar-height: 64px,
   $bar-title-padding: 0 0 0 12px,
@@ -489,14 +491,15 @@ $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
 // Compose's floating toolbars (FloatingToolbar.kt, androidx-main 0fdef378): 64 dp thick (ContainerSize, :635) as 48 dp
 // items in 8 dp of padding (ContentPadding, :677-683), the full shape (:671), on the surface container in onSurface
 // (standardFloatingToolbarColors, :1108-1125), level 1 with a FAB and none without (:640-666), the FAB 56 dp expanded and
-// 80 collapsed (FabSizeRange, :1153) in its own colors and level 3 shadow, where Compose's is level 2 (:887-907)
+// 80 collapsed (FabSizeRange, :1153) in its own colors and at level 2, the FAB's own is level 3 (:887-907)
 @use "mobile/floating-toolbar" with (
   $padding: 8px,
   $item-size: 48px,
   $fg: -color-on-surface,
   $elevation: $elevation-level1,
   $fab-size: 56px,
-  $fab-size-collapsed: 80px
+  $fab-size-collapsed: 80px,
+  $fab-elevation: $elevation-level2
 );
 // Compose's MediumFlexibleTopAppBar and LargeFlexibleTopAppBar (AppBar.kt:618, :814, androidx-main 0fdef378): 112 and
 // 120 dp with the 64 dp row, 136 and 152 dp with a subtitle (AppBar.kt:2001-2020), the title in Headline Medium and

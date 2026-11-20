@@ -91,6 +91,10 @@
         <IconButton><icon><Icons fx:constant="SEARCH"/></icon></IconButton>
         <IconButton><icon><Icons fx:constant="SETTINGS"/></icon></IconButton>
     </BottomAppBar>
+    <FloatingToolbar fx:id="floatingToolbar" orientation="VERTICAL" scrollBehavior="EXIT_ALWAYS">
+        <IconButton><icon><Icons fx:constant="EDIT"/></icon></IconButton>
+        <IconButton><icon><Icons fx:constant="SHARE"/></icon></IconButton>
+    </FloatingToolbar>
     <Tag fx:id="tag" kind="WARNING" text="Hot"/>
     <Card fx:id="card" kind="ELEVATED">
         <Label text="Arm"/>

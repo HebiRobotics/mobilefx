@@ -116,18 +116,26 @@ public class BottomAppBar extends StackPane {
         return !toolbar && getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS;
     }
 
-    // The page's ScrollPane that EXIT_ALWAYS follows, once, from the shell
+    // The page's ScrollPane that EXIT_ALWAYS follows, once, from the shell, null once the bar left the page
     void exitWith(ScrollPane scroll) {
         if (exit.getScroll() != null) {
-            return;
+            if (scroll != null) {
+                return;
+            }
+            Scrolling.removeBarSettle(exit.getScroll(), this);
         }
         exit.follow(scroll);
         settleWith();
     }
 
     private void settleWith() {
-        if (exit.getScroll() != null && getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS) {
-            Scrolling.install(exit.getScroll()).onBarSettle(this::settle);
+        if (exit.getScroll() == null) {
+            return;
+        }
+        if (getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS) {
+            Scrolling.install(exit.getScroll()).onBarSettle(this, this::settle);
+        } else {
+            Scrolling.removeBarSettle(exit.getScroll(), this);
         }
     }
 

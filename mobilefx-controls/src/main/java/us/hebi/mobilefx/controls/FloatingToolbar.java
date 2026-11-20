@@ -7,11 +7,13 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Skin;
 import javafx.scene.control.ToolBar;
 import javafx.scene.layout.Region;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
+import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
  * FloatingToolbar as Compose's HorizontalFloatingToolbar / VerticalFloatingToolbar and the floating toolbar items of
@@ -20,7 +22,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * skin and the style class "floating-toolbar": it has no overflow menu, the pill is as long as its items. Collapsed by
  * {@link #expandedProperty()} the pill shrinks into the FAB and leaves it alone, on Android the FAB grows to the medium
  * size meanwhile as Compose's. The style class "vibrant" takes Material 3's vibrant colors. Touches beside the pill
- * and the FAB reach the content below.
+ * and the FAB reach the content below. A {@link Page#floatingToolbarProperty() page's} floating toolbar can leave the
+ * screen as the page scrolls by {@link #scrollBehaviorProperty()}.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -29,10 +32,23 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 @Reachable(condition = MobileFxml.class, classes = Orientation.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
 public class FloatingToolbar extends ToolBar {
 
+    /**
+     * Material 3's scroll behaviors of the floating toolbar: PINNED stays, EXIT_ALWAYS goes down off the screen with
+     * the finger as the page scrolls down and comes back with it on any scroll up, and at rest shows or hides whole,
+     * whichever is nearer, as Compose's exitAlwaysScrollBehavior (FloatingToolbar.kt:722-735, androidx-main 0fdef378),
+     * after going on with a fling that the page's end stopped. iOS keeps its toolbar pinned.
+     */
+    @Reachable(condition = MobileFxml.class, memberAccess = MemberAccess.ALL_DECLARED_METHODS)
+    public enum ScrollBehavior {PINNED, EXIT_ALWAYS}
+
     public FloatingToolbar() {
         getStyleClass().add("floating-toolbar");
         setPickOnBounds(false);
         setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        scrollBehavior.addListener(obs -> {
+            exit.clamp();
+            settleWith();
+        });
     }
 
     public FloatingToolbar(Node... items) {
@@ -71,9 +87,80 @@ public class FloatingToolbar extends ToolBar {
         expanded.set(value);
     }
 
+    /**
+     * Only for a page's floating toolbar whose content is a ScrollPane with the theme's skin, also in a PullToRefresh's
+     * area
+     */
+    public final ObjectProperty<ScrollBehavior> scrollBehaviorProperty() {
+        return scrollBehavior;
+    }
+
+    public final ScrollBehavior getScrollBehavior() {
+        return scrollBehavior.get();
+    }
+
+    public final void setScrollBehavior(ScrollBehavior behavior) {
+        scrollBehavior.set(behavior);
+    }
+
     @Override
     protected Skin<?> createDefaultSkin() {
         return new FloatingToolbarSkin(this);
+    }
+
+    // Material's, from the shell's chrome
+    void setMaterial(boolean material) {
+        if (this.material != material) {
+            this.material = material;
+            exit.clamp();
+            settleWith();
+        }
+    }
+
+    // The page's ScrollPane that EXIT_ALWAYS follows from the shell, null for none, which brings the toolbar back
+    void exitWith(ScrollPane scroll) {
+        if (exit.getScroll() != null && exit.getScroll() != scroll) {
+            Scrolling.removeBarSettle(exit.getScroll(), this);
+        }
+        exit.follow(scroll);
+        settleWith();
+    }
+
+    private void settleWith() {
+        if (exit.getScroll() == null) {
+            return;
+        }
+        if (exits()) {
+            Scrolling.install(exit.getScroll()).onBarSettle(this, exit::settle);
+        } else {
+            Scrolling.removeBarSettle(exit.getScroll(), this);
+        }
+    }
+
+    private boolean exits() {
+        return material && getScrollBehavior() == ScrollBehavior.EXIT_ALWAYS;
+    }
+
+    // as Compose's offsetLimit, from its top to the end of what it floats over, its offset from the bottom with it
+    private double exitDistance() {
+        return getParent() instanceof Region parent ? parent.getHeight() - getLayoutY() : getHeight();
+    }
+
+    double getHeightOffset() {
+        return exit.getHeightOffset();
+    }
+
+    // down off the screen, unclipped as Compose's, and a snackbar above it where it is now
+    private void moved() {
+        setTranslateY(-exit.getHeightOffset());
+        requestLayout();
+    }
+
+    // within its new place
+    @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+        exit.clamp();
     }
 
     private final ObjectProperty<Node> floatingActionButton = new SimpleObjectProperty<>(this, "floatingActionButton") {
@@ -88,6 +175,12 @@ public class FloatingToolbar extends ToolBar {
             pseudoClassStateChanged(COLLAPSED, !get());
         }
     };
+
+    private final ObjectProperty<ScrollBehavior> scrollBehavior = new SimpleObjectProperty<>(this, "scrollBehavior", ScrollBehavior.PINNED);
+    private boolean material;
+    private final ExitAlways exit = new ExitAlways(this, this::exitDistance, Motion.Token.DEFAULT_EFFECTS, this::exits, this::moved);
+    // package-private for the tests
+    final SpringTransition exitSnap = exit.snap;
 
     private static final PseudoClass HAS_FAB = PseudoClass.getPseudoClass("has-fab");
     private static final PseudoClass COLLAPSED = PseudoClass.getPseudoClass("collapsed");

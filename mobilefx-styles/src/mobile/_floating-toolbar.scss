@@ -10,9 +10,11 @@ $fg: -color-on-surface !default;
 $outline-width: 0 !default;
 // the pill's while the toolbar has a FAB
 $elevation: none !default;
+// the FAB's size expanded and collapsed, its min and max size, which the skin goes between, null for the same
 $fab-size: 56px !default;
-// the FAB's size while :collapsed, null for the same
 $fab-size-collapsed: null !default;
+// the FAB's shadow in place of its own, null for its own
+$fab-elevation: null !default;
 // a FAB with the pill's fill, rim and shape and no shadow, in place of its own
 $fab-on-container: false !default;
 
@@ -45,12 +47,13 @@ $fab-on-container: false !default;
     -fx-min-height: $fab-size;
     -fx-pref-width: $fab-size;
     -fx-pref-height: $fab-size;
+    -fx-max-width: if($fab-size-collapsed, $fab-size-collapsed, $fab-size);
+    -fx-max-height: if($fab-size-collapsed, $fab-size-collapsed, $fab-size);
   }
 
-  @if $fab-size-collapsed {
-    &:collapsed > .button.fab {
-      -fx-pref-width: $fab-size-collapsed;
-      -fx-pref-height: $fab-size-collapsed;
+  @if $fab-elevation {
+    > .button.fab {
+      -fx-effect: $fab-elevation;
     }
   }
 

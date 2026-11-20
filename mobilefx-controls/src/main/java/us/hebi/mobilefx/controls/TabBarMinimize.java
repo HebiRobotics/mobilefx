@@ -31,9 +31,12 @@ final class TabBarMinimize {
         boolean material = shell.isMaterial();
         var exits = material ? scroll : null;
         if (exits != exit.getScroll()) {
+            if (exit.getScroll() != null) {
+                Scrolling.removeBarSettle(exit.getScroll(), exit);
+            }
             exit.follow(exits);
             if (exits != null) {
-                Scrolling.install(exits).onBarSettle(exit::settle);
+                Scrolling.install(exits).onBarSettle(exit, exit::settle);
             }
         }
         var minimizes = material ? null : scroll;

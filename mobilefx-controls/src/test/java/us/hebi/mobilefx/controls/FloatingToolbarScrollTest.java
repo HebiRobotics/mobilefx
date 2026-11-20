@@ -1,0 +1,356 @@
+package us.hebi.mobilefx.controls;
+
+import javafx.animation.Animation;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+import us.hebi.mobilefx.testing.FxTest;
+import us.hebi.mobilefx.testing.FxTester;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A page's floating toolbar over the bottom center of the content, 16 dp above its end, and Compose's
+ * exitAlwaysScrollBehavior: the toolbar and its FAB go down 1:1 with the page's scroll down until its top is at the
+ * content's end, come back 1:1 on any scroll up and settle whole on the default effects spring. PINNED and iOS stay.
+ *
+ * @author Florian Enner
+ * @since 20 Nov 2026
+ */
+public class FloatingToolbarScrollTest {
+
+    @BeforeAll
+    public static void startFx() throws Exception {
+        FxTester.startOrAttach();
+    }
+
+    @FxTest
+    public void placedBottomCenter() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+                var page = new ScrollPage(FloatingToolbar.ScrollBehavior.EXIT_ALWAYS);
+                phone(platform, page);
+                var toolbar = page.toolbar;
+                var area = (Region) toolbar.getParent();
+                assertSame(area, page.scroll.getParent(), platform + " over the content");
+                assertEquals(WIDTH / 2, inScene(toolbar).getCenterX(), 0.5, platform + " centered");
+                assertEquals(inScene(area).getMaxY() - 16, inScene(toolbar).getMaxY(), 0.5, platform + " 16 above the end");
+                assertTrue(area.getChildrenUnmodifiable().indexOf(toolbar) > area.getChildrenUnmodifiable().indexOf(page.scroll), platform + " over it");
+            }
+
+            // above a bottom bar in place of the tab bar
+            var page = new ScrollPage(FloatingToolbar.ScrollBehavior.PINNED);
+            page.setBottomBar(new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+            })));
+            phone(MobileOs.ANDROID, page);
+            assertEquals(inScene(page.getBottomBar()).getMinY() - 16, inScene(page.toolbar).getMaxY(), 0.5);
+        });
+    }
+
+    // above a tab bar that floats over the end of the page, on iOS and on Android's that minimizes
+    @FxTest
+    public void aboveAFloatingTabBar() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+                var page = new ScrollPage(FloatingToolbar.ScrollBehavior.PINNED);
+                var shell = new Shell();
+                shell.setTabBarMinimizesOnScroll(platform == MobileOs.ANDROID);
+                shell.addTab("One", Icons.CHECK, page);
+                shell.addTab("Two", Icons.REFRESH, new Page("Two", new VBox()));
+                show(platform, shell);
+                var tabBar = (Region) shell.lookup(".tab-bar");
+                assertTrue(tabBar.isVisible(), platform + " shows the tab bar");
+                assertTrue(inScene(page.toolbar).getMaxY() <= inScene(tabBar).getMinY() - 16 + 0.5, platform + " 16 above the tab bar");
+            }
+        });
+    }
+
+    @FxTest
+    public void exitsOnScrollDownAndReturnsOnScrollUp() {
+        FxTester.runAndWait(() -> {
+            var page = new ScrollPage(FloatingToolbar.ScrollBehavior.EXIT_ALWAYS);
+            var shell = phone(MobileOs.ANDROID, page);
+            var toolbar = page.toolbar;
+            double top = inScene(toolbar).getMinY();
+            double end = inScene((Region) toolbar.getParent()).getMaxY();
+            double d = end - top;
+            assertEquals(toolbar.getHeight() + 16, d, 0.5, "its height and the screen offset");
+
+            // [px] scrolled to, the toolbar's offset after it: down hides, up shows at once, wherever the page is
+            double[][] steps = {{30, -30}, {400, -d}, {380, 20 - d}, {500, -d}, {450, 50 - d}, {300, 0}, {340, -40}, {0, 0}};
+            for (double[] step : steps) {
+                scrollTo(shell, page.scroll, step[0]);
+                String at = "at " + step[0];
+                assertEquals(step[1], toolbar.getHeightOffset(), 0.5, at);
+                assertEquals(top - step[1], inScene(toolbar).getMinY(), 0.5, "the toolbar's top " + at);
+                assertEquals(inScene(toolbar).getMaxX(), inScene(page.fab).getMaxX(), 0.5, "its FAB along " + at);
+                assertEquals(inScene(toolbar).getCenterY(), inScene(page.fab).getCenterY(), 0.5, "its FAB along " + at);
+            }
+        });
+    }
+
+    // a release with the toolbar part way snaps it to its nearer end on DefaultEffects (FloatingToolbar.kt:725), and
+    // without motion at once
+    @FxTest
+    public void settlesWhole() {
+        FxTester.runAndWait(() -> {
+            for (boolean motion : new boolean[]{true, false}) {
+                for (boolean hides : new boolean[]{false, true}) {
+                    var page = new ScrollPage(FloatingToolbar.ScrollBehavior.EXIT_ALWAYS);
+                    var shell = phone(MobileOs.ANDROID, page);
+                    shell.getScene().getPreferences().setReducedMotion(!motion);
+                    var toolbar = page.toolbar;
+                    double d = toolbar.getHeight() + 16;
+                    double from = hides ? -0.6 * d : -0.3 * d;
+                    double to = hides ? -d : 0;
+                    releaseAt(shell, page, from);
+                    String at = "motion " + motion + " at " + from;
+                    double offset = Scrolling.getOffset(page.scroll);
+                    if (motion) {
+                        assertEquals(Animation.Status.RUNNING, toolbar.exitSnap.getStatus(), at);
+                        var spring = Motion.Token.DEFAULT_EFFECTS.spring(MobileTheme.AndroidMotion.STANDARD, false);
+                        toolbar.exitSnap.jumpTo(Duration.seconds(0.05));
+                        double expected = Math.max(-d, Math.min(0, to + spring.displacement(from - to, 0, 0.05)));
+                        assertEquals(expected, toolbar.getHeightOffset(), 0.5, at + " on its way");
+                        toolbar.exitSnap.jumpTo(toolbar.exitSnap.getTotalDuration());
+                    } else {
+                        assertNotEquals(Animation.Status.RUNNING, toolbar.exitSnap.getStatus(), at);
+                    }
+                    layOut(shell);
+                    assertEquals(to, toolbar.getHeightOffset(), 0.5, at + " the toolbar");
+                    assertEquals(offset, Scrolling.getOffset(page.scroll), 0.5, at + " the content stays");
+                }
+            }
+        });
+    }
+
+    @FxTest
+    public void pinnedAndIosStay() {
+        FxTester.runAndWait(() -> {
+            for (MobileOs platform : new MobileOs[]{MobileOs.ANDROID, MobileOs.IOS}) {
+                var behavior = platform == MobileOs.ANDROID ? FloatingToolbar.ScrollBehavior.PINNED : FloatingToolbar.ScrollBehavior.EXIT_ALWAYS;
+                var page = new ScrollPage(behavior);
+                var shell = phone(platform, page);
+                double top = inScene(page.toolbar).getMinY();
+                for (double pixels : new double[]{30, 400, 380}) {
+                    scrollTo(shell, page.scroll, pixels);
+                    String at = platform + " " + behavior + " at " + pixels;
+                    assertEquals(0, page.toolbar.getHeightOffset(), at);
+                    assertEquals(top, inScene(page.toolbar).getMinY(), at);
+                }
+            }
+        });
+    }
+
+    // a snackbar 16 above the toolbar as it goes down, as above a FAB
+    @FxTest
+    public void snackbarAboveIt() {
+        FxTester.runAndWait(() -> {
+            var page = new ScrollPage(FloatingToolbar.ScrollBehavior.EXIT_ALWAYS);
+            var shell = phone(MobileOs.ANDROID, page);
+            var snackbar = new Snackbar("Saved");
+            snackbar.show(shell);
+            for (double pixels : new double[]{0, 30}) {
+                scrollTo(shell, page.scroll, pixels);
+                assertEquals(inScene(page.toolbar).getMinY() - 16, inScene(snackbar.lookup(".bar")).getMaxY(), 0.5, "at " + pixels);
+            }
+        });
+    }
+
+    // and above a pinned toolbar over a bottom bar that has scrolled away
+    @FxTest
+    public void snackbarAboveItOverAnExitingBar() {
+        FxTester.runAndWait(() -> {
+            var page = new ScrollPage(FloatingToolbar.ScrollBehavior.PINNED);
+            var bar = new BottomAppBar(new IconButton(Icons.SEARCH, () -> {
+            }));
+            bar.setScrollBehavior(BottomAppBar.ScrollBehavior.EXIT_ALWAYS);
+            page.setBottomBar(bar);
+            var shell = phone(MobileOs.ANDROID, page);
+            scrollTo(shell, page.scroll, 400);
+            assertEquals(-bar.getHeight(), bar.getHeightOffset(), 0.5, "the bar is gone");
+            var snackbar = new Snackbar("Saved");
+            snackbar.show(shell);
+            layOut(shell);
+            assertTrue(inScene(snackbar.lookup(".bar")).getMaxY() <= inScene(page.toolbar).getMinY() + 0.5);
+        });
+    }
+
+    // one that left while out is gone from the shell and back in place, and a new one takes its place, the page's
+    // scroll settling only that one while it exits
+    @FxTest
+    public void removedFromThePage() {
+        FxTester.runAndWait(() -> {
+            var page = new ScrollPage(FloatingToolbar.ScrollBehavior.EXIT_ALWAYS);
+            var shell = phone(MobileOs.ANDROID, page);
+            var toolbar = page.toolbar;
+            var settles = ((Scrolling) page.scroll.getProperties().get(Scrolling.class)).barSettles;
+            assertEquals(Set.of(toolbar), settles.keySet());
+            double top = inScene(toolbar).getMinY();
+            scrollTo(shell, page.scroll, 400);
+            assertTrue(toolbar.getHeightOffset() < 0);
+            page.setFloatingToolbar(null);
+            layOut(shell);
+            assertNull(toolbar.getParent());
+            assertNull(toolbar.getScene());
+            assertTrue(settles.isEmpty(), "no longer settled");
+            assertEquals(0, toolbar.getTranslateY(), 0);
+            assertEquals(0, toolbar.getHeightOffset(), 0);
+            scrollTo(shell, page.scroll, 300);
+            assertEquals(0, toolbar.getHeightOffset(), 0, "no longer follows");
+
+            var other = new FloatingToolbar(new IconButton(Icons.EDIT, () -> {
+            }));
+            other.setScrollBehavior(FloatingToolbar.ScrollBehavior.EXIT_ALWAYS);
+            page.setFloatingToolbar(other);
+            layOut(shell);
+            assertSame(page.scroll.getParent(), other.getParent());
+            scrollTo(shell, page.scroll, 330);
+            assertEquals(-30, other.getHeightOffset(), 0.5, "the new one follows");
+            assertTrue(top < inScene(other).getMinY());
+            assertEquals(Set.of(other), settles.keySet());
+            other.setScrollBehavior(FloatingToolbar.ScrollBehavior.PINNED);
+            assertTrue(settles.isEmpty(), "a pinned one is not settled");
+        });
+    }
+
+    // a new one takes the old one's place under a docked sheet, the page's view as it was and the pulse styling it
+    @FxTest
+    public void swappedInPlace() {
+        FxTester.runAndWait(() -> {
+            var page = new ScrollPage(FloatingToolbar.ScrollBehavior.PINNED);
+            var sheet = new BottomSheet("Details");
+            page.setBottomSheet(sheet);
+            var shell = phone(MobileOs.ANDROID, page);
+            var area = (StackPane) page.scroll.getParent();
+            var dock = ModalSheet.of(sheet);
+            assertEquals(List.of(page.scroll, page.toolbar, dock), area.getChildren());
+            var other = new FloatingToolbar(new IconButton(Icons.EDIT, () -> {
+            }));
+            page.setFloatingToolbar(other);
+            assertNull(page.toolbar.getParent());
+            assertEquals(List.of(page.scroll, other, dock), area.getChildren(), "under the sheet");
+            assertSame(dock, ModalSheet.of(sheet), "the sheet stays docked");
+            assertNull(other.getSkin(), "styled in the pulse");
+            layOut(shell);
+            assertEquals(WIDTH / 2, inScene(other).getCenterX(), 0.5, "centered");
+            assertEquals(inScene(area).getMaxY() - 16, inScene(other).getMaxY(), 0.5, "16 above the end");
+        });
+    }
+
+    // From 400 px down, a finger drags the page back up until the toolbar is at the offset, holds still and lifts, with
+    // the scroller on a test clock
+    private static void releaseAt(Shell shell, ScrollPage page, double heightOffset) {
+        var scrolling = (Scrolling) page.scroll.getProperties().get(Scrolling.class);
+        long[] nanos = {0};
+        scrolling.nanoTime = () -> nanos[0];
+        scrollTo(shell, page.scroll, 400);
+        var row = page.rows.getChildren().get(8);
+        double y = inScene(row).getMinY() + 10;
+        fire(row, MouseEvent.MOUSE_PRESSED, y);
+        // past the slop first
+        fire(row, MouseEvent.MOUSE_DRAGGED, y + 20);
+        layOut(shell);
+        double start = Scrolling.getOffset(page.scroll);
+        double down = heightOffset - page.toolbar.getHeightOffset();
+        for (int i = 1; i <= 4; i++) {
+            nanos[0] += 16_000_000;
+            fire(row, MouseEvent.MOUSE_DRAGGED, y + 20 + down * i / 4);
+            layOut(shell);
+        }
+        assertEquals(start - down, Scrolling.getOffset(page.scroll), 0.5, "under the finger");
+        assertEquals(heightOffset, page.toolbar.getHeightOffset(), 0.5, "the toolbar at the release");
+        // held still, so it does not fling
+        nanos[0] += 1_000_000_000;
+        fire(row, MouseEvent.MOUSE_RELEASED, y + 20 + down);
+    }
+
+    // a tab with the page on a phone's screen below its status bar and above its gesture area, under reduced motion
+    private static Shell phone(MobileOs platform, Page page) {
+        var shell = new Shell();
+        shell.addTab("One", Icons.CHECK, page);
+        return show(platform, shell);
+    }
+
+    private static Shell show(MobileOs platform, Shell shell) {
+        var scene = new Scene(new MobileRoot(shell), WIDTH, HEIGHT);
+        scene.setUserAgentStylesheet(MobileTheme.getStylesheet(platform));
+        scene.getPreferences().setReducedMotion(true);
+        shell.safeAreaProperty().set(new Insets(STATUS_BAR, 0, 24, 0));
+        for (int i = 0; i < 2; i++) {
+            MobileRoot.of(shell).applyCss();
+            MobileRoot.of(shell).resize(WIDTH, HEIGHT);
+            MobileRoot.of(shell).layout();
+        }
+        return shell;
+    }
+
+    private static void layOut(Shell shell) {
+        MobileRoot.of(shell).applyCss();
+        MobileRoot.of(shell).layout();
+    }
+
+    private static void scrollTo(Shell shell, ScrollPane scroll, double pixels) {
+        scroll.setVvalue(pixels / range(scroll));
+        layOut(shell);
+    }
+
+    private static double range(ScrollPane scroll) {
+        return scroll.getContent().getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
+    }
+
+    private static Bounds inScene(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
+    private static void fire(Node target, EventType<MouseEvent> type, double sceneY) {
+        Event.fireEvent(target, new MouseEvent(type, 150, sceneY, 150, sceneY, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false, true, false, false, null));
+    }
+
+    private static class ScrollPage extends Page {
+
+        ScrollPage(FloatingToolbar.ScrollBehavior behavior) {
+            super("Notes");
+            for (int i = 0; i < 30; i++) {
+                var row = new Region();
+                row.setPrefHeight(60);
+                rows.getChildren().add(row);
+            }
+            scroll.setFitToWidth(true);
+            toolbar.setFloatingActionButton(fab);
+            toolbar.setScrollBehavior(behavior);
+            setFloatingToolbar(toolbar);
+            setContent(scroll);
+        }
+
+        final VBox rows = new VBox();
+        final ScrollPane scroll = new ScrollPane(rows);
+        final FloatingActionButton fab = new FloatingActionButton(Icons.ADD, () -> {
+        });
+        final FloatingToolbar toolbar = new FloatingToolbar(new IconButton(Icons.EDIT, () -> {
+        }), new IconButton(Icons.SHARE, () -> {
+        }), new IconButton(Icons.DELETE, () -> {
+        }));
+
+    }
+
+    private static final double WIDTH = 393;
+    private static final double HEIGHT = 700;
+    private static final double STATUS_BAR = 26;
+
+}

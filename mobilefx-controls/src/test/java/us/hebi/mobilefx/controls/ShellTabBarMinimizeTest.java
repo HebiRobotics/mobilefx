@@ -166,6 +166,11 @@ public class ShellTabBarMinimizeTest {
                 scrollTo(shell, page.scroll, step[0]);
                 assertEquals(step[1], bar.getTranslateY(), 0.5, "at " + step[0]);
             }
+
+            var settles = ((Scrolling) page.scroll.getProperties().get(Scrolling.class)).barSettles;
+            assertEquals(1, settles.size(), "the bar settles at rest");
+            shell.setTabBarMinimizesOnScroll(false);
+            assertTrue(settles.isEmpty(), "no longer settled");
         });
     }
 

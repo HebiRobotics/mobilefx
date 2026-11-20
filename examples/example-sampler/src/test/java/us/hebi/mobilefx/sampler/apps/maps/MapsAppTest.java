@@ -78,9 +78,11 @@ public class MapsAppTest {
             assertEquals(59 + 16, search.getMinY(), 1e-9, "the search below the status bar");
             assertEquals(HEIGHT - 34 - 16, myLocation.getMaxY(), 1e-9, "the my location button above the home indicator");
             assertEquals(WIDTH - 16, myLocation.getMaxX(), 1e-9, "at the end");
-            var types = inScene(page.getTypes().getParent());
-            assertTrue(types.getMaxY() <= myLocation.getMinY(), "the map types above the my location button: " + types);
-            assertEquals(myLocation.getMaxX(), types.getMaxX(), 1e-9, "at the same end");
+            // both in one floating toolbar, the map types above the my location button
+            assertSame(page.getMyLocation().getParent(), page.getTypes().getParent(), "in one toolbar");
+            var types = inScene(page.getTypes());
+            assertTrue(types.getMaxY() <= inScene(page.getMyLocation()).getMinY(), "the map types above the my location button: " + types);
+            assertEquals(inScene(page.getMyLocation()).getCenterX(), types.getCenterX(), 1e-9, "in one column");
             for (Bounds card : new Bounds[]{search, types, myLocation}) {
                 assertTrue(inScene(page.getMap()).contains(card), "over the map: " + card);
             }

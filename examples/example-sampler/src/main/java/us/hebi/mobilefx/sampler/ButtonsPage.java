@@ -13,12 +13,15 @@ import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.FloatingActionButton;
 import us.hebi.mobilefx.controls.FloatingToolbar;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
+import us.hebi.mobilefx.controls.Page;
+import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.Styles;
 
 import java.util.ArrayList;
@@ -105,8 +108,8 @@ final class ButtonsPage {
         return column(page.toArray(Node[]::new));
     }
 
-    // a row with a FAB, which the button collapses into the FAB and back, and a column of two as Apple Maps' Map Modes
-    // and Tracking
+    // a row with a FAB, which the button collapses into the FAB and back, a column of two as Apple Maps' Map Modes
+    // and Tracking, and a page whose toolbar leaves as its list scrolls down
     private static Node floatingToolbars() {
         var row = new FloatingToolbar(action(Icons.EDIT), action(Icons.SHARE), action(Icons.BOOKMARK), action(Icons.DELETE));
         row.setFloatingActionButton(new FloatingActionButton(Icons.ADD, () -> {
@@ -116,7 +119,27 @@ final class ButtonsPage {
         var expand = new Button();
         expand.textProperty().bind(row.expandedProperty().map(expanded -> expanded ? "Collapse" : "Expand"));
         expand.setOnAction(event -> row.setExpanded(!row.isExpanded()));
-        return flow(row, column, expand);
+        var open = new Button("Open a page with a floating toolbar");
+        open.setOnAction(event -> Shell.of(open).push(floatingToolbarPage()));
+        return flow(row, column, expand, open);
+    }
+
+    // a long list under a toolbar that goes down off the screen as the list scrolls down and comes back on a scroll up
+    private static Page floatingToolbarPage() {
+        var rows = new VBox();
+        for (int i = 1; i <= 40; i++) {
+            var row = new ListItem();
+            row.setTitle("Note " + i);
+            row.setSubtitle("Edited today");
+            rows.getChildren().add(row);
+        }
+        var toolbar = new FloatingToolbar(action(Icons.EDIT), action(Icons.SHARE), action(Icons.BOOKMARK), action(Icons.DELETE));
+        toolbar.setFloatingActionButton(new FloatingActionButton(Icons.ADD, () -> {
+        }));
+        toolbar.setScrollBehavior(FloatingToolbar.ScrollBehavior.EXIT_ALWAYS);
+        var page = new Page("Notes", Page.scrollPane(rows));
+        page.setFloatingToolbar(toolbar);
+        return page;
     }
 
     private static IconButton action(Icons icon) {

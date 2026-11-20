@@ -153,6 +153,23 @@ public class Page {
     }
 
     /**
+     * A few actions in a pill, which the shell shows over the bottom center of the content, 16 dp above its bottom as
+     * Compose's ScreenOffset (FloatingToolbar.kt:690, androidx-main 0fdef378), above the safe area and above a bottom
+     * bar, with a snackbar above it, and hides with the chrome. Null for none.
+     */
+    public final ObjectProperty<FloatingToolbar> floatingToolbarProperty() {
+        return floatingToolbar;
+    }
+
+    public final FloatingToolbar getFloatingToolbar() {
+        return floatingToolbar.get();
+    }
+
+    public final void setFloatingToolbar(FloatingToolbar floatingToolbar) {
+        this.floatingToolbar.set(floatingToolbar);
+    }
+
+    /**
      * A standard bottom sheet docked on the page, as Compose's BottomSheetScaffold and UIKit's sheet with
      * largestUndimmedDetentIdentifier: it shows with the page without a scrim and rests at its smallest detent as a
      * peek, e.g. a {@link BottomSheet.Detent#height}, a drag moves it between its detents but never away, and the
@@ -450,6 +467,7 @@ public class Page {
     private final BooleanProperty chromeVisible = new SimpleBooleanProperty(this, "chromeVisible", true);
     private final BooleanProperty fabVisibleWithoutChrome = new SimpleBooleanProperty(this, "fabVisibleWithoutChrome");
     private final ObjectProperty<BottomAppBar> bottomBar = new SimpleObjectProperty<>(this, "bottomBar");
+    private final ObjectProperty<FloatingToolbar> floatingToolbar = new SimpleObjectProperty<>(this, "floatingToolbar");
     private final ObjectProperty<BottomSheet> bottomSheet = new SimpleObjectProperty<>(this, "bottomSheet");
     private final BooleanProperty topAppBarVisible = new SimpleBooleanProperty(this, "topAppBarVisible", true);
     private final BooleanProperty tabBarVisible = new SimpleBooleanProperty(this, "tabBarVisible", true);

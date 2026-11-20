@@ -6,17 +6,19 @@ import javafx.geometry.Orientation;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.layout.Pane;
+import javafx.scene.shape.Rectangle;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 
 /**
  * The items of a {@link FloatingToolbar} at their preferred sizes in one pill ("container") and its FAB after it,
- * 8 dp apart as Compose's ToolbarToFabGap (FloatingToolbar.kt:1160, androidx-main 0fdef378). Collapsing scales and
- * fades the pill into the FAB on the scheme's FastSpatial spring (FloatingToolbarDefaults.animationSpec, :696-699),
- * the standard one's with the Views scheme and on iOS, and takes the FAB from its size to the one the theme gives it
- * :collapsed, as Compose's goes from 56 to 80 dp with the same progress (:1630). Compose clips the pill as it narrows
- * instead of scaling it.
+ * 8 dp apart as Compose's ToolbarToFabGap (FloatingToolbar.kt:1160, androidx-main 0fdef378). Collapsing narrows the
+ * pill toward the FAB on the scheme's FastSpatial spring (FloatingToolbarDefaults.animationSpec, :696-699), the
+ * standard one's with the Views scheme and on iOS, clipped to its shape with the items cut off at its far end
+ * (:1647-1691), and takes the FAB from its min size to its max size with the same progress, as Compose's goes from 56
+ * to 80 dp (:1630). The toolbar keeps its size meanwhile: the pill's full length, the gap and the FAB's min size
+ * along it, the FAB's max size across it (:1622, :1658-1662).
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -54,13 +56,13 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
-    // as long when collapsed, as Compose's
+    // as large when collapsed, as Compose's
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset, double leftInset) {
         double width = snapSizeX(container.prefWidth(-1));
         var fab = getSkinnable().getFloatingActionButton();
         if (fab != null) {
-            width = isHorizontal() ? width + GAP + fabWidth(fab) : Math.max(width, fabWidth(fab));
+            width = isHorizontal() ? width + GAP + snapSizeX(fabMinWidth(fab)) : Math.max(width, snapSizeX(fabMaxWidth(fab)));
         }
         return leftInset + width + rightInset;
     }
@@ -70,7 +72,7 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         double height = snapSizeY(container.prefHeight(-1));
         var fab = getSkinnable().getFloatingActionButton();
         if (fab != null) {
-            height = isHorizontal() ? Math.max(height, fabHeight(fab)) : height + GAP + fabHeight(fab);
+            height = isHorizontal() ? Math.max(height, snapSizeY(fabMaxHeight(fab))) : height + GAP + snapSizeY(fabMinHeight(fab));
         }
         return topInset + height + bottomInset;
     }
@@ -81,7 +83,8 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         double thickness = isHorizontal() ? snapSizeY(container.prefHeight(-1)) : snapSizeX(container.prefWidth(-1));
         var fab = getSkinnable().getFloatingActionButton();
         if (fab == null) {
-            showContainer(1, 0);
+            container.setClip(null);
+            container.setVisible(true);
             if (isHorizontal()) {
                 container.resizeRelocate(x, snapPositionY(y + (height - thickness) / 2), length, thickness);
             } else {
@@ -89,42 +92,48 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
             }
             return;
         }
-        double fabWidth = fabWidth(fab);
-        double fabHeight = fabHeight(fab);
+
+        // the FAB from its min to its max size as the toolbar collapses, unclamped as Compose's lerp
+        double collapse = 1 - progress.getValue();
+        double fabWidth = snapSizeX(fabMinWidth(fab) + (fabMaxWidth(fab) - fabMinWidth(fab)) * collapse);
+        double fabHeight = snapSizeY(fabMinHeight(fab) + (fabMaxHeight(fab) - fabMinHeight(fab)) * collapse);
         if (fab.isResizable()) {
             fab.resize(fabWidth, fabHeight);
         }
+
+        // the pill's end next to the FAB stays, its other end moves toward it
+        double shown = Math.clamp(progress.getValue(), 0, 1);
         if (isHorizontal()) {
-            double fabX = x + width - fabWidth;
-            fab.relocate(snapPositionX(fabX), snapPositionY(y + (height - fabHeight) / 2));
-            container.resizeRelocate(snapPositionX(fabX - GAP - length), snapPositionY(y + (height - thickness) / 2), length, thickness);
+            double pillWidth = snapSizeX(length * shown);
+            fab.relocate(snapPositionX(x + width - fabWidth), snapPositionY(y + (height - fabHeight) / 2));
+            container.resizeRelocate(snapPositionX(x + length - pillWidth), snapPositionY(y + (height - thickness) / 2), pillWidth, thickness);
+            clipContainer(pillWidth, thickness, shown);
         } else {
-            double fabY = y + height - fabHeight;
-            fab.relocate(snapPositionX(x + (width - fabWidth) / 2), snapPositionY(fabY));
-            container.resizeRelocate(snapPositionX(x + (width - thickness) / 2), snapPositionY(fabY - GAP - length), thickness, length);
+            double pillHeight = snapSizeY(length * shown);
+            fab.relocate(snapPositionX(x + (width - fabWidth) / 2), snapPositionY(y + height - fabHeight));
+            container.resizeRelocate(snapPositionX(x + (width - thickness) / 2), snapPositionY(y + length - pillHeight), thickness, pillHeight);
+            clipContainer(thickness, pillHeight, shown);
         }
-        showContainer(Math.clamp(progress.getValue(), 0, 1), length);
     }
 
-    // scaled toward the FAB, its end next to the FAB stays
-    private void showContainer(double scale, double length) {
-        double shift = length * (1 - scale) / 2;
-        container.setScaleX(scale);
-        container.setScaleY(scale);
-        container.setTranslateX(isHorizontal() ? shift : 0);
-        container.setTranslateY(isHorizontal() ? 0 : shift);
-        container.setOpacity(scale);
-        container.setVisible(scale > 0);
+    // to the pill's shape while it moves, gone when collapsed
+    private void clipContainer(double width, double height, double shown) {
+        container.setVisible(shown > 0);
+        if (shown > 0 && shown < 1) {
+            double arc = Math.min(width, height);
+            clip.setWidth(width);
+            clip.setHeight(height);
+            clip.setArcWidth(arc);
+            clip.setArcHeight(arc);
+            container.setClip(clip);
+        } else {
+            container.setClip(null);
+        }
     }
 
     private void animateExpanded() {
         double target = getSkinnable().isExpanded() ? 1 : 0;
-        var fab = getSkinnable().getFloatingActionButton();
-        fromWidth = fab == null ? 0 : fabWidth(fab);
-        fromHeight = fab == null ? 0 : fabHeight(fab);
-        fromProgress = progress.getValue();
-        toProgress = target;
-        if (fab == null || !isAnimated()) {
+        if (getSkinnable().getFloatingActionButton() == null || !isAnimated()) {
             progress.set(target);
             return;
         }
@@ -134,8 +143,6 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
 
     private void updateChildren() {
         var fab = getSkinnable().getFloatingActionButton();
-        fromWidth = 0;
-        fromHeight = 0;
         if (fab == null) {
             getChildren().setAll(container);
         } else {
@@ -143,26 +150,28 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
         }
     }
 
-    // from its size at the change to the theme's for the new state, as far as the progress has come
-    private double fabWidth(Node fab) {
-        double target = fab.isResizable() ? fab.prefWidth(-1) : fab.getLayoutBounds().getWidth();
-        return snapSizeX(fromWidth > 0 ? fromWidth + (target - fromWidth) * travelled() : target);
+    // the theme's FAB sizes expanded (min) and collapsed (max), as Compose's FabSizeRange (:1153)
+    private static double fabMinWidth(Node fab) {
+        return fab.isResizable() ? fab.minWidth(-1) : fab.getLayoutBounds().getWidth();
     }
 
-    private double fabHeight(Node fab) {
-        double target = fab.isResizable() ? fab.prefHeight(-1) : fab.getLayoutBounds().getHeight();
-        return snapSizeY(fromHeight > 0 ? fromHeight + (target - fromHeight) * travelled() : target);
+    private static double fabMaxWidth(Node fab) {
+        return fab.isResizable() ? Math.max(fab.minWidth(-1), fab.maxWidth(-1)) : fab.getLayoutBounds().getWidth();
     }
 
-    private double travelled() {
-        return toProgress == fromProgress ? 1 : (progress.getValue() - fromProgress) / (toProgress - fromProgress);
+    private static double fabMinHeight(Node fab) {
+        return fab.isResizable() ? fab.minHeight(-1) : fab.getLayoutBounds().getHeight();
+    }
+
+    private static double fabMaxHeight(Node fab) {
+        return fab.isResizable() ? Math.max(fab.minHeight(-1), fab.maxHeight(-1)) : fab.getLayoutBounds().getHeight();
     }
 
     private boolean isHorizontal() {
         return getSkinnable().getOrientation() == Orientation.HORIZONTAL;
     }
 
-    // the items in a row or a column, each centered across it
+    // the items in a row or a column from its start, each centered across it, cut off at the end when it is shorter
     private final Pane container = new Pane() {
         @Override
         protected double computePrefWidth(double height) {
@@ -212,13 +221,9 @@ class FloatingToolbarSkin extends MotionSkin<FloatingToolbar> {
             return snapSizeY(Math.max(item.minHeight(-1), Math.min(item.prefHeight(-1), item.maxHeight(-1))));
         }
     };
+    private final Rectangle clip = new Rectangle();
     // 1 expanded, 0 collapsed into the FAB
     private final SpringTransition progress = new SpringTransition(PRECISION, value -> getSkinnable().requestLayout());
-    // [px] of the FAB at the last change of expanded, 0 for its size in the current state
-    private double fromWidth;
-    private double fromHeight;
-    private double fromProgress;
-    private double toProgress;
 
     // [px] Compose's ToolbarToFabGap
     private static final double GAP = 8;

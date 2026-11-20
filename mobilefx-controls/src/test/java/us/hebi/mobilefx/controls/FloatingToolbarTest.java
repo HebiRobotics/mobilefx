@@ -7,6 +7,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import us.hebi.mobilefx.testing.FxTest;
@@ -15,8 +16,8 @@ import us.hebi.mobilefx.testing.FxTester;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The items side by side or stacked in the pill at the theme's thickness, the FAB 8 dp after them, collapsing into
- * the FAB, which grows to Compose's 80 dp on Android, and back, and a relayout as items come and go
+ * The items side by side or stacked in the pill at the theme's thickness, the FAB 8 dp after them, the pill narrowing
+ * into the FAB, which grows to Compose's 80 dp on Android, and back, and a relayout as items come and go
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -89,21 +90,25 @@ public class FloatingToolbarTest {
                     assertEquals(size, fab.getHeight(), at);
                     var pill = inScene(container(toolbar));
                     var button = inScene(fab);
+                    double across = platform == MobileOs.IOS ? 48 : 80;
                     if (orientation == Orientation.HORIZONTAL) {
                         assertEquals(8, button.getMinX() - pill.getMaxX(), at + " the gap");
                         assertEquals(pill.getCenterY(), button.getCenterY(), 0.5, at);
                         assertEquals(pill.getWidth() + 8 + size, toolbar.getWidth(), at);
+                        assertEquals(across, toolbar.getHeight(), at + " the collapsed FAB's size across");
                     } else {
                         assertEquals(8, button.getMinY() - pill.getMaxY(), at + " the gap");
                         assertEquals(pill.getCenterX(), button.getCenterX(), 0.5, at);
                         assertEquals(pill.getHeight() + 8 + size, toolbar.getHeight(), at);
+                        assertEquals(across, toolbar.getWidth(), at + " the collapsed FAB's size across");
                     }
                 });
             }
         }
     }
 
-    // the pill scales and fades into the FAB and is gone at rest, the FAB stays where the toolbar ends
+    // the pill narrows toward the FAB, clipped, and is gone at rest, the FAB grows from where the toolbar ends and the
+    // toolbar keeps its size
     @FxTest
     public void collapsesIntoTheFab() throws Exception {
         for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
@@ -124,26 +129,39 @@ public class FloatingToolbarTest {
                 var container = container(toolbar);
                 double expandedFab = fab.getWidth();
                 double fabEnd = inScene(fab).getMaxX();
+                double pillWidth = container.getWidth();
+                double pillEnd = inScene(container).getMaxX();
+                double firstItem = inScene(toolbar.getItems().getFirst()).getMinX() - inScene(container).getMinX();
+                Bounds size = inScene(toolbar);
 
                 toolbar.setExpanded(false);
                 FxTester.advance(Duration.millis(30));
                 String at = platform.name();
                 assertTrue(container.isVisible(), at + " on the way");
-                assertTrue(container.getScaleX() > 0 && container.getScaleX() < 1, at + " on the way: " + container.getScaleX());
-                assertEquals(inScene(fab).getMinX() - 8, inScene(container).getMaxX(), 0.5, at + " its end at the FAB");
+                assertTrue(container.getWidth() > 0 && container.getWidth() < pillWidth, at + " on the way: " + container.getWidth());
+                assertEquals(1, container.getScaleX(), at + " not scaled");
+                assertEquals(1, container.getOpacity(), at + " not faded");
+                assertEquals(pillEnd, inScene(container).getMaxX(), 0.5, at + " its end stays");
+                assertEquals(firstItem, inScene(toolbar.getItems().getFirst()).getMinX() - inScene(container).getMinX(), 0.5, at + " the items from its start");
+                assertInstanceOf(Rectangle.class, container.getClip(), at + " clipped");
+                assertEquals(container.getWidth(), ((Rectangle) container.getClip()).getWidth(), at);
+                assertEquals(fabEnd, inScene(fab).getMaxX(), 0.5, at + " the FAB's end stays");
+                assertEquals(size, inScene(toolbar), at + " the toolbar's size");
                 FxTester.finishTransitions();
                 assertFalse(container.isVisible(), at);
                 assertTrue(fab.isVisible(), at);
                 assertEquals(platform == MobileOs.IOS ? expandedFab : 80, fab.getWidth(), at + " the FAB's size");
                 assertEquals(fab.getWidth(), fab.getHeight(), at);
                 assertEquals(fabEnd, inScene(fab).getMaxX(), 0.5, at + " where the toolbar ends");
+                assertEquals(size, inScene(toolbar), at + " the toolbar's size");
 
                 toolbar.setExpanded(true);
                 FxTester.advance(Duration.millis(30));
                 assertTrue(container.isVisible(), at + " on the way back");
+                assertTrue(container.getWidth() > 0 && container.getWidth() < pillWidth, at + " on the way back: " + container.getWidth());
                 FxTester.finishTransitions();
-                assertEquals(1, container.getScaleX(), at);
-                assertEquals(1, container.getOpacity(), at);
+                assertEquals(pillWidth, container.getWidth(), at);
+                assertNull(container.getClip(), at + " unclipped at rest");
                 assertEquals(expandedFab, fab.getWidth(), at);
                 assertEquals(8, inScene(fab).getMinX() - inScene(container).getMaxX(), 0.5, at);
             });
