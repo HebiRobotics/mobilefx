@@ -94,8 +94,6 @@ final class ViewerPage extends Page {
         var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         var controls = new FloatingToolbar(presets, spacer, turntable);
-        StackPane.setAlignment(controls, Pos.BOTTOM_CENTER);
-        StackPane.setMargin(controls, new Insets(16, 0, 16, 0));
 
         specs = specs(bounds);
         summary.setIcon(Icons.INFO);
@@ -104,12 +102,15 @@ final class ViewerPage extends Page {
         summary.setOnAction(event -> specs.show(summary));
         StackPane.setAlignment(summary, Pos.TOP_LEFT);
         StackPane.setMargin(summary, new Insets(16));
+        // the model under the home indicator, the summary out of the system bars
+        safeAreaProperty().addListener((obs, old, insets) -> StackPane.setMargin(summary, new Insets(16 + insets.getTop(),
+                16 + insets.getRight(), 16, 16 + insets.getLeft())));
         keepTouches(controls);
         keepTouches(summary);
 
         content.getStyleClass().add("viewer3d");
         content.getStylesheets().add(STYLESHEET);
-        content.getChildren().setAll(view, summary, controls);
+        content.getChildren().setAll(view, summary);
         content.addEventHandler(MouseEvent.MOUSE_PRESSED, this::pressed);
         content.addEventHandler(MouseEvent.MOUSE_DRAGGED, this::dragged);
         content.addEventHandler(MouseEvent.MOUSE_RELEASED, this::released);
@@ -125,7 +126,9 @@ final class ViewerPage extends Page {
         var reset = new IconButton(Icons.HOME, this::reset);
         reset.setAccessibleText("Reset view");
         getTopAppBar().getActions().add(reset);
+        setFloatingToolbar(controls);
         setContent(content);
+        setExtendsUnderSystemBars(true);
     }
 
     OrbitCamera getOrbit() {

@@ -56,6 +56,10 @@ Text {
   -fx-font-size: 13px;
 }
 
+.type-toolbar-segment {
+  -fx-font-size: 15px;
+}
+
 .type-button {
   -fx-font-size: 17px;
 }
@@ -6128,6 +6132,21 @@ Text {
 .floating-toolbar > .container > .items > .segmented-control > .indicator, .floating-toolbar > .container > .items > .segmented-control > .segment {
   -fx-background-radius: 999px;
 }
+.floating-toolbar > .container > .items > .segmented-control {
+  -fx-padding: 0;
+}
+.floating-toolbar > .container > .items > .segmented-control > .indicator {
+  -fx-background-insets: 4px;
+}
+.floating-toolbar > .container > .items > .segmented-control > .segment, .floating-toolbar > .container > .items > .segmented-control > .segment:selected {
+  -fx-padding: 0 9px;
+  -fx-border-width: 0;
+  -fx-font-weight: normal;
+}
+.floating-toolbar > .container > .items > .segmented-control > .segment, .floating-toolbar > .container > .items > .segmented-control > .segment:selected, .type-toolbar-segment {
+  -fx-font-size: 15px;
+}
+
 .floating-toolbar:grouped:horizontal {
   -fx-padding: 0 28px;
 }

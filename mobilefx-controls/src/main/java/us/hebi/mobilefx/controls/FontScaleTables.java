@@ -52,7 +52,7 @@ final class FontScaleTables {
             case BAR_SUBTITLED_TITLE -> Math.min(follow(IosStyle.SUBHEADLINE, base, scale), 19);
             case BAR_SUBTITLE -> Math.min(follow(IosStyle.CAPTION_1, base, scale), 16);
             case MONTH -> Math.min(follow(IosStyle.BODY, base, scale), 28);
-            case TAB, COUNT, WHEEL, DAY, WEEKDAY, TIME, TIME_INPUT, SEGMENT -> base;
+            case TAB, COUNT, WHEEL, DAY, WEEKDAY, TIME, TIME_INPUT, SEGMENT, TOOLBAR_SEGMENT -> base;
         };
     }
 

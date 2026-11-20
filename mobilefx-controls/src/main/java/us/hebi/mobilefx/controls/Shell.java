@@ -239,9 +239,10 @@ public class Shell extends StackPane {
         boolean crossed = (width >= SIDEBAR_WIDTH) != (classWidth >= SIDEBAR_WIDTH);
         boolean topCrossed = (width >= TOP_TAB_BAR_WIDTH) != (classWidth >= TOP_TAB_BAR_WIDTH);
         // downwards the shown sidebar goes to the tab bar at the top as iPadOS's in portrait, also from the first width
-        // that the stylesheet's platform has, where an app's open sidebar starts hidden
+        // that the stylesheet's platform has where the sidebar can show, where an app's open sidebar starts hidden
         boolean styled = motion.getStyleOrigin() != null && width > 0;
-        boolean hides = styled && !isMaterial() && width < SIDEBAR_WIDTH && (classWidth >= SIDEBAR_WIDTH || !widthFollowed);
+        boolean first = !widthFollowed && width >= TOP_TAB_BAR_WIDTH;
+        boolean hides = styled && !isMaterial() && width < SIDEBAR_WIDTH && (classWidth >= SIDEBAR_WIDTH || first);
         widthFollowed |= styled;
         classWidth = width;
         widthClass.set(next);
@@ -878,7 +879,8 @@ public class Shell extends StackPane {
      * Whether the sidebar shows, false by default: true is Compose's expanded WideNavigationRail on Android and on iOS
      * UITabBarController's .tabSidebar, its sidebar beside the pages from 1061 pt and over them below, down to the tab
      * bar at the top's width; the shell writes it for its buttons, the scrim, Escape and back, a tap on a row over the
-     * pages, and on iOS false where the width goes below 1061 pt, also for the first width there
+     * pages, and on iOS false where the width goes below 1061 pt, also for a first width there from the tab bar at the
+     * top's width
      */
     public final BooleanProperty sidebarExpandedProperty() {
         return sidebarExpanded;

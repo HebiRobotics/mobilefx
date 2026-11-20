@@ -4,6 +4,7 @@
 // are -color-floating-toolbar-bg and -fg, the style class vibrant takes Material 3's vibrant ones. Spacers split a row into
 // groups (:grouped), each a "group" region behind its items.
 @use "shape";
+@use "type" as *;
 
 $padding: 8px !default;
 $item-size: 48px !default;
@@ -12,6 +13,11 @@ $control-inset: 0 !default;
 $fg: -color-on-surface !default;
 // a segmented control among the items at this height with a full radius, null for its own
 $segmented-height: null !default;
+// its segments edge to edge with labels of the toolbar-segment role in this weight and this much beside the widest
+// label, the indicator this far inside its segment, null for its own
+$segmented-font-weight: null !default;
+$segmented-padding-x: null !default;
+$segmented-indicator-inset: null !default;
 // the groups of a row as capsules of their own with the pill's look and the toolbar as wide as it is given, this far
 // inside its ends, null for the one pill with the spacers in it
 $group-margin: null !default;
@@ -76,6 +82,24 @@ $vibrant: true !default;
 
       > .indicator, > .segment {
         -fx-background-radius: shape.$radius-full;
+      }
+    }
+  }
+
+  @if $segmented-padding-x {
+    > .container > .items > .segmented-control {
+      -fx-padding: 0;
+
+      > .indicator {
+        -fx-background-insets: $segmented-indicator-inset;
+      }
+
+      // without the outline's width, which would add to the padding
+      > .segment, > .segment:selected {
+        -fx-padding: 0 $segmented-padding-x;
+        -fx-border-width: 0;
+        -fx-font-weight: $segmented-font-weight;
+        @include type(toolbar-segment);
       }
     }
   }

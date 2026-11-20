@@ -107,6 +107,28 @@ public class FloatingToolbarTest {
         }
     }
 
+    // UIToolbar's segments edge to edge, the widest label in 15 pt Regular plus 9 pt on each side, the selection 4 pt
+    // inside its segment
+    @FxTest
+    public void segmentsEdgeToEdgeOnIos() {
+        FxTester.runAndWait(() -> {
+            var segmented = new SegmentedControl("Front", "Top", "Iso");
+            segmented.setSelectedIndex(2);
+            var toolbar = new FloatingToolbar(segmented);
+            layOut(MobileOs.IOS, toolbar);
+            var front = segmented.getSegments().getFirst();
+            var iso = segmented.getSegments().getLast();
+            assertEquals(0, front.getLayoutX(), "no track inset");
+            assertEquals(segmented.getWidth(), iso.getLayoutX() + iso.getWidth(), 0.5, "no track inset");
+            assertEquals(9, front.snappedLeftInset(), "the label 9 pt inside its segment");
+            assertEquals(9, front.snappedRightInset(), "the label 9 pt inside its segment");
+            assertEquals(15, iso.getFont().getSize());
+            assertEquals(front.getFont(), iso.getFont(), "the selected label in the same weight");
+            var indicator = (Region) segmented.lookup(".indicator");
+            assertEquals(4, indicator.getBackground().getFills().getFirst().getInsets().getLeft());
+        });
+    }
+
     // UIToolbar's floating bar splits its items at a spacer into capsules across the width, 28 pt inside its ends,
     // Compose's keeps the one pill
     @FxTest

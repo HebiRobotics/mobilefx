@@ -3,6 +3,7 @@ package us.hebi.mobilefx.sampler.apps.viewer3d;
 import javafx.application.Application;
 import javafx.application.ColorScheme;
 import javafx.event.Event;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.input.MouseEvent;
@@ -63,6 +64,20 @@ public class Viewer3dAppTest {
         assertEquals("orange", parts.get(0).getId());
         assertEquals(7731, MeshFile.triangles(parts.get(0)));
         assertEquals(11121, parts.stream().mapToInt(MeshFile::triangles).sum());
+    }
+
+    // UIToolbar's capsules 28 pt above the screen's bottom with the iPhone's 34 pt safe area
+    @Test
+    public void toolbarAboveTheHomeIndicator() throws Exception {
+        var page = show();
+        FxTester.runAndWait(() -> {
+            page.getShell().setSafeArea(new Insets(47, 0, 34, 0));
+            root.applyCss();
+            root.layout();
+            var container = page.getFloatingToolbar().lookup(".container");
+            double bottom = container.localToScene(container.getLayoutBounds()).getMaxY();
+            assertEquals(28, HEIGHT - bottom, 0.5);
+        });
     }
 
     @Test

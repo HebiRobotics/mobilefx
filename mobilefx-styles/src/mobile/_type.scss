@@ -15,6 +15,7 @@ $type-ios: (
   label-large: 15px, // Subheadline, flat buttons and swipe actions
   chip: 13px, // Footnote like a segmented control, three chips fit 360 px
   segment: 13px, // Footnote, UISegmentedControl, measured fixed on iOS 27
+  toolbar-segment: 15px, // UIToolbar's segmented control, measured on iOS 27
   button: 17px, // Body, UIButton's medium size
   action: 20px, // the actions of an action sheet or alert
   title-small: 13px, // Footnote, the headers of lists
@@ -51,6 +52,7 @@ $type-android: (
   label-large: 14px, // Label Large, medium
   chip: 14px, // Label Large
   segment: 14px, // Label Large
+  toolbar-segment: 14px, // Label Large
   button: 14px, // Label Large
   action: 16px, // Body Large, a list item in a bottom sheet
   title-small: 14px, // Title Small, medium
@@ -94,6 +96,7 @@ $weight-android: (
   label-large: medium,
   chip: medium,
   segment: medium,
+  toolbar-segment: medium,
   bar-subtitle: medium,
 );
 

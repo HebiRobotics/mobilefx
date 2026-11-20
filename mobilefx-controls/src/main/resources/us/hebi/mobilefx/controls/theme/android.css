@@ -62,6 +62,12 @@ Text {
   -fx-font-weight: normal;
 }
 
+.type-toolbar-segment {
+  -fx-font-size: 14px;
+  -fx-font-family: "Roboto Medium";
+  -fx-font-weight: normal;
+}
+
 .type-button {
   -fx-font-size: 14px;
 }

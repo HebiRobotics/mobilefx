@@ -71,6 +71,8 @@ public enum TextRole {
     MONTH(17, 14),
     /** 13 px on iOS, fixed as UISegmentedControl's, Label Large on Android in medium, e.g. a segmented control */
     SEGMENT(13, 14, Weight.REGULAR, Weight.MEDIUM),
+    /** 15 px on iOS, fixed as UIToolbar's segmented control's, Label Large on Android in medium as SEGMENT */
+    TOOLBAR_SEGMENT(15, 14, Weight.REGULAR, Weight.MEDIUM),
     /** 10 px on iOS, fixed as UITabBar's, Label Medium on Android, e.g. the tab bar's labels */
     TAB(10, 12),
     /** 12 px on iOS, fixed as UITabBarItem's badge, Label Small on Android, e.g. the number on a tab's or an icon's badge */

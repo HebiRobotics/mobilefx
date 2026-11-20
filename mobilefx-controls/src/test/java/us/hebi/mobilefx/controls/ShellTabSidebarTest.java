@@ -268,6 +268,16 @@ public class ShellTabSidebarTest {
     }
 
     @FxTest
+    public void phoneKeepsTheAppsSidebarFlag() {
+        FxTester.runAndWait(() -> {
+            var shell = sidebar(390);
+            layOut(shell, 390);
+            assertTrue(shell.isSidebarExpanded(), "no sidebar below the tab bar at the top's width");
+            assertFalse(isShown(shell.lookup(".rail")));
+        });
+    }
+
+    @FxTest
     public void opensCollapsedAsUIKitsAutomaticMode() {
         FxTester.runAndWait(() -> {
             var shell = shell(MobileOs.IOS, 1100);
