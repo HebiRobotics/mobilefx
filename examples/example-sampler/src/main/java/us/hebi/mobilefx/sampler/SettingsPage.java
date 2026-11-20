@@ -115,10 +115,13 @@ final class SettingsPage extends Page {
         return ListItem.disclosure("About", () -> new BottomSheet("About").message(Sampler.ABOUT).show(getContent()));
     }
 
-    // the library's licenses
+    // the library's licenses, then the sampler's
     private ListItem licenses() {
-        return ListItem.disclosure("Open source licenses",
-                () -> getShell().push(new LicensesPage("MobileFX Sampler", versionText(), "© 2026 HEBI Robotics")));
+        return ListItem.disclosure("Open source licenses", () -> {
+            var page = new LicensesPage("MobileFX Sampler", versionText(), "© 2026 HEBI Robotics");
+            page.getLicenses().addAll(SamplerLicenses.chartFx());
+            getShell().push(page);
+        });
     }
 
     private ListItem export(Shell.Tab components, BooleanProperty slowPaths, SystemBarsPreview bars, boolean dev) {

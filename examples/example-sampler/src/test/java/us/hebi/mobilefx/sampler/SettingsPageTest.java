@@ -142,6 +142,16 @@ public class SettingsPageTest {
         FxTester.runAndWait(() -> {
             var licenses = (LicensesPage) ((Shell) root.getContent()).getCurrentPage();
             assertTrue(licenses.getLicenses().stream().noneMatch(license -> license.getName().equals("Android robot")));
+            var names = licenses.getLicenses().stream().map(LicensesPage.License::getName).toList();
+            int first = names.indexOf("ChartFX");
+            assertNotEquals(-1, first, "no ChartFX row in " + names);
+            assertEquals(List.of("ChartFX", "Ikonli", "Font Awesome", "JTransforms", "JLargeArrays", "Apache Commons Math",
+                    "Apache Commons Lang", "ControlsFX", "PNGJ", "HdrHistogram", "SLF4J", "JetBrains Annotations"), names.subList(first, names.size()));
+            String chartFx = licenses.getLicenses().get(first).getText();
+            assertTrue(chartFx.contains("GNU LESSER GENERAL PUBLIC LICENSE") && chartFx.contains("GNU GENERAL PUBLIC LICENSE"));
+            for (LicensesPage.License license : licenses.getLicenses().subList(first, names.size())) {
+                assertFalse(license.getText().isBlank(), license.getName());
+            }
             root.getScene().getWindow().hide();
         });
     }
