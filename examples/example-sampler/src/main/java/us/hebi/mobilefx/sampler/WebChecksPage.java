@@ -64,6 +64,10 @@ final class WebChecksPage {
                 row(shell, "history", "Pushed states and the history", WebChecksPage::history),
                 row(shell, "close", "Closed from a url listener", WebChecksPage::close),
                 row(shell, "crash", "A killed renderer", WebChecksPage::crash),
+                row(shell, "cert", "Bad certificates", WebChecksPage::cert),
+                row(shell, "scroll", "Scroll offsets and zoom", WebChecksPage::scroll),
+                row(shell, "scheme", "Light and dark pages", check -> check.load("scheme.html")),
+                row(shell, "autoplay", "Autoplay with sound", WebChecksPage::autoplay),
                 row(shell, "open", "Open native views", WebChecksPage::open));
         shell.addTab("Web", Icons.CHECK, new Page("Web checks", Page.scrollPane(rows)));
         return shell;
@@ -165,7 +169,7 @@ final class WebChecksPage {
     }
 
     private static void console(Check check) {
-        check.webView.setOnConsoleMessage(event -> check.log(event.getEventType().getName() + " " + event.getData()));
+        check.webView.setOnConsoleMessage(event -> check.log(event.getEventType().getName() + " " + event.getMessage()));
         check.load("console.html");
     }
 
@@ -279,6 +283,48 @@ final class WebChecksPage {
             webView.load("chrome://crash");
         });
         check.load("app.html");
+    }
+
+    // a failed load with its reason and code, and no page after the platform cancelled the connection
+    private static void cert(Check check) {
+        var webView = check.webView;
+        webView.setOnPageStarted(event -> check.log("started " + event.getUrl()));
+        webView.setOnError(event -> check.log("error " + event.getEventType() + " " + event.getReason() + " "
+                + event.getErrorCode() + " " + event.getUrl()));
+        check.button("Expired", () -> webView.load("https://expired.badssl.com/"));
+        check.button("Expired, no slash", () -> webView.load("https://expired.badssl.com"));
+        check.button("Self-signed", () -> webView.load("https://self-signed.badssl.com/"));
+        check.button("Good", () -> webView.load("https://badssl.com/"));
+    }
+
+    // the offsets as the view reports them, and as the page reads them on a tap
+    private static void scroll(Check check) {
+        var webView = check.webView;
+        webView.setOnScrollChanged(event -> check.log(String.format("scroll %.1f %.1f",
+                event.getScrollX(), event.getScrollY())));
+        check.button("Page offset", () -> check.outcome("page", webView.executeScript(
+                "window.scrollX.toFixed(1) + ' ' + window.scrollY.toFixed(1) + ' scale ' + visualViewport.scale")));
+        check.button("To 1000", () -> webView.executeScript("window.scrollTo(0, 1000)"));
+        check.load("scroll.html");
+    }
+
+    // the fixture on the site's origin, or a site to switch on mid-page; Probe shows what must survive a switch
+    private static void autoplay(Check check) {
+        var webView = check.webView;
+        webView.setUserAgent("MfxCheck/1");
+        webView.setOnConsoleMessage(event -> check.log(event.getEventType().getName() + " " + event.getMessage()));
+        var toggle = new SegmentedControl("Off", "On");
+        toggle.setSelectedIndex(0);
+        toggle.selectedIndexProperty().addListener((obs, old, index) -> {
+            webView.setAutoplay(index.intValue() == 1);
+            check.log("autoplay " + webView.isAutoplay());
+        });
+        check.buttons.getChildren().add(toggle);
+        check.button("Fixture", () -> check.load("autoplay.html", SITE + "/"));
+        check.button("Site", () -> webView.load(SITE));
+        check.button("Probe", () -> check.outcome("probe", webView.executeScript(
+                "console.log('mfx probe'); typeof app + ' ' + navigator.userAgent")));
+        check.load("autoplay.html", SITE + "/");
     }
 
     // the open handles of each kind, which come back down once a closed view is gone, on Android after its main thread

@@ -6,14 +6,17 @@ import android.content.ClipData;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.util.Log;
+import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -29,6 +32,7 @@ import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.SslErrorHandler;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -113,6 +117,7 @@ public final class DalvikWebView {
                 }
                 state.lastUrl = url;
                 state.lastHeaders = headerMap;
+                state.mainFrameUrl = url;
                 if (state.view != null) {
                     state.ownLoad();
                     state.view.loadUrl(url, headerMap);
@@ -134,6 +139,7 @@ public final class DalvikWebView {
                 }
                 state.lastUrl = null;
                 state.lastHeaders = Collections.emptyMap();
+                state.mainFrameUrl = url;
                 if (state.view != null) {
                     state.ownLoad();
                     state.view.postUrl(url, body);
@@ -178,8 +184,10 @@ public final class DalvikWebView {
                 }
                 state.ownLoad();
                 if (state.view.copyBackForwardList().getSize() == 0) {
-                    state.view.loadUrl(state.lastUrl != null ? state.lastUrl : "about:blank", state.lastHeaders);
+                    state.mainFrameUrl = state.lastUrl != null ? state.lastUrl : "about:blank";
+                    state.view.loadUrl(state.mainFrameUrl, state.lastHeaders);
                 } else {
+                    state.mainFrameUrl = state.view.getUrl();
                     state.view.reload();
                 }
             }
@@ -215,6 +223,22 @@ public final class DalvikWebView {
                 state.javaScript = enabled;
                 if (state.view != null) {
                     state.view.getSettings().setJavaScriptEnabled(enabled);
+                }
+            }
+        });
+    }
+
+    static void setAutoplay(final int id, final boolean autoplay) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = states.get(id);
+                if (state == null) {
+                    return;
+                }
+                state.autoplay = autoplay;
+                if (state.view != null) {
+                    state.view.getSettings().setMediaPlaybackRequiresUserGesture(!autoplay);
                 }
             }
         });
@@ -408,7 +432,7 @@ public final class DalvikWebView {
                     state.view.loadUrl(url);
                 } else if (!allow && state.requested) {
                     state.requested = false;
-                    nativeLoadFailed(state.handle, true, url, "");
+                    nativeLoadFailed(state.handle, true, url, "", 0, 0);
                 }
             }
         });
@@ -564,6 +588,50 @@ public final class DalvikWebView {
         });
     }
 
+    // Whether the image hears the page's scrolls, by a listener on the view only while on
+    static void setScrollHandler(final int id, final boolean on) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = states.get(id);
+                if (state != null) {
+                    state.scrollHandler = on;
+                    if (state.view != null) {
+                        state.watchScroll(state.view);
+                    }
+                }
+            }
+        });
+    }
+
+    // The page's prefers-color-scheme, 1 dark, 0 light, -1 as the system, which WebView reads from its context's
+    // theme when the view is created and on a configuration change
+    static void setAppearance(final int id, final int appearance) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = states.get(id);
+                if (state == null || state.appearance == appearance) {
+                    return;
+                }
+                state.appearance = appearance;
+                if (state.view != null) {
+                    state.view.getContext().getTheme().applyStyle(theme(state.view.getContext(), appearance), true);
+                    state.view.dispatchConfigurationChanged(state.view.getResources().getConfiguration());
+                }
+            }
+        });
+    }
+
+    // The platform theme whose isLightTheme WebView takes for the page, the night mode of the context's
+    // configuration for -1
+    private static int theme(Context context, int appearance) {
+        boolean dark = appearance < 0
+                ? (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                : appearance == 1;
+        return dark ? android.R.style.Theme_DeviceDefault : android.R.style.Theme_DeviceDefault_Light;
+    }
+
     // The image's level: 0 log, 1 debug, 3 warning, 4 error. Chromium reports console.debug as a tip and
     // console.info as a log, so info never arrives
     private static int consoleLevel(ConsoleMessage.MessageLevel level) {
@@ -658,6 +726,7 @@ public final class DalvikWebView {
             endFullscreen(state);
             view.setWebViewClient(new WebViewClient());
             view.setWebChromeClient(null);
+            view.setOnScrollChangeListener(null);
             if (view.getParent() != null) {
                 ((ViewGroup) view.getParent()).removeView(view);
             }
@@ -679,6 +748,7 @@ public final class DalvikWebView {
         endFullscreen(state);
         view.setWebViewClient(new WebViewClient());
         view.setWebChromeClient(null);
+        view.setOnScrollChangeListener(null);
         state.container.removeView(view);
         view.destroy();
         state.container = null;
@@ -700,6 +770,7 @@ public final class DalvikWebView {
         endFullscreen(state);
         dead.setWebViewClient(new WebViewClient());
         dead.setWebChromeClient(null);
+        dead.setOnScrollChangeListener(null);
         state.container.removeView(dead);
         dead.destroy();
         state.functionsHandler = null;
@@ -710,6 +781,10 @@ public final class DalvikWebView {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         nativeProcessGone(state.handle);
         sendBackForward(state, state.view);
+        nativeTitle(state.handle, "");
+        if (state.scrollHandler) {
+            nativeScroll(state.handle, 0, 0);
+        }
     }
 
     // On the UI thread: a page's fullscreen element in a window of its own, as the activity's surface draws over
@@ -857,6 +932,7 @@ public final class DalvikWebView {
             } else if (saved != null) {
                 view.restoreState(saved);
             } else if (lost && lastUrl != null) {
+                mainFrameUrl = lastUrl;
                 view.loadUrl(lastUrl, lastHeaders);
             }
             boolean gone = lost && url == null && content == null && saved == null && lastUrl == null;
@@ -878,9 +954,10 @@ public final class DalvikWebView {
 
         // On the UI thread: a WebView with this state's settings, clients and functions
         WebView newWebView(Context context) {
-            final WebView view = new WebView(context);
+            final WebView view = new WebView(new ContextThemeWrapper(context, theme(context, appearance)));
             WebSettings settings = view.getSettings();
             settings.setJavaScriptEnabled(javaScript);
+            settings.setMediaPlaybackRequiresUserGesture(!autoplay);
             settings.setDomStorageEnabled(true);
             settings.setUserAgentString(userAgent);
             settings.setTextZoom((int) Math.round(fontScale * 100));
@@ -894,6 +971,9 @@ public final class DalvikWebView {
             view.setWebViewClient(new WebViewClient() {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    if (request.isForMainFrame()) {
+                        mainFrameUrl = request.getUrl().toString();
+                    }
                     if (!navigationHandler || !request.isForMainFrame()) {
                         return false;
                     }
@@ -906,6 +986,7 @@ public final class DalvikWebView {
 
                 @Override
                 public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                    mainFrameUrl = url;
                     requested = false;
                     pageLoading = true;
                     staleFinishes = 0;
@@ -928,7 +1009,21 @@ public final class DalvikWebView {
                     if (request.isForMainFrame()) {
                         requested = false;
                         pageLoading = false;
-                        nativeLoadFailed(handle, false, request.getUrl().toString(), error.getDescription().toString());
+                        nativeLoadFailed(handle, false, request.getUrl().toString(), error.getDescription().toString(),
+                                0, error.getErrorCode());
+                    }
+                }
+
+                // Always cancelled, there is no way to proceed. Without isForMainFrame the origin tells the main frame
+                @Override
+                public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                    handler.cancel();
+                    String url = error.getUrl();
+                    if (url != null && sameOrigin(url, mainFrameUrl)) {
+                        requested = false;
+                        pageLoading = false;
+                        int primary = error.getPrimaryError();
+                        nativeLoadFailed(handle, false, url, "certificate error " + sslErrorName(primary), 1, primary);
                     }
                 }
 
@@ -971,6 +1066,15 @@ public final class DalvikWebView {
                         recreate(State.this);
                     }
                     return true;
+                }
+
+                @Override
+                public void onScaleChanged(WebView view, float oldScale, float newScale) {
+                    scale = newScale;
+                    // the offset in CSS pixels changes with the scale, also where the view's own offset stays
+                    if (scrollHandler) {
+                        nativeScroll(handle, view.getScrollX() / newScale, view.getScrollY() / newScale);
+                    }
                 }
             });
             view.setWebChromeClient(new WebChromeClient() {
@@ -1085,10 +1189,30 @@ public final class DalvikWebView {
             if (functions != null) {
                 applyFunctions(this, view);
             }
+            scale = 0;
+            if (scrollHandler) {
+                watchScroll(view);
+            }
             if (stopped) {
                 view.onPause();
             }
             return view;
+        }
+
+        // On the UI thread: the image hears the view's scrolls in CSS pixels while scrollHandler, by the page scale
+        // from onScaleChanged, which includes the density, or by the density until the view reported one
+        void watchScroll(WebView view) {
+            if (!scrollHandler) {
+                view.setOnScrollChangeListener(null);
+                return;
+            }
+            view.setOnScrollChangeListener(new View.OnScrollChangeListener() {
+                @Override
+                public void onScrollChange(View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {
+                    float pixels = scale > 0 ? scale : v.getResources().getDisplayMetrics().density;
+                    nativeScroll(handle, scrollX / pixels, scrollY / pixels);
+                }
+            });
         }
 
         // On the UI thread: false for the WebView's own dialog, else keeps the result and hands the dialog to the image
@@ -1146,6 +1270,7 @@ public final class DalvikWebView {
         FrameLayout container; // what the handle places, holding the view
         WebView view;
         boolean javaScript = true;
+        boolean autoplay;
         String userAgent;
         Integer background;
         double fontScale = 1;
@@ -1178,6 +1303,9 @@ public final class DalvikWebView {
         long lastHttpAuth;
         final Map<Long, HttpAuthHandler> httpAuths = new HashMap<>();
         boolean consoleHandler;
+        boolean scrollHandler;
+        float scale; // the page scale with the density from onScaleChanged, 0 until the view reports one
+        int appearance = -1; // the page's prefers-color-scheme, as setAppearance takes it
         android.app.Dialog fullscreen; // the window of the page's fullscreen element while it shows
         View fullscreenView;
         WebChromeClient.CustomViewCallback fullscreenCallback; // null once the view was told to leave fullscreen
@@ -1187,6 +1315,8 @@ public final class DalvikWebView {
         boolean pageLoading;
         // Finishes still to come of the page load a load of the image replaced, which are not this one's
         int staleFinishes;
+        // The url the main frame loads last, of a load of the image, a main-frame navigation or a page start
+        String mainFrameUrl;
 
     }
 
@@ -1287,13 +1417,45 @@ public final class DalvikWebView {
         return origin.endsWith("/") ? origin.substring(0, origin.length() - 1) : origin;
     }
 
+    // Scheme, host and port, as the error's url comes normalized (https://host/) and the app's as it was passed
+    private static boolean sameOrigin(String url, String other) {
+        if (other == null) {
+            return false;
+        }
+        Uri a = Uri.parse(url);
+        Uri b = Uri.parse(other);
+        return a.getScheme() != null && a.getScheme().equalsIgnoreCase(b.getScheme())
+                && a.getHost() != null && a.getHost().equalsIgnoreCase(b.getHost())
+                && a.getPort() == b.getPort();
+    }
+
+    // The name of the SslError's primary error
+    private static String sslErrorName(int error) {
+        switch (error) {
+            case SslError.SSL_NOTYETVALID:
+                return "SSL_NOTYETVALID";
+            case SslError.SSL_EXPIRED:
+                return "SSL_EXPIRED";
+            case SslError.SSL_IDMISMATCH:
+                return "SSL_IDMISMATCH";
+            case SslError.SSL_UNTRUSTED:
+                return "SSL_UNTRUSTED";
+            case SslError.SSL_DATE_INVALID:
+                return "SSL_DATE_INVALID";
+            default:
+                return "SSL_INVALID";
+        }
+    }
+
     private static native void nativeLoadStarted(long handle, String url);
 
     private static native void nativeProgress(long handle, double progress);
 
     private static native void nativeLoadFinished(long handle, String url);
 
-    private static native void nativeLoadFailed(long handle, boolean cancelled, String url, String message);
+    // The code from the domain 0 for a WebResourceError, 1 for an SslError
+    private static native void nativeLoadFailed(long handle, boolean cancelled, String url, String message, int domain,
+            int code);
 
     private static native void nativeTitle(long handle, String title);
 
@@ -1325,6 +1487,8 @@ public final class DalvikWebView {
     private static native void nativeDataDone(long call, boolean ok);
 
     private static native void nativeConsole(long handle, int level, String message);
+
+    private static native void nativeScroll(long handle, double x, double y);
 
     private static native void nativeUnregister(long handle);
 

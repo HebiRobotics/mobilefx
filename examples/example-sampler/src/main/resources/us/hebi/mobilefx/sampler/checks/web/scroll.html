@@ -1,0 +1,10 @@
+<p>A long page to scroll and pinch</p>
+<div id="rows"></div>
+<script>
+    const rows = document.getElementById('rows');
+    for (let i = 1; i <= 200; i++) {
+        const p = document.createElement('p');
+        p.textContent = 'Row ' + i;
+        rows.appendChild(p);
+    }
+</script>

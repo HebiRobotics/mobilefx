@@ -9,7 +9,8 @@
 void mobilefx_web_on_load_started(void *thread, void *handle, const char *url);
 void mobilefx_web_on_progress(void *thread, void *handle, double progress);
 void mobilefx_web_on_load_finished(void *thread, void *handle, const char *url);
-void mobilefx_web_on_load_failed(void *thread, void *handle, int cancelled, const char *url, const char *message);
+void mobilefx_web_on_load_failed(void *thread, void *handle, int cancelled, const char *url, const char *message,
+        int domain, int code);
 void mobilefx_web_on_title(void *thread, void *handle, const char *title);
 void mobilefx_web_on_location(void *thread, void *handle, const char *url);
 void mobilefx_web_on_script_result(void *thread, void *handle, long long call, const char *json, const char *error);
@@ -27,6 +28,7 @@ void mobilefx_web_on_download(void *thread, void *handle, const char *url, const
 void mobilefx_web_on_cookies(void *thread, long long call, const char *json);
 void mobilefx_web_on_data_done(void *thread, long long call, int ok);
 void mobilefx_web_on_console(void *thread, void *handle, int level, const char *message);
+void mobilefx_web_on_scroll(void *thread, void *handle, double x, double y);
 void mobilefx_web_on_unregister(void *thread, void *handle);
 
 // The name of the function channel's message handler
@@ -48,9 +50,18 @@ static NSString *const CONSOLE_SCRIPT = @"(function(){if(window.__mobilefxConsol
 // The KVO context of the delegates
 static void *const OBSERVED = (void *) &OBSERVED;
 
+// The KVO context of the scroll views while the image hears their scrolls
+static void *const SCROLLED = (void *) &SCROLLED;
+
 // The web view properties each delegate observes
 static NSArray<NSString *> *observedKeys(void) {
     return @[@"title", @"URL", @"estimatedProgress", @"canGoBack", @"canGoForward"];
+}
+
+// The scroll view properties observed while the image hears the page's scrolls: the offset and the zoom it is
+// divided by, as a zoom can leave the offset alone
+static NSArray<NSString *> *scrollKeys(void) {
+    return @[@"contentOffset", @"zoomScale"];
 }
 
 // A copy of a C string, nil for NULL or bytes that are not UTF-8
@@ -87,11 +98,14 @@ static const char *urlString(WKWebView *webView) {
 @property (nonatomic) BOOL ownLoad;
 @property (nonatomic) WKNavigation *latest;
 @property (nonatomic) double fontScale;
+@property (nonatomic) BOOL autoplay;
 - (void)setFunctions:(NSString *)script;
 - (void)setConsoleHandler:(BOOL)on;
+- (void)setScrollHandler:(BOOL)on;
 - (void)answer:(long long)call reply:(NSString *)reply;
 - (void)answerDialog:(long long)call ok:(BOOL)ok text:(NSString *)text;
 - (void)answerNavigation:(long long)call allow:(BOOL)allow;
+- (void)loadOwnWith:(WKNavigation *(^)(WKWebView *))load;
 - (void)answerPermission:(long long)call granted:(BOOL)granted;
 - (void)answerHttpAuth:(long long)call user:(NSString *)user password:(NSString *)password;
 @end
@@ -119,10 +133,24 @@ static void applyInspectable(WKWebView *webView) {
     }
 }
 
+// A new web view's configuration, whose media waits for a tap unless autoplay
+static WKWebViewConfiguration *newConfiguration(BOOL autoplay) {
+    WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
+    // Videos play in the page instead of fullscreen, as in Safari
+    configuration.allowsInlineMediaPlayback = YES;
+    configuration.mediaTypesRequiringUserActionForPlayback = autoplay ? WKAudiovisualMediaTypeNone
+            : WKAudiovisualMediaTypeAll;
+    return configuration;
+}
+
 @implementation MobilefxWebDelegate {
     WKUserScript *_functions;
+    // the app's last load, made again in a new view until the page navigates elsewhere
+    WKNavigation *(^_ownReplay)(WKWebView *);
+    BOOL _ownCurrent;
     WKUserScript *_textSize;
     WKUserScript *_console;
+    BOOL _scrollHandler;
     long long _lastCall;
     NSMutableDictionary<NSNumber *, void (^)(id, NSString *)> *_calls;
     NSMutableDictionary<NSNumber *, void (^)(BOOL, NSString *)> *_dialogs;
@@ -136,7 +164,6 @@ static void applyInspectable(WKWebView *webView) {
 - (instancetype)initWithHandle:(void *)handle webView:(WKWebView *)webView {
     if ((self = [super init])) {
         _handle = handle;
-        _webView = webView;
         _javaScriptEnabled = YES;
         _fontScale = 1.0;
         _calls = [NSMutableDictionary dictionary];
@@ -144,19 +171,38 @@ static void applyInspectable(WKWebView *webView) {
         _navigations = [NSMutableDictionary dictionary];
         _permissions = [NSMutableDictionary dictionary];
         _httpAuths = [NSMutableDictionary dictionary];
-        for (NSString *key in observedKeys()) {
-            [webView addObserver:self forKeyPath:key options:NSKeyValueObservingOptionNew context:OBSERVED];
-        }
-        webView.navigationDelegate = self;
-        webView.UIDelegate = self;
+        [self attach:webView];
     }
     return self;
 }
 
+- (void)attach:(WKWebView *)webView {
+    _webView = webView;
+    for (NSString *key in observedKeys()) {
+        [webView addObserver:self forKeyPath:key options:NSKeyValueObservingOptionNew context:OBSERVED];
+    }
+    if (_scrollHandler) {
+        [self observeScroll:webView.scrollView];
+    }
+    webView.navigationDelegate = self;
+    webView.UIDelegate = self;
+}
+
 - (void)detach {
     _handle = NULL;
+    [self setScrollHandler:NO];
+    [self leave];
+    [self setFunctions:nil];
+    [self setConsoleHandler:NO];
+}
+
+// Detach and an autoplay change call this on the main thread: the web view is let go with its open calls
+- (void)leave {
     for (NSString *key in observedKeys()) {
         [_webView removeObserver:self forKeyPath:key context:OBSERVED];
+    }
+    if (_scrollHandler) {
+        [self unobserveScroll:_webView.scrollView];
     }
     _webView.navigationDelegate = nil;
     _webView.UIDelegate = nil;
@@ -166,8 +212,50 @@ static void applyInspectable(WKWebView *webView) {
     }
     [_calls removeAllObjects];
     [self cancelOpen];
-    [self setFunctions:nil];
-    [self setConsoleHandler:NO];
+}
+
+// WebKit reads the media setting at creation only, so a change swaps in a new web view with this one's scripts,
+// user agent and background and loads the current page in it, with a new history: the app's own last load as it
+// was made until the page navigated elsewhere, else the URL
+- (void)setAutoplay:(BOOL)autoplay {
+    if (_autoplay == autoplay) {
+        return;
+    }
+    _autoplay = autoplay;
+    WKWebView *old = _webView;
+    NSURL *url = old.URL;
+    BOOL own = _ownReplay != nil && _ownCurrent;
+    [self leave];
+    WKWebViewConfiguration *configuration = newConfiguration(autoplay);
+    configuration.userContentController = old.configuration.userContentController;
+    WKWebView *webView = [[WKWebView alloc] initWithFrame:old.frame configuration:configuration];
+    webView.autoresizingMask = old.autoresizingMask;
+    webView.customUserAgent = old.customUserAgent;
+    // only a set background makes the view not opaque
+    if (!old.opaque) {
+        webView.opaque = NO;
+        webView.backgroundColor = old.backgroundColor;
+        webView.scrollView.backgroundColor = old.scrollView.backgroundColor;
+        webView.underPageBackgroundColor = old.underPageBackgroundColor;
+    }
+    applyInspectable(webView);
+    [old.superview insertSubview:webView aboveSubview:old];
+    [old removeFromSuperview];
+    [self attach:webView];
+    void *thread = threadOf(self);
+    if (thread != NULL) {
+        // the new view starts empty, whatever it loads next tells its own title and offset
+        mobilefx_web_on_back_forward(thread, _handle, NO, NO);
+        mobilefx_web_on_title(thread, _handle, "");
+        if (_scrollHandler) {
+            mobilefx_web_on_scroll(thread, _handle, 0, 0);
+        }
+    }
+    if (own) {
+        [self loadOwnWith:_ownReplay];
+    } else if (url != nil) {
+        [self loadOwn:[NSURLRequest requestWithURL:url]];
+    }
 }
 
 // Detach and the terminated content process call this on the main thread
@@ -231,6 +319,31 @@ static WKUserScript *startScript(NSString *source) {
     }
     _console = on ? startScript(CONSOLE_SCRIPT) : nil;
     [self updateUserScripts];
+}
+
+// The scroll view's delegate is WebKit's, so its offset is observed instead, only while on
+- (void)setScrollHandler:(BOOL)on {
+    if (_scrollHandler == on) {
+        return;
+    }
+    _scrollHandler = on;
+    if (on) {
+        [self observeScroll:_webView.scrollView];
+    } else {
+        [self unobserveScroll:_webView.scrollView];
+    }
+}
+
+- (void)observeScroll:(UIScrollView *)scrollView {
+    for (NSString *key in scrollKeys()) {
+        [scrollView addObserver:self forKeyPath:key options:NSKeyValueObservingOptionNew context:SCROLLED];
+    }
+}
+
+- (void)unobserveScroll:(UIScrollView *)scrollView {
+    for (NSString *key in scrollKeys()) {
+        [scrollView removeObserver:self forKeyPath:key context:SCROLLED];
+    }
 }
 
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
@@ -300,6 +413,17 @@ static WKUserScript *startScript(NSString *source) {
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change
                        context:(void *)context {
+    if (context == SCROLLED) {
+        void *thread = threadOf(self);
+        if (thread != NULL) {
+            // the page's top is at -adjustedContentInset.top, under the bars
+            UIScrollView *scrollView = _webView.scrollView;
+            CGFloat zoom = scrollView.zoomScale;
+            mobilefx_web_on_scroll(thread, _handle, scrollView.contentOffset.x / zoom,
+                    (scrollView.contentOffset.y + scrollView.adjustedContentInset.top) / zoom);
+        }
+        return;
+    }
     if (context != OBSERVED) {
         [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
         return;
@@ -349,6 +473,10 @@ static WKUserScript *startScript(NSString *source) {
             }
         } else {
             decisionHandler(allow ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel, preferences);
+            MobilefxWebDelegate *strongSelf = weakSelf;
+            if (allow && !ownLoad && target.isMainFrame && strongSelf != nil) {
+                strongSelf->_ownCurrent = NO;
+            }
         }
     };
     WKNavigationType type = navigationAction.navigationType;
@@ -369,8 +497,17 @@ static WKUserScript *startScript(NSString *source) {
 // The policy decision and the loads of the image call this on the main thread: a load the navigation
 // handler is not asked about
 - (void)loadOwn:(NSURLRequest *)request {
+    NSURLRequest *copy = [request copy];
+    [self loadOwnWith:^WKNavigation *(WKWebView *webView) {
+        return [webView loadRequest:copy];
+    }];
+}
+
+- (void)loadOwnWith:(WKNavigation *(^)(WKWebView *))load {
     _ownLoad = YES;
-    _latest = [_webView loadRequest:request];
+    _ownReplay = [load copy];
+    _ownCurrent = YES;
+    _latest = _ownReplay(_webView);
 }
 
 - (void)answerNavigation:(long long)call allow:(BOOL)allow {
@@ -406,7 +543,14 @@ static WKUserScript *startScript(NSString *source) {
         if (cancelled && navigation != _latest) {
             return;
         }
-        mobilefx_web_on_load_failed(thread, _handle, cancelled, urlString(_webView), utf8(error.localizedDescription));
+        // the domain 2 for NSURLErrorDomain, 3 for any other
+        int domain = [error.domain isEqualToString:NSURLErrorDomain] ? 2 : 3;
+        // a provisional failure leaves the view on the previous page, the error names the url that failed
+        id failing = error.userInfo[NSURLErrorFailingURLErrorKey];
+        const char *url = [failing isKindOfClass:NSURL.class] ? utf8(((NSURL *) failing).absoluteString)
+                : urlString(_webView);
+        mobilefx_web_on_load_failed(thread, _handle, cancelled, url,
+                utf8(error.localizedDescription), domain, (int) error.code);
     }
 }
 
@@ -630,10 +774,12 @@ static WKUserScript *startScript(NSString *source) {
 int mobilefx_web_create(void *handle) {
     __block int viewId = 0;
     viewId = mobile_platform_native_view_add(^UIView *{
-        WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
-        // Videos play in the page instead of fullscreen, as in Safari
-        configuration.allowsInlineMediaPlayback = YES;
-        return [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
+        // The web view fills a plain view, so an autoplay change can swap it
+        UIView *container = [[UIView alloc] initWithFrame:CGRectZero];
+        WKWebView *webView = [[WKWebView alloc] initWithFrame:container.bounds configuration:newConfiguration(NO)];
+        webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        [container addSubview:webView];
+        return container;
     }, ^(UIView *view) {
         MobilefxWebDelegate *delegate = delegateOf(viewId);
         [delegate detach];
@@ -649,7 +795,7 @@ int mobilefx_web_create(void *handle) {
         }
     });
     dispatch_async(dispatch_get_main_queue(), ^{
-        WKWebView *webView = (WKWebView *) mobile_platform_native_view_get(viewId);
+        WKWebView *webView = (WKWebView *) mobile_platform_native_view_get(viewId).subviews.firstObject;
         if (webView != nil) {
             if (delegates == nil) {
                 delegates = [NSMutableDictionary dictionary];
@@ -678,7 +824,8 @@ void mobilefx_web_load(int viewId, const char *url, const char *headers) {
                 // started first, so the load fails as one that ran, unless the start closed the view
                 mobilefx_web_on_load_started(thread, delegate.handle, utf8(string));
                 if (delegate.handle != NULL) {
-                    mobilefx_web_on_load_failed(thread, delegate.handle, 0, utf8(string), "Invalid URL");
+                    mobilefx_web_on_load_failed(thread, delegate.handle, 0, utf8(string), "Invalid URL",
+                            2, NSURLErrorBadURL);
                 }
             }
             return;
@@ -713,7 +860,8 @@ void mobilefx_web_post(int viewId, const char *url, const char *body, int length
             if (thread != NULL) {
                 mobilefx_web_on_load_started(thread, delegate.handle, utf8(string));
                 if (delegate.handle != NULL) {
-                    mobilefx_web_on_load_failed(thread, delegate.handle, 0, utf8(string), "Invalid URL");
+                    mobilefx_web_on_load_failed(thread, delegate.handle, 0, utf8(string), "Invalid URL",
+                            2, NSURLErrorBadURL);
                 }
             }
             return;
@@ -738,14 +886,15 @@ void mobilefx_web_load_content(int viewId, const char *content, const char *mime
         if (webView == nil || contentString == nil || mimeString == nil) {
             return;
         }
-        delegate.ownLoad = YES;
         NSURL *base = baseString == nil ? nil : [NSURL URLWithString:baseString];
-        if ([mimeString caseInsensitiveCompare:@"text/html"] == NSOrderedSame) {
-            delegate.latest = [webView loadHTMLString:contentString baseURL:base];
-        } else {
-            delegate.latest = [webView loadData:[contentString dataUsingEncoding:NSUTF8StringEncoding] MIMEType:mimeString
+        BOOL html = [mimeString caseInsensitiveCompare:@"text/html"] == NSOrderedSame;
+        [delegate loadOwnWith:^WKNavigation *(WKWebView *view) {
+            if (html) {
+                return [view loadHTMLString:contentString baseURL:base];
+            }
+            return [view loadData:[contentString dataUsingEncoding:NSUTF8StringEncoding] MIMEType:mimeString
                     characterEncodingName:@"UTF-8" baseURL:base ?: [NSURL URLWithString:@"about:blank"]];
-        }
+        }];
     });
 }
 
@@ -764,7 +913,8 @@ void mobilefx_web_reload(int viewId) {
         // nothing to reload, so end the load the image already started
         void *thread = threadOf(delegate);
         if (thread != NULL) {
-            mobilefx_web_on_load_failed(thread, delegate.handle, 1, urlString(delegate.webView), "");
+            mobilefx_web_on_load_failed(thread, delegate.handle, 1, urlString(delegate.webView), "",
+                    2, NSURLErrorCancelled);
         }
     });
 }
@@ -792,6 +942,13 @@ void mobilefx_web_stop(int viewId) {
 void mobilefx_web_set_javascript_enabled(int viewId, int enabled) {
     dispatch_async(dispatch_get_main_queue(), ^{
         delegateOf(viewId).javaScriptEnabled = enabled != 0;
+    });
+}
+
+// WebEngine.setAutoplay0 in the image calls this from any thread
+void mobilefx_web_set_autoplay(int viewId, int on) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        delegateOf(viewId).autoplay = on != 0;
     });
 }
 
@@ -964,6 +1121,13 @@ void mobilefx_web_set_inspectable(int on) {
 void mobilefx_web_set_console_handler(int viewId, int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [delegateOf(viewId) setConsoleHandler:on != 0];
+    });
+}
+
+// WebEngine.setScrollHandler0 in the image calls this from any thread: whether the image hears the page's scrolls
+void mobilefx_web_set_scroll_handler(int viewId, int on) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [delegateOf(viewId) setScrollHandler:on != 0];
     });
 }
 

@@ -1,0 +1,9 @@
+<video id="video" autoplay playsinline style="width: 100%"
+       src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video>
+<script>
+    const video = document.getElementById('video');
+    video.addEventListener('playing', () => report('playing muted ' + video.muted));
+    video.addEventListener('error', () => report('video error ' + (video.error && video.error.code)));
+    video.play().then(() => report('play ok'), error => report('play rejected ' + error.name));
+    setTimeout(() => report('after 3 s paused ' + video.paused + ' at ' + video.currentTime.toFixed(1)), 3000);
+</script>

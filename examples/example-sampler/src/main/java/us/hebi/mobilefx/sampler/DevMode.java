@@ -13,6 +13,16 @@ final class DevMode {
     // a constant in the phone image, which initializes the class at build time (see the pom)
     static final boolean ON = "dev".equalsIgnoreCase(System.getProperty("mobilefx.sampler.mode", ""));
 
+    // the commit a git archive writes in (export-subst, see .gitattributes), which the device builds start from
+    private static final String COMMIT = "$Format:%h$";
+
+    /**
+     * The commit the sampler was built from, or "a checkout" when it was not built from a git archive
+     */
+    static String commit() {
+        return COMMIT.startsWith("$") ? "a checkout" : COMMIT;
+    }
+
     private DevMode() {
     }
 

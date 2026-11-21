@@ -18,6 +18,8 @@ $separator-width: 1px !default;
 $padding-x: 12px !default;
 $selected-font-weight: bold !default;
 $color-separator: -color-outline-variant !default;
+// UISegmentedControl's label fading as a finger holds the segment, iOS 27, below
+$press: 450ms cubic-bezier(0.25, 0.1, 0.25, 1) !default;
 // Android's check before the selected label and the space between them
 $check-size: 18px !default;
 $check-gap: 8px !default;
@@ -115,10 +117,16 @@ $color-fg-disabled: -color-segment-fg !default;
     }
 
     // UIKit dims the label of a pressed segment and of one that a finger dragged onto, without a fill, and only
-    // the others. To about 20 % in about 0.4 s, read off the frames of a recording of UISegmentedControl.
+    // the others: to 20 % in light and 40 % in dark over 450 ms ease, fitted to a 30 fps recording of
+    // UISegmentedControl on iOS 27 (scratch/parity/ios/disabled-controls/round7/findings.md)
     > .segment:armed {
       -fx-background-color: transparent;
       -color-segment-fg: -color-segment-fg-pressed;
+      transition: -fx-text-fill $press;
+
+      .icon {
+        transition: -fx-border-color $press;
+      }
     }
 
     > .segment:selected:armed {

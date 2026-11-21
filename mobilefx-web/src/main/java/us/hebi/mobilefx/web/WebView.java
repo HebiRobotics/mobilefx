@@ -29,8 +29,8 @@ import java.util.concurrent.CompletableFuture;
  * threads get an IllegalStateException. The view is its own engine: loading, progress and the page handlers follow the
  * load, and canGoBack and canGoForward with goBack and goForward the history, as on both platforms. close() frees the
  * native view: an unclosed WebView stays alive with its web content process, timers and audio running. Its
- * properties are not CSS styleable. On iOS the page's prefers-color-scheme follows the app's light or dark appearance,
- * on Android it is not passed on yet. On the desktop it shows NativeView's placeholder and loads nothing: its loads
+ * properties are not CSS styleable. The page's prefers-color-scheme follows the app's light or dark appearance on both
+ * platforms. On the desktop it shows NativeView's placeholder and loads nothing: its loads
  * fire LOAD_FAILED on onError and its scripts complete exceptionally with UnsupportedOperationException. On Android a
  * page comes back after its activity is recreated, without its form and script state.
  * <p>
@@ -121,7 +121,7 @@ public class WebView extends NativeView {
      * maps and dates strings.
      * On the desktop it completes exceptionally at once with UnsupportedOperationException. The future's get and join
      * throw IllegalStateException on the FX thread before completion, which would wait forever. The scroll position
-     * is executeScript("window.scrollY") and window.scrollTo(0, y).
+     * comes by onScrollChanged, and window.scrollTo(0, y) sets it.
      */
     public final CompletableFuture<Object> executeScript(String script) {
         return engine.executeScript(script);
@@ -167,28 +167,28 @@ public class WebView extends NativeView {
     }
 
     /** Told with the url when a page starts to load */
-    public final ObjectProperty<EventHandler<WebEvent<String>>> onPageStartedProperty() {
+    public final ObjectProperty<EventHandler<WebPageEvent>> onPageStartedProperty() {
         return onPageStarted;
     }
 
-    public final EventHandler<WebEvent<String>> getOnPageStarted() {
+    public final EventHandler<WebPageEvent> getOnPageStarted() {
         return onPageStarted.get();
     }
 
-    public final void setOnPageStarted(EventHandler<WebEvent<String>> value) {
+    public final void setOnPageStarted(EventHandler<WebPageEvent> value) {
         onPageStarted.set(value);
     }
 
     /** Told with the url when a page has loaded, not for a failed or stopped load */
-    public final ObjectProperty<EventHandler<WebEvent<String>>> onPageFinishedProperty() {
+    public final ObjectProperty<EventHandler<WebPageEvent>> onPageFinishedProperty() {
         return onPageFinished;
     }
 
-    public final EventHandler<WebEvent<String>> getOnPageFinished() {
+    public final EventHandler<WebPageEvent> getOnPageFinished() {
         return onPageFinished.get();
     }
 
-    public final void setOnPageFinished(EventHandler<WebEvent<String>> value) {
+    public final void setOnPageFinished(EventHandler<WebPageEvent> value) {
         onPageFinished.set(value);
     }
 
@@ -251,6 +251,23 @@ public class WebView extends NativeView {
         javaScriptEnabled.set(value);
     }
 
+    /**
+     * Whether media plays without a tap, false by default. On iOS a change recreates the native web view, which
+     * loads the current page again (the app's own last load as it was made, a page reached from it by its url) and
+     * starts its history over, so set it before the first load
+     */
+    public final BooleanProperty autoplayProperty() {
+        return autoplay;
+    }
+
+    public final boolean isAutoplay() {
+        return autoplay.get();
+    }
+
+    public final void setAutoplay(boolean value) {
+        autoplay.set(value);
+    }
+
     /** The user agent the pages are loaded with, null by default for the platform's own */
     public final StringProperty userAgentProperty() {
         return userAgent;
@@ -300,7 +317,8 @@ public class WebView extends NativeView {
     }
 
     /**
-     * Told of LOAD_FAILED, a main-frame load that failed, but not one stopped or replaced by another, of an
+     * Told of LOAD_FAILED, a main-frame load that failed, but not one stopped or replaced by another, a certificate
+     * failure among them with Reason CERTIFICATE and its load cancelled without a way to proceed, of an
      * HTTP_ERROR, a main-frame document with a status of 400 or more whose load still succeeds with the server's page,
      * and of PROCESS_TERMINATED, the web content process gone with the page, which ends a running load. After
      * PROCESS_TERMINATED the page stays gone until reload() or load(), a page from loadContent has to be loaded again
@@ -372,20 +390,36 @@ public class WebView extends NativeView {
     }
 
     /**
-     * Told of the page's console.log, debug, info, warn and error by the CONSOLE types of WebEvent, with the message
-     * only as iOS has no source or line, and of uncaught errors as CONSOLE_ERROR. Android reports console.info as
-     * CONSOLE_LOG, and on iOS, which has no API for it, a script wraps the main frame's console
+     * Told of the page's console.log, debug, info, warn and error by the types of WebConsoleEvent, with the message
+     * only as iOS has no source or line, and of uncaught errors as ERROR. Android reports console.info as LOG, and on
+     * iOS, which has no API for it, a script wraps the main frame's console
      */
-    public final ObjectProperty<EventHandler<WebEvent<String>>> onConsoleMessageProperty() {
+    public final ObjectProperty<EventHandler<WebConsoleEvent>> onConsoleMessageProperty() {
         return onConsoleMessage;
     }
 
-    public final EventHandler<WebEvent<String>> getOnConsoleMessage() {
+    public final EventHandler<WebConsoleEvent> getOnConsoleMessage() {
         return onConsoleMessage.get();
     }
 
-    public final void setOnConsoleMessage(EventHandler<WebEvent<String>> value) {
+    public final void setOnConsoleMessage(EventHandler<WebConsoleEvent> value) {
         onConsoleMessage.set(value);
+    }
+
+    /**
+     * Told when the page scrolls, with its offset in CSS pixels as window.scrollX and scrollY, about once per frame
+     * while it moves
+     */
+    public final ObjectProperty<EventHandler<WebScrollEvent>> onScrollChangedProperty() {
+        return onScrollChanged;
+    }
+
+    public final EventHandler<WebScrollEvent> getOnScrollChanged() {
+        return onScrollChanged.get();
+    }
+
+    public final void setOnScrollChanged(EventHandler<WebScrollEvent> value) {
+        onScrollChanged.set(value);
     }
 
     /**
@@ -468,12 +502,18 @@ public class WebView extends NativeView {
     final ReadOnlyDoubleWrapper progress = new ReadOnlyDoubleWrapper(this, "progress");
     final ReadOnlyStringWrapper url = new ReadOnlyStringWrapper(this, "url");
     final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(this, "title");
-    private final ObjectProperty<EventHandler<WebEvent<String>>> onPageStarted = new SimpleObjectProperty<>(this, "onPageStarted");
-    private final ObjectProperty<EventHandler<WebEvent<String>>> onPageFinished = new SimpleObjectProperty<>(this, "onPageFinished");
+    private final ObjectProperty<EventHandler<WebPageEvent>> onPageStarted = new SimpleObjectProperty<>(this, "onPageStarted");
+    private final ObjectProperty<EventHandler<WebPageEvent>> onPageFinished = new SimpleObjectProperty<>(this, "onPageFinished");
     private final BooleanProperty javaScriptEnabled = new SimpleBooleanProperty(this, "javaScriptEnabled", true) {
         @Override
         protected void invalidated() {
             engine.setJavaScriptEnabled(get());
+        }
+    };
+    private final BooleanProperty autoplay = new SimpleBooleanProperty(this, "autoplay") {
+        @Override
+        protected void invalidated() {
+            engine.setAutoplay(get());
         }
     };
     private final StringProperty userAgent = new SimpleStringProperty(this, "userAgent") {
@@ -508,10 +548,16 @@ public class WebView extends NativeView {
             engine.setHttpAuthHandler(get() != null);
         }
     };
-    private final ObjectProperty<EventHandler<WebEvent<String>>> onConsoleMessage = new SimpleObjectProperty<>(this, "onConsoleMessage") {
+    private final ObjectProperty<EventHandler<WebConsoleEvent>> onConsoleMessage = new SimpleObjectProperty<>(this, "onConsoleMessage") {
         @Override
         protected void invalidated() {
             engine.setConsoleHandler(get() != null);
+        }
+    };
+    private final ObjectProperty<EventHandler<WebScrollEvent>> onScrollChanged = new SimpleObjectProperty<>(this, "onScrollChanged") {
+        @Override
+        protected void invalidated() {
+            engine.setScrollHandler(get() != null);
         }
     };
     private final DoubleProperty fontScale = new SimpleDoubleProperty(this, "fontScale", 1) {

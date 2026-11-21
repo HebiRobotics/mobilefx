@@ -19,6 +19,7 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePermission;
+import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobile.platform.internal.NativeHandles;
@@ -162,6 +163,13 @@ final class WebEngine {
             ENGINES.destroy(engine);
         }
         handle = NativeViewHandle.of(id);
+        if (MobilePlatform.isAndroid()) {
+            handle.setOnAppearance(appearance -> setAppearance0(id, switch (appearance) {
+                case SYSTEM -> -1;
+                case LIGHT -> 0;
+                case DARK -> 1;
+            }));
+        }
     }
 
     // with a made up id in tests
@@ -212,7 +220,7 @@ final class WebEngine {
         if (closed) {
             return;
         }
-        firePage(view.getOnPageStarted(), WebEvent.PAGE_STARTED, url);
+        firePage(view.getOnPageStarted(), WebPageEvent.PAGE_STARTED, url);
     }
 
     // the rest of a stopped load is ignored
@@ -226,16 +234,17 @@ final class WebEngine {
         if (view.isLoading()) {
             view.progress.set(1);
             view.loading.set(false);
-            firePage(view.getOnPageFinished(), WebEvent.PAGE_FINISHED, url);
+            firePage(view.getOnPageFinished(), WebPageEvent.PAGE_FINISHED, url);
         }
     }
 
     // a cancelled load only ends
-    void loadFailed(boolean cancelled, String url, String message) {
+    void loadFailed(boolean cancelled, String url, String message, int domain, int code) {
         if (view.isLoading()) {
             view.loading.set(false);
             if (!cancelled) {
-                fireError(new WebErrorEvent(view, WebErrorEvent.LOAD_FAILED, message, url, 0));
+                fireError(new WebErrorEvent(view, WebErrorEvent.LOAD_FAILED, message, url, 0,
+                        code, WebErrorEvent.reasonOf(domain, code)));
             }
         }
     }
@@ -369,13 +378,51 @@ final class WebEngine {
             return;
         }
         var type = switch (level) {
-            case 1 -> WebEvent.CONSOLE_DEBUG;
-            case 2 -> WebEvent.CONSOLE_INFO;
-            case 3 -> WebEvent.CONSOLE_WARNING;
-            case 4 -> WebEvent.CONSOLE_ERROR;
-            default -> WebEvent.CONSOLE_LOG;
+            case 1 -> WebConsoleEvent.DEBUG;
+            case 2 -> WebConsoleEvent.INFO;
+            case 3 -> WebConsoleEvent.WARNING;
+            case 4 -> WebConsoleEvent.ERROR;
+            default -> WebConsoleEvent.LOG;
         };
-        handler.handle(new WebEvent<>(view, type, message));
+        handler.handle(new WebConsoleEvent(view, type, message));
+    }
+
+    // the offset in CSS pixels, dropped without a handler and when it repeats the last one fired
+    void scrollChanged(double x, double y) {
+        var handler = view.getOnScrollChanged();
+        if (closed || handler == null || (x == lastScrollX && y == lastScrollY)) {
+            return;
+        }
+        lastScrollX = x;
+        lastScrollY = y;
+        handler.handle(new WebScrollEvent(view, WebScrollEvent.SCROLL_CHANGED, x, y));
+    }
+
+    // Android scrolls on its own main thread once per frame, so a busy FX thread gets the latest offset in one runLater
+    void scrollPosted(double x, double y) {
+        if (Platform.isFxApplicationThread()) {
+            onFx(() -> scrollChanged(x, y));
+            return;
+        }
+        synchronized (this) {
+            pendingScrollX = x;
+            pendingScrollY = y;
+            if (scrollPending) {
+                return;
+            }
+            scrollPending = true;
+        }
+        Platform.runLater(this::deliverScroll);
+    }
+
+    private void deliverScroll() {
+        double x, y;
+        synchronized (this) {
+            x = pendingScrollX;
+            y = pendingScrollY;
+            scrollPending = false;
+        }
+        scrollChanged(x, y);
     }
 
     // the page's navigation, answered exactly once unless closed, and the natives report what a denial does to a running load
@@ -506,6 +553,13 @@ final class WebEngine {
         }
     }
 
+    void setAutoplay(boolean autoplay) {
+        checkThread();
+        if (!closed && id != 0) {
+            setAutoplay0(id, autoplay ? 1 : 0);
+        }
+    }
+
     void setUserAgent(String userAgent) {
         checkThread();
         if (!closed && id != 0) {
@@ -548,6 +602,14 @@ final class WebEngine {
         checkThread();
         if (!closed && id != 0) {
             setConsoleHandler0(id, on ? 1 : 0);
+        }
+    }
+
+    void setScrollHandler(boolean on) {
+        checkThread();
+        lastScrollX = lastScrollY = Double.NaN;
+        if (!closed && id != 0) {
+            setScrollHandler0(id, on ? 1 : 0);
         }
     }
 
@@ -619,9 +681,9 @@ final class WebEngine {
         }
     }
 
-    private void firePage(EventHandler<WebEvent<String>> handler, EventType<WebEvent> type, String url) {
+    private void firePage(EventHandler<WebPageEvent> handler, EventType<WebPageEvent> type, String url) {
         if (handler != null) {
-            handler.handle(new WebEvent<>(view, type, url));
+            handler.handle(new WebPageEvent(view, type, url));
         }
     }
 
@@ -641,6 +703,13 @@ final class WebEngine {
     private final int id;
     private final NativeViewHandle handle;
     private boolean closed;
+    // the last offset fired, NaN for none since the handler was set
+    private double lastScrollX = Double.NaN;
+    private double lastScrollY = Double.NaN;
+    // the latest offset from another thread, under the engine's lock
+    private double pendingScrollX;
+    private double pendingScrollY;
+    private boolean scrollPending;
     // what a reload loads where the view has no url, the last load's url and headers as JSON
     private String reloadUrl;
     private String reloadHeaders;
@@ -704,10 +773,11 @@ final class WebEngine {
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_load_failed")
-    static void onLoadFailed(IsolateThread thread, ObjectHandle handle, int cancelled, CCharPointer url, CCharPointer message) {
+    static void onLoadFailed(IsolateThread thread, ObjectHandle handle, int cancelled, CCharPointer url, CCharPointer message,
+            int domain, int code) {
         String url0 = nonEmpty(url);
         String message0 = CTypeConversion.toJavaString(message);
-        onFx(handle, engine -> engine.loadFailed(cancelled != 0, url0, message0));
+        onFx(handle, engine -> engine.loadFailed(cancelled != 0, url0, message0, domain, code));
     }
 
     @Platforms({ANDROID.class, IOS.class})
@@ -804,6 +874,12 @@ final class WebEngine {
         onFx(handle, engine -> engine.consoleMessage(level, message0));
     }
 
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_web_on_scroll")
+    static void onScroll(IsolateThread thread, ObjectHandle handle, double x, double y) {
+        ENGINES.get(handle).scrollPosted(x, y);
+    }
+
     // the native close's last step
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_unregister")
@@ -841,6 +917,10 @@ final class WebEngine {
     }
 
     private static void setJavaScriptEnabled0(int id, int enabled) {
+        MobileNatives.missing();
+    }
+
+    private static void setAutoplay0(int id, int on) {
         MobileNatives.missing();
     }
 
@@ -926,6 +1006,16 @@ final class WebEngine {
         MobileNatives.missing();
     }
 
+    // onScroll hears the page's scrolls while on = 1
+    private static void setScrollHandler0(int id, int on) {
+        MobileNatives.missing();
+    }
+
+    // the page's prefers-color-scheme on Android: 1 dark, 0 light, -1 as the system
+    private static void setAppearance0(int id, int appearance) {
+        MobileNatives.missing();
+    }
+
 }
 
 // see META-INF/mobile/native/android/mobilefx_web.c and ios/mobilefx_web.m
@@ -960,6 +1050,10 @@ final class WebEngineSubstitutions {
     @Substitute
     @CFunction("mobilefx_web_set_javascript_enabled")
     private static native void setJavaScriptEnabled0(int id, int enabled);
+
+    @Substitute
+    @CFunction("mobilefx_web_set_autoplay")
+    private static native void setAutoplay0(int id, int on);
 
     @Substitute
     @CFunction("mobilefx_web_set_user_agent")
@@ -1028,5 +1122,20 @@ final class WebEngineSubstitutions {
     @Substitute
     @CFunction("mobilefx_web_set_console_handler")
     private static native void setConsoleHandler0(int id, int on);
+
+    @Substitute
+    @CFunction("mobilefx_web_set_scroll_handler")
+    private static native void setScrollHandler0(int id, int on);
+
+}
+
+// see META-INF/mobile/native/android/mobilefx_web.c, iOS styles the view through NativeViewHandle's default
+@Platforms(ANDROID.class)
+@TargetClass(WebEngine.class)
+final class WebEngineAndroid {
+
+    @Substitute
+    @CFunction("mobilefx_web_set_appearance")
+    private static native void setAppearance0(int id, int appearance);
 
 }

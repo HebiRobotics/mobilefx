@@ -10,7 +10,8 @@
 void mobilefx_web_on_load_started(void *thread, void *handle, const char *url);
 void mobilefx_web_on_progress(void *thread, void *handle, double progress);
 void mobilefx_web_on_load_finished(void *thread, void *handle, const char *url);
-void mobilefx_web_on_load_failed(void *thread, void *handle, int cancelled, const char *url, const char *message);
+void mobilefx_web_on_load_failed(void *thread, void *handle, int cancelled, const char *url, const char *message,
+        int domain, int code);
 void mobilefx_web_on_title(void *thread, void *handle, const char *title);
 void mobilefx_web_on_location(void *thread, void *handle, const char *url);
 void mobilefx_web_on_script_result(void *thread, void *handle, long long call, const char *json, const char *error);
@@ -28,6 +29,7 @@ void mobilefx_web_on_download(void *thread, void *handle, const char *url, const
 void mobilefx_web_on_cookies(void *thread, long long call, const char *json);
 void mobilefx_web_on_data_done(void *thread, long long call, int ok);
 void mobilefx_web_on_console(void *thread, void *handle, int level, const char *message);
+void mobilefx_web_on_scroll(void *thread, void *handle, double x, double y);
 void mobilefx_web_on_unregister(void *thread, void *handle);
 
 static jclass webViewClass; // a global ref in Dalvik
@@ -149,6 +151,18 @@ void mobilefx_web_set_javascript_enabled(int id, int enabled) {
         return;
     }
     (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (enabled != 0));
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// Lets media play without a tap or not, called directly by the image
+void mobilefx_web_set_autoplay(int id, int on) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("setAutoplay", "(IZ)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (on != 0));
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
@@ -398,6 +412,30 @@ void mobilefx_web_set_console_handler(int id, int on) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
+// Sets whether the image hears the page's scrolls, called directly by the image
+void mobilefx_web_set_scroll_handler(int id, int on) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("setScrollHandler", "(IZ)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (on != 0));
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// Sets the page's prefers-color-scheme, 1 dark, 0 light, -1 as the system, called directly by the image
+void mobilefx_web_set_appearance(int id, int appearance) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("setAppearance", "(II)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jint) appearance);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
 // On Dalvik's main thread, as are the calls below
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeLoadStarted(
         JNIEnv *env, jclass type, jlong handle, jstring url) {
@@ -432,16 +470,17 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeLoa
     free(urlChars);
 }
 
-// The main frame failed to load
+// The main frame failed to load, the code from the domain 0 for a WebResourceError, 1 for an SslError
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeLoadFailed(
-        JNIEnv *env, jclass type, jlong handle, jboolean cancelled, jstring url, jstring message) {
+        JNIEnv *env, jclass type, jlong handle, jboolean cancelled, jstring url, jstring message, jint domain,
+        jint code) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *urlChars = mobile_platform_utf8_chars(env, url);
     char *messageChars = mobile_platform_utf8_chars(env, message);
-    mobilefx_web_on_load_failed(thread, (void *) (intptr_t) handle, cancelled, urlChars, messageChars);
+    mobilefx_web_on_load_failed(thread, (void *) (intptr_t) handle, cancelled, urlChars, messageChars, domain, code);
     free(urlChars);
     free(messageChars);
 }
@@ -630,6 +669,16 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeCon
     char *messageChars = mobile_platform_utf8_chars(env, message);
     mobilefx_web_on_console(thread, (void *) (intptr_t) handle, level, messageChars);
     free(messageChars);
+}
+
+// The page scrolled, the offset in CSS pixels
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeScroll(
+        JNIEnv *env, jclass type, jlong handle, jdouble x, jdouble y) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    mobilefx_web_on_scroll(thread, (void *) (intptr_t) handle, x, y);
 }
 
 // The close's last step: the image releases the handle, no upcall passes it after this

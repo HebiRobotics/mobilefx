@@ -1,0 +1,6 @@
+<p>The page follows the app's light or dark appearance</p>
+<script>
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    report('dark ' + dark.matches);
+    dark.addEventListener('change', event => report('dark changed ' + event.matches));
+</script>

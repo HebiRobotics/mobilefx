@@ -57,6 +57,10 @@ $motion-medium: 200ms;
 // of the label, both 250 ms easeInEaseOut, read off the layers on iOS 27 (MotionRef Disabled8,
 // scratch/parity/ios/disabled-controls/round2/dumps/anim-Disabled8-taps.txt)
 $button-release: 250ms cubic-bezier(0.42, 0, 0.58, 1) !default;
+// UIAlertController's action capsule in and out of its pressed alpha, a CABasicAnimation on opacity of 100 ms
+// easeInEaseOut both ways, read off the layers on iOS 27 (MotionRef RampLog,
+// scratch/parity/ios/disabled-controls/round6/findings.md)
+$alert-action-press: 100ms cubic-bezier(0.42, 0, 0.58, 1) !default;
 // the switch's track and its round thumb
 $switch-track-width: 51px !default;
 $switch-track-height: 31px !default;
@@ -3463,6 +3467,15 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     &:armed, &:showing, &:canceled {
+      transition: all 0ms;
+    }
+  }
+
+  // an alert's action fades its capsule in and out of the pressed color, also on a long press, and its label stays
+  .dialog-pane > .button-bar > .container > .button {
+    transition: -fx-background-color $alert-action-press;
+
+    &:disabled {
       transition: all 0ms;
     }
   }

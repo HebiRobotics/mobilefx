@@ -249,7 +249,7 @@ Text {
   -color-tab-top-bar-shadow: rgba(0, 0, 0, 0.012);
   -color-tab-top-selected: #e8e8e9;
   -color-alert-field-bg: #d4d4d4;
-  -color-alert-field-bg-pressed: #e6e6e6;
+  -color-alert-field-bg-pressed: #eeedef;
   -color-alert-field-line: #949494;
   -color-alert-message: #8d8d8d;
   -color-alert-preferred-bg: #0085fb;
@@ -363,7 +363,7 @@ Text {
     -color-button-success-pressed: #59da79;
     -color-button-error-pressed: #ff686a;
     -color-hyperlink-text-pressed: #3a9dff;
-    -color-segment-fg-pressed: rgba(255, 255, 255, 0.2);
+    -color-segment-fg-pressed: rgba(255, 255, 255, 0.4);
     -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
     -color-segment-fg-disabled: rgba(140, 140, 140, 0.35);
     -color-stepper-fg-disabled: rgba(255, 255, 255, 0.3);
@@ -380,7 +380,7 @@ Text {
     -color-tab-top-bar-shadow: transparent;
     -color-tab-top-selected: #080808;
     -color-alert-field-bg: #3e3e3e;
-    -color-alert-field-bg-pressed: #2d2d2d;
+    -color-alert-field-bg-pressed: #393939;
     -color-alert-field-line: #8e8e93;
     -color-alert-message: #6e6e6e;
     -color-alert-preferred-bg: #13a4ff;
@@ -457,7 +457,7 @@ Text {
   -color-button-success-pressed: #59da79;
   -color-button-error-pressed: #ff686a;
   -color-hyperlink-text-pressed: #3a9dff;
-  -color-segment-fg-pressed: rgba(255, 255, 255, 0.2);
+  -color-segment-fg-pressed: rgba(255, 255, 255, 0.4);
   -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
   -color-segment-fg-disabled: rgba(140, 140, 140, 0.35);
   -color-stepper-fg-disabled: rgba(255, 255, 255, 0.3);
@@ -474,7 +474,7 @@ Text {
   -color-tab-top-bar-shadow: transparent;
   -color-tab-top-selected: #080808;
   -color-alert-field-bg: #3e3e3e;
-  -color-alert-field-bg-pressed: #2d2d2d;
+  -color-alert-field-bg-pressed: #393939;
   -color-alert-field-line: #8e8e93;
   -color-alert-message: #6e6e6e;
   -color-alert-preferred-bg: #13a4ff;
@@ -585,7 +585,7 @@ Text {
   -color-tab-top-bar-shadow: rgba(0, 0, 0, 0.012);
   -color-tab-top-selected: #e8e8e9;
   -color-alert-field-bg: #d4d4d4;
-  -color-alert-field-bg-pressed: #e6e6e6;
+  -color-alert-field-bg-pressed: #eeedef;
   -color-alert-field-line: #949494;
   -color-alert-message: #8d8d8d;
   -color-alert-preferred-bg: #0085fb;
@@ -4186,6 +4186,13 @@ Text {
   transition: all 0ms;
 }
 
+.dialog-pane > .button-bar > .container > .button {
+  transition: -fx-background-color 100ms cubic-bezier(0.42, 0, 0.58, 1);
+}
+.dialog-pane > .button-bar > .container > .button:disabled {
+  transition: all 0ms;
+}
+
 .menu-button:released > .label, .split-menu-button:released > .label {
   transition: -fx-text-fill 250ms cubic-bezier(0.42, 0, 0.58, 1);
 }
@@ -4925,6 +4932,10 @@ Text {
 .segmented-control > .segment:armed {
   -fx-background-color: transparent;
   -color-segment-fg: -color-segment-fg-pressed;
+  transition: -fx-text-fill 450ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.segmented-control > .segment:armed .icon {
+  transition: -fx-border-color 450ms cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 .segmented-control > .segment:selected:armed {
   -fx-background-color: transparent;

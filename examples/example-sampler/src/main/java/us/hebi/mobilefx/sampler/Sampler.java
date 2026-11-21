@@ -119,6 +119,7 @@ public class Sampler implements MobileApplication {
         if (!dev) {
             return;
         }
+        log("sampler: built from " + DevMode.commit());
         var scene = root.getScene();
         WebView.setInspectable(true);
         CssReload.start(MobilePlatform.getSupportDirectory().resolve("theme"));

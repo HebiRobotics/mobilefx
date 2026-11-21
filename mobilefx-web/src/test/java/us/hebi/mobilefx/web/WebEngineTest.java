@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.web;
 
+import javafx.application.Platform;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -34,8 +36,8 @@ public class WebEngineTest {
             view = new WebView(1000);
             engine = view.engine();
             desktop = new WebView();
-            view.setOnPageStarted(event -> started.add(event.getData()));
-            view.setOnPageFinished(event -> finished.add(event.getData()));
+            view.setOnPageStarted(event -> started.add(event.getUrl()));
+            view.setOnPageFinished(event -> finished.add(event.getUrl()));
             view.setOnError(errors::add);
             desktop.setOnError(errors::add);
         });
@@ -97,7 +99,7 @@ public class WebEngineTest {
         FxTester.runAndWait(() -> {
             view.load("https://example.invalid");
             engine.loadStarted("https://example.invalid/");
-            engine.loadFailed(false, "https://example.invalid/", "host not found");
+            engine.loadFailed(false, "https://example.invalid/", "host not found", WebErrorEvent.ANDROID, 0);
             assertFalse(view.isLoading());
             assertTrue(finished.isEmpty());
             var event = errors.getFirst();
@@ -113,7 +115,7 @@ public class WebEngineTest {
         FxTester.runAndWait(() -> {
             view.load("https://example.com");
             engine.loadStarted("https://example.com/");
-            engine.loadFailed(true, "https://example.com/", "cancelled");
+            engine.loadFailed(true, "https://example.com/", "cancelled", WebErrorEvent.ANDROID, 0);
             assertFalse(view.isLoading());
             assertTrue(errors.isEmpty());
             assertTrue(finished.isEmpty());
@@ -131,7 +133,7 @@ public class WebEngineTest {
             assertFalse(view.isLoading());
             engine.progressed(0.9);
             engine.loadFinished("https://example.com/");
-            engine.loadFailed(false, "https://example.com/", "late");
+            engine.loadFailed(false, "https://example.com/", "late", WebErrorEvent.ANDROID, 0);
             assertEquals(0.5, view.getProgress());
             assertTrue(finished.isEmpty());
             assertTrue(errors.isEmpty());
@@ -149,6 +151,7 @@ public class WebEngineTest {
             engine.urlChanged("https://example.com/#top");
             assertEquals("https://example.com/#top", view.getUrl());
             assertTrue(view.isJavaScriptEnabled());
+            assertFalse(view.isAutoplay(), "media waits for a tap");
             assertNull(view.getUserAgent(), "the platform's");
         });
     }
@@ -176,7 +179,7 @@ public class WebEngineTest {
     public void reloadRepeatsAFailedFirstLoad() {
         FxTester.runAndWait(() -> {
             view.load("https://example.invalid", Map.of("X-Test", "1"));
-            engine.loadFailed(false, "https://example.invalid/", "host not found");
+            engine.loadFailed(false, "https://example.invalid/", "host not found", WebErrorEvent.ANDROID, 0);
             engine.urlChanged(null);
             assertFalse(view.isLoading());
             view.reload();
@@ -240,6 +243,7 @@ public class WebEngineTest {
         assertThrows(IllegalStateException.class, () -> view.loadContent("<p>one</p>"));
         assertThrows(IllegalStateException.class, () -> view.reload());
         assertThrows(IllegalStateException.class, () -> view.setJavaScriptEnabled(false));
+        assertThrows(IllegalStateException.class, () -> view.setAutoplay(true));
         assertThrows(IllegalStateException.class, () -> view.stopLoading());
         assertThrows(IllegalStateException.class, WebView::new);
         assertThrows(IllegalStateException.class, () -> view.executeScript("1"));
@@ -397,14 +401,15 @@ public class WebEngineTest {
     public void consoleMessagesCarryTheirLevel() {
         FxTester.runAndWait(() -> {
             engine.consoleMessage(0, "before a handler");
-            var events = new ArrayList<WebEvent<String>>();
+            var events = new ArrayList<WebConsoleEvent>();
             view.setOnConsoleMessage(events::add);
             for (int level = 0; level <= 5; level++) {
                 engine.consoleMessage(level, "message " + level);
             }
-            assertEquals(List.of(WebEvent.CONSOLE_LOG, WebEvent.CONSOLE_DEBUG, WebEvent.CONSOLE_INFO, WebEvent.CONSOLE_WARNING,
-                    WebEvent.CONSOLE_ERROR, WebEvent.CONSOLE_LOG), events.stream().map(WebEvent::getEventType).toList());
-            assertEquals("message 3", events.get(3).getData());
+            assertEquals(List.of(WebConsoleEvent.LOG, WebConsoleEvent.DEBUG, WebConsoleEvent.INFO, WebConsoleEvent.WARNING,
+                    WebConsoleEvent.ERROR, WebConsoleEvent.LOG),
+                    events.stream().map(WebConsoleEvent::getEventType).toList());
+            assertEquals("message 3", events.get(3).getMessage());
             assertSame(view, events.get(0).getSource());
             view.setOnConsoleMessage(null);
             engine.consoleMessage(4, "after the handler");
@@ -412,6 +417,58 @@ public class WebEngineTest {
             view.close();
             engine.consoleMessage(4, "after close");
             assertEquals(6, events.size());
+        });
+    }
+
+    @Test
+    public void scrollsReachTheHandlerOnceEach() {
+        FxTester.runAndWait(() -> {
+            engine.scrollChanged(0, 10);
+            var events = new ArrayList<WebScrollEvent>();
+            view.setOnScrollChanged(events::add);
+            engine.scrollChanged(0, 10);
+            engine.scrollChanged(0, 10);
+            engine.scrollChanged(2.5, 120.5);
+            assertEquals(2, events.size(), "the repeat is skipped");
+            assertEquals(WebScrollEvent.SCROLL_CHANGED, events.get(1).getEventType());
+            assertEquals(2.5, events.get(1).getScrollX());
+            assertEquals(120.5, events.get(1).getScrollY());
+            assertSame(view, events.get(0).getSource());
+            view.setOnScrollChanged(null);
+            engine.scrollChanged(0, 0);
+            view.setOnScrollChanged(events::add);
+            engine.scrollChanged(2.5, 120.5);
+            assertEquals(3, events.size(), "a new handler hears the current offset");
+            view.close();
+            engine.scrollChanged(0, 0);
+            assertEquals(3, events.size());
+        });
+    }
+
+    @Test
+    public void scrollsFromAnotherThreadArriveAsTheLatestOnce() throws Exception {
+        var events = new ArrayList<WebScrollEvent>();
+        FxTester.runAndWait(() -> view.setOnScrollChanged(events::add));
+        var busy = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            try {
+                busy.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        engine.scrollPosted(0, 10);
+        engine.scrollPosted(0, 20);
+        engine.scrollPosted(1, 30);
+        busy.countDown();
+        FxTester.waitForEvents();
+        engine.scrollPosted(1, 40);
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            assertEquals(2, events.size(), "the busy FX thread hears the latest offset, a later one comes again");
+            assertEquals(1, events.get(0).getScrollX());
+            assertEquals(30, events.get(0).getScrollY());
+            assertEquals(40, events.get(1).getScrollY());
         });
     }
 

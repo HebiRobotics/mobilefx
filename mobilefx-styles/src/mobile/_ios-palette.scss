@@ -97,9 +97,9 @@ $light: map.merge((
   tab-top-bar-shadow: rgba(0, 0, 0, 0.012), // one of its shadow's three fills, fading to #fcfcfc over 8 pt, measured, iPadOS 27
   tab-top-selected: #e8e8e9, // its selected item's pill, measured, iPadOS 27
   alert-field-bg: #d4d4d4, // UIAlertController's text fields and actions on the alert's card, measured on the iPhone, iOS 27
-  // a pressed action's capsule, its fill at alpha 0.4 flattened over the measured card, glass pixels not confirmed
+  // a pressed action's capsule, its fill at alpha 0.4 over the card's glass, measured pixels (round 7)
   // (native-reference.md, "Alert and action-sheet actions")
-  alert-field-bg-pressed: #e6e6e6,
+  alert-field-bg-pressed: #eeedef,
   alert-field-line: #949494, // the line between two of them, measured on the iPhone, iOS 27
   // UIAlertController's message, the preferred action's fill, the destructive and disabled labels, measured on the
   // iPhone, iOS 27, MotionRef 2026-11-19
@@ -172,7 +172,7 @@ $dark: (
   button-success-pressed: #59da79,
   button-error-pressed: #ff686a,
   hyperlink-text-pressed: #3a9dff,
-  segment-fg-pressed: rgba(255, 255, 255, 0.2), // not measured
+  segment-fg-pressed: rgba(255, 255, 255, 0.4), // measured, round 7
   joystick-fill-active: rgba(118, 118, 128, 0.36),
   segment-fg-disabled: rgba(140, 140, 140, 0.35),
   stepper-fg-disabled: rgba(255, 255, 255, 0.3),
@@ -189,7 +189,7 @@ $dark: (
   tab-top-bar-shadow: transparent, // none visible over black, measured, iPadOS 27
   tab-top-selected: #080808, // darker than the bar, measured, iPadOS 27
   alert-field-bg: #3e3e3e, // measured on the iPhone, iOS 27, MotionRef 2026-11-19
-  alert-field-bg-pressed: #2d2d2d,
+  alert-field-bg-pressed: #393939,
   alert-field-line: #8e8e93, // systemGray, the nearest system color to the light line, not measured
   alert-message: #6e6e6e,
   alert-preferred-bg: #13a4ff,
