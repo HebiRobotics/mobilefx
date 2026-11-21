@@ -22,6 +22,7 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -200,6 +201,25 @@ public class AccessibleTreeTest {
         assertEquals("Camera", shown.get(1).label());
         assertEquals("7", shown.get(1).value(), "the host finds its view by the handle's id");
         assertTrue(trees.getLast().stream().noneMatch(element -> element.kind() == Kind.NATIVE), "not under the pushed page");
+    }
+
+    // as the Maps demo: buttons floating over a map read before the map's own content
+    @Test
+    public void nativeViewAfterWhatLiesOverIt() {
+        List<Element> elements = onFx(() -> {
+            var map = MobileFx.nativeView(NativeViewHandle.of(7));
+            map.setAccessibleText("Map");
+            map.setPrefSize(200, 300);
+            var overlay = new BorderPane(null, new Button("Top"), null, new Button("Bottom"), null);
+            overlay.setPickOnBounds(false);
+            var root = new VBox(new StackPane(map, overlay), new Button("Below"));
+            show(root);
+            root.applyCss();
+            root.layout();
+            return new AccessibleTree().build();
+        });
+        var shown = elements.stream().filter(element -> element.kind() != Kind.TEXT).map(Element::label).toList();
+        assertEquals(List.of("Top", "Bottom", "Map", "Below"), shown);
     }
 
     @Test

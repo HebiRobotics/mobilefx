@@ -340,7 +340,8 @@ public class SamplerPagesTest {
         });
     }
 
-    // Show layers in the Maps intro outlines the map, the native view under the JavaFX cards, and off takes it away
+    // Show layers in the Maps intro outlines the map, the native view under the JavaFX search bar and toolbar, and off
+    // takes it away
     @Test
     public void mapsShowsItsLayers() throws Exception {
         FxTester.runAndWait(() -> MobileTheme.setPlatform(MobileOs.IOS));
@@ -349,7 +350,7 @@ public class SamplerPagesTest {
         var shell = FxTester.runAndWait(() -> demo("Native Maps").openDemo(root.getContent()));
         FxTester.waitForEvents();
         var toggle = FxTester.runAndWait(() -> {
-            shell.lookupAll(".maps-search .icon-button").stream()
+            shell.lookupAll(".maps .icon-button").stream()
                     .filter(node -> ((IconButton) node).getIcon() == Icons.SETTINGS)
                     .findFirst().orElseThrow().executeAccessibleAction(AccessibleAction.FIRE);
             FxTester.finishTransitions();

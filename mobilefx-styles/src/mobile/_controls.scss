@@ -384,10 +384,11 @@ $tab-badge-offset-y: null !default;
   }
 }
 
-// a bar or floating toolbar item on iOS draws no fill, the menu button looks and presses as the icon buttons beside it
+// a bar, floating toolbar or search field item on iOS draws no fill, the menu button looks and presses as the icon
+// buttons beside it
 @if $ios {
   .top-app-bar .menu-button.button-icon, .bottom-app-bar .menu-button.button-icon,
-  .floating-toolbar .menu-button.button-icon {
+  .floating-toolbar .menu-button.button-icon, .search-row > .field > .trailing > .menu-button.button-icon {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
 

@@ -74,7 +74,8 @@ final class AccessibleTree {
     static final int LIVE = 1 << 7; // a text with the role description "live", read out as it appears, e.g. a snackbar's
 
     /**
-     * The elements of every showing window, the stage's before its popups, which lie above it
+     * The elements of every showing window, the stage's before its popups, which lie above it. A native view reads
+     * after the window's elements drawn over it, e.g. a map's buttons before its streets
      */
     List<Element> build() {
         elements.clear();
@@ -83,7 +84,19 @@ final class AccessibleTree {
             Scene scene = window.getScene();
             if (window.isShowing() && scene != null && scene.getRoot() != null) {
                 Bounds screen = new BoundingBox(window.getX(), window.getY(), window.getWidth(), window.getHeight());
+                int start = list.size();
                 walk(scene.getRoot(), screen, null, list);
+                for (int i = list.size() - 1; i >= start; i--) {
+                    if (list.get(i).kind() == Kind.NATIVE) {
+                        int over = i;
+                        for (int j = i + 1; j < list.size(); j++) {
+                            if (intersect(list.get(i).bounds(), list.get(j).bounds()) != null) {
+                                over = j;
+                            }
+                        }
+                        list.add(over, list.remove(i));
+                    }
+                }
             }
         }
         return list;

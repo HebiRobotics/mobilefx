@@ -25,12 +25,12 @@ import java.util.List;
 /**
  * The row ("search-row") holds the field ("field") and beside it UISearchBar's cancel button of iOS 27
  * ("cancel"), a round close button labeled Close that clears the text and ends the search. The field holds
- * the leading icon ("leading": the magnifying glass "search-icon", on Android while expanded Compose's back
- * arrow "back"), the editor, the clear button ("clear"), which shows while there is text, and the app's
- * actions ("trailing"). The cancel button is as wide as its max width allows, which the themes open
- * under the row's :expanded on iOS and keep at zero on Android. While the search is active the row moves into
- * the {@link SearchView} and the bar keeps its place, on iOS only for a {@link TopAppBar}'s search, as with
- * UISearchController: a bar in a page's content is UIKit's inline UISearchBar, whose cancel button opens and
+ * the leading icon ("leading": the magnifying glass "search-icon" or the app's leading node in its place, on
+ * Android while expanded Compose's back arrow "back"), the editor, the clear button ("clear"), which shows while
+ * there is text, and the app's actions ("trailing"). The cancel button is as wide as its max width allows, which
+ * the themes open under the row's :expanded on iOS and keep at zero on Android. While the search is active the row
+ * moves into the {@link SearchView} and the bar keeps its place, on iOS only for a {@link TopAppBar}'s search, as
+ * with UISearchController: a bar in a page's content is UIKit's inline UISearchBar, whose cancel button opens and
  * nothing moves.
  *
  * @author Florian Enner
@@ -42,10 +42,8 @@ class SearchBarSkin extends SkinBase<SearchBar> {
     public SearchBarSkin(SearchBar control) {
         super(control);
         var editor = control.getEditor();
-        var icon = Icons.SEARCH.create();
         icon.getStyleClass().add("search-icon");
         back.getStyleClass().add("back");
-        var leading = new StackPane(icon, back);
         leading.getStyleClass().add("leading");
         clear.getStyleClass().add("clear");
         clear.setAccessibleText(Strings.get("search.clear"));
@@ -56,6 +54,7 @@ class SearchBarSkin extends SkinBase<SearchBar> {
         Nodes.bindShown(trailing, Bindings.isNotEmpty(trailing.getChildren()));
         HBox.setHgrow(editor, Priority.ALWAYS);
         field.getStyleClass().add("field");
+        Skins.cacheWhileEffect(field);
         field.getChildren().addAll(leading, editor, clear, trailing);
         cancel.setIcon(Icons.CLOSE);
         cancel.getStyleClass().add("cancel");
@@ -67,11 +66,13 @@ class SearchBarSkin extends SkinBase<SearchBar> {
             control.setExpanded(false);
         });
         getChildren().add(row);
+        control.leadingProperty().addListener(swapped);
         control.expandedProperty().addListener(expanded);
         control.sceneProperty().addListener(attached);
         motion.addListener(attached);
         field.addEventFilter(MouseEvent.MOUSE_CLICKED, tapped);
         editor.textProperty().addListener(typed);
+        swapLeading();
         apply();
     }
 
@@ -87,6 +88,7 @@ class SearchBarSkin extends SkinBase<SearchBar> {
     @Override
     public void dispose() {
         var control = getSkinnable();
+        control.leadingProperty().removeListener(swapped);
         control.expandedProperty().removeListener(expanded);
         control.sceneProperty().removeListener(attached);
         motion.removeListener(attached);
@@ -135,6 +137,12 @@ class SearchBarSkin extends SkinBase<SearchBar> {
         return false;
     }
 
+    // the app's node in the magnifying glass's place
+    private void swapLeading() {
+        var node = getSkinnable().getLeading();
+        leading.getChildren().set(0, node != null ? node : icon);
+    }
+
     private void onExpanded() {
         if (!getSkinnable().isExpanded()) {
             dropFocus();
@@ -147,12 +155,14 @@ class SearchBarSkin extends SkinBase<SearchBar> {
     // control when its window shows.
     private void onTapped(MouseEvent event) {
         var target = event.getTarget();
-        if (event.isStillSincePress() && !within(back, target) && !within(clear, target) && !within(trailing, target)) {
+        if (event.isStillSincePress() && !within(back, target) && !within(getSkinnable().getLeading(), target)
+                && !within(clear, target) && !within(trailing, target)) {
             getSkinnable().setExpanded(true);
         }
     }
 
-    // the click that follows a tap on a button in the field, which does its own: the back arrow's ended the search
+    // the click that follows a tap on a button in the field, which does its own: the back arrow's ended the search;
+    // a null part is none
     private static boolean within(Node part, Object target) {
         for (Node node = target instanceof Node hit ? hit : null; node != null; node = node.getParent()) {
             if (node == part) {
@@ -292,7 +302,9 @@ class SearchBarSkin extends SkinBase<SearchBar> {
     }
 
     private final HBox field = new HBox();
+    private final Node icon = Icons.SEARCH.create();
     private final IconButton back = new IconButton(Icons.ARROW_BACK, () -> getSkinnable().setExpanded(false));
+    private final StackPane leading = new StackPane(icon, back);
     private final IconButton clear = new IconButton(Icons.CLOSE, () -> {
         getSkinnable().getEditor().clear();
         getSkinnable().getEditor().requestFocus();
@@ -300,6 +312,7 @@ class SearchBarSkin extends SkinBase<SearchBar> {
     private final HBox trailing = new HBox();
     private final IconButton cancel = new IconButton();
     private final Row row = new Row(field, cancel);
+    private final InvalidationListener swapped = obs -> swapLeading();
     private final InvalidationListener expanded = obs -> onExpanded();
     private final InvalidationListener attached = obs -> apply();
     private final EventHandler<MouseEvent> tapped = this::onTapped;

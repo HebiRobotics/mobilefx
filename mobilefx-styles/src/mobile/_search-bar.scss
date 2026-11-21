@@ -2,7 +2,8 @@
 // while the search is active and UISearchController's header over the status bar, on Android Compose Material 3's
 // SearchBar input field and its ExpandedFullScreenSearchBar with the HorizontalDivider under the field. The bar's
 // row moves into the view while the search is active, so its rules hold in both. -color-search-bar-bg is the
-// field's fill, -color-search-view-bg the view's container.
+// field's fill, -color-search-view-bg the view's container. The style class floating gives the field in the bar an
+// opaque fill and the elevated card's shadow, for a bar over a map, a video or a picture.
 @use "type" as *;
 @use "controls";
 @use "shape";
@@ -41,6 +42,10 @@ $slot-padding: 0 !default;
 // the scopes, UISearchBar's scope bar on iOS and filter chips on Android, neither measured
 $scopes-padding: 0 !default;
 $scopes-spacing: 8px !default;
+// the floating bar's fill, rim and shadow, null for the field's own fill
+$floating-bg: null !default;
+$floating-outline-width: 0 !default;
+$floating-elevation: none !default;
 
 .search-bar, .search-view {
   -color-search-bar-bg: $bar-bg;
@@ -221,12 +226,27 @@ $scopes-spacing: 8px !default;
 } @else {
   // Compose's back arrow in place of the magnifying glass while expanded
   .search-row:expanded > .field > .leading {
+    > * {
+      visibility: hidden;
+    }
+
     > .back {
       visibility: visible;
     }
+  }
+}
 
-    > .search-icon {
-      visibility: hidden;
+// only while the row is in the bar, not in the search view
+.search-bar.floating {
+  @if $floating-bg {
+    -color-search-bar-bg: $floating-bg;
+  }
+
+  > .search-row > .field {
+    @if $floating-outline-width != 0 {
+      -fx-background-color: -color-outline-variant, -color-search-bar-bg;
+      -fx-background-insets: -$floating-outline-width, 0;
     }
+    -fx-effect: $floating-elevation;
   }
 }

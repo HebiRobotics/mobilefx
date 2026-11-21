@@ -284,8 +284,8 @@ public class SamplerPages {
                 demo(DEMOS, "Photo Viewer", "Albums of square thumbnails, the photo viewer", GalleryPage::create),
                 demo(DEMOS, "Cards & Sheets", "Chips, cards in a grid, a product sheet", ShopPage::create),
                 demo(DEMOS, "Sign-in Flow", "Email, a one-time code, the keyboard", SignInApp::create),
-                demo(DEMOS, "Native Maps", "JavaFX cards over the platform's map", MapsApp::create)
-                        .layers("maps-search", "floating-toolbar"),
+                demo(DEMOS, "Native Maps", "JavaFX search bar and toolbar over the platform's map", MapsApp::create)
+                        .layers("search-bar", "floating-toolbar"),
                 demo(DEMOS, "Native Web View", "A page that talks to the app, a site to browse", WebApp::create),
                 demo(DEMOS, "Native Video", "JavaFX controls over the platform's video player", VideoApp::create),
                 demo(DEMOS, "Native Camera", "Joysticks over a camera picture, landscape", TeleopApp::create)

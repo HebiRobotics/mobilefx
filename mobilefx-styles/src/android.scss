@@ -54,6 +54,10 @@
 $elevation-level1: dropshadow(gaussian, -color-shadow, 3, 0, 0, 1);
 // level 2 (Level2, 3 dp) between level 1 and the FAB's level 3 (12, 4), not measured
 $elevation-level2: dropshadow(gaussian, -color-shadow, 6, 0, 0, 2);
+// the elevated card's and the floating search bar's: level 1 in black at 0.2 instead of the light -color-shadow, after
+// the platform's spot shadow of 0.19 (spotShadowAlpha) that draws Compose's shadow, not yet compared with an
+// ElevatedCard on a device
+$elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 @use "mobile/controls" with (
   $bar-height: 64px,
   $bar-title-padding: 0 0 0 12px,
@@ -329,7 +333,8 @@ $elevation-level2: dropshadow(gaussian, -color-shadow, 6, 0, 0, 2);
   $bar-gap: 8px,
   // a row of filter chips above the results in place of UIKit's scope bar, Material 3's 8 dp between chips (from
   // memory)
-  $scopes-padding: 8px 16px 8px 16px
+  $scopes-padding: 8px 16px 8px 16px,
+  $floating-elevation: $elevation-card
 );
 @use "mobile/action-sheet" with (
   $action-height: 56px,
@@ -560,9 +565,7 @@ $elevation-level2: dropshadow(gaussian, -color-shadow, 6, 0, 0, 2);
   $padding: 16px,
   $spacing: 8px,
   $border-width: 1px,
-  // level 1 in black at 0.2 instead of the light -color-shadow, after the platform's spot shadow of 0.19
-  // (spotShadowAlpha) that draws Compose's shadow, not yet compared with an ElevatedCard on a device
-  $elevation: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1)
+  $elevation: $elevation-card
 );
 // not measured: the cards as far apart as a card's spacing, photos 2 dp as in Google Photos
 @use "mobile/card-grid" with (

@@ -22,7 +22,8 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
  * ExpandedFullScreenSearchBar: a field for a search query with a magnifying-glass icon in front and a clear button
  * behind the text, which expands into a search view over the {@link MobileRoot} while the search is active.
  * The app reacts to the text, to Enter, the keyboard's Search key, through the editor's
- * action, and to {@link #expandedProperty()} going back to false.
+ * action, and to {@link #expandedProperty()} going back to false. The style class floating gives the field an opaque
+ * fill and the elevated card's shadow, for a bar over a map, a video or a picture, as Google Maps' search pill.
  *
  * @author Florian Enner
  * @since 12 Oct 2026
@@ -128,6 +129,22 @@ public class SearchBar extends Control {
     }
 
     /**
+     * In place of the magnifying glass, Compose's leadingIcon, e.g. a back button or the app's logo. UISearchBar has
+     * none, so on iOS it is a borrowed idiom; on Android Compose's back arrow takes its place while the search is active.
+     */
+    public final ObjectProperty<Node> leadingProperty() {
+        return leading;
+    }
+
+    public final Node getLeading() {
+        return leading.get();
+    }
+
+    public final void setLeading(Node value) {
+        leading.set(value);
+    }
+
+    /**
      * Inside the field's end after the clear button, e.g. a microphone or Compose's 30 dp avatar
      */
     public final ObservableList<Node> getActions() {
@@ -157,6 +174,7 @@ public class SearchBar extends Control {
         }
     };
     private final ObjectProperty<Node> results = new SimpleObjectProperty<>(this, "results");
+    private final ObjectProperty<Node> leading = new SimpleObjectProperty<>(this, "leading");
     private final ObservableList<Node> actions = FXCollections.observableArrayList();
     private final ObservableList<String> scopes = FXCollections.observableArrayList();
     private final IntegerProperty selectedScope = new SimpleIntegerProperty(this, "selectedScope");

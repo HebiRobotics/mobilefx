@@ -2448,13 +2448,13 @@ Text {
 }
 
 .top-app-bar .menu-button.button-icon, .bottom-app-bar .menu-button.button-icon,
-.floating-toolbar .menu-button.button-icon {
+.floating-toolbar .menu-button.button-icon, .search-row > .field > .trailing > .menu-button.button-icon {
   -fx-background-color: transparent;
   -fx-background-insets: 0;
 }
 .top-app-bar .menu-button.button-icon:armed, .top-app-bar .menu-button.button-icon:showing, .bottom-app-bar .menu-button.button-icon:armed, .bottom-app-bar .menu-button.button-icon:showing,
 .floating-toolbar .menu-button.button-icon:armed,
-.floating-toolbar .menu-button.button-icon:showing {
+.floating-toolbar .menu-button.button-icon:showing, .search-row > .field > .trailing > .menu-button.button-icon:armed, .search-row > .field > .trailing > .menu-button.button-icon:showing {
   -fx-background-color: -color-pressed;
   -fx-opacity: 1;
 }
@@ -4944,6 +4944,15 @@ Text {
 
 .search-row > .cancel {
   transition: -fx-max-width 200ms ease-out, -fx-opacity 130ms ease-out;
+}
+
+.search-bar.floating {
+  -color-search-bar-bg: -color-surface-container;
+}
+.search-bar.floating > .search-row > .field {
+  -fx-background-color: -color-outline-variant, -color-search-bar-bg;
+  -fx-background-insets: -0.6666666667px, 0;
+  -fx-effect: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
 }
 
 .action-sheet {

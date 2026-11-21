@@ -166,6 +166,60 @@ public class SearchBarTest {
         assertNotSame(control.getEditor(), FxTester.runAndWait(scene::getFocusOwner));
     }
 
+    @FxTest
+    public void leadingInPlaceOfTheSearchIcon() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var control = new SearchBar();
+                var back = new IconButton(Icons.ARROW_BACK, () -> {
+                });
+                control.setLeading(back);
+                layOut(platform, control);
+                assertNull(control.lookup(".search-icon"), platform.name());
+                assertSame(control.lookup(".leading"), back.getParent(), platform.name());
+                assertTrue(back.isVisible(), platform.name());
+                // the app's button does its own, as the back arrow
+                SearchViewTest.tap(back);
+                assertFalse(control.isExpanded(), platform.name());
+                control.setLeading(null);
+                assertNotNull(control.lookup(".search-icon"), platform.name());
+                assertNull(back.getParent(), platform.name());
+            });
+        }
+    }
+
+    @FxTest
+    public void backArrowInPlaceOfTheLeadingWhileExpandedOnAndroid() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var control = new SearchBar();
+                var logo = new Region();
+                control.setLeading(logo);
+                layOut(platform, control);
+                control.setExpanded(true);
+                control.getScene().getRoot().applyCss();
+                assertEquals(platform == MobileOs.IOS, logo.isVisible(), platform.name());
+                assertEquals(platform == MobileOs.ANDROID, control.lookup(".back").isVisible(), platform.name());
+            });
+        }
+    }
+
+    @FxTest
+    public void floatingFieldCachedWithItsShadow() throws Exception {
+        for (MobileOs platform : new MobileOs[]{MobileOs.IOS, MobileOs.ANDROID}) {
+            FxTester.runAndWait(() -> {
+                var plain = new SearchBar();
+                var floating = new SearchBar();
+                floating.getStyleClass().add("floating");
+                layOut(platform, new VBox(plain, floating));
+                assertNotNull(field(floating).getEffect(), platform.name());
+                assertTrue(field(floating).isCache(), platform.name());
+                assertNull(field(plain).getEffect(), platform.name());
+                assertFalse(field(plain).isCache(), platform.name());
+            });
+        }
+    }
+
     private static void layOut(MobileOs platform, Node node) {
         var root = new StackPane(node);
         var scene = new Scene(root, 393, 200);

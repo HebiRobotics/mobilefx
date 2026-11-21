@@ -969,7 +969,40 @@ static void watchStatusBar(UIWindow *window) {
     [window addSubview:statusBarTaps];
 }
 
+// The parent of the native views, the size of the window. A touch between them goes on below, as when they were the
+// window's own
+@interface MobileFxNativeViewsView : UIView
+@end
+
+@implementation MobileFxNativeViewsView
+
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    UIView *hit = [super hitTest:point withEvent:event];
+    return hit == self ? nil : hit;
+}
+
+@end
+
+// The view controller of the parent of the native views. WebKit presents its file picker menu, the picker and
+// fullscreen video from the view controller above the web view, and does nothing without one. No child of the root:
+// UIKit throws when a child's view is not inside its parent's, and glass takes every view inside the root's for a
+// stage (GlassViewController.m:55)
+@interface MobileFxNativeViewsController : UIViewController
+@end
+
+@implementation MobileFxNativeViewsController
+
+- (void)loadView {
+    UIView *view = [[MobileFxNativeViewsView alloc] init];
+    view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    view.backgroundColor = UIColor.clearColor;
+    self.view = view;
+}
+
+@end
+
 static __weak UIView *nativeViewsHost;
+static MobileFxNativeViewsController *nativeViewsController;
 
 // Native views go below glass's host view, and show through the holes of the transparent stage
 static void placeNativeViews(UIWindow *window) {
@@ -981,7 +1014,16 @@ static void placeNativeViews(UIWindow *window) {
     __weak UIView *weakHost = host;
     mobile_platform_native_view_set_parent(^(UIView *view) {
         UIView *glassHost = weakHost;
-        [glassHost.superview insertSubview:view belowSubview:glassHost];
+        if (nativeViewsController == nil) {
+            nativeViewsController = [[MobileFxNativeViewsController alloc] init];
+        }
+        MobileFxNativeViewsController *controller = nativeViewsController;
+        if (glassHost.superview != nil && controller.view.superview != glassHost.superview) {
+            // at the window's origin, so the frames of the native views stay in window points
+            controller.view.frame = glassHost.superview.bounds;
+            [glassHost.superview insertSubview:controller.view belowSubview:glassHost];
+        }
+        [controller.view addSubview:view];
     });
 }
 
@@ -1808,8 +1850,10 @@ void mobilefx_host_reader_tree(const unichar *chars, int length) {
             if (view == nil) {
                 continue;
             }
+            // a view that is no container counts NSNotFound
+            NSInteger count = view.accessibilityElementCount;
             BOOL container = [view isKindOfClass:NSClassFromString(@"WKWebView")]
-                || [view isKindOfClass:NSClassFromString(@"MKMapView")] || view.accessibilityElementCount > 0;
+                || [view isKindOfClass:NSClassFromString(@"MKMapView")] || (count != NSNotFound && count > 0);
             if (!container) {
                 view.isAccessibilityElement = YES;
                 if (label.length > 0) {

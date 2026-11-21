@@ -59,6 +59,7 @@ final class WebChecksPage {
                 row(shell, "location", "Location", check -> permissions(check, "location.html")),
                 row(shell, "download", "Downloads", WebChecksPage::download),
                 row(shell, "file", "File inputs", check -> check.load("file.html")),
+                row(shell, "forms", "Form inputs and a fullscreen video", check -> check.load("forms.html")),
                 row(shell, "timer", "A timer while the app is home", WebChecksPage::timer),
                 row(shell, "history", "Pushed states and the history", WebChecksPage::history),
                 row(shell, "close", "Closed from a url listener", WebChecksPage::close),

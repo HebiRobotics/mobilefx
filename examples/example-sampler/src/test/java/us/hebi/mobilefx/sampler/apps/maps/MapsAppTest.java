@@ -35,10 +35,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The Maps demo: the map fills the page under the system bars, the search with the look's palette, the map type menu
- * and the my location button float over it out of them, a touch beside the cards goes to the map, and the menu checks
- * the type picked last. Its switch keeps the map inside the safe area. Without a location, as on the desktop, the my
- * location button says so in a snackbar
+ * The Maps demo: the map fills the page under the system bars, the search bar with the back button, the look's palette
+ * and the gear, the map type menu and the my location button float over it out of them, a touch beside them goes to
+ * the map, and the menu checks the type picked last. Its switch keeps the map inside the safe area. Without a
+ * location, as on the desktop, the my location button says so in a snackbar
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -62,18 +62,18 @@ public class MapsAppTest {
     }
 
     @Test
-    public void mapUnderTheSystemBarsAndTheCardsOverItOutOfThem() throws Exception {
+    public void mapUnderTheSystemBarsAndTheToolbarsOverItOutOfThem() throws Exception {
         var page = show(SAFE_AREA);
         FxTester.runAndWait(() -> {
             Region content = page.getContent();
             assertEquals(new BoundingBox(0, 0, WIDTH, HEIGHT), inScene(content));
-            assertSame(page.getMap(), content.getChildrenUnmodifiable().getFirst(), "the map below the cards");
+            assertSame(page.getMap(), content.getChildrenUnmodifiable().getFirst(), "the map below the toolbars");
             assertEquals(new BoundingBox(0, 0, WIDTH, HEIGHT), inScene(page.getMap()));
             assertTrue(page.getMap().getStyleClass().contains("native-view"));
 
             var overlay = content.lookup(".maps-overlay");
             assertEquals(new BoundingBox(0, 59, WIDTH, HEIGHT - 59 - 34), inScene(overlay));
-            var search = inScene(page.getSearch().getParent().getParent());
+            var search = inScene(page.getSearch());
             var myLocation = inScene(page.getMyLocation().getParent());
             assertEquals(59 + 16, search.getMinY(), 1e-9, "the search below the status bar");
             assertEquals(HEIGHT - 34 - 16, myLocation.getMaxY(), 1e-9, "the my location button above the home indicator");
@@ -83,8 +83,8 @@ public class MapsAppTest {
             var types = inScene(page.getTypes());
             assertTrue(types.getMaxY() <= inScene(page.getMyLocation()).getMinY(), "the map types above the my location button: " + types);
             assertEquals(inScene(page.getMyLocation()).getCenterX(), types.getCenterX(), 1e-9, "in one column");
-            for (Bounds card : new Bounds[]{search, types, myLocation}) {
-                assertTrue(inScene(page.getMap()).contains(card), "over the map: " + card);
+            for (Bounds bar : new Bounds[]{search, types, myLocation}) {
+                assertTrue(inScene(page.getMap()).contains(bar), "over the map: " + bar);
             }
         });
     }
@@ -105,7 +105,7 @@ public class MapsAppTest {
                 FxTester.runAndWait(() -> {
                     var inside = new BoundingBox(0, 59, WIDTH, HEIGHT - 59 - 34);
                     assertEquals(inside, inScene(page.getMap()), platform + " inside the safe area");
-                    assertEquals(inside, inScene(page.getContent().lookup(".maps-overlay")), platform + " the cards with it");
+                    assertEquals(inside, inScene(page.getContent().lookup(".maps-overlay")), platform + " the toolbars with it");
                 });
 
                 FxTester.runAndWait(() -> underBars.setSelected(true));
@@ -119,7 +119,7 @@ public class MapsAppTest {
     }
 
     @Test
-    public void touchesBetweenTheCardsGoToTheMap() throws Exception {
+    public void touchesBetweenTheToolbarsGoToTheMap() throws Exception {
         var page = show(SAFE_AREA);
         FxTester.runAndWait(() -> {
             var picked = Touch.tap(page.getMap().getScene(), WIDTH / 2, HEIGHT / 2);
@@ -131,31 +131,31 @@ public class MapsAppTest {
     }
 
     @Test
-    public void thePaletteSitsInTheSearchCard() throws Exception {
+    public void thePaletteSitsInTheSearchBar() throws Exception {
         var page = show(SAFE_AREA);
         FxTester.runAndWait(() -> {
             var look = page.getLook();
             assertTrue(look.getStyleClass().contains("look-menu"), "the sampler's look menu");
-            assertTrue(isIn(look, page.getSearch().getParent().getParent()), "in the search card");
-            var search = inScene(page.getSearch());
-            assertTrue(inScene(look).getMinX() >= search.getMaxX(), "after the field: " + inScene(look));
+            assertTrue(isIn(look, page.getSearch()), "in the search bar");
+            var editor = inScene(page.getSearch().getEditor());
+            assertTrue(inScene(look).getMinX() >= editor.getMaxX(), "after the field: " + inScene(look));
             assertFalse(look.getItems().isEmpty());
         });
     }
 
-    // the intro's gear at the top right, the end of the search card (phones nvd5)
+    // the intro's gear at the top right, the end of the search bar (phones nvd5)
     @Test
-    public void theGearEndsTheSearchCard() throws Exception {
+    public void theGearEndsTheSearchBar() throws Exception {
         var page = show(SAFE_AREA);
         FxTester.runAndWait(() -> {
             var gear = page.getSettings();
             assertEquals(Icons.SETTINGS, gear.getIcon());
-            var card = page.getSearch().getParent().getParent();
-            assertTrue(isIn(gear, card), "in the search card");
+            var bar = page.getSearch();
+            assertTrue(isIn(gear, bar), "in the search bar");
             var at = inScene(gear);
             assertTrue(at.getMinX() >= inScene(page.getLook()).getMaxX(), "after the palette: " + at);
-            assertTrue(at.getMaxX() <= WIDTH - 16 && at.getMaxX() >= inScene(card).getMaxX() - 16, "at the card's end: " + at);
-            assertTrue(at.getMinY() >= 59 && at.getMaxY() <= inScene(card).getMaxY(), "at the top: " + at);
+            assertTrue(at.getMaxX() <= WIDTH - 16 && at.getMaxX() >= inScene(bar).getMaxX() - 16, "at the bar's end: " + at);
+            assertTrue(at.getMinY() >= 59 && at.getMaxY() <= inScene(bar).getMaxY(), "at the top: " + at);
         });
     }
 

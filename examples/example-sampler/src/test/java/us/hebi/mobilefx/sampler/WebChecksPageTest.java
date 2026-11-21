@@ -51,7 +51,7 @@ public class WebChecksPageTest {
         FxTester.waitForEvents();
         var rows = FxTester.runAndWait(() -> shell.getCurrentPage().getContent().lookupAll(".list-item").stream()
                 .map(ListItem.class::cast).toList());
-        assertEquals(16, rows.size());
+        assertEquals(17, rows.size());
         for (var row : rows) {
             var check = FxTester.runAndWait(() -> {
                 row.getOnAction().handle(new ActionEvent());

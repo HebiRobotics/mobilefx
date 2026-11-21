@@ -648,7 +648,6 @@ public final class DalvikWebView {
             }
             view.destroy();
             state.view = null;
-            unwatchActivities();
         }
     }
 
@@ -674,7 +673,6 @@ public final class DalvikWebView {
         state.requested = false;
         state.pageLoading = false;
         state.staleFinishes = 0;
-        unwatchActivities();
     }
 
     // On the UI thread after the render process died: answers the open calls and puts a new WebView with the same
@@ -729,24 +727,12 @@ public final class DalvikWebView {
         return uris;
     }
 
-    // On the UI thread: the views pause while the app's activity is stopped, watched while one exists
+    // On the UI thread: the views pause while the app's activity is stopped, watched from the first view on, so a view
+    // made while it is stopped starts paused also after the last one went
     private static void watchActivities(Application app) {
         if (watched == null) {
             watched = app;
             app.registerActivityLifecycleCallbacks(ACTIVITIES);
-        }
-    }
-
-    private static void unwatchActivities() {
-        for (State state : states.values()) {
-            if (state.view != null) {
-                return;
-            }
-        }
-        if (watched != null) {
-            watched.unregisterActivityLifecycleCallbacks(ACTIVITIES);
-            watched = null;
-            stopped = false;
         }
     }
 
@@ -1255,8 +1241,8 @@ public final class DalvikWebView {
     private static final Set<String> ALL_ORIGINS = Collections.singleton("*");
     private static boolean functionsWarned; // UI thread only
     private static final Activities ACTIVITIES = new Activities();
-    private static Application watched; // UI thread only, while a view exists
-    private static boolean stopped; // UI thread only, the app's activity while watched
+    private static Application watched; // UI thread only, from the first view on
+    private static boolean stopped; // UI thread only, the app's activity since watched
     private static final int ALERT = 0, CONFIRM = 1, PROMPT = 2; // the dialog kinds of nativeDialog
     private static final int CAMERA = 1, MICROPHONE = 2, LOCATION = 4; // the kinds of nativePermission
     private static final int COOKIES = 1, CACHE = 2, STORAGE = 4; // the types of clearData

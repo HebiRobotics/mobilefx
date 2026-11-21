@@ -4921,11 +4921,15 @@ Text {
   -fx-background-color: transparent;
 }
 
+.search-row:expanded > .field > .leading > * {
+  visibility: hidden;
+}
 .search-row:expanded > .field > .leading > .back {
   visibility: visible;
 }
-.search-row:expanded > .field > .leading > .search-icon {
-  visibility: hidden;
+
+.search-bar.floating > .search-row > .field {
+  -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 }
 
 .action-sheet {

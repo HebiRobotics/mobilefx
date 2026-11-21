@@ -9,8 +9,6 @@ import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import us.hebi.graalvm.reachability.annotations.Reachable;
@@ -19,7 +17,6 @@ import us.hebi.mobile.location.MobileLocation.LocationListener;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobile.platform.PermissionStatus;
-import us.hebi.mobilefx.controls.Card;
 import us.hebi.mobilefx.controls.FloatingToolbar;
 import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
@@ -40,11 +37,12 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The platform's map at the office under the system bars with JavaFX cards floating over it (maps.css): a search with
- * the look's palette at the top that suggests three places and moves the map to the one picked, and at the bottom end a
- * menu of the map's types above a my location button. The platform's dot shows right away when the location is
- * allowed, and the button asks for it the first time and moves the map to the next fix. The menu's switch keeps the
- * map out of the system bars instead
+ * The platform's map at the office under the system bars with a JavaFX search bar and toolbar floating over it
+ * (maps.css): at the top one floating search bar with the back button in front and the look's palette and the gear
+ * inside its end, which suggests three places and moves the map to the one picked, and at the bottom end a menu of the
+ * map's types above a my location button. The
+ * platform's dot shows right away when the location is allowed, and the button asks for it the first time and moves
+ * the map to the next fix. The menu's switch keeps the map out of the system bars instead
  */
 @Reachable(resources = "maps.css")
 public final class MapsPage extends Page {
@@ -64,11 +62,9 @@ public final class MapsPage extends Page {
             }
         });
         match();
-        HBox.setHgrow(search, Priority.ALWAYS);
-        var field = new HBox(4, back, search, look, settings);
-        field.setAlignment(Pos.CENTER_LEFT);
-        var searchCard = new Card(Card.Kind.ELEVATED, field);
-        searchCard.getStyleClass().add("maps-search");
+        search.getStyleClass().add("floating");
+        search.setLeading(back);
+        search.getActions().addAll(look, settings);
 
         var standard = type("Standard", NativeMap.STANDARD);
         var satellite = type("Satellite", NativeMap.SATELLITE);
@@ -81,10 +77,10 @@ public final class MapsPage extends Page {
         var bottom = new FloatingToolbar(types, myLocation);
         bottom.setOrientation(Orientation.VERTICAL);
         BorderPane.setAlignment(bottom, Pos.BOTTOM_RIGHT);
-        var overlay = new BorderPane(null, searchCard, null, bottom, null);
+        var overlay = new BorderPane(null, search, null, bottom, null);
         overlay.getStyleClass().add("maps-overlay");
         overlay.setPickOnBounds(false);
-        // the map under the system bars, the cards and the map's logo out of them
+        // the map under the system bars, the bars and the map's logo out of them
         safeAreaProperty().addListener((obs, old, insets) -> {
             StackPane.setMargin(overlay, insets);
             NativeMap.setPadding(handle, insets);
