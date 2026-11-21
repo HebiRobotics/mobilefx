@@ -2,118 +2,24 @@ android | Date and time pickers + popup | opened
 android | Dialogs and snackbars + alert | opened
 android | Dialogs and snackbars + choice dialog | opened
 android | Dialogs and snackbars + context menu | opened
-android | Dialogs and snackbars + menu | opacity | .context-menu .menu-rows Row.menu-item
 android | Dialogs and snackbars + menu | opened
 android | Dialogs and snackbars + popup | opened
 android | Dialogs and snackbars + prompt | opened
 android | Dialogs and snackbars + sheet with detents | opened
 android | Dialogs and snackbars + sheet | opened
-android | Focus and keyboard | fill-radii | .tab-pane .tab-header-area Region.indicator
-android | List variants | opacity | .list-view #virtual-flow StackPane.corner x 2
 android | Live Charts - demo | fill-radii | .text .slider Region.active-track
-android | Native Video - demo | opacity | .video .video-controls IconButton.icon-button.tappable
-android | Native Video - demo | opacity | .video .video-controls Label.label
-android | Native Video - demo | opacity | .video .video-controls Slider.slider
-android | Native Web View - Browse | opacity | .top-app-bar .actions IconButton.icon-button.tappable x 2
 android | Open choice box + popup | opened
 android | Open combo box + popup | opened
-android | Open menu button + popup | opacity | .context-menu .menu-rows Row.menu-item
 android | Open menu button + popup | opened
-android | Picker variants | opacity | .spinner .increment-arrow-button Region.increment-arrow
-android | Selection | fill-radii | .tab-pane .tab-header-area Region.indicator
 android | Selection | per-side-border | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment x 2
 android | Shell navigation - demo + action sheet | opened
 android | Shell navigation - demo + bar actions | opened
 android | Stacked overlays - demo + dialog with field | opened
 android | Stacked overlays - demo + popover | opened
 android | Stacked overlays - demo + side sheet | opened
-android | Text fields | opacity | .scroll-pane .viewport TextField.text-input.text-field
-android | [disabled] | opacity | .alert-fields .text-input Label.label.floating-label
-android | [disabled] | opacity | .box .text-input Label.label.floating-label
-android | [disabled] | opacity | .button .close-slot IconButton.icon-button.tappable.close
-android | [disabled] | opacity | .chat-bubble .chat-meta Label.label.time.type-caption-1
-android | [disabled] | opacity | .chat-message .chat-bubble Label.label.body.type-body
-android | [disabled] | opacity | .container .items IconButton.icon-button.tappable
-android | [disabled] | opacity | .dialog-pane .alert-fields PasswordField.text-input.text-field.password-field
-android | [disabled] | opacity | .dialog-pane .alert-fields TextField.text-input.text-field
-android | [disabled] | opacity | .form-field .box PasswordField.text-input.text-field.password-field.type-body
-android | [disabled] | opacity | .form-field .box TextField.text-input.text-field.type-body
-android | [disabled] | opacity | .headers-region .tab .tab-container
-android | [disabled] | opacity | .large-title-content .shop-content FilterChip.toggle-button.chip.type-chip
-android | [disabled] | opacity | .large-title-content .text-input Label.label.floating-label
-android | [disabled] | opacity | .leading .check-box StackPane.box
-android | [disabled] | opacity | .list-item .leading CheckBox.check-box
-android | [disabled] | opacity | .list-item .text .label.preview.type-subheadline
-android | [disabled] | opacity | .list-item .text Label.label.overline.type-caption-2
-android | [disabled] | opacity | .list-item .text Label.label.subtitle.type-subheadline
-android | [disabled] | opacity | .list-item .text Label.label.title.type-body
-android | [disabled] | opacity | .list-item .text ProgressBar.progress-bar
-android | [disabled] | opacity | .list-item .text RangeSlider.range-slider
-android | [disabled] | opacity | .list-item .text Slider.slider
 android | [disabled] | opacity | .list-item .trailing ChoiceBox.choice-box
-android | [disabled] | opacity | .list-item .trailing Label.label.type-caption-1.text-muted
-android | [disabled] | opacity | .list-item .trailing Label.label.value.type-value
-android | [disabled] | opacity | .list-item .trailing Slider.slider
-android | [disabled] | opacity | .list-item .trailing Switch.toggle-button.switch
-android | [disabled] | opacity | .list-item .trailing Tag.label.tag.type-badge.error
-android | [disabled] | opacity | .list-item .trailing Tag.label.tag.type-badge.ok
-android | [disabled] | opacity | .page .text-input Label.label.floating-label
-android | [disabled] | opacity | .page .viewer3d AssistChip.button.chip.assist.type-chip.elevated
-android | [disabled] | opacity | .pages .page TextField.text-input.text-field
-android | [disabled] | opacity | .scroll-pane .viewport AssistChip.button.chip.assist.type-chip
-android | [disabled] | opacity | .scroll-pane .viewport AssistChip.button.chip.assist.type-chip.elevated
-android | [disabled] | opacity | .scroll-pane .viewport CheckBox.check-box
 android | [disabled] | opacity | .scroll-pane .viewport ChoiceBox.choice-box
 android | [disabled] | opacity | .scroll-pane .viewport ChoiceBox.choice-box#open
-android | [disabled] | opacity | .scroll-pane .viewport FilterChip.toggle-button.chip.type-chip
-android | [disabled] | opacity | .scroll-pane .viewport FilterChip.toggle-button.chip.type-chip.elevated
-android | [disabled] | opacity | .scroll-pane .viewport Hyperlink.hyperlink
-android | [disabled] | opacity | .scroll-pane .viewport InputChip.button.chip.input.type-chip
-android | [disabled] | opacity | .scroll-pane .viewport Joystick.joystick
-android | [disabled] | opacity | .scroll-pane .viewport Joystick.joystick.large
-android | [disabled] | opacity | .scroll-pane .viewport MenuChip.menu-button.chip.menu-chip.type-chip
-android | [disabled] | opacity | .scroll-pane .viewport PasswordField.text-input.text-field.password-field
-android | [disabled] | opacity | .scroll-pane .viewport PasswordField.text-input.text-field.password-field.filled
-android | [disabled] | opacity | .scroll-pane .viewport ProgressBar.progress-bar
-android | [disabled] | opacity | .scroll-pane .viewport RadioButton.radio-button
-android | [disabled] | opacity | .scroll-pane .viewport Slider.slider
-android | [disabled] | opacity | .scroll-pane .viewport Switch.toggle-button.switch
-android | [disabled] | opacity | .scroll-pane .viewport TextField.text-input.text-field
-android | [disabled] | opacity | .scroll-pane .viewport TextField.text-input.text-field.filled
-android | [disabled] | opacity | .search-row .field TextField.text-input.text-field.type-body
-android | [disabled] | opacity | .sheet .cell Label.label
-android | [disabled] | opacity | .sheet .cell ListSection.label.list-header.sticky
-android | [disabled] | opacity | .sign-in .sign-in-step ProgressBar.progress-bar
-android | [disabled] | opacity | .tab-pane .tab-content-area Label.label
-android | [disabled] | opacity | .time-picker .field Label.label.text
-android | [disabled] | opacity | .titled-pane .content Label.label
-android | [disabled] | opacity | .titled-pane .content VBox
-android | [disabled] | opacity | .titled-pane .title Label.label.text.type-body
-android | [disabled] | opacity | .titled-pane .title StackPane.arrow-button
-android | [disabled] | opacity | .trailing .combo-box-base FakeFocusTextField.text-input.text-field
-android | [disabled] | opacity | .trailing .spinner FakeFocusTextField.text-input.text-field
-android | [disabled] | opacity | .viewport #open FakeFocusTextField.text-input.text-field.date-picker-display-node
-android | [disabled] | opacity | .viewport .card Joystick.joystick
-android | [disabled] | opacity | .viewport .check-box StackPane.box
-android | [disabled] | opacity | .viewport .combo-box-base FakeFocusTextField.text-input.text-field
-android | [disabled] | opacity | .viewport .combo-box-base FakeFocusTextField.text-input.text-field.date-picker-display-node
-android | [disabled] | opacity | .viewport .large-title-content TextField.text-input.text-field
-android | [disabled] | opacity | .viewport .one-time-code-field TextField.text-input.text-field
-android | [disabled] | opacity | .viewport .pager Label.label.type-headline
-android | [disabled] | opacity | .viewport .pager Label.label.type-subheadline
-android | [disabled] | opacity | .viewport .radio-button StackPane.radio
-android | [disabled] | opacity | .viewport .spinner FakeFocusTextField.text-input.text-field
-android | [disabled] | opacity | .viewport .text-input Label.label.floating-label
-android | [disabled] | opacity | .viewport .text-page TextField.text-input.text-field
-android | [disabled] | opacity | .viewport .wheel-picker Label.label.item.type-wheel
-android | [disabled] | opacity | .wheel-date-picker .wheel-picker Label.label.item.type-wheel
-android | [disabled] | per-side-border | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment
-android | [disabled] | per-side-border | .items .segmented-control ToggleButton.toggle-button.segment.type-segment
-android | [disabled] | per-side-border | .large-title-content .segmented-control ToggleButton.toggle-button.segment.type-segment
-android | [disabled] | per-side-border | .tabs .segmented-control ToggleButton.toggle-button.segment.type-segment
-android | [disabled] | per-side-border | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
-android | [disabled] | per-side-border | .trailing .segmented-control ToggleButton.toggle-button.segment.type-segment
-android | [disabled] | per-side-border | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .items .segmented-control ToggleButton.toggle-button.segment.type-segment
 android | [pressed] | fill-radii | .large-title-content .segmented-control ToggleButton.toggle-button.segment.type-segment
@@ -135,17 +41,12 @@ ios | Dialogs and snackbars + menu | opacity | .list-item .trailing MenuButton.m
 ios | Dialogs and snackbars + menu | opened
 ios | Dialogs and snackbars + popup | opened
 ios | Dialogs and snackbars + prompt | opened
-ios | Dialogs and snackbars + sheet with detents | fill-radii | .viewport .bottom-sheet HBox.footer
 ios | Dialogs and snackbars + sheet with detents | opened
 ios | Dialogs and snackbars + sheet | opened
-ios | List variants | opacity | .list-view #virtual-flow StackPane.corner x 2
 ios | Live Charts - demo | opacity | .shell .frame Region.edge-fade
 ios | Medium title scrolled - demo | opacity | .pages .page Region.top-edge-fade
 ios | Medium title scrolled - demo | opacity | .shell .frame Region.edge-fade
-ios | Native Video - demo | opacity | .video .video-controls IconButton.icon-button.tappable
-ios | Native Video - demo | opacity | .video .video-controls Label.label
 ios | Native Video - demo | opacity | .video .video-controls Slider.slider
-ios | Native Web View - Browse | opacity | .top-app-bar .actions IconButton.icon-button.tappable x 2
 ios | Open choice box + popup | clip | .scene-menu .context-menu MenuRows.menu-rows
 ios | Open choice box + popup | opened
 ios | Open combo box + popup | opened
@@ -155,9 +56,7 @@ ios | Open menu button + popup | opacity | .scroll-pane .viewport MenuButton.men
 ios | Open menu button + popup | opened
 ios | Open search view - demo | opacity | .shell .frame Region.edge-fade
 ios | Photo Viewer - demo | opacity | .shell .frame Region.edge-fade
-ios | Picker variants | opacity | .spinner .increment-arrow-button Region.increment-arrow
 ios | Popover compact - Logs | opacity | .shell .frame Region.edge-fade
-ios | Selection | opacity | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | Shell navigation - Large title | opacity | .shell .frame Region.edge-fade
 ios | Shell navigation - Second | opacity | .shell .frame Region.edge-fade
 ios | Shell navigation - demo + action sheet | opened
@@ -168,89 +67,20 @@ ios | Stacked overlays - demo + popover | opened
 ios | Stacked overlays - demo + side sheet | opened
 ios | Swipe Lists - demo | opacity | .shell .frame Region.edge-fade
 ios | Tab bar list - demo | opacity | .shell .frame Region.edge-fade
-ios | Text fields | opacity | .scroll-pane .viewport TextField.text-input.text-field
 ios | Web checks - demo | opacity | .shell .frame Region.edge-fade
-ios | [disabled] | opacity | .actions .icon-button Label.label.title.type-body
-ios | [disabled] | opacity | .button .close-slot IconButton.icon-button.tappable.close
-ios | [disabled] | opacity | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment
-ios | [disabled] | opacity | .cell .chat-message Label.label.status.type-caption-1
-ios | [disabled] | opacity | .chat-message .chat-bubble Label.label.body.type-body
-ios | [disabled] | opacity | .container .items IconButton.icon-button.tappable
-ios | [disabled] | opacity | .dialog-pane .alert-fields PasswordField.text-input.text-field.password-field
-ios | [disabled] | opacity | .dialog-pane .alert-fields TextField.text-input.text-field
-ios | [disabled] | opacity | .form-field .box PasswordField.text-input.text-field.password-field.type-body
-ios | [disabled] | opacity | .form-field .box TextField.text-input.text-field.type-body
 ios | [disabled] | opacity | .headers-region .tab .tab-container
-ios | [disabled] | opacity | .items .segmented-control ToggleButton.toggle-button.segment.type-segment
-ios | [disabled] | opacity | .large-title-content .segmented-control ToggleButton.toggle-button.segment.type-segment
-ios | [disabled] | opacity | .large-title-content .shop-content FilterChip.toggle-button.chip.type-chip
-ios | [disabled] | opacity | .leading .check-box StackPane.box
-ios | [disabled] | opacity | .list-item .leading CheckBox.check-box
-ios | [disabled] | opacity | .list-item .text .label.preview.type-subheadline
-ios | [disabled] | opacity | .list-item .text Label.label.overline.type-caption-2
-ios | [disabled] | opacity | .list-item .text Label.label.subtitle.type-subheadline
-ios | [disabled] | opacity | .list-item .text Label.label.title.type-body
-ios | [disabled] | opacity | .list-item .text ProgressBar.progress-bar
 ios | [disabled] | opacity | .list-item .text RangeSlider.range-slider
 ios | [disabled] | opacity | .list-item .text Slider.slider
-ios | [disabled] | opacity | .list-item .trailing ChoiceBox.choice-box
-ios | [disabled] | opacity | .list-item .trailing Label.label.type-caption-1.text-muted
-ios | [disabled] | opacity | .list-item .trailing Label.label.value.type-value
 ios | [disabled] | opacity | .list-item .trailing Slider.slider
 ios | [disabled] | opacity | .list-item .trailing Switch.toggle-button.switch
-ios | [disabled] | opacity | .list-item .trailing Tag.label.tag.type-badge.error
-ios | [disabled] | opacity | .list-item .trailing Tag.label.tag.type-badge.ok
-ios | [disabled] | opacity | .page .viewer3d AssistChip.button.chip.assist.type-chip.elevated
-ios | [disabled] | opacity | .pages .page TextField.text-input.text-field
-ios | [disabled] | opacity | .scroll-pane .viewport AssistChip.button.chip.assist.type-chip
-ios | [disabled] | opacity | .scroll-pane .viewport AssistChip.button.chip.assist.type-chip.elevated
-ios | [disabled] | opacity | .scroll-pane .viewport CheckBox.check-box
-ios | [disabled] | opacity | .scroll-pane .viewport ChoiceBox.choice-box
-ios | [disabled] | opacity | .scroll-pane .viewport ChoiceBox.choice-box#open
-ios | [disabled] | opacity | .scroll-pane .viewport FilterChip.toggle-button.chip.type-chip
-ios | [disabled] | opacity | .scroll-pane .viewport FilterChip.toggle-button.chip.type-chip.elevated
-ios | [disabled] | opacity | .scroll-pane .viewport Hyperlink.hyperlink
-ios | [disabled] | opacity | .scroll-pane .viewport InputChip.button.chip.input.type-chip
 ios | [disabled] | opacity | .scroll-pane .viewport Joystick.joystick
 ios | [disabled] | opacity | .scroll-pane .viewport Joystick.joystick.large
-ios | [disabled] | opacity | .scroll-pane .viewport MenuChip.menu-button.chip.menu-chip.type-chip
-ios | [disabled] | opacity | .scroll-pane .viewport PasswordField.text-input.text-field.password-field
-ios | [disabled] | opacity | .scroll-pane .viewport PasswordField.text-input.text-field.password-field.filled
-ios | [disabled] | opacity | .scroll-pane .viewport ProgressBar.progress-bar
-ios | [disabled] | opacity | .scroll-pane .viewport RadioButton.radio-button
 ios | [disabled] | opacity | .scroll-pane .viewport Slider.slider
 ios | [disabled] | opacity | .scroll-pane .viewport Switch.toggle-button.switch
-ios | [disabled] | opacity | .scroll-pane .viewport TextField.text-input.text-field
-ios | [disabled] | opacity | .scroll-pane .viewport TextField.text-input.text-field.filled
-ios | [disabled] | opacity | .search-row .field TextField.text-input.text-field.type-body
-ios | [disabled] | opacity | .sheet .cell Label.label
-ios | [disabled] | opacity | .sheet .cell ListSection.label.list-header.sticky
-ios | [disabled] | opacity | .sign-in .sign-in-step ProgressBar.progress-bar
-ios | [disabled] | opacity | .tab-pane .tab-content-area Label.label
-ios | [disabled] | opacity | .tabs .segmented-control ToggleButton.toggle-button.segment.type-segment
-ios | [disabled] | opacity | .text .segmented-control ToggleButton.toggle-button.segment.type-segment
 ios | [disabled] | opacity | .time-picker .wheel-picker Label.label.item.type-wheel
-ios | [disabled] | opacity | .titled-pane .content Label.label
-ios | [disabled] | opacity | .titled-pane .content VBox
 ios | [disabled] | opacity | .titled-pane .title Label.label.text.type-body
 ios | [disabled] | opacity | .titled-pane .title StackPane.arrow-button
-ios | [disabled] | opacity | .top-app-bar .actions .icon-button.tappable.fab-action
-ios | [disabled] | opacity | .trailing .combo-box-base FakeFocusTextField.text-input.text-field
-ios | [disabled] | opacity | .trailing .segmented-control ToggleButton.toggle-button.segment.type-segment
-ios | [disabled] | opacity | .trailing .spinner FakeFocusTextField.text-input.text-field
-ios | [disabled] | opacity | .viewport #open FakeFocusTextField.text-input.text-field.date-picker-display-node
 ios | [disabled] | opacity | .viewport .card Joystick.joystick
-ios | [disabled] | opacity | .viewport .check-box StackPane.box
-ios | [disabled] | opacity | .viewport .combo-box-base FakeFocusTextField.text-input.text-field
-ios | [disabled] | opacity | .viewport .combo-box-base FakeFocusTextField.text-input.text-field.date-picker-display-node
-ios | [disabled] | opacity | .viewport .large-title-content TextField.text-input.text-field
-ios | [disabled] | opacity | .viewport .one-time-code-field TextField.text-input.text-field
-ios | [disabled] | opacity | .viewport .pager Label.label.type-headline
-ios | [disabled] | opacity | .viewport .pager Label.label.type-subheadline
-ios | [disabled] | opacity | .viewport .radio-button StackPane.radio
-ios | [disabled] | opacity | .viewport .segmented-control ToggleButton.toggle-button.segment.type-segment
-ios | [disabled] | opacity | .viewport .spinner FakeFocusTextField.text-input.text-field
-ios | [disabled] | opacity | .viewport .text-page TextField.text-input.text-field
 ios | [disabled] | opacity | .viewport .wheel-picker Label.label.item.type-wheel
 ios | [disabled] | opacity | .wheel-date-picker .wheel-picker Label.label.item.type-wheel
 ios | [disabled] | opacity | .wheel-picker .selected-items Label.label.selected-item.type-wheel

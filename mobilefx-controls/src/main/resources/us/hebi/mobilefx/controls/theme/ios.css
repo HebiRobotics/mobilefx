@@ -204,6 +204,8 @@ Text {
   -color-shadow: #d1d1d6;
   -color-text-field-border: #cccccc;
   -color-text-field-placeholder: rgba(60, 60, 67, 0.298);
+  -color-text-field-disabled: #fafafa;
+  -color-text-field-border-disabled: rgba(0, 0, 0, 0.17);
   -color-hyperlink-text: #007aff;
   -color-list-grouped-background: #f2f2f7;
   -color-list-cell: #ffffff;
@@ -215,7 +217,10 @@ Text {
   -color-joystick-fill: -color-secondary-container;
   -color-joystick-fill-active: rgba(118, 118, 128, 0.2);
   -color-segment-border-disabled: transparent;
-  -color-segment-fg-disabled: rgba(60, 60, 67, 0.298);
+  -color-segment-fg-disabled: rgba(134, 134, 134, 0.45);
+  -color-stepper-fg-disabled: rgba(0, 0, 0, 0.3);
+  -color-content-disabled: rgba(60, 60, 67, 0.298);
+  -color-content-disabled-variant: rgba(60, 60, 67, 0.176);
   -color-button-disabled: -color-secondary-container;
   -color-button-fg-disabled: -color-outline;
   -color-button-tonal-disabled: -color-secondary-container;
@@ -326,6 +331,8 @@ Text {
     -color-shadow: #000000;
     -color-text-field-border: #333333;
     -color-text-field-placeholder: rgba(235, 235, 245, 0.298);
+    -color-text-field-disabled: #050505;
+    -color-text-field-border-disabled: -color-text-field-border;
     -color-hyperlink-text: #0984ff;
     -color-list-grouped-background: #000000;
     -color-list-cell: #1c1c1e;
@@ -335,7 +342,10 @@ Text {
     -color-slider-track: rgba(120, 120, 128, 0.22);
     -color-button-gray-fill: rgba(118, 118, 128, 0.32);
     -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
-    -color-segment-fg-disabled: rgba(235, 235, 245, 0.298);
+    -color-segment-fg-disabled: rgba(140, 140, 140, 0.35);
+    -color-stepper-fg-disabled: rgba(255, 255, 255, 0.3);
+    -color-content-disabled: rgba(235, 235, 245, 0.298);
+    -color-content-disabled-variant: rgba(235, 235, 245, 0.157);
     -color-menu-separator: #38383a;
     -color-list-cell-selected: #3a3a3c;
     -color-sidebar: #181d20;
@@ -404,6 +414,8 @@ Text {
   -color-shadow: #000000;
   -color-text-field-border: #333333;
   -color-text-field-placeholder: rgba(235, 235, 245, 0.298);
+  -color-text-field-disabled: #050505;
+  -color-text-field-border-disabled: -color-text-field-border;
   -color-hyperlink-text: #0984ff;
   -color-list-grouped-background: #000000;
   -color-list-cell: #1c1c1e;
@@ -413,7 +425,10 @@ Text {
   -color-slider-track: rgba(120, 120, 128, 0.22);
   -color-button-gray-fill: rgba(118, 118, 128, 0.32);
   -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
-  -color-segment-fg-disabled: rgba(235, 235, 245, 0.298);
+  -color-segment-fg-disabled: rgba(140, 140, 140, 0.35);
+  -color-stepper-fg-disabled: rgba(255, 255, 255, 0.3);
+  -color-content-disabled: rgba(235, 235, 245, 0.298);
+  -color-content-disabled-variant: rgba(235, 235, 245, 0.157);
   -color-menu-separator: #38383a;
   -color-list-cell-selected: #3a3a3c;
   -color-sidebar: #181d20;
@@ -489,6 +504,8 @@ Text {
   -color-shadow: #d1d1d6;
   -color-text-field-border: #cccccc;
   -color-text-field-placeholder: rgba(60, 60, 67, 0.298);
+  -color-text-field-disabled: #fafafa;
+  -color-text-field-border-disabled: rgba(0, 0, 0, 0.17);
   -color-hyperlink-text: #007aff;
   -color-list-grouped-background: #f2f2f7;
   -color-list-cell: #ffffff;
@@ -500,7 +517,10 @@ Text {
   -color-joystick-fill: -color-secondary-container;
   -color-joystick-fill-active: rgba(118, 118, 128, 0.2);
   -color-segment-border-disabled: transparent;
-  -color-segment-fg-disabled: rgba(60, 60, 67, 0.298);
+  -color-segment-fg-disabled: rgba(134, 134, 134, 0.45);
+  -color-stepper-fg-disabled: rgba(0, 0, 0, 0.3);
+  -color-content-disabled: rgba(60, 60, 67, 0.298);
+  -color-content-disabled-variant: rgba(60, 60, 67, 0.176);
   -color-button-disabled: -color-secondary-container;
   -color-button-fg-disabled: -color-outline;
   -color-button-tonal-disabled: -color-secondary-container;
@@ -734,12 +754,6 @@ Text {
   -fx-shape: "M 17,13 H 7 v -2 h 10 z";
   -fx-scale-shape: false;
 }
-.check-box:disabled {
-  -fx-opacity: 0.4;
-}
-.check-box:disabled > .box {
-  -fx-opacity: 0.4;
-}
 .check-box:selected > .box > .mark {
   -fx-background-color: -color-on-primary;
 }
@@ -893,8 +907,7 @@ Text {
   -fx-border-radius: 0;
 }
 .list-view > .virtual-flow > .corner {
-  -fx-background-color: -color-cell-border;
-  -fx-opacity: 0.4;
+  -fx-background-color: transparent;
 }
 .list-view > .virtual-flow:disabled {
   -fx-opacity: 0.4;
@@ -923,8 +936,7 @@ Text {
   -color-header-fg: -color-on-surface;
 }
 .table-view > .virtual-flow > .corner {
-  -fx-background-color: -color-cell-border;
-  -fx-opacity: 0.4;
+  -fx-background-color: transparent;
 }
 .table-view > .virtual-flow:disabled {
   -fx-opacity: 0.4;
@@ -1048,8 +1060,7 @@ Text {
   -fx-border-radius: 0;
 }
 .tree-view > .virtual-flow > .corner {
-  -fx-background-color: -color-cell-border;
-  -fx-opacity: 0.4;
+  -fx-background-color: transparent;
 }
 .tree-view > .virtual-flow:disabled {
   -fx-opacity: 0.4;
@@ -1298,7 +1309,7 @@ Text {
   -fx-text-fill: -color-segment-fg-selected;
 }
 .segmented-control:disabled {
-  -fx-opacity: 0.4;
+  -fx-opacity: 0.5;
 }
 
 .slider {
@@ -1327,7 +1338,7 @@ Text {
   -fx-stroke: -color-slider-tick;
 }
 .slider:disabled {
-  -fx-opacity: 0.4;
+  -fx-opacity: 0.5;
 }
 .slider:horizontal > .thumb {
   -fx-padding: 13px 13px 13px 13px;
@@ -2089,9 +2100,6 @@ Text {
 .progress-bar > .bar {
   -fx-background-insets: 0;
 }
-.progress-bar:disabled {
-  -fx-opacity: 0.4;
-}
 
 .progress-indicator {
   -fx-indeterminate-segment-count: 12;
@@ -2211,12 +2219,6 @@ Text {
   -fx-max-height: 0.85em;
   -fx-min-width: 0.85em;
   -fx-max-width: 0.85em;
-}
-.radio-button:disabled {
-  -fx-opacity: 0.4;
-}
-.radio-button:disabled > .radio {
-  -fx-opacity: 0.4;
 }
 .radio-button:show-mnemonics > .mnemonic-underline {
   -fx-stroke: -color-on-surface-variant;
@@ -2810,11 +2812,11 @@ Text {
 .spinner > .increment-arrow-button:pressed, .spinner > .decrement-arrow-button:pressed {
   -fx-background-color: -color-secondary-container;
 }
-.spinner > .increment-arrow-button:disabled, .spinner > .decrement-arrow-button:disabled {
+.spinner > .increment-arrow-button:at-bound, .spinner > .decrement-arrow-button:at-bound {
   -fx-background-color: null;
 }
-.spinner > .increment-arrow-button:disabled > .increment-arrow, .spinner > .increment-arrow-button:disabled > .decrement-arrow, .spinner > .decrement-arrow-button:disabled > .increment-arrow, .spinner > .decrement-arrow-button:disabled > .decrement-arrow {
-  -fx-opacity: 0.3;
+.spinner > .increment-arrow-button:at-bound > .increment-arrow, .spinner > .increment-arrow-button:at-bound > .decrement-arrow, .spinner > .decrement-arrow-button:at-bound > .increment-arrow, .spinner > .decrement-arrow-button:at-bound > .decrement-arrow {
+  -fx-background-color: -color-stepper-fg-disabled;
 }
 .spinner > .decrement-arrow-button {
   -fx-background-radius: 8px 0 0 8px;
@@ -2941,6 +2943,80 @@ Text {
 }
 .text-handle.end > .target {
   -fx-translate-y: -12.5px;
+}
+
+.label:disabled, .hyperlink:disabled, .list-cell:disabled {
+  -fx-text-fill: -color-content-disabled;
+  -fx-opacity: 1;
+}
+.label:disabled > .icon, .hyperlink:disabled > .icon, .list-cell:disabled > .icon {
+  -fx-border-color: -color-content-disabled;
+}
+
+.tooltip:disabled {
+  -fx-text-fill: -color-tooltip-fg;
+}
+
+.top-app-bar > .title:disabled {
+  -fx-text-fill: -color-on-surface;
+}
+
+.top-app-bar:contextual > .title:disabled {
+  -fx-text-fill: -color-on-primary;
+}
+
+.list-view > .virtual-flow:disabled {
+  -fx-opacity: 1;
+}
+
+.list-view:disabled {
+  -color-cell-fg: -color-content-disabled;
+  -color-cell-fg-selected: -color-content-disabled;
+  -color-cell-fg-selected-focused: -color-content-disabled;
+}
+
+.text-input:disabled {
+  -color-input-border: -color-text-field-border-disabled;
+  -color-input-bg: -color-text-field-disabled;
+  -fx-opacity: 1;
+}
+
+.combo-box:editable:disabled, .spinner:editable > .text-field:disabled {
+  -fx-background-color: -color-text-field-border-disabled, -color-text-field-disabled;
+}
+
+.combo-box-base.date-picker:disabled {
+  -fx-background-color: transparent;
+}
+
+.combo-box-base:disabled, .choice-box:disabled {
+  -fx-opacity: 1;
+}
+.combo-box-base:disabled > .list-cell, .combo-box-base:disabled > .label, .choice-box:disabled > .list-cell, .choice-box:disabled > .label {
+  -fx-text-fill: -color-content-disabled;
+}
+.combo-box-base:disabled > .arrow-button > .arrow, .combo-box-base:disabled > .open-button > .arrow, .choice-box:disabled > .arrow-button > .arrow, .choice-box:disabled > .open-button > .arrow {
+  -fx-background-color: -color-content-disabled;
+}
+
+.spinner:disabled {
+  -fx-opacity: 1;
+}
+
+.check-box:disabled, .radio-button:disabled {
+  -fx-text-fill: -color-content-disabled;
+}
+
+.check-box:disabled > .box {
+  -fx-background-color: -color-content-disabled, -color-surface;
+}
+
+.check-box:indeterminate:disabled > .box, .check-box:selected:disabled > .box {
+  -fx-background-color: -color-content-disabled;
+}
+
+.radio-button:selected:disabled > .radio > .dot {
+  -fx-background-color: -color-content-disabled;
 }
 
 /* Icons */
@@ -3424,9 +3500,6 @@ Text {
   -fx-background-color: -color-pressed;
   -color-icon-button-pressed: -color-pressed;
 }
-.icon-button:disabled {
-  -fx-opacity: 0.4;
-}
 
 .icon-button {
   -color-icon-button-bg: transparent;
@@ -3472,6 +3545,18 @@ Text {
   -fx-border-color: transparent;
   -color-icon-button-bg: -color-inverse-surface;
   -color-icon-button-fg: -color-inverse-on-surface;
+}
+
+.icon-button:disabled {
+  -color-icon-button-fg: -color-content-disabled;
+}
+.icon-button:disabled .icon {
+  -fx-border-color: -color-content-disabled;
+}
+.icon-button:disabled:selected, .icon-button:disabled.filled, .icon-button:disabled.filled:selected, .icon-button:disabled.tonal, .icon-button:disabled.tonal:selected, .icon-button:disabled.outlined, .icon-button:disabled.outlined:selected {
+  -color-icon-button-bg: -color-button-disabled;
+  -color-icon-button-fg: -color-content-disabled;
+  -fx-border-color: transparent;
 }
 
 .icon-button.fab-action:titled {
@@ -3814,7 +3899,7 @@ Text {
   -fx-opacity: 1;
 }
 .toggle-button.switch:disabled {
-  -fx-opacity: 0.4;
+  -fx-opacity: 0.5;
 }
 .toggle-button.switch > .track {
   -fx-min-width: 51px;
@@ -3854,7 +3939,8 @@ Text {
   -fx-background-radius: 0;
 }
 .bottom-sheet:card > .footer {
-  -fx-background-radius: 0 0 47px 47px;
+  -fx-background-insets: -47px 0 0 0;
+  -fx-background-radius: 47px;
 }
 .bottom-sheet .grab {
   -fx-min-width: 36px;
@@ -3954,8 +4040,15 @@ Text {
 .bottom-sheet .action:disabled .icon, .bottom-sheet .action:disabled .label {
   -fx-opacity: 0.4;
 }
+.bottom-sheet .action:disabled .label {
+  -fx-text-fill: -color-on-surface;
+}
 .bottom-sheet .action:disabled .hint {
+  -fx-text-fill: -color-on-surface-variant;
   -fx-opacity: 1;
+}
+.bottom-sheet .action:disabled.destructive .label, .bottom-sheet .action:disabled.destructive .hint {
+  -fx-text-fill: -color-error;
 }
 
 .sheet-scroll, .sheet-list {
@@ -4323,6 +4416,22 @@ Text {
   transition: all 0ms;
 }
 
+.list-item:disabled .title {
+  -fx-text-fill: -color-content-disabled;
+}
+.list-item:disabled .overline, .list-item:disabled .subtitle, .list-item:disabled .preview, .list-item:disabled .text-muted, .list-item:disabled .value, .list-item:disabled .title-line > .value, .list-item:disabled > .trailing > .label {
+  -fx-text-fill: -color-content-disabled-variant;
+}
+.list-item:disabled .tag, .list-item:disabled > .trailing > .tag {
+  -fx-text-fill: -color-content-disabled;
+}
+.list-item:disabled > .leading > .icon, .list-item:disabled > .trailing > .icon {
+  -fx-border-color: -color-content-disabled;
+}
+.list-item:disabled > .accessory.detail .icon {
+  -fx-border-color: -color-content-disabled;
+}
+
 .section-index {
   -fx-alignment: center;
   -fx-padding: 0 4px;
@@ -4334,6 +4443,10 @@ Text {
 }
 .section-index > .title, .type-badge {
   -fx-font-size: 12px;
+}
+
+.section-index:disabled > .title {
+  -fx-opacity: 0.4;
 }
 
 .context-menu, .combo-box-popup, .menu-surface, .scene-menu > .preview {
@@ -4730,8 +4843,9 @@ Text {
   -fx-background-insets: 0 1px;
 }
 
-.segmented-control > .segment:disabled, .segmented-control > .segment:disabled:armed, .segmented-control > .segment:disabled:selected:armed {
-  -fx-opacity: 0.3;
+.segmented-control > .segment:dimmed {
+  -color-segment-fg: -color-segment-fg-disabled;
+  -color-segment-fg-selected: -color-segment-fg-disabled;
 }
 
 .segmented-control > .separator {
@@ -5017,6 +5131,9 @@ Text {
 .action-sheet .destructive {
   -fx-text-fill: -color-error;
 }
+.action-sheet .action:disabled, .action-sheet .cancel:disabled {
+  -fx-text-fill: -color-alert-action-fg-disabled;
+}
 
 .scene-popover .action-sheet {
   -fx-padding: 0;
@@ -5176,9 +5293,6 @@ Text {
 .toggle-button.chip:selected:armed, .button.chip:selected:armed, .menu-button.chip:selected:armed {
   -fx-background-color: -color-chip-bg-selected, -color-pressed;
 }
-.toggle-button.chip:disabled, .button.chip:disabled, .menu-button.chip:disabled {
-  -fx-opacity: 0.4;
-}
 .toggle-button.chip > .check, .button.chip > .check, .menu-button.chip > .check {
   -fx-scale-x: 0.75;
   -fx-scale-y: 0.75;
@@ -5241,6 +5355,14 @@ Text {
   -fx-padding: 7.35px 3.7444166667px;
 }
 
+.toggle-button.chip:disabled, .button.chip:disabled, .button.chip.input:disabled, .menu-button.chip:disabled {
+  -color-chip-bg: -color-button-disabled;
+  -color-chip-bg-selected: -color-button-disabled;
+  -color-chip-fg: -color-button-fg-disabled;
+  -color-chip-fg-selected: -color-button-fg-disabled;
+  -color-chip-icon: -color-button-fg-disabled;
+}
+
 .range-slider {
   -color-range-slider-track: -color-slider-track;
   -color-range-slider-active: -color-primary;
@@ -5301,7 +5423,7 @@ Text {
 }
 
 .range-slider:disabled {
-  -fx-opacity: 0.4;
+  -fx-opacity: 0.5;
 }
 
 .range-slider {
@@ -5482,6 +5604,11 @@ Text {
 }
 .wheel-picker > .item, .wheel-picker > .selected-items > .selected-item, .type-wheel {
   -fx-font-size: 21px;
+}
+
+.wheel-picker:disabled > .item, .wheel-picker:disabled > .selected-items > .selected-item {
+  -fx-text-fill: -color-on-surface;
+  -fx-opacity: 0.4;
 }
 
 .color-grid > .outline {
@@ -6001,6 +6128,10 @@ Text {
 .accordion > .titled-pane {
   -fx-border-color: -color-outline-variant;
   -fx-border-width: 0 0 0.3333333333px 0;
+}
+
+.titled-pane:disabled > .content > * {
+  -fx-opacity: 1;
 }
 
 .button.fab {
@@ -6804,7 +6935,7 @@ Text {
   -color-joystick-thumb: rgba(255, 255, 255, 0.9);
 }
 .joystick:disabled {
-  -fx-opacity: 0.4;
+  -fx-opacity: 0.5;
 }
 
 .skeleton {

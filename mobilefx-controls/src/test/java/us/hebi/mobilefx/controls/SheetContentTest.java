@@ -140,6 +140,8 @@ public class SheetContentTest {
                 double bottom = viewportBottom(scroll(ModalSheet.of(bottomSheet)));
                 assertTrue(bounds(add).getMaxY() <= bottom - 48, platform + " above the navigation bar");
                 assertEquals(bottom, bounds(footer).getMaxY(), 0.5, platform + " over the content down to the bottom edge");
+                // an iPhone card's rounded surface reaches above it
+                assertEquals(footer.getLayoutBounds(), footer.getClip().getBoundsInLocal(), platform + " clipped to itself");
             });
         }
     }

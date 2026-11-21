@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 @use "config" as cfg;
+@use "platform";
 @use "effects";
 @use "icons";
 
@@ -137,8 +138,11 @@ $tab-float-width:           150px;
         &:disabled {
           -fx-background-color: $color-border, $color-bg;
 
-          >.tab-container {
-            -fx-opacity: cfg.$opacity-disabled;
+          // Android's disabled colors are in _tab-pane.scss
+          @if platform.$ios {
+            >.tab-container {
+              -fx-opacity: cfg.$opacity-disabled;
+            }
           }
         }
 
@@ -198,8 +202,10 @@ $tab-float-width:           150px;
       >.tab-down-button {
         -fx-padding: 1em;
 
-        &:disabled {
-          -fx-opacity: cfg.$opacity-disabled;
+        @if platform.$ios {
+          &:disabled {
+            -fx-opacity: cfg.$opacity-disabled;
+          }
         }
 
         >.arrow {

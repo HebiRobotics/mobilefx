@@ -482,3 +482,23 @@ $list-max-width: null !default;
 .combo-box:editable {
   -mobile-width: widest;
 }
+
+@if not $ios {
+  // Compose's disabled DropdownMenuItem in place of AtlantaFX's faded row (androidx-main 0fdef378,
+  // MenuDefaults.kt:744-761, ListTokens.kt:63-83): the text and the icons in onSurface at 0.38
+  .context-menu .menu-item:disabled {
+    -fx-opacity: 1;
+
+    > .label {
+      -fx-text-fill: -color-content-disabled;
+    }
+
+    > .graphic-container > .icon {
+      -fx-border-color: -color-content-disabled;
+    }
+
+    > .right-container > .arrow, > .left-container > .check, > .left-container > .radio {
+      -fx-background-color: -color-content-disabled;
+    }
+  }
+}

@@ -932,12 +932,13 @@ $tab-badge-offset-y: null !default;
         -fx-background-color: -color-secondary-container;
       }
 
-      // StepperSkin disables the button at its bound, the glyph at tertiaryLabel's 30 %
-      &:disabled {
+      // StepperSkin disables the button at its bound, the glyph at tertiaryLabel's 30 %, also in a disabled stepper,
+      // which UIStepper draws as an enabled one (native-reference.md, "No disabled look")
+      &:at-bound {
         -fx-background-color: #{"null"};
 
         > .increment-arrow, > .decrement-arrow {
-          -fx-opacity: 0.3;
+          -fx-background-color: -color-stepper-fg-disabled;
         }
       }
     }
@@ -1172,6 +1173,40 @@ $tab-badge-offset-y: null !default;
     }
   }
 
+  // Compose's disabled slider in place of the faded control (androidx 0fdef378, Slider.kt:1723-1749 with
+  // SliderTokens.kt:55-71): the active track and the stop on the inactive one in onSurface at 0.38, the inactive track
+  // at 0.12, the handle at 0.38 composited over the surface, and the tracks too, as their uneven corners draw as bands
+  // only when opaque (docs/performance.md)
+  .slider:disabled {
+    -color-slider-tick: -color-content-disabled;
+
+    > .active-track {
+      -fx-background-color: -color-content-disabled-opaque;
+    }
+
+    > .stop {
+      -fx-background-color: -color-content-disabled;
+    }
+
+    > .inactive-track {
+      -fx-background-color: -color-container-disabled-opaque;
+    }
+
+    > .thumb {
+      -fx-background-color: -color-content-disabled-opaque;
+    }
+  }
+
+  // over a video or a camera view, where the surface is not behind it, the handle, the active track and the stop in
+  // white at 0.38 as the joystick's; the inactive track stays opaque, as its corners pair up as bands only then
+  .on-media .slider:disabled {
+    -color-slider-tick: rgba(255, 255, 255, 0.38);
+
+    > .active-track, > .stop, > .thumb {
+      -fx-background-color: rgba(255, 255, 255, 0.38);
+    }
+  }
+
   // a state layer while the menu is open or the button is pressed, until the menu buttons get the ripple
   .menu-button:showing, .menu-button:armed, .menu-button:focused:armed, .split-menu-button:showing,
   .split-menu-button:armed, .split-menu-button:focused:armed {
@@ -1281,7 +1316,7 @@ $tab-badge-offset-y: null !default;
 
     // StepperSkin disables the button at its bound, the glyph at Material's 38 % of disabled content
     > .increment-arrow-button:disabled > .increment-arrow, > .decrement-arrow-button:disabled > .decrement-arrow {
-      -fx-opacity: 0.38;
+      -fx-background-color: -color-stepper-fg-disabled;
     }
   }
 
@@ -1354,6 +1389,34 @@ $tab-badge-offset-y: null !default;
 
   .radio-button:selected:armed > .radio {
     -fx-background-color: -color-pressed, -color-primary, -color-selection-control-inside;
+  }
+
+  // Compose's disabled colors in place of the faded control (androidx 0fdef378, Checkbox.kt:383-412 with
+  // CheckboxTokens.kt:39-47,112-114, RadioButton.kt:203-208 with RadioButtonTokens.kt:24-31): the outline, the checked
+  // box and the ring with its dot in onSurface at 0.38, the mark in the surface. Compose's controls have no label, it
+  // takes M3's disabled text, onSurface at 0.38
+  .check-box:disabled, .radio-button:disabled {
+    -fx-text-fill: -color-content-disabled;
+  }
+
+  .check-box:disabled > .box {
+    -fx-background-color: transparent, -color-content-disabled, -color-selection-control-inside;
+  }
+
+  .check-box:indeterminate:disabled > .box, .check-box:selected:disabled > .box {
+    -fx-background-color: transparent, -color-content-disabled, transparent;
+
+    > .mark {
+      -fx-background-color: -color-surface;
+    }
+  }
+
+  .radio-button:disabled > .radio {
+    -fx-background-color: -color-content-disabled, -color-selection-control-inside;
+  }
+
+  .radio-button:selected:disabled > .radio > .dot {
+    -fx-background-color: -color-content-disabled;
   }
 }
 
@@ -1524,6 +1587,206 @@ $tab-badge-offset-y: null !default;
     &, &:focused {
       -fx-prompt-text-fill: -color-text-field-placeholder;
     }
+  }
+
+  // Compose's disabled text field in place of AtlantaFX's faded one (androidx-main 0fdef378, TextFieldDefaults.kt:
+  // 1535-1612 outlined, 660-735 filled): text, placeholder, label and icons in onSurface at 0.38, the outline in
+  // onSurface at 0.12 (OutlinedTextFieldTokens.kt:33-59), the filled container kept with its indicator in onSurface
+  // at 0.38 over it, opaque (FilledTextFieldTokens.kt:39-69). ComboBox, DatePicker and Spinner are the same field.
+  .text-input:disabled {
+    -color-input-border: -color-container-disabled;
+    -fx-text-fill: -color-content-disabled;
+    -fx-prompt-text-fill: -color-content-disabled;
+    -fx-opacity: 1;
+  }
+
+  .text-field, .password-field {
+    &:disabled {
+      -fx-prompt-text-fill: transparent;
+    }
+
+    &:placeholder:disabled {
+      -fx-prompt-text-fill: -color-content-disabled;
+    }
+
+    &:placeholder:labeled:disabled {
+      -fx-prompt-text-fill: transparent;
+    }
+
+    &:disabled > .floating-label {
+      -fx-text-fill: -color-content-disabled;
+      -fx-opacity: 1;
+    }
+  }
+
+  .text-field.filled, .password-field.filled {
+    &:disabled, &:labeled:disabled {
+      -fx-background-color: -color-filled-field-indicator-disabled, -color-surface-container-highest;
+    }
+  }
+
+  .combo-box-base > .text-field:disabled, .spinner > .text-field:disabled {
+    -fx-prompt-text-fill: -color-content-disabled;
+  }
+
+  .combo-box-base:disabled {
+    -fx-background-color: -color-container-disabled, -color-list-cell;
+    -fx-opacity: 1;
+
+    > .list-cell, > .label {
+      -fx-text-fill: -color-content-disabled;
+    }
+
+    > .arrow-button > .arrow {
+      -fx-background-color: -color-content-disabled;
+    }
+  }
+
+  // the calendar icon, over its own rule's two classes
+  .combo-box-base.date-picker:disabled > .arrow-button > .arrow {
+    -fx-background-color: -color-content-disabled;
+  }
+
+  .choice-box:disabled > .label {
+    -fx-text-fill: -color-content-disabled;
+  }
+
+  // a form field's prefix, suffix and supporting text as the disabled field's, error text too (TextFieldDefaults.kt:
+  // 1535-1612)
+  .form-field:disabled {
+    > .box > .prefix, > .box > .suffix, .supporting, .counter, .problem {
+      -fx-text-fill: -color-content-disabled;
+    }
+  }
+
+  .spinner:disabled {
+    -fx-border-color: -color-container-disabled;
+    -fx-opacity: 1;
+
+    > .increment-arrow-button > .increment-arrow, > .decrement-arrow-button > .decrement-arrow {
+      -fx-background-color: -color-content-disabled;
+    }
+  }
+
+  // Material's disabled content where Compose has no twin, a label, a link or a list's cell: onSurface at
+  // DisabledAlpha 0.38 (ColorScheme.kt:1544) in place of AtlantaFX's faded node
+  .label:disabled, .hyperlink:disabled, .list-cell:disabled {
+    -fx-text-fill: -color-content-disabled;
+    -fx-opacity: 1;
+
+    > .icon {
+      -fx-border-color: -color-content-disabled;
+    }
+  }
+
+  // Compose's PlainTooltip has no disabled state, a tooltip shown as a label keeps its color over the one above
+  .tooltip:disabled {
+    -fx-text-fill: -color-tooltip-fg;
+  }
+
+  .list-view > .virtual-flow:disabled {
+    -fx-opacity: 1;
+  }
+
+  // the rows' colors, as AtlantaFX's .list-view .list-cell ranks above .list-cell:disabled in JavaFX, the selected
+  // row's container in onSurface at 0.12 composited over the surface as the other disabled selected containers
+  .list-view:disabled {
+    -color-cell-fg: -color-content-disabled;
+    -color-cell-fg-selected: -color-content-disabled;
+    -color-cell-fg-selected-focused: -color-content-disabled;
+    -color-cell-bg-selected: -color-container-disabled-opaque;
+    -color-cell-bg-selected-focused: -color-container-disabled-opaque;
+  }
+}
+
+@if $ios {
+  // UIKit's disabled colors in place of AtlantaFX's faded controls, measured on the iPhone, iOS 27 (native-reference.md,
+  // "Disabled, per-part colors"): a label with isEnabled false, a link and a cell's text in tertiaryLabel
+  .label:disabled, .hyperlink:disabled, .list-cell:disabled {
+    -fx-text-fill: -color-content-disabled;
+    -fx-opacity: 1;
+
+    > .icon {
+      -fx-border-color: -color-content-disabled;
+    }
+  }
+
+  // a tooltip shown as a label keeps its color over the one above
+  .tooltip:disabled {
+    -fx-text-fill: -color-tooltip-fg;
+  }
+
+  // not measured: the bar's title in its own color, as its skin keeps it opaque
+  .top-app-bar > .title:disabled {
+    -fx-text-fill: -color-on-surface;
+  }
+
+  .top-app-bar:contextual > .title:disabled {
+    -fx-text-fill: -color-on-primary;
+  }
+
+  .list-view > .virtual-flow:disabled {
+    -fx-opacity: 1;
+  }
+
+  // the rows' text, as AtlantaFX's .list-view .list-cell ranks above .list-cell:disabled, the background as it is
+  .list-view:disabled {
+    -color-cell-fg: -color-content-disabled;
+    -color-cell-fg-selected: -color-content-disabled;
+    -color-cell-fg-selected-focused: -color-content-disabled;
+  }
+
+  // UITextField's disabled rounded rect, the fill and the border a shade off the enabled ones, the text and the
+  // placeholder as they are (native-reference.md, "Disabled text field and date picker"). ComboBox, DatePicker and
+  // Spinner show their text in the same field.
+  .text-input:disabled {
+    -color-input-border: -color-text-field-border-disabled;
+    -color-input-bg: -color-text-field-disabled;
+    -fx-opacity: 1;
+  }
+
+  .combo-box:editable:disabled, .spinner:editable > .text-field:disabled {
+    -fx-background-color: -color-text-field-border-disabled, -color-text-field-disabled;
+  }
+
+  // the compact UIDatePicker drops its pill, the date as it is
+  .combo-box-base.date-picker:disabled {
+    -fx-background-color: transparent;
+  }
+
+  // a pop-up button's title and chevron in tertiaryLabel, its fill as the gray button's
+  .combo-box-base:disabled, .choice-box:disabled {
+    -fx-opacity: 1;
+
+    > .list-cell, > .label {
+      -fx-text-fill: -color-content-disabled;
+    }
+
+    > .arrow-button > .arrow, > .open-button > .arrow {
+      -fx-background-color: -color-content-disabled;
+    }
+  }
+
+  // UIStepper has no disabled look, a button at its bound keeps its own
+  .spinner:disabled {
+    -fx-opacity: 1;
+  }
+
+  // no UIKit twin, the glyphs and the labels in tertiaryLabel as UIKit's other disabled content
+  .check-box:disabled, .radio-button:disabled {
+    -fx-text-fill: -color-content-disabled;
+  }
+
+  .check-box:disabled > .box {
+    -fx-background-color: -color-content-disabled, -color-surface;
+  }
+
+  .check-box:indeterminate:disabled > .box, .check-box:selected:disabled > .box {
+    -fx-background-color: -color-content-disabled;
+  }
+
+  .radio-button:selected:disabled > .radio > .dot {
+    -fx-background-color: -color-content-disabled;
   }
 }
 
@@ -2034,7 +2297,8 @@ $ios-safe-area-bottom: 34px !default;
       -fx-alignment: center;
     } @else {
       // Material's top app bar, the title at the start, on as many lines as it takes as Compose's at a large font
-      // scale, two at most here (TopAppBar)
+      // scale, two at most here (TopAppBar), in its own color, as the bar has no disabled one
+      -fx-text-fill: -color-on-surface;
       -fx-font-weight: normal;
       -fx-alignment: center-left;
       -fx-wrap-text: true;
@@ -2174,10 +2438,6 @@ $ios-safe-area-bottom: 34px !default;
     -fx-background-color: -color-pressed;
     -color-icon-button-pressed: -color-pressed;
   }
-
-  &:disabled {
-    -fx-opacity: 0.4;
-  }
 }
 
 // A toggle's selected state and Compose's variants of IconButtonTokens, FilledIconButtonTokens,
@@ -2240,6 +2500,54 @@ $ios-safe-area-bottom: 34px !default;
     -fx-border-color: transparent;
     -color-icon-button-bg: -color-inverse-surface;
     -color-icon-button-fg: -color-inverse-on-surface;
+  }
+}
+
+@if not $ios {
+  // Compose's disabled colors in place of the faded button (androidx 0fdef378, IconButtonDefaults.kt:150-163,
+  // 337-347, 445-455, 852-858, 569-579 with IconButtonTokens.kt:22-25, FilledIconButtonTokens.kt:25-32,
+  // FilledTonalIconButtonTokens.kt:25-32, OutlinedIconButtonTokens.kt:21-50): the icon in onSurface at 0.38, the
+  // filled and tonal containers and a selected outlined one in onSurface at 0.1, the outline in outlineVariant at 0.38
+  .icon-button:disabled {
+    -color-icon-button-fg: -color-content-disabled;
+
+    .icon {
+      -fx-border-color: -color-content-disabled;
+    }
+
+    // with the variants' two classes, which JavaFX ranks above a class and a pseudo-class
+    &.filled, &.filled:selected, &.tonal, &.outlined:selected {
+      -color-icon-button-bg: -color-button-disabled;
+    }
+
+    &.filled, &.filled:selected, &.tonal, &.outlined {
+      -color-icon-button-fg: -color-content-disabled;
+    }
+
+    &.outlined {
+      -fx-border-color: -color-icon-button-outline-disabled;
+    }
+
+    &.outlined:selected {
+      -fx-border-color: transparent;
+    }
+  }
+} @else {
+  // a disabled UIButton's image as its label, tertiaryLabel, a filled or tinted one on the one gray fill of every
+  // disabled style, measured on the iPhone, iOS 27 (native-reference.md, "Disabled, per-part colors")
+  .icon-button:disabled {
+    -color-icon-button-fg: -color-content-disabled;
+
+    .icon {
+      -fx-border-color: -color-content-disabled;
+    }
+
+    // with the variants' two classes, which JavaFX ranks above a class and a pseudo-class
+    &:selected, &.filled, &.filled:selected, &.tonal, &.tonal:selected, &.outlined, &.outlined:selected {
+      -color-icon-button-bg: -color-button-disabled;
+      -color-icon-button-fg: -color-content-disabled;
+      -fx-border-color: transparent;
+    }
   }
 }
 
@@ -2530,6 +2838,12 @@ $ios-safe-area-bottom: 34px !default;
         @include field-box($border-width: $field-box-invalid-border-width);
       }
     }
+
+    @if not $ios {
+      &:invalid:disabled {
+        -fx-background-color: -color-container-disabled, -color-surface;
+      }
+    }
   }
 
   .problem {
@@ -2629,6 +2943,17 @@ $ios-safe-area-bottom: 34px !default;
       }
     }
 
+    // Compose's disabled field over its error, with the leading icon (TextFieldDefaults.kt:1535-1612)
+    @if not $ios {
+      &:slots:disabled, &:slots:invalid:disabled {
+        -fx-background-color: -color-container-disabled, -color-surface;
+      }
+
+      &:disabled > .leading .icon {
+        -fx-border-color: -color-content-disabled;
+      }
+    }
+
     // the text's distance from what is before and after it, the most specific rule is the one of all its slots
     @each $leading in (false, true) {
       @each $prefix in (false, true) {
@@ -2673,8 +2998,12 @@ $ios-safe-area-bottom: 34px !default;
     -fx-opacity: 1;
   }
 
-  &:disabled {
-    -fx-opacity: 0.4;
+  // UISwitch fades its visual element to 0.5, colors unchanged, measured on the iPhone, iOS 27 (native-reference.md,
+  // "Disabled, whole-control alpha")
+  @if $ios {
+    &:disabled {
+      -fx-opacity: 0.5;
+    }
   }
 
   > .track {
@@ -2748,6 +3077,25 @@ $ios-safe-area-bottom: 34px !default;
     &:selected:armed > .track > .thumb {
       -fx-background-color: -color-pressed, -color-on-primary;
     }
+
+    // Compose's disabled colors, opaque over the surface (androidx 0fdef378, Switch.kt:512-540 with
+    // SwitchTokens.kt:24-48): the off track's outline in onSurface and its fill in surfaceContainerHighest at 0.12, its
+    // thumb in onSurface at 0.38; the on track in onSurface at 0.12 under a thumb in the surface
+    &:disabled > .track {
+      -fx-background-color: -color-container-disabled-opaque, -color-switch-track-disabled;
+
+      > .thumb {
+        -fx-background-color: transparent, -color-content-disabled-opaque;
+      }
+    }
+
+    &:selected:disabled > .track {
+      -fx-background-color: -color-container-disabled-opaque, -color-container-disabled-opaque;
+
+      > .thumb {
+        -fx-background-color: transparent, -color-surface;
+      }
+    }
   }
 }
 
@@ -2760,7 +3108,8 @@ $ios-safe-area-bottom: 34px !default;
   -fx-padding: $bottom-sheet-padding;
 
   // an iPhone's card below large(), whose viewport draws the surface (.sheet-scroll:card), so that content scrolled in it
-  // keeps the round bottom. The footer's surface rounds there too.
+  // keeps the round bottom. The footer's surface rounds there too, with one radius whose top corners reach above the
+  // footer, where its clip cuts them off.
   @if $ios {
     &:card {
       -fx-background-color: transparent;
@@ -2768,7 +3117,8 @@ $ios-safe-area-bottom: 34px !default;
     }
 
     &:card > .footer {
-      -fx-background-radius: 0 0 $bottom-sheet-card-radius $bottom-sheet-card-radius;
+      -fx-background-insets: (-$bottom-sheet-card-radius) 0 0 0;
+      -fx-background-radius: $bottom-sheet-card-radius;
     }
   }
 
@@ -2890,14 +3240,39 @@ $ios-safe-area-bottom: 34px !default;
       }
     }
 
-    // grayed out, the hint stays readable as it says why
+    // grayed out, the hint stays readable as it says why. On Android in onSurface at Compose's DisabledAlpha 0.38
+    // (androidx-main 0fdef378, ColorScheme.kt:1544), as its sheet rows have no Compose twin.
     &:disabled {
-      .icon, .label {
-        -fx-opacity: 0.4;
-      }
+      @if $ios {
+        .icon, .label {
+          -fx-opacity: 0.4;
+        }
 
-      .hint {
-        -fx-opacity: 1;
+        // not measured, the labels in their own colors over the disabled label's
+        .label {
+          -fx-text-fill: -color-on-surface;
+        }
+
+        .hint {
+          -fx-text-fill: -color-on-surface-variant;
+          -fx-opacity: 1;
+        }
+
+        &.destructive .label, &.destructive .hint {
+          -fx-text-fill: -color-error;
+        }
+      } @else {
+        .icon {
+          -fx-border-color: -color-content-disabled;
+        }
+
+        &.destructive .label {
+          -fx-text-fill: -color-content-disabled;
+        }
+
+        &.destructive .hint {
+          -fx-text-fill: -color-error;
+        }
       }
     }
   }

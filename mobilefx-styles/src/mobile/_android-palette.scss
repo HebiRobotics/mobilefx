@@ -60,6 +60,7 @@ $light: map.merge((
   joystick-fill-active: rgba(29, 27, 32, 0.16),
   segment-border-disabled: rgba(121, 116, 126, 0.12), // outline at DisabledOutlineOpacity
   segment-fg-disabled: rgba(29, 27, 32, 0.38), // onSurface at DisabledLabelTextOpacity
+  stepper-fg-disabled: rgba(29, 27, 32, 0.38), // onSurface at 38 % of disabled content
   // Compose's disabled buttons: onSurface at 0.1 under onSurfaceVariant at 0.38 on the filled ones, onSurface at 0.12
   // under onSurface at 0.38 on the tonal one
   button-disabled: rgba(29, 27, 32, 0.1),
@@ -67,6 +68,17 @@ $light: map.merge((
   button-tonal-disabled: rgba(29, 27, 32, 0.12),
   button-tonal-fg-disabled: rgba(29, 27, 32, 0.38),
   button-outline-disabled: rgba(202, 196, 208, 0.1), // outlineVariant at 0.1 around the outlined one
+  // Material's disabled content and container, onSurface at 0.38 and 0.12, and both composited over the surface as
+  // Compose's switch and slider handle do, with the switch's off track, surfaceContainerHighest at 0.12 over it
+  content-disabled: rgba(29, 27, 32, 0.38),
+  container-disabled: rgba(29, 27, 32, 0.12),
+  content-disabled-opaque: #a8a3aa,
+  container-disabled-opaque: #e3dde4,
+  switch-track-disabled: #fbf4fc,
+  icon-button-outline-disabled: rgba(202, 196, 208, 0.38), // outlineVariant at 0.38 around the outlined icon button
+  filled-field-indicator-disabled: #9a959d, // onSurface at 0.38 over surfaceContainerHighest, opaque
+  calendar-selected-disabled: rgba(103, 80, 164, 0.38), // a disabled selected day, primary and onPrimary at 0.38
+  calendar-selected-fg-disabled: rgba(255, 255, 255, 0.38),
   alert-field-bg: transparent, // Android's dialog fields stay outlined, it does not join them into a filled block
   alert-field-line: transparent,
   // the colors of the alert's actions are iOS's
@@ -145,11 +157,21 @@ $dark: (
   joystick-fill-active: rgba(230, 224, 233, 0.24),
   segment-border-disabled: rgba(147, 143, 153, 0.12),
   segment-fg-disabled: rgba(230, 224, 233, 0.38),
+  stepper-fg-disabled: rgba(230, 224, 233, 0.38),
   button-disabled: rgba(230, 224, 233, 0.1),
   button-fg-disabled: rgba(202, 196, 208, 0.38),
   button-tonal-disabled: rgba(230, 224, 233, 0.12),
   button-tonal-fg-disabled: rgba(230, 224, 233, 0.38),
   button-outline-disabled: rgba(73, 69, 79, 0.1),
+  content-disabled: rgba(230, 224, 233, 0.38),
+  container-disabled: rgba(230, 224, 233, 0.12),
+  content-disabled-opaque: #646067,
+  container-disabled-opaque: #2d2b31,
+  switch-track-disabled: #18161c,
+  icon-button-outline-disabled: rgba(73, 69, 79, 0.38),
+  filled-field-indicator-disabled: #79757d,
+  calendar-selected-disabled: rgba(208, 188, 255, 0.38),
+  calendar-selected-fg-disabled: rgba(56, 30, 114, 0.38),
   alert-field-bg: transparent,
   alert-field-line: transparent,
   alert-message: transparent,

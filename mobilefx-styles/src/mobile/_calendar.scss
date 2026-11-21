@@ -106,8 +106,11 @@ $year-role: body !default;
       -fx-font-weight: $selected-font-weight;
     }
 
-    &:disabled {
-      -fx-opacity: 0.38;
+    // Android's disabled colors are below
+    @if platform.$ios {
+      &:disabled {
+        -fx-opacity: 0.38;
+      }
     }
   }
 
@@ -140,6 +143,27 @@ $year-role: body !default;
         -fx-text-fill: -color-on-primary;
         -fx-font-weight: $selected-font-weight;
       }
+    }
+  }
+}
+
+@if not platform.$ios {
+  // Compose's DatePicker colors for a disabled day or year (androidx-main 0fdef378, DatePicker.kt:585-616): the text
+  // in onSurface at 0.38, a selected one in the primary at 0.38 under onPrimary at 0.38, and the month's button and
+  // the arrows to the months beside as disabled icon buttons (DatePicker.kt:2505-2520), onSurface at 0.38. The
+  // weekdays keep their color, which has no disabled one.
+  .calendar-view {
+    > .title:disabled, > .pages > .month > .day:disabled, > .years .year-grid > .year:disabled {
+      -fx-text-fill: -color-content-disabled;
+    }
+
+    > .title:disabled .icon, > .previous:disabled .icon, > .next:disabled .icon {
+      -fx-border-color: -color-content-disabled;
+    }
+
+    > .pages > .month > .day:selected:disabled, > .years .year-grid > .year:selected:disabled {
+      -fx-background-color: -color-calendar-selected-disabled;
+      -fx-text-fill: -color-calendar-selected-fg-disabled;
     }
   }
 }

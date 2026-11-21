@@ -504,6 +504,63 @@ $index-padding-y: 1px !default;
   }
 }
 
+@if not $ios {
+  // Compose's disabled ListItem in place of AtlantaFX's faded labels (androidx-main 0fdef378, ListItemDefaults.kt:217-230,
+  // ListTokens.kt:63-83): headline, overline, supporting and trailing text and the icons in onSurface at 0.38. A tag
+  // in it as a disabled chip, onSurface at 0.12 under 0.38 (AssistChipTokens.kt:30-52).
+  .list-item:disabled {
+    .title, .overline, .subtitle, .preview, .value, .title-line > .value, > .trailing > .label {
+      -fx-text-fill: -color-content-disabled;
+    }
+
+    .tag {
+      -fx-background-color: -color-container-disabled;
+      -fx-text-fill: -color-content-disabled;
+    }
+
+    > .leading > .icon, > .trailing > .icon {
+      -fx-border-color: -color-content-disabled;
+    }
+
+    // the accessories over their own rules' classes, and a progress bar in the content in the disabled slider's colors
+    > .accessory.checkmark .icon, > .accessory.detail .icon, > .accessory.disclosure .icon {
+      -fx-border-color: -color-content-disabled;
+    }
+
+    .progress-bar {
+      -color-progress-bar-fill: -color-content-disabled-opaque;
+      -color-progress-bar-track: -color-container-disabled-opaque;
+    }
+  }
+} @else {
+  // a disabled UITableViewCell, measured on the iPhone, iOS 27 (native-reference.md, "Disabled, per-part colors"): the
+  // title and the image in tertiaryLabel, the secondary text in quaternaryLabel, the chevron and the background as they
+  // are. A tag in it as a disabled label.
+  .list-item:disabled {
+    .title {
+      -fx-text-fill: -color-content-disabled;
+    }
+
+    .overline, .subtitle, .preview, .text-muted, .value, .title-line > .value, > .trailing > .label {
+      -fx-text-fill: -color-content-disabled-variant;
+    }
+
+    // after the trailing labels, which have as many classes
+    .tag, > .trailing > .tag {
+      -fx-text-fill: -color-content-disabled;
+    }
+
+    > .leading > .icon, > .trailing > .icon {
+      -fx-border-color: -color-content-disabled;
+    }
+
+    // the detail button as a disabled button, over its own rule's classes
+    > .accessory.detail .icon {
+      -fx-border-color: -color-content-disabled;
+    }
+  }
+}
+
 // SectionIndex: UITableView's index, short titles in the tint color at the trailing edge, semibold Caption 2 from
 // memory (not measured); on Android, which has none, the same strip in Label Small and the primary color
 .section-index {
@@ -515,5 +572,17 @@ $index-padding-y: 1px !default;
     -fx-padding: $index-padding-y 0;
     @include medium;
     @include type(badge);
+  }
+}
+
+@if not $ios {
+  // the letters in the disabled content color, onSurface at 0.38 (ColorScheme.kt:1544), as a disabled list's text
+  .section-index:disabled > .title {
+    -fx-text-fill: -color-content-disabled;
+  }
+} @else {
+  // not measured: the letters faded in the tint, over the disabled label's opacity
+  .section-index:disabled > .title {
+    -fx-opacity: 0.4;
   }
 }

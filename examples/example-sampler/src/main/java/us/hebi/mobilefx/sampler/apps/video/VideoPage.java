@@ -62,7 +62,7 @@ public final class VideoPage extends Page {
         });
         HBox.setHgrow(position, Priority.ALWAYS);
         time.setMinWidth(Region.USE_PREF_SIZE);
-        controls.getStyleClass().addAll("video-controls", Styles.DARK_SCHEME);
+        controls.getStyleClass().addAll("video-controls", Styles.DARK_SCHEME, Styles.ON_MEDIA);
         controls.setMaxHeight(Region.USE_PREF_SIZE);
         controls.disableProperty().bind(failed.visibleProperty());
         StackPane.setAlignment(controls, Pos.BOTTOM_CENTER);

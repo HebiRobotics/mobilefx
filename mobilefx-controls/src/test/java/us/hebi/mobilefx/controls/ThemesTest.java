@@ -114,10 +114,18 @@ public class ThemesTest {
         iosOnly.removeAll(declared.get(1));
         var androidOnly = new TreeSet<>(declared.get(1));
         androidOnly.removeAll(declared.get(0));
-        assertEquals(Set.of(), iosOnly, "only in ios.css");
-        // the navigation bar's label and the selected tonal icon toggle in M3's secondary and the chat composer's tertiary roles, which iOS does not read
+        // UIKit's disabled colors that Material has no role for: a disabled cell's secondary text and text field
+        assertEquals(Set.of("-color-content-disabled-variant", "-color-text-field-disabled", "-color-text-field-border-disabled"),
+                iosOnly, "only in ios.css");
+        // the navigation bar's label and the selected tonal icon toggle in M3's secondary, the chat composer's tertiary roles
+        // and Compose's disabled colors that UIKit has no twin for, which iOS does not read
         assertEquals(Set.of("-color-on-secondary", "-color-secondary", "-color-selection-control-inside", "-color-tab-label-selected",
-                "-color-tertiary", "-color-on-tertiary", "-color-tertiary-container", "-color-on-tertiary-container"), androidOnly, "only in android.css");
+                "-color-tertiary", "-color-on-tertiary", "-color-tertiary-container", "-color-on-tertiary-container",
+                "-color-container-disabled", "-color-content-disabled-opaque",
+                "-color-container-disabled-opaque", "-color-switch-track-disabled", "-color-icon-button-outline-disabled",
+                "-color-filled-field-indicator-disabled", "-color-calendar-selected-disabled",
+                "-color-calendar-selected-fg-disabled"),
+                androidOnly, "only in android.css");
     }
 
     // the role table of mobilefx-styles/README.md is the roles on the root, the control tokens and tints aside

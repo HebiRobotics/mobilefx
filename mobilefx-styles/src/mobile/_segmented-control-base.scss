@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 @use "config" as cfg;
+@use "platform";
 
 // UISegmentedControl's gray track and white indicator, Material's outline and tonal indicator
 // the colors that differ by platform, iOS's by default
@@ -74,7 +75,11 @@ $label-spacing:    5px;
     }
   }
 
-  &:disabled {
-    -fx-opacity: cfg.$opacity-disabled;
+  // Android's disabled colors are in _segmented-control.scss. A disabled UISegmentedControl fades as a whole to 0.5,
+  // measured on the iPhone, iOS 27 (native-reference.md, "Disabled, whole-control alpha")
+  @if platform.$ios {
+    &:disabled {
+      -fx-opacity: 0.5;
+    }
   }
 }

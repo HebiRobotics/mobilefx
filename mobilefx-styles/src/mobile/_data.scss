@@ -62,9 +62,9 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
   -fx-border-radius: 0;
 
   >.virtual-flow {
+    // neither UIKit nor Compose draws a corner between the overlay scroll bars
     >.corner {
-      -fx-background-color: -color-cell-border;
-      -fx-opacity: cfg.$opacity-disabled;
+      -fx-background-color: transparent;
     }
 
     // apply opacity to all but control borders

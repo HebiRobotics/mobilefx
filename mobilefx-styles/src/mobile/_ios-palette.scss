@@ -41,6 +41,10 @@ $light: map.merge((
 
   text-field-border: #cccccc, // UITextField roundedRect border, measured on the iPhone, iOS 27
   text-field-placeholder: rgba(60, 60, 67, 0.298), // placeholderText, resolved on the iPhone, iOS 27
+  // a disabled UITextField's fill and border, measured on the iPhone, iOS 27 (native-reference.md, "Disabled text field
+  // and date picker")
+  text-field-disabled: #fafafa,
+  text-field-border-disabled: rgba(0, 0, 0, 0.17),
   hyperlink-text: #007aff, // link, which is not the tint, resolved on the iPhone, iOS 27
   list-grouped-background: #f2f2f7, // systemGroupedBackground, resolved on the iPhone, iOS 27
   list-cell: #ffffff, // secondarySystemGroupedBackground, resolved on the iPhone, iOS 27
@@ -52,7 +56,13 @@ $light: map.merge((
   joystick-fill: -color-secondary-container, // the joystick's base, tertiarySystemFill
   joystick-fill-active: rgba(118, 118, 128, 0.2), // a held joystick's base, one step over tertiarySystemFill, not measured
   segment-border-disabled: transparent, // UISegmentedControl has no outline
-  segment-fg-disabled: rgba(60, 60, 67, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
+  // a disabled segment's label, UISegmentedControl's private color, measured on the iPhone, iOS 27
+  segment-fg-disabled: rgba(134, 134, 134, 0.45),
+  stepper-fg-disabled: rgba(0, 0, 0, 0.3), // label at 30 %
+  // UIKit's disabled content, tertiaryLabel, and a disabled cell's secondary text, quaternaryLabel, resolved on the
+  // iPhone, iOS 27 (native-reference.md, "Disabled, per-part colors")
+  content-disabled: rgba(60, 60, 67, 0.298),
+  content-disabled-variant: rgba(60, 60, 67, 0.176),
   // Android's disabled button pairs, here the one gray of every disabled style (_controls.scss)
   button-disabled: -color-secondary-container,
   button-fg-disabled: -color-outline,
@@ -121,6 +131,9 @@ $dark: (
 
   text-field-border: #333333, // UITextField roundedRect border, measured on the iPhone, iOS 27
   text-field-placeholder: rgba(235, 235, 245, 0.298), // placeholderText, resolved on the iPhone, iOS 27
+  // the dark border is the enabled one, not measured
+  text-field-disabled: #050505,
+  text-field-border-disabled: -color-text-field-border,
   hyperlink-text: #0984ff, // link, resolved on the iPhone, iOS 27
   list-grouped-background: #000000, // systemGroupedBackground, resolved on the iPhone, iOS 27
   list-cell: #1c1c1e, // secondarySystemGroupedBackground, resolved on the iPhone, iOS 27
@@ -131,7 +144,10 @@ $dark: (
   slider-track: rgba(120, 120, 128, 0.22),
   button-gray-fill: rgba(118, 118, 128, 0.32),
   joystick-fill-active: rgba(118, 118, 128, 0.36),
-  segment-fg-disabled: rgba(235, 235, 245, 0.298), // tertiaryLabel, resolved on the iPhone, iOS 27
+  segment-fg-disabled: rgba(140, 140, 140, 0.35),
+  stepper-fg-disabled: rgba(255, 255, 255, 0.3),
+  content-disabled: rgba(235, 235, 245, 0.298),
+  content-disabled-variant: rgba(235, 235, 245, 0.157),
   menu-separator: #38383a, // not measured, the light one's contrast to the card, lighter as the dark lines are
   list-cell-selected: #3a3a3c, // systemGray4, resolved on the iPhone, iOS 27
   sidebar: #181d20, // measured, iPadOS 27

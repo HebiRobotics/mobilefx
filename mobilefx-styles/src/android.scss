@@ -293,9 +293,11 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $indicator: label,
   $indicator-height: 3px,
   $indicator-min-width: 24px,
-  $indicator-radius: 3px 3px 0 0,
+  // rounded on top only, one radius with the bottom corners under the header area's clip
+  $indicator-radius: 3px,
   // TabLayout's indicator drawable of Material 1.13, 74 px under a label of 85 px at 3 px per dp
   $indicator-label-inset: 2px,
+  $indicator-overhang: 3px,
   $divider: 1px,
   $mode: fixed,
   // Compose's TabRowDefaults.ScrollableTabRowEdgeStartPadding and ScrollableTabRowMinTabWidth, the secondary

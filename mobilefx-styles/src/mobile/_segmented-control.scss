@@ -134,11 +134,11 @@ $color-fg-disabled: -color-segment-fg !default;
     }
   }
 
-  // UISegmentedControl's disabled segment, the label at tertiaryLabel's 30 %, the track and the indicator as they are
-  .segmented-control > .segment {
-    &:disabled, &:disabled:armed, &:disabled:selected:armed {
-      -fx-opacity: 0.3;
-    }
+  // UISegmentedControl's disabled segment in an enabled control, the label in its own gray, the track and the
+  // indicator as they are, measured on the iPhone, iOS 27 (native-reference.md, "Disabled, per-part colors")
+  .segmented-control > .segment:dimmed {
+    -color-segment-fg: -color-segment-fg-disabled;
+    -color-segment-fg-selected: -color-segment-fg-disabled;
   }
 
   .segmented-control > .separator {
@@ -218,8 +218,15 @@ $color-fg-disabled: -color-segment-fg !default;
     }
 
     // Compose's SegmentedButtonDefaults.colors (SegmentedButton.kt of androidx-main 080d2b3, 2026-07-23): a disabled
-    // segment's outline in outline at 12 %, its label and check in onSurface at 38 %, the selected container as it is
-    > .segment:dimmed {
+    // segment's outline in outline at 12 %, its label and check in onSurface at 38 %, the selected container as it is.
+    // A disabled control, or one with every segment dimmed, keeps its one outline at 12 % (SegmentedButton.kt:548-569
+    // of 0fdef378)
+    &:disabled, &:dimmed {
+      -color-segment-separator: $color-border-disabled;
+      -fx-border-color: $color-border-disabled;
+    }
+
+    &:disabled > .segment, > .segment:dimmed {
       -color-segment-fg: $color-fg-disabled;
       -color-segment-fg-selected: $color-fg-disabled;
     }
@@ -231,7 +238,7 @@ $color-fg-disabled: -color-segment-fg !default;
       }
     }
 
-    > .check:dimmed {
+    &:disabled > .check, > .check:dimmed {
       -fx-border-color: $color-fg-disabled;
     }
   }

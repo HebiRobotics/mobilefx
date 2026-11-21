@@ -67,8 +67,9 @@ public class IndicatorTabPaneSkinTest {
             assertEquals(inHeaderArea(tabs, header(tabs, 0)).getMaxY(), bounds.getMaxY(), 1);
             assertEquals(label.getMinX(), bounds.getMinX(), 1);
             assertEquals(label.getWidth(), bounds.getWidth(), 1);
-            // drawn 2 dp inside both ends of the label as TabLayout's
-            assertEquals(new Insets(0, 2, 0, 2), indicator.getBackground().getFills().getFirst().getInsets());
+            // drawn 2 dp inside both ends of the label as TabLayout's, its bottom corners under the header area's clip
+            assertEquals(new Insets(0, 2, -3, 2), indicator.getBackground().getFills().getFirst().getInsets());
+            assertEquals(tabs.lookup(".tab-header-area").getClip().getBoundsInLocal().getMaxY(), bounds.getMaxY());
             tabs.getSelectionModel().select(2);
         });
         FxTester.waitForEvents();

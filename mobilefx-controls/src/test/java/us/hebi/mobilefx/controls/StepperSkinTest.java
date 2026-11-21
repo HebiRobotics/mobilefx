@@ -13,6 +13,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
@@ -258,7 +259,10 @@ public class StepperSkinTest {
             var increment = spinner.lookup(".increment-arrow-button");
             assertTrue(increment.isDisabled());
             assertFalse(decrement.isDisabled());
-            assertEquals(0.3, increment.lookup(".increment-arrow").getOpacity(), 1E-6, "dimmed glyph");
+            var glyph = (Region) increment.lookup(".increment-arrow");
+            // dimmed by its color, opacity would draw it offscreen
+            assertEquals(1, glyph.getOpacity());
+            assertEquals(0.3, ((Color) glyph.getBackground().getFills().getFirst().getFill()).getOpacity(), 1E-6, "dimmed glyph");
             spinner.decrement();
             assertFalse(increment.isDisabled());
             spinner.getValueFactory().setValue(0);
@@ -268,6 +272,21 @@ public class StepperSkinTest {
             wrapping.setWrapAround(true);
             spinner.setValueFactory(wrapping);
             assertFalse(decrement.isDisabled());
+        });
+    }
+
+    // UIStepper has no disabled look, a disabled stepper dims only the glyph at its bound
+    @FxTest
+    public void disabledStepperDimsOnlyTheBound() throws Exception {
+        FxTester.runAndWait(() -> {
+            var spinner = new Spinner<Integer>(0, 10, 10);
+            spinner.setDisable(true);
+            layOut(spinner, MobileOs.IOS);
+            assertEquals(1, spinner.getOpacity());
+            var increment = (Region) spinner.lookup(".increment-arrow");
+            var decrement = (Region) spinner.lookup(".decrement-arrow");
+            assertEquals(0.3, ((Color) increment.getBackground().getFills().getFirst().getFill()).getOpacity(), 1E-6, "at the bound");
+            assertEquals(1, ((Color) decrement.getBackground().getFills().getFirst().getFill()).getOpacity(), 1E-6, "as an enabled one");
         });
     }
 

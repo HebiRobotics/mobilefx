@@ -2,6 +2,7 @@
 @use "sass:math";
 @use "type" as *;
 @use "shape";
+@use "platform";
 
 $item-height: 32px !default;
 // of the band, which UIPickerView draws taller than its rows, also under the wheels of a date or time picker
@@ -33,5 +34,22 @@ $selection-radius: shape.$radius-small !default;
     -fx-padding: 0 $padding-x;
     -fx-text-fill: -color-on-surface;
     @include type(wheel);
+  }
+}
+
+@if not platform.$ios {
+  // the rows in onSurface at 0.38 (ColorScheme.kt:1544), as a disabled list's text, Compose having no wheel
+  .wheel-picker:disabled {
+    > .item, > .selected-items > .selected-item {
+      -fx-text-fill: -color-content-disabled;
+    }
+  }
+} @else {
+  // not measured: the rows faded in their own color, over the disabled label's
+  .wheel-picker:disabled {
+    > .item, > .selected-items > .selected-item {
+      -fx-text-fill: -color-on-surface;
+      -fx-opacity: 0.4;
+    }
   }
 }

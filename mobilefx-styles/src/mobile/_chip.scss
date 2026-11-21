@@ -92,10 +92,6 @@ $inset: ($target - $height) * 0.5;
     -fx-background-color: -color-chip-bg-selected, -color-pressed;
   }
 
-  &:disabled {
-    -fx-opacity: 0.4;
-  }
-
   > .check {
     -fx-scale-x: 0.75;
     -fx-scale-y: 0.75;
@@ -209,5 +205,41 @@ $inset: ($target - $height) * 0.5;
         -fx-padding: math.div($menu-icon-size * 2.5, 24) math.div($menu-icon-size * 5, 24);
       }
     }
+  }
+}
+
+@if not $ios {
+  // Compose's disabled chips in place of the faded chip (androidx 0fdef378, Chip.kt:2020-2040, 2075-2086, 2165-2186,
+  // 2336-2368, 2425-2441 with AssistChipTokens.kt:30-99, FilterChipTokens.kt:30-72, InputChipTokens.kt:33-44 and
+  // SuggestionChipTokens.kt:30-68): the label and the icons in onSurface at 0.38, the outline and the selected and
+  // elevated containers in onSurface at 0.12, Level0 without the shadow
+  .toggle-button.chip:disabled, .button.chip:disabled, .button.chip.input:disabled, .menu-button.chip:disabled {
+    -color-chip-fg: -color-content-disabled;
+    -color-chip-fg-selected: -color-content-disabled;
+    -color-chip-border: -color-container-disabled;
+    -color-chip-bg-selected: -color-container-disabled;
+    -color-chip-icon: -color-content-disabled;
+  }
+
+  @if $elevation != none {
+    .toggle-button.chip.elevated:disabled, .button.chip.elevated:disabled, .menu-button.chip.elevated:disabled {
+      -color-chip-bg: -color-container-disabled;
+      -color-chip-border: transparent;
+    }
+
+    .button.chip.input.elevated:disabled {
+      -color-chip-bg: $color-bg;
+      -color-chip-border: -color-container-disabled;
+    }
+  }
+} @else {
+  // UIKit has no chip: a disabled one as the disabled gray button, tertiarySystemFill under tertiaryLabel, a selected
+  // one too, measured on the iPhone, iOS 27 (native-reference.md, "Disabled, per-part colors")
+  .toggle-button.chip:disabled, .button.chip:disabled, .button.chip.input:disabled, .menu-button.chip:disabled {
+    -color-chip-bg: -color-button-disabled;
+    -color-chip-bg-selected: -color-button-disabled;
+    -color-chip-fg: -color-button-fg-disabled;
+    -color-chip-fg-selected: -color-button-fg-disabled;
+    -color-chip-icon: -color-button-fg-disabled;
   }
 }

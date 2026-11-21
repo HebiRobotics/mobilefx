@@ -5,6 +5,7 @@
 // $skin is the TimePicker's own (Android's field that opens the dialog), $field-* that field's outlined box.
 @use "sass:math";
 @use "type" as *;
+@use "platform";
 
 $skin: null !default;
 $field-min-width: 280px !default;
@@ -81,6 +82,22 @@ $dial-min-size: 200px !default;
 
   > .icon {
     -fx-border-color: -color-on-surface-variant;
+  }
+}
+
+// Compose's disabled OutlinedTextField (androidx-main 0fdef378, TextFieldDefaults.kt:1535-1612): the outline in
+// onSurface at 0.12, the text and the icon at 0.38
+@if not platform.$ios {
+  .time-picker:disabled > .field {
+    -fx-background-color: -color-container-disabled, -color-list-cell;
+
+    > .text {
+      -fx-text-fill: -color-content-disabled;
+    }
+
+    > .icon {
+      -fx-border-color: -color-content-disabled;
+    }
   }
 }
 

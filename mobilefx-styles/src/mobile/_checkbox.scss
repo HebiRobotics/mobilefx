@@ -50,14 +50,6 @@ $border-width:        1.5px;
     }
   }
 
-  &:disabled {
-    -fx-opacity: cfg.$opacity-disabled;
-
-    >.box {
-      -fx-opacity: cfg.$opacity-disabled;
-    }
-  }
-
   &:selected {
     >.box {
       >.mark {

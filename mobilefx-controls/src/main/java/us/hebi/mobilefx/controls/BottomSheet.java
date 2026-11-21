@@ -20,6 +20,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 import us.hebi.graalvm.reachability.annotations.MemberAccess;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 
@@ -362,6 +363,11 @@ public class BottomSheet extends VBox implements Overlay {
     public BottomSheet footer(Node... buttons) {
         getChildren().remove(footer);
         footer = buttonRow("footer", buttons);
+        // the surface of an iPhone's card rounds its bottom with a fill that reaches above the footer
+        var clip = new Rectangle();
+        clip.widthProperty().bind(footer.widthProperty());
+        clip.heightProperty().bind(footer.heightProperty());
+        footer.setClip(clip);
         getChildren().add(footer);
         return this;
     }

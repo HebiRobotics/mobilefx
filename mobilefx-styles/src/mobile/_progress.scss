@@ -85,6 +85,10 @@ $button-ring-width: null !default;
   }
 }
 
+// Compose's progress indicators have no disabled state (ProgressIndicator.kt takes no enabled), nor has
+// UIProgressView, measured on the iPhone, iOS 27 (native-reference.md, "No disabled look"), so a disabled bar draws as
+// an enabled one
+
 // a busy button: an indicator as its graphic in the text's color, the button grows by its width. A gap other than the
 // button's comes from the indicator's right padding, which the text then moves into
 .button > .progress-indicator {

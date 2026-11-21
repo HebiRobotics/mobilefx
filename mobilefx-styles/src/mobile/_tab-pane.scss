@@ -20,6 +20,8 @@ $indicator-min-width: 24px !default;
 $indicator-radius: 3px 3px 0 0 !default;
 // a label's indicator is drawn this far inside both ends of the label, which the minimum width includes
 $indicator-label-inset: 0 !default;
+// how far a label's indicator reaches below the header area, whose rectangular clip hides its bottom corners
+$indicator-overhang: 0 !default;
 // between the track's edge and the indicator
 $inset: 0 !default;
 $radius: 0 !default;
@@ -63,7 +65,7 @@ $color-indicator: segment.$color-bg-selected !default;
 
     > .indicator {
       -fx-background-color: -color-tab-indicator;
-      -fx-background-insets: if($indicator == label, 0 $indicator-label-inset, $inset);
+      -fx-background-insets: if($indicator == label, 0 $indicator-label-inset (-$indicator-overhang), $inset);
       -fx-background-radius: $indicator-radius;
 
       @if $indicator == label {
@@ -124,6 +126,9 @@ $color-indicator: segment.$color-bg-selected !default;
       -fx-background-radius: 0;
     }
   }
+
+  // Compose's Tab has no disabled colors, it passes enabled to selectable alone (androidx 0fdef378, Tab.kt:234-266),
+  // so a disabled tab draws as an enabled one
 
   // Material 3's pressed state layer of 10 % in the label's color
   .tab-pane > .tab-header-area > .ripple {

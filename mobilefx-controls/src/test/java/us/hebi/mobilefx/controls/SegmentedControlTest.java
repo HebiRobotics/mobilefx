@@ -356,6 +356,37 @@ public class SegmentedControlTest {
         });
     }
 
+    // a disabled control and one with every segment disabled keep the control's one outline, at Compose's 12 % as the
+    // separators, with the labels at 38 % by their colors and no opacity
+    @FxTest
+    public void androidDisabledControlKeepsOneOutline() throws Exception {
+        FxTester.runAndWait(() -> {
+            var allDisabled = new SegmentedControl("One", "Two", "Three");
+            allDisabled.getSegments().forEach(segment -> segment.setDisable(true));
+            var disabled = new SegmentedControl("One", "Two", "Three");
+            disabled.setDisable(true);
+            layOut(MobileOs.ANDROID, true, new VBox(allDisabled, disabled));
+            assertTrue(hasState(allDisabled, "dimmed"));
+            assertFalse(hasState(allDisabled, "has-dimmed"));
+            for (var control : List.of(allDisabled, disabled)) {
+                var outline = control.getBorder().getStrokes().getFirst();
+                assertTrue(outline.isStrokeUniform(), "the control's outline");
+                assertEquals(0.12, ((Color) outline.getTopStroke()).getOpacity(), 0.01, "the control's outline");
+                assertEquals(1, control.getOpacity());
+                for (var separator : control.lookupAll(".separator")) {
+                    assertEquals(0.12, ((Color) ((Region) separator).getBackground().getFills().getFirst().getFill()).getOpacity(),
+                            0.01, "a separator");
+                }
+                for (var segment : control.getSegments()) {
+                    assertTrue(segment.getBorder() == null || segment.getBorder().getStrokes().stream()
+                            .allMatch(stroke -> stroke.getWidths().equals(BorderWidths.EMPTY)), segment.getText());
+                    assertEquals(0.38, ((Color) segment.getTextFill()).getOpacity(), 0.01, segment.getText());
+                    assertEquals(1, segment.getOpacity(), segment.getText());
+                }
+            }
+        });
+    }
+
     // grows and fades in on the scheme's springs while the label moves aside and the other one's back; the Views scheme has none
     // as Views' MaterialButtonToggleGroup
     @FxTest

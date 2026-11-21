@@ -121,6 +121,16 @@ final class AccentSheet {
         tokens.put("button-tonal-disabled", rgba(onSurface, 0.12));
         tokens.put("button-tonal-fg-disabled", rgba(onSurface, 0.38));
         tokens.put("button-outline-disabled", rgba(nv.tone(dark ? 30 : 80), 0.1));
+        int surface = n.tone(dark ? 6 : 98);
+        tokens.put("content-disabled", rgba(onSurface, 0.38));
+        tokens.put("container-disabled", rgba(onSurface, 0.12));
+        tokens.put("content-disabled-opaque", hex(blend(onSurface, surface, 0.38)));
+        tokens.put("container-disabled-opaque", hex(blend(onSurface, surface, 0.12)));
+        tokens.put("switch-track-disabled", hex(blend(n.tone(dark ? 22 : 90), surface, 0.12)));
+        tokens.put("icon-button-outline-disabled", rgba(nv.tone(dark ? 30 : 80), 0.38));
+        tokens.put("filled-field-indicator-disabled", hex(blend(onSurface, n.tone(dark ? 22 : 90), 0.38)));
+        tokens.put("calendar-selected-disabled", rgba(p.tone(dark ? 80 : 40), 0.38));
+        tokens.put("calendar-selected-fg-disabled", rgba(p.tone(dark ? 20 : 100), 0.38));
         return tokens;
     }
 

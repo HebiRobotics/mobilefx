@@ -97,8 +97,11 @@ $color-thumb-border: -color-outline-variant !default;
     }
   }
 
-  &:disabled {
-    -fx-opacity: 0.4;
+  // as UISlider, faded to 0.5 (native-reference.md, "Disabled, whole-control alpha")
+  @if $ios {
+    &:disabled {
+      -fx-opacity: 0.5;
+    }
   }
 }
 
@@ -110,5 +113,16 @@ $color-thumb-border: -color-outline-variant !default;
 } @else {
   .range-slider > .value-indicator:showing {
     visibility: visible;
+  }
+
+  // Compose's disabled slider (androidx 0fdef378, Slider.kt:1723-1749 with SliderTokens.kt:55-71): the active track and
+  // the stops on the inactive ones in onSurface at 0.38, the inactive tracks at 0.12, the handles at 0.38 composited
+  // over the surface, and the tracks too, as their uneven corners draw as bands only when opaque (docs/performance.md)
+  .range-slider:disabled {
+    -color-range-slider-track: -color-container-disabled-opaque;
+    -color-range-slider-active: -color-content-disabled-opaque;
+    -color-range-slider-thumb: -color-content-disabled-opaque;
+    -color-range-slider-thumb-border: -color-content-disabled-opaque;
+    -color-range-slider-stop: -color-content-disabled;
   }
 }

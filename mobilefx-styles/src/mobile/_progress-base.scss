@@ -3,6 +3,7 @@
 @use "sass:map";
 @use "config" as cfg;
 @use "icons";
+@use "platform";
 
 ///////////////////////////////////////////////////////////////////////////////
 //  ProgressBar                                                              //
@@ -54,10 +55,6 @@ $size: (
       }
     }
   }
-
-  &:disabled {
-    -fx-opacity: cfg.$opacity-disabled;
-  }
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -91,8 +88,10 @@ $size: (
       -fx-fill: -color-on-surface;
     }
 
-    &:disabled {
-      -fx-opacity: cfg.$opacity-disabled;
+    @if platform.$ios {
+      &:disabled {
+        -fx-opacity: cfg.$opacity-disabled;
+      }
     }
   }
 

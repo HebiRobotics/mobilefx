@@ -50,7 +50,7 @@ public final class Styles {
     /** A larger button, toggle button or joystick */
     public static final String LARGE = "large";
 
-    /** A joystick in white over a camera picture */
+    /** A joystick in white over a camera picture, or controls over a video whose disabled sliders draw in white */
     public static final String ON_MEDIA = "on-media";
 
     /** A button or any other region as wide as its parent lets it */

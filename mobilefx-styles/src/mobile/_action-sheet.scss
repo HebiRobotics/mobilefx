@@ -91,6 +91,12 @@ $action-padding-x: 24px !default;
     .destructive {
       -fx-text-fill: -color-error;
     }
+
+    // a disabled action as a disabled alert action, the gray label on its capsule (measured on the iPhone, iOS 27,
+    // MotionRef)
+    .action:disabled, .cancel:disabled {
+      -fx-text-fill: -color-alert-action-fg-disabled;
+    }
   }
 
   // the popover's bubble is the card, a tap outside dismisses it
@@ -132,6 +138,11 @@ $action-padding-x: 24px !default;
 
     .destructive {
       -fx-text-fill: -color-error;
+    }
+
+    // a disabled row as a disabled ListItem's headline, onSurface at 0.38 (ListTokens.kt:63-83)
+    .action:disabled {
+      -fx-text-fill: -color-content-disabled;
     }
   }
 }

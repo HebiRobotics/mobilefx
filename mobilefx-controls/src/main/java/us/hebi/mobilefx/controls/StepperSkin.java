@@ -37,8 +37,8 @@ import java.util.function.LongSupplier;
  * monospaced digits. The keys work as in SpinnerSkin. A button steps like UIStepper's on iOS, when a
  * tap lifts and for a held finger with UIStepper's delays, and as in SpinnerSkin on Android, at the
  * press and then with the spinner's own delays. A finger on a button leaves the focus where it is,
- * so the keyboard of an editable spinner stays down. A button is disabled while the value sits at
- * its bound and does not wrap around, for the value factories with a known range.
+ * so the keyboard of an editable spinner stays down. A button is disabled and has :at-bound while
+ * the value sits at its bound and does not wrap around, for the value factories with a known range.
  * The spinner gets :editable while its value can be typed, and asks for the keys of a number
  * ({@link InputTraits#setKeyboard}), whose characters are all that its editor takes
  * unless the app gave it a formatter. Public for the stylesheet, not API.
@@ -94,6 +94,8 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
         numbers.dispose();
         increment.setDisable(false);
         decrement.setDisable(false);
+        increment.pseudoClassStateChanged(AT_BOUND, false);
+        decrement.pseudoClassStateChanged(AT_BOUND, false);
         getChildren().remove(buttons);
         super.dispose();
     }
@@ -242,8 +244,12 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
     private void updateBounds() {
         var factory = getSkinnable().getValueFactory();
         boolean bounded = factory != null && !factory.isWrapAround();
-        decrement.setDisable(bounded && isAtBound(factory, true));
-        increment.setDisable(bounded && isAtBound(factory, false));
+        boolean atMin = bounded && isAtBound(factory, true);
+        boolean atMax = bounded && isAtBound(factory, false);
+        decrement.setDisable(atMin);
+        increment.setDisable(atMax);
+        decrement.pseudoClassStateChanged(AT_BOUND, atMin);
+        increment.pseudoClassStateChanged(AT_BOUND, atMax);
     }
 
     // the keys that the factory's own converter reads and no other characters, a list's items are text
@@ -329,6 +335,7 @@ public class StepperSkin<T> extends SpinnerSkin<T> {
     private int repeats;
 
     private static final PseudoClass EDITABLE = PseudoClass.getPseudoClass("editable");
+    private static final PseudoClass AT_BOUND = PseudoClass.getPseudoClass("at-bound");
     private static final CssMetaData<Spinner<?>, Motion.Scheme> MOTION = Motion.styleMetaData(
             control -> control.getSkin() instanceof StepperSkin<?> skin ? skin.motion : null);
     private static final CssMetaData<Spinner<?>, Number> GAP = new CssMetaData<>("-mobile-value-gap",

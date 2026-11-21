@@ -5,6 +5,8 @@
 // -color-joystick-base, -color-joystick-base-active, -color-joystick-ring and -color-joystick-thumb. Not measured.
 @use "shape";
 
+@use "platform";
+
 $base-size: 120px !default;
 $thumb-size: 60px !default;
 $base-size-small: 96px !default;
@@ -96,7 +98,25 @@ $color-thumb: -color-on-surface-variant !default;
     -color-joystick-thumb: rgba(255, 255, 255, 0.9);
   }
 
-  &:disabled {
-    -fx-opacity: 0.4;
+  // faded to 0.5 as a disabled UISlider, the nearest UIKit control (native-reference.md, "Disabled, whole-control
+  // alpha")
+  @if platform.$ios {
+    &:disabled {
+      -fx-opacity: 0.5;
+    }
+  } @else {
+    // M3's disabled container and content, onSurface at 0.12 and 0.38, the thumb composited over the surface as
+    // Compose's slider handle; over a camera view the white at 0.4 of its alpha
+    &:disabled {
+      -color-joystick-base: -color-container-disabled;
+      -color-joystick-ring: -color-container-disabled;
+      -color-joystick-thumb: -color-content-disabled-opaque;
+    }
+
+    &.on-media:disabled {
+      -color-joystick-base: rgba(255, 255, 255, 0.07);
+      -color-joystick-ring: rgba(255, 255, 255, 0.18);
+      -color-joystick-thumb: rgba(255, 255, 255, 0.36);
+    }
   }
 }
