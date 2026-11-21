@@ -54,7 +54,7 @@ public class MobileBrowserTest {
         try {
             MobileBrowser.closed(null);
         } finally {
-            MobileBrowser.setOnClosed(null);
+            MobileBrowser.setOnClosed(null, Runnable::run);
         }
         assertEquals(List.of("executor", "listener"), calls);
         assertThrows(NullPointerException.class, () -> MobileBrowser.setOnClosed(() -> {}, null));

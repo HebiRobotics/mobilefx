@@ -50,7 +50,7 @@ public final class BrowsePage extends Page {
 
         var retry = new Button("Try again");
         retry.getStyleClass().add(Styles.FLAT);
-        retry.setOnAction(event -> reload());
+        retry.setOnAction(event -> webView.reload());
         failed.setIcon(Icons.WARNING);
         failed.setTitle("Loading failed");
         failed.setAction(retry);
@@ -94,15 +94,6 @@ public final class BrowsePage extends Page {
         return failed;
     }
 
-    // the site again where the first load failed and left no page
-    private void reload() {
-        if (webView.getUrl() == null) {
-            webView.load(HOME);
-        } else {
-            webView.reload();
-        }
-    }
-
     private static Menu percents(String name, DoubleProperty scale) {
         var menu = new Menu(name);
         var group = new ToggleGroup();
@@ -137,7 +128,7 @@ public final class BrowsePage extends Page {
     private final WebView webView = new WebView();
     private final IconButton back = new IconButton(Icons.BACK, () -> webView.goBack());
     private final IconButton forward = new IconButton(FORWARD, () -> webView.goForward());
-    private final IconButton reload = new IconButton(Icons.REFRESH, this::reload);
+    private final IconButton reload = new IconButton(Icons.REFRESH, () -> webView.reload());
     private final ProgressBar progress = new ProgressBar(0);
     private final EmptyState failed = new EmptyState();
     private final StackPane content = new StackPane(webView, failed, progress) {

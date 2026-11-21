@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -14,14 +15,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * The platform views behind NativeViewHandle in the image: a module's Android class adds one and hands
  * the id to its Java side, the image places it in dp. Each view sits where the host's Parent puts it,
- * by default in the activity's content frame after the children it had, and is removed with its activity.
+ * by default in the activity's content frame after the children it had. A view that goes with its activity is
+ * created again in the app's next one, a Maps view at the position of its factory.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
  */
 public final class MobileNativeViews {
 
-    /** Creates the view on the UI thread, once */
+    /** Creates the view on the UI thread, again in the next activity when it went with its own */
     public interface Factory {
 
         View create(Activity activity);
@@ -32,6 +34,10 @@ public final class MobileNativeViews {
     public interface Closer {
 
         void close(View view);
+
+        /** The view went with its activity, on the UI thread. The id stays and the factory runs again in the next activity */
+        default void lost(View view) {
+        }
 
     }
 
@@ -146,6 +152,16 @@ public final class MobileNativeViews {
         });
     }
 
+    // MobileHost's current activity resumed: creates the views that wait for one
+    static void activityResumed() {
+        for (int id : new ArrayList<>(entries.keySet())) { // a factory may add or close views
+            Entry entry = entries.get(id);
+            if (entry != null && entry.view == null) {
+                update(id, entry);
+            }
+        }
+    }
+
     // Creates the view when there is an activity for it, then applies the frame and shown
     private static void update(final int id, Entry entry) {
         if (entry.view == null) {
@@ -154,8 +170,7 @@ public final class MobileNativeViews {
                 return; // waits for a later call
             }
             entry.view = entry.factory.create(activity);
-            entry.factory = null;
-            // the view goes with its activity's window, the handle does nothing after
+            // the view goes with its activity's window, the entry waits for the next activity
             entry.view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override
                 public void onViewAttachedToWindow(View view) {
@@ -164,10 +179,15 @@ public final class MobileNativeViews {
                 @Override
                 public void onViewDetachedFromWindow(View view) {
                     // gone with its activity, close already removed the entry and ran the closer
-                    Entry gone = entries.remove(id);
-                    if (gone != null && gone.closer != null) {
-                        gone.closer.close(view);
+                    Entry gone = entries.get(id);
+                    if (gone == null || gone.view != view) {
+                        return;
                     }
+                    if (gone.closer != null) {
+                        gone.closer.lost(view);
+                    }
+                    gone.view = null;
+                    update(id, gone); // at once when another activity resumed before this one went, else on the next
                 }
             });
             parent.add(activity, entry.view, new FrameLayout.LayoutParams(1, 1));
@@ -212,7 +232,7 @@ public final class MobileNativeViews {
         }
     }
 
-    // One view's state, the factory until it ran and the frame in dp, null until set
+    // One view's state, its factory and the frame in dp, null until set
     private static final class Entry {
         Factory factory;
         Closer closer;

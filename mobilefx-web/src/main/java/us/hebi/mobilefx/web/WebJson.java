@@ -42,7 +42,7 @@ final class WebJson {
                 case '\b' -> builder.append("\\b");
                 case '\f' -> builder.append("\\f");
                 default -> {
-                    if (c < 0x20 || c == ' ' || c == ' ') {
+                    if (c < 0x20 || c == '\u2028' || c == '\u2029') {
                         builder.append(String.format("\\u%04x", (int) c));
                     } else {
                         builder.append(c);
@@ -206,7 +206,7 @@ final class WebJson {
         return value;
     }
 
-    // JavaFX's rule: Integer when whole and in int range, else Double
+    // Integer when whole and in int range, else Double
     private Object readNumber() {
         int start = pos;
         accept('-');

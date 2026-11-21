@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 /**
  * WebPermissionEvent: a page's request for the camera, microphone or location, after Android's
  * android.webkit.PermissionRequest and WKUIDelegate's media capture decision. The app answers it with grant() or
- * deny(), now or later. Not in JavaFX
+ * deny(), now or later
  *
  * @author Florian Enner
  * @since 20 Nov 2026

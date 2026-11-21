@@ -10,7 +10,7 @@ import java.util.function.BiConsumer;
 /**
  * WebAuthEvent: a server's request for a user and password (HTTP basic or digest), after Android's
  * WebViewClient.onReceivedHttpAuthRequest and WKNavigationDelegate's authentication challenge. The load waits until the
- * app answers it with proceed() or cancel(), now or later. Not in JavaFX
+ * app answers it with proceed() or cancel(), now or later
  *
  * @author Florian Enner
  * @since 20 Nov 2026

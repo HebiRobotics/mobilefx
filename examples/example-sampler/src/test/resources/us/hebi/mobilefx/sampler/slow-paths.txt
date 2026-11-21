@@ -12,6 +12,10 @@ android | Dialogs and snackbars + sheet | opened
 android | Focus and keyboard | fill-radii | .tab-pane .tab-header-area Region.indicator
 android | List variants | opacity | .list-view #virtual-flow StackPane.corner x 2
 android | Live Charts - demo | fill-radii | .text .slider Region.active-track
+android | Native Video - demo | opacity | .video .video-controls IconButton.icon-button.tappable
+android | Native Video - demo | opacity | .video .video-controls Label.label
+android | Native Video - demo | opacity | .video .video-controls Slider.slider
+android | Native Web View - Browse | opacity | .top-app-bar .actions IconButton.icon-button.tappable x 2
 android | Open choice box + popup | opened
 android | Open combo box + popup | opened
 android | Open menu button + popup | opacity | .context-menu .menu-rows Row.menu-item
@@ -139,6 +143,10 @@ ios | List variants | opacity | .list-view #virtual-flow StackPane.corner x 2
 ios | Live Charts - demo | opacity | .shell .frame Region.edge-fade
 ios | Medium title scrolled - demo | opacity | .pages .page Region.top-edge-fade
 ios | Medium title scrolled - demo | opacity | .shell .frame Region.edge-fade
+ios | Native Video - demo | opacity | .video .video-controls IconButton.icon-button.tappable
+ios | Native Video - demo | opacity | .video .video-controls Label.label
+ios | Native Video - demo | opacity | .video .video-controls Slider.slider
+ios | Native Web View - Browse | opacity | .top-app-bar .actions IconButton.icon-button.tappable x 2
 ios | Open choice box + popup | clip | .scene-menu .context-menu MenuRows.menu-rows
 ios | Open choice box + popup | opened
 ios | Open combo box + popup | opened
@@ -162,6 +170,7 @@ ios | Stacked overlays - demo + side sheet | opened
 ios | Swipe Lists - demo | opacity | .shell .frame Region.edge-fade
 ios | Tab bar list - demo | opacity | .shell .frame Region.edge-fade
 ios | Text fields | opacity | .scroll-pane .viewport TextField.text-input.text-field
+ios | Web checks - demo | opacity | .shell .frame Region.edge-fade
 ios | [disabled] | opacity | .actions .icon-button Label.label.title.type-body
 ios | [disabled] | opacity | .button .close-slot IconButton.icon-button.tappable.close
 ios | [disabled] | opacity | .catalog-platforms .segmented-control ToggleButton.toggle-button.segment.type-segment

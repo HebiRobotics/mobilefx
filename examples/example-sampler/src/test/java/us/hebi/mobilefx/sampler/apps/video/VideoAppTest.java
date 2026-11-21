@@ -50,6 +50,7 @@ public class VideoAppTest {
             assertTrue(page.getPlayer().getSource().endsWith("clip.mp4"));
             assertNotNull(page.getPlayer().getError());
             assertTrue(page.getFailed().isVisible());
+            assertFalse(page.getBuffering().isVisible(), "a halted player does not buffer");
             assertEquals("no media player on the desktop", page.getFailed().getText());
             assertNotNull(page.getPlay().getParent(), "the controls in place");
             assertSame(page.getPlay().getParent(), page.getPosition().getParent());

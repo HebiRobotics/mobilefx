@@ -45,7 +45,7 @@ public class WebEngineTest {
     public void loadFollowsTheNativeEvents() {
         FxTester.runAndWait(() -> {
             view.load("https://example.com");
-            assertFalse(view.isLoading(), "until the native starts it");
+            assertTrue(view.isLoading(), "from the request");
             engine.loadStarted("https://example.com/");
             assertTrue(view.isLoading());
             assertEquals("https://example.com/", view.getUrl());
@@ -58,6 +58,20 @@ public class WebEngineTest {
             assertFalse(view.isLoading());
             assertEquals(List.of("https://example.com/"), finished);
             assertTrue(errors.isEmpty());
+        });
+    }
+
+    @Test
+    public void replacedLoadKeepsLoading() {
+        FxTester.runAndWait(() -> {
+            view.load("https://example.com/a");
+            view.load("https://example.com/b");
+            assertTrue(view.isLoading(), "before the native starts it");
+            assertTrue(started.isEmpty());
+            engine.loadStarted("https://example.com/b");
+            engine.loadFinished("https://example.com/b");
+            assertFalse(view.isLoading());
+            assertEquals(List.of("https://example.com/b"), finished);
         });
     }
 
@@ -159,6 +173,30 @@ public class WebEngineTest {
     }
 
     @Test
+    public void reloadRepeatsAFailedFirstLoad() {
+        FxTester.runAndWait(() -> {
+            view.load("https://example.invalid", Map.of("X-Test", "1"));
+            engine.loadFailed(false, "https://example.invalid/", "host not found");
+            engine.urlChanged(null);
+            assertFalse(view.isLoading());
+            view.reload();
+            assertTrue(view.isLoading(), "loads it again");
+        });
+    }
+
+    @Test
+    public void reloadRepeatsTheLastReportedUrl() {
+        FxTester.runAndWait(() -> {
+            desktop.load("https://example.com/a", Map.of("X-Test", "1"));
+            desktop.engine().loadStarted("https://example.com/b");
+            desktop.engine().urlChanged(null);
+            errors.clear();
+            desktop.reload();
+            assertEquals("https://example.com/b", errors.getFirst().getUrl(), "the desktop fails the load at once");
+        });
+    }
+
+    @Test
     public void eventsAfterCloseAreIgnored() {
         FxTester.runAndWait(() -> {
             view.load("https://example.com");
@@ -184,6 +222,17 @@ public class WebEngineTest {
             view.close();
             assertFalse(view.isLoading());
             assertNull(WebEngine.lookup(1000));
+        });
+    }
+
+    @Test
+    public void closeFromAUrlListenerEndsTheLoad() {
+        FxTester.runAndWait(() -> {
+            view.load("https://example.com");
+            view.urlProperty().addListener((observable, oldUrl, url) -> view.close());
+            engine.loadStarted("https://example.com/");
+            assertFalse(view.isLoading());
+            assertTrue(started.isEmpty());
         });
     }
 
@@ -269,6 +318,16 @@ public class WebEngineTest {
             var future = view.executeScript("1");
             assertThrows(IllegalStateException.class, future::get);
             assertThrows(IllegalStateException.class, () -> future.get(1, TimeUnit.SECONDS));
+            assertThrows(IllegalStateException.class, future::join);
+            engine.scriptFinished(1, WebJson.quote("{\"v\":1}"), null);
+            assertEquals(1, future.join(), "once done");
+        });
+    }
+
+    @Test
+    public void waitingOnADependentFutureThrows() {
+        FxTester.runAndWait(() -> {
+            var future = view.executeScript("1").thenApply(value -> value);
             assertThrows(IllegalStateException.class, future::join);
             engine.scriptFinished(1, WebJson.quote("{\"v\":1}"), null);
             assertEquals(1, future.join(), "once done");

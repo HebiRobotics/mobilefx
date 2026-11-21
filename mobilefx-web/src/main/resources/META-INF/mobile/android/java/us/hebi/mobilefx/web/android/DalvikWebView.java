@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Message;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -76,6 +77,11 @@ public final class DalvikWebView {
             public void close(View view) {
                 DalvikWebView.close(state);
             }
+
+            @Override
+            public void lost(View view) {
+                DalvikWebView.lost(state);
+            }
         });
         MAIN.post(new Runnable() {
             @Override
@@ -99,6 +105,7 @@ public final class DalvikWebView {
                 state.lastUrl = url;
                 state.lastHeaders = headerMap;
                 if (state.view != null) {
+                    state.ownLoad();
                     state.view.loadUrl(url, headerMap);
                 } else {
                     state.setPending(url, null, null, null);
@@ -119,6 +126,7 @@ public final class DalvikWebView {
                 state.lastUrl = null;
                 state.lastHeaders = Collections.emptyMap();
                 if (state.view != null) {
+                    state.ownLoad();
                     state.view.postUrl(url, body);
                 } else {
                     state.setPending(url, null, null, null);
@@ -140,6 +148,7 @@ public final class DalvikWebView {
                 state.lastUrl = null;
                 state.lastHeaders = Collections.emptyMap();
                 if (state.view != null) {
+                    state.ownLoad();
                     state.view.loadDataWithBaseURL(baseUri, content, mimeType, "UTF-8", null);
                 } else {
                     state.setPending(null, content, mimeType, baseUri);
@@ -158,6 +167,7 @@ public final class DalvikWebView {
                 if (state == null || state.view == null) {
                     return;
                 }
+                state.ownLoad();
                 if (state.view.copyBackForwardList().getSize() == 0) {
                     state.view.loadUrl(state.lastUrl != null ? state.lastUrl : "about:blank", state.lastHeaders);
                 } else {
@@ -371,15 +381,22 @@ public final class DalvikWebView {
         });
     }
 
-    // Answers an open navigation, allow loads its url and a deny drops it; nothing for an unknown or answered one
+    // Answers an open navigation, allow loads its url and a deny drops it; nothing for an unknown or answered one.
+    // A deny of a redirect of the image's own load ends that load as cancelled
     static void navigationResult(final int id, final long call, final boolean allow) {
         MAIN.post(new Runnable() {
             @Override
             public void run() {
                 State state = states.get(id);
                 String url = state == null ? null : state.navigations.remove(call);
-                if (url != null && allow && state.view != null) {
+                if (url == null) {
+                    return;
+                }
+                if (allow && state.view != null) {
                     state.view.loadUrl(url);
+                } else if (!allow && state.requested) {
+                    state.requested = false;
+                    nativeLoadFailed(id, true, url, "");
                 }
             }
         });
@@ -535,13 +552,13 @@ public final class DalvikWebView {
         });
     }
 
-    // The image's level: 0 log, 1 debug, 2 info for a tip, 3 warning, 4 error
+    // The image's level: 0 log, 1 debug, 3 warning, 4 error. Chromium reports console.debug as a tip and
+    // console.info as a log, so info never arrives
     private static int consoleLevel(ConsoleMessage.MessageLevel level) {
         switch (level) {
             case DEBUG:
-                return 1;
             case TIP:
-                return 2;
+                return 1;
             case WARNING:
                 return 3;
             case ERROR:
@@ -633,6 +650,31 @@ public final class DalvikWebView {
             state.view = null;
             unwatchActivities();
         }
+    }
+
+    // The lost hook on the UI thread: answers the open calls, keeps the history for the next view and destroys this one
+    private static void lost(State state) {
+        cancelCalls(state);
+        WebView view = state.view;
+        state.saved = new Bundle();
+        if (view.saveState(state.saved) == null) {
+            state.saved = null;
+        }
+        state.lost = true;
+        view.setWebViewClient(new WebViewClient());
+        view.setWebChromeClient(null);
+        state.container.removeView(view);
+        view.destroy();
+        state.container = null;
+        state.view = null;
+        state.functionsHandler = null;
+        state.listening = false;
+        state.backForward = -1;
+        // the next view starts with no load of its own
+        state.requested = false;
+        state.pageLoading = false;
+        state.staleFinishes = 0;
+        unwatchActivities();
     }
 
     // On the UI thread after the render process died: answers the open calls and puts a new WebView with the same
@@ -734,7 +776,8 @@ public final class DalvikWebView {
     // One web view's settings and its latest load until the view exists, then the view and its open scripts and calls
     private static final class State {
 
-        // On the UI thread, once: the container that holds the WebView
+        // On the UI thread: the container that holds the WebView, again in the next activity after a lost one, with its
+        // history, else its last url, else the image hears that the page is gone
         View create(Activity activity) {
             FrameLayout container = new FrameLayout(activity);
             WebView view = newWebView(activity);
@@ -746,11 +789,25 @@ public final class DalvikWebView {
                 view.loadUrl(url, lastHeaders);
             } else if (content != null) {
                 view.loadDataWithBaseURL(baseUri, content, mimeType, "UTF-8", null);
+            } else if (saved != null) {
+                view.restoreState(saved);
+            } else if (lost && lastUrl != null) {
+                view.loadUrl(lastUrl, lastHeaders);
             }
+            boolean gone = lost && url == null && content == null && saved == null && lastUrl == null;
+            requested = url != null || content != null;
             setPending(null, null, null, null);
             this.container = container;
             this.view = view;
             watchActivities(activity.getApplication());
+            if (lost) {
+                lost = false;
+                saved = null;
+                if (gone) {
+                    nativeProcessGone(id);
+                }
+                sendBackForward(this, view);
+            }
             return container;
         }
 
@@ -784,18 +841,28 @@ public final class DalvikWebView {
 
                 @Override
                 public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                    requested = false;
+                    pageLoading = true;
+                    staleFinishes = 0;
                     nativeLoadStarted(id, url);
                 }
 
                 @Override
                 public void onPageFinished(WebView view, String url) {
-                    nativeLoadFinished(id, url);
+                    pageLoading = false;
+                    if (staleFinishes > 0) {
+                        staleFinishes--;
+                    } else {
+                        nativeLoadFinished(id, url);
+                    }
                     sendBackForward(State.this, view);
                 }
 
                 @Override
                 public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                     if (request.isForMainFrame()) {
+                        requested = false;
+                        pageLoading = false;
                         nativeLoadFailed(id, false, request.getUrl().toString(), error.getDescription().toString());
                     }
                 }
@@ -810,6 +877,7 @@ public final class DalvikWebView {
 
                 @Override
                 public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                    requested = false;
                     nativeLocation(id, url);
                     sendBackForward(State.this, view);
                 }
@@ -824,6 +892,12 @@ public final class DalvikWebView {
                     long call = ++lastHttpAuth;
                     httpAuths.put(call, handler);
                     nativeHttpAuth(id, call, host, realm);
+                }
+
+                // A reload of a posted page posts again, as on iOS
+                @Override
+                public void onFormResubmission(WebView view, Message dontResend, Message resend) {
+                    resend.sendToTarget();
                 }
 
                 @Override
@@ -928,6 +1002,7 @@ public final class DalvikWebView {
                 @Override
                 public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype,
                         long contentLength) {
+                    requested = false;
                     nativeDownload(id, url, mimetype, URLUtil.guessFileName(url, contentDisposition, mimetype),
                             contentLength <= 0 ? -1 : contentLength);
                 }
@@ -983,6 +1058,13 @@ public final class DalvikWebView {
             this.body = null;
         }
 
+        // On the UI thread, before the image's own load on the view: Chromium finishes a running page load or an own
+        // load not yet started that it replaces
+        void ownLoad() {
+            staleFinishes = pageLoading || requested ? 1 : 0;
+            requested = true;
+        }
+
         int id;
         FrameLayout container; // what the handle places, holding the view
         WebView view;
@@ -997,6 +1079,8 @@ public final class DalvikWebView {
         byte[] body; // of a pending post
         String lastUrl; // of the last load, null after a loadContent or post
         Map<String, String> lastHeaders = Collections.emptyMap(); // of the last load
+        boolean lost; // the view went with its activity and is not created again yet
+        Bundle saved; // the lost view's history, null when it had none
         final Set<Long> calls = new HashSet<>();
         String functions;
         ScriptHandler functionsHandler;
@@ -1017,6 +1101,12 @@ public final class DalvikWebView {
         long lastHttpAuth;
         final Map<Long, HttpAuthHandler> httpAuths = new HashMap<>();
         boolean consoleHandler;
+        // From a load of the image until a page commits, so a denied redirect of it ends the load
+        boolean requested;
+        // From a page's start until its finish or main-frame error
+        boolean pageLoading;
+        // Finishes still to come of the page load a load of the image replaced, which are not this one's
+        int staleFinishes;
 
     }
 

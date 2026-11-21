@@ -4,6 +4,7 @@ import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -28,7 +29,9 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.lang.ref.WeakReference;
 import java.net.HttpCookie;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
@@ -48,6 +51,9 @@ final class WebChecksPage {
                 row(shell, "app", "App on a page without a base", WebChecksPage::app),
                 row(shell, "dialogs", "Alert, confirm and prompt", WebChecksPage::dialogs),
                 row(shell, "auth", "An HTTP login", WebChecksPage::auth),
+                row(shell, "request", "Headers, a post and a replaced load", WebChecksPage::request),
+                row(shell, "ends", "Loads that never start a page", WebChecksPage::ends),
+                row(shell, "console", "Console lines", WebChecksPage::console),
                 row(shell, "cookies", "Cookies, cache and storage", WebChecksPage::cookies),
                 row(shell, "media", "Camera and microphone", check -> permissions(check, "media.html")),
                 row(shell, "location", "Location", check -> permissions(check, "location.html")),
@@ -55,6 +61,7 @@ final class WebChecksPage {
                 row(shell, "file", "File inputs", check -> check.load("file.html")),
                 row(shell, "timer", "A timer while the app is home", WebChecksPage::timer),
                 row(shell, "history", "Pushed states and the history", WebChecksPage::history),
+                row(shell, "close", "Closed from a url listener", WebChecksPage::close),
                 row(shell, "crash", "A killed renderer", WebChecksPage::crash),
                 row(shell, "gc", "An unclosed view dropped", check -> check.button("Drop an unclosed view",
                         () -> dropUnclosed(check))));
@@ -92,19 +99,74 @@ final class WebChecksPage {
         check.load("dialogs.html");
     }
 
-    // the server's 401 page without a handler, else the app's login on a later turn of the FX thread
+    // the server's 401 page without a handler, else the app's login or cancel on a later turn of the FX thread
     private static void auth(Check check) {
         var webView = check.webView;
-        var handler = new SegmentedControl("None", "App, later");
+        var handler = new SegmentedControl("None", "App, later", "Cancel");
         handler.setSelectedIndex(0);
         handler.selectedIndexProperty().addListener((obs, old, index) -> webView.setOnHttpAuthRequest(index.intValue() <= 0
                 ? null : event -> Platform.runLater(() -> {
-                    event.proceed("user", "passwd");
-                    check.log("answered " + event.getHost() + " " + event.getRealm());
+                    if (index.intValue() == 1) {
+                        event.proceed("user", "passwd");
+                    } else {
+                        event.cancel();
+                    }
+                    check.log((index.intValue() == 1 ? "answered " : "cancelled ") + event.getHost() + " " + event.getRealm());
                 })));
         check.buttons.getChildren().add(handler);
         check.button("Load", () -> webView.load(AUTH));
         webView.load(AUTH);
+    }
+
+    // what the server saw of the request, echoed as the page text; a load replaced by another must stay loading
+    private static void request(Check check) {
+        var webView = check.webView;
+        check.loaded = () -> check.outcome("echo", webView.executeScript(
+                "document.body.innerText.replace(/\\s+/g, ' ').slice(0, 400)"));
+        check.button("Header", () -> webView.load(ECHO + "/headers", Map.of("X-Mfx", "1")));
+        check.button("Post", () -> webView.post(ECHO + "/post", "mfx=1".getBytes(StandardCharsets.UTF_8)));
+        check.button("Reload", webView::reload);
+        check.button("Replace a load", () -> {
+            ChangeListener<Boolean> changed = (obs, old, loading) -> check.log("loading " + loading);
+            webView.loadingProperty().addListener(changed);
+            webView.load(ECHO + "/delay/3");
+            webView.load(ECHO + "/delay/2");
+            later(5, () -> webView.loadingProperty().removeListener(changed));
+        });
+        webView.load(ECHO + "/headers", Map.of("X-Mfx", "1"));
+    }
+
+    // a response without a page and a redirect the app denies must end loading, and a reload repeats a first load
+    // that failed, so Fail, reload goes first on a fresh row
+    private static void ends(Check check) {
+        var webView = check.webView;
+        webView.setNavigationHandler(request -> {
+            var allowed = "httpbin.org".equals(URI.create(request.getUrl()).getHost());
+            if (!allowed) {
+                check.log("denied " + request.getUrl());
+            }
+            return allowed;
+        });
+        check.button("Fail, reload", () -> {
+            webView.load("https://mfx.invalid/");
+            later(2, () -> {
+                webView.reload();
+                later(1, () -> check.log("loading " + webView.isLoading() + " " + webView.getUrl()));
+            });
+        });
+        check.button("204", () -> {
+            webView.load(ECHO + "/status/204");
+            later(2, () -> check.log("loading " + webView.isLoading()));
+        });
+        check.button("Denied redirect", () -> {
+            webView.load(ECHO + "/redirect-to?url=https%3A%2F%2Fexample.com%2F");
+            later(2, () -> check.log("loading " + webView.isLoading()));
+        });
+    }
+
+    private static void console(Check check) {
+        check.webView.setOnConsoleMessage(event -> check.log(event.getEventType().getName() + " " + event.getData()));
+        check.load("console.html");
     }
 
     private static void cookies(Check check) {
@@ -176,11 +238,25 @@ final class WebChecksPage {
         webView.canGoBackProperty().addListener(changed);
         webView.canGoForwardProperty().addListener(changed);
         check.button("Go back", webView::goBack);
+        check.button("Reload", webView::reload);
         webView.addFunction("pushed", length -> {
             check.log("page length " + length);
             return null;
         });
         check.load("history.html");
+    }
+
+    // closed inside the url's change to the next page, as a login flow does once it reaches its callback
+    private static void close(Check check) {
+        var webView = check.webView;
+        webView.urlProperty().addListener((obs, old, url) -> {
+            if (old != null && !old.isEmpty() && url != null && !url.equals(old)) {
+                webView.close();
+                check.log("closed at " + url);
+                later(1, () -> check.log("alive after close at " + url + " loading " + webView.isLoading()));
+            }
+        });
+        webView.load(SITE);
     }
 
     // the app fixture again after the renderer is gone, whose ping shows that the new page talks to the app
@@ -335,6 +411,7 @@ final class WebChecksPage {
     }
 
     private static final String SITE = "https://www.hebirobotics.com";
-    private static final String AUTH = "https://httpbin.org/basic-auth/user/passwd"; // a login for user and passwd
+    private static final String ECHO = "https://httpbin.org";
+    private static final String AUTH = ECHO + "/basic-auth/user/passwd"; // a login for user and passwd
 
 }

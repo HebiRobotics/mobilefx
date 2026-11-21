@@ -25,16 +25,16 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * WebView as WKWebView and android.webkit.WebView: a web page in the scene, after JavaFX's WebView and its WebEngine,
- * with the style class web-view. Create and use it on the FX thread only, other threads get an IllegalStateException
- * as in JavaFX. Departures from JavaFX: there is no getEngine(), the engine's members are the view's, a null userAgent
- * stands for the platform's own, loading, progress and the page handlers stand for the load worker and canGoBack and
- * canGoForward with goBack and goForward for the history, as on both platforms. close(), as NativeViewHandle's, frees
- * the native view. It is the normal path: an unclosed WebView that becomes unreachable has its native view closed by
- * the handle's cleaner, but until a GC notices, the page keeps its web content process, timers and audio running. Its
- * properties are not CSS styleable, and there is no fontSmoothingType or userStyleSheetLocation. On the desktop it
- * shows NativeView's placeholder and loads nothing: its loads fire LOAD_FAILED on onError and its scripts complete
- * exceptionally with UnsupportedOperationException.
+ * WebView as WKWebView and android.webkit.WebView: a web page in the scene, with the style class web-view. Create and
+ * use it on the FX thread only, other threads get an IllegalStateException. The view is its own engine: loading,
+ * progress and the page handlers follow the load, and canGoBack and canGoForward with goBack and goForward the
+ * history, as on both platforms. close(), as NativeViewHandle's, frees the native view. It is the normal path: an
+ * unclosed WebView that becomes unreachable has its native view closed by the handle's cleaner, but until a GC
+ * notices, the page keeps its web content process, timers and audio running. Its properties are not CSS styleable. On
+ * iOS the page's prefers-color-scheme follows the app's light or dark appearance, on Android it is not passed on
+ * yet. On the desktop it shows NativeView's placeholder and loads nothing: its loads fire LOAD_FAILED on onError and
+ * its scripts complete exceptionally with UnsupportedOperationException. On Android a page comes back after its
+ * activity is recreated, without its form and script state.
  * <p>
  * Back goes into the page's history when the owning Page overrides onBack():
  * <pre>{@code
@@ -71,12 +71,12 @@ public class WebView extends Region implements AutoCloseable {
         load(url, null);
     }
 
-    /** Loads the page at the url with the headers on its own request only, null or empty for none. Not in JavaFX */
+    /** Loads the page at the url with the headers on its own request only, null or empty for none */
     public final void load(String url, Map<String, String> headers) {
         engine.load(url, headers);
     }
 
-    /** Posts the body to the url as a form, application/x-www-form-urlencoded, null for an empty one. Not in JavaFX */
+    /** Posts the body to the url as a form, application/x-www-form-urlencoded, null for an empty one */
     public final void post(String url, byte[] body) {
         engine.post(url, body);
     }
@@ -87,7 +87,8 @@ public class WebView extends Region implements AutoCloseable {
     }
 
     /**
-     * Loads the content as a page of the type. Not in JavaFX's WebEngine
+     * Loads the content as a page of the type. On iOS, as WKWebView's loadHTMLString, the page keeps no history of its
+     * own (pushState adds no entry) and reload() does not bring it back
      *
      * @param contentType the content's MIME type, null for text/html
      * @param baseUrl what relative links of the content resolve against, null for none
@@ -96,7 +97,11 @@ public class WebView extends Region implements AutoCloseable {
         engine.loadContent(content, contentType, baseUrl);
     }
 
-    /** Loads the current page again, nothing without one */
+    /**
+     * Loads the current page again, or repeats the last load where that one failed before showing a page, nothing
+     * without either. On iOS a page from loadContent goes blank or becomes its base URL from the network, so load the
+     * content again instead
+     */
     public final void reload() {
         engine.reload();
     }
@@ -107,11 +112,11 @@ public class WebView extends Region implements AutoCloseable {
     }
 
     /**
-     * Runs the script in the page's global scope as JavaFX's executeScript, completing on the FX thread with its
-     * result: null, Boolean, Integer when whole and in int range else Double, String, List or Map in key order. A
-     * script exception completes exceptionally with its message, and a new load or close cancels the calls still
-     * open. Departures from JavaFX: asynchronous, as the platforms' web views are, and plain values instead of
-     * JSObject: what JSON.stringify gives, so undefined and functions are null, DOM nodes empty maps and dates strings.
+     * Runs the script in the page's global scope, asynchronously as the platforms' web views do, completing on the FX
+     * thread with its result: null, Boolean, Integer when whole and in int range else Double, String, List or Map in
+     * key order. A script exception completes exceptionally with its message, and a new load or close cancels the
+     * calls still open. The values are what JSON.stringify gives, so undefined and functions are null, DOM nodes empty
+     * maps and dates strings.
      * On the desktop it completes exceptionally at once with UnsupportedOperationException. The future's get and join
      * throw IllegalStateException on the FX thread before completion, which would wait forever. The scroll position
      * is executeScript("window.scrollY") and window.scrollTo(0, y).
@@ -121,14 +126,14 @@ public class WebView extends Region implements AutoCloseable {
     }
 
     /**
-     * Offers the function to pages, which call it with await app.name(arg). Not in JavaFX, which sets JSObject members.
-     * The page's window.app is defined at document start only while at least one function is registered, so changes
-     * take effect for pages loaded afterwards, and in the main frame only. Every page loaded in the main frame can call
-     * them, so an app that shows foreign pages checks getUrl() in the function. The function takes exactly one
-     * argument: none passes null, more reject with a TypeError. Values map as executeScript's in both directions. The
-     * function runs on the FX thread, and a returned CompletionStage answers once it completes. A thrown exception or
-     * an exceptional stage rejects with an Error of its message, as does a return value other than null, Boolean,
-     * Number, String, List or Map, which is logged too.
+     * Offers the function to pages, which call it with await app.name(arg). The page's window.app is defined at
+     * document start only while at least one function is registered, so changes take effect for pages loaded
+     * afterwards, and in the main frame only. Every page loaded in the main frame can call them, so an app that shows
+     * foreign pages checks getUrl() in the function. The function takes exactly one argument: none passes null, more
+     * reject with a TypeError. Values map as executeScript's in both directions. The function runs on the FX thread,
+     * and a returned CompletionStage answers once it completes. A thrown exception or an exceptional stage rejects with
+     * an Error of its message, as does a return value other than null, Boolean, Number, String, List or Map, which is
+     * logged too.
      *
      * @param name a JavaScript identifier, IllegalArgumentException otherwise. An existing name is replaced
      */
@@ -141,7 +146,7 @@ public class WebView extends Region implements AutoCloseable {
         engine.removeFunction(name);
     }
 
-    /** Whether a page is loading, from its start until it finishes, fails or stops; links start loads too */
+    /** Whether a page is loading, from the call that requests it until it finishes, fails or stops; links load too */
     public final ReadOnlyBooleanProperty loadingProperty() {
         return loading.getReadOnlyProperty();
     }
@@ -258,8 +263,8 @@ public class WebView extends Region implements AutoCloseable {
     }
 
     /**
-     * Answers the page's alert, confirm and prompt, which wait for the event's answer, now or later; a handler that
-     * throws cancels. Without a handler the platform's dialog shows; not in JavaFX
+     * Answers the page's alert, confirm and prompt, which wait for the event's answer, now or later. A handler that
+     * throws cancels, and without a handler the platform's dialog shows
      */
     public final ObjectProperty<EventHandler<WebDialogEvent>> onDialogProperty() {
         return onDialog;
@@ -278,7 +283,7 @@ public class WebView extends Region implements AutoCloseable {
      * denies. It is asked for links, script navigations, GET form submits and every redirect hop, not for the view's
      * own loads, reloads and history moves nor for anything but GET. On Android an allowed navigation is loaded again
      * as a plain load of its url. Typical use returns false for mailto:, tel: and foreign hosts and opens them
-     * elsewhere; not in JavaFX
+     * elsewhere
      */
     public final ObjectProperty<Callback<NavigationRequest, Boolean>> navigationHandlerProperty() {
         return navigationHandler;
@@ -315,7 +320,7 @@ public class WebView extends Region implements AutoCloseable {
      * Told when a navigation turns out to be a file, from android.webkit.DownloadListener and a WKNavigationResponse
      * that WebKit cannot show. Nothing is downloaded and the page stays: the app answers with MobilePlatform.openUrl
      * or its own HTTP client. blob: and data: urls arrive too and are of no use outside the page. PDFs show inline on
-     * iOS and are downloads on Android. Not in JavaFX
+     * iOS and are downloads on Android
      */
     public final ObjectProperty<EventHandler<WebDownloadEvent>> onDownloadProperty() {
         return onDownload;
@@ -332,7 +337,7 @@ public class WebView extends Region implements AutoCloseable {
     /**
      * Asked when the page wants the camera, microphone or location, answered with grant() or deny() on the event,
      * now or later. A handler that throws denies. Without a handler each platform does what its web view does alone:
-     * Android denies, iOS asks the user itself. Not in JavaFX
+     * Android denies, iOS asks the user itself
      */
     public final ObjectProperty<EventHandler<WebPermissionEvent>> onPermissionRequestProperty() {
         return onPermissionRequest;
@@ -349,7 +354,8 @@ public class WebView extends Region implements AutoCloseable {
     /**
      * Asked when a server wants a user and password (HTTP basic or digest), answered with proceed() or cancel() on the
      * event, now or later. A handler that throws cancels, and without a handler the login is cancelled, which shows the
-     * server's page for it. Not in JavaFX
+     * server's page for it. After a rejected login the platform asks again, so an app that answers from stored
+     * credentials cancels on a repeat
      */
     public final ObjectProperty<EventHandler<WebAuthEvent>> onHttpAuthRequestProperty() {
         return onHttpAuthRequest;
@@ -365,8 +371,8 @@ public class WebView extends Region implements AutoCloseable {
 
     /**
      * Told of the page's console.log, debug, info, warn and error by the CONSOLE types of WebEvent, with the message
-     * only as iOS has no source or line. Android's tips arrive as CONSOLE_INFO, and on iOS, which has no API for it, a
-     * script wraps the main frame's console. Not in JavaFX
+     * only as iOS has no source or line, and of uncaught errors as CONSOLE_ERROR. Android reports console.info as
+     * CONSOLE_LOG, and on iOS, which has no API for it, a script wraps the main frame's console
      */
     public final ObjectProperty<EventHandler<WebEvent<String>>> onConsoleMessageProperty() {
         return onConsoleMessage;
@@ -382,7 +388,7 @@ public class WebView extends Region implements AutoCloseable {
 
     /**
      * Lets Safari's Web Inspector and chrome://inspect attach to the pages of every WebView, off by default and meant
-     * for debug builds. Android's switch is for the whole process, iOS's needs 16.4; not in JavaFX
+     * for debug builds. Android's switch is for the whole process, iOS's needs 16.4
      */
     public static void setInspectable(boolean value) {
         WebEngine.checkThread();
@@ -426,16 +432,18 @@ public class WebView extends Region implements AutoCloseable {
         return pageFill;
     }
 
-    /**
-     * Closes the native view, which removes it, and cancels the load; later calls and events do nothing. Not in
-     * JavaFX's WebView
-     */
+    /** Closes the native view, which removes it, and cancels the load. Later calls and events do nothing */
     @Override
     public void close() {
         WebEngine.checkThread();
         if (getChildren().remove(view)) {
             engine.close();
         }
+    }
+
+    /** Whether close() ran */
+    public boolean isClosed() {
+        return engine.isClosed();
     }
 
     // for the tests, which drive the upcalls
@@ -450,7 +458,7 @@ public class WebView extends Region implements AutoCloseable {
                 getHeight() - snappedTopInset() - snappedBottomInset());
     }
 
-    // JavaFX's WebView's
+    // a page's size for layouts that go by the pref size
     @Override
     protected double computePrefWidth(double height) {
         return 800;

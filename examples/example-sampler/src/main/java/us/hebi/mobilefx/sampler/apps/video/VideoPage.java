@@ -5,6 +5,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Slider;
@@ -27,8 +28,8 @@ import java.util.Locale;
 
 /**
  * A clip of the app's own (clip.mp4) or Apple's HLS sample in the platform's video player, with a play button, a
- * position slider that seeks on release and the time over it (video.css). The overflow menu picks the source and
- * loops it, and an error shows its message over the video
+ * position slider that seeks on release and the time over it (video.css), and a spinner while it buffers. The overflow
+ * menu picks the source and loops it, and an error shows its message over the video
  */
 @Reachable(resources = {"video.css", "clip.mp4"})
 public final class VideoPage extends Page {
@@ -43,7 +44,9 @@ public final class VideoPage extends Page {
         hls.setOnAction(event -> open(HLS));
         loop.selectedProperty().addListener(obs -> player.setLooping(loop.isSelected()));
         mix.selectedProperty().addListener(obs -> player.setMixWithOthers(mix.isSelected()));
-        getTopAppBar().getOverflowItems().addAll(bundled, hls, new SeparatorMenuItem(), loop, mix);
+        getTopAppBar().getOverflowItems().addAll(bundled, hls, new SeparatorMenuItem(), loop, mix,
+                new SeparatorMenuItem(), fit(MediaView.Fit.FIT, "Fit"), fit(MediaView.Fit.CROP, "Crop"),
+                fit(MediaView.Fit.STRETCH, "Stretch"));
 
         // follows the player while not dragged and seeks once let go, also after a tap on the track
         position.valueProperty().addListener(obs -> {
@@ -64,6 +67,11 @@ public final class VideoPage extends Page {
         controls.disableProperty().bind(failed.visibleProperty());
         StackPane.setAlignment(controls, Pos.BOTTOM_CENTER);
         StackPane.setMargin(controls, new Insets(16));
+
+        buffering.getStyleClass().add(Styles.DARK_SCHEME);
+        buffering.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        buffering.setMouseTransparent(true);
+        buffering.setVisible(false);
 
         failed.setIcon(Icons.WARNING);
         failed.setTitle("Cannot play");
@@ -103,8 +111,20 @@ public final class VideoPage extends Page {
         return time;
     }
 
+    ProgressIndicator getBuffering() {
+        return buffering;
+    }
+
     EmptyState getFailed() {
         return failed;
+    }
+
+    private RadioMenuItem fit(MediaView.Fit fit, String text) {
+        var item = new RadioMenuItem(text);
+        item.setToggleGroup(fits);
+        item.setSelected(fit == view.getFit());
+        item.setOnAction(event -> view.setFit(fit));
+        return item;
     }
 
     // a new player for the source in place of the old one
@@ -163,13 +183,18 @@ public final class VideoPage extends Page {
     private final Slider position = new Slider(0, 0, 0);
     private final Label time = new Label();
     private final HBox controls = new HBox(play, position, time);
+    private final ProgressIndicator buffering = new ProgressIndicator();
     private final EmptyState failed = new EmptyState();
-    private final StackPane content = new StackPane(view, failed, controls);
+    private final StackPane content = new StackPane(view, buffering, failed, controls);
     private final RadioMenuItem bundled = new RadioMenuItem("Bundled clip");
     private final RadioMenuItem hls = new RadioMenuItem("HLS stream");
     private final CheckMenuItem loop = new CheckMenuItem("Loop");
     private final CheckMenuItem mix = new CheckMenuItem("Mix with other audio");
-    private final InvalidationListener playingChanged = obs -> play.setIcon(isPlaying() ? Icons.PAUSE : Icons.PLAY);
+    private final ToggleGroup fits = new ToggleGroup();
+    private final InvalidationListener playingChanged = obs -> {
+        play.setIcon(isPlaying() ? Icons.PAUSE : Icons.PLAY);
+        buffering.setVisible(player.isBuffering());
+    };
     private final InvalidationListener errorChanged = obs -> {
         var error = player.getError();
         if (error != null) {

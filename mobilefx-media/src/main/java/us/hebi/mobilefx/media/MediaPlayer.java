@@ -41,7 +41,7 @@ import java.util.function.Consumer;
 
 /**
  * MediaPlayer as AVPlayer and media3 ExoPlayer: plays audio or video from a source. The source is a URI with a scheme:
- * file: (Path.toUri()), http: or https: for progressive files and HLS, or a classpath resource as JavaFX's idiom
+ * file: (Path.toUri()), http: or https: for progressive files and HLS, or a classpath resource's URL from
  * getClass().getResource("clip.mp4").toExternalForm(). Android recognizes HLS by an .m3u8 path, and both systems block
  * cleartext http by default. Use it from the FX thread only, other threads get an IllegalStateException. The
  * constructor prepares the media at once, paused, and copies a classpath source into the cache directory first. A
@@ -374,6 +374,7 @@ public final class MediaPlayer implements AutoCloseable {
             return;
         }
         error.set(new MediaException(MediaException.type(type), message));
+        rested();
         updateState();
     }
 
@@ -522,7 +523,7 @@ public final class MediaPlayer implements AutoCloseable {
     private final ReadOnlyObjectWrapper<MediaException> error = new ReadOnlyObjectWrapper<>(this, "error");
     private final ObjectProperty<Runnable> onEndOfMedia = new SimpleObjectProperty<>(this, "onEndOfMedia");
 
-    // the same cap on both platforms
+    // the highest rate the players are asked for
     private static final double MAX_RATE = 8;
     private static final Cleaner CLEANER = Cleaner.create();
     // the players by id, weak so an unreachable one at rest goes with its cleaner, FX thread only

@@ -10,7 +10,7 @@ import java.util.function.BiConsumer;
 /**
  * WebDialogEvent: the page's alert, confirm or prompt, after WKUIDelegate's JavaScript panels and Android's
  * WebChromeClient.onJsAlert, onJsConfirm and onJsPrompt. The page waits until the app answers it with confirm() or
- * cancel(), now or later. Not in JavaFX
+ * cancel(), now or later
  *
  * @author Florian Enner
  * @since 20 Nov 2026

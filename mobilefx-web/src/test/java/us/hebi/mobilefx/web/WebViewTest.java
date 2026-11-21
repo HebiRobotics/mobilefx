@@ -52,7 +52,9 @@ public class WebViewTest {
     public void closeOnce() {
         FxTester.runAndWait(() -> {
             var view = new WebView();
+            assertFalse(view.isClosed());
             view.close();
+            assertTrue(view.isClosed());
             assertTrue(view.getChildrenUnmodifiable().isEmpty());
             view.close();
             var errors = new ArrayList<WebErrorEvent>();

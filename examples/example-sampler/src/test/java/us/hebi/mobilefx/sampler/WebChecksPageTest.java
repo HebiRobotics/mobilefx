@@ -51,7 +51,7 @@ public class WebChecksPageTest {
         FxTester.waitForEvents();
         var rows = FxTester.runAndWait(() -> shell.getCurrentPage().getContent().lookupAll(".list-item").stream()
                 .map(ListItem.class::cast).toList());
-        assertEquals(12, rows.size());
+        assertEquals(16, rows.size());
         for (var row : rows) {
             var check = FxTester.runAndWait(() -> {
                 row.getOnAction().handle(new ActionEvent());
@@ -62,7 +62,8 @@ public class WebChecksPageTest {
             FxTester.runAndWait(() -> {
                 assertEquals(row.getTitle(), check.getTopAppBar().getTitle());
                 assertFalse(check.getWebView().getChildrenUnmodifiable().isEmpty(), row.getTitle() + " open");
-                if (!row.getTitle().startsWith("Cookies") && !row.getTitle().startsWith("An unclosed")) {
+                if (!row.getTitle().startsWith("Cookies") && !row.getTitle().startsWith("An unclosed")
+                        && !row.getTitle().startsWith("Loads that never")) {
                     assertEquals("load FAILED no web view on the desktop", check.getResult().getText(), row.getTitle());
                 }
                 assertTrue(shell.back());

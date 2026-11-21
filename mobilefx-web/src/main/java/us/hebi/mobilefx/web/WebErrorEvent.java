@@ -4,8 +4,8 @@ import javafx.event.Event;
 import javafx.event.EventType;
 
 /**
- * WebErrorEvent: an error of a WebView, after JavaFX's WebErrorEvent. Departure from JavaFX: the types are
- * LOAD_FAILED, HTTP_ERROR and PROCESS_TERMINATED, and there is a url and a status code but no exception.
+ * WebErrorEvent: an error of a WebView, LOAD_FAILED, HTTP_ERROR or PROCESS_TERMINATED, with the platform's message,
+ * the url and the status code.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -24,7 +24,7 @@ public final class WebErrorEvent extends Event {
     /** The web content process went away and took the page with it */
     public static final EventType<WebErrorEvent> PROCESS_TERMINATED = new EventType<>(ANY, "PROCESS_TERMINATED");
 
-    public WebErrorEvent(Object source, EventType<WebErrorEvent> type, String message, String url, int statusCode) {
+    WebErrorEvent(Object source, EventType<WebErrorEvent> type, String message, String url, int statusCode) {
         super(source, null, type);
         this.message = message;
         this.url = url;

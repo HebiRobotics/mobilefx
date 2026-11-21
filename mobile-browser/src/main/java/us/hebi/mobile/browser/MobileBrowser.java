@@ -81,13 +81,6 @@ public final class MobileBrowser {
     }
 
     /**
-     * @param listener called on the platform's thread, as for setOnClosed(listener, executor)
-     */
-    public static void setOnClosed(Runnable listener) {
-        onClosed = listener;
-    }
-
-    /**
      * What the browser looks like. Immutable, each with method returns a copy.
      */
     public static final class Options {

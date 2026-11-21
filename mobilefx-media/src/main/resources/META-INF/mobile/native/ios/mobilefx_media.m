@@ -166,13 +166,17 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
                 queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
             [weakSelf fail:notification.userInfo[AVPlayerItemFailedToPlayToEndTimeErrorKey]];
         }];
-        // The layer drops its picture in the background and comes back at the keyframe before a paused time
+        // The layer drops its picture in the background and comes back at the keyframe before a paused time. The seek
+        // sends the time once done, which the image may have last seen before the pause took effect
         _foregroundObserver = [center addObserverForName:UIApplicationWillEnterForegroundNotification object:nil
                 queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
             MobilefxMediaPlayer *player = weakSelf;
-            if (player != nil && player->_player.rate == 0) {
-                [player->_player seekToTime:player->_player.currentTime toleranceBefore:kCMTimeZero
-                             toleranceAfter:kCMTimeZero];
+            if (player == nil || player->_item.status != AVPlayerItemStatusReadyToPlay || player->_player.rate != 0) {
+                return;
+            }
+            long long position = millisOf(player->_player.currentTime);
+            if (position >= 0) {
+                [player seek:position];
             }
         }];
     }
@@ -303,9 +307,15 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
     }
 }
 
+// A seek with a completion handler raises before the item is ready; AVPlayer applies the plain one once it is
 - (void)seek:(long long)positionMs {
+    CMTime time = CMTimeMake(positionMs, 1000);
+    if (_item.status != AVPlayerItemStatusReadyToPlay) {
+        [_player seekToTime:time toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero];
+        return;
+    }
     __weak MobilefxMediaPlayer *weakSelf = self;
-    [_player seekToTime:CMTimeMake(positionMs, 1000) toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero
+    [_player seekToTime:time toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero
             completionHandler:^(BOOL finished) {
         if (finished) {
             dispatch_async(dispatch_get_main_queue(), ^{

@@ -45,13 +45,9 @@ final class WebEngine {
         if (closed) {
             return;
         }
-        if (scheduleLoad(url)) {
-            String json = headers == null || headers.isEmpty() ? null : WebJson.write(headers);
-            try (var url0 = MobileNatives.toCString(url == null || url.isEmpty() ? "about:blank" : url);
-                 var headers0 = MobileNatives.toCString(json)) {
-                load0(id, url0.get(), headers0.get());
-            }
-        }
+        reloadUrl = url;
+        reloadHeaders = headers == null || headers.isEmpty() ? null : WebJson.write(headers);
+        loadAgain();
     }
 
     void post(String url, byte[] body) {
@@ -86,11 +82,15 @@ final class WebEngine {
 
     void reload() {
         checkThread();
-        if (closed || view.getUrl() == null) {
+        if (closed) {
             return;
         }
-        if (scheduleLoad(view.getUrl())) {
-            reload0(id);
+        if (view.getUrl() != null) {
+            if (scheduleLoad(view.getUrl())) {
+                reload0(id);
+            }
+        } else if (reloadUrl != null) {
+            loadAgain();
         }
     }
 
@@ -173,7 +173,7 @@ final class WebEngine {
         return handle;
     }
 
-    /** Closes the native view, which removes it, and cancels the load; later calls and events do nothing */
+    /** Closes the native view, which removes it, and cancels the load. Later calls and events do nothing */
     void close() {
         checkThread();
         if (closed) {
@@ -188,6 +188,10 @@ final class WebEngine {
             engines.remove(id);
         }
         handle.close();
+    }
+
+    boolean isClosed() {
+        return closed;
     }
 
     // the engine with that id, null for none
@@ -205,9 +209,16 @@ final class WebEngine {
         }
         view.title.set(null);
         view.url.set(url);
+        reportedUrl(url);
         view.progress.set(0);
+        if (closed) {
+            return;
+        }
         view.loading.set(true);
         cancelScripts();
+        if (closed) {
+            return;
+        }
         firePage(view.getOnPageStarted(), WebEvent.PAGE_STARTED, url);
     }
 
@@ -245,6 +256,7 @@ final class WebEngine {
     void urlChanged(String url) {
         if (!closed) {
             view.url.set(url);
+            reportedUrl(url);
         }
     }
 
@@ -260,6 +272,9 @@ final class WebEngine {
         }
         view.loading.set(false);
         cancelScripts();
+        if (closed) {
+            return;
+        }
         fireError(new WebErrorEvent(view, WebErrorEvent.PROCESS_TERMINATED, "web content process terminated", view.getUrl(), 0));
     }
 
@@ -354,7 +369,7 @@ final class WebEngine {
         }
     }
 
-    // level 0 log, 1 debug, 2 info, 3 warning, 4 error; dropped without a handler, which was removed while it travelled
+    // level 0 log, 1 debug, 2 info, 3 warning, 4 error, dropped without a handler, which was removed while it travelled
     void consoleMessage(int level, String message) {
         var handler = view.getOnConsoleMessage();
         if (closed || handler == null) {
@@ -370,7 +385,7 @@ final class WebEngine {
         handler.handle(new WebEvent<>(view, type, message));
     }
 
-    // the page's navigation, answered exactly once unless closed; the natives report what a denial does to a running load
+    // the page's navigation, answered exactly once unless closed, and the natives report what a denial does to a running load
     void navigationRequested(long call, String url, boolean userGesture) {
         if (closed) {
             return;
@@ -418,7 +433,6 @@ final class WebEngine {
         }
     }
 
-    // a grant asks the user for what the app does not hold yet and answers on the FX thread
     // the server's login request, answered once unless closed by then
     void httpAuthRequested(long call, String host, String realm) {
         if (closed) {
@@ -451,6 +465,7 @@ final class WebEngine {
         }
     }
 
+    // a grant asks the user for what the app does not hold yet and answers on the FX thread
     private void answerPermission(long call, Set<WebPermission> permissions, boolean grant) {
         if (!grant) {
             permissionResult(call, false);
@@ -568,12 +583,32 @@ final class WebEngine {
                 + "return JSON.stringify({v:null})}})()";
     }
 
-    // true where the natives load it, on the desktop the load fails at once
+    // true where the natives load it and the load counts from here, on the desktop the load fails at once
     private boolean scheduleLoad(String url) {
         if (id == 0) {
             fireError(new WebErrorEvent(view, WebErrorEvent.LOAD_FAILED, "no web view on the desktop", url, 0));
+            return false;
         }
-        return id != 0;
+        view.progress.set(0);
+        view.loading.set(true);
+        return true;
+    }
+
+    private void loadAgain() {
+        if (scheduleLoad(reloadUrl)) {
+            try (var url0 = MobileNatives.toCString(reloadUrl == null || reloadUrl.isEmpty() ? "about:blank" : reloadUrl);
+                 var headers0 = MobileNatives.toCString(reloadHeaders)) {
+                load0(id, url0.get(), headers0.get());
+            }
+        }
+    }
+
+    // a url the natives report replaces the last load's, without its headers
+    private void reportedUrl(String url) {
+        if (url != null) {
+            reloadUrl = url;
+            reloadHeaders = null;
+        }
     }
 
     private void updateFunctions() {
@@ -613,6 +648,9 @@ final class WebEngine {
     private final int id;
     private final NativeViewHandle handle;
     private boolean closed;
+    // what a reload loads where the view has no url, the last load's url and headers as JSON
+    private String reloadUrl;
+    private String reloadHeaders;
     // the open executeScript calls, FX thread only
     private final Map<Long, FxFuture<Object>> scripts = new HashMap<>();
     private long lastCall;
@@ -620,7 +658,6 @@ final class WebEngine {
 
     // the engines by id, weak so an unclosed engine's view goes with its handle's cleaner, FX thread only
     private static final Map<Integer, WeakReference<WebEngine>> engines = new HashMap<>();
-    private static final System.Logger logger = System.getLogger("mobilefx-web");
 
     private static void purgeEngines() {
         engines.values().removeIf(engine -> engine.get() == null);

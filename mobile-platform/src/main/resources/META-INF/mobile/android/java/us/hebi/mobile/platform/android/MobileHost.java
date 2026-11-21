@@ -695,6 +695,7 @@ public final class MobileHost {
                 return;
             }
             setCurrent(activity);
+            MobileNativeViews.activityResumed();
             nativeAppState(0);
         }
 

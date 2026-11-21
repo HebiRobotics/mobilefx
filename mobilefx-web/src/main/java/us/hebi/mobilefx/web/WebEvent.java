@@ -4,8 +4,7 @@ import javafx.event.Event;
 import javafx.event.EventType;
 
 /**
- * WebEvent: an event of a WebView carrying a data item, after JavaFX's WebEvent. Departure from JavaFX: the types
- * are PAGE_STARTED, PAGE_FINISHED and the CONSOLE ones.
+ * WebEvent: an event of a WebView carrying a data item, PAGE_STARTED, PAGE_FINISHED or one of the CONSOLE types.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -29,7 +28,7 @@ public final class WebEvent<T> extends Event {
     public static final EventType<WebEvent> CONSOLE_WARNING = new EventType<>(CONSOLE, "WEB_CONSOLE_WARNING");
     public static final EventType<WebEvent> CONSOLE_ERROR = new EventType<>(CONSOLE, "WEB_CONSOLE_ERROR");
 
-    public WebEvent(Object source, EventType<WebEvent> type, T data) {
+    WebEvent(Object source, EventType<WebEvent> type, T data) {
         super(source, null, type);
         this.data = data;
     }

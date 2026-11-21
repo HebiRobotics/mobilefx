@@ -947,7 +947,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         @Override
         public void add(Activity activity, View view, FrameLayout.LayoutParams params) {
             ViewGroup content = (ViewGroup) activity.findViewById(android.R.id.content);
-            // the current activity may be another one, e.g. a permission request
+            // the current activity may be one the app added, RequestActivity never is
             int below = activity instanceof FxActivity ? content.indexOfChild(((FxActivity) activity).view) : -1;
             content.addView(view, below, params);
         }

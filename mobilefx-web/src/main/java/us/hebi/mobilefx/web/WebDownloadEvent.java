@@ -6,7 +6,7 @@ import javafx.event.EventType;
 /**
  * WebDownloadEvent: a navigation that turned out to be a file, from android.webkit.DownloadListener and a
  * WKNavigationResponse that WebKit cannot show. Nothing is downloaded, the app answers with MobilePlatform.openUrl
- * to let the browser fetch it or with its own HTTP client, see WebView.onDownloadProperty(). Not in JavaFX
+ * to let the browser fetch it or with its own HTTP client, see WebView.onDownloadProperty()
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -19,7 +19,7 @@ public final class WebDownloadEvent extends Event {
     /** The page navigated to a file */
     public static final EventType<WebDownloadEvent> DOWNLOAD = new EventType<>(ANY, "DOWNLOAD");
 
-    public WebDownloadEvent(Object source, EventType<WebDownloadEvent> type, String url, String contentType,
+    WebDownloadEvent(Object source, EventType<WebDownloadEvent> type, String url, String contentType,
                             String suggestedName, long contentLength) {
         super(source, null, type);
         this.url = url;

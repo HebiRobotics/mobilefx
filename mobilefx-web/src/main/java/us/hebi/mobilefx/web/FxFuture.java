@@ -33,6 +33,11 @@ final class FxFuture<T> extends CompletableFuture<T> {
         return super.join();
     }
 
+    @Override
+    public <U> CompletableFuture<U> newIncompleteFuture() {
+        return new FxFuture<>();
+    }
+
     private void checkWait() {
         if (!isDone() && Platform.isFxApplicationThread()) {
             throw new IllegalStateException("Waiting on the FX thread, which completes this future");

@@ -1,0 +1,14 @@
+<button onclick="logEach()">Log each level</button>
+<button onclick="throwLater()">Throw</button>
+<script>
+    function logEach() {
+        console.log('mfx log');
+        console.debug('mfx debug');
+        console.info('mfx info');
+        console.warn('mfx warn');
+        console.error('mfx error');
+    }
+    function throwLater() {
+        setTimeout(() => { throw new Error('mfx thrown'); });
+    }
+</script>

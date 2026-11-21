@@ -12,6 +12,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +41,10 @@ final class FxReader extends AccessibilityNodeProvider {
                     @Override
                     public void onTouchExplorationStateChanged(boolean enabled) {
                         readerOn = enabled;
+                        if (!enabled) {
+                            // no tree follows, so the platform's views of the last one are let go now
+                            adopt(Collections.<ReaderElement>emptyList());
+                        }
                         FxActivity.nativeReader(enabled);
                     }
                 });

@@ -1,8 +1,8 @@
 package us.hebi.mobilefx.media;
 
 /**
- * MediaException: why a Media or MediaPlayer failed, after JavaFX's MediaException. Departure from JavaFX: the
- * types are cut to the six that AVPlayer and media3 ExoPlayer tell apart, and every one is fatal to the player.
+ * MediaException: why a Media or MediaPlayer failed, as one of the six types that AVPlayer and media3 ExoPlayer tell
+ * apart. Every one is fatal to the player.
  *
  * @author Florian Enner
  * @since 20 Nov 2026

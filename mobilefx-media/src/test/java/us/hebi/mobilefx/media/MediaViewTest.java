@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.media;
 
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Orientation;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
@@ -95,11 +96,31 @@ public class MediaViewTest {
     }
 
     @Test
+    public void movingThePlayerUnbindsTheOtherView() {
+        FxTester.runAndWait(() -> {
+            var player = new MediaPlayer("file:/clip.mp4", 1006);
+            var first = new MediaView();
+            first.mediaPlayerProperty().bind(new SimpleObjectProperty<>(player));
+            var second = new MediaView(player);
+            assertFalse(first.mediaPlayerProperty().isBound());
+            assertNull(first.getMediaPlayer());
+            assertSame(player, second.getMediaPlayer());
+        });
+    }
+
+    @Test
+    public void wrongThreadThrows() {
+        assertThrows(IllegalStateException.class, MediaView::new);
+    }
+
+    @Test
     public void closeOnce() {
         FxTester.runAndWait(() -> {
             var player = new MediaPlayer("file:/clip.mp4", 1003);
             var view = new MediaView(player);
+            assertFalse(view.isClosed());
             view.close();
+            assertTrue(view.isClosed());
             assertTrue(view.getChildrenUnmodifiable().isEmpty());
             view.close();
             assertFalse(player.isClosed(), "not the player");

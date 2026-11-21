@@ -1757,6 +1757,12 @@ void mobilefx_host_reader_observe(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [NSNotificationCenter.defaultCenter addObserverForName:UIAccessibilityVoiceOverStatusDidChangeNotification object:nil
                                                          queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
+            if (!UIAccessibilityIsVoiceOverRunning()) {
+                // no tree follows, so the elements and native views of the last one are let go now
+                glassWindow().accessibilityElements = nil;
+                readerElements = nil;
+                editedField = nil;
+            }
             sendReader();
         }];
         sendReader();

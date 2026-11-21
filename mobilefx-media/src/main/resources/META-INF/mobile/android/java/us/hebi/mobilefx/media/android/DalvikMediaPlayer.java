@@ -207,6 +207,14 @@ public final class DalvikMediaPlayer {
         }
     }
 
+    // On the UI thread, before a view's surface goes with its activity: takes the player off it, the view keeps it
+    static void viewLost(int id) {
+        State state = states.get(id);
+        if (state != null) {
+            hide(state);
+        }
+    }
+
     // On the UI thread, after a view's surface was created: builds the player if it waited for an activity and
     // shows it there
     static void viewCreated(int id) {

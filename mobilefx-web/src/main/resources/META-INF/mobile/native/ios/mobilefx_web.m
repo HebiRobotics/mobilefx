@@ -31,13 +31,17 @@ void mobilefx_web_on_console(void *thread, int id, int level, const char *messag
 static NSString *const FUNCTIONS = @"__mobilefx";
 
 // The name of the console's message handler, and the document start script that wraps console.log, debug, info,
-// warn and error, once per page, to post their level 0 to 4 and message to it while it is there
+// warn and error, once per page, to post their level 0 to 4 and message to it while it is there, and posts uncaught
+// errors and rejections as errors in Chromium's words
 static NSString *const CONSOLE = @"__mobilefxConsole";
 static NSString *const CONSOLE_SCRIPT = @"(function(){if(window.__mobilefxConsole)return;window.__mobilefxConsole=true;"
+        "function post(level,message){try{var handler=window.webkit.messageHandlers.__mobilefxConsole;if(handler)"
+        "handler.postMessage({level:level,message:message})}catch(e){}}"
         "['log','debug','info','warn','error'].forEach(function(name,level){var original=console[name];"
-        "console[name]=function(){try{var handler=window.webkit.messageHandlers.__mobilefxConsole;if(handler)"
-        "handler.postMessage({level:level,message:Array.prototype.map.call(arguments,String).join(' ')})}catch(e){}"
-        "return original.apply(console,arguments)}})})()";
+        "console[name]=function(){post(level,Array.prototype.map.call(arguments,String).join(' '));"
+        "return original.apply(console,arguments)}});"
+        "window.addEventListener('error',function(e){post(4,'Uncaught '+(e.error!=null?String(e.error):e.message))});"
+        "window.addEventListener('unhandledrejection',function(e){post(4,'Uncaught (in promise) '+String(e.reason))})})()";
 
 // The KVO context of the delegates
 static void *const OBSERVED = (void *) &OBSERVED;
@@ -79,6 +83,7 @@ static const char *urlString(WKWebView *webView) {
 @property (nonatomic) BOOL permissionHandler;
 @property (nonatomic) BOOL httpAuthHandler;
 @property (nonatomic) BOOL ownLoad;
+@property (nonatomic) WKNavigation *latest;
 @property (nonatomic) double fontScale;
 - (void)setFunctions:(NSString *)script;
 - (void)setConsoleHandler:(BOOL)on;
@@ -357,7 +362,7 @@ static WKUserScript *startScript(NSString *source) {
 // handler is not asked about
 - (void)loadOwn:(NSURLRequest *)request {
     _ownLoad = YES;
-    [_webView loadRequest:request];
+    _latest = [_webView loadRequest:request];
 }
 
 - (void)answerNavigation:(long long)call allow:(BOOL)allow {
@@ -369,6 +374,7 @@ static WKUserScript *startScript(NSString *source) {
 }
 
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation {
+    _latest = navigation;
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
         mobilefx_web_on_load_started(thread, _viewId, urlString(webView));
@@ -382,43 +388,49 @@ static WKUserScript *startScript(NSString *source) {
     }
 }
 
-- (void)failed:(NSError *)error {
+- (void)failed:(WKNavigation *)navigation error:(NSError *)error {
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
         // a navigation the policy cancelled fails as frame load interrupted
         BOOL cancelled = ([error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled)
                 || ([error.domain isEqualToString:@"WebKitErrorDomain"] && error.code == 102);
+        // a load replaced by a newer one is cancelled too, and the newer one keeps loading
+        if (cancelled && navigation != _latest) {
+            return;
+        }
         mobilefx_web_on_load_failed(thread, _viewId, cancelled, urlString(_webView), utf8(error.localizedDescription));
     }
 }
 
 - (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
-    [self failed:error];
+    [self failed:navigation error:error];
 }
 
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
-    [self failed:error];
+    [self failed:navigation error:error];
 }
 
 // The navigation delegate calls this on the main thread once the response of a navigation arrived
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationResponse:(WKNavigationResponse *)navigationResponse
                                                        decisionHandler:(void (^)(WKNavigationResponsePolicy))decisionHandler {
     NSURLResponse *response = navigationResponse.response;
-    if (navigationResponse.isForMainFrame && [response isKindOfClass:[NSHTTPURLResponse class]]) {
-        NSInteger status = ((NSHTTPURLResponse *) response).statusCode;
-        void *thread = status >= 400 ? mobile_platform_thread() : NULL;
+    NSInteger status = [response isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *) response).statusCode : 0;
+    if (navigationResponse.isForMainFrame && status >= 400) {
+        void *thread = mobile_platform_thread();
         if (thread != NULL) {
             mobilefx_web_on_http_error(thread, _viewId, utf8(response.URL.absoluteString), (int) status);
         }
     }
-    if (navigationResponse.isForMainFrame && !navigationResponse.canShowMIMEType) {
+    // An error without a body to show, as a 401 with none, is the server's page and not a download
+    BOOL download = !navigationResponse.canShowMIMEType && status < 400;
+    if (navigationResponse.isForMainFrame && download) {
         void *thread = mobile_platform_thread();
         if (thread != NULL) {
             mobilefx_web_on_download(thread, _viewId, utf8(response.URL.absoluteString), utf8(response.MIMEType),
                     utf8(response.suggestedFilename), response.expectedContentLength);
         }
     }
-    decisionHandler(navigationResponse.canShowMIMEType ? WKNavigationResponsePolicyAllow : WKNavigationResponsePolicyCancel);
+    decisionHandler(download ? WKNavigationResponsePolicyCancel : WKNavigationResponsePolicyAllow);
 }
 
 // The navigation delegate calls this on the main thread: the page is gone with the open calls of its dialogs,
@@ -562,7 +574,8 @@ static WKUserScript *startScript(NSString *source) {
 }
 
 // The navigation delegate calls this on the main thread: a call of the image for a login when it handles them,
-// else WebKit's default handling, which also answers server trust and client certificates
+// else a remembered login on the first try or the server's page for it without one, and WebKit's default
+// handling for server trust and client certificates
 - (void)webView:(WKWebView *)webView didReceiveAuthenticationChallenge:(NSURLAuthenticationChallenge *)challenge
         completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential *))completionHandler {
     NSURLProtectionSpace *space = challenge.protectionSpace;
@@ -570,9 +583,16 @@ static WKUserScript *startScript(NSString *source) {
     BOOL login = [method isEqualToString:NSURLAuthenticationMethodHTTPBasic]
             || [method isEqualToString:NSURLAuthenticationMethodHTTPDigest]
             || [method isEqualToString:NSURLAuthenticationMethodNTLM];
-    void *thread = login && _httpAuthHandler ? mobile_platform_thread() : NULL;
-    if (thread == NULL) {
+    if (!login) {
         completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, nil);
+        return;
+    }
+    void *thread = _httpAuthHandler ? mobile_platform_thread() : NULL;
+    if (thread == NULL) {
+        // A nil credential continues without one, so the 401 response loads
+        NSURLCredential *proposed = challenge.proposedCredential;
+        BOOL remembered = proposed.hasPassword && challenge.previousFailureCount == 0;
+        completionHandler(NSURLSessionAuthChallengeUseCredential, remembered ? proposed : nil);
         return;
     }
     long long call = ++_lastCall;
@@ -587,7 +607,7 @@ static WKUserScript *startScript(NSString *source) {
     }
     [_httpAuths removeObjectForKey:@(call)];
     if (user == nil) {
-        answer(NSURLSessionAuthChallengeCancelAuthenticationChallenge, nil);
+        answer(NSURLSessionAuthChallengeUseCredential, nil);
     } else {
         answer(NSURLSessionAuthChallengeUseCredential, [NSURLCredential credentialWithUser:user password:password
                 persistence:NSURLCredentialPersistenceForSession]);
@@ -690,8 +710,8 @@ void mobilefx_web_post(int viewId, const char *url, const char *body, int length
     });
 }
 
-// WebEngine.loadContent0 in the image calls this from any thread: as a simulated response of the base URL, or
-// about:blank without one, since loadHTMLString and loadData keep the page out of the history (no pushState)
+// WebEngine.loadContent0 in the image calls this from any thread: text/html as a string, anything else as
+// UTF-8 data, whose base URL may not be nil and is about:blank without one
 void mobilefx_web_load_content(int viewId, const char *content, const char *mimeType, const char *baseUri) {
     NSString *contentString = copyString(content);
     NSString *mimeString = copyString(mimeType);
@@ -704,29 +724,43 @@ void mobilefx_web_load_content(int viewId, const char *content, const char *mime
         }
         delegate.ownLoad = YES;
         NSURL *base = baseString == nil ? nil : [NSURL URLWithString:baseString];
-        NSURL *url = base ?: [NSURL URLWithString:@"about:blank"];
-        NSData *data = [contentString dataUsingEncoding:NSUTF8StringEncoding];
-        NSURLResponse *response = [[NSURLResponse alloc] initWithURL:url MIMEType:mimeString
-                expectedContentLength:(NSInteger) data.length textEncodingName:@"UTF-8"];
-        [webView loadSimulatedRequest:[NSURLRequest requestWithURL:url] response:response responseData:data];
+        if ([mimeString caseInsensitiveCompare:@"text/html"] == NSOrderedSame) {
+            delegate.latest = [webView loadHTMLString:contentString baseURL:base];
+        } else {
+            delegate.latest = [webView loadData:[contentString dataUsingEncoding:NSUTF8StringEncoding] MIMEType:mimeString
+                    characterEncodingName:@"UTF-8" baseURL:base ?: [NSURL URLWithString:@"about:blank"]];
+        }
     });
 }
 
 // WebEngine.reload0 in the image calls this from any thread
 void mobilefx_web_reload(int viewId) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        [delegateOf(viewId).webView reload];
+        MobilefxWebDelegate *delegate = delegateOf(viewId);
+        if (delegate == nil) {
+            return;
+        }
+        WKNavigation *navigation = [delegate.webView reload];
+        if (navigation != nil) {
+            delegate.latest = navigation;
+            return;
+        }
+        // nothing to reload, so end the load the image already started
+        void *thread = mobile_platform_thread();
+        if (thread != NULL) {
+            mobilefx_web_on_load_failed(thread, viewId, 1, urlString(delegate.webView), "");
+        }
     });
 }
 
 // WebEngine.go0 in the image calls this from any thread, back for -1 and forward for 1, nothing without a page there
 void mobilefx_web_go(int viewId, int direction) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        WKWebView *webView = delegateOf(viewId).webView;
+        MobilefxWebDelegate *delegate = delegateOf(viewId);
         if (direction < 0) {
-            [webView goBack];
+            delegate.latest = [delegate.webView goBack] ?: delegate.latest;
         } else {
-            [webView goForward];
+            delegate.latest = [delegate.webView goForward] ?: delegate.latest;
         }
     });
 }
@@ -882,7 +916,7 @@ void mobilefx_web_permission_result(int viewId, long long call, int granted) {
 }
 
 // WebEngine.setHttpAuthHandler0 in the image calls this from any thread: whether the image answers the servers'
-// logins, else WebKit's default handling cancels them
+// logins, else a login takes a remembered credential on the first try or loads the server's 401 page
 void mobilefx_web_set_http_auth_handler(int viewId, int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         delegateOf(viewId).httpAuthHandler = on != 0;

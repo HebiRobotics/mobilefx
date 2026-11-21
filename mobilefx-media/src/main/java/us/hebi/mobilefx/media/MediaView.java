@@ -18,13 +18,11 @@ import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.host.MobileFx;
 
 /**
- * MediaView as AVPlayerLayer and media3's SurfaceView: the video of a MediaPlayer in the scene, after JavaFX's
- * MediaView, with the style class media-view. Create and use it on the FX thread. The video fits the view's layout
- * size, letterboxed in the view's own background, cropped or stretched by fit, and the pref size is the media's. Taps
- * go to the nodes over it. A player shows in one view at a time, so binding it here sets the other view's mediaPlayer
- * to null. Departures from JavaFX: fit instead of preserveRatio, no fitWidth, fitHeight, x, y, viewport or smooth, as
- * the layout size is the fit box, and close() frees the native view, which a cleaner does otherwise once a GC
- * notices. On the desktop it shows NativeView's placeholder.
+ * MediaView as AVPlayerLayer and media3's SurfaceView: the video of a MediaPlayer in the scene, with the style class
+ * media-view. Create and use it on the FX thread. The video fits the view's layout size, letterboxed in the view's own
+ * background, cropped or stretched by fit, and the pref size is the media's. Taps go to the nodes over it. A player
+ * shows in one view at a time, so binding it here sets the other view's mediaPlayer to null. close() frees the native
+ * view, which a cleaner does otherwise once a GC notices. On the desktop it shows NativeView's placeholder.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -35,6 +33,8 @@ public class MediaView extends Region implements AutoCloseable {
     public enum Fit {FIT, CROP, STRETCH}
 
     public MediaView() {
+        MediaPlayer.checkThread();
+        handle = NativeViewHandle.of(create0());
         getStyleClass().add("media-view");
         view = MobileFx.nativeView(handle);
         view.setInteractive(false);
@@ -73,7 +73,7 @@ public class MediaView extends Region implements AutoCloseable {
         return fit;
     }
 
-    /** Closes the native view, never the player, later calls do nothing. Not in JavaFX's MediaView */
+    /** Closes the native view, never the player, later calls do nothing */
     @Override
     public void close() {
         MediaPlayer.checkThread();
@@ -82,6 +82,11 @@ public class MediaView extends Region implements AutoCloseable {
         if (getChildren().remove(view)) {
             handle.close();
         }
+    }
+
+    /** Whether close() ran */
+    public boolean isClosed() {
+        return handle.isClosed();
     }
 
     @Override
@@ -136,7 +141,7 @@ public class MediaView extends Region implements AutoCloseable {
         return shown == null ? 0 : shown.getVideoHeight();
     }
 
-    private final NativeViewHandle handle = NativeViewHandle.of(create0());
+    private final NativeViewHandle handle;
     private final NativeView view;
     // the player bound here, whose video size this view follows
     private MediaPlayer shown;
@@ -159,6 +164,7 @@ public class MediaView extends Region implements AutoCloseable {
                 }
             }
             if (player != null && player.view != null) {
+                player.view.mediaPlayer.unbind();
                 player.view.setMediaPlayer(null);
             }
             shown = player;

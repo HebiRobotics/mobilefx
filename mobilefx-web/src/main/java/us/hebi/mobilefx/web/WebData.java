@@ -27,8 +27,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * WebData as android.webkit.CookieManager / WebStorage and WKWebsiteDataStore: the cookies, cache and storage that
- * all web views of the app share. JavaFX reads cookies from CookieHandler; here they live in the platform's store.
- * Third-party cookies are blocked in web views on both platforms. Use it from the FX thread only, its futures complete
+ * all web views of the app share. The cookies live in the platform's store, not in java.net.CookieHandler, and
+ * third-party cookies are blocked in web views on both platforms. Use it from the FX thread only, its futures complete
  * there and fail with a plain Exception when the platform does. On the desktop they complete exceptionally at once
  * with UnsupportedOperationException.
  *

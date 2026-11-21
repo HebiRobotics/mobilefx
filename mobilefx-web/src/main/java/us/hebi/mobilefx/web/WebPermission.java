@@ -1,7 +1,7 @@
 package us.hebi.mobilefx.web;
 
 /**
- * WebPermission: what a page asks for in a WebPermissionEvent. Not in JavaFX
+ * WebPermission: what a page asks for in a WebPermissionEvent
  *
  * @author Florian Enner
  * @since 20 Nov 2026

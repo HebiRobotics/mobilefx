@@ -76,6 +76,13 @@ public final class DalvikMediaView {
                 state.surface = null;
                 state.shutter = null;
             }
+
+            @Override
+            public void lost(View view) {
+                DalvikMediaPlayer.viewLost(state.player);
+                state.surface = null;
+                state.shutter = null;
+            }
         });
         MAIN.post(new Runnable() {
             @Override
