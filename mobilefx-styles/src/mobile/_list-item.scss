@@ -507,8 +507,11 @@ $index-padding-y: 1px !default;
 @if not $ios {
   // Compose's disabled ListItem in place of AtlantaFX's faded labels (androidx-main 0fdef378, ListItemDefaults.kt:217-230,
   // ListTokens.kt:63-83): headline, overline, supporting and trailing text and the icons in onSurface at 0.38. A tag
-  // in it as a disabled chip, onSurface at 0.12 under 0.38 (AssistChipTokens.kt:30-52).
+  // in it as a disabled chip, onSurface at 0.12 under 0.38 (AssistChipTokens.kt:30-52). A selected or checked row
+  // drops its fill, as Compose gives a disabled one the plain or segmented container (ListItemDefaults.kt:215, 372).
   .list-item:disabled {
+    -color-list-item-bg-selected: -color-surface;
+
     .title, .overline, .subtitle, .preview, .value, .title-line > .value, > .trailing > .label {
       -fx-text-fill: -color-content-disabled;
     }
@@ -531,6 +534,10 @@ $index-padding-y: 1px !default;
       -color-progress-bar-fill: -color-content-disabled-opaque;
       -color-progress-bar-track: -color-container-disabled-opaque;
     }
+  }
+
+  .list-group > .rows > .list-item:disabled {
+    -color-list-item-bg-selected: $group-row-bg;
   }
 } @else {
   // a disabled UITableViewCell, measured on the iPhone, iOS 27 (native-reference.md, "Disabled, per-part colors"): the

@@ -220,6 +220,8 @@ $tab-pill-width: 64px !default;
 $tab-pill-bg-selected: -color-primary-container !default;
 $tab-icon-selected: -color-primary !default;
 $tab-label-selected: -color-primary !default;
+// a disabled tab's icon and label, also the selected one's
+$tab-content-disabled: -color-content-disabled !default;
 // over the page underneath an iOS slide
 $page-dim: rgba(0, 0, 0, 0.1) !default;
 // a tab's label and the selected tab's, the rail's too: Medium, also selected, as Material 3 Expressive's
@@ -845,10 +847,11 @@ $tab-badge-offset-y: null !default;
           -color-button-border-pressed: button.$color-border-pressed;
         }
 
-        // the preferred action keeps its capsule pressed, its label takes a filled button's, not measured
+        // the preferred action held: its capsule at alpha 0.4 over the card, the white label kept (measured on the
+        // iPhone, iOS 27, MotionRef round 4)
         > .button:default {
-          -color-button-bg-pressed: -color-button-bg;
-          -color-button-fg-pressed: -color-button-on-primary-pressed;
+          -color-button-bg-pressed: -color-alert-preferred-bg-pressed;
+          -color-button-fg-pressed: -color-button-fg;
         }
 
         // UIAlertAction's destructive style, a red label on the plain capsule (measured on the iPhone, iOS 27, MotionRef)
@@ -1332,6 +1335,12 @@ $tab-badge-offset-y: null !default;
     > .container > .button {
       @include button.flat();
       -fx-padding: 0 12px;
+    }
+
+    // a disabled one as a disabled TextButton, onSurfaceVariant at 0.38 (androidx-main 0fdef378, Button.kt:1427-1428,
+    // TextButtonTokens.kt:28-31)
+    > .container > .button:disabled {
+      @include button-disabled(transparent, -color-button-fg-disabled);
     }
   }
 
@@ -1967,6 +1976,19 @@ $ios-safe-area-bottom: 34px !default;
     -fx-background-color: -color-pressed;
   }
 
+  // a disabled UITabBarItem's title and image in tertiaryLabel, also the selected one's, not faded, measured on
+  // the iPhone, iOS 27 (native-reference.md, "Disabled menus, tabs, calendars, wheels"); Compose's in its unselected
+  // colors at DisabledAlpha over the selected indicator (NavigationItem.kt:235-271, androidx-main 0fdef378)
+  &:disabled, &:selected:disabled, &:icon-start:selected:disabled {
+    .icon {
+      -fx-border-color: $tab-content-disabled;
+    }
+
+    .label {
+      -fx-text-fill: $tab-content-disabled;
+    }
+  }
+
   .icon {
     -fx-border-color: -color-on-surface-variant;
   }
@@ -2041,18 +2063,6 @@ $ios-safe-area-bottom: 34px !default;
     &:selected .pill, &:active .pill {
       -fx-background-color: transparent;
     }
-
-    // a disabled UITabBarItem's title and image in tertiaryLabel, also the selected one's, not faded, measured on
-    // the iPhone, iOS 27 (native-reference.md, "Disabled menus, tabs, calendars, wheels")
-    &:disabled, &:selected:disabled {
-      .icon {
-        -fx-border-color: -color-content-disabled;
-      }
-
-      .label {
-        -fx-text-fill: -color-content-disabled;
-      }
-    }
   }
 }
 
@@ -2121,6 +2131,11 @@ $ios-safe-area-bottom: 34px !default;
       .label {
         -fx-text-fill: -color-primary;
       }
+    }
+
+    // as in the iPhone's tab bar, not measured in this bar
+    &:disabled .label, &:selected:disabled .label {
+      -fx-text-fill: -color-content-disabled;
     }
 
     &:active {
@@ -3323,7 +3338,7 @@ $ios-safe-area-bottom: 34px !default;
       }
     }
 
-    // grayed out, the hint stays readable as it says why. On Android in onSurface at Compose's DisabledAlpha 0.38
+    // grayed out, on iOS the hint stays readable as it says why. On Android in onSurface at Compose's DisabledAlpha 0.38
     // (androidx-main 0fdef378, ColorScheme.kt:1544), as its sheet rows have no Compose twin.
     &:disabled {
       @if $ios {
@@ -3347,6 +3362,11 @@ $ios-safe-area-bottom: 34px !default;
       } @else {
         .icon {
           -fx-border-color: -color-content-disabled;
+        }
+
+        // the hint too, as a disabled ListItem's trailing text (ListItemDefaults.kt:222-230, ListTokens.kt:76-83)
+        .hint {
+          -fx-text-fill: -color-content-disabled;
         }
 
         &.destructive .label {

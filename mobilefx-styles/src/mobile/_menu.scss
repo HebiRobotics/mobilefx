@@ -153,6 +153,12 @@ $list-max-width: null !default;
       &:checked:disabled > .left-container > .check, &:checked:disabled > .left-container > .radio {
         -fx-background-color: -color-content-disabled;
       }
+
+      // UIKit has no disabled submenu row (an all-disabled UIMenu keeps label colors, round 3), so its chevron as
+      // the row's image
+      &:disabled > .right-container > .arrow {
+        -fx-background-color: -color-content-disabled;
+      }
     }
   }
 

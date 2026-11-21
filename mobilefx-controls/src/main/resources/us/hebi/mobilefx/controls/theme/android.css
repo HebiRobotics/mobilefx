@@ -259,6 +259,7 @@ Text {
   -color-alert-field-line: transparent;
   -color-alert-message: transparent;
   -color-alert-preferred-bg: transparent;
+  -color-alert-preferred-bg-pressed: transparent;
   -color-alert-destructive-fg: transparent;
   -color-alert-action-fg-disabled: transparent;
   -color-menu-separator: -color-outline-variant;
@@ -395,6 +396,7 @@ Text {
     -color-alert-field-line: transparent;
     -color-alert-message: transparent;
     -color-alert-preferred-bg: transparent;
+    -color-alert-preferred-bg-pressed: transparent;
     -color-alert-destructive-fg: transparent;
     -color-alert-action-fg-disabled: transparent;
     -color-text-menu-hairline: #48464c;
@@ -496,6 +498,7 @@ Text {
   -color-alert-field-line: transparent;
   -color-alert-message: transparent;
   -color-alert-preferred-bg: transparent;
+  -color-alert-preferred-bg-pressed: transparent;
   -color-alert-destructive-fg: transparent;
   -color-alert-action-fg-disabled: transparent;
   -color-text-menu-hairline: #48464c;
@@ -607,6 +610,7 @@ Text {
   -color-alert-field-line: transparent;
   -color-alert-message: transparent;
   -color-alert-preferred-bg: transparent;
+  -color-alert-preferred-bg-pressed: transparent;
   -color-alert-destructive-fg: transparent;
   -color-alert-action-fg-disabled: transparent;
   -color-menu-separator: -color-outline-variant;
@@ -2849,6 +2853,25 @@ Text {
   -fx-effect: none;
   -fx-padding: 0 12px;
 }
+.dialog-pane > .button-bar > .container > .button:disabled {
+  -color-button-bg: transparent;
+  -color-button-bg-hover: -color-button-bg;
+  -color-button-bg-focused: -color-button-bg;
+  -color-button-bg-pressed: -color-button-bg;
+  -color-button-bg-selected: -color-button-bg;
+  -color-button-fg: -color-button-fg-disabled;
+  -color-button-fg-hover: -color-button-fg;
+  -color-button-fg-focused: -color-button-fg;
+  -color-button-fg-pressed: -color-button-fg;
+  -color-button-fg-selected: -color-button-fg;
+  -color-button-border: transparent;
+  -color-button-border-hover: -color-button-border;
+  -color-button-border-focused: -color-button-border;
+  -color-button-border-pressed: -color-button-border;
+}
+.dialog-pane > .button-bar > .container > .button:disabled .icon {
+  -fx-border-color: -color-button-fg;
+}
 
 .hyperlink:armed {
   -fx-underline: true;
@@ -3251,6 +3274,12 @@ Text {
 }
 .tab-bar .tab:active .pill, .rail .tab:active .pill {
   -fx-background-color: -color-pressed;
+}
+.tab-bar .tab:disabled .icon, .tab-bar .tab:selected:disabled .icon, .tab-bar .tab:icon-start:selected:disabled .icon, .rail .tab:disabled .icon, .rail .tab:selected:disabled .icon, .rail .tab:icon-start:selected:disabled .icon {
+  -fx-border-color: -color-button-fg-disabled;
+}
+.tab-bar .tab:disabled .label, .tab-bar .tab:selected:disabled .label, .tab-bar .tab:icon-start:selected:disabled .label, .rail .tab:disabled .label, .rail .tab:selected:disabled .label, .rail .tab:icon-start:selected:disabled .label {
+  -fx-text-fill: -color-button-fg-disabled;
 }
 .tab-bar .tab .icon, .rail .tab .icon {
   -fx-border-color: -color-on-surface-variant;
@@ -3979,6 +4008,9 @@ Text {
 .bottom-sheet .action:disabled .icon {
   -fx-border-color: -color-content-disabled;
 }
+.bottom-sheet .action:disabled .hint {
+  -fx-text-fill: -color-content-disabled;
+}
 .bottom-sheet .action:disabled.destructive .label {
   -fx-text-fill: -color-content-disabled;
 }
@@ -4400,6 +4432,9 @@ Text {
   transition: -fx-background-color 0ms, -fx-background-radius 350ms cubic-bezier(0.46, 1.58, 0.06, 0.96);
 }
 
+.list-item:disabled {
+  -color-list-item-bg-selected: -color-surface;
+}
 .list-item:disabled .title, .list-item:disabled .overline, .list-item:disabled .subtitle, .list-item:disabled .preview, .list-item:disabled .value, .list-item:disabled .title-line > .value, .list-item:disabled > .trailing > .label {
   -fx-text-fill: -color-content-disabled;
 }
@@ -4416,6 +4451,10 @@ Text {
 .list-item:disabled .progress-bar {
   -color-progress-bar-fill: -color-content-disabled-opaque;
   -color-progress-bar-track: -color-container-disabled-opaque;
+}
+
+.list-group > .rows > .list-item:disabled {
+  -color-list-item-bg-selected: -color-surface-container;
 }
 
 .section-index {
@@ -5543,6 +5582,9 @@ Text {
   -fx-font-size: 24px;
 }
 
+.wheel-picker:disabled {
+  -color-wheel-picker-selection: -color-container-disabled;
+}
 .wheel-picker:disabled > .item, .wheel-picker:disabled > .selected-items > .selected-item {
   -fx-text-fill: -color-content-disabled;
 }
@@ -5577,6 +5619,10 @@ Text {
 
 .time-picker > .selection, .wheel-date-picker > .selection {
   -fx-background-insets: -1px 0;
+}
+
+.time-picker:disabled, .wheel-date-picker:disabled, .calendar-view:disabled {
+  -color-wheel-picker-selection: -color-container-disabled;
 }
 
 .calendar-view {

@@ -105,6 +105,8 @@ $light: map.merge((
   // iPhone, iOS 27, MotionRef 2026-11-19
   alert-message: #8d8d8d,
   alert-preferred-bg: #0085fb,
+  // held, its capsule view at alpha 0.4 over the card, measured pixels (round 4)
+  alert-preferred-bg-pressed: #94cfff,
   alert-destructive-fg: #ed2b2f,
   alert-action-fg-disabled: #878787,
   // UIKit's edit menu, a dark bar in both appearances
@@ -191,6 +193,7 @@ $dark: (
   alert-field-line: #8e8e93, // systemGray, the nearest system color to the light line, not measured
   alert-message: #6e6e6e,
   alert-preferred-bg: #13a4ff,
+  alert-preferred-bg-pressed: #1a6aa8,
   alert-destructive-fg: #ff686b,
   alert-action-fg-disabled: #6f6f6f,
   text-menu-bg: #2c2c2e,

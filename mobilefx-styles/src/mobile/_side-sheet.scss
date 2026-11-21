@@ -252,6 +252,17 @@ $rail-item-gap: 8px !default;
         -fx-padding: $sidebar-pill-padding;
         -fx-background-radius: $tiled-item-radius;
       }
+
+      // as in the tab bar, not measured in the sidebar
+      &:disabled, &:selected:disabled {
+        .icon {
+          -fx-border-color: -color-content-disabled;
+        }
+
+        .label {
+          -fx-text-fill: -color-content-disabled;
+        }
+      }
     }
   }
 

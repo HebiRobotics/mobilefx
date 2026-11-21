@@ -84,6 +84,7 @@ $light: map.merge((
   // the colors of the alert's actions are iOS's
   alert-message: transparent,
   alert-preferred-bg: transparent,
+  alert-preferred-bg-pressed: transparent,
   alert-destructive-fg: transparent,
   alert-action-fg-disabled: transparent,
   menu-separator: -color-outline-variant, // as the menus declare it, not measured
@@ -176,6 +177,7 @@ $dark: (
   alert-field-line: transparent,
   alert-message: transparent,
   alert-preferred-bg: transparent,
+  alert-preferred-bg-pressed: transparent,
   alert-destructive-fg: transparent,
   alert-action-fg-disabled: transparent,
   text-menu-hairline: #48464c,

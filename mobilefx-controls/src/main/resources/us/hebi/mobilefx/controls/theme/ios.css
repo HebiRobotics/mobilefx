@@ -253,6 +253,7 @@ Text {
   -color-alert-field-line: #949494;
   -color-alert-message: #8d8d8d;
   -color-alert-preferred-bg: #0085fb;
+  -color-alert-preferred-bg-pressed: #94cfff;
   -color-alert-destructive-fg: #ed2b2f;
   -color-alert-action-fg-disabled: #878787;
   -color-text-menu-bg: #3a3a3c;
@@ -383,6 +384,7 @@ Text {
     -color-alert-field-line: #8e8e93;
     -color-alert-message: #6e6e6e;
     -color-alert-preferred-bg: #13a4ff;
+    -color-alert-preferred-bg-pressed: #1a6aa8;
     -color-alert-destructive-fg: #ff686b;
     -color-alert-action-fg-disabled: #6f6f6f;
     -color-text-menu-bg: #2c2c2e;
@@ -476,6 +478,7 @@ Text {
   -color-alert-field-line: #8e8e93;
   -color-alert-message: #6e6e6e;
   -color-alert-preferred-bg: #13a4ff;
+  -color-alert-preferred-bg-pressed: #1a6aa8;
   -color-alert-destructive-fg: #ff686b;
   -color-alert-action-fg-disabled: #6f6f6f;
   -color-text-menu-bg: #2c2c2e;
@@ -586,6 +589,7 @@ Text {
   -color-alert-field-line: #949494;
   -color-alert-message: #8d8d8d;
   -color-alert-preferred-bg: #0085fb;
+  -color-alert-preferred-bg-pressed: #94cfff;
   -color-alert-destructive-fg: #ed2b2f;
   -color-alert-action-fg-disabled: #878787;
   -color-text-menu-bg: #3a3a3c;
@@ -2731,8 +2735,8 @@ Text {
   -color-button-border-pressed: transparent;
 }
 .dialog-pane > .button-bar > .container > .button:default {
-  -color-button-bg-pressed: -color-button-bg;
-  -color-button-fg-pressed: -color-button-on-primary-pressed;
+  -color-button-bg-pressed: -color-alert-preferred-bg-pressed;
+  -color-button-fg-pressed: -color-button-fg;
 }
 .dialog-pane > .button-bar > .container > .button.destructive {
   -color-button-fg: -color-on-surface;
@@ -3160,6 +3164,12 @@ Text {
 .tab-bar .tab:active .pill, .rail .tab:active .pill {
   -fx-background-color: -color-pressed;
 }
+.tab-bar .tab:disabled .icon, .tab-bar .tab:selected:disabled .icon, .tab-bar .tab:icon-start:selected:disabled .icon, .rail .tab:disabled .icon, .rail .tab:selected:disabled .icon, .rail .tab:icon-start:selected:disabled .icon {
+  -fx-border-color: -color-content-disabled;
+}
+.tab-bar .tab:disabled .label, .tab-bar .tab:selected:disabled .label, .tab-bar .tab:icon-start:selected:disabled .label, .rail .tab:disabled .label, .rail .tab:selected:disabled .label, .rail .tab:icon-start:selected:disabled .label {
+  -fx-text-fill: -color-content-disabled;
+}
 .tab-bar .tab .icon, .rail .tab .icon {
   -fx-border-color: -color-on-surface-variant;
 }
@@ -3203,12 +3213,6 @@ Text {
 }
 .tab-bar .tab:selected .pill, .tab-bar .tab:active .pill {
   -fx-background-color: transparent;
-}
-.tab-bar .tab:disabled .icon, .tab-bar .tab:selected:disabled .icon {
-  -fx-border-color: -color-content-disabled;
-}
-.tab-bar .tab:disabled .label, .tab-bar .tab:selected:disabled .label {
-  -fx-text-fill: -color-content-disabled;
 }
 
 .shell:top-tabs .tab-bar {
@@ -3271,6 +3275,9 @@ Text {
 }
 .shell:top-tabs .tab-bar .tab:selected .label {
   -fx-text-fill: -color-primary;
+}
+.shell:top-tabs .tab-bar .tab:disabled .label, .shell:top-tabs .tab-bar .tab:selected:disabled .label {
+  -fx-text-fill: -color-content-disabled;
 }
 .shell:top-tabs .tab-bar .tab:active {
   -fx-background-color: -color-pressed;
@@ -4569,6 +4576,9 @@ Text {
   -fx-border-color: -color-content-disabled;
 }
 .context-menu .menu-item:checked:disabled > .left-container > .check, .context-menu .menu-item:checked:disabled > .left-container > .radio {
+  -fx-background-color: -color-content-disabled;
+}
+.context-menu .menu-item:disabled > .right-container > .arrow {
   -fx-background-color: -color-content-disabled;
 }
 .context-menu .menu-item.title {
@@ -6664,6 +6674,12 @@ Text {
 .shell .rail .tab:icon-start .pill {
   -fx-padding: 0 16px;
   -fx-background-radius: 999px;
+}
+.shell .rail .tab:icon-start:disabled .icon, .shell .rail .tab:icon-start:selected:disabled .icon {
+  -fx-border-color: -color-content-disabled;
+}
+.shell .rail .tab:icon-start:disabled .label, .shell .rail .tab:icon-start:selected:disabled .label {
+  -fx-text-fill: -color-content-disabled;
 }
 
 .shell .rail > .header > .sidebar-toggle {

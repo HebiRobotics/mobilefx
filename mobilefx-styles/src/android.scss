@@ -158,6 +158,8 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   $tab-pill-bg-selected: -color-secondary-container,
   $tab-icon-selected: -color-on-secondary-container,
   $tab-label-selected: -color-tab-label-selected,
+  // a disabled item's icon and label: onSurfaceVariant at DisabledAlpha, as the disabled button's content
+  $tab-content-disabled: -color-button-fg-disabled,
   // Compose's Badge (BadgeTokens v0_103): a dot of 6 dp, a count 16 dp tall with 4 dp beside its text, BadgedBox's
   // BadgeOffset of 6 dp and BadgeWithContentHorizontalOffset 12 dp, BadgeWithContentVerticalOffset 14 dp
   $badge-dot-size: 6px,

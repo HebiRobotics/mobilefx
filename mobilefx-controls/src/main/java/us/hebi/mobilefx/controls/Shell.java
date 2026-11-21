@@ -2369,6 +2369,33 @@ public class Shell extends StackPane {
             badgeText.set(value);
         }
 
+        /**
+         * A disabled tab as UITabBarItem.isEnabled and Compose's NavigationBarItem(enabled = false): taps do nothing,
+         * {@link Shell#select} still shows it
+         */
+        public BooleanProperty disableProperty() {
+            return button.disableProperty();
+        }
+
+        public boolean isDisable() {
+            return button.isDisable();
+        }
+
+        public void setDisable(boolean value) {
+            button.setDisable(value);
+        }
+
+        /**
+         * Disabled by its own disable or the shell's, as JavaFX's Tab by its TabPane's
+         */
+        public ReadOnlyBooleanProperty disabledProperty() {
+            return button.disabledProperty();
+        }
+
+        public boolean isDisabled() {
+            return button.isDisabled();
+        }
+
         // see TabBarMinimize, the others out of reach while it minimizes and gone once it has
         void minimize(double progress, boolean selected) {
             minimized = progress;

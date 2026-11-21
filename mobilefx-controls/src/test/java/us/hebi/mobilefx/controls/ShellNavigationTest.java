@@ -1709,6 +1709,46 @@ public class ShellNavigationTest {
         });
     }
 
+    // a disabled tab as UITabBarItem.isEnabled and NavigationBarItem's enabled, in the bar and on the rail: no tap or
+    // reader's fire selects it, select from code does, and enabled again it takes taps
+    @FxTest
+    public void disabledTabTakesNoTaps() {
+        FxTester.runAndWait(() -> {
+            for (var form : new Object[][]{{MobileOs.IOS, 393.0}, {MobileOs.ANDROID, 393.0}, {MobileOs.ANDROID, 700.0}}) {
+                var platform = (MobileOs) form[0];
+                double width = (double) form[1];
+                String what = platform + " at " + width;
+                var shell = shell(platform, width, true);
+                var first = shell.getTabs().get(0);
+                var tab = shell.getTabs().get(1);
+                var second = shell.lookup("#tab-second");
+                assertFalse(tab.isDisabled(), what);
+
+                tab.setDisable(true);
+                assertTrue(tab.isDisable(), what);
+                assertTrue(tab.isDisabled(), what);
+                assertTrue(second.getPseudoClassStates().contains(PseudoClass.getPseudoClass("disabled")), what);
+                assertEquals(true, second.queryAccessibleAttribute(AccessibleAttribute.DISABLED), what);
+                tap(second);
+                fire(second);
+                assertSame(first, shell.getSelectedTab(), what + " after a tap");
+
+                shell.select(tab);
+                assertSame(tab, shell.getSelectedTab(), what + " from code");
+                assertTrue(second.getPseudoClassStates().contains(PseudoClass.getPseudoClass("selected")), what);
+                shell.select(first);
+
+                tab.setDisable(false);
+                shell.setDisable(true);
+                assertTrue(tab.isDisabled(), what + " in a disabled shell");
+                shell.setDisable(false);
+                assertFalse(second.getPseudoClassStates().contains(PseudoClass.getPseudoClass("disabled")), what);
+                tap(second);
+                assertSame(tab, shell.getSelectedTab(), what + " enabled again");
+            }
+        });
+    }
+
     // the handles of Shell.Tab: the item a tap selects and select(item) marks without its action
     @FxTest
     public void drawerItemsAsHandles() {

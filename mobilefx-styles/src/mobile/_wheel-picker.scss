@@ -38,8 +38,11 @@ $selection-radius: shape.$radius-small !default;
 }
 
 @if not platform.$ios {
-  // the rows in onSurface at 0.38 (ColorScheme.kt:1544), as a disabled list's text, Compose having no wheel
+  // the rows in onSurface at 0.38 (ColorScheme.kt:1544), as a disabled list's text, Compose having no wheel, the
+  // band in onSurface at 0.12 as a disabled selected chip's container (FilterChipTokens.kt:65-68)
   .wheel-picker:disabled {
+    -color-wheel-picker-selection: -color-container-disabled;
+
     > .item, > .selected-items > .selected-item {
       -fx-text-fill: -color-content-disabled;
     }
