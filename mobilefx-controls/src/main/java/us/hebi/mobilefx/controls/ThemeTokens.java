@@ -125,7 +125,7 @@ public final class ThemeTokens {
     static final Set<String> INTERNAL_ROOT_COLORS = Set.of(
             "-color-tint-1", "-color-tint-2", "-color-tint-3", "-color-tint-4",
             "-color-tint-5", "-color-tint-6", "-color-tint-7", "-color-tint-8",
-            "-color-alert-field-bg", "-color-alert-field-line",
+            "-color-alert-field-bg", "-color-alert-field-bg-pressed", "-color-alert-field-line",
             "-color-alert-message", "-color-alert-preferred-bg", "-color-alert-destructive-fg",
             "-color-alert-action-fg-disabled",
             "-color-avatar-1", "-color-avatar-2", "-color-avatar-3", "-color-avatar-4",
@@ -148,7 +148,7 @@ public final class ThemeTokens {
             "-color-button-primary-container-pressed", "-color-button-on-primary-container-pressed",
             "-color-button-success-pressed", "-color-button-on-success-pressed",
             "-color-button-error-pressed", "-color-button-on-error-pressed", "-color-hyperlink-text-pressed",
-            "-color-alert-destructive-fg-pressed", "-color-segment-fg-pressed",
+            "-color-segment-fg-pressed",
             "-color-joystick-fill-active",
             "-color-sidebar", "-color-sidebar-selected", "-color-sidebar-button", "-color-sidebar-button-rim",
             "-color-on-secondary",

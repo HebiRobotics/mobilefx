@@ -189,7 +189,11 @@ public class MotionLevelsTest {
                 toggle.arm();
             });
             FxTester.waitForEvents();
-            FxTester.runAndWait(button::disarm);
+            FxTester.runAndWait(() -> {
+                // as LiftBand at a lift
+                button.pseudoClassStateChanged(LiftBand.RELEASED, true);
+                button.disarm();
+            });
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 var thumb = (Region) toggle.lookup(".thumb");

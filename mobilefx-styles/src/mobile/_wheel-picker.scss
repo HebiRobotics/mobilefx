@@ -45,11 +45,13 @@ $selection-radius: shape.$radius-small !default;
     }
   }
 } @else {
-  // not measured: the rows faded in their own color, over the disabled label's
+  // a disabled wheel at alpha 0.4 as UIPickerColumnView, the rows in their own color over the disabled label's,
+  // measured on the iPhone, iOS 27 (native-reference.md, "Disabled menus, tabs, calendars, wheels")
   .wheel-picker:disabled {
+    -fx-opacity: 0.4;
+
     > .item, > .selected-items > .selected-item {
       -fx-text-fill: -color-on-surface;
-      -fx-opacity: 0.4;
     }
   }
 }

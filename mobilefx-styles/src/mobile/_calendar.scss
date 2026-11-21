@@ -106,10 +106,11 @@ $year-role: body !default;
       -fx-font-weight: $selected-font-weight;
     }
 
-    // Android's disabled colors are below
+    // a day outside min and max in quaternaryLabel, not faded, measured on the iPhone, iOS 27 (native-reference.md,
+    // "Disabled menus, tabs, calendars, wheels"); Android's disabled colors are below
     @if platform.$ios {
-      &:disabled {
-        -fx-opacity: 0.38;
+      &:unavailable {
+        -fx-text-fill: -color-content-disabled-variant;
       }
     }
   }
@@ -147,7 +148,24 @@ $year-role: body !default;
   }
 }
 
-@if not platform.$ios {
+@if platform.$ios {
+  // the inline UIDatePicker disabled: the whole calendar at alpha 0.3 with the tint in secondaryLabel, a gray
+  // selection, the labels unchanged, measured on the iPhone, iOS 27 (native-reference.md, "Disabled menus, tabs,
+  // calendars, wheels")
+  .calendar-view:disabled {
+    -color-calendar-nav: -color-on-surface-variant;
+    -fx-opacity: 0.3;
+
+    > .pages > .month > .day:today {
+      -fx-text-fill: -color-on-surface-variant;
+    }
+
+    > .pages > .month > .day:selected {
+      -fx-background-color: -color-on-surface-variant;
+      -fx-text-fill: -color-on-primary;
+    }
+  }
+} @else {
   // Compose's DatePicker colors for a disabled day or year (androidx-main 0fdef378, DatePicker.kt:585-616): the text
   // in onSurface at 0.38, a selected one in the primary at 0.38 under onPrimary at 0.38, and the month's button and
   // the arrows to the months beside as disabled icon buttons (DatePicker.kt:2505-2520), onSurface at 0.38. The

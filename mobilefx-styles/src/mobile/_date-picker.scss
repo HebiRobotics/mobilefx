@@ -3,6 +3,7 @@
 @use "config" as cfg;
 @use "effects";
 @use "icons";
+@use "platform";
 
 $color-bg:              -color-list-cell;
 $color-border:          -color-outline;
@@ -163,9 +164,14 @@ $chrono-cell-padding: 0.083333em $cell-padding-x 0.083333em 0.333333em;
         -fx-fill: -color-date-chrono-fg;
       }
 
-      // a day the cell factory disables, faded on both platforms, not measured
+      // a day the cell factory disables, in quaternaryLabel on iOS as UICalendarView's days outside its range
+      // (native-reference.md, "Disabled menus, tabs, calendars, wheels"), faded on Android, not measured
       &:disabled {
-        -fx-opacity: 0.4;
+        @if platform.$ios {
+          -fx-text-fill: -color-content-disabled-variant;
+        } @else {
+          -fx-opacity: 0.4;
+        }
       }
     }
 

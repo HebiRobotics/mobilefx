@@ -142,6 +142,11 @@ public class TouchMenuButtonSkin extends SkinBase<MenuButton> {
             popup.show(button, button.getPopupSide(), 0, 0);
         }
         touch.shown(inScene ? sceneMenu : null);
+        // the button fades back from its open look once the menu goes, as after a lift
+        if (!button.isShowing() && MobileTheme.getPlatform() == MobileOs.IOS) {
+            button.pseudoClassStateChanged(LiftBand.RELEASED, true);
+            MobileRoot.afterNextLayout(button, () -> button.pseudoClassStateChanged(LiftBand.RELEASED, false));
+        }
     }
 
     // the keys of a keyboard go to the window's rows, as the stock MenuButtonSkin

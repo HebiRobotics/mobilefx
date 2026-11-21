@@ -48,7 +48,7 @@ import java.util.stream.IntStream;
  * ("previous", "next") on the trailing side, the weekdays ("weekday") from the format locale's first day
  * of the week, named as -mobile-weekday-style says, UICalendarView's "MON" (short-standalone) or Material's
  * "M" (narrow-standalone), and six rows of days ("day") in a "month". A day is :selected, :today,
- * :disabled outside min and max, and :keyboard-focus where the arrow keys are. The month slides sideways
+ * :disabled and :unavailable outside min and max, and :keyboard-focus where the arrow keys are. The month slides sideways
  * after a chevron and follows a finger's swipe, it jumps without motion. A tap on the title shows
  * what -mobile-year-picker says instead of the days, the title is then :expanded. UIKit's wheels for month
  * and year ("wheel-picker") under a band ("selection") show their month at once, and a tap on the title
@@ -319,7 +319,9 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
             var date = grid.dates[i];
             var day = grid.days.get(i);
             boolean selected = date != null && date.equals(value);
-            day.setDisable(date != null && !inRange(date));
+            boolean unavailable = date != null && !inRange(date);
+            day.setDisable(unavailable);
+            day.pseudoClassStateChanged(UNAVAILABLE, unavailable);
             day.pseudoClassStateChanged(TODAY, date != null && date.equals(today));
             day.pseudoClassStateChanged(KEYBOARD_FOCUS, keyboardFocus && date != null && date.equals(focus));
             if (day.getPseudoClassStates().contains(SELECTED) != selected) {
@@ -722,6 +724,8 @@ class CalendarViewSkin extends MotionSkin<CalendarView> {
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass TODAY = PseudoClass.getPseudoClass("today");
     private static final PseudoClass KEYBOARD_FOCUS = PseudoClass.getPseudoClass("keyboard-focus");
+    // a day outside min and max, which UICalendarView draws apart from a disabled calendar's days
+    private static final PseudoClass UNAVAILABLE = PseudoClass.getPseudoClass("unavailable");
     private static final PseudoClass EXPANDED = PseudoClass.getPseudoClass("expanded");
     // UICalendarView's "MON" and Material's "M", by default the phone's system's
     private static final TextStyle DEFAULT_WEEKDAY_STYLE = Motion.ANDROID ? TextStyle.NARROW_STANDALONE : TextStyle.SHORT_STANDALONE;

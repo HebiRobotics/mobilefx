@@ -16,7 +16,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.IndexRange;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
@@ -689,6 +691,61 @@ public class TouchHoldTest {
         });
     }
 
+    // :released for the CSS pass after a lift that lets go of the press, none for a lift beyond the band or for
+    // colors set by code. A MenuButton's menu takes the touch at the press, the button gets it when the menu goes.
+    @Test
+    public void liftGivesTheReleaseFade() throws Exception {
+        var controls = FxTester.runAndWait(() -> {
+            var split = new SplitMenuButton(new MenuItem("Item"));
+            split.setText("Split");
+            return List.<ButtonBase>of(new Button("Button"), new ToggleButton("Toggle"), new Hyperlink("Link"), split);
+        });
+        var scene = show(MobileOs.IOS, controls.toArray(Node[]::new));
+        var finger = FxTester.runAndWait(() -> new Finger(scene));
+        for (ButtonBase control : controls) {
+            String what = control.getText();
+            FxTester.runAndWait(() -> {
+                finger.down(center(control instanceof SplitMenuButton ? control.lookup(".label") : control));
+                assertFalse(isReleased(control), what + " while held");
+                finger.lift();
+                assertTrue(isReleased(control), what);
+            });
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !isReleased(control)));
+        }
+
+        var split = (SplitMenuButton) controls.get(3);
+        var menu = FxTester.runAndWait(() -> new MenuButton("Menu", null, new MenuItem("Item")));
+        FxTester.runAndWait(() -> ((VBox) split.getParent()).getChildren().add(menu));
+        FxTester.waitForEvents();
+        for (MenuButton opener : List.of(menu, split)) {
+            String what = opener.getText();
+            FxTester.runAndWait(() -> {
+                finger.down(center(opener instanceof SplitMenuButton ? opener.lookup(".arrow-button") : opener));
+                finger.lift();
+                assertTrue(opener.isShowing(), what);
+                assertFalse(isReleased(opener), what + " while its menu shows");
+                opener.hide();
+                assertTrue(isReleased(opener), what + " once its menu goes");
+            });
+            FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !isReleased(opener)));
+        }
+
+        var button = controls.get(0);
+        var toggle = (ToggleButton) controls.get(1);
+        FxTester.runAndWait(() -> {
+            finger.down(center(button));
+            finger.move(below(button, 90));
+            finger.lift();
+            assertFalse(isReleased(button), "a lift beyond the band");
+            toggle.setSelected(true);
+            toggle.setSelected(false);
+            button.setDisable(true);
+            button.setDisable(false);
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> controls.forEach(control -> assertFalse(isReleased(control), control.getText() + " set by code")));
+    }
+
     // a View's press is gone once the finger leaves it
     @FxTest
     public void androidButtonLetsGoAtItsEdge() throws Exception {
@@ -1038,6 +1095,10 @@ public class TouchHoldTest {
                 && !popup.getContent().isEmpty() && popup.getContent().get(0).getStyleClass().contains("text-menu")
                 || window.isShowing() && window.getScene().getRoot().lookup(".mobile-root") != null
                 && window.getScene().getRoot().lookup(".text-menu") != null);
+    }
+
+    private static boolean isReleased(Node node) {
+        return node.getPseudoClassStates().contains(LiftBand.RELEASED);
     }
 
     private static Point2D center(Node node) {

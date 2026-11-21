@@ -91,13 +91,6 @@ $separator-padding:       map.get(cfg.$separators, "small");
       -fx-background-color: $color-menuitem-fg-hover;
     }
   }
-
-  // not measured, a row faded on iOS, Android's disabled colors are in _menu.scss
-  @if platform.$ios {
-    &:disabled {
-      -fx-opacity: 0.4;
-    }
-  }
 }
 
 .radio-menu-item:checked>.left-container>.radio,

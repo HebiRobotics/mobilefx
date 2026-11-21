@@ -137,6 +137,23 @@ $list-max-width: null !default;
     &.destructive > .graphic-container > .icon {
       -fx-border-color: -color-error;
     }
+
+    // UIMenu's disabled row, measured on the iPhone, iOS 27 (native-reference.md, "Disabled menus, tabs, calendars,
+    // wheels"): the title, a destructive one too, the image and the checkmark in tertiaryLabel, not faded; before the
+    // section title below, which is a disabled item in its own color
+    @if $ios {
+      &:disabled > .label, &.destructive:disabled > .label {
+        -fx-text-fill: -color-content-disabled;
+      }
+
+      &:disabled > .graphic-container > .icon {
+        -fx-border-color: -color-content-disabled;
+      }
+
+      &:checked:disabled > .left-container > .check, &:checked:disabled > .left-container > .radio {
+        -fx-background-color: -color-content-disabled;
+      }
+    }
   }
 
   // UIMenu's inline section title, muted, and Compose's DropdownMenuGroupLabel, Label Large in the menu's

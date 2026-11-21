@@ -33,7 +33,6 @@ ios | Dialogs and snackbars + choice dialog | opened
 ios | Dialogs and snackbars + context menu | clip | .scene-menu .context-menu MenuRows.menu-rows
 ios | Dialogs and snackbars + context menu | opened
 ios | Dialogs and snackbars + menu | clip | .scene-menu .context-menu MenuRows.menu-rows
-ios | Dialogs and snackbars + menu | opacity | .context-menu .menu-rows Row.menu-item
 ios | Dialogs and snackbars + menu | opened
 ios | Dialogs and snackbars + popup | opened
 ios | Dialogs and snackbars + prompt | opened
@@ -47,7 +46,6 @@ ios | Open choice box + popup | clip | .scene-menu .context-menu MenuRows.menu-r
 ios | Open choice box + popup | opened
 ios | Open combo box + popup | opened
 ios | Open menu button + popup | clip | .scene-menu .context-menu MenuRows.menu-rows
-ios | Open menu button + popup | opacity | .context-menu .menu-rows Row.menu-item
 ios | Open menu button + popup | opened
 ios | Open search view - demo | opacity | .shell .frame Region.edge-fade
 ios | Photo Viewer - demo | opacity | .shell .frame Region.edge-fade
@@ -72,13 +70,9 @@ ios | [disabled] | opacity | .scroll-pane .viewport Joystick.joystick
 ios | [disabled] | opacity | .scroll-pane .viewport Joystick.joystick.large
 ios | [disabled] | opacity | .scroll-pane .viewport Slider.slider
 ios | [disabled] | opacity | .scroll-pane .viewport Switch.toggle-button.switch
-ios | [disabled] | opacity | .time-picker .wheel-picker Label.label.item.type-wheel
 ios | [disabled] | opacity | .titled-pane .title Label.label.text.type-body
 ios | [disabled] | opacity | .titled-pane .title StackPane.arrow-button
 ios | [disabled] | opacity | .viewport .card Joystick.joystick
-ios | [disabled] | opacity | .viewport .wheel-picker Label.label.item.type-wheel
-ios | [disabled] | opacity | .wheel-date-picker .wheel-picker Label.label.item.type-wheel
-ios | [disabled] | opacity | .wheel-picker .selected-items Label.label.selected-item.type-wheel
 ios | [pressed] | fill-radii | .trailing .spinner .decrement-arrow-button
 ios | [pressed] | fill-radii | .trailing .spinner .increment-arrow-button
 ios | [pressed] | fill-radii | .viewport .spinner .decrement-arrow-button

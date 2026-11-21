@@ -88,6 +88,8 @@ public class CalendarViewTest {
             layOut(MobileOs.IOS, calendar);
             assertTrue(day(calendar, 4).isDisabled());
             assertFalse(day(calendar, 5).isDisabled());
+            assertTrue(unavailable(day(calendar, 4)));
+            assertFalse(unavailable(day(calendar, 5)));
             tap(day(calendar, 4));
             assertEquals(LocalDate.of(2026, 10, 14), calendar.getValue(), "a day before min");
             assertTrue(button(calendar, "previous").isDisabled(), "no month before min");
@@ -98,6 +100,10 @@ public class CalendarViewTest {
             assertTrue(button(calendar, "next").isDisabled(), "no month after max");
             assertFalse(day(calendar, 20).isDisabled());
             assertTrue(day(calendar, 21).isDisabled());
+
+            calendar.setDisable(true);
+            assertFalse(unavailable(day(calendar, 20)), "a disabled calendar's day");
+            assertTrue(unavailable(day(calendar, 21)));
         });
     }
 
@@ -453,6 +459,10 @@ public class CalendarViewTest {
 
     private static boolean selected(Node node) {
         return node.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("selected"));
+    }
+
+    private static boolean unavailable(Node node) {
+        return node.getPseudoClassStates().stream().anyMatch(state -> state.getPseudoClassName().equals("unavailable"));
     }
 
     private static boolean keyboardFocus(Node node) {

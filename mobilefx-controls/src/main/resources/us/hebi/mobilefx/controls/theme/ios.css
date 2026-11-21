@@ -225,7 +225,6 @@ Text {
   -color-button-error-pressed: rgba(255, 56, 60, 0.75);
   -color-button-on-error-pressed: rgba(255, 255, 255, 0.75);
   -color-hyperlink-text-pressed: rgba(0, 122, 255, 0.75);
-  -color-alert-destructive-fg-pressed: rgba(237, 43, 47, 0.75);
   -color-segment-fg-pressed: rgba(0, 0, 0, 0.2);
   -color-joystick-fill: -color-secondary-container;
   -color-joystick-fill-active: rgba(118, 118, 128, 0.2);
@@ -250,6 +249,7 @@ Text {
   -color-tab-top-bar-shadow: rgba(0, 0, 0, 0.012);
   -color-tab-top-selected: #e8e8e9;
   -color-alert-field-bg: #d4d4d4;
+  -color-alert-field-bg-pressed: #e6e6e6;
   -color-alert-field-line: #949494;
   -color-alert-message: #8d8d8d;
   -color-alert-preferred-bg: #0085fb;
@@ -362,7 +362,6 @@ Text {
     -color-button-success-pressed: #59da79;
     -color-button-error-pressed: #ff686a;
     -color-hyperlink-text-pressed: #3a9dff;
-    -color-alert-destructive-fg-pressed: #ff8689;
     -color-segment-fg-pressed: rgba(255, 255, 255, 0.2);
     -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
     -color-segment-fg-disabled: rgba(140, 140, 140, 0.35);
@@ -380,6 +379,7 @@ Text {
     -color-tab-top-bar-shadow: transparent;
     -color-tab-top-selected: #080808;
     -color-alert-field-bg: #3e3e3e;
+    -color-alert-field-bg-pressed: #2d2d2d;
     -color-alert-field-line: #8e8e93;
     -color-alert-message: #6e6e6e;
     -color-alert-preferred-bg: #13a4ff;
@@ -455,7 +455,6 @@ Text {
   -color-button-success-pressed: #59da79;
   -color-button-error-pressed: #ff686a;
   -color-hyperlink-text-pressed: #3a9dff;
-  -color-alert-destructive-fg-pressed: #ff8689;
   -color-segment-fg-pressed: rgba(255, 255, 255, 0.2);
   -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
   -color-segment-fg-disabled: rgba(140, 140, 140, 0.35);
@@ -473,6 +472,7 @@ Text {
   -color-tab-top-bar-shadow: transparent;
   -color-tab-top-selected: #080808;
   -color-alert-field-bg: #3e3e3e;
+  -color-alert-field-bg-pressed: #2d2d2d;
   -color-alert-field-line: #8e8e93;
   -color-alert-message: #6e6e6e;
   -color-alert-preferred-bg: #13a4ff;
@@ -558,7 +558,6 @@ Text {
   -color-button-error-pressed: rgba(255, 56, 60, 0.75);
   -color-button-on-error-pressed: rgba(255, 255, 255, 0.75);
   -color-hyperlink-text-pressed: rgba(0, 122, 255, 0.75);
-  -color-alert-destructive-fg-pressed: rgba(237, 43, 47, 0.75);
   -color-segment-fg-pressed: rgba(0, 0, 0, 0.2);
   -color-joystick-fill: -color-secondary-container;
   -color-joystick-fill-active: rgba(118, 118, 128, 0.2);
@@ -583,6 +582,7 @@ Text {
   -color-tab-top-bar-shadow: rgba(0, 0, 0, 0.012);
   -color-tab-top-selected: #e8e8e9;
   -color-alert-field-bg: #d4d4d4;
+  -color-alert-field-bg-pressed: #e6e6e6;
   -color-alert-field-line: #949494;
   -color-alert-message: #8d8d8d;
   -color-alert-preferred-bg: #0085fb;
@@ -1246,9 +1246,6 @@ Text {
 .menu-item:focused > .right-container > .arrow {
   -fx-background-color: -color-on-surface;
 }
-.menu-item:disabled {
-  -fx-opacity: 0.4;
-}
 
 .radio-menu-item:checked > .left-container > .radio,
 .check-menu-item:checked > .left-container > .check {
@@ -1745,7 +1742,7 @@ Text {
   -fx-fill: -color-date-chrono-fg;
 }
 .date-picker-popup > .calendar-grid > .day-cell:disabled {
-  -fx-opacity: 0.4;
+  -fx-text-fill: -color-content-disabled-variant;
 }
 .date-picker-popup > .calendar-grid .day-name-cell {
   -fx-padding: 8px 4px 8px 4px;
@@ -2710,8 +2707,8 @@ Text {
   -color-button-bg: -color-alert-field-bg;
 }
 .dialog-pane > .button-bar > .container > .button, .dialog-pane > .button-bar > .container > .button.cancel:default {
-  -color-button-bg-pressed: -color-button-bg;
-  -color-button-fg-pressed: -color-button-gray-fg-pressed;
+  -color-button-bg-pressed: -color-alert-field-bg-pressed;
+  -color-button-fg-pressed: -color-button-fg;
 }
 .dialog-pane > .button-bar > .container > .button:default {
   -color-button-bg: -color-alert-preferred-bg;
@@ -2734,14 +2731,12 @@ Text {
   -color-button-border-pressed: transparent;
 }
 .dialog-pane > .button-bar > .container > .button:default {
+  -color-button-bg-pressed: -color-button-bg;
   -color-button-fg-pressed: -color-button-on-primary-pressed;
 }
 .dialog-pane > .button-bar > .container > .button.destructive {
   -color-button-fg: -color-on-surface;
   -fx-text-fill: -color-alert-destructive-fg;
-}
-.dialog-pane > .button-bar > .container > .button.destructive:armed {
-  -fx-text-fill: -color-alert-destructive-fg-pressed;
 }
 .dialog-pane > .button-bar > .container > .button:disabled, .dialog-pane > .button-bar > .container > .button:default:disabled {
   -color-button-bg: -color-alert-field-bg;
@@ -3208,6 +3203,12 @@ Text {
 }
 .tab-bar .tab:selected .pill, .tab-bar .tab:active .pill {
   -fx-background-color: transparent;
+}
+.tab-bar .tab:disabled .icon, .tab-bar .tab:selected:disabled .icon {
+  -fx-border-color: -color-content-disabled;
+}
+.tab-bar .tab:disabled .label, .tab-bar .tab:selected:disabled .label {
+  -fx-text-fill: -color-content-disabled;
 }
 
 .shell:top-tabs .tab-bar {
@@ -4171,21 +4172,21 @@ Text {
   transition: -fx-min-width 200ms ease-out, -fx-max-width 200ms ease-out;
 }
 
-.button, .toggle-button, .menu-button, .split-menu-button, .hyperlink {
-  transition: -fx-background-color 240ms cubic-bezier(0.41, 0.1, 0.58, 1.04), -fx-text-fill 240ms cubic-bezier(0.41, 0.1, 0.58, 1.04);
+.button:released, .toggle-button:released, .menu-button:released, .split-menu-button:released, .hyperlink:released {
+  transition: -fx-background-color 250ms cubic-bezier(0.42, 0, 0.58, 1), -fx-text-fill 250ms cubic-bezier(0.42, 0, 0.58, 1);
 }
 .button:armed, .button:showing, .button:canceled, .toggle-button:armed, .toggle-button:showing, .toggle-button:canceled, .menu-button:armed, .menu-button:showing, .menu-button:canceled, .split-menu-button:armed, .split-menu-button:showing, .split-menu-button:canceled, .hyperlink:armed, .hyperlink:showing, .hyperlink:canceled {
   transition: all 0ms;
 }
 
-.menu-button > .label, .split-menu-button > .label {
-  transition: -fx-text-fill 240ms cubic-bezier(0.41, 0.1, 0.58, 1.04);
+.menu-button:released > .label, .split-menu-button:released > .label {
+  transition: -fx-text-fill 250ms cubic-bezier(0.42, 0, 0.58, 1);
 }
 .menu-button:armed > .label, .menu-button:showing > .label, .menu-button:canceled > .label, .split-menu-button:armed > .label, .split-menu-button:showing > .label, .split-menu-button:canceled > .label {
   transition: all 0ms;
 }
 
-.chip {
+.chip, .chip:released {
   transition: all 0ms;
 }
 
@@ -4560,6 +4561,15 @@ Text {
 }
 .context-menu .menu-item.destructive > .graphic-container > .icon {
   -fx-border-color: -color-error;
+}
+.context-menu .menu-item:disabled > .label, .context-menu .menu-item.destructive:disabled > .label {
+  -fx-text-fill: -color-content-disabled;
+}
+.context-menu .menu-item:disabled > .graphic-container > .icon {
+  -fx-border-color: -color-content-disabled;
+}
+.context-menu .menu-item:checked:disabled > .left-container > .check, .context-menu .menu-item:checked:disabled > .left-container > .radio {
+  -fx-background-color: -color-content-disabled;
 }
 .context-menu .menu-item.title {
   -fx-pref-height: 28px;
@@ -5681,9 +5691,11 @@ Text {
   -fx-font-size: 21px;
 }
 
+.wheel-picker:disabled {
+  -fx-opacity: 0.4;
+}
 .wheel-picker:disabled > .item, .wheel-picker:disabled > .selected-items > .selected-item {
   -fx-text-fill: -color-on-surface;
-  -fx-opacity: 0.4;
 }
 
 .color-grid > .outline {
@@ -5787,8 +5799,8 @@ Text {
   -fx-text-fill: -color-on-primary;
   -fx-font-weight: bold;
 }
-.calendar-view > .pages > .month > .day:disabled {
-  -fx-opacity: 0.38;
+.calendar-view > .pages > .month > .day:unavailable {
+  -fx-text-fill: -color-content-disabled-variant;
 }
 .calendar-view > .years .year-grid {
   -fx-padding: 0;
@@ -5819,6 +5831,18 @@ Text {
   -fx-background-color: -color-primary;
   -fx-text-fill: -color-on-primary;
   -fx-font-weight: bold;
+}
+
+.calendar-view:disabled {
+  -color-calendar-nav: -color-on-surface-variant;
+  -fx-opacity: 0.3;
+}
+.calendar-view:disabled > .pages > .month > .day:today {
+  -fx-text-fill: -color-on-surface-variant;
+}
+.calendar-view:disabled > .pages > .month > .day:selected {
+  -fx-background-color: -color-on-surface-variant;
+  -fx-text-fill: -color-on-primary;
 }
 
 .combo-box-popup > .calendar-view {

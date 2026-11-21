@@ -470,17 +470,22 @@ public class PressStatesTest {
                 FxTester.runAndWait(() -> {
                     assertNotEquals(rest, control.getTextFill(), control.getText() + " takes its pressed color at once");
                     control.addEventHandler(TransitionEvent.ANY, onTransition);
+                    // as LiftBand at a lift
+                    control.pseudoClassStateChanged(LiftBand.RELEASED, true);
                     control.disarm();
                 });
                 if (reducedMotion) {
                     FxTester.waitForEvents();
                 } else {
-                    // a tap as short as this one still plays the whole fade
+                    // a tap as short as this one still plays the whole fade, also once :released is gone
+                    FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> !events.isEmpty()));
+                    FxTester.runAndWait(() -> control.pseudoClassStateChanged(LiftBand.RELEASED, false));
                     FxTester.waitFor(2, TimeUnit.SECONDS, () -> FxTester.runAndWait(() -> events.stream()
                             .anyMatch(event -> event.getEventType() == TransitionEvent.END)));
                 }
                 FxTester.runAndWait(() -> {
                     control.removeEventHandler(TransitionEvent.ANY, onTransition);
+                    control.pseudoClassStateChanged(LiftBand.RELEASED, false);
                     assertEquals(rest, control.getTextFill(), control.getText());
                     if (reducedMotion) {
                         assertEquals(List.of(), events, control.getText() + " without motion");
@@ -491,6 +496,40 @@ public class PressStatesTest {
                 });
             }
         }
+    }
+
+    // UIButton's selection and isEnabled set by code change in one frame, measured on iOS 27
+    @FxTest
+    public void iosColorsSetByCodeChangeAtOnce() throws Exception {
+        var button = new Button("button");
+        var toggle = new ToggleButton("toggle");
+        var link = new Hyperlink("link");
+        var scene = FxTester.showScene(() -> {
+            var content = new Scene(new VBox(button, toggle, link), 393, 600);
+            content.setUserAgentStylesheet(MobileTheme.getStylesheet(MobileOs.IOS));
+            return content;
+        }, 393, 600);
+        FxTester.runAndWait(() -> MotionScenes.setAnimations(scene, Animations.FULL));
+        FxTester.waitForEvents();
+        var events = new ArrayList<TransitionEvent>();
+        EventHandler<TransitionEvent> onTransition = events::add;
+        FxTester.runAndWait(() -> {
+            scene.getRoot().addEventFilter(TransitionEvent.ANY, onTransition);
+            toggle.setSelected(true);
+            button.setDisable(true);
+            link.setDisable(true);
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            toggle.setSelected(false);
+            button.setDisable(false);
+            link.setDisable(false);
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            scene.getRoot().removeEventFilter(TransitionEvent.ANY, onTransition);
+            assertEquals(List.of(), events);
+        });
     }
 
     private static Node ripple(Node node) {

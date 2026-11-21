@@ -53,8 +53,10 @@ $icon-button-tonal-selected-bg: -color-on-surface-variant !default;
 $icon-button-tonal-selected-fg: -color-inverse-on-surface !default;
 // the durations of Motion.java
 $motion-medium: 200ms;
-// UIButton's highlight back after the release, Motion.BUTTON_RELEASE
-$button-release: 240ms cubic-bezier(0.41, 0.1, 0.58, 1.04) !default;
+// UIButton's highlight back after the release, Motion.BUTTON_RELEASE: a CABasicAnimation on backgroundColor and a fade
+// of the label, both 250 ms easeInEaseOut, read off the layers on iOS 27 (MotionRef Disabled8,
+// scratch/parity/ios/disabled-controls/round2/dumps/anim-Disabled8-taps.txt)
+$button-release: 250ms cubic-bezier(0.42, 0, 0.58, 1) !default;
 // the switch's track and its round thumb
 $switch-track-width: 51px !default;
 $switch-track-height: 31px !default;
@@ -809,10 +811,11 @@ $tab-badge-offset-y: null !default;
           -color-button-bg: -color-alert-field-bg;
         }
 
-        // a pressed action keeps its capsule, its label takes a gray or filled button's, not measured
+        // a pressed action keeps its label, the capsule goes lighter (native-reference.md, "Alert and action-sheet
+        // actions")
         > .button, > .button.cancel:default {
-          -color-button-bg-pressed: -color-button-bg;
-          -color-button-fg-pressed: -color-button-gray-fg-pressed;
+          -color-button-bg-pressed: -color-alert-field-bg-pressed;
+          -color-button-fg-pressed: -color-button-fg;
         }
 
         // the preferred action, a default button by its ButtonData, in bold white on the alert's blue, which is not
@@ -842,7 +845,9 @@ $tab-badge-offset-y: null !default;
           -color-button-border-pressed: button.$color-border-pressed;
         }
 
+        // the preferred action keeps its capsule pressed, its label takes a filled button's, not measured
         > .button:default {
+          -color-button-bg-pressed: -color-button-bg;
           -color-button-fg-pressed: -color-button-on-primary-pressed;
         }
 
@@ -850,10 +855,6 @@ $tab-badge-offset-y: null !default;
         > .button.destructive {
           -color-button-fg: $button-fg;
           -fx-text-fill: -color-alert-destructive-fg;
-        }
-
-        > .button.destructive:armed {
-          -fx-text-fill: -color-alert-destructive-fg-pressed;
         }
 
         // a disabled action keeps the plain capsule under a gray label, a preferred one too (measured on the iPhone,
@@ -2039,6 +2040,18 @@ $ios-safe-area-bottom: 34px !default;
 
     &:selected .pill, &:active .pill {
       -fx-background-color: transparent;
+    }
+
+    // a disabled UITabBarItem's title and image in tertiaryLabel, also the selected one's, not faded, measured on
+    // the iPhone, iOS 27 (native-reference.md, "Disabled menus, tabs, calendars, wheels")
+    &:disabled, &:selected:disabled {
+      .icon {
+        -fx-border-color: -color-content-disabled;
+      }
+
+      .label {
+        -fx-text-fill: -color-content-disabled;
+      }
     }
   }
 }
@@ -3422,10 +3435,12 @@ $ios-safe-area-bottom: 34px !default;
     transition: -fx-min-width $motion-medium ease-out, -fx-max-width $motion-medium ease-out;
   }
 
-  // UIButton takes its highlighted colors in one frame and fades back after the release, at once for a long press
-  // that lifts it
+  // UIButton takes its highlighted colors in one frame and fades back after the release (:released, LiftBand), at
+  // once for a long press that lifts it; colors set by code, a selection or isEnabled, change at once
   .button, .toggle-button, .menu-button, .split-menu-button, .hyperlink {
-    transition: -fx-background-color $button-release, -fx-text-fill $button-release;
+    &:released {
+      transition: -fx-background-color $button-release, -fx-text-fill $button-release;
+    }
 
     &:armed, &:showing, &:canceled {
       transition: all 0ms;
@@ -3433,7 +3448,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   .menu-button, .split-menu-button {
-    > .label {
+    &:released > .label {
       transition: -fx-text-fill $button-release;
     }
 
@@ -3445,7 +3460,7 @@ $ios-safe-area-bottom: 34px !default;
   }
 
   // chips show and drop their state layer at once
-  .chip {
+  .chip, .chip:released {
     transition: all 0ms;
   }
 
