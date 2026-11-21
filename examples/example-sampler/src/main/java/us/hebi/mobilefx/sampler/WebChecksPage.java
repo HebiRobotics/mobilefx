@@ -42,7 +42,7 @@ import java.util.function.Consumer;
  * @author Florian Enner
  * @since 20 Nov 2026
  */
-@Reachable(resources = "checks/web/*.html")
+@Reachable(resources = {"checks/web/*.html", "checks/web/assets/*"})
 final class WebChecksPage {
 
     static Shell create() {
@@ -68,6 +68,7 @@ final class WebChecksPage {
                 row(shell, "scroll", "Scroll offsets and zoom", WebChecksPage::scroll),
                 row(shell, "scheme", "Light and dark pages", check -> check.load("scheme.html")),
                 row(shell, "autoplay", "Autoplay with sound", WebChecksPage::autoplay),
+                row(shell, "assets", "Bundled pages", WebChecksPage::assets),
                 row(shell, "open", "Open native views", WebChecksPage::open));
         shell.addTab("Web", Icons.CHECK, new Page("Web checks", Page.scrollPane(rows)));
         return shell;
@@ -327,6 +328,14 @@ final class WebChecksPage {
         check.load("autoplay.html", SITE + "/");
     }
 
+    // the fixture folder from the asset origin, whose page logs what its script, style and fetches got
+    private static void assets(Check check) {
+        var webView = check.webView;
+        webView.setOnConsoleMessage(event -> check.log(event.getEventType().getName() + " " + event.getMessage()));
+        webView.setAssets(ASSETS);
+        webView.load(webView.getAssetOrigin() + "/index.html");
+    }
+
     // the open handles of each kind, which come back down once a closed view is gone, on Android after its main thread
     // unregistered it
     private static void open(Check check) {
@@ -448,6 +457,7 @@ final class WebChecksPage {
     }
 
     private static final String SITE = "https://www.hebirobotics.com";
+    private static final String ASSETS = "/us/hebi/mobilefx/sampler/checks/web/assets";
     private static final String ECHO = "https://httpbin.org";
     private static final String AUTH = ECHO + "/basic-auth/user/passwd"; // a login for user and passwd
 

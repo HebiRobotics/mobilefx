@@ -17,6 +17,7 @@ import javafx.beans.property.StringProperty;
 import javafx.event.EventHandler;
 import javafx.scene.paint.Color;
 import javafx.util.Callback;
+import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.host.MobileFx;
 
@@ -268,6 +269,34 @@ public class WebView extends NativeView {
         autoplay.set(value);
     }
 
+    /**
+     * The classpath folder that getAssetOrigin() serves, such as /us/hebi/app/web, null by default for none. Its files
+     * must be in the image, as with @Reachable(resources = ...), and are sent whole with the MIME type of their
+     * extension, text as UTF-8; paths that are missing or leave the folder get a 404. On iOS a change recreates the
+     * native web view, which loads the current page again and starts its history over, so set it before the first load
+     */
+    public final StringProperty assetsProperty() {
+        return assets;
+    }
+
+    public final String getAssets() {
+        return assets.get();
+    }
+
+    public final void setAssets(String value) {
+        assets.set(value);
+    }
+
+    /**
+     * The origin of the assets' files, so a page loads as getAssetOrigin() + "/index.html":
+     * https://appassets.androidplatform.net on Android and app://localhost on iOS, whose WKWebView serves no https of
+     * its own. Null on the desktop, which loads nothing
+     */
+    public final String getAssetOrigin() {
+        return MobilePlatform.isAndroid() ? "https://appassets.androidplatform.net"
+                : MobilePlatform.isIos() ? "app://localhost" : null;
+    }
+
     /** The user agent the pages are loaded with, null by default for the platform's own */
     public final StringProperty userAgentProperty() {
         return userAgent;
@@ -514,6 +543,12 @@ public class WebView extends NativeView {
         @Override
         protected void invalidated() {
             engine.setAutoplay(get());
+        }
+    };
+    private final StringProperty assets = new SimpleStringProperty(this, "assets") {
+        @Override
+        protected void invalidated() {
+            engine.setAssets(get());
         }
     };
     private final StringProperty userAgent = new SimpleStringProperty(this, "userAgent") {

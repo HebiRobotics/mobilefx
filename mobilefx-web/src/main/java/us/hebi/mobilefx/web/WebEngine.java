@@ -17,6 +17,7 @@ import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
+import org.graalvm.nativeimage.c.type.VoidPointer;
 import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.MobilePlatform;
@@ -24,8 +25,11 @@ import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobile.platform.internal.NativeHandles;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -560,6 +564,59 @@ final class WebEngine {
         }
     }
 
+    // the classpath folder of the asset origin's files, with a leading and no trailing slash, "" for the root
+    void setAssets(String folder) {
+        checkThread();
+        if (folder != null) {
+            folder = folder.replaceAll("^/+|/+$", "");
+            folder = folder.isEmpty() ? "" : "/" + folder;
+        }
+        assets = folder;
+        if (!closed && id != 0) {
+            setAssets0(id, folder != null ? 1 : 0);
+        }
+    }
+
+    // any thread: the file at the asset origin's path, null without one, outside the folder or unreadable
+    byte[] readAsset(String path) {
+        String folder = assets;
+        if (folder == null || path == null || !path.startsWith("/")) {
+            return null;
+        }
+        for (String segment : path.substring(1).split("/", -1)) {
+            if (segment.isEmpty() || segment.equals(".") || segment.equals("..") || segment.indexOf('\\') >= 0) {
+                return null;
+            }
+        }
+        try (InputStream in = WebEngine.class.getResourceAsStream(folder + path)) {
+            return in == null ? null : in.readAllBytes();
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    // the MIME type of an asset by its extension
+    static String mimeType(String path) {
+        String name = path.substring(path.lastIndexOf('/') + 1);
+        String extension = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        return switch (extension) {
+            case "html" -> "text/html";
+            case "js", "mjs" -> "text/javascript";
+            case "css" -> "text/css";
+            case "json" -> "application/json";
+            case "svg" -> "image/svg+xml";
+            case "png" -> "image/png";
+            case "jpg" -> "image/jpeg";
+            case "webp" -> "image/webp";
+            case "gif" -> "image/gif";
+            case "woff2" -> "font/woff2";
+            case "wasm" -> "application/wasm";
+            case "mp4" -> "video/mp4";
+            case "txt" -> "text/plain";
+            default -> "application/octet-stream";
+        };
+    }
+
     void setUserAgent(String userAgent) {
         checkThread();
         if (!closed && id != 0) {
@@ -713,6 +770,8 @@ final class WebEngine {
     // what a reload loads where the view has no url, the last load's url and headers as JSON
     private String reloadUrl;
     private String reloadHeaders;
+    // set on the FX thread, read on the threads the natives ask for files on
+    private volatile String assets;
     // the open executeScript calls, FX thread only
     private final Map<Long, FxFuture<Object>> scripts = new HashMap<>();
     private long lastCall;
@@ -880,6 +939,22 @@ final class WebEngine {
         ENGINES.get(handle).scrollPosted(x, y);
     }
 
+    // On the thread the native asks on: the reply, which the native copies before it returns, only for a file
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_web_on_asset")
+    static void onAsset(IsolateThread thread, ObjectHandle handle, CCharPointer path, VoidPointer request) {
+        String path0 = CTypeConversion.toJavaString(path);
+        byte[] bytes = ENGINES.get(handle).readAsset(path0);
+        if (bytes != null) {
+            // a pinned array of no elements has no address
+            byte[] pinnable = bytes.length == 0 ? new byte[1] : bytes;
+            try (var type0 = MobileNatives.toCString(mimeType(path0));
+                 PinnedObject pinned = PinnedObject.create(pinnable)) {
+                assetReply0(request, type0.get(), pinned.addressOfArrayElement(0), bytes.length);
+            }
+        }
+    }
+
     // the native close's last step
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_unregister")
@@ -921,6 +996,15 @@ final class WebEngine {
     }
 
     private static void setAutoplay0(int id, int on) {
+        MobileNatives.missing();
+    }
+
+    private static void setAssets0(int id, int on) {
+        MobileNatives.missing();
+    }
+
+    // the request of mobilefx_web_on_asset, whose file the native copies inside the call
+    private static void assetReply0(VoidPointer request, CCharPointer mimeType, CCharPointer bytes, int length) {
         MobileNatives.missing();
     }
 
@@ -1054,6 +1138,14 @@ final class WebEngineSubstitutions {
     @Substitute
     @CFunction("mobilefx_web_set_autoplay")
     private static native void setAutoplay0(int id, int on);
+
+    @Substitute
+    @CFunction("mobilefx_web_set_assets")
+    private static native void setAssets0(int id, int on);
+
+    @Substitute
+    @CFunction("mobilefx_web_asset_reply")
+    private static native void assetReply0(VoidPointer request, CCharPointer mimeType, CCharPointer bytes, int length);
 
     @Substitute
     @CFunction("mobilefx_web_set_user_agent")

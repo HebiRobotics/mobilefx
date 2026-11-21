@@ -29,6 +29,7 @@ void mobilefx_web_on_cookies(void *thread, long long call, const char *json);
 void mobilefx_web_on_data_done(void *thread, long long call, int ok);
 void mobilefx_web_on_console(void *thread, void *handle, int level, const char *message);
 void mobilefx_web_on_scroll(void *thread, void *handle, double x, double y);
+void mobilefx_web_on_asset(void *thread, void *handle, const char *path, void *request);
 void mobilefx_web_on_unregister(void *thread, void *handle);
 
 // The name of the function channel's message handler
@@ -99,6 +100,7 @@ static const char *urlString(WKWebView *webView) {
 @property (nonatomic) WKNavigation *latest;
 @property (nonatomic) double fontScale;
 @property (nonatomic) BOOL autoplay;
+@property (nonatomic) BOOL assets;
 - (void)setFunctions:(NSString *)script;
 - (void)setConsoleHandler:(BOOL)on;
 - (void)setScrollHandler:(BOOL)on;
@@ -133,13 +135,71 @@ static void applyInspectable(WKWebView *webView) {
     }
 }
 
-// A new web view's configuration, whose media waits for a tap unless autoplay
-static WKWebViewConfiguration *newConfiguration(BOOL autoplay) {
+// Main thread only: the files of the asset origin app://localhost for one view, which the image answers inside each
+// request. The web view's configuration holds the handler, so it holds its delegate weakly
+@interface MobilefxWebAssets : NSObject <WKURLSchemeHandler>
+@property (nonatomic, weak) MobilefxWebDelegate *delegate;
+@end
+
+// The image's reply to one request of the assets, nil without a file
+@interface MobilefxWebAssetReply : NSObject
+@property (nonatomic) NSData *body;
+@property (nonatomic) NSString *mimeType;
+@end
+
+@implementation MobilefxWebAssetReply
+@end
+
+@implementation MobilefxWebAssets
+
+// The whole file, else a 404, as a response with the text in UTF-8
+- (void)webView:(WKWebView *)webView startURLSchemeTask:(id<WKURLSchemeTask>)task {
+    MobilefxWebDelegate *delegate = _delegate;
+    void *thread = threadOf(delegate);
+    NSURL *url = task.request.URL;
+    MobilefxWebAssetReply *reply = [[MobilefxWebAssetReply alloc] init];
+    if (thread != NULL) {
+        mobilefx_web_on_asset(thread, delegate.handle, utf8(url.path), (__bridge void *) reply);
+    }
+    BOOL found = reply.body != nil;
+    NSData *body = found ? reply.body : [NSData data];
+    NSString *type = found ? reply.mimeType : @"text/plain";
+    NSDictionary<NSString *, NSString *> *headers = @{
+            @"Content-Type": [type stringByAppendingString:@"; charset=utf-8"],
+            @"Content-Length": [NSString stringWithFormat:@"%lu", (unsigned long) body.length]};
+    NSHTTPURLResponse *response = [[NSHTTPURLResponse alloc] initWithURL:url statusCode:found ? 200 : 404
+            HTTPVersion:@"HTTP/1.1" headerFields:headers];
+    [task didReceiveResponse:response];
+    if (body.length > 0) {
+        [task didReceiveData:body];
+    }
+    [task didFinish];
+}
+
+// Every request is answered inside its start
+- (void)webView:(WKWebView *)webView stopURLSchemeTask:(id<WKURLSchemeTask>)task {
+}
+
+@end
+
+// The image's reply inside mobilefx_web_on_asset, copied before it returns. Called directly by the image
+void mobilefx_web_asset_reply(void *request, const char *mimeType, const char *bytes, int length) {
+    MobilefxWebAssetReply *reply = (__bridge MobilefxWebAssetReply *) request;
+    reply.body = [NSData dataWithBytes:bytes length:(NSUInteger) length];
+    reply.mimeType = copyString(mimeType);
+}
+
+// A new web view's configuration, whose media waits for a tap unless autoplay, with the assets' handler if any
+static WKWebViewConfiguration *newConfiguration(BOOL autoplay, MobilefxWebAssets *assets) {
     WKWebViewConfiguration *configuration = [[WKWebViewConfiguration alloc] init];
     // Videos play in the page instead of fullscreen, as in Safari
     configuration.allowsInlineMediaPlayback = YES;
     configuration.mediaTypesRequiringUserActionForPlayback = autoplay ? WKAudiovisualMediaTypeNone
             : WKAudiovisualMediaTypeAll;
+    if (assets != nil) {
+        // WebKit refuses a handler for the schemes it handles itself, such as https
+        [configuration setURLSchemeHandler:assets forURLScheme:@"app"];
+    }
     return configuration;
 }
 
@@ -196,7 +256,7 @@ static WKWebViewConfiguration *newConfiguration(BOOL autoplay) {
     [self setConsoleHandler:NO];
 }
 
-// Detach and an autoplay change call this on the main thread: the web view is let go with its open calls
+// Detach and an autoplay or assets change call this on the main thread: the web view is let go with its open calls
 - (void)leave {
     for (NSString *key in observedKeys()) {
         [_webView removeObserver:self forKeyPath:key context:OBSERVED];
@@ -214,19 +274,36 @@ static WKWebViewConfiguration *newConfiguration(BOOL autoplay) {
     [self cancelOpen];
 }
 
-// WebKit reads the media setting at creation only, so a change swaps in a new web view with this one's scripts,
-// user agent and background and loads the current page in it, with a new history: the app's own last load as it
-// was made until the page navigated elsewhere, else the URL
 - (void)setAutoplay:(BOOL)autoplay {
     if (_autoplay == autoplay) {
         return;
     }
     _autoplay = autoplay;
+    [self replaceWebView];
+}
+
+- (void)setAssets:(BOOL)assets {
+    if (_assets == assets) {
+        return;
+    }
+    _assets = assets;
+    [self replaceWebView];
+}
+
+// WebKit reads the media setting and the scheme handlers at creation only, so a change swaps in a new web view with
+// this one's scripts, user agent and background and loads the current page in it, with a new history: the app's own
+// last load as it was made until the page navigated elsewhere, else the URL
+- (void)replaceWebView {
     WKWebView *old = _webView;
     NSURL *url = old.URL;
     BOOL own = _ownReplay != nil && _ownCurrent;
     [self leave];
-    WKWebViewConfiguration *configuration = newConfiguration(autoplay);
+    MobilefxWebAssets *assets = nil;
+    if (_assets) {
+        assets = [[MobilefxWebAssets alloc] init];
+        assets.delegate = self;
+    }
+    WKWebViewConfiguration *configuration = newConfiguration(_autoplay, assets);
     configuration.userContentController = old.configuration.userContentController;
     WKWebView *webView = [[WKWebView alloc] initWithFrame:old.frame configuration:configuration];
     webView.autoresizingMask = old.autoresizingMask;
@@ -774,9 +851,10 @@ static WKUserScript *startScript(NSString *source) {
 int mobilefx_web_create(void *handle) {
     __block int viewId = 0;
     viewId = mobile_platform_native_view_add(^UIView *{
-        // The web view fills a plain view, so an autoplay change can swap it
+        // The web view fills a plain view, so an autoplay or assets change can swap it
         UIView *container = [[UIView alloc] initWithFrame:CGRectZero];
-        WKWebView *webView = [[WKWebView alloc] initWithFrame:container.bounds configuration:newConfiguration(NO)];
+        WKWebView *webView = [[WKWebView alloc] initWithFrame:container.bounds configuration:newConfiguration(NO,
+                nil)];
         webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         [container addSubview:webView];
         return container;
@@ -949,6 +1027,13 @@ void mobilefx_web_set_javascript_enabled(int viewId, int enabled) {
 void mobilefx_web_set_autoplay(int viewId, int on) {
     dispatch_async(dispatch_get_main_queue(), ^{
         delegateOf(viewId).autoplay = on != 0;
+    });
+}
+
+// WebEngine.setAssets0 in the image calls this from any thread
+void mobilefx_web_set_assets(int viewId, int on) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        delegateOf(viewId).assets = on != 0;
     });
 }
 

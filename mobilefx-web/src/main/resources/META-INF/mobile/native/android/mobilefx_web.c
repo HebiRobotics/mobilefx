@@ -30,6 +30,7 @@ void mobilefx_web_on_cookies(void *thread, long long call, const char *json);
 void mobilefx_web_on_data_done(void *thread, long long call, int ok);
 void mobilefx_web_on_console(void *thread, void *handle, int level, const char *message);
 void mobilefx_web_on_scroll(void *thread, void *handle, double x, double y);
+void mobilefx_web_on_asset(void *thread, void *handle, const char *path, void *request);
 void mobilefx_web_on_unregister(void *thread, void *handle);
 
 static jclass webViewClass; // a global ref in Dalvik
@@ -159,6 +160,18 @@ void mobilefx_web_set_autoplay(int id, int on) {
     int attached;
     jmethodID method;
     JNIEnv *dalvikEnv = findDalvik("setAutoplay", "(IZ)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, (jboolean) (on != 0));
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// Sends the asset origin's requests to the image or not, called directly by the image
+void mobilefx_web_set_assets(int id, int on) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("setAssets", "(IZ)V", &method, &attached);
     if (dalvikEnv == NULL) {
         return;
     }
@@ -689,4 +702,41 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeUnr
         return;
     }
     mobilefx_web_on_unregister(thread, (void *) (intptr_t) handle);
+}
+
+// The request of one nativeAsset on the stack: the requesting thread's env and the file, NULL until the image replies
+struct asset_request {
+    JNIEnv *env;
+    jbyteArray body;
+    jstring mimeType;
+};
+
+// A file of the image's assets folder: its bytes, with its MIME type in mimeType[0], NULL without one
+JNIEXPORT jbyteArray JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeAsset(
+        JNIEnv *env, jclass type, jlong handle, jstring path, jobjectArray mimeType) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return NULL;
+    }
+    struct asset_request request = {env, NULL, NULL};
+    char *pathChars = mobile_platform_utf8_chars(env, path);
+    mobilefx_web_on_asset(thread, (void *) (intptr_t) handle, pathChars, &request);
+    free(pathChars);
+    if (request.mimeType != NULL) {
+        (*env)->SetObjectArrayElement(env, mimeType, 0, request.mimeType);
+        (*env)->DeleteLocalRef(env, request.mimeType);
+    }
+    return request.body;
+}
+
+// The image's reply inside mobilefx_web_on_asset, copied into Dalvik before it returns
+void mobilefx_web_asset_reply(void *request, const char *mimeType, const char *bytes, int length) {
+    struct asset_request *asset = request;
+    JNIEnv *env = asset->env;
+    asset->body = (*env)->NewByteArray(env, length);
+    if (asset->body == NULL) {
+        return;
+    }
+    (*env)->SetByteArrayRegion(env, asset->body, 0, length, (const jbyte *) bytes);
+    asset->mimeType = mobile_platform_new_string(env, mimeType);
 }

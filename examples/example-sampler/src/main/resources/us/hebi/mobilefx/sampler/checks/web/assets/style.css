@@ -1,0 +1,3 @@
+/* The bundled pages check's style, which app.js looks for */
+body { font-family: system-ui, sans-serif; margin: 16px; }
+#styled { font-weight: bold; }

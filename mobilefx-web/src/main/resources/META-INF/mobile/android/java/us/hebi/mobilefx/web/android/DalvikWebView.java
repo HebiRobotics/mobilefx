@@ -56,6 +56,7 @@ import us.hebi.mobile.platform.android.MobileHost;
 import us.hebi.mobile.platform.android.MobileNativeViews;
 import us.hebi.mobile.platform.android.RequestActivity;
 
+import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -239,6 +240,19 @@ public final class DalvikWebView {
                 state.autoplay = autoplay;
                 if (state.view != null) {
                     state.view.getSettings().setMediaPlaybackRequiresUserGesture(!autoplay);
+                }
+            }
+        });
+    }
+
+    // Whether the asset origin's requests go to the image
+    static void setAssets(final int id, final boolean on) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = states.get(id);
+                if (state != null) {
+                    state.assets = on;
                 }
             }
         });
@@ -718,7 +732,10 @@ public final class DalvikWebView {
     // The close hook on the UI thread: answers the open calls, removes the view and destroys it, then releases the
     // image's handle
     private static void close(State state) {
-        state.closed = true;
+        // after the image's answers to the requests in progress, as the handle goes at the end
+        synchronized (state) {
+            state.closed = true;
+        }
         states.remove(state.id);
         cancelCalls(state);
         WebView view = state.view;
@@ -1060,6 +1077,16 @@ public final class DalvikWebView {
                     resend.sendToTarget();
                 }
 
+                // On a thread of the WebView: the asset origin's files from the image while the view has assets
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                    Uri url = request.getUrl();
+                    if (!assets || !"https".equals(url.getScheme()) || !ASSET_HOST.equals(url.getHost())) {
+                        return null;
+                    }
+                    return asset(State.this, url.getPath());
+                }
+
                 @Override
                 public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                     if (view == State.this.view) {
@@ -1271,6 +1298,7 @@ public final class DalvikWebView {
         WebView view;
         boolean javaScript = true;
         boolean autoplay;
+        volatile boolean assets; // read on the WebView's request threads
         String userAgent;
         Integer background;
         double fontScale = 1;
@@ -1318,6 +1346,22 @@ public final class DalvikWebView {
         // The url the main frame loads last, of a load of the image, a main-frame navigation or a page start
         String mainFrameUrl;
 
+    }
+
+    // On a thread of the WebView: the file at the path from the image, which answers with the bytes inside the call,
+    // else a 404
+    private static WebResourceResponse asset(State state, String path) {
+        String[] mimeType = new String[1];
+        byte[] body;
+        synchronized (state) {
+            body = state.closed ? null : nativeAsset(state.handle, path, mimeType);
+        }
+        Map<String, String> headers = Collections.emptyMap();
+        if (body == null) {
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers,
+                    new ByteArrayInputStream(new byte[0]));
+        }
+        return new WebResourceResponse(mimeType[0], "utf-8", 200, "OK", headers, new ByteArrayInputStream(body));
     }
 
     // Stopped, not paused: RequestActivity pauses the app's activity while a page's own question or chooser shows
@@ -1492,11 +1536,15 @@ public final class DalvikWebView {
 
     private static native void nativeUnregister(long handle);
 
+    // The file at the path with its MIME type in mimeType[0], null without one
+    private static native byte[] nativeAsset(long handle, String path, String[] mimeType);
+
     private DalvikWebView() {
     }
 
     private static final Map<Integer, State> states = new HashMap<>(); // UI thread only
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final String ASSET_HOST = "appassets.androidplatform.net"; // of WebView.getAssetOrigin()
     private static final String CHANNEL = "__mobilefx"; // window.__mobilefx, the page's end of the message channel
     private static final Set<String> ALL_ORIGINS = Collections.singleton("*");
     private static boolean functionsWarned; // UI thread only
