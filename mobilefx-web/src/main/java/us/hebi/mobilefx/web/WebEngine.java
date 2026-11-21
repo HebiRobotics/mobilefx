@@ -8,6 +8,7 @@ import javafx.event.EventType;
 import javafx.scene.paint.Color;
 import javafx.util.Callback;
 import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.ObjectHandle;
 import org.graalvm.nativeimage.PinnedObject;
 import org.graalvm.nativeimage.Platform.ANDROID;
 import org.graalvm.nativeimage.Platform.IOS;
@@ -20,8 +21,8 @@ import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePermission;
 import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobile.platform.NativeViewHandle;
+import us.hebi.mobile.platform.internal.NativeHandles;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -152,28 +153,33 @@ final class WebEngine {
         setInspectable0(value ? 1 : 0);
     }
 
-    // the id of a new view, FX thread only
-    static int create() {
+    // with a new native view, FX thread only
+    WebEngine() {
         checkThread();
-        return create0();
+        ObjectHandle engine = ENGINES.create(this);
+        id = create0(engine);
+        if (id == 0) {
+            ENGINES.destroy(engine);
+        }
+        handle = NativeViewHandle.of(id);
     }
 
-    // with the id of a view, a made up one in tests
-    WebEngine(WebView view, int id) {
-        this.view = view;
+    // with a made up id in tests
+    WebEngine(int id) {
         this.id = id;
         handle = NativeViewHandle.of(id);
-        if (id != 0) {
-            purgeEngines();
-            engines.put(id, new WeakReference<>(this));
-        }
+    }
+
+    // the view this engine belongs to, set once before any call
+    void attach(WebView view) {
+        this.view = view;
     }
 
     NativeViewHandle getHandle() {
         return handle;
     }
 
-    /** Closes the native view, which removes it, and cancels the load. Later calls and events do nothing */
+    /** Cancels the load before WebView closes the native view. Later calls and events do nothing */
     void close() {
         checkThread();
         if (closed) {
@@ -184,23 +190,10 @@ final class WebEngine {
         cancelScripts();
         view.canGoBack.set(false);
         view.canGoForward.set(false);
-        if (id != 0) {
-            engines.remove(id);
-        }
-        handle.close();
     }
 
     boolean isClosed() {
         return closed;
-    }
-
-    // the engine with that id, null for none
-    static WebEngine lookup(int id) {
-        WeakReference<WebEngine> engine = engines.get(id);
-        if (engine != null && engine.get() == null) {
-            purgeEngines();
-        }
-        return engine == null ? null : engine.get();
     }
 
     void loadStarted(String url) {
@@ -644,7 +637,7 @@ final class WebEngine {
         }
     }
 
-    private final WebView view;
+    private WebView view;
     private final int id;
     private final NativeViewHandle handle;
     private boolean closed;
@@ -656,20 +649,15 @@ final class WebEngine {
     private long lastCall;
     private final WebFunctions functions = new WebFunctions();
 
-    // the engines by id, weak so an unclosed engine's view goes with its handle's cleaner, FX thread only
-    private static final Map<Integer, WeakReference<WebEngine>> engines = new HashMap<>();
-
-    private static void purgeEngines() {
-        engines.values().removeIf(engine -> engine.get() == null);
-    }
+    private static final NativeHandles<WebEngine> ENGINES = new NativeHandles<>("web view");
 
     // ================== UPCALLS ==================
 
     // On the OS's main thread, which is the FX thread on iOS
-    private static void onFx(int id, Consumer<WebEngine> event) {
+    private static void onFx(ObjectHandle handle, Consumer<WebEngine> event) {
+        WebEngine engine = ENGINES.get(handle);
         onFx(() -> {
-            WebEngine engine = lookup(id);
-            if (engine != null) {
+            if (!engine.isClosed()) {
                 event.accept(engine);
             }
         });
@@ -696,130 +684,137 @@ final class WebEngine {
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_load_started")
-    static void onLoadStarted(IsolateThread thread, int id, CCharPointer url) {
+    static void onLoadStarted(IsolateThread thread, ObjectHandle handle, CCharPointer url) {
         String url0 = nonEmpty(url);
-        onFx(id, engine -> engine.loadStarted(url0));
+        onFx(handle, engine -> engine.loadStarted(url0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_progress")
-    static void onProgress(IsolateThread thread, int id, double progress) {
-        onFx(id, engine -> engine.progressed(progress));
+    static void onProgress(IsolateThread thread, ObjectHandle handle, double progress) {
+        onFx(handle, engine -> engine.progressed(progress));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_load_finished")
-    static void onLoadFinished(IsolateThread thread, int id, CCharPointer url) {
+    static void onLoadFinished(IsolateThread thread, ObjectHandle handle, CCharPointer url) {
         String url0 = nonEmpty(url);
-        onFx(id, engine -> engine.loadFinished(url0));
+        onFx(handle, engine -> engine.loadFinished(url0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_load_failed")
-    static void onLoadFailed(IsolateThread thread, int id, int cancelled, CCharPointer url, CCharPointer message) {
+    static void onLoadFailed(IsolateThread thread, ObjectHandle handle, int cancelled, CCharPointer url, CCharPointer message) {
         String url0 = nonEmpty(url);
         String message0 = CTypeConversion.toJavaString(message);
-        onFx(id, engine -> engine.loadFailed(cancelled != 0, url0, message0));
+        onFx(handle, engine -> engine.loadFailed(cancelled != 0, url0, message0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_title")
-    static void onTitle(IsolateThread thread, int id, CCharPointer title) {
+    static void onTitle(IsolateThread thread, ObjectHandle handle, CCharPointer title) {
         String title0 = nonEmpty(title);
-        onFx(id, engine -> engine.titleChanged(title0));
+        onFx(handle, engine -> engine.titleChanged(title0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_location")
-    static void onLocation(IsolateThread thread, int id, CCharPointer url) {
+    static void onLocation(IsolateThread thread, ObjectHandle handle, CCharPointer url) {
         String url0 = nonEmpty(url);
-        onFx(id, engine -> engine.urlChanged(url0));
+        onFx(handle, engine -> engine.urlChanged(url0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_script_result")
-    static void onScriptResult(IsolateThread thread, int id, long call, CCharPointer json, CCharPointer error) {
+    static void onScriptResult(IsolateThread thread, ObjectHandle handle, long call, CCharPointer json, CCharPointer error) {
         String json0 = CTypeConversion.toJavaString(json);
         String error0 = CTypeConversion.toJavaString(error);
-        onFx(id, engine -> engine.scriptFinished(call, json0, error0));
+        onFx(handle, engine -> engine.scriptFinished(call, json0, error0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_function_call")
-    static void onFunctionCall(IsolateThread thread, int id, long call, CCharPointer message) {
+    static void onFunctionCall(IsolateThread thread, ObjectHandle handle, long call, CCharPointer message) {
         String message0 = CTypeConversion.toJavaString(message);
-        onFx(id, engine -> engine.functionCalled(call, message0));
+        onFx(handle, engine -> engine.functionCalled(call, message0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_back_forward")
-    static void onBackForward(IsolateThread thread, int id, int canGoBack, int canGoForward) {
-        onFx(id, engine -> engine.backForwardChanged(canGoBack != 0, canGoForward != 0));
+    static void onBackForward(IsolateThread thread, ObjectHandle handle, int canGoBack, int canGoForward) {
+        onFx(handle, engine -> engine.backForwardChanged(canGoBack != 0, canGoForward != 0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_dialog")
-    static void onDialog(IsolateThread thread, int id, long call, int kind, CCharPointer message, CCharPointer defaultValue) {
+    static void onDialog(IsolateThread thread, ObjectHandle handle, long call, int kind, CCharPointer message, CCharPointer defaultValue) {
         String message0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(message), "");
         String defaultValue0 = CTypeConversion.toJavaString(defaultValue);
-        onFx(id, engine -> engine.dialogRequested(call, kind, message0, defaultValue0));
+        onFx(handle, engine -> engine.dialogRequested(call, kind, message0, defaultValue0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_navigation")
-    static void onNavigation(IsolateThread thread, int id, long call, CCharPointer url, int userGesture) {
+    static void onNavigation(IsolateThread thread, ObjectHandle handle, long call, CCharPointer url, int userGesture) {
         String url0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(url), "");
-        onFx(id, engine -> engine.navigationRequested(call, url0, userGesture != 0));
+        onFx(handle, engine -> engine.navigationRequested(call, url0, userGesture != 0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_permission")
-    static void onPermission(IsolateThread thread, int id, long call, CCharPointer origin, int kinds) {
+    static void onPermission(IsolateThread thread, ObjectHandle handle, long call, CCharPointer origin, int kinds) {
         String origin0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(origin), "");
-        onFx(id, engine -> engine.permissionRequested(call, origin0, kinds));
+        onFx(handle, engine -> engine.permissionRequested(call, origin0, kinds));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_http_auth")
-    static void onHttpAuth(IsolateThread thread, int id, long call, CCharPointer host, CCharPointer realm) {
+    static void onHttpAuth(IsolateThread thread, ObjectHandle handle, long call, CCharPointer host, CCharPointer realm) {
         String host0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(host), "");
         String realm0 = nonEmpty(realm);
-        onFx(id, engine -> engine.httpAuthRequested(call, host0, realm0));
+        onFx(handle, engine -> engine.httpAuthRequested(call, host0, realm0));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_http_error")
-    static void onHttpError(IsolateThread thread, int id, CCharPointer url, int status) {
+    static void onHttpError(IsolateThread thread, ObjectHandle handle, CCharPointer url, int status) {
         String url0 = nonEmpty(url);
-        onFx(id, engine -> engine.httpError(url0, status));
+        onFx(handle, engine -> engine.httpError(url0, status));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_process_gone")
-    static void onProcessGone(IsolateThread thread, int id) {
-        onFx(id, WebEngine::processGone);
+    static void onProcessGone(IsolateThread thread, ObjectHandle handle) {
+        onFx(handle, WebEngine::processGone);
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_download")
-    static void onDownload(IsolateThread thread, int id, CCharPointer url, CCharPointer mimeType, CCharPointer suggestedName, long contentLength) {
+    static void onDownload(IsolateThread thread, ObjectHandle handle, CCharPointer url, CCharPointer mimeType, CCharPointer suggestedName, long contentLength) {
         String url0 = nonEmpty(url);
         String mimeType0 = nonEmpty(mimeType);
         String suggestedName0 = nonEmpty(suggestedName);
-        onFx(id, engine -> engine.downloadStarted(url0, mimeType0, suggestedName0, contentLength));
+        onFx(handle, engine -> engine.downloadStarted(url0, mimeType0, suggestedName0, contentLength));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_web_on_console")
-    static void onConsole(IsolateThread thread, int id, int level, CCharPointer message) {
+    static void onConsole(IsolateThread thread, ObjectHandle handle, int level, CCharPointer message) {
         String message0 = Objects.requireNonNullElse(CTypeConversion.toJavaString(message), "");
-        onFx(id, engine -> engine.consoleMessage(level, message0));
+        onFx(handle, engine -> engine.consoleMessage(level, message0));
+    }
+
+    // the native close's last step
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_web_on_unregister")
+    static void onUnregister(IsolateThread thread, ObjectHandle handle) {
+        ENGINES.destroy(handle);
     }
 
     // ================== NATIVE SECTION ==================
 
-    // the id of a new web view, 0 on the desktop
-    private static int create0() {
+    // the id of a new web view that passes the handle to its upcalls, 0 on the desktop
+    private static int create0(ObjectHandle handle) {
         MobileNatives.missing();
         return 0;
     }
@@ -940,7 +935,7 @@ final class WebEngineSubstitutions {
 
     @Substitute
     @CFunction("mobilefx_web_create")
-    private static native int create0();
+    private static native int create0(ObjectHandle handle);
 
     @Substitute
     @CFunction("mobilefx_web_load")

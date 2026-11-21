@@ -5,15 +5,15 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.testing.FxTester;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The view fills itself with its native view and lets it go once
+ * The view is the native view, the page enters a screen reader and closes once
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -26,36 +26,25 @@ public class WebViewTest {
     }
 
     @Test
-    public void nativeViewFillsTheView() throws Exception {
+    public void isTheNativeView() {
+        FxTester.runAndWait(() -> {
+            var view = new WebView();
+            assertTrue(view.getStyleClass().containsAll(List.of("native-view", "web-view")));
+            assertTrue(view.isNativeAccessibility(), "a screen reader enters the page");
+            view.close();
+        });
+    }
+
+    @Test
+    public void closeOnce() throws Exception {
         var view = FxTester.runAndWait(() -> new WebView());
         var scene = FxTester.showScene(() -> new Scene(new StackPane(view), 300, 400), 300, 400);
         FxTester.runAndWait(() -> {
             FxTester.layoutPulse(scene);
-            assertTrue(view.getStyleClass().contains("web-view"));
-            var child = assertInstanceOf(NativeView.class, view.getChildrenUnmodifiable().getFirst());
-            assertEquals(300, child.getWidth());
-            assertEquals(400, child.getHeight());
-        });
-    }
-
-    @Test
-    public void accessibleTextReachesTheNativeView() {
-        FxTester.runAndWait(() -> {
-            var view = new WebView();
-            view.setAccessibleText("page");
-            var child = assertInstanceOf(NativeView.class, view.getChildrenUnmodifiable().getFirst());
-            assertEquals("page", child.getAccessibleText());
-        });
-    }
-
-    @Test
-    public void closeOnce() {
-        FxTester.runAndWait(() -> {
-            var view = new WebView();
             assertFalse(view.isClosed());
             view.close();
             assertTrue(view.isClosed());
-            assertTrue(view.getChildrenUnmodifiable().isEmpty());
+            assertEquals(0, view.getNativeId());
             view.close();
             var errors = new ArrayList<WebErrorEvent>();
             view.setOnError(errors::add);

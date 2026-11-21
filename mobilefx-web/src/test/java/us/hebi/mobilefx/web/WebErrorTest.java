@@ -114,7 +114,7 @@ public class WebErrorTest {
                 view.setOnError(event -> {
                     throw failure;
                 });
-                WebEngine.onProcessGone(null, 1000);
+                WebEngine.onFx(engine::processGone);
                 assertEquals(List.of(failure), reported);
             } finally {
                 thread.setUncaughtExceptionHandler(previous);

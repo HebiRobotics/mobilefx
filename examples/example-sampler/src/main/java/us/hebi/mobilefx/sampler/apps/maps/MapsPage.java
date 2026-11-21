@@ -15,7 +15,6 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.location.MobileLocation;
 import us.hebi.mobile.location.MobileLocation.LocationListener;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobile.platform.PermissionStatus;
 import us.hebi.mobilefx.controls.FloatingToolbar;
 import us.hebi.mobilefx.controls.Icon;
@@ -24,12 +23,10 @@ import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SearchBar;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
-import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.LookMenu;
 import us.hebi.mobilefx.sampler.SamplerPages;
 
@@ -66,9 +63,9 @@ public final class MapsPage extends Page {
         search.setLeading(back);
         search.getActions().addAll(look, settings);
 
-        var standard = type("Standard", NativeMap.STANDARD);
-        var satellite = type("Satellite", NativeMap.SATELLITE);
-        var hybrid = type("Hybrid", NativeMap.HYBRID);
+        var standard = type("Standard", MapView.STANDARD);
+        var satellite = type("Satellite", MapView.SATELLITE);
+        var hybrid = type("Hybrid", MapView.HYBRID);
         new ToggleGroup().getToggles().addAll(standard, satellite, hybrid);
         standard.setSelected(true);
         types.getItems().addAll(standard, satellite, hybrid, new SeparatorMenuItem(), underBars);
@@ -83,7 +80,7 @@ public final class MapsPage extends Page {
         // the map under the system bars, the bars and the map's logo out of them
         safeAreaProperty().addListener((obs, old, insets) -> {
             StackPane.setMargin(overlay, insets);
-            NativeMap.setPadding(handle, insets);
+            map.setMapPadding(insets);
         });
 
         content.getStyleClass().add("maps");
@@ -93,10 +90,10 @@ public final class MapsPage extends Page {
         content.sceneProperty().addListener((obs, old, scene) -> {
             if (scene == null) {
                 stopLocating();
-                handle.close();
+                map.close();
             } else if (old == null) {
                 if (MobileLocation.checkPermission() == PermissionStatus.GRANTED) {
-                    NativeMap.showUserLocation(handle);
+                    map.showUserLocation();
                 }
             }
         });
@@ -107,7 +104,7 @@ public final class MapsPage extends Page {
         underBars.selectedProperty().bindBidirectional(extendsUnderSystemBarsProperty());
     }
 
-    NativeView getMap() {
+    MapView getMap() {
         return map;
     }
 
@@ -157,7 +154,7 @@ public final class MapsPage extends Page {
     private void pick(Place place) {
         search.setExpanded(false);
         search.setText("");
-        NativeMap.center(handle, place.latitude(), place.longitude());
+        map.center(place.latitude(), place.longitude());
     }
 
     // asks for the location the first time, then shows the user's dot and moves the map to the next fix, a snackbar
@@ -170,7 +167,7 @@ public final class MapsPage extends Page {
             MobileLocation.addListener(located, Platform::runLater);
             if (status == PermissionStatus.GRANTED && MobileLocation.start()) {
                 locating = true;
-                NativeMap.showUserLocation(handle);
+                map.showUserLocation();
             } else {
                 MobileLocation.removeListener(located);
                 if (MobileLocation.isEnabled()) {
@@ -197,7 +194,7 @@ public final class MapsPage extends Page {
     private RadioMenuItem type(String name, int type) {
         var item = new RadioMenuItem(name);
         item.setOnAction(event -> {
-            NativeMap.setType(handle, type);
+            map.setType(type);
             item.setSelected(true);
         });
         return item;
@@ -213,15 +210,14 @@ public final class MapsPage extends Page {
     private static final Icon LAYERS = Icon.ofPath("layers", "Map options", "M12 3l9 6-9 6-9-6zM3 14l9 6 9-6");
     private static final String STYLESHEET = MapsPage.class.getResource("maps.css").toExternalForm();
     private static final List<Place> PLACES = List.of(
-            new Place("HEBI Robotics", NativeMap.LATITUDE, NativeMap.LONGITUDE),
+            new Place("HEBI Robotics", MapView.LATITUDE, MapView.LONGITUDE),
             new Place("Point State Park", 40.4415, -80.0086),
             new Place("Carnegie Science Center", 40.4455, -80.0182));
 
     private final VBox suggestions = new VBox();
 
     private final StackPane content = new StackPane();
-    private final NativeViewHandle handle = NativeMap.create(MobileTheme.isDark());
-    private final NativeView map = MobileFx.nativeView(handle);
+    private final MapView map = new MapView(MobileTheme.isDark());
     private final IconButton back = new IconButton(Icons.ARROW_BACK, button -> MobileRoot.of(button).back());
     private final SearchBar search = new SearchBar();
     private final MenuButton look = LookMenu.create();
@@ -233,7 +229,7 @@ public final class MapsPage extends Page {
     private final LocationListener located = fix -> {
         if (locating) {
             stopLocating();
-            NativeMap.center(handle, fix.getLatitude(), fix.getLongitude());
+            map.center(fix.getLatitude(), fix.getLongitude());
         }
     };
 

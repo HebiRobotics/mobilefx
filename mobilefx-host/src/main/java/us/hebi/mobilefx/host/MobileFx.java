@@ -52,12 +52,17 @@ public final class MobileFx {
     }
 
     /**
-     * A NativeView of the platform's view, e.g. MobileCamera.getPreview() of mobile-camera, light or dark as the app while shown; closing the handle stays the app's
+     * A NativeView of the platform's view, e.g. MobileCamera.getPreview() of mobile-camera, light or dark as the app while shown; closing the node closes the handle
      */
     public static NativeView nativeView(NativeViewHandle view) {
+        return new NativeView(handleOf(view));
+    }
+
+    /** The handle a NativeView subclass passes to super, light or dark as the app while shown */
+    public static NativeView.Handle handleOf(NativeViewHandle view) {
         InvalidationListener appearance = ignored -> pushAppearance(view);
         pushAppearance(view);
-        var node = new NativeView(new NativeView.Handle() {
+        return new NativeView.Handle() {
             @Override
             public void setFrame(double x, double y, double width, double height) {
                 betweenRenders(() -> view.setFrame(x, y, width, height));
@@ -77,10 +82,18 @@ public final class MobileFx {
             public void setInteractive(boolean interactive) {
                 betweenRenders(() -> view.setInteractive(interactive));
             }
-        });
-        // for the touches that HostBridge's pick gives the view
-        node.getProperties().put(NativeViewHandle.class, view);
-        return node;
+
+            @Override
+            public int getId() {
+                return view.getId();
+            }
+
+            @Override
+            public void close() {
+                MobileTheme.darkProperty().removeListener(appearance);
+                betweenRenders(view::close);
+            }
+        };
     }
 
     // The app's appearance, which a shown view follows

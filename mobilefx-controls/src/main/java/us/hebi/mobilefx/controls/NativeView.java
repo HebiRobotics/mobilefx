@@ -23,14 +23,17 @@ import java.util.List;
  * class native-view. The view sits below the scene and shows through a hole at the node's place, which it follows
  * every frame in scene px snapped to device pixels. Shown while the node is in a showing window, visible and not
  * empty. On the desktop a transparent placeholder.
+ * <p>
+ * An app writes its own native node by extending it with super(MobileFx.handleOf(...)) and closes it with close(). Its
+ * children are private to it.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
  */
-public class NativeView extends Region {
+public class NativeView extends Region implements AutoCloseable {
 
     /**
-     * The platform's side, e.g. a NativeViewHandle of mobile-platform through MobileFx.nativeView of mobilefx-host
+     * The platform's side, e.g. a NativeViewHandle of mobile-platform through MobileFx.handleOf of mobilefx-host
      */
     public interface Handle {
 
@@ -42,6 +45,11 @@ public class NativeView extends Region {
         void setShown(boolean shown);
 
         void setInteractive(boolean interactive);
+
+        /** The platform's id of the view, 0 for none */
+        int getId();
+
+        void close();
 
     }
 
@@ -76,6 +84,45 @@ public class NativeView extends Region {
         interactive.set(value);
     }
 
+    /**
+     * True if screen readers enter the platform view's own content (a web page, a map), false by default for one
+     * element read with the node's accessibleText (a video, a camera preview)
+     */
+    public final BooleanProperty nativeAccessibilityProperty() {
+        return nativeAccessibility;
+    }
+
+    public final boolean isNativeAccessibility() {
+        return nativeAccessibility.get();
+    }
+
+    public final void setNativeAccessibility(boolean value) {
+        nativeAccessibility.set(value);
+    }
+
+    /** The platform's id of the view, 0 for none and once closed */
+    public final int getNativeId() {
+        return closed ? 0 : view.getId();
+    }
+
+    public final boolean isClosed() {
+        return closed;
+    }
+
+    /** Takes the view out of the scene and closes the handle once, on the FX thread. A closed node shows nothing */
+    @Override
+    public void close() {
+        if (closed) {
+            return;
+        }
+        if (getScene() != null) {
+            detach(getScene());
+        }
+        closed = true;
+        hole.setVisible(false);
+        view.close();
+    }
+
     /** Hides the holes and cuts of the views in the node for a snapshot, shown again by the returned restore */
     static Runnable hideHoles(Node node) {
         var hidden = new ArrayList<Node>();
@@ -105,6 +152,9 @@ public class NativeView extends Region {
     }
 
     private void attach(Scene scene) {
+        if (closed) {
+            return;
+        }
         scene.addPostLayoutPulseListener(pulse);
         view.setInteractive(isInteractive());
         holds = CacheHolds.hold(this);
@@ -142,6 +192,9 @@ public class NativeView extends Region {
     }
 
     private void pulse() {
+        if (closed) {
+            return;
+        }
         Window window = getScene().getWindow();
         boolean show = window != null && window.isShowing() && isTreeVisible() && getWidth() > 0 && getHeight() > 0;
         if (show) {
@@ -221,11 +274,12 @@ public class NativeView extends Region {
         @Override
         protected void invalidated() {
             hole.setMouseTransparent(!get());
-            if (getScene() != null) {
+            if (getScene() != null && !closed) {
                 view.setInteractive(get());
             }
         }
     };
+    private final BooleanProperty nativeAccessibility = new SimpleBooleanProperty(this, "nativeAccessibility");
     private final Runnable pulse = this::pulse;
     private final InvalidationListener follow = obs -> follow();
     private List<Node> holds = List.of();
@@ -233,5 +287,6 @@ public class NativeView extends Region {
     private Rectangle cut;
     private Bounds frame;
     private boolean shown;
+    private boolean closed;
 
 }

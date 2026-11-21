@@ -1,4 +1,4 @@
-// iOS natives of NativeMap, linked into the image: MapKit's map, light or dark as the app's theme, whatever its
+// iOS natives of MapView, linked into the image: MapKit's map, light or dark as the app's theme, whatever its
 // window or the phone show.
 
 #import <UIKit/UIKit.h>
@@ -8,7 +8,7 @@
 // [m] the span of a city block
 static const CLLocationDistance SPAN = 600;
 
-// NativeMap.create0 in the image calls this from any thread: the id of a new map, dark for 1
+// MapView.create0 in the image calls this from any thread: the id of a new map, dark for 1
 int sampler_maps_create(double latitudeDeg, double longitudeDeg, int dark) {
     return mobile_platform_native_view_add(^UIView *{
         MKMapView *view = [[MKMapView alloc] init];
@@ -18,7 +18,7 @@ int sampler_maps_create(double latitudeDeg, double longitudeDeg, int dark) {
     }, nil);
 }
 
-// NativeMap.center0 in the image calls this from any thread, after the add's block, nothing once the map is closed
+// MapView.center0 in the image calls this from any thread, after the add's block, nothing once the map is closed
 void sampler_maps_center(int viewId, double latitudeDeg, double longitudeDeg) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MKMapView *map = (MKMapView *) mobile_platform_native_view_get(viewId);
@@ -27,7 +27,7 @@ void sampler_maps_center(int viewId, double latitudeDeg, double longitudeDeg) {
     });
 }
 
-// NativeMap.setType0 in the image calls this from any thread: 1 satellite, 2 hybrid, else standard, as
+// MapView.setType0 in the image calls this from any thread: 1 satellite, 2 hybrid, else standard, as
 // preferredConfiguration from iOS 16 and mapType before it
 void sampler_maps_set_type(int viewId, int type) {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -48,7 +48,7 @@ void sampler_maps_set_type(int viewId, int type) {
     });
 }
 
-// NativeMap.setDark0 in the image calls this from any thread: 1 dark, else light
+// MapView.setDark0 in the image calls this from any thread: 1 dark, else light
 void sampler_maps_set_dark(int viewId, int dark) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MKMapView *map = (MKMapView *) mobile_platform_native_view_get(viewId);
@@ -56,7 +56,7 @@ void sampler_maps_set_dark(int viewId, int dark) {
     });
 }
 
-// NativeMap.showUserLocation0 in the image calls this from any thread once the location is permitted: MapKit's dot
+// MapView.showUserLocation0 in the image calls this from any thread once the location is permitted: MapKit's dot
 void sampler_maps_show_user_location(int viewId) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MKMapView *map = (MKMapView *) mobile_platform_native_view_get(viewId);

@@ -14,6 +14,7 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.internal.NativeHandles;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.Page;
@@ -27,7 +28,6 @@ import us.hebi.mobilefx.web.WebView;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.lang.ref.WeakReference;
 import java.net.HttpCookie;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -64,8 +64,7 @@ final class WebChecksPage {
                 row(shell, "history", "Pushed states and the history", WebChecksPage::history),
                 row(shell, "close", "Closed from a url listener", WebChecksPage::close),
                 row(shell, "crash", "A killed renderer", WebChecksPage::crash),
-                row(shell, "gc", "An unclosed view dropped", check -> check.button("Drop an unclosed view",
-                        () -> dropUnclosed(check))));
+                row(shell, "open", "Open native views", WebChecksPage::open));
         shell.addTab("Web", Icons.CHECK, new Page("Web checks", Page.scrollPane(rows)));
         return shell;
     }
@@ -270,7 +269,7 @@ final class WebChecksPage {
                 return;
             }
             check.log("error " + event.getEventType() + " " + event.getMessage());
-            check.log("view " + (check.webView.getChildrenUnmodifiable().isEmpty() ? "closed" : "open"));
+            check.log("view " + (check.webView.isClosed() ? "closed" : "open"));
             check.load("app.html");
         });
         check.button("Kill the renderer", () -> {
@@ -282,30 +281,21 @@ final class WebChecksPage {
         check.load("app.html");
     }
 
-    // NativeViewHandle's cleaner is private, so what shows is the view becoming unreachable, which the cleaner follows
-    private static void dropUnclosed(Check check) {
-        var view = new WebView();
-        view.setPrefHeight(80);
-        check.content.getChildren().add(view);
-        var dropped = new WeakReference<>(view);
-        later(1, () -> {
-            check.content.getChildren().remove(dropped.get());
-            check.log("dropped");
-            collect(check, dropped, 5);
+    // the open handles of each kind, which come back down once a closed view is gone, on Android after its main thread
+    // unregistered it
+    private static void open(Check check) {
+        check.button("Log the counts", () -> logOpenCounts(check));
+        check.button("Open and close a view", () -> {
+            var view = new WebView();
+            logOpenCounts(check);
+            view.close();
+            later(0.5, () -> logOpenCounts(check));
         });
+        logOpenCounts(check);
     }
 
-    private static void collect(Check check, WeakReference<WebView> dropped, int tries) {
-        System.gc();
-        later(0.2, () -> {
-            if (dropped.get() == null) {
-                check.log("collected");
-            } else if (tries > 1) {
-                collect(check, dropped, tries - 1);
-            } else {
-                check.log("still reachable");
-            }
-        });
+    private static void logOpenCounts(Check check) {
+        NativeHandles.getOpenCounts().forEach((kind, count) -> check.log(kind + " " + count));
     }
 
     private static void later(double seconds, Runnable action) {

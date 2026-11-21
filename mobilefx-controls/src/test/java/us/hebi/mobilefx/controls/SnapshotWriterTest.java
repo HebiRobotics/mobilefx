@@ -127,6 +127,15 @@ public class SnapshotWriterTest {
                     @Override
                     public void setInteractive(boolean interactive) {
                     }
+
+                    @Override
+                    public int getId() {
+                        return 0;
+                    }
+
+                    @Override
+                    public void close() {
+                    }
                 });
                 view.setPrefSize(10, 10);
                 view.relocate(10, 5);

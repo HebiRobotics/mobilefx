@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * NativeView: the frame it sends in scene px snapped to device pixels and only on a move, the hole at the frame, shown
  * while visible in a showing window, interactive sent on attach and on a change, the cut a root holds right above the
- * content while the view is in it, and the caches it keeps off above it
+ * content while the view is in it, the caches it keeps off above it, and close, after which it calls nothing
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -176,6 +176,55 @@ public class NativeViewTest {
         assertEquals(List.of(false, true, false), interactive, "attached again");
     }
 
+    @FxTest
+    public void closedOutOfTheScene() throws Exception {
+        var view = new NativeView(handle);
+        view.setPrefSize(100, 50);
+        var card = new Card();
+        card.setEffect(new DropShadow());
+        card.getChildren().add(view);
+        var scene = FxTester.showScene(() -> new Scene(new Pane(card), 300, 400), 300, 400);
+        FxTester.layoutPulse(scene);
+        assertEquals(5, view.getNativeId());
+        assertFalse(card.isCache());
+
+        view.close();
+        assertEquals(List.of(true, false), shown);
+        assertEquals(1, closes);
+        assertTrue(view.isClosed());
+        assertEquals(0, view.getNativeId());
+        assertTrue(card.isCache(), "released");
+        assertFalse(view.getChildrenUnmodifiable().getFirst().isVisible(), "no hole");
+        view.setTranslateX(30);
+        view.setInteractive(false);
+        FxTester.layoutPulse(scene);
+        assertEquals(1, frames.size(), "no pulse");
+        assertEquals(List.of(true, false), shown);
+        assertEquals(List.of(true), interactive);
+
+        view.close();
+        assertEquals(1, closes, "once");
+    }
+
+    @FxTest
+    public void closedCallsNothingInAScene() throws Exception {
+        var view = new NativeView(handle);
+        view.setPrefSize(100, 50);
+        view.close();
+        assertEquals(1, closes);
+        var card = new Card();
+        card.setEffect(new DropShadow());
+        var scene = FxTester.showScene(() -> new Scene(new Pane(card), 300, 400), 300, 400);
+        card.getChildren().add(view);
+        FxTester.layoutPulse(scene);
+        assertTrue(card.isCache(), "no holds");
+        assertEquals(List.of(), frames);
+        assertEquals(List.of(), shown);
+        assertEquals(List.of(), interactive);
+        card.getChildren().clear();
+        assertEquals(List.of(), shown);
+    }
+
     private static Bounds bounds(Rectangle cut) {
         return new BoundingBox(cut.getX(), cut.getY(), cut.getWidth(), cut.getHeight());
     }
@@ -184,6 +233,7 @@ public class NativeViewTest {
     private final List<Boolean> shown = new ArrayList<>();
     private final List<Boolean> interactive = new ArrayList<>();
     private final List<Rectangle> cuts = new ArrayList<>();
+    private int closes;
     private final NativeView.Handle handle = new NativeView.Handle() {
         @Override
         public void setFrame(double x, double y, double width, double height) {
@@ -198,6 +248,16 @@ public class NativeViewTest {
         @Override
         public void setInteractive(boolean interactive) {
             NativeViewTest.this.interactive.add(interactive);
+        }
+
+        @Override
+        public int getId() {
+            return 5;
+        }
+
+        @Override
+        public void close() {
+            closes++;
         }
     };
 

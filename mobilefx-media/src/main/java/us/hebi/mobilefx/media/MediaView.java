@@ -6,8 +6,8 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Orientation;
-import javafx.geometry.Rectangle2D;
-import javafx.scene.layout.Region;
+import javafx.scene.layout.Background;
+import javafx.scene.paint.Color;
 import org.graalvm.nativeimage.Platform.ANDROID;
 import org.graalvm.nativeimage.Platform.IOS;
 import org.graalvm.nativeimage.Platforms;
@@ -19,27 +19,29 @@ import us.hebi.mobilefx.host.MobileFx;
 
 /**
  * MediaView as AVPlayerLayer and media3's SurfaceView: the video of a MediaPlayer in the scene, with the style class
- * media-view. Create and use it on the FX thread. The video fits the view's layout size, letterboxed in the view's own
- * background, cropped or stretched by fit, and the pref size is the media's. Taps go to the nodes over it. A player
- * shows in one view at a time, so binding it here sets the other view's mediaPlayer to null. close() frees the native
- * view, which a cleaner does otherwise once a GC notices. On the desktop it shows NativeView's placeholder.
+ * media-view. Create and use it on the FX thread. The video fills the whole layout size, letterboxed, cropped or
+ * stretched by fit, and the pref size is the media's, padding only pads the pref size. The bars are the view's
+ * background color when its first fill is a plain color, black otherwise (gradient fills are not supported). Taps go
+ * to the nodes over it, as interactive is false by default. A player shows in one view at a time, so binding it here
+ * sets the other view's mediaPlayer to null. close() frees the native view. On the desktop it shows NativeView's
+ * placeholder.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
  */
-public class MediaView extends Region implements AutoCloseable {
+public class MediaView extends NativeView {
 
     /** How the video fills the view: whole and letterboxed, cropped to fill it, or stretched to it */
     public enum Fit {FIT, CROP, STRETCH}
 
     public MediaView() {
         MediaPlayer.checkThread();
-        handle = NativeViewHandle.of(create0());
+        super(MobileFx.handleOf(NativeViewHandle.of(create0())));
         getStyleClass().add("media-view");
-        view = MobileFx.nativeView(handle);
-        view.setInteractive(false);
-        view.accessibleTextProperty().bind(accessibleTextProperty());
-        getChildren().add(view);
+        setInteractive(false);
+        backgroundProperty().addListener(obs -> pushBarColor());
+        pushBarColor();
+        pushFit();
     }
 
     public MediaView(MediaPlayer mediaPlayer) {
@@ -68,7 +70,7 @@ public class MediaView extends Region implements AutoCloseable {
         fit.set(value);
     }
 
-    /** How the video fills the view, FIT by default. CROP crops natively, as the view gets the whole area */
+    /** How the video fills the view, FIT by default. The native view letterboxes or crops it in its whole area */
     public final ObjectProperty<Fit> fitProperty() {
         return fit;
     }
@@ -77,31 +79,12 @@ public class MediaView extends Region implements AutoCloseable {
     @Override
     public void close() {
         MediaPlayer.checkThread();
+        if (isClosed()) {
+            return;
+        }
         mediaPlayer.unbind();
         setMediaPlayer(null);
-        if (getChildren().remove(view)) {
-            handle.close();
-        }
-    }
-
-    /** Whether close() ran */
-    public boolean isClosed() {
-        return handle.isClosed();
-    }
-
-    @Override
-    protected void layoutChildren() {
-        Rectangle2D fit = fit(Math.max(0, getWidth() - snappedLeftInset() - snappedRightInset()),
-                Math.max(0, getHeight() - snappedTopInset() - snappedBottomInset()),
-                mediaWidth(), mediaHeight(), getFit());
-        view.resizeRelocate(snappedLeftInset() + fit.getMinX(), snappedTopInset() + fit.getMinY(), fit.getWidth(), fit.getHeight());
-        int cropWidth = getFit() == Fit.CROP ? mediaWidth() : 0;
-        int cropHeight = getFit() == Fit.CROP ? mediaHeight() : 0;
-        if ((cropWidth != croppedWidth || cropHeight != croppedHeight) && handle.getId() != 0) {
-            setCrop0(handle.getId(), cropWidth, cropHeight);
-        }
-        croppedWidth = cropWidth;
-        croppedHeight = cropHeight;
+        super.close();
     }
 
     @Override
@@ -121,16 +104,30 @@ public class MediaView extends Region implements AutoCloseable {
         return snappedTopInset() + height + snappedBottomInset();
     }
 
-    // the native view's place in an area of that size: centered at the media's aspect ratio for FIT, else the whole
-    // area, which CROP's native fills. The whole area while unknown
-    static Rectangle2D fit(double width, double height, int mediaWidth, int mediaHeight, Fit fit) {
-        if (fit != Fit.FIT || mediaWidth <= 0 || mediaHeight <= 0) {
-            return new Rectangle2D(0, 0, width, height);
+    // the fit and media size, sent when they change
+    private void pushFit() {
+        int mode = getFit().ordinal();
+        int width = mediaWidth();
+        int height = mediaHeight();
+        if ((mode != sentMode || width != sentWidth || height != sentHeight) && getNativeId() != 0) {
+            setFit0(getNativeId(), mode, width, height);
         }
-        double scale = Math.min(width / mediaWidth, height / mediaHeight);
-        double fitWidth = mediaWidth * scale;
-        double fitHeight = mediaHeight * scale;
-        return new Rectangle2D((width - fitWidth) / 2, (height - fitHeight) / 2, fitWidth, fitHeight);
+        sentMode = mode;
+        sentWidth = width;
+        sentHeight = height;
+    }
+
+    // the first fill's color for the bars if it is a plain color, else black
+    private void pushBarColor() {
+        Background background = getBackground();
+        Color color = background != null && !background.getFills().isEmpty()
+                && background.getFills().getFirst().getFill() instanceof Color fill ? fill : Color.BLACK;
+        if (getNativeId() != 0) {
+            setBarColor0(getNativeId(), (int) Math.round(color.getOpacity() * 255) << 24
+                    | (int) Math.round(color.getRed() * 255) << 16
+                    | (int) Math.round(color.getGreen() * 255) << 8
+                    | (int) Math.round(color.getBlue() * 255));
+        }
     }
 
     private int mediaWidth() {
@@ -141,13 +138,14 @@ public class MediaView extends Region implements AutoCloseable {
         return shown == null ? 0 : shown.getVideoHeight();
     }
 
-    private final NativeViewHandle handle;
-    private final NativeView view;
     // the player bound here, whose video size this view follows
     private MediaPlayer shown;
-    // the media size last sent to crop to, 0 by 0 for none
-    private int croppedWidth, croppedHeight;
-    private final InvalidationListener sizeChanged = obs -> requestLayout();
+    // the fit and media size last sent, -1 before the first
+    private int sentMode = -1, sentWidth = -1, sentHeight = -1;
+    private final InvalidationListener sizeChanged = obs -> {
+        pushFit();
+        requestLayout();
+    };
     private final ObjectProperty<MediaPlayer> mediaPlayer = new SimpleObjectProperty<>(this, "mediaPlayer") {
         @Override
         protected void invalidated() {
@@ -173,15 +171,17 @@ public class MediaView extends Region implements AutoCloseable {
                 player.videoWidthProperty().addListener(sizeChanged);
                 player.videoHeightProperty().addListener(sizeChanged);
             }
-            if (handle.getId() != 0) {
-                setPlayer0(handle.getId(), player == null ? 0 : player.getId());
+            if (getNativeId() != 0) {
+                setPlayer0(getNativeId(), player == null ? 0 : player.getId());
             }
+            pushFit();
             requestLayout();
         }
     };
     private final ObjectProperty<Fit> fit = new SimpleObjectProperty<>(this, "fit", Fit.FIT) {
         @Override
         protected void invalidated() {
+            pushFit();
             requestLayout();
         }
     };
@@ -198,8 +198,12 @@ public class MediaView extends Region implements AutoCloseable {
         MobileNatives.missing();
     }
 
-    // crops a video of that size to the view's frame, 0 by 0 to stretch it there
-    private static void setCrop0(int view, int width, int height) {
+    // fits (0), crops (1) or stretches (2) a video of that size to the view's frame, 0 by 0 while unknown
+    private static void setFit0(int view, int mode, int width, int height) {
+        MobileNatives.missing();
+    }
+
+    private static void setBarColor0(int view, int argb) {
         MobileNatives.missing();
     }
 
@@ -219,7 +223,11 @@ final class MediaViewSubstitutions {
     private static native void setPlayer0(int view, int player);
 
     @Substitute
-    @CFunction("mobilefx_media_view_set_crop")
-    private static native void setCrop0(int view, int width, int height);
+    @CFunction("mobilefx_media_view_set_fit")
+    private static native void setFit0(int view, int mode, int width, int height);
+
+    @Substitute
+    @CFunction("mobilefx_media_view_set_bar_color")
+    private static native void setBarColor0(int view, int argb);
 
 }

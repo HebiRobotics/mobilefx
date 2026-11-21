@@ -214,14 +214,12 @@ public class WebEngineTest {
     }
 
     @Test
-    public void closeCancelsTheLoadAndUnregisters() {
+    public void closeCancelsTheLoad() {
         FxTester.runAndWait(() -> {
-            assertSame(engine, WebEngine.lookup(1000));
             view.load("https://example.com");
             engine.loadStarted("https://example.com/");
             view.close();
             assertFalse(view.isLoading());
-            assertNull(WebEngine.lookup(1000));
         });
     }
 

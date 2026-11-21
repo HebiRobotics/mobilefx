@@ -21,7 +21,6 @@ import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePlatform;
-import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.NativeView;
@@ -290,7 +289,7 @@ final class HostBridge {
     }
 
     private static int idOf(NativeView view) {
-        return view != null && view.getProperties().get(NativeViewHandle.class) instanceof NativeViewHandle handle ? handle.getId() : 0;
+        return view != null ? view.getNativeId() : 0;
     }
 
     // From the hit test of glass's host view in mobilefx_host.m, on iOS's main thread, which is the FX thread

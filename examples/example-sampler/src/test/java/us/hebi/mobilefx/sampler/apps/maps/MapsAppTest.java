@@ -15,7 +15,6 @@ import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
@@ -211,8 +210,8 @@ public class MapsAppTest {
         var first = show(SAFE_AREA);
         var second = show(SAFE_AREA);
         FxTester.runAndWait(() -> {
-            var firstMap = handle(first);
-            var secondMap = handle(second);
+            var firstMap = first.getMap();
+            var secondMap = second.getMap();
             assertNotSame(firstMap, secondMap);
             assertFalse(secondMap.isClosed());
             root.getScene().setRoot(new Region());
@@ -251,10 +250,6 @@ public class MapsAppTest {
         }, WIDTH, HEIGHT);
         FxTester.waitForEvents();
         return FxTester.runAndWait(() -> (MapsPage) shell.getCurrentPage());
-    }
-
-    private static NativeViewHandle handle(MapsPage page) {
-        return (NativeViewHandle) page.getMap().getProperties().get(NativeViewHandle.class);
     }
 
     private static List<String> titles(VBox results) {

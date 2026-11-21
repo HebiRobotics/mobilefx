@@ -6,7 +6,8 @@ import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CFunction;
 
-import java.lang.ref.Cleaner;
+import us.hebi.mobile.platform.internal.NativeHandles;
+
 import java.util.function.Consumer;
 
 /**
@@ -14,8 +15,7 @@ import java.util.function.Consumer;
  * <p>
  * Scene px are points on iOS and dp on Android. The id comes from the platform's add, which a
  * module's own natives call and hand the id back from. Its owner closes it once the view is no longer
- * needed, which frees the native view. A handle that becomes unreachable unclosed closes its view from the
- * cleaner's thread, which is fine since the natives only post to the main thread.
+ * needed, which frees the native view; an unclosed view stays.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -76,10 +76,15 @@ public final class NativeViewHandle implements AutoCloseable {
     /** Removes the view, every later call does nothing */
     @Override
     public void close() {
-        closed = true;
-        id = 0;
-        if (cleanable != null) {
-            cleanable.clean();
+        int closing;
+        synchronized (this) {
+            closing = id;
+            closed = true;
+            id = 0;
+        }
+        if (closing != 0) {
+            VIEWS.closed();
+            close0(closing);
         }
     }
 
@@ -95,30 +100,15 @@ public final class NativeViewHandle implements AutoCloseable {
 
     private NativeViewHandle(int id) {
         this.id = id;
-        this.cleanable = id == 0 ? null : CLEANER.register(this, new Closer(id));
-    }
-
-    // Holds only the id, so the handle can become unreachable
-    private static final class Closer implements Runnable {
-
-        Closer(int id) {
-            this.id = id;
+        if (id != 0) {
+            VIEWS.opened();
         }
-
-        @Override
-        public void run() {
-            close0(id);
-        }
-
-        private final int id;
-
     }
 
     private volatile int id;
     private volatile boolean closed;
     private volatile Consumer<MobilePlatform.Appearance> onAppearance;
-    private final Cleaner.Cleanable cleanable;
-    private static final Cleaner CLEANER = Cleaner.create();
+    private static final NativeHandles<NativeViewHandle> VIEWS = new NativeHandles<>("native view");
 
     // ================== NATIVE SECTION ==================
 

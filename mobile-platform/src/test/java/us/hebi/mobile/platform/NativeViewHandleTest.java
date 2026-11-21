@@ -1,6 +1,7 @@
 package us.hebi.mobile.platform;
 
 import org.junit.jupiter.api.Test;
+import us.hebi.mobile.platform.internal.NativeHandles;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +42,17 @@ public class NativeViewHandleTest {
     }
 
     @Test
+    public void countsOpenUntilTheFirstClose() {
+        int before = openViews();
+        NativeViewHandle view = NativeViewHandle.of(9);
+        NativeViewHandle.of(0).close();
+        assertEquals(before + 1, openViews());
+        view.close();
+        view.close();
+        assertEquals(before, openViews());
+    }
+
+    @Test
     public void appearanceGoesToTheHandler() {
         List<MobilePlatform.Appearance> seen = new ArrayList<>();
         NativeViewHandle view = NativeViewHandle.of(5);
@@ -53,6 +65,10 @@ public class NativeViewHandleTest {
         none.setOnAppearance(seen::add);
         none.setAppearance(MobilePlatform.Appearance.LIGHT);
         assertEquals(List.of(MobilePlatform.Appearance.DARK, MobilePlatform.Appearance.SYSTEM), seen);
+    }
+
+    private static int openViews() {
+        return NativeHandles.getOpenCounts().getOrDefault("native view", 0);
     }
 
     private static void useAndClose(NativeViewHandle view) {

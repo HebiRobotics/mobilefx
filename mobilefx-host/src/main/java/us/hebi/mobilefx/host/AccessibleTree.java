@@ -21,7 +21,6 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.Window;
-import us.hebi.mobile.platform.NativeViewHandle;
 import us.hebi.mobilefx.controls.NativeView;
 
 import java.text.NumberFormat;
@@ -72,6 +71,7 @@ final class AccessibleTree {
     static final int SCROLLS_BACKWARD = 1 << 5;
     static final int HEADING = 1 << 6; // a text with the role description "heading", JavaFX has no role for it
     static final int LIVE = 1 << 7; // a text with the role description "live", read out as it appears, e.g. a snackbar's
+    static final int NATIVE_CONTENT = 1 << 8; // a native view whose own content the reader enters
 
     /**
      * The elements of every showing window, the stage's before its popups, which lie above it. A native view reads
@@ -220,12 +220,12 @@ final class AccessibleTree {
             }
         }
         // the platform's view is one element that the host reads through to, a placeholder without a handle is none
-        if (node instanceof NativeView) {
+        if (node instanceof NativeView view) {
             Bounds shown = intersect(clip, node.localToScreen(node.getBoundsInLocal()));
-            if (shown != null && node.getProperties().get(NativeViewHandle.class) instanceof NativeViewHandle handle
-                    && !handle.isClosed() && handle.getId() != 0) {
+            if (shown != null && view.getNativeId() != 0) {
                 Element element = new Element(node, idOf(node), Kind.NATIVE, string(node.getAccessibleText()),
-                        String.valueOf(handle.getId()), 0, shown, scroller, -1, -1);
+                        String.valueOf(view.getNativeId()), view.isNativeAccessibility() ? NATIVE_CONTENT : 0, shown,
+                        scroller, -1, -1);
                 list.add(element);
                 elements.put(element.id(), element);
             }

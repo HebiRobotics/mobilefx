@@ -18,6 +18,7 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.util.Duration;
 import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.ObjectHandle;
 import org.graalvm.nativeimage.Platform.ANDROID;
 import org.graalvm.nativeimage.Platform.IOS;
 import org.graalvm.nativeimage.Platforms;
@@ -28,15 +29,10 @@ import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.MobilePlatform.AppState;
+import us.hebi.mobile.platform.internal.NativeHandles;
 import us.hebi.mobilefx.host.MobileFx;
 
 import java.io.IOException;
-import java.lang.ref.Cleaner;
-import java.lang.ref.WeakReference;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -47,9 +43,8 @@ import java.util.function.Consumer;
  * constructor prepares the media at once, paused, and copies a classpath source into the cache directory first. A
  * play() before the media is ready starts it once ready. Ready, playing and buffering follow the platform's player
  * rather than the calls, so a pause by the system (audio focus, a call) ends playing. The player pauses when the app
- * goes to the background, and at the end unless looping, where play() starts over. A player that plays is not
- * collected, one at rest that becomes unreachable is closed by a cleaner. On the desktop it plays nothing and fails
- * with OPERATION_UNSUPPORTED right after construction.
+ * goes to the background, and at the end unless looping, where play() starts over. A player stays open until close().
+ * On the desktop it plays nothing and fails with OPERATION_UNSUPPORTED right after construction.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -62,8 +57,14 @@ public final class MediaPlayer implements AutoCloseable {
      */
     public MediaPlayer(String source) {
         checkThread();
-        this(source, create(MediaSources.check(source)));
+        String url = toUrl(MediaSources.check(source));
+        this.source = source;
+        ObjectHandle player = PLAYERS.create(this);
+        try (var url0 = MobileNatives.toCString(url)) {
+            id = create0(player, url0.get());
+        }
         if (id == 0) {
+            PLAYERS.destroy(player);
             Platform.runLater(() -> failed(MediaException.Type.OPERATION_UNSUPPORTED.ordinal(), "no media player on the desktop"));
         }
     }
@@ -123,8 +124,7 @@ public final class MediaPlayer implements AutoCloseable {
         closed = true;
         rested();
         if (id != 0) {
-            players.remove(id);
-            cleanable.clean();
+            close0(id);
         }
         updateState();
     }
@@ -297,24 +297,10 @@ public final class MediaPlayer implements AutoCloseable {
     MediaPlayer(String source, int id) {
         this.source = source;
         this.id = id;
-        cleanable = id == 0 ? null : CLEANER.register(this, new Closer(id));
-        if (id != 0) {
-            purgePlayers();
-            players.put(id, new WeakReference<>(this));
-        }
     }
 
     int getId() {
         return id;
-    }
-
-    // the player with that id, null for none
-    static MediaPlayer lookup(int id) {
-        WeakReference<MediaPlayer> player = players.get(id);
-        if (player != null && player.get() == null) {
-            purgePlayers();
-        }
-        return player == null ? null : player.get();
     }
 
     void ready(long durationMs) {
@@ -339,7 +325,7 @@ public final class MediaPlayer implements AutoCloseable {
         }
         if (state != 0) {
             if (this.state == 0) {
-                active.add(this);
+                active = true;
                 MobileFx.appStateProperty().addListener(background);
             }
         } else if (this.state != 0) {
@@ -401,9 +387,10 @@ public final class MediaPlayer implements AutoCloseable {
         seek0(id, Math.round(millis));
     }
 
-    // the player no longer makes sound, so it may be collected and need not pause in the background
+    // the player no longer makes sound, so it need not pause in the background
     private void rested() {
-        if (active.remove(this)) {
+        if (active) {
+            active = false;
             MobileFx.appStateProperty().removeListener(background);
         }
     }
@@ -428,43 +415,24 @@ public final class MediaPlayer implements AutoCloseable {
         }
     }
 
-    private static int create(String source) {
-        String url;
+    private static String toUrl(String source) {
         try {
-            url = MediaSources.toUrl(source, MobilePlatform.getCacheDirectory());
+            return MediaSources.toUrl(source, MobilePlatform.getCacheDirectory());
         } catch (IOException e) {
             throw new MediaException(MediaException.Type.MEDIA_INACCESSIBLE, "cannot copy " + source + ": " + e.getMessage(), e);
         }
-        try (var url0 = MobileNatives.toCString(url)) {
-            return create0(url0.get());
-        }
-    }
-
-    // Holds only the id, so the player can become unreachable
-    private static final class Closer implements Runnable {
-
-        Closer(int id) {
-            this.id = id;
-        }
-
-        @Override
-        public void run() {
-            close0(id);
-        }
-
-        private final int id;
-
     }
 
     private final String source;
     private final int id;
-    private final Cleaner.Cleanable cleanable;
     private boolean closed;
     // whether the native reported ready
     private boolean prepared;
     private boolean ended;
     // the native's 0 resting, 1 playing, 2 waiting
     private int state;
+    // whether it listens to the app state, from leaving rest until it rests again
+    private boolean active;
     // the one MediaView that shows it, as ExoPlayer has one video surface
     MediaView view;
     private final ChangeListener<AppState> background = (obs, old, appState) -> {
@@ -525,26 +493,21 @@ public final class MediaPlayer implements AutoCloseable {
 
     // the highest rate the players are asked for
     private static final double MAX_RATE = 8;
-    private static final Cleaner CLEANER = Cleaner.create();
-    // the players by id, weak so an unreachable one at rest goes with its cleaner, FX thread only
-    private static final Map<Integer, WeakReference<MediaPlayer>> players = new HashMap<>();
-    // the players not at rest, held so a player that makes sound is not collected under it
-    private static final Set<MediaPlayer> active = new HashSet<>();
-
-    private static void purgePlayers() {
-        players.values().removeIf(player -> player.get() == null);
-    }
+    private static final NativeHandles<MediaPlayer> PLAYERS = new NativeHandles<>("media player");
 
     // ================== UPCALLS ==================
 
     // On the OS's main thread, which is the FX thread on iOS
-    private static void onFx(int id, Consumer<MediaPlayer> event) {
-        Runnable deliver = () -> {
-            MediaPlayer player = lookup(id);
-            if (player != null) {
+    private static void onFx(ObjectHandle handle, Consumer<MediaPlayer> event) {
+        MediaPlayer player = PLAYERS.get(handle);
+        onFx(() -> {
+            if (!player.isClosed()) {
                 event.accept(player);
             }
-        };
+        });
+    }
+
+    static void onFx(Runnable deliver) {
         if (Platform.isFxApplicationThread()) {
             try {
                 deliver.run();
@@ -559,51 +522,58 @@ public final class MediaPlayer implements AutoCloseable {
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_media_on_ready")
-    static void onPlayerReady(IsolateThread thread, int id, long durationMs) {
-        onFx(id, player -> player.ready(durationMs));
+    static void onPlayerReady(IsolateThread thread, ObjectHandle handle, long durationMs) {
+        onFx(handle, player -> player.ready(durationMs));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_media_on_video_size")
-    static void onPlayerVideoSize(IsolateThread thread, int id, int width, int height) {
-        onFx(id, player -> player.videoSize(width, height));
+    static void onPlayerVideoSize(IsolateThread thread, ObjectHandle handle, int width, int height) {
+        onFx(handle, player -> player.videoSize(width, height));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_media_on_state")
-    static void onPlayerState(IsolateThread thread, int id, int state) {
-        onFx(id, player -> player.stateChanged(state));
+    static void onPlayerState(IsolateThread thread, ObjectHandle handle, int state) {
+        onFx(handle, player -> player.stateChanged(state));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_media_on_time")
-    static void onPlayerTime(IsolateThread thread, int id, long positionMs) {
-        onFx(id, player -> player.timeChanged(positionMs));
+    static void onPlayerTime(IsolateThread thread, ObjectHandle handle, long positionMs) {
+        onFx(handle, player -> player.timeChanged(positionMs));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_media_on_buffer")
-    static void onPlayerBuffer(IsolateThread thread, int id, long bufferedMs) {
-        onFx(id, player -> player.bufferChanged(bufferedMs));
+    static void onPlayerBuffer(IsolateThread thread, ObjectHandle handle, long bufferedMs) {
+        onFx(handle, player -> player.bufferChanged(bufferedMs));
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_media_on_end")
-    static void onPlayerEnd(IsolateThread thread, int id) {
-        onFx(id, MediaPlayer::ended);
+    static void onPlayerEnd(IsolateThread thread, ObjectHandle handle) {
+        onFx(handle, MediaPlayer::ended);
     }
 
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_media_on_error")
-    static void onPlayerError(IsolateThread thread, int id, int type, CCharPointer message) {
+    static void onPlayerError(IsolateThread thread, ObjectHandle handle, int type, CCharPointer message) {
         String message0 = CTypeConversion.toJavaString(message);
-        onFx(id, player -> player.failed(type, message0));
+        onFx(handle, player -> player.failed(type, message0));
+    }
+
+    // the native close's last step
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_media_on_unregister")
+    static void onUnregister(IsolateThread thread, ObjectHandle handle) {
+        PLAYERS.destroy(handle);
     }
 
     // ================== NATIVE SECTION ==================
 
-    // the id of a new player, 0 on the desktop
-    private static int create0(CCharPointer url) {
+    // the id of a new player that passes the handle to its upcalls, 0 on the desktop
+    private static int create0(ObjectHandle handle, CCharPointer url) {
         MobileNatives.missing();
         return 0;
     }
@@ -649,7 +619,7 @@ final class MediaPlayerSubstitutions {
 
     @Substitute
     @CFunction("mobilefx_media_player_create")
-    private static native int create0(CCharPointer url);
+    private static native int create0(ObjectHandle handle, CCharPointer url);
 
     @Substitute
     @CFunction("mobilefx_media_player_play")

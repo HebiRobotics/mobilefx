@@ -79,6 +79,15 @@ public class FakeHostTest {
                 @Override
                 public void setInteractive(boolean interactive) {
                 }
+
+                @Override
+                public int getId() {
+                    return 0;
+                }
+
+                @Override
+                public void close() {
+                }
             });
             var page = new StackPane(view);
             page.setBackground(Background.fill(Color.RED));

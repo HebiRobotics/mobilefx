@@ -200,6 +200,7 @@ public class AccessibleTreeTest {
         assertEquals(List.of(Kind.BUTTON, Kind.NATIVE, Kind.BUTTON), shown.stream().map(Element::kind).toList());
         assertEquals("Camera", shown.get(1).label());
         assertEquals("7", shown.get(1).value(), "the host finds its view by the handle's id");
+        assertEquals(0, shown.get(1).flags(), "read as one element");
         assertTrue(trees.getLast().stream().noneMatch(element -> element.kind() == Kind.NATIVE), "not under the pushed page");
     }
 
@@ -209,6 +210,7 @@ public class AccessibleTreeTest {
         List<Element> elements = onFx(() -> {
             var map = MobileFx.nativeView(NativeViewHandle.of(7));
             map.setAccessibleText("Map");
+            map.setNativeAccessibility(true);
             map.setPrefSize(200, 300);
             var overlay = new BorderPane(null, new Button("Top"), null, new Button("Bottom"), null);
             overlay.setPickOnBounds(false);
@@ -218,8 +220,9 @@ public class AccessibleTreeTest {
             root.layout();
             return new AccessibleTree().build();
         });
-        var shown = elements.stream().filter(element -> element.kind() != Kind.TEXT).map(Element::label).toList();
-        assertEquals(List.of("Top", "Bottom", "Map", "Below"), shown);
+        var shown = elements.stream().filter(element -> element.kind() != Kind.TEXT).toList();
+        assertEquals(List.of("Top", "Bottom", "Map", "Below"), shown.stream().map(Element::label).toList());
+        assertEquals(AccessibleTree.NATIVE_CONTENT, shown.get(2).flags(), "the reader enters the map");
     }
 
     @Test

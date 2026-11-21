@@ -8,15 +8,17 @@ import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CFunction;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.NativeViewHandle;
+import us.hebi.mobilefx.controls.NativeView;
+import us.hebi.mobilefx.host.MobileFx;
 
 /**
- * The platform's map at HEBI's office, MapKit's on iOS and Google's on Android, a plain surface there without Play
- * services or an API key.
+ * MapView as MKMapView and Google's MapView: the platform's map at HEBI's office, a plain surface on Android without
+ * Play services or an API key. Screen readers enter the map, and its owner closes it.
  *
  * @author Florian Enner
  * @since 18 Nov 2026
  */
-final class NativeMap {
+final class MapView extends NativeView {
 
     // HEBI's office at 3577 Bigelow Blvd, Pittsburgh (Census geocoder) [deg]
     static final double LATITUDE = 40.4589;
@@ -27,40 +29,33 @@ final class NativeMap {
     static final int SATELLITE = 1;
     static final int HYBRID = 2;
 
-    // A new map at the office, light or dark until the handle's first appearance, which its owner closes
-    static NativeViewHandle create(boolean dark) {
+    // A new map at the office, light or dark until its first appearance
+    MapView(boolean dark) {
         var map = NativeViewHandle.of(create0(LATITUDE, LONGITUDE, dark ? 1 : 0));
         map.setOnAppearance(appearance -> setDark(map, appearance == MobilePlatform.Appearance.DARK));
-        return map;
+        super(MobileFx.handleOf(map));
+        setNativeAccessibility(true);
     }
 
     // Moves the map to the point [deg], animated, nothing once it is closed
-    static void center(NativeViewHandle map, double latitudeDeg, double longitudeDeg) {
-        int id = map.getId();
+    void center(double latitudeDeg, double longitudeDeg) {
+        int id = getNativeId();
         if (id != 0) {
             center0(id, latitudeDeg, longitudeDeg);
         }
     }
 
     // Shows the map as the type, nothing once it is closed
-    static void setType(NativeViewHandle map, int type) {
-        int id = map.getId();
+    void setType(int type) {
+        int id = getNativeId();
         if (id != 0) {
             setType0(id, type);
         }
     }
 
-    // Shows the map light or dark, nothing once it is closed
-    static void setDark(NativeViewHandle map, boolean dark) {
-        int id = map.getId();
-        if (id != 0) {
-            setDark0(id, dark ? 1 : 0);
-        }
-    }
-
     // Shows the user's location as the platform's dot, nothing once it is closed. Only once the location is permitted
-    static void showUserLocation(NativeViewHandle map) {
-        int id = map.getId();
+    void showUserLocation() {
+        int id = getNativeId();
         if (id != 0) {
             showUserLocation0(id);
         }
@@ -68,10 +63,18 @@ final class NativeMap {
 
     // Keeps the map's logo, attribution and controls inside the insets [scene px], nothing once it is closed. MapKit's
     // map keeps them in its window's safe area itself
-    static void setPadding(NativeViewHandle map, Insets insets) {
-        int id = map.getId();
+    void setMapPadding(Insets insets) {
+        int id = getNativeId();
         if (id != 0) {
             setPadding0(id, insets.getTop(), insets.getRight(), insets.getBottom(), insets.getLeft());
+        }
+    }
+
+    // Shows the map light or dark, nothing once it is closed
+    private static void setDark(NativeViewHandle map, boolean dark) {
+        int id = map.getId();
+        if (id != 0) {
+            setDark0(id, dark ? 1 : 0);
         }
     }
 
@@ -100,15 +103,12 @@ final class NativeMap {
     private static void setPadding0(int id, double top, double right, double bottom, double left) {
     }
 
-    private NativeMap() {
-    }
-
 }
 
 // see META-INF/mobile/native/android/sampler_maps.c and ios/sampler_maps.m
 @Platforms({Platform.ANDROID.class, Platform.IOS.class})
-@TargetClass(NativeMap.class)
-final class NativeMapSubstitutions {
+@TargetClass(MapView.class)
+final class MapViewSubstitutions {
 
     @Substitute
     @CFunction("sampler_maps_create")
@@ -134,8 +134,8 @@ final class NativeMapSubstitutions {
 
 // see META-INF/mobile/native/android/sampler_maps.c
 @Platforms(Platform.ANDROID.class)
-@TargetClass(NativeMap.class)
-final class NativeMapAndroid {
+@TargetClass(MapView.class)
+final class MapViewAndroid {
 
     @Substitute
     @CFunction("sampler_maps_set_padding")

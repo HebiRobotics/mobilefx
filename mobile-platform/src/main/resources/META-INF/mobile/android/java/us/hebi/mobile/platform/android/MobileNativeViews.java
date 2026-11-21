@@ -190,9 +190,12 @@ public final class MobileNativeViews {
                     update(id, gone); // at once when another activity resumed before this one went, else on the next
                 }
             });
-            parent.add(activity, entry.view, new FrameLayout.LayoutParams(1, 1));
+            // the whole content size until the first frame: a WebView that lays its page out at 1x1 keeps it zoomed in
+            parent.add(activity, entry.view, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
-        entry.view.setVisibility(entry.shown ? View.VISIBLE : View.INVISIBLE); // invisible keeps a surface
+        // invisible keeps a surface
+        entry.view.setVisibility(entry.shown && entry.frame != null ? View.VISIBLE : View.INVISIBLE);
         if (entry.frame != null) {
             layout(entry.view, entry.frame);
         }

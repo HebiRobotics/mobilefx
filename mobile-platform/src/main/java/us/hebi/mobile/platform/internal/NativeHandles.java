@@ -1,0 +1,97 @@
+package us.hebi.mobile.platform.internal;
+
+import org.graalvm.nativeimage.ImageInfo;
+import org.graalvm.nativeimage.ObjectHandle;
+import org.graalvm.nativeimage.ObjectHandles;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * NativeHandles: the strong handles a kind's native wrappers hold to their Java objects, from any thread
+ * <p>
+ * The native gets the handle at its create and passes it back in every upcall. Its close ends with an unregister
+ * upcall that destroys the handle, so no callback sees a freed slot. Unclosed objects stay alive.
+ *
+ * @author Florian Enner
+ * @since 21 Nov 2026
+ */
+public final class NativeHandles<T> {
+
+    /** @param kind what the open counts list it as, such as "web view" */
+    public NativeHandles(String kind) {
+        this.kind = kind;
+        ALL.add(this);
+    }
+
+    /** @return a new handle to the object, null outside an image */
+    public ObjectHandle create(T object) {
+        if (!ImageInfo.inImageRuntimeCode()) {
+            return null;
+        }
+        ObjectHandle handle = handles().create(object);
+        open.incrementAndGet();
+        return handle;
+    }
+
+    /** @return the object of a live handle */
+    public T get(ObjectHandle handle) {
+        return handles().get(handle);
+    }
+
+    /** Frees the handle, from the native close's unregister or after a create that made no native; nothing outside an image */
+    public void destroy(ObjectHandle handle) {
+        if (!ImageInfo.inImageRuntimeCode()) {
+            return;
+        }
+        handles().destroy(handle);
+        open.decrementAndGet();
+    }
+
+    /** For a kind without upcalls, such as a plain native view: counts one more open */
+    public void opened() {
+        open.incrementAndGet();
+    }
+
+    /** Counts one less open */
+    public void closed() {
+        open.decrementAndGet();
+    }
+
+    /** @return how many are open */
+    public int getOpenCount() {
+        return open.get();
+    }
+
+    /** @return the open count of every kind, in the order the kinds were made */
+    public static Map<String, Integer> getOpenCounts() {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (NativeHandles<?> handles : ALL) {
+            counts.merge(handles.kind, handles.getOpenCount(), Integer::sum);
+        }
+        return counts;
+    }
+
+    private ObjectHandles handles() {
+        ObjectHandles value = handles;
+        if (value == null) {
+            synchronized (this) {
+                if (handles == null) {
+                    handles = ObjectHandles.create();
+                }
+                value = handles;
+            }
+        }
+        return value;
+    }
+
+    private final String kind;
+    private final AtomicInteger open = new AtomicInteger();
+    // made on the first create, since ObjectHandles.create throws on HotSpot
+    private volatile ObjectHandles handles;
+    private static final List<NativeHandles<?>> ALL = new CopyOnWriteArrayList<>();
+
+}

@@ -17,9 +17,9 @@ import java.util.Map;
 /**
  * The views of the image's media views, called by the image through JNI (mobilefx_media.c) on any thread. A view
  * shows one player, which DalvikMediaPlayer puts on the view's SurfaceView, stretched to the frame the image lays out,
- * or sized past it to crop, as media3's AspectRatioFrameLayout zooms, clipped to the frame by its container and its
- * own clip bounds.
- * A black shutter over the surface hides the last frame a SurfaceView keeps until the player renders its first one.
+ * fitted inside it over the container's bar color, or sized past it to crop, as media3's AspectRatioFrameLayout zooms,
+ * clipped to the frame by its container and its own clip bounds.
+ * A shutter in the bar color over the surface hides the last frame a SurfaceView keeps until the player renders its first one.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -39,28 +39,32 @@ public final class DalvikMediaView {
                         if (state.surface == null) {
                             return;
                         }
-                        if (state.cropWidth <= 0 || state.cropHeight <= 0) {
+                        if (state.mode == STRETCH || state.videoWidth <= 0 || state.videoHeight <= 0) {
                             state.surface.setClipBounds(null);
                         } else {
                             int width = right - left;
                             int height = bottom - top;
-                            float scale = Math.max((float) width / state.cropWidth, (float) height / state.cropHeight);
-                            int cropWidth = Math.round(state.cropWidth * scale);
-                            int cropHeight = Math.round(state.cropHeight * scale);
-                            state.surface.measure(MeasureSpec.makeMeasureSpec(cropWidth, MeasureSpec.EXACTLY),
-                                    MeasureSpec.makeMeasureSpec(cropHeight, MeasureSpec.EXACTLY));
-                            int x = (width - cropWidth) / 2;
-                            int y = (height - cropHeight) / 2;
-                            state.surface.layout(x, y, x + cropWidth, y + cropHeight);
+                            float scaleX = (float) width / state.videoWidth;
+                            float scaleY = (float) height / state.videoHeight;
+                            float scale = state.mode == CROP ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+                            int surfaceWidth = Math.round(state.videoWidth * scale);
+                            int surfaceHeight = Math.round(state.videoHeight * scale);
+                            state.surface.measure(MeasureSpec.makeMeasureSpec(surfaceWidth, MeasureSpec.EXACTLY),
+                                    MeasureSpec.makeMeasureSpec(surfaceHeight, MeasureSpec.EXACTLY));
+                            int x = (width - surfaceWidth) / 2;
+                            int y = (height - surfaceHeight) / 2;
+                            state.surface.layout(x, y, x + surfaceWidth, y + surfaceHeight);
                             state.surface.setClipBounds(new Rect(-x, -y, width - x, height - y));
                         }
                     }
                 };
+                container.setBackgroundColor(state.barColor);
+                state.container = container;
                 state.surface = new SurfaceView(activity);
                 container.addView(state.surface, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 state.shutter = new View(activity);
-                state.shutter.setBackgroundColor(Color.BLACK);
+                state.shutter.setBackgroundColor(state.barColor);
                 container.addView(state.shutter, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 if (state.player != 0) {
@@ -73,6 +77,7 @@ public final class DalvikMediaView {
             public void close(View view) {
                 DalvikMediaPlayer.unbind(state.player, state.id);
                 states.remove(state.id);
+                state.container = null;
                 state.surface = null;
                 state.shutter = null;
             }
@@ -80,6 +85,7 @@ public final class DalvikMediaView {
             @Override
             public void lost(View view) {
                 DalvikMediaPlayer.viewLost(state.player);
+                state.container = null;
                 state.surface = null;
                 state.shutter = null;
             }
@@ -109,8 +115,8 @@ public final class DalvikMediaView {
         });
     }
 
-    // Crops a video of that size to the view's frame, 0 by 0 to stretch it there
-    static void setCrop(final int view, final int width, final int height) {
+    // Fits (0), crops (1) or stretches (2) a video of that size to the view's frame, a size of 0 by 0 stretches
+    static void setFit(final int view, final int mode, final int width, final int height) {
         MAIN.post(new Runnable() {
             @Override
             public void run() {
@@ -118,10 +124,31 @@ public final class DalvikMediaView {
                 if (state == null) {
                     return;
                 }
-                state.cropWidth = width;
-                state.cropHeight = height;
+                state.mode = mode;
+                state.videoWidth = width;
+                state.videoHeight = height;
                 if (state.surface != null) {
                     state.surface.requestLayout();
+                }
+            }
+        });
+    }
+
+    // The color of the bars around a fitted video and of the view where no video shows
+    static void setBarColor(final int view, final int argb) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = states.get(view);
+                if (state == null) {
+                    return;
+                }
+                state.barColor = argb;
+                if (state.container != null) {
+                    state.container.setBackgroundColor(argb);
+                }
+                if (state.shutter != null) {
+                    state.shutter.setBackgroundColor(argb);
                 }
             }
         });
@@ -149,17 +176,25 @@ public final class DalvikMediaView {
         }
     }
 
-    // One view's player, the video size it crops to and, once created, its surface and the shutter over it
+    // One view's player, how it fits the video of its size, its bar color and, once created, its container, surface
+    // and the shutter over it
     private static final class State {
         int id;
         int player; // 0 for none
-        int cropWidth, cropHeight; // 0 by 0 to stretch
+        int mode = FIT;
+        int videoWidth, videoHeight; // 0 by 0 to stretch
+        int barColor = Color.BLACK;
+        FrameLayout container;
         SurfaceView surface;
         View shutter;
     }
 
     private DalvikMediaView() {
     }
+
+    private static final int FIT = 0;
+    private static final int CROP = 1;
+    private static final int STRETCH = 2;
 
     private static final Map<Integer, State> states = new HashMap<>(); // UI thread only
     private static final Handler MAIN = new Handler(Looper.getMainLooper());

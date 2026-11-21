@@ -2,30 +2,33 @@
 // directory), whose main thread calls back into the image with the page's events.
 
 #include <jni.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include "mobile_platform.h"
 
 // Entry points of the image, whose header does not exist yet when this compiles
-void mobilefx_web_on_load_started(void *thread, int id, const char *url);
-void mobilefx_web_on_progress(void *thread, int id, double progress);
-void mobilefx_web_on_load_finished(void *thread, int id, const char *url);
-void mobilefx_web_on_load_failed(void *thread, int id, int cancelled, const char *url, const char *message);
-void mobilefx_web_on_title(void *thread, int id, const char *title);
-void mobilefx_web_on_location(void *thread, int id, const char *url);
-void mobilefx_web_on_script_result(void *thread, int id, long long call, const char *json, const char *error);
-void mobilefx_web_on_function_call(void *thread, int id, long long call, const char *message);
-void mobilefx_web_on_back_forward(void *thread, int id, int canGoBack, int canGoForward);
-void mobilefx_web_on_dialog(void *thread, int id, long long call, int kind, const char *message, const char *defaultValue);
-void mobilefx_web_on_navigation(void *thread, int id, long long call, const char *url, int userGesture);
-void mobilefx_web_on_permission(void *thread, int id, long long call, const char *origin, int kinds);
-void mobilefx_web_on_http_auth(void *thread, int id, long long call, const char *host, const char *realm);
-void mobilefx_web_on_http_error(void *thread, int id, const char *url, int status);
-void mobilefx_web_on_process_gone(void *thread, int id);
-void mobilefx_web_on_download(void *thread, int id, const char *url, const char *mimeType, const char *suggestedName,
-        long long contentLength);
+void mobilefx_web_on_load_started(void *thread, void *handle, const char *url);
+void mobilefx_web_on_progress(void *thread, void *handle, double progress);
+void mobilefx_web_on_load_finished(void *thread, void *handle, const char *url);
+void mobilefx_web_on_load_failed(void *thread, void *handle, int cancelled, const char *url, const char *message);
+void mobilefx_web_on_title(void *thread, void *handle, const char *title);
+void mobilefx_web_on_location(void *thread, void *handle, const char *url);
+void mobilefx_web_on_script_result(void *thread, void *handle, long long call, const char *json, const char *error);
+void mobilefx_web_on_function_call(void *thread, void *handle, long long call, const char *message);
+void mobilefx_web_on_back_forward(void *thread, void *handle, int canGoBack, int canGoForward);
+void mobilefx_web_on_dialog(void *thread, void *handle, long long call, int kind, const char *message,
+        const char *defaultValue);
+void mobilefx_web_on_navigation(void *thread, void *handle, long long call, const char *url, int userGesture);
+void mobilefx_web_on_permission(void *thread, void *handle, long long call, const char *origin, int kinds);
+void mobilefx_web_on_http_auth(void *thread, void *handle, long long call, const char *host, const char *realm);
+void mobilefx_web_on_http_error(void *thread, void *handle, const char *url, int status);
+void mobilefx_web_on_process_gone(void *thread, void *handle);
+void mobilefx_web_on_download(void *thread, void *handle, const char *url, const char *mimeType,
+        const char *suggestedName, long long contentLength);
 void mobilefx_web_on_cookies(void *thread, long long call, const char *json);
 void mobilefx_web_on_data_done(void *thread, long long call, int ok);
-void mobilefx_web_on_console(void *thread, int id, int level, const char *message);
+void mobilefx_web_on_console(void *thread, void *handle, int level, const char *message);
+void mobilefx_web_on_unregister(void *thread, void *handle);
 
 static jclass webViewClass; // a global ref in Dalvik
 
@@ -60,15 +63,16 @@ static void callString(const char *name, int id, const char *string) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// The web view's create in the image calls this directly: the id of a new web view, 0 without Dalvik
-int mobilefx_web_create(void) {
+// The web view's create in the image calls this directly: the id of a new web view, whose upcalls pass the handle,
+// 0 without Dalvik
+int mobilefx_web_create(void *handle) {
     int attached;
     jmethodID method;
-    JNIEnv *dalvikEnv = findDalvik("create", "()I", &method, &attached);
+    JNIEnv *dalvikEnv = findDalvik("create", "(J)I", &method, &attached);
     if (dalvikEnv == NULL) {
         return 0;
     }
-    jint viewId = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, webViewClass, method);
+    jint viewId = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, webViewClass, method, (jlong) (intptr_t) handle);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
     return viewId;
 }
@@ -396,189 +400,190 @@ void mobilefx_web_set_console_handler(int id, int on) {
 
 // On Dalvik's main thread, as are the calls below
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeLoadStarted(
-        JNIEnv *env, jclass type, jint id, jstring url) {
+        JNIEnv *env, jclass type, jlong handle, jstring url) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *urlChars = mobile_platform_utf8_chars(env, url);
-    mobilefx_web_on_load_started(thread, id, urlChars);
+    mobilefx_web_on_load_started(thread, (void *) (intptr_t) handle, urlChars);
     free(urlChars);
 }
 
 // The progress from 0 to 1
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeProgress(
-        JNIEnv *env, jclass type, jint id, jdouble progress) {
+        JNIEnv *env, jclass type, jlong handle, jdouble progress) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
-    mobilefx_web_on_progress(thread, id, progress);
+    mobilefx_web_on_progress(thread, (void *) (intptr_t) handle, progress);
 }
 
 // A page finished loading
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeLoadFinished(
-        JNIEnv *env, jclass type, jint id, jstring url) {
+        JNIEnv *env, jclass type, jlong handle, jstring url) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *urlChars = mobile_platform_utf8_chars(env, url);
-    mobilefx_web_on_load_finished(thread, id, urlChars);
+    mobilefx_web_on_load_finished(thread, (void *) (intptr_t) handle, urlChars);
     free(urlChars);
 }
 
 // The main frame failed to load
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeLoadFailed(
-        JNIEnv *env, jclass type, jint id, jboolean cancelled, jstring url, jstring message) {
+        JNIEnv *env, jclass type, jlong handle, jboolean cancelled, jstring url, jstring message) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *urlChars = mobile_platform_utf8_chars(env, url);
     char *messageChars = mobile_platform_utf8_chars(env, message);
-    mobilefx_web_on_load_failed(thread, id, cancelled, urlChars, messageChars);
+    mobilefx_web_on_load_failed(thread, (void *) (intptr_t) handle, cancelled, urlChars, messageChars);
     free(urlChars);
     free(messageChars);
 }
 
 // The page's title changed
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeTitle(
-        JNIEnv *env, jclass type, jint id, jstring title) {
+        JNIEnv *env, jclass type, jlong handle, jstring title) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *titleChars = mobile_platform_utf8_chars(env, title);
-    mobilefx_web_on_title(thread, id, titleChars);
+    mobilefx_web_on_title(thread, (void *) (intptr_t) handle, titleChars);
     free(titleChars);
 }
 
 // The URL in the history changed
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeLocation(
-        JNIEnv *env, jclass type, jint id, jstring url) {
+        JNIEnv *env, jclass type, jlong handle, jstring url) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *urlChars = mobile_platform_utf8_chars(env, url);
-    mobilefx_web_on_location(thread, id, urlChars);
+    mobilefx_web_on_location(thread, (void *) (intptr_t) handle, urlChars);
     free(urlChars);
 }
 
 // A script's result as JSON text, or its error, the other one NULL
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeScriptResult(
-        JNIEnv *env, jclass type, jint id, jlong call, jstring json, jstring error) {
+        JNIEnv *env, jclass type, jlong handle, jlong call, jstring json, jstring error) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *jsonChars = mobile_platform_utf8_chars(env, json);
     char *errorChars = mobile_platform_utf8_chars(env, error);
-    mobilefx_web_on_script_result(thread, id, call, jsonChars, errorChars);
+    mobilefx_web_on_script_result(thread, (void *) (intptr_t) handle, call, jsonChars, errorChars);
     free(jsonChars);
     free(errorChars);
 }
 
 // The page called a function, mobilefx_web_function_result answers with the call
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeFunctionCall(
-        JNIEnv *env, jclass type, jint id, jlong call, jstring message) {
+        JNIEnv *env, jclass type, jlong handle, jlong call, jstring message) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *messageChars = mobile_platform_utf8_chars(env, message);
-    mobilefx_web_on_function_call(thread, id, call, messageChars);
+    mobilefx_web_on_function_call(thread, (void *) (intptr_t) handle, call, messageChars);
     free(messageChars);
 }
 
 // Whether the view can go back and forward
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeBackForward(
-        JNIEnv *env, jclass type, jint id, jboolean canGoBack, jboolean canGoForward) {
+        JNIEnv *env, jclass type, jlong handle, jboolean canGoBack, jboolean canGoForward) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
-    mobilefx_web_on_back_forward(thread, id, canGoBack, canGoForward);
+    mobilefx_web_on_back_forward(thread, (void *) (intptr_t) handle, canGoBack, canGoForward);
 }
 
 // The page raised a dialog, kind 0 alert, 1 confirm, 2 prompt. mobilefx_web_dialog_result answers with the call
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeDialog(
-        JNIEnv *env, jclass type, jint id, jlong call, jint kind, jstring message, jstring defaultValue) {
+        JNIEnv *env, jclass type, jlong handle, jlong call, jint kind, jstring message, jstring defaultValue) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *messageChars = mobile_platform_utf8_chars(env, message);
     char *defaultValueChars = mobile_platform_utf8_chars(env, defaultValue);
-    mobilefx_web_on_dialog(thread, id, call, kind, messageChars, defaultValueChars);
+    mobilefx_web_on_dialog(thread, (void *) (intptr_t) handle, call, kind, messageChars, defaultValueChars);
     free(messageChars);
     free(defaultValueChars);
 }
 
 // The page starts a main-frame navigation, mobilefx_web_navigation_result answers with the call
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeNavigation(
-        JNIEnv *env, jclass type, jint id, jlong call, jstring url, jboolean userGesture) {
+        JNIEnv *env, jclass type, jlong handle, jlong call, jstring url, jboolean userGesture) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *urlChars = mobile_platform_utf8_chars(env, url);
-    mobilefx_web_on_navigation(thread, id, call, urlChars, userGesture);
+    mobilefx_web_on_navigation(thread, (void *) (intptr_t) handle, call, urlChars, userGesture);
     free(urlChars);
 }
 
 // The page asks for kinds 1 camera, 2 microphone, 4 location. mobilefx_web_permission_result answers with the call
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativePermission(
-        JNIEnv *env, jclass type, jint id, jlong call, jstring origin, jint kinds) {
+        JNIEnv *env, jclass type, jlong handle, jlong call, jstring origin, jint kinds) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *originChars = mobile_platform_utf8_chars(env, origin);
-    mobilefx_web_on_permission(thread, id, call, originChars, kinds);
+    mobilefx_web_on_permission(thread, (void *) (intptr_t) handle, call, originChars, kinds);
     free(originChars);
 }
 
 // A server asks for a login, mobilefx_web_http_auth_result answers with the call
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeHttpAuth(
-        JNIEnv *env, jclass type, jint id, jlong call, jstring host, jstring realm) {
+        JNIEnv *env, jclass type, jlong handle, jlong call, jstring host, jstring realm) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *hostChars = mobile_platform_utf8_chars(env, host);
     char *realmChars = mobile_platform_utf8_chars(env, realm);
-    mobilefx_web_on_http_auth(thread, id, call, hostChars, realmChars);
+    mobilefx_web_on_http_auth(thread, (void *) (intptr_t) handle, call, hostChars, realmChars);
     free(hostChars);
     free(realmChars);
 }
 
 // The main frame's document came with an HTTP error status
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeHttpError(
-        JNIEnv *env, jclass type, jint id, jstring url, jint status) {
+        JNIEnv *env, jclass type, jlong handle, jstring url, jint status) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *urlChars = mobile_platform_utf8_chars(env, url);
-    mobilefx_web_on_http_error(thread, id, urlChars, status);
+    mobilefx_web_on_http_error(thread, (void *) (intptr_t) handle, urlChars, status);
     free(urlChars);
 }
 
 // The render process died and a new WebView took the old one's place
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeProcessGone(
-        JNIEnv *env, jclass type, jint id) {
+        JNIEnv *env, jclass type, jlong handle) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
-    mobilefx_web_on_process_gone(thread, id);
+    mobilefx_web_on_process_gone(thread, (void *) (intptr_t) handle);
 }
 
 // A navigation turned out to be a file, contentLength -1 when unknown
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeDownload(
-        JNIEnv *env, jclass type, jint id, jstring url, jstring mimeType, jstring suggestedName, jlong contentLength) {
+        JNIEnv *env, jclass type, jlong handle, jstring url, jstring mimeType, jstring suggestedName,
+        jlong contentLength) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
@@ -586,7 +591,8 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeDow
     char *urlChars = mobile_platform_utf8_chars(env, url);
     char *mimeTypeChars = mobile_platform_utf8_chars(env, mimeType);
     char *suggestedNameChars = mobile_platform_utf8_chars(env, suggestedName);
-    mobilefx_web_on_download(thread, id, urlChars, mimeTypeChars, suggestedNameChars, contentLength);
+    mobilefx_web_on_download(thread, (void *) (intptr_t) handle, urlChars, mimeTypeChars, suggestedNameChars,
+            contentLength);
     free(urlChars);
     free(mimeTypeChars);
     free(suggestedNameChars);
@@ -616,12 +622,22 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeDat
 
 // The page wrote to its console, level 0 log, 1 debug, 2 info, 3 warning, 4 error
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeConsole(
-        JNIEnv *env, jclass type, jint id, jint level, jstring message) {
+        JNIEnv *env, jclass type, jlong handle, jint level, jstring message) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *messageChars = mobile_platform_utf8_chars(env, message);
-    mobilefx_web_on_console(thread, id, level, messageChars);
+    mobilefx_web_on_console(thread, (void *) (intptr_t) handle, level, messageChars);
     free(messageChars);
+}
+
+// The close's last step: the image releases the handle, no upcall passes it after this
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeUnregister(
+        JNIEnv *env, jclass type, jlong handle) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    mobilefx_web_on_unregister(thread, (void *) (intptr_t) handle);
 }

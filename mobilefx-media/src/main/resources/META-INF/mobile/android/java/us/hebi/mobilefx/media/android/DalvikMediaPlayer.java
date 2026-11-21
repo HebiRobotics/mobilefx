@@ -31,10 +31,11 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class DalvikMediaPlayer {
 
-    // A new paused player, its id in the image
-    static int create(final String url) {
+    // A new paused player, its id in the image, whose upcalls pass the image's handle
+    static int create(long handle, final String url) {
         final State state = new State();
         state.id = lastId.incrementAndGet();
+        state.handle = handle;
         state.url = url;
         MAIN.post(new Runnable() {
             @Override
@@ -161,7 +162,7 @@ public final class DalvikMediaPlayer {
         });
     }
 
-    // Nothing reaches the image for this player once it ran
+    // Ends with the upcall that releases the image's handle, after which nothing reaches the image for this player
     static void close(final int id) {
         MAIN.post(new Runnable() {
             @Override
@@ -180,6 +181,7 @@ public final class DalvikMediaPlayer {
                     state.player.release();
                     state.player = null;
                 }
+                nativeUnregister(state.handle);
             }
         });
     }
@@ -318,12 +320,12 @@ public final class DalvikMediaPlayer {
             long position = player.getCurrentPosition();
             if (force || position != lastPosition) {
                 lastPosition = position;
-                nativeTime(id, position);
+                nativeTime(handle, position);
             }
             long buffered = player.getBufferedPosition();
             if (force || buffered != lastBuffered) {
                 lastBuffered = buffered;
-                nativeBuffer(id, buffered);
+                nativeBuffer(handle, buffered);
             }
         }
 
@@ -337,7 +339,7 @@ public final class DalvikMediaPlayer {
             if (width != lastWidth || height != lastHeight) {
                 lastWidth = width;
                 lastHeight = height;
-                nativeVideoSize(id, width, height);
+                nativeVideoSize(handle, width, height);
             }
         }
 
@@ -348,10 +350,11 @@ public final class DalvikMediaPlayer {
                     ready = true;
                     sendVideoSize(player.getVideoSize());
                     long duration = player.getDuration();
-                    nativeReady(id, player.isCurrentMediaItemLive() ? -2 : duration == C.TIME_UNSET ? -1 : duration);
+                    nativeReady(handle,
+                            player.isCurrentMediaItemLive() ? -2 : duration == C.TIME_UNSET ? -1 : duration);
                 } else if (playbackState == Player.STATE_ENDED) {
                     sendTimes(true);
-                    nativeEnd(id);
+                    nativeEnd(handle);
                     player.pause();
                 }
             }
@@ -360,7 +363,7 @@ public final class DalvikMediaPlayer {
             public void onPositionDiscontinuity(Player.PositionInfo oldPosition, Player.PositionInfo newPosition,
                     int reason) {
                 if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
-                    nativeEnd(id); // a repeat, the only transition of one item
+                    nativeEnd(handle); // a repeat, the only transition of one item
                 }
                 sendTimes(true);
             }
@@ -377,7 +380,7 @@ public final class DalvikMediaPlayer {
 
             @Override
             public void onPlayerError(PlaybackException error) {
-                nativeError(id, errorType(error.errorCode), error.getErrorCodeName() + ": " + error.getMessage());
+                nativeError(handle, errorType(error.errorCode), error.getErrorCodeName() + ": " + error.getMessage());
             }
 
             // After the single callbacks of a change: the state fact, the screen and the time loop
@@ -386,7 +389,7 @@ public final class DalvikMediaPlayer {
                 int fact = fact(player);
                 if (fact != lastFact) {
                     lastFact = fact;
-                    nativeState(id, fact);
+                    nativeState(handle, fact);
                     if (fact == 0) {
                         sendTimes(true);
                     }
@@ -420,6 +423,7 @@ public final class DalvikMediaPlayer {
         };
 
         int id;
+        long handle; // the image's, passed by every upcall
         String url;
         ExoPlayer player;
         boolean playWhenReady;
@@ -439,19 +443,21 @@ public final class DalvikMediaPlayer {
 
     }
 
-    private static native void nativeReady(int id, long durationMs);
+    private static native void nativeReady(long handle, long durationMs);
 
-    private static native void nativeVideoSize(int id, int width, int height);
+    private static native void nativeVideoSize(long handle, int width, int height);
 
-    private static native void nativeState(int id, int state);
+    private static native void nativeState(long handle, int state);
 
-    private static native void nativeTime(int id, long positionMs);
+    private static native void nativeTime(long handle, long positionMs);
 
-    private static native void nativeBuffer(int id, long bufferedMs);
+    private static native void nativeBuffer(long handle, long bufferedMs);
 
-    private static native void nativeEnd(int id);
+    private static native void nativeEnd(long handle);
 
-    private static native void nativeError(int id, int type, String message);
+    private static native void nativeError(long handle, int type, String message);
+
+    private static native void nativeUnregister(long handle);
 
     private DalvikMediaPlayer() {
     }

@@ -2,19 +2,19 @@ package us.hebi.mobilefx.media;
 
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Orientation;
-import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.media.MediaView.Fit;
 import us.hebi.mobilefx.testing.FxTester;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The view places its native view at the media's fit rectangle and shows a player in one view at a time
+ * The view takes the media's pref size and shows a player in one view at a time
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -24,19 +24,6 @@ public class MediaViewTest {
     @BeforeAll
     public static void startFx() throws Exception {
         FxTester.startOrAttach();
-    }
-
-    @Test
-    public void fitKeepsTheRatio() {
-        assertEquals(new Rectangle2D(0, 115.625, 300, 168.75), MediaView.fit(300, 400, 1920, 1080, Fit.FIT));
-        assertEquals(new Rectangle2D(75, 0, 150, 400), MediaView.fit(300, 400, 300, 800, Fit.FIT), "pillarbox");
-        assertEquals(new Rectangle2D(0, 0, 300, 400), MediaView.fit(300, 400, 0, 0, Fit.FIT), "unknown");
-    }
-
-    @Test
-    public void cropAndStretchTakeTheWholeArea() {
-        assertEquals(new Rectangle2D(0, 0, 300, 400), MediaView.fit(300, 400, 1920, 1080, Fit.CROP), "the native crops");
-        assertEquals(new Rectangle2D(0, 0, 300, 400), MediaView.fit(300, 400, 1920, 1080, Fit.STRETCH));
     }
 
     @Test
@@ -55,23 +42,21 @@ public class MediaViewTest {
     }
 
     @Test
-    public void nativeViewAtTheFit() throws Exception {
+    public void prefSizeIsTheMedia() throws Exception {
         var player = FxTester.runAndWait(() -> new MediaPlayer("file:/clip.mp4", 1001));
         var view = FxTester.runAndWait(() -> new MediaView(player));
         var scene = FxTester.showScene(() -> new Scene(new StackPane(view), 300, 400), 300, 400);
         FxTester.runAndWait(() -> {
             FxTester.layoutPulse(scene);
-            assertTrue(view.getStyleClass().contains("media-view"));
-            var child = assertInstanceOf(NativeView.class, view.getChildrenUnmodifiable().getFirst());
-            assertFalse(child.isInteractive(), "taps go to the nodes over it");
-            assertEquals(300, child.getWidth(), "the whole area while unknown");
-            assertEquals(400, child.getHeight());
+            assertTrue(view.getStyleClass().containsAll(List.of("native-view", "media-view")));
+            assertFalse(view.isInteractive(), "taps go to the nodes over it");
+            assertFalse(view.isNativeAccessibility(), "one element with the accessibleText");
+            assertEquals(300, view.getWidth(), "the whole area");
             assertNull(view.getContentBias());
 
             player.videoSize(1920, 1080);
             FxTester.layoutPulse(scene);
-            assertEquals(115.625, child.getLayoutY());
-            assertEquals(168.75, child.getHeight());
+            assertEquals(400, view.getHeight(), "the native letterboxes");
             assertEquals(Orientation.HORIZONTAL, view.getContentBias());
             assertEquals(1920, view.prefWidth(-1));
             assertEquals(168.75, view.prefHeight(300));
@@ -121,8 +106,9 @@ public class MediaViewTest {
             assertFalse(view.isClosed());
             view.close();
             assertTrue(view.isClosed());
-            assertTrue(view.getChildrenUnmodifiable().isEmpty());
+            assertEquals(0, view.getNativeId());
             view.close();
+            assertTrue(view.isClosed());
             assertFalse(player.isClosed(), "not the player");
             view.setMediaPlayer(null);
         });
@@ -136,16 +122,6 @@ public class MediaViewTest {
             view.close();
             assertNull(view.getMediaPlayer());
             assertNull(player.view);
-        });
-    }
-
-    @Test
-    public void accessibleTextReachesTheNativeView() {
-        FxTester.runAndWait(() -> {
-            var view = new MediaView();
-            view.setAccessibleText("clip");
-            var child = assertInstanceOf(NativeView.class, view.getChildrenUnmodifiable().getFirst());
-            assertEquals("clip", child.getAccessibleText());
         });
     }
 

@@ -1654,6 +1654,7 @@ enum { KIND_BUTTON, KIND_SWITCH, KIND_TOGGLE_BUTTON, KIND_CHECK_BOX, KIND_RADIO_
 #define FLAG_INDETERMINATE 8
 #define FLAG_HEADING 64
 #define FLAG_LIVE 128
+#define FLAG_NATIVE_CONTENT 256
 #define ACTION_ACTIVATE 0
 #define ACTION_INCREMENT 1
 #define ACTION_DECREMENT 2
@@ -1843,18 +1844,17 @@ void mobilefx_host_reader_tree(const unichar *chars, int length) {
         NSString *label = fields[7];
         NSString *value = fields[8];
 
-        // a native view below Glass's view takes its place itself, so VoiceOver enters a web page's or a map's
-        // content; one without content of its own is read as one element with the node's text
+        // a native view below Glass's view takes its place itself, so VoiceOver enters the content of one the
+        // image flags as having its own, a web page's or a map's; any other is read as one element with the
+        // node's text
         if (kind == KIND_NATIVE) {
             UIView *view = mobile_platform_native_view_get(value.intValue);
             if (view == nil) {
                 continue;
             }
-            // a view that is no container counts NSNotFound
-            NSInteger count = view.accessibilityElementCount;
-            BOOL container = [view isKindOfClass:NSClassFromString(@"WKWebView")]
-                || [view isKindOfClass:NSClassFromString(@"MKMapView")] || (count != NSNotFound && count > 0);
-            if (!container) {
+            if ((flags & FLAG_NATIVE_CONTENT) != 0) {
+                view.isAccessibilityElement = NO;
+            } else {
                 view.isAccessibilityElement = YES;
                 if (label.length > 0) {
                     view.accessibilityLabel = label;

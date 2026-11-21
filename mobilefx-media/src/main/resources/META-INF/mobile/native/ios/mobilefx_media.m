@@ -7,13 +7,14 @@
 #include "mobile_platform.h"
 
 // Entry points of the image, whose header does not exist yet when this compiles
-void mobilefx_media_on_ready(void *thread, int player, long long durationMs);
-void mobilefx_media_on_video_size(void *thread, int player, int width, int height);
-void mobilefx_media_on_state(void *thread, int player, int state);
-void mobilefx_media_on_time(void *thread, int player, long long positionMs);
-void mobilefx_media_on_buffer(void *thread, int player, long long bufferedMs);
-void mobilefx_media_on_end(void *thread, int player);
-void mobilefx_media_on_error(void *thread, int player, int type, const char *message);
+void mobilefx_media_on_ready(void *thread, void *handle, long long durationMs);
+void mobilefx_media_on_video_size(void *thread, void *handle, int width, int height);
+void mobilefx_media_on_state(void *thread, void *handle, int state);
+void mobilefx_media_on_time(void *thread, void *handle, long long positionMs);
+void mobilefx_media_on_buffer(void *thread, void *handle, long long bufferedMs);
+void mobilefx_media_on_end(void *thread, void *handle);
+void mobilefx_media_on_error(void *thread, void *handle, int type, const char *message);
+void mobilefx_media_on_unregister(void *thread, void *handle);
 
 // The KVO context of the players
 static void *const OBSERVED = (void *) &OBSERVED;
@@ -58,7 +59,7 @@ static int errorType(NSError *error) {
 
 // Main thread only: an AVPlayer and its observers, which close removes
 @interface MobilefxMediaPlayer : NSObject
-@property (nonatomic, readonly) int playerId;
+@property (nonatomic, readonly) void *handle;
 @property (nonatomic, readonly) AVPlayer *player;
 @property (nonatomic) int viewId;
 @property (nonatomic) BOOL mixWithOthers;
@@ -67,8 +68,8 @@ static int errorType(NSError *error) {
 - (void)close;
 @end
 
-// Main thread only: a view whose layer shows a player, stretched to its frame as Java places it at the fit, or
-// cropped to fill it
+// Main thread only: a view whose layer shows a player fitted, cropped or stretched to its frame, with the bars around
+// a fitted video in its background color
 @interface MobilefxMediaView : UIView
 @property (nonatomic) int playerId;
 @end
@@ -82,6 +83,7 @@ static int errorType(NSError *error) {
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
         ((AVPlayerLayer *) self.layer).videoGravity = AVLayerVideoGravityResize;
+        self.backgroundColor = UIColor.blackColor;
     }
     return self;
 }
@@ -101,6 +103,9 @@ static MobilefxMediaView *viewOf(int viewId) {
 
 // Main thread only, by player id
 static NSMutableDictionary<NSNumber *, MobilefxMediaPlayer *> *players;
+
+// Main thread only, by player id: the handle of each player until it closes, one whose URL failed too
+static NSMutableDictionary<NSNumber *, NSValue *> *handles;
 
 // Main thread only: the Playback category applied last, -1 before the first play, 1 when mixing with other apps
 static int playbackMix = -1;
@@ -145,9 +150,9 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
     long long _buffered;
 }
 
-- (instancetype)initWithId:(int)playerId url:(NSURL *)url {
+- (instancetype)initWithHandle:(void *)handle url:(NSURL *)url {
     if ((self = [super init])) {
-        _playerId = playerId;
+        _handle = handle;
         _item = [AVPlayerItem playerItemWithURL:url];
         _player = [AVPlayer playerWithPlayerItem:_item];
         _player.actionAtItemEnd = AVPlayerActionAtItemEndPause;
@@ -232,7 +237,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
             _ready = YES;
             [self sendVideoSize:thread];
             CMTime duration = _item.duration;
-            mobilefx_media_on_ready(thread, _playerId, CMTIME_IS_INDEFINITE(duration) ? -2 : millisOf(duration));
+            mobilefx_media_on_ready(thread, _handle, CMTIME_IS_INDEFINITE(duration) ? -2 : millisOf(duration));
         } else if (_item.status == AVPlayerItemStatusFailed) {
             [self fail:_item.error];
         }
@@ -250,7 +255,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
     CGSize size = _item.presentationSize;
     if (size.width > 0 && size.height > 0 && !CGSizeEqualToSize(size, _videoSize)) {
         _videoSize = size;
-        mobilefx_media_on_video_size(thread, _playerId, (int) lround(size.width), (int) lround(size.height));
+        mobilefx_media_on_video_size(thread, _handle, (int) lround(size.width), (int) lround(size.height));
     }
 }
 
@@ -267,7 +272,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
     long long buffered = millisOf(end);
     if (buffered >= 0 && buffered != _buffered) {
         _buffered = buffered;
-        mobilefx_media_on_buffer(thread, _playerId, buffered);
+        mobilefx_media_on_buffer(thread, _handle, buffered);
     }
 }
 
@@ -290,7 +295,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
             [weakSelf timeChanged];
         }];
     }
-    mobilefx_media_on_state(thread, _playerId, state);
+    mobilefx_media_on_state(thread, _handle, state);
 }
 
 - (void)timeChanged {
@@ -303,7 +308,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
 - (void)sendTime:(void *)thread {
     long long position = millisOf(_player.currentTime);
     if (position >= 0) {
-        mobilefx_media_on_time(thread, _playerId, position);
+        mobilefx_media_on_time(thread, _handle, position);
     }
 }
 
@@ -344,7 +349,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
         return;
     }
     [self sendTime:thread];
-    mobilefx_media_on_end(thread, _playerId);
+    mobilefx_media_on_end(thread, _handle);
     if (_looping) {
         [_player seekToTime:kCMTimeZero toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero];
         [_player play];
@@ -359,29 +364,33 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
     }
     _failed = YES;
     NSString *message = error.localizedDescription ?: @"Playback failed";
-    mobilefx_media_on_error(thread, _playerId, errorType(error), utf8(message));
+    mobilefx_media_on_error(thread, _handle, errorType(error), utf8(message));
 }
 
 @end
 
 // MediaPlayer in the image calls this from any thread: the id of a new paused player, which prepares on the main
-// queue. A URL that does not parse fails as inaccessible
-int mobilefx_media_player_create(const char *url) {
+// queue and calls back with handle. A URL that does not parse fails as inaccessible
+int mobilefx_media_player_create(void *handle, const char *url) {
     NSString *string = copyString(url);
     int playerId = atomic_fetch_add(&lastPlayer, 1) + 1;
     dispatch_async(dispatch_get_main_queue(), ^{
+        if (handles == nil) {
+            handles = [NSMutableDictionary dictionary];
+        }
+        handles[@(playerId)] = [NSValue valueWithPointer:handle];
         NSURL *parsed = string == nil ? nil : [NSURL URLWithString:string];
         if (parsed == nil) {
             void *thread = mobile_platform_thread();
             if (thread != NULL) {
-                mobilefx_media_on_error(thread, playerId, 1, "Invalid URL");
+                mobilefx_media_on_error(thread, handle, 1, "Invalid URL");
             }
             return;
         }
         if (players == nil) {
             players = [NSMutableDictionary dictionary];
         }
-        players[@(playerId)] = [[MobilefxMediaPlayer alloc] initWithId:playerId url:parsed];
+        players[@(playerId)] = [[MobilefxMediaPlayer alloc] initWithHandle:handle url:parsed];
     });
     return playerId;
 }
@@ -450,11 +459,18 @@ void mobilefx_media_player_set_mix_with_others(int player, int mix) {
     });
 }
 
-// MediaPlayer.close in the image calls this from any thread: removes the observers, unbinds and releases the player
+// MediaPlayer.close in the image calls this from any thread: removes the observers, unbinds and releases the player,
+// and ends with the unregister of its handle
 void mobilefx_media_player_close(int player) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [playerOf(player) close];
         [players removeObjectForKey:@(player)];
+        void *handle = handles[@(player)].pointerValue;
+        [handles removeObjectForKey:@(player)];
+        void *thread = mobile_platform_thread();
+        if (handle != NULL && thread != NULL) {
+            mobilefx_media_on_unregister(thread, handle);
+        }
     });
 }
 
@@ -489,11 +505,25 @@ void mobilefx_media_view_set_player(int view, int player) {
     });
 }
 
-// MediaView's layout in the image calls this from any thread: a video size to crop to the view's frame, 0 by 0 to
-// stretch it there. The layer only needs to know which
-void mobilefx_media_view_set_crop(int view, int width, int height) {
+// MediaView's layout in the image calls this from any thread: 0 fits the video of that size into the view's frame,
+// 1 crops it to fill the frame, 2 stretches it there, as does a size of 0 by 0 while unknown. The layer only needs
+// the mode
+void mobilefx_media_view_set_fit(int view, int mode, int width, int height) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        ((AVPlayerLayer *) viewOf(view).layer).videoGravity = width > 0 && height > 0
-                ? AVLayerVideoGravityResizeAspectFill : AVLayerVideoGravityResize;
+        AVLayerVideoGravity gravity = AVLayerVideoGravityResize;
+        if (width > 0 && height > 0 && mode == 0) {
+            gravity = AVLayerVideoGravityResizeAspect;
+        } else if (width > 0 && height > 0 && mode == 1) {
+            gravity = AVLayerVideoGravityResizeAspectFill;
+        }
+        ((AVPlayerLayer *) viewOf(view).layer).videoGravity = gravity;
+    });
+}
+
+// From any thread: the color of the bars around a fitted video and of the view where no video shows
+void mobilefx_media_view_set_bar_color(int view, int argb) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        viewOf(view).backgroundColor = [UIColor colorWithRed:((argb >> 16) & 0xFF) / 255.0
+                green:((argb >> 8) & 0xFF) / 255.0 blue:(argb & 0xFF) / 255.0 alpha:((argb >> 24) & 0xFF) / 255.0];
     });
 }

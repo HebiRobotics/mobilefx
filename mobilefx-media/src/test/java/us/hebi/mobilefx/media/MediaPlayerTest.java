@@ -221,7 +221,7 @@ public class MediaPlayerTest {
                     throw failure;
                 });
                 player.ready(10_000);
-                MediaPlayer.onPlayerEnd(null, player.getId());
+                MediaPlayer.onFx(player::ended);
                 assertEquals(List.of(failure), reported);
             } finally {
                 thread.setUncaughtExceptionHandler(previous);

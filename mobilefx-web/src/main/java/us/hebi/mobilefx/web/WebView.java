@@ -15,7 +15,6 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.event.EventHandler;
-import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.util.Callback;
 import us.hebi.mobilefx.controls.NativeView;
@@ -25,16 +24,15 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * WebView as WKWebView and android.webkit.WebView: a web page in the scene, with the style class web-view. Create and
- * use it on the FX thread only, other threads get an IllegalStateException. The view is its own engine: loading,
- * progress and the page handlers follow the load, and canGoBack and canGoForward with goBack and goForward the
- * history, as on both platforms. close(), as NativeViewHandle's, frees the native view. It is the normal path: an
- * unclosed WebView that becomes unreachable has its native view closed by the handle's cleaner, but until a GC
- * notices, the page keeps its web content process, timers and audio running. Its properties are not CSS styleable. On
- * iOS the page's prefers-color-scheme follows the app's light or dark appearance, on Android it is not passed on
- * yet. On the desktop it shows NativeView's placeholder and loads nothing: its loads fire LOAD_FAILED on onError and
- * its scripts complete exceptionally with UnsupportedOperationException. On Android a page comes back after its
- * activity is recreated, without its form and script state.
+ * WebView as WKWebView and android.webkit.WebView: a web page in the scene, with the style classes native-view and
+ * web-view. The page fills the whole node, padding does not inset it. Create and use it on the FX thread only, other
+ * threads get an IllegalStateException. The view is its own engine: loading, progress and the page handlers follow the
+ * load, and canGoBack and canGoForward with goBack and goForward the history, as on both platforms. close() frees the
+ * native view: an unclosed WebView stays alive with its web content process, timers and audio running. Its
+ * properties are not CSS styleable. On iOS the page's prefers-color-scheme follows the app's light or dark appearance,
+ * on Android it is not passed on yet. On the desktop it shows NativeView's placeholder and loads nothing: its loads
+ * fire LOAD_FAILED on onError and its scripts complete exceptionally with UnsupportedOperationException. On Android a
+ * page comes back after its activity is recreated, without its form and script state.
  * <p>
  * Back goes into the page's history when the owning Page overrides onBack():
  * <pre>{@code
@@ -51,19 +49,23 @@ import java.util.concurrent.CompletableFuture;
  * @author Florian Enner
  * @since 20 Nov 2026
  */
-public class WebView extends Region implements AutoCloseable {
+public class WebView extends NativeView {
 
     public WebView() {
-        this(WebEngine.create());
+        this(new WebEngine());
     }
 
-    // with the id of a native view, a made up one in tests
+    // with a made up id in tests
     WebView(int id) {
-        engine = new WebEngine(this, id);
+        this(new WebEngine(id));
+    }
+
+    private WebView(WebEngine engine) {
+        super(MobileFx.handleOf(engine.getHandle()));
+        this.engine = engine;
+        engine.attach(this);
         getStyleClass().add("web-view");
-        view = MobileFx.nativeView(engine.getHandle());
-        view.accessibleTextProperty().bind(accessibleTextProperty());
-        getChildren().add(view);
+        setNativeAccessibility(true);
     }
 
     /** Loads the page at the url, null or empty for an empty page */
@@ -436,26 +438,16 @@ public class WebView extends Region implements AutoCloseable {
     @Override
     public void close() {
         WebEngine.checkThread();
-        if (getChildren().remove(view)) {
-            engine.close();
+        if (isClosed()) {
+            return;
         }
-    }
-
-    /** Whether close() ran */
-    public boolean isClosed() {
-        return engine.isClosed();
+        engine.close();
+        super.close();
     }
 
     // for the tests, which drive the upcalls
     WebEngine engine() {
         return engine;
-    }
-
-    @Override
-    protected void layoutChildren() {
-        view.resizeRelocate(snappedLeftInset(), snappedTopInset(),
-                getWidth() - snappedLeftInset() - snappedRightInset(),
-                getHeight() - snappedTopInset() - snappedBottomInset());
     }
 
     // a page's size for layouts that go by the pref size
@@ -470,7 +462,6 @@ public class WebView extends Region implements AutoCloseable {
     }
 
     private final WebEngine engine;
-    private final NativeView view;
     final ReadOnlyBooleanWrapper loading = new ReadOnlyBooleanWrapper(this, "loading");
     final ReadOnlyBooleanWrapper canGoBack = new ReadOnlyBooleanWrapper(this, "canGoBack");
     final ReadOnlyBooleanWrapper canGoForward = new ReadOnlyBooleanWrapper(this, "canGoForward");

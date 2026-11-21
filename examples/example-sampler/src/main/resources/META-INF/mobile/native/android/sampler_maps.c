@@ -1,4 +1,4 @@
-// Android natives of NativeMap, linked into the image. The map is Dalvik's (MapsView in the dalvik directory).
+// Android natives of MapView, linked into the image. The map is Dalvik's (MapsView in the dalvik directory).
 
 #include <jni.h>
 #include "mobile_platform.h"
@@ -10,7 +10,7 @@ static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *
             signature, id, attached);
 }
 
-// NativeMap.create0 in the image calls this directly: the id of a new map, 0 without Dalvik
+// MapView.create0 in the image calls this directly: the id of a new map, 0 without Dalvik
 int sampler_maps_create(double latitudeDeg, double longitudeDeg, int dark) {
     int attached;
     jmethodID method;
@@ -24,7 +24,7 @@ int sampler_maps_create(double latitudeDeg, double longitudeDeg, int dark) {
     return viewId;
 }
 
-// NativeMap.center0 in the image calls this directly
+// MapView.center0 in the image calls this directly
 void sampler_maps_center(int viewId, double latitudeDeg, double longitudeDeg) {
     int attached;
     jmethodID method;
@@ -36,7 +36,7 @@ void sampler_maps_center(int viewId, double latitudeDeg, double longitudeDeg) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// NativeMap.setType0 in the image calls this directly
+// MapView.setType0 in the image calls this directly
 void sampler_maps_set_type(int viewId, int type) {
     int attached;
     jmethodID method;
@@ -48,7 +48,7 @@ void sampler_maps_set_type(int viewId, int type) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// NativeMap.setDark0 in the image calls this directly
+// MapView.setDark0 in the image calls this directly
 void sampler_maps_set_dark(int viewId, int dark) {
     int attached;
     jmethodID method;
@@ -60,7 +60,7 @@ void sampler_maps_set_dark(int viewId, int dark) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// NativeMap.setPadding0 in the image calls this directly
+// MapView.setPadding0 in the image calls this directly
 void sampler_maps_set_padding(int viewId, double top, double right, double bottom, double left) {
     int attached;
     jmethodID method;
@@ -72,7 +72,7 @@ void sampler_maps_set_padding(int viewId, double top, double right, double botto
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// NativeMap.showUserLocation0 in the image calls this directly
+// MapView.showUserLocation0 in the image calls this directly
 void sampler_maps_show_user_location(int viewId) {
     int attached;
     jmethodID method;

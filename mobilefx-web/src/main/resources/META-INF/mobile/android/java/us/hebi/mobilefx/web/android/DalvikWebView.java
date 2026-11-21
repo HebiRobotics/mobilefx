@@ -70,9 +70,10 @@ import java.util.Set;
  */
 public final class DalvikWebView {
 
-    // A new web view, the id of its NativeViewHandle in the image
-    static int create() {
+    // A new web view, the id of its NativeViewHandle in the image, whose upcalls pass the image's handle
+    static int create(long handle) {
         final State state = new State();
+        state.handle = handle;
         state.id = MobileNativeViews.add(new MobileNativeViews.Factory() {
             @Override
             public View create(Activity activity) {
@@ -92,7 +93,9 @@ public final class DalvikWebView {
         MAIN.post(new Runnable() {
             @Override
             public void run() {
-                states.put(state.id, state);
+                if (!state.closed) {
+                    states.put(state.id, state);
+                }
             }
         });
         return state.id;
@@ -284,14 +287,17 @@ public final class DalvikWebView {
         });
     }
 
-    // Answers with nativeScriptResult: the JSON text of the result, an error without a view or once closed
+    // Answers with nativeScriptResult: the JSON text of the result, an error without a view, nothing once closed
     static void executeScript(final int id, final long call, final String script) {
         MAIN.post(new Runnable() {
             @Override
             public void run() {
                 final State state = states.get(id);
-                if (state == null || state.view == null) {
-                    nativeScriptResult(id, call, null, "no web view");
+                if (state == null) {
+                    return;
+                }
+                if (state.view == null) {
+                    nativeScriptResult(state.handle, call, null, "no web view");
                     return;
                 }
                 state.calls.add(call);
@@ -299,7 +305,7 @@ public final class DalvikWebView {
                     @Override
                     public void onReceiveValue(String json) {
                         if (state.calls.remove(call)) {
-                            nativeScriptResult(id, call, json, null);
+                            nativeScriptResult(state.handle, call, json, null);
                         }
                     }
                 });
@@ -402,7 +408,7 @@ public final class DalvikWebView {
                     state.view.loadUrl(url);
                 } else if (!allow && state.requested) {
                     state.requested = false;
-                    nativeLoadFailed(id, true, url, "");
+                    nativeLoadFailed(state.handle, true, url, "");
                 }
             }
         });
@@ -625,7 +631,7 @@ public final class DalvikWebView {
                     }
                     long call = ++state.lastFunctionCall;
                     state.functionCalls.put(call, replyProxy);
-                    nativeFunctionCall(state.id, call, message.getData());
+                    nativeFunctionCall(state.handle, call, message.getData());
                 }
             });
             state.listening = true;
@@ -637,12 +643,14 @@ public final class DalvikWebView {
         int backForward = (view.canGoBack() ? 1 : 0) | (view.canGoForward() ? 2 : 0);
         if (backForward != state.backForward) {
             state.backForward = backForward;
-            nativeBackForward(state.id, (backForward & 1) != 0, (backForward & 2) != 0);
+            nativeBackForward(state.handle, (backForward & 1) != 0, (backForward & 2) != 0);
         }
     }
 
-    // The close hook on the UI thread: answers the open calls, removes the view and destroys it
+    // The close hook on the UI thread: answers the open calls, removes the view and destroys it, then releases the
+    // image's handle
     private static void close(State state) {
+        state.closed = true;
         states.remove(state.id);
         cancelCalls(state);
         WebView view = state.view;
@@ -656,6 +664,7 @@ public final class DalvikWebView {
             view.destroy();
             state.view = null;
         }
+        nativeUnregister(state.handle);
     }
 
     // The lost hook on the UI thread: answers the open calls, keeps the history for the next view and destroys this one
@@ -699,7 +708,7 @@ public final class DalvikWebView {
         state.view = state.newWebView(state.container.getContext());
         state.container.addView(state.view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        nativeProcessGone(state.id);
+        nativeProcessGone(state.handle);
         sendBackForward(state, state.view);
     }
 
@@ -810,7 +819,7 @@ public final class DalvikWebView {
     // requests, drops the open calls and navigations
     private static void cancelCalls(State state) {
         for (long call : state.calls) {
-            nativeScriptResult(state.id, call, null, "closed");
+            nativeScriptResult(state.handle, call, null, "closed");
         }
         state.calls.clear();
         for (Dialog dialog : state.dialogs.values()) {
@@ -860,7 +869,7 @@ public final class DalvikWebView {
                 lost = false;
                 saved = null;
                 if (gone) {
-                    nativeProcessGone(id);
+                    nativeProcessGone(handle);
                 }
                 sendBackForward(this, view);
             }
@@ -891,7 +900,7 @@ public final class DalvikWebView {
                     long call = ++lastNavigation;
                     String url = request.getUrl().toString();
                     navigations.put(call, url);
-                    nativeNavigation(id, call, url, request.hasGesture());
+                    nativeNavigation(handle, call, url, request.hasGesture());
                     return true;
                 }
 
@@ -900,7 +909,7 @@ public final class DalvikWebView {
                     requested = false;
                     pageLoading = true;
                     staleFinishes = 0;
-                    nativeLoadStarted(id, url);
+                    nativeLoadStarted(handle, url);
                 }
 
                 @Override
@@ -909,7 +918,7 @@ public final class DalvikWebView {
                     if (staleFinishes > 0) {
                         staleFinishes--;
                     } else {
-                        nativeLoadFinished(id, url);
+                        nativeLoadFinished(handle, url);
                     }
                     sendBackForward(State.this, view);
                 }
@@ -919,7 +928,7 @@ public final class DalvikWebView {
                     if (request.isForMainFrame()) {
                         requested = false;
                         pageLoading = false;
-                        nativeLoadFailed(id, false, request.getUrl().toString(), error.getDescription().toString());
+                        nativeLoadFailed(handle, false, request.getUrl().toString(), error.getDescription().toString());
                     }
                 }
 
@@ -927,14 +936,14 @@ public final class DalvikWebView {
                 public void onReceivedHttpError(WebView view, WebResourceRequest request,
                         WebResourceResponse response) {
                     if (request.isForMainFrame() && response.getStatusCode() >= 400) {
-                        nativeHttpError(id, request.getUrl().toString(), response.getStatusCode());
+                        nativeHttpError(handle, request.getUrl().toString(), response.getStatusCode());
                     }
                 }
 
                 @Override
                 public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
                     requested = false;
-                    nativeLocation(id, url);
+                    nativeLocation(handle, url);
                     sendBackForward(State.this, view);
                 }
 
@@ -947,7 +956,7 @@ public final class DalvikWebView {
                     }
                     long call = ++lastHttpAuth;
                     httpAuths.put(call, handler);
-                    nativeHttpAuth(id, call, host, realm);
+                    nativeHttpAuth(handle, call, host, realm);
                 }
 
                 // A reload of a posted page posts again, as on iOS
@@ -967,12 +976,12 @@ public final class DalvikWebView {
             view.setWebChromeClient(new WebChromeClient() {
                 @Override
                 public void onProgressChanged(WebView view, int newProgress) {
-                    nativeProgress(id, newProgress / 100.0);
+                    nativeProgress(handle, newProgress / 100.0);
                 }
 
                 @Override
                 public void onReceivedTitle(WebView view, String title) {
-                    nativeTitle(id, title);
+                    nativeTitle(handle, title);
                 }
 
                 @Override
@@ -1006,7 +1015,7 @@ public final class DalvikWebView {
                     if (!consoleHandler) {
                         return false;
                     }
-                    nativeConsole(id, consoleLevel(message.messageLevel()), message.message());
+                    nativeConsole(handle, consoleLevel(message.messageLevel()), message.message());
                     return true;
                 }
 
@@ -1033,7 +1042,7 @@ public final class DalvikWebView {
                     }
                     long call = ++lastPermission;
                     permissions.put(call, new Permission(null, null, origin, callback));
-                    nativePermission(id, call, trimOrigin(origin), LOCATION);
+                    nativePermission(handle, call, trimOrigin(origin), LOCATION);
                 }
 
                 @Override
@@ -1069,7 +1078,7 @@ public final class DalvikWebView {
                 public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype,
                         long contentLength) {
                     requested = false;
-                    nativeDownload(id, url, mimetype, URLUtil.guessFileName(url, contentDisposition, mimetype),
+                    nativeDownload(handle, url, mimetype, URLUtil.guessFileName(url, contentDisposition, mimetype),
                             contentLength <= 0 ? -1 : contentLength);
                 }
             });
@@ -1089,7 +1098,7 @@ public final class DalvikWebView {
             }
             long call = ++lastDialog;
             dialogs.put(call, new Dialog(kind, result));
-            nativeDialog(id, call, kind, message, defaultValue);
+            nativeDialog(handle, call, kind, message, defaultValue);
             return true;
         }
 
@@ -1113,7 +1122,7 @@ public final class DalvikWebView {
             }
             long call = ++lastPermission;
             permissions.put(call, new Permission(request, resources.toArray(new String[0]), null, null));
-            nativePermission(id, call, trimOrigin(request.getOrigin().toString()), kinds);
+            nativePermission(handle, call, trimOrigin(request.getOrigin().toString()), kinds);
         }
 
         void setPending(String url, String content, String mimeType, String baseUrl) {
@@ -1132,6 +1141,8 @@ public final class DalvikWebView {
         }
 
         int id;
+        long handle; // the image's, passed by every upcall
+        boolean closed;
         FrameLayout container; // what the handle places, holding the view
         WebView view;
         boolean javaScript = true;
@@ -1276,44 +1287,46 @@ public final class DalvikWebView {
         return origin.endsWith("/") ? origin.substring(0, origin.length() - 1) : origin;
     }
 
-    private static native void nativeLoadStarted(int id, String url);
+    private static native void nativeLoadStarted(long handle, String url);
 
-    private static native void nativeProgress(int id, double progress);
+    private static native void nativeProgress(long handle, double progress);
 
-    private static native void nativeLoadFinished(int id, String url);
+    private static native void nativeLoadFinished(long handle, String url);
 
-    private static native void nativeLoadFailed(int id, boolean cancelled, String url, String message);
+    private static native void nativeLoadFailed(long handle, boolean cancelled, String url, String message);
 
-    private static native void nativeTitle(int id, String title);
+    private static native void nativeTitle(long handle, String title);
 
-    private static native void nativeLocation(int id, String url);
+    private static native void nativeLocation(long handle, String url);
 
-    private static native void nativeScriptResult(int id, long call, String json, String error);
+    private static native void nativeScriptResult(long handle, long call, String json, String error);
 
-    private static native void nativeFunctionCall(int id, long call, String message);
+    private static native void nativeFunctionCall(long handle, long call, String message);
 
-    private static native void nativeBackForward(int id, boolean canGoBack, boolean canGoForward);
+    private static native void nativeBackForward(long handle, boolean canGoBack, boolean canGoForward);
 
-    private static native void nativeDialog(int id, long call, int kind, String message, String defaultValue);
+    private static native void nativeDialog(long handle, long call, int kind, String message, String defaultValue);
 
-    private static native void nativeNavigation(int id, long call, String url, boolean userGesture);
+    private static native void nativeNavigation(long handle, long call, String url, boolean userGesture);
 
-    private static native void nativePermission(int id, long call, String origin, int kinds);
+    private static native void nativePermission(long handle, long call, String origin, int kinds);
 
-    private static native void nativeHttpAuth(int id, long call, String host, String realm);
+    private static native void nativeHttpAuth(long handle, long call, String host, String realm);
 
-    private static native void nativeHttpError(int id, String url, int status);
+    private static native void nativeHttpError(long handle, String url, int status);
 
-    private static native void nativeProcessGone(int id);
+    private static native void nativeProcessGone(long handle);
 
-    private static native void nativeDownload(int id, String url, String mimeType, String suggestedName,
+    private static native void nativeDownload(long handle, String url, String mimeType, String suggestedName,
             long contentLength);
 
     private static native void nativeCookies(long call, String json);
 
     private static native void nativeDataDone(long call, boolean ok);
 
-    private static native void nativeConsole(int id, int level, String message);
+    private static native void nativeConsole(long handle, int level, String message);
+
+    private static native void nativeUnregister(long handle);
 
     private DalvikWebView() {
     }

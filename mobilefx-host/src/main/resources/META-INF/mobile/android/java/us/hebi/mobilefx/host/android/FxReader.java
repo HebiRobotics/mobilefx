@@ -5,7 +5,6 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -154,8 +153,8 @@ final class FxReader extends AccessibilityNodeProvider {
     }
 
     // The platform's views of the tree name the surface as their parent, where TalkBack finds them, and one
-    // without content of its own, a video or a camera's preview, says its label. A view of the app's own
-    // delegate keeps it
+    // the image does not flag as having content of its own, a video or a camera's preview, says its label. A
+    // view of the app's own delegate keeps it and its label is dropped
     private void adopt(List<ReaderElement> taken) {
         Map<View, NativeDelegate> kept = new HashMap<View, NativeDelegate>();
         for (ReaderElement element : taken) {
@@ -171,33 +170,19 @@ final class FxReader extends AccessibilityNodeProvider {
                 delegate = new NativeDelegate();
                 view.setAccessibilityDelegate(delegate);
             }
-            delegate.label = hasContent(view) ? "" : element.label;
-            if (!delegate.label.isEmpty()) {
+            String label = (element.flags & READER_NATIVE_CONTENT) != 0 ? "" : element.label;
+            if (!label.isEmpty()) {
                 view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            } else if (!delegate.label.isEmpty()) {
+                view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
             }
+            delegate.label = label;
             kept.put(view, delegate);
         }
         for (View dropped : adopted.keySet()) {
             dropped.setAccessibilityDelegate(null);
         }
         adopted = kept;
-    }
-
-    // A web page's or a map's content is read by TalkBack itself, a video's or a preview's surface has none
-    private static boolean hasContent(View view) {
-        if (view.getAccessibilityNodeProvider() != null) {
-            return true;
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View child = group.getChildAt(i);
-                if (child.isImportantForAccessibility() || hasContent(child)) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     void hover(int id) {
@@ -478,6 +463,7 @@ final class FxReader extends AccessibilityNodeProvider {
     private static final int READER_FOCUSED = 1 << 2;
     private static final int READER_HEADING = 1 << 6;
     private static final int READER_LIVE = 1 << 7;
+    private static final int READER_NATIVE_CONTENT = 1 << 8;
     private static final int READER_ACTIVATE = 0;
     private static final int READER_INCREMENT = 1;
     private static final int READER_DECREMENT = 2;

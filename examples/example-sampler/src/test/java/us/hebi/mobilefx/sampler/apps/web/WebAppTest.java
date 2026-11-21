@@ -81,11 +81,11 @@ public class WebAppTest {
         var hybrid = (HybridPage) FxTester.runAndWait(shell::getCurrentPage);
         var browse = browse(shell);
         FxTester.runAndWait(() -> {
-            assertFalse(hybrid.getWebView().getChildrenUnmodifiable().isEmpty());
-            assertFalse(browse.getWebView().getChildrenUnmodifiable().isEmpty());
+            assertFalse(hybrid.getWebView().isClosed());
+            assertFalse(browse.getWebView().isClosed());
             root.getScene().setRoot(new Region());
-            assertTrue(hybrid.getWebView().getChildrenUnmodifiable().isEmpty(), "the page's view closed");
-            assertTrue(browse.getWebView().getChildrenUnmodifiable().isEmpty(), "the site's view closed");
+            assertTrue(hybrid.getWebView().isClosed(), "the page's view closed");
+            assertTrue(browse.getWebView().isClosed(), "the site's view closed");
         });
     }
 

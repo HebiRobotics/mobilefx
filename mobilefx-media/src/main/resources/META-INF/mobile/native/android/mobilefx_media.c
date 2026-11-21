@@ -2,17 +2,19 @@
 // and DalvikMediaView in the dalvik directory), whose main thread calls back into the image with the player's events.
 
 #include <jni.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include "mobile_platform.h"
 
 // Entry points of the image, whose header does not exist yet when this compiles
-void mobilefx_media_on_ready(void *thread, int player, long long durationMs);
-void mobilefx_media_on_video_size(void *thread, int player, int width, int height);
-void mobilefx_media_on_state(void *thread, int player, int state);
-void mobilefx_media_on_time(void *thread, int player, long long positionMs);
-void mobilefx_media_on_buffer(void *thread, int player, long long bufferedMs);
-void mobilefx_media_on_end(void *thread, int player);
-void mobilefx_media_on_error(void *thread, int player, int type, const char *message);
+void mobilefx_media_on_ready(void *thread, void *handle, long long durationMs);
+void mobilefx_media_on_video_size(void *thread, void *handle, int width, int height);
+void mobilefx_media_on_state(void *thread, void *handle, int state);
+void mobilefx_media_on_time(void *thread, void *handle, long long positionMs);
+void mobilefx_media_on_buffer(void *thread, void *handle, long long bufferedMs);
+void mobilefx_media_on_end(void *thread, void *handle);
+void mobilefx_media_on_error(void *thread, void *handle, int type, const char *message);
+void mobilefx_media_on_unregister(void *thread, void *handle);
 
 static jclass playerClass; // a global ref in Dalvik
 static jclass viewClass; // a global ref in Dalvik
@@ -51,16 +53,18 @@ static void callDouble(const char *name, int player, double value) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// The player's create in the image calls this directly: the id of a new paused player, 0 without Dalvik
-int mobilefx_media_player_create(const char *url) {
+// The player's create in the image calls this directly: the id of a new paused player, whose upcalls pass the
+// handle, 0 without Dalvik
+int mobilefx_media_player_create(void *handle, const char *url) {
     int attached;
     jmethodID method;
-    JNIEnv *dalvikEnv = findPlayer("create", "(Ljava/lang/String;)I", &method, &attached);
+    JNIEnv *dalvikEnv = findPlayer("create", "(JLjava/lang/String;)I", &method, &attached);
     if (dalvikEnv == NULL) {
         return 0;
     }
     jstring dalvikUrl = mobile_platform_new_string(dalvikEnv, url);
-    jint player = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, playerClass, method, dalvikUrl);
+    jint player = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, playerClass, method, (jlong) (intptr_t) handle,
+            dalvikUrl);
     (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikUrl);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
     return player;
@@ -152,86 +156,110 @@ void mobilefx_media_view_set_player(int view, int player) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// Crops a video of that size to the view's frame, 0 by 0 to stretch it there. Called directly by the image
-void mobilefx_media_view_set_crop(int view, int width, int height) {
+// Fits (0), crops (1) or stretches (2) a video of that size to the view's frame, a size of 0 by 0 stretches. Called
+// directly by the image
+void mobilefx_media_view_set_fit(int view, int mode, int width, int height) {
     int attached;
     jmethodID method;
-    JNIEnv *dalvikEnv = findView("setCrop", "(III)V", &method, &attached);
+    JNIEnv *dalvikEnv = findView("setFit", "(IIII)V", &method, &attached);
     if (dalvikEnv == NULL) {
         return;
     }
-    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, viewClass, method, (jint) view, (jint) width, (jint) height);
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, viewClass, method, (jint) view, (jint) mode, (jint) width,
+            (jint) height);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// The color of the bars around a fitted video and of the view where no video shows. Called directly by the image
+void mobilefx_media_view_set_bar_color(int view, int argb) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findView("setBarColor", "(II)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, viewClass, method, (jint) view, (jint) argb);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
 // On Dalvik's main thread, as are the calls below. The duration in milliseconds, -1 unknown, -2 live
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeReady(
-        JNIEnv *env, jclass type, jint player, jlong durationMs) {
+        JNIEnv *env, jclass type, jlong handle, jlong durationMs) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
-    mobilefx_media_on_ready(thread, player, durationMs);
+    mobilefx_media_on_ready(thread, (void *) (intptr_t) handle, durationMs);
 }
 
 // The video size in display pixels
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeVideoSize(
-        JNIEnv *env, jclass type, jint player, jint width, jint height) {
+        JNIEnv *env, jclass type, jlong handle, jint width, jint height) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
-    mobilefx_media_on_video_size(thread, player, width, height);
+    mobilefx_media_on_video_size(thread, (void *) (intptr_t) handle, width, height);
 }
 
 // The state changed, 0 resting, 1 playing, 2 waiting to play
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeState(
-        JNIEnv *env, jclass type, jint player, jint state) {
+        JNIEnv *env, jclass type, jlong handle, jint state) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
-    mobilefx_media_on_state(thread, player, state);
+    mobilefx_media_on_state(thread, (void *) (intptr_t) handle, state);
 }
 
 // The position in milliseconds
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeTime(
-        JNIEnv *env, jclass type, jint player, jlong positionMs) {
+        JNIEnv *env, jclass type, jlong handle, jlong positionMs) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
-    mobilefx_media_on_time(thread, player, positionMs);
+    mobilefx_media_on_time(thread, (void *) (intptr_t) handle, positionMs);
 }
 
 // The buffered position in milliseconds
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeBuffer(
-        JNIEnv *env, jclass type, jint player, jlong bufferedMs) {
+        JNIEnv *env, jclass type, jlong handle, jlong bufferedMs) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
-    mobilefx_media_on_buffer(thread, player, bufferedMs);
+    mobilefx_media_on_buffer(thread, (void *) (intptr_t) handle, bufferedMs);
 }
 
 // The media reached its end, looped or not
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeEnd(
-        JNIEnv *env, jclass type, jint player) {
+        JNIEnv *env, jclass type, jlong handle) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
-    mobilefx_media_on_end(thread, player);
+    mobilefx_media_on_end(thread, (void *) (intptr_t) handle);
 }
 
 // Playback failed for good, the type as MediaException.Type's
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeError(
-        JNIEnv *env, jclass type, jint player, jint errorType, jstring message) {
+        JNIEnv *env, jclass type, jlong handle, jint errorType, jstring message) {
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;
     }
     char *messageChars = mobile_platform_utf8_chars(env, message);
-    mobilefx_media_on_error(thread, player, errorType, messageChars);
+    mobilefx_media_on_error(thread, (void *) (intptr_t) handle, errorType, messageChars);
     free(messageChars);
+}
+
+// The close's last step: the image releases the handle, no upcall passes it after this
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeUnregister(
+        JNIEnv *env, jclass type, jlong handle) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    mobilefx_media_on_unregister(thread, (void *) (intptr_t) handle);
 }

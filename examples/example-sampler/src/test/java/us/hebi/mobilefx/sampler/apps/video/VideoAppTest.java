@@ -82,10 +82,10 @@ public class VideoAppTest {
     public void leavingClosesThePlayerAndTheView() throws Exception {
         var page = show();
         FxTester.runAndWait(() -> {
-            assertFalse(page.getView().getChildrenUnmodifiable().isEmpty());
+            assertFalse(page.getView().isClosed());
             root.getScene().setRoot(new Region());
             assertTrue(page.getPlayer().isClosed());
-            assertTrue(page.getView().getChildrenUnmodifiable().isEmpty(), "the view closed");
+            assertTrue(page.getView().isClosed(), "the view closed");
         });
     }
 

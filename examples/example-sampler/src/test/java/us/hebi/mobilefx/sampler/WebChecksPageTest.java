@@ -61,8 +61,8 @@ public class WebChecksPageTest {
             FxTester.waitForEvents();
             FxTester.runAndWait(() -> {
                 assertEquals(row.getTitle(), check.getTopAppBar().getTitle());
-                assertFalse(check.getWebView().getChildrenUnmodifiable().isEmpty(), row.getTitle() + " open");
-                if (!row.getTitle().startsWith("Cookies") && !row.getTitle().startsWith("An unclosed")
+                assertFalse(check.getWebView().isClosed(), row.getTitle() + " open");
+                if (!row.getTitle().startsWith("Cookies") && !row.getTitle().startsWith("Open native")
                         && !row.getTitle().startsWith("Loads that never")) {
                     assertEquals("load FAILED no web view on the desktop", check.getResult().getText(), row.getTitle());
                 }
@@ -70,7 +70,7 @@ public class WebChecksPageTest {
                 FxTester.finishTransitions();
             });
             FxTester.waitForEvents();
-            FxTester.runAndWait(() -> assertTrue(check.getWebView().getChildrenUnmodifiable().isEmpty(),
+            FxTester.runAndWait(() -> assertTrue(check.getWebView().isClosed(),
                     row.getTitle() + " closed"));
         }
     }
