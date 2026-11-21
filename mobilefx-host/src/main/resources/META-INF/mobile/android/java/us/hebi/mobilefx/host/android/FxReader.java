@@ -171,7 +171,7 @@ final class FxReader extends AccessibilityNodeProvider {
                 delegate = new NativeDelegate();
                 view.setAccessibilityDelegate(delegate);
             }
-            delegate.label = view instanceof ViewGroup ? "" : element.label;
+            delegate.label = hasContent(view) ? "" : element.label;
             if (!delegate.label.isEmpty()) {
                 view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
             }
@@ -181,6 +181,23 @@ final class FxReader extends AccessibilityNodeProvider {
             dropped.setAccessibilityDelegate(null);
         }
         adopted = kept;
+    }
+
+    // A web page's or a map's content is read by TalkBack itself, a video's or a preview's surface has none
+    private static boolean hasContent(View view) {
+        if (view.getAccessibilityNodeProvider() != null) {
+            return true;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child.isImportantForAccessibility() || hasContent(child)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     void hover(int id) {

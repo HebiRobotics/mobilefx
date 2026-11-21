@@ -4,9 +4,11 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.ClipData;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -14,6 +16,10 @@ import android.os.Message;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
@@ -641,6 +647,7 @@ public final class DalvikWebView {
         cancelCalls(state);
         WebView view = state.view;
         if (view != null) {
+            endFullscreen(state);
             view.setWebViewClient(new WebViewClient());
             view.setWebChromeClient(null);
             if (view.getParent() != null) {
@@ -660,6 +667,7 @@ public final class DalvikWebView {
             state.saved = null;
         }
         state.lost = true;
+        endFullscreen(state);
         view.setWebViewClient(new WebViewClient());
         view.setWebChromeClient(null);
         state.container.removeView(view);
@@ -680,6 +688,7 @@ public final class DalvikWebView {
     private static void recreate(State state) {
         cancelCalls(state);
         WebView dead = state.view;
+        endFullscreen(state);
         dead.setWebViewClient(new WebViewClient());
         dead.setWebChromeClient(null);
         state.container.removeView(dead);
@@ -692,6 +701,67 @@ public final class DalvikWebView {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         nativeProcessGone(state.id);
         sendBackForward(state, state.view);
+    }
+
+    // On the UI thread: a page's fullscreen element in a window of its own, as the activity's surface draws over
+    // everything in the activity's window, with the system bars hidden in that window only. Back cancels it
+    private static void showFullscreen(final State state, View view, WebChromeClient.CustomViewCallback callback) {
+        hideFullscreen(state);
+        final android.app.Dialog dialog = new android.app.Dialog(state.view.getContext(), android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        dialog.setContentView(view, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        dialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
+            @Override
+            public void onCancel(DialogInterface cancelled) {
+                if (state.fullscreen == dialog) {
+                    endFullscreen(state);
+                }
+            }
+        });
+        Window window = dialog.getWindow();
+        WindowManager.LayoutParams attributes = window.getAttributes();
+        attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        window.setAttributes(attributes);
+        state.fullscreen = dialog;
+        state.fullscreenView = view;
+        state.fullscreenCallback = callback;
+        dialog.show();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController insets = window.getInsetsController();
+            insets.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            insets.hide(WindowInsets.Type.systemBars());
+        } else {
+            window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
+    }
+
+    // On the UI thread: ends the page's fullscreen as its own exit does, then closes the window if the view did not
+    private static void endFullscreen(State state) {
+        WebChromeClient.CustomViewCallback callback = state.fullscreenCallback;
+        if (callback != null) {
+            state.fullscreenCallback = null;
+            callback.onCustomViewHidden();
+        }
+        hideFullscreen(state);
+    }
+
+    // On the UI thread: closes the fullscreen window, whose hidden bars go with it, and hands the element back
+    private static void hideFullscreen(State state) {
+        android.app.Dialog dialog = state.fullscreen;
+        if (dialog == null) {
+            return;
+        }
+        View view = state.fullscreenView;
+        state.fullscreen = null;
+        state.fullscreenView = null;
+        state.fullscreenCallback = null;
+        dialog.dismiss();
+        if (view.getParent() != null) {
+            ((ViewGroup) view.getParent()).removeView(view);
+        }
     }
 
     // The headers of a load, empty for null or JSON that does not parse
@@ -906,6 +976,16 @@ public final class DalvikWebView {
                 }
 
                 @Override
+                public void onShowCustomView(View view, CustomViewCallback callback) {
+                    showFullscreen(State.this, view, callback);
+                }
+
+                @Override
+                public void onHideCustomView() {
+                    hideFullscreen(State.this);
+                }
+
+                @Override
                 public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
                     return dialog(ALERT, message, null, result);
                 }
@@ -1087,6 +1167,9 @@ public final class DalvikWebView {
         long lastHttpAuth;
         final Map<Long, HttpAuthHandler> httpAuths = new HashMap<>();
         boolean consoleHandler;
+        android.app.Dialog fullscreen; // the window of the page's fullscreen element while it shows
+        View fullscreenView;
+        WebChromeClient.CustomViewCallback fullscreenCallback; // null once the view was told to leave fullscreen
         // From a load of the image until a page commits, so a denied redirect of it ends the load
         boolean requested;
         // From a page's start until its finish or main-frame error
