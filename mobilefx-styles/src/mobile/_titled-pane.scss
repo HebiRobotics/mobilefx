@@ -76,13 +76,9 @@ $divider-width: 1px !default;
 
 @if not platform.$ios {
   // Material has no titled pane: the generic disabled content color, onSurface at DisabledAlpha 0.38 (androidx-main
-  // 0fdef378, ColorScheme.kt:1544), on the title and the chevron in place of AtlantaFX's faded children, and the
-  // content's controls in their own disabled colors
+  // 0fdef378, ColorScheme.kt:1544), on the title and the chevron, and the content's controls in their own disabled
+  // colors
   .titled-pane:disabled {
-    > .title > *, > .content > * {
-      -fx-opacity: 1;
-    }
-
     > .title > .text {
       -fx-text-fill: -color-content-disabled;
     }
@@ -92,8 +88,8 @@ $divider-width: 1px !default;
     }
   }
 } @else {
-  // not measured: the title and the chevron faded as AtlantaFX's, the content's controls in their own disabled colors
-  .titled-pane:disabled > .content > * {
-    -fx-opacity: 1;
+  // not measured: the title and the chevron faded, the content's controls in their own disabled colors
+  .titled-pane:disabled > .title > * {
+    -fx-opacity: 0.4;
   }
 }

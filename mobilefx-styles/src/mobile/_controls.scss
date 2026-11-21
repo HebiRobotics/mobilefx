@@ -394,7 +394,6 @@ $tab-badge-offset-y: null !default;
 
     &:armed, &:showing {
       -fx-background-color: -color-pressed;
-      -fx-opacity: 1;
     }
   }
 }
@@ -465,7 +464,7 @@ $tab-badge-offset-y: null !default;
   }
 }
 
-// UIButton's capsule 34 pt tall inside the 44 pt target, dimmed while pressed, Material's pill 40 dp tall
+// UIButton's capsule 34 pt tall inside the 44 pt target, Material's pill 40 dp tall
 // inside the 48 dp target. The padding keeps content taller than the capsule, such as an icon above the text,
 // inside it.
 .button, .toggle-button, .toggle-button:selected, .toggle-button:selected:focused, .menu-button,
@@ -473,12 +472,6 @@ $tab-badge-offset-y: null !default;
   -fx-background-insets: $button-inset 0;
   -fx-background-radius: $button-radius;
   -fx-padding: $button-inset $button-padding-x;
-
-  @if $ios {
-    &:armed, &:showing {
-      -fx-opacity: 0.6;
-    }
-  }
 }
 
 // a smaller capsule inside the same target, a larger one that is its own target
@@ -549,6 +542,112 @@ $tab-badge-offset-y: null !default;
   }
 }
 
+@if $ios {
+  // UIButton.Configuration's highlighted colors in place of a dimmed button, measured on the iPhone, iOS 27
+  // (native-reference.md, "Pressed buttons"): gray for the plain, outlined and elevated buttons, the menu buttons and
+  // toggles
+  .button, .toggle-button, .menu-button, .split-menu-button {
+    -color-button-bg-pressed: -color-button-gray-fill-pressed;
+    -color-button-fg-pressed: -color-button-gray-fg-pressed;
+
+    // filled, success and destructive by the same rule in their color, not measured
+    &:default, &.accent {
+      -color-button-bg-pressed: -color-button-primary-pressed;
+      -color-button-fg-pressed: -color-button-on-primary-pressed;
+    }
+
+    &.success {
+      -color-button-bg-pressed: -color-button-success-pressed;
+      -color-button-fg-pressed: -color-button-on-success-pressed;
+    }
+
+    &.destructive {
+      -color-button-bg-pressed: -color-button-error-pressed;
+      -color-button-fg-pressed: -color-button-on-error-pressed;
+    }
+
+    // gray under a colored label, which takes the plain label's rule, not measured
+    &.accent.outlined, &.success.outlined, &.destructive.outlined {
+      -color-button-bg-pressed: -color-button-gray-fill-pressed;
+    }
+
+    &.accent.outlined {
+      -color-button-fg-pressed: -color-button-primary-pressed;
+    }
+
+    &.success.outlined {
+      -color-button-fg-pressed: -color-button-success-pressed;
+    }
+
+    &.destructive.outlined {
+      -color-button-fg-pressed: -color-button-error-pressed;
+    }
+
+    // plain, without a fill
+    &.flat, &.accent.flat {
+      -color-button-bg-pressed: transparent;
+      -color-button-fg-pressed: -color-button-primary-pressed;
+    }
+
+    &.success.flat {
+      -color-button-fg-pressed: -color-button-success-pressed;
+    }
+
+    &.destructive.flat {
+      -color-button-fg-pressed: -color-button-error-pressed;
+    }
+  }
+
+  // tinted, and the FAB on the tinted fill, not measured
+  .button.tonal, .button.fab {
+    -color-button-bg-pressed: -color-button-primary-container-pressed;
+    -color-button-fg-pressed: -color-button-on-primary-container-pressed;
+  }
+
+  // a selected toggle is filled
+  .toggle-button:armed {
+    -fx-background-color: -color-button-border-pressed, -color-button-bg-pressed;
+    -fx-text-fill: -color-button-fg-pressed;
+  }
+
+  .toggle-button:selected:armed {
+    -color-button-bg-pressed: -color-button-primary-pressed;
+    -color-button-fg-pressed: -color-button-on-primary-pressed;
+  }
+
+  // a pop-up chip draws its own press under its own label
+  .menu-button.chip {
+    -color-button-fg-pressed: -color-button-fg;
+  }
+
+  // a menu button stays pressed while its menu shows
+  .menu-button:showing, .split-menu-button:showing {
+    -fx-background-color: -color-button-border-pressed, -color-button-bg-pressed;
+
+    > .label {
+      -fx-text-fill: -color-button-fg-pressed;
+    }
+
+    > .arrow-button > .arrow {
+      -fx-background-color: -color-button-fg-pressed;
+    }
+  }
+
+  // the split button's line and chevron in the pressed label's color, also under the :hover that a touch leaves
+  .split-menu-button {
+    &:armed, &:showing, &:default:armed, &.accent:armed, &.success:armed, &.destructive:armed,
+    &:default:showing, &.accent:showing, &.success:showing, &.destructive:showing {
+      > .arrow-button {
+        -fx-border-color: -color-button-fg-pressed;
+
+        > .arrow {
+          -fx-background-color: -color-button-fg-pressed;
+        }
+      }
+    }
+  }
+}
+
 // a disabled button's colors in every state, which beat a style class's own
 @mixin button-disabled($bg, $fg) {
   -color-button-bg: $bg;
@@ -565,7 +664,6 @@ $tab-badge-offset-y: null !default;
   -color-button-border-hover: -color-button-border;
   -color-button-border-focused: -color-button-border;
   -color-button-border-pressed: -color-button-border;
-  -fx-opacity: 1;
 
   .icon {
     -fx-border-color: -color-button-fg;
@@ -667,7 +765,6 @@ $tab-badge-offset-y: null !default;
       -color-button-border-hover: -color-button-border;
       -color-button-border-focused: -color-button-border;
       -color-button-border-pressed: -color-button-border;
-      -fx-opacity: 1;
 
       .icon {
         -fx-border-color: -color-button-fg;
@@ -712,6 +809,12 @@ $tab-badge-offset-y: null !default;
           -color-button-bg: -color-alert-field-bg;
         }
 
+        // a pressed action keeps its capsule, its label takes a gray or filled button's, not measured
+        > .button, > .button.cancel:default {
+          -color-button-bg-pressed: -color-button-bg;
+          -color-button-fg-pressed: -color-button-gray-fg-pressed;
+        }
+
         // the preferred action, a default button by its ButtonData, in bold white on the alert's blue, which is not
         // the tint (measured on the iPhone, iOS 27, MotionRef)
         > .button:default {
@@ -727,7 +830,7 @@ $tab-badge-offset-y: null !default;
           -fx-font-weight: normal;
         }
 
-        // hover, focus and a press keep the capsule's colors, in place of the tint's and the error color's
+        // hover and focus keep the capsule's colors, in place of the tint's and the error color's
         > .button:default, > .button.destructive {
           -color-button-border: button.$color-border;
           -color-button-bg-hover: button.$color-bg-hover;
@@ -736,15 +839,21 @@ $tab-badge-offset-y: null !default;
           -color-button-bg-focused: button.$color-bg-focused;
           -color-button-fg-focused: button.$color-fg-focused;
           -color-button-border-focused: button.$color-border-focused;
-          -color-button-bg-pressed: button.$color-bg-pressed;
-          -color-button-fg-pressed: button.$color-fg-pressed;
           -color-button-border-pressed: button.$color-border-pressed;
+        }
+
+        > .button:default {
+          -color-button-fg-pressed: -color-button-on-primary-pressed;
         }
 
         // UIAlertAction's destructive style, a red label on the plain capsule (measured on the iPhone, iOS 27, MotionRef)
         > .button.destructive {
           -color-button-fg: $button-fg;
           -fx-text-fill: -color-alert-destructive-fg;
+        }
+
+        > .button.destructive:armed {
+          -fx-text-fill: -color-alert-destructive-fg-pressed;
         }
 
         // a disabled action keeps the plain capsule under a gray label, a preferred one too (measured on the iPhone,
@@ -776,13 +885,11 @@ $tab-badge-offset-y: null !default;
     }
   }
 
-  // a link is text in the tint without an underline, dimmed while pressed like a button
+  // a link is text in the tint without an underline, pressed as a plain button's label (native-reference.md, "Pressed
+  // buttons")
   .hyperlink {
     -fx-underline: false;
-
-    &:armed {
-      -fx-opacity: 0.6;
-    }
+    -color-link-fg-armed: -color-hyperlink-text-pressed;
   }
 
   // UIKit has no check box, a multi-select list's circle stands in: an empty gray ring, filled with the
@@ -1597,7 +1704,6 @@ $tab-badge-offset-y: null !default;
     -color-input-border: -color-container-disabled;
     -fx-text-fill: -color-content-disabled;
     -fx-prompt-text-fill: -color-content-disabled;
-    -fx-opacity: 1;
   }
 
   .text-field, .password-field {
@@ -1615,7 +1721,6 @@ $tab-badge-offset-y: null !default;
 
     &:disabled > .floating-label {
       -fx-text-fill: -color-content-disabled;
-      -fx-opacity: 1;
     }
   }
 
@@ -1629,15 +1734,14 @@ $tab-badge-offset-y: null !default;
     -fx-prompt-text-fill: -color-content-disabled;
   }
 
-  .combo-box-base:disabled {
+  .combo-box-base:disabled, .choice-box:disabled {
     -fx-background-color: -color-container-disabled, -color-list-cell;
-    -fx-opacity: 1;
 
     > .list-cell, > .label {
       -fx-text-fill: -color-content-disabled;
     }
 
-    > .arrow-button > .arrow {
+    > .arrow-button > .arrow, > .open-button > .arrow {
       -fx-background-color: -color-content-disabled;
     }
   }
@@ -1645,10 +1749,6 @@ $tab-badge-offset-y: null !default;
   // the calendar icon, over its own rule's two classes
   .combo-box-base.date-picker:disabled > .arrow-button > .arrow {
     -fx-background-color: -color-content-disabled;
-  }
-
-  .choice-box:disabled > .label {
-    -fx-text-fill: -color-content-disabled;
   }
 
   // a form field's prefix, suffix and supporting text as the disabled field's, error text too (TextFieldDefaults.kt:
@@ -1661,61 +1761,45 @@ $tab-badge-offset-y: null !default;
 
   .spinner:disabled {
     -fx-border-color: -color-container-disabled;
-    -fx-opacity: 1;
 
     > .increment-arrow-button > .increment-arrow, > .decrement-arrow-button > .decrement-arrow {
       -fx-background-color: -color-content-disabled;
     }
   }
 
-  // Material's disabled content where Compose has no twin, a label, a link or a list's cell: onSurface at
-  // DisabledAlpha 0.38 (ColorScheme.kt:1544) in place of AtlantaFX's faded node
-  .label:disabled, .hyperlink:disabled, .list-cell:disabled {
-    -fx-text-fill: -color-content-disabled;
-    -fx-opacity: 1;
-
-    > .icon {
-      -fx-border-color: -color-content-disabled;
-    }
-  }
-
-  // Compose's PlainTooltip has no disabled state, a tooltip shown as a label keeps its color over the one above
-  .tooltip:disabled {
-    -fx-text-fill: -color-tooltip-fg;
-  }
-
-  .list-view > .virtual-flow:disabled {
-    -fx-opacity: 1;
-  }
-
-  // the rows' colors, as AtlantaFX's .list-view .list-cell ranks above .list-cell:disabled in JavaFX, the selected
-  // row's container in onSurface at 0.12 composited over the surface as the other disabled selected containers
+  // the selected row's container in onSurface at 0.12 composited over the surface as the other disabled selected
+  // containers
   .list-view:disabled {
-    -color-cell-fg: -color-content-disabled;
-    -color-cell-fg-selected: -color-content-disabled;
-    -color-cell-fg-selected-focused: -color-content-disabled;
     -color-cell-bg-selected: -color-container-disabled-opaque;
     -color-cell-bg-selected-focused: -color-container-disabled-opaque;
   }
 }
 
+// a label, a link and a list's cell in the disabled content color: UIKit's tertiaryLabel of a label with isEnabled
+// false, a link and a cell's text, measured on the iPhone, iOS 27 (native-reference.md, "Disabled, per-part colors"),
+// and Material's onSurface at DisabledAlpha 0.38 (ColorScheme.kt:1544), where Compose has no twin
+.label:disabled, .hyperlink:disabled, .list-cell:disabled {
+  -fx-text-fill: -color-content-disabled;
+
+  > .icon {
+    -fx-border-color: -color-content-disabled;
+  }
+}
+
+// a tooltip shown as a label keeps its color over the one above, neither UIKit nor Compose's PlainTooltip has a
+// disabled state
+.tooltip:disabled {
+  -fx-text-fill: -color-tooltip-fg;
+}
+
+// the rows' text, as AtlantaFX's .list-view .list-cell ranks above .list-cell:disabled in JavaFX
+.list-view:disabled {
+  -color-cell-fg: -color-content-disabled;
+  -color-cell-fg-selected: -color-content-disabled;
+  -color-cell-fg-selected-focused: -color-content-disabled;
+}
+
 @if $ios {
-  // UIKit's disabled colors in place of AtlantaFX's faded controls, measured on the iPhone, iOS 27 (native-reference.md,
-  // "Disabled, per-part colors"): a label with isEnabled false, a link and a cell's text in tertiaryLabel
-  .label:disabled, .hyperlink:disabled, .list-cell:disabled {
-    -fx-text-fill: -color-content-disabled;
-    -fx-opacity: 1;
-
-    > .icon {
-      -fx-border-color: -color-content-disabled;
-    }
-  }
-
-  // a tooltip shown as a label keeps its color over the one above
-  .tooltip:disabled {
-    -fx-text-fill: -color-tooltip-fg;
-  }
-
   // not measured: the bar's title in its own color, as its skin keeps it opaque
   .top-app-bar > .title:disabled {
     -fx-text-fill: -color-on-surface;
@@ -1725,24 +1809,12 @@ $tab-badge-offset-y: null !default;
     -fx-text-fill: -color-on-primary;
   }
 
-  .list-view > .virtual-flow:disabled {
-    -fx-opacity: 1;
-  }
-
-  // the rows' text, as AtlantaFX's .list-view .list-cell ranks above .list-cell:disabled, the background as it is
-  .list-view:disabled {
-    -color-cell-fg: -color-content-disabled;
-    -color-cell-fg-selected: -color-content-disabled;
-    -color-cell-fg-selected-focused: -color-content-disabled;
-  }
-
   // UITextField's disabled rounded rect, the fill and the border a shade off the enabled ones, the text and the
   // placeholder as they are (native-reference.md, "Disabled text field and date picker"). ComboBox, DatePicker and
   // Spinner show their text in the same field.
   .text-input:disabled {
     -color-input-border: -color-text-field-border-disabled;
     -color-input-bg: -color-text-field-disabled;
-    -fx-opacity: 1;
   }
 
   .combo-box:editable:disabled, .spinner:editable > .text-field:disabled {
@@ -1756,8 +1828,6 @@ $tab-badge-offset-y: null !default;
 
   // a pop-up button's title and chevron in tertiaryLabel, its fill as the gray button's
   .combo-box-base:disabled, .choice-box:disabled {
-    -fx-opacity: 1;
-
     > .list-cell, > .label {
       -fx-text-fill: -color-content-disabled;
     }
@@ -1765,11 +1835,6 @@ $tab-badge-offset-y: null !default;
     > .arrow-button > .arrow, > .open-button > .arrow {
       -fx-background-color: -color-content-disabled;
     }
-  }
-
-  // UIStepper has no disabled look, a button at its bound keeps its own
-  .spinner:disabled {
-    -fx-opacity: 1;
   }
 
   // no UIKit twin, the glyphs and the labels in tertiaryLabel as UIKit's other disabled content
@@ -1787,6 +1852,11 @@ $tab-badge-offset-y: null !default;
 
   .radio-button:selected:disabled > .radio > .dot {
     -fx-background-color: -color-content-disabled;
+  }
+
+  // a form field's name as a disabled UILabel, in tertiaryLabel, its supporting text and counter as they are
+  .form-field:disabled .name {
+    -fx-text-fill: -color-content-disabled;
   }
 }
 
@@ -3352,13 +3422,31 @@ $ios-safe-area-bottom: 34px !default;
     transition: -fx-min-width $motion-medium ease-out, -fx-max-width $motion-medium ease-out;
   }
 
-  // UIButton dims in one frame and fades back after the release, at once for a long press that lifts it
+  // UIButton takes its highlighted colors in one frame and fades back after the release, at once for a long press
+  // that lifts it
   .button, .toggle-button, .menu-button, .split-menu-button, .hyperlink {
-    transition: -fx-opacity $button-release;
+    transition: -fx-background-color $button-release, -fx-text-fill $button-release;
 
     &:armed, &:showing, &:canceled {
       transition: all 0ms;
     }
+  }
+
+  .menu-button, .split-menu-button {
+    > .label {
+      transition: -fx-text-fill $button-release;
+    }
+
+    &:armed, &:showing, &:canceled {
+      > .label {
+        transition: all 0ms;
+      }
+    }
+  }
+
+  // chips show and drop their state layer at once
+  .chip {
+    transition: all 0ms;
   }
 
   // the page dots change at once

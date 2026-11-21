@@ -44,15 +44,6 @@ $color-fg-password: -color-on-surface-variant;
     -fx-background-color: -color-input-border-focused, -color-input-bg-focused;
   }
 
-  &:disabled {
-    -fx-opacity: cfg.$opacity-disabled;
-
-    // prevent opacity being applied twice
-    &>.scroll-pane {
-      -fx-opacity: 1.0;
-    }
-  }
-
   &:readonly {
     -fx-background-color: -color-input-border, -color-input-bg-readonly;
   }

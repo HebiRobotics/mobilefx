@@ -163,8 +163,9 @@ $chrono-cell-padding: 0.083333em $cell-padding-x 0.083333em 0.333333em;
         -fx-fill: -color-date-chrono-fg;
       }
 
+      // a day the cell factory disables, faded on both platforms, not measured
       &:disabled {
-        -fx-opacity: cfg.$opacity-disabled;
+        -fx-opacity: 0.4;
       }
     }
 
@@ -225,19 +226,6 @@ $chrono-cell-padding: 0.083333em $cell-padding-x 0.083333em 0.333333em;
     >.label {
       -fx-text-fill: -color-date-month-year-fg;
       -fx-font-size: $month-year-font-size;
-    }
-  }
-
-  &:disabled {
-    >.calendar-grid {
-      -fx-opacity: cfg.$opacity-disabled;
-
-      // prevent opacity from being applied twice
-      >.day-cell {
-        &:disabled {
-          -fx-opacity: 1.0;
-        }
-      }
     }
   }
 }

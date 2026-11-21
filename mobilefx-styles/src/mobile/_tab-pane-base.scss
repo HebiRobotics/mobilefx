@@ -138,10 +138,10 @@ $tab-float-width:           150px;
         &:disabled {
           -fx-background-color: $color-border, $color-bg;
 
-          // Android's disabled colors are in _tab-pane.scss
+          // not measured, faded on iOS, Android's disabled look is in _tab-pane.scss
           @if platform.$ios {
             >.tab-container {
-              -fx-opacity: cfg.$opacity-disabled;
+              -fx-opacity: 0.4;
             }
           }
         }
@@ -202,9 +202,10 @@ $tab-float-width:           150px;
       >.tab-down-button {
         -fx-padding: 1em;
 
+        // not measured, faded on iOS
         @if platform.$ios {
           &:disabled {
-            -fx-opacity: cfg.$opacity-disabled;
+            -fx-opacity: 0.4;
           }
         }
 

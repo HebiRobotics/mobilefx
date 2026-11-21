@@ -118,12 +118,11 @@ $color-fg-disabled: -color-segment-fg !default;
     // the others. To about 20 % in about 0.4 s, read off the frames of a recording of UISegmentedControl.
     > .segment:armed {
       -fx-background-color: transparent;
-      -fx-opacity: 0.2;
+      -color-segment-fg: -color-segment-fg-pressed;
     }
 
     > .segment:selected:armed {
       -fx-background-color: transparent;
-      -fx-opacity: 1;
     }
   }
 
@@ -145,9 +144,13 @@ $color-fg-disabled: -color-segment-fg !default;
     transition: -fx-opacity controls.$motion-medium ease-out;
   }
 
-  // slower than a button, which dims in one frame
+  // slower than a button, which changes in one frame
   .segmented-control > .segment:armed {
-    transition: -fx-opacity 400ms ease-out;
+    transition: -fx-text-fill 400ms ease-out;
+  }
+
+  .segmented-control > .segment:armed .icon {
+    transition: -fx-border-color 400ms ease-out;
   }
 } @else {
   // the outline's corners on the end segments, square between them, also for Material's state layer over a

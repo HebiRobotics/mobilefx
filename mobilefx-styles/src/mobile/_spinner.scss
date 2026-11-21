@@ -43,10 +43,6 @@ $color-button-hover: -color-secondary-container;
     }
   }
 
-  &:disabled {
-    -fx-opacity: cfg.$opacity-disabled;
-  }
-
   &:focused,
   &:contains-focus {
     &:focused {

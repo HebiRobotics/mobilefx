@@ -803,9 +803,11 @@ public class SceneMenuTest {
                         assertNull(page.content.getEffect(), how + ": without the blur");
                         assertFalse(page.content.isCache(), how + ": and the cache");
                         assertTrue(button.getTransforms().isEmpty(), how + ": at its size");
+                        var rest = button.getTextFill();
                         button.arm();
                         button.applyCss();
-                        assertEquals(platform == MobileOs.IOS, button.getOpacity() < 1, how + ": dims on a press again on iOS");
+                        assertEquals(platform == MobileOs.IOS, !rest.equals(button.getTextFill()),
+                                how + ": its pressed color again on iOS");
                         button.disarm();
                         button.applyCss();
                         assertTrue(!custom || own.getParent() == null, how + ": the app's preview leaves");

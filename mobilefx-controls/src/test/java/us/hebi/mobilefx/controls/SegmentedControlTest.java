@@ -162,7 +162,8 @@ public class SegmentedControlTest {
                     if (ios) {
                         // UIKit dims the label, and only the others'
                         assertFalse(isFilled(segment), name);
-                        assertEquals(i != 1, segment.getOpacity() < 1, name + " label");
+                        assertEquals(i != 1, ((Color) segment.getTextFill()).getOpacity() < 1, name + " label");
+                        assertEquals(1, segment.getOpacity(), name + " by its color, not the node's opacity");
                     } else {
                         assertTrue(isFilled(segment), name);
                         var radii = segment.getBackground().getFills().get(0).getRadii();
@@ -935,7 +936,7 @@ public class SegmentedControlTest {
             assertFalse(hasState(week, "armed"));
             control.applyCss();
             control.layout();
-            assertTrue(month.getOpacity() < 1, "the label under the finger dims");
+            assertTrue(((Color) month.getTextFill()).getOpacity() < 1, "the label under the finger dims");
             assertFalse(isFilled(month));
             assertEquals(week.getLayoutX(), indicator(control).getLayoutX(), "the indicator stays");
             assertEquals(1, control.getSelectedIndex(), "until it lifts");

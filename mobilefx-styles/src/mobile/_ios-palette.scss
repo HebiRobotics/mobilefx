@@ -53,6 +53,25 @@ $light: map.merge((
   switch-track: rgba(60, 60, 67, 0.298), // tertiaryLabel, UISwitch's off track, resolved on the iPhone, iOS 27
   slider-track: rgba(120, 120, 128, 0.2), // systemFill, UISlider's maximum track, resolved on the iPhone, iOS 27
   button-gray-fill: rgba(118, 118, 128, 0.16), // secondarySystemFill, stock .gray() and .bordered()'s fill, see native-reference.md
+  // UIButton.Configuration's highlighted colors, measured on the iPhone, iOS 27 (native-reference.md, "Pressed
+  // buttons"): the gray style's fill and label, the plain label and the filled fill in one, the filled label, the tinted
+  // fill and label, lower alphas in light, lighter toward white in dark. AccentSheet derives the tint's from the accent.
+  button-gray-fill-pressed: rgba(120, 120, 128, 0.12),
+  button-gray-fg-pressed: rgba(0, 0, 0, 0.75),
+  button-primary-pressed: rgba(0, 136, 255, 0.75),
+  button-on-primary-pressed: rgba(255, 255, 255, 0.75),
+  button-primary-container-pressed: #e1f1ff,
+  button-on-primary-container-pressed: -color-button-primary-pressed,
+  // the filled and plain rule in systemGreen and systemRed, the plain one on the link color and an alert's red, not
+  // measured
+  button-success-pressed: rgba(52, 199, 89, 0.75),
+  button-on-success-pressed: rgba(255, 255, 255, 0.75),
+  button-error-pressed: rgba(255, 56, 60, 0.75),
+  button-on-error-pressed: rgba(255, 255, 255, 0.75),
+  hyperlink-text-pressed: rgba(0, 122, 255, 0.75),
+  alert-destructive-fg-pressed: rgba(237, 43, 47, 0.75),
+  // a pressed segment's label at about 20 %, read off the frames of a recording of UISegmentedControl
+  segment-fg-pressed: rgba(0, 0, 0, 0.2),
   joystick-fill: -color-secondary-container, // the joystick's base, tertiarySystemFill
   joystick-fill-active: rgba(118, 118, 128, 0.2), // a held joystick's base, one step over tertiarySystemFill, not measured
   segment-border-disabled: transparent, // UISegmentedControl has no outline
@@ -131,9 +150,8 @@ $dark: (
 
   text-field-border: #333333, // UITextField roundedRect border, measured on the iPhone, iOS 27
   text-field-placeholder: rgba(235, 235, 245, 0.298), // placeholderText, resolved on the iPhone, iOS 27
-  // the dark border is the enabled one, not measured
   text-field-disabled: #050505,
-  text-field-border-disabled: -color-text-field-border,
+  text-field-border-disabled: rgba(255, 255, 255, 0.17),
   hyperlink-text: #0984ff, // link, resolved on the iPhone, iOS 27
   list-grouped-background: #000000, // systemGroupedBackground, resolved on the iPhone, iOS 27
   list-cell: #1c1c1e, // secondarySystemGroupedBackground, resolved on the iPhone, iOS 27
@@ -143,6 +161,16 @@ $dark: (
   // not systemFill (.36) in dark: the alpha fitted to UISlider's maximum track measured on black and on #1c1c1e
   slider-track: rgba(120, 120, 128, 0.22),
   button-gray-fill: rgba(118, 118, 128, 0.32),
+  button-gray-fill-pressed: rgba(139, 139, 146, 0.354),
+  button-gray-fg-pressed: #ffffff,
+  button-primary-pressed: #33a7ff,
+  button-primary-container-pressed: #00192d,
+  button-on-primary-container-pressed: #1a9cff,
+  button-success-pressed: #59da79,
+  button-error-pressed: #ff686a,
+  hyperlink-text-pressed: #3a9dff,
+  alert-destructive-fg-pressed: #ff8689,
+  segment-fg-pressed: rgba(255, 255, 255, 0.2), // not measured
   joystick-fill-active: rgba(118, 118, 128, 0.36),
   segment-fg-disabled: rgba(140, 140, 140, 0.35),
   stepper-fg-disabled: rgba(255, 255, 255, 0.3),

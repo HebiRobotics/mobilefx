@@ -118,13 +118,6 @@ $separator-width:    0.75px;
   &.flat {
     @include button.flat();
   }
-
-  // prevent opacity from being applied twice
-  &:disabled {
-    >.label {
-      -fx-opacity: 1;
-    }
-  }
 }
 
 .menu-button {

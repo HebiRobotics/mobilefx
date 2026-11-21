@@ -36,23 +36,6 @@ $margin-content:       20px;
     -fx-alignment: TOP_LEFT;
   }
 
-  // if TitledPane is disabled, its elevation should also be removed,
-  // otherwise background color will be different due -fx-opacity and
-  // -fx-effect applied at the same time
-  &:disabled {
-    // opacity shouldn't be applied to the titled pane borders,
-    // otherwise disabled accordion blocks would look weird
-    >.title > *,
-    >.content > * {
-      -fx-opacity: cfg.$opacity-disabled;
-
-      // prevent opacity from being applied twice
-      *:disabled {
-        -fx-opacity: 1;
-      }
-    }
-  }
-
   &.interactive:hover {
     @include effects.shadow(cfg.$elevation-color, cfg.$elevation-interactive);
   }

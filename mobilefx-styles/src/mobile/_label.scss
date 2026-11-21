@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-@use "config" as cfg;
-
 .label {
   -fx-text-fill: -color-on-surface;
-
-  &:disabled {
-    -fx-opacity: cfg.$opacity-disabled;
-  }
 
   &:show-mnemonics>.mnemonic-underline {
     -fx-stroke: -color-on-surface;

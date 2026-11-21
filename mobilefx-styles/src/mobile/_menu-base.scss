@@ -4,6 +4,7 @@
 @use "config" as cfg;
 @use "effects";
 @use "icons";
+@use "platform";
 
 $color-menuitem-bg:       -color-surface-container;
 $color-menuitem-bg-hover: -color-pressed;
@@ -91,8 +92,11 @@ $separator-padding:       map.get(cfg.$separators, "small");
     }
   }
 
-  &:disabled {
-    -fx-opacity: cfg.$opacity-disabled;
+  // not measured, a row faded on iOS, Android's disabled colors are in _menu.scss
+  @if platform.$ios {
+    &:disabled {
+      -fx-opacity: 0.4;
+    }
   }
 }
 

@@ -29,8 +29,6 @@ $border-width:   1px;
 $border-radius:  4px !default;
 $inner-border-radius: math.max($border-radius - $border-width, 0);
 
-$opacity-disabled: 0.4;
-
 // the size classes small and large of buttons, fields, sliders, progress bars and separators
 $use-sizes: true !default;
 
@@ -63,4 +61,3 @@ $separators: ("small": 0.25em, "medium": 0.75em, "large": 1.5em);
 $scrollbar-color-track: -color-surface-container-highest;
 $scrollbar-color-thumb: -color-on-surface-variant;
 $scrollbar-opacity-inactive: 0.5;
-$scrollbar-opacity-disabled: 0.25;

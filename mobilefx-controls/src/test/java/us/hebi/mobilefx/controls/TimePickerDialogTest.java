@@ -14,6 +14,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
@@ -200,6 +201,34 @@ public class TimePickerDialogTest {
             assertEquals(304, dialog.getDialogPane().getWidth(), 1);
             assertEquals(256, dialog.dial.getWidth(), 0.5);
             assertEquals(48, dialog.mode.getWidth(), 0.5, "the icon button's target");
+            page.root.back();
+        });
+    }
+
+    // on iOS a pressed hour, minute or period takes a pressed button's fill and label, selected or not
+    @FxTest
+    public void iosSelectorsAndPeriodShowAPress() throws Exception {
+        var page = page(MobileOs.IOS, false);
+        var dialog = FxTester.runAndWait(() -> {
+            var shown = new TimePickerDialog(LocalTime.of(9, 41));
+            shown.show(page.under, result -> {
+            });
+            return shown;
+        });
+        FxTester.waitForEvents();
+        FxTester.runAndWait(() -> {
+            for (ToggleButton toggle : new ToggleButton[]{dialog.hour, dialog.minute, dialog.am, dialog.pm}) {
+                String name = toggle.getText() + (toggle.isSelected() ? " selected" : "");
+                var fill = toggle.getBackground().getFills().get(0).getFill();
+                var text = toggle.getTextFill();
+                toggle.arm();
+                toggle.applyCss();
+                assertNotEquals(fill, toggle.getBackground().getFills().get(0).getFill(), name + " fill");
+                assertNotEquals(text, toggle.getTextFill(), name + " label");
+                assertEquals(1, toggle.getOpacity(), name + " by its colors");
+                toggle.disarm();
+                toggle.applyCss();
+            }
             page.root.back();
         });
     }

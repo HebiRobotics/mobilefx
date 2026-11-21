@@ -93,10 +93,4 @@ $thumb-radius:        cfg.$border-radius;
     -fx-background-color: cfg.$scrollbar-color-track;
     -fx-opacity: cfg.$scrollbar-opacity-inactive;
   }
-
-  &:disabled {
-    >.scroll-bar {
-      -fx-opacity: cfg.$scrollbar-opacity-disabled;
-    }
-  }
 }

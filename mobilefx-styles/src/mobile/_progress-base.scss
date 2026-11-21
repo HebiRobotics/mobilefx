@@ -88,9 +88,10 @@ $size: (
       -fx-fill: -color-on-surface;
     }
 
+    // not measured, faded on iOS
     @if platform.$ios {
       &:disabled {
-        -fx-opacity: cfg.$opacity-disabled;
+        -fx-opacity: 0.4;
       }
     }
   }

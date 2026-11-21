@@ -139,9 +139,16 @@ final class AccentSheet {
         var tokens = new LinkedHashMap<String, String>();
         tokens.put("primary", hex(seed));
         // white as on UIKit's filled buttons, black only on a tint too light for it
-        tokens.put("on-primary", contrast(seed, WHITE) >= 3 ? hex(WHITE) : hex(BLACK));
+        int onPrimary = contrast(seed, WHITE) >= 3 ? WHITE : BLACK;
+        tokens.put("on-primary", hex(onPrimary));
         // UIButton.Configuration.tinted's fill, measured on the iPhone as the tint at 18 % over white and 25 % over black
         tokens.put("primary-container", hex(blend(seed, dark ? BLACK : WHITE, dark ? 0.25 : 0.18)));
+        // the highlighted buttons, measured on the iPhone (native-reference.md, "Pressed buttons"): the plain label and
+        // the filled fill, the filled label, the tinted fill and label, at a lower alpha in light, lighter in dark
+        tokens.put("button-primary-pressed", dark ? hex(blend(WHITE, seed, 0.2)) : rgba(seed, 0.75));
+        tokens.put("button-on-primary-pressed", rgba(onPrimary, 0.75));
+        tokens.put("button-primary-container-pressed", hex(blend(seed, dark ? BLACK : WHITE, dark ? 0.175 : 0.117)));
+        tokens.put("button-on-primary-container-pressed", dark ? hex(blend(WHITE, seed, 0.1)) : rgba(seed, 0.75));
         return tokens;
     }
 

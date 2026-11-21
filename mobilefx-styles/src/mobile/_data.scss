@@ -66,11 +66,6 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
     >.corner {
       -fx-background-color: transparent;
     }
-
-    // apply opacity to all but control borders
-    &:disabled {
-      -fx-opacity: cfg.$opacity-disabled;
-    }
   }
 }
 
@@ -369,6 +364,13 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
 
 .tree-view {
   @include _base();
+}
+
+// neither platform has a table or a tree, their rows faded when disabled, not measured
+.table-view, .tree-view {
+  >.virtual-flow:disabled {
+    -fx-opacity: 0.4;
+  }
 }
 
 .tree-cell {

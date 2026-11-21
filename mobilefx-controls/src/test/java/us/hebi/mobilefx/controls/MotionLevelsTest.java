@@ -194,7 +194,7 @@ public class MotionLevelsTest {
             FxTester.runAndWait(() -> {
                 var thumb = (Region) toggle.lookup(".thumb");
                 boolean reduced = level == Animations.REDUCED || level == Animations.CROSS_FADE;
-                assertEquals(level != Animations.OFF, runs(events, button, "-fx-opacity"), level + " the button's fade");
+                assertEquals(level != Animations.OFF, runs(events, button, "-fx-text-fill"), level + " the button's fade");
                 assertEquals(level == Animations.FULL, runs(events, thumb, "-fx-min-width"), level + " the knob's stretch");
                 if (reduced) {
                     assertEquals(size, thumb.getMinWidth(), level + " the knob keeps its size");

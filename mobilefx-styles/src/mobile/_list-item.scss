@@ -581,7 +581,7 @@ $index-padding-y: 1px !default;
     -fx-text-fill: -color-content-disabled;
   }
 } @else {
-  // not measured: the letters faded in the tint, over the disabled label's opacity
+  // not measured: the letters faded in the tint
   .section-index:disabled > .title {
     -fx-opacity: 0.4;
   }

@@ -39,10 +39,6 @@ $use-alt-icon:           platform.$ios;
   -fx-alignment: CENTER;
   -fx-content-display: LEFT;
 
-  &:disabled {
-    -fx-opacity: cfg.$opacity-disabled;
-  }
-
   &:focused {
     -fx-background-color: -color-primary, -color-list-cell;
   }
@@ -156,12 +152,6 @@ $use-alt-icon:           platform.$ios;
     >.arrow {
       @include _arrow();
       -fx-background-color: $color-arrow-button-fg;
-    }
-  }
-
-  &:disabled {
-    >.label {
-      -fx-opacity: 1;
     }
   }
 

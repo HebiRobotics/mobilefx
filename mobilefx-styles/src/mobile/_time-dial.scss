@@ -361,3 +361,19 @@ $dial-min-size: 200px !default;
   -fx-pref-width: $dial-min-size;
   -fx-pref-height: $dial-min-size;
 }
+
+// a pressed hour, minute or period on iOS as a pressed gray button, a selected one as a pressed tinted button, which
+// it sits on (native-reference.md, "Pressed buttons"); not measured, iOS has no such dialog
+@if platform.$ios {
+  .scene-dialog.time-picker-dialog > .dialog-pane {
+    .selector:armed, .period > .half:armed {
+      -fx-background-color: -color-button-gray-fill-pressed;
+      -fx-text-fill: -color-button-gray-fg-pressed;
+    }
+
+    .selector:selected:armed, .period > .half:selected:armed {
+      -fx-background-color: -color-button-primary-container-pressed;
+      -fx-text-fill: -color-button-on-primary-container-pressed;
+    }
+  }
+}

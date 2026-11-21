@@ -94,8 +94,8 @@ public class AccentSheetTest {
     // the seed fills and writes in both schemes as UIKit's tint, white on it unless it is too light
     @Test
     public void iosTintsThePrimaryAndItsContainer() {
-        assertEquals(Map.of("primary", "#e96e38", "on-primary", "#ffffff", "primary-container", "#fbe5db"), AccentSheet.tokens(MobileOs.IOS, false, 0xffe96e38));
-        assertEquals(Map.of("primary", "#e96e38", "on-primary", "#ffffff", "primary-container", "#3a1c0e"), AccentSheet.tokens(MobileOs.IOS, true, 0xffe96e38));
+        assertRoles(AccentSheet.tokens(MobileOs.IOS, false, 0xffe96e38), Map.of("primary", "#e96e38", "on-primary", "#ffffff", "primary-container", "#fbe5db"));
+        assertRoles(AccentSheet.tokens(MobileOs.IOS, true, 0xffe96e38), Map.of("primary", "#e96e38", "on-primary", "#ffffff", "primary-container", "#3a1c0e"));
         assertEquals("#ffffff", AccentSheet.tokens(MobileOs.IOS, false, 0xff007aff).get("on-primary"), "systemBlue");
         assertEquals("#000000", AccentSheet.tokens(MobileOs.IOS, false, 0xffffcc00).get("on-primary"), "systemYellow");
     }
@@ -105,6 +105,20 @@ public class AccentSheetTest {
     public void iosContainerBlendsTheTintLikeUiKit() {
         assertWithin(2, "#d1eaff", AccentSheet.tokens(MobileOs.IOS, false, 0xff0088ff).get("primary-container"));
         assertWithin(2, "#002440", AccentSheet.tokens(MobileOs.IOS, true, 0xff0091ff).get("primary-container"));
+    }
+
+    // the highlighted buttons measured on the iPhone 14 Pro, iOS 27, under the systemBlue seeds: the plain label in
+    // both schemes, the tinted label in dark
+    @Test
+    public void iosPressedColorsFollowTheTintLikeUiKit() {
+        var light = AccentSheet.tokens(MobileOs.IOS, false, 0xff0088ff);
+        var dark = AccentSheet.tokens(MobileOs.IOS, true, 0xff0091ff);
+        assertEquals("rgba(0, 136, 255, 0.75)", light.get("button-primary-pressed"));
+        assertEquals("rgba(255, 255, 255, 0.75)", light.get("button-on-primary-pressed"));
+        assertWithin(1, "#33a7ff", dark.get("button-primary-pressed"));
+        assertWithin(1, "#1a9cff", dark.get("button-on-primary-container-pressed"));
+        assertEquals("rgba(0, 0, 0, 0.75)", AccentSheet.tokens(MobileOs.IOS, false, 0xffffcc00).get("button-on-primary-pressed"),
+                "systemYellow");
     }
 
     private static String sheet(MobileOs platform, Color seed) {

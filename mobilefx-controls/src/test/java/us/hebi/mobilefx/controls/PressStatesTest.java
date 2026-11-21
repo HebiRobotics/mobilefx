@@ -10,6 +10,7 @@ import javafx.scene.control.ButtonBase;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Hyperlink;
+import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.SplitMenuButton;
@@ -32,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The pressed and selected states of Hyperlink and ToggleButton as the themes compute them: on iOS a
- * link without an underline and both dimmed while pressed like a button, fading back after the release,
+ * link without an underline and both in their pressed colors like a button, fading back after the release,
  * on Android an underlined link and the ripple on the plain toggle button but not on chips and segments,
  * a state layer around a pressed check box or radio button and on a split button, and Material's fades
  * of a check box and a radio button. No visited color. On iOS a radio button's mark at the trailing edge
@@ -63,15 +64,15 @@ public class PressStatesTest {
                 var fill = link.getTextFill();
                 link.arm();
                 link.applyCss();
-                assertEquals(fill, link.getTextFill(), platform.name());
+                assertEquals(!ios, fill.equals(link.getTextFill()), platform.name() + " a pressed color on iOS");
                 assertEquals(!ios, link.isUnderline(), platform.name() + " armed");
-                assertEquals(ios ? 0.6 : 1, link.getOpacity(), 1e-6, platform.name() + " armed");
+                assertEquals(1, link.getOpacity(), platform.name() + " armed, by its color");
             });
         }
     }
 
     @FxTest
-    public void iosToggleDimsAndFills() throws Exception {
+    public void iosToggleFillsWhenSelectedAndRecolorsWhenPressed() throws Exception {
         FxTester.runAndWait(() -> {
             var off = new ToggleButton("off");
             var on = new ToggleButton("on");
@@ -79,9 +80,13 @@ public class PressStatesTest {
             layOut(MobileOs.IOS, off, on);
             assertNotEquals(fill(off.getBackground()), fill(on.getBackground()), "selected is filled");
             for (var toggle : new ToggleButton[]{off, on}) {
+                var fill = fill(toggle.getBackground());
+                var text = toggle.getTextFill();
                 toggle.arm();
                 toggle.applyCss();
-                assertEquals(0.6, toggle.getOpacity(), 1e-6, toggle.getText());
+                assertNotEquals(fill, fill(toggle.getBackground()), toggle.getText() + " fill");
+                assertNotEquals(text, toggle.getTextFill(), toggle.getText() + " label");
+                assertEquals(1, toggle.getOpacity(), toggle.getText() + " by its colors");
             }
         });
     }
@@ -371,6 +376,28 @@ public class PressStatesTest {
         });
     }
 
+    // UIKit draws the chevron and the line of a split button in the label's color, also while pressed, and a touch
+    // leaves :hover behind
+    @FxTest
+    public void iosSplitButtonLineAndChevronTakeThePressedColor() throws Exception {
+        FxTester.runAndWait(() -> {
+            var split = new SplitMenuButton();
+            split.setText("split");
+            layOut(MobileOs.IOS, split);
+            split.pseudoClassStateChanged(PseudoClass.getPseudoClass("hover"), true);
+            split.applyCss();
+            var arrowButton = (Region) split.lookup(".arrow-button");
+            var arrow = (Region) split.lookup(".arrow");
+            var line = arrowButton.getBorder().getStrokes().get(0).getLeftStroke();
+            var chevron = fill(arrow.getBackground());
+            split.arm();
+            split.applyCss();
+            assertNotEquals(line, arrowButton.getBorder().getStrokes().get(0).getLeftStroke(), "the line");
+            assertNotEquals(chevron, fill(arrow.getBackground()), "the chevron");
+            assertEquals(((Label) split.lookup(".label")).getTextFill(), fill(arrow.getBackground()), "in the label's color");
+        });
+    }
+
     @FxTest
     public void menuButtonGlyphFollowsThePlatform() throws Exception {
         var glyphs = new ArrayList<String>();
@@ -423,7 +450,7 @@ public class PressStatesTest {
     }
 
     @FxTest
-    public void iosDimFadesBackAfterTheRelease() throws Exception {
+    public void iosPressedColorFadesBackAfterTheRelease() throws Exception {
         var controls = new ButtonBase[]{new Button("button"), new ToggleButton("toggle"), new Hyperlink("link")};
         for (boolean reducedMotion : new boolean[]{false, true}) {
             var scene = FxTester.showScene(() -> {
@@ -437,10 +464,11 @@ public class PressStatesTest {
             for (ButtonBase control : controls) {
                 var events = new ArrayList<TransitionEvent>();
                 EventHandler<TransitionEvent> onTransition = events::add;
+                var rest = FxTester.runAndWait(control::getTextFill);
                 FxTester.runAndWait(control::arm);
                 FxTester.waitForEvents();
                 FxTester.runAndWait(() -> {
-                    assertEquals(0.6, control.getOpacity(), 1e-6, control.getText() + " dims at once");
+                    assertNotEquals(rest, control.getTextFill(), control.getText() + " takes its pressed color at once");
                     control.addEventHandler(TransitionEvent.ANY, onTransition);
                     control.disarm();
                 });
@@ -453,7 +481,7 @@ public class PressStatesTest {
                 }
                 FxTester.runAndWait(() -> {
                     control.removeEventHandler(TransitionEvent.ANY, onTransition);
-                    assertEquals(1, control.getOpacity(), control.getText());
+                    assertEquals(rest, control.getTextFill(), control.getText());
                     if (reducedMotion) {
                         assertEquals(List.of(), events, control.getText() + " without motion");
                     } else {

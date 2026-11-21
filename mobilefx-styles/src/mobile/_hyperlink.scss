@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-@use "config" as cfg;
-
 $color-fg:         -color-hyperlink-text;
 // a link has no visited color and keeps the link color while pressed
 $color-fg-visited: -color-hyperlink-text;
@@ -24,10 +22,6 @@ $color-fg-armed:   -color-hyperlink-text;
   &:armed {
     -fx-text-fill: -color-link-fg-armed;
     -fx-underline: false;
-  }
-
-  &:disabled {
-    -fx-opacity: cfg.$opacity-disabled;
   }
 
   &:show-mnemonics>.mnemonic-underline {

@@ -140,7 +140,7 @@ $list-max-width: null !default;
   }
 
   // UIMenu's inline section title, muted, and Compose's DropdownMenuGroupLabel, Label Large in the menu's
-  // content color. In place of AtlantaFX's dimmed disabled item.
+  // content color, not faded as the disabled item it is.
   .menu-item.title {
     -fx-pref-height: $title-height;
     -fx-opacity: 1;
@@ -484,11 +484,9 @@ $list-max-width: null !default;
 }
 
 @if not $ios {
-  // Compose's disabled DropdownMenuItem in place of AtlantaFX's faded row (androidx-main 0fdef378,
-  // MenuDefaults.kt:744-761, ListTokens.kt:63-83): the text and the icons in onSurface at 0.38
+  // Compose's disabled DropdownMenuItem (androidx-main 0fdef378, MenuDefaults.kt:744-761, ListTokens.kt:63-83): the
+  // text and the icons in onSurface at 0.38
   .context-menu .menu-item:disabled {
-    -fx-opacity: 1;
-
     > .label {
       -fx-text-fill: -color-content-disabled;
     }
