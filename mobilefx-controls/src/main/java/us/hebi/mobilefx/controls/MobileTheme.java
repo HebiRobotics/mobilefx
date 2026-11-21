@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -531,6 +532,16 @@ public final class MobileTheme {
         }
     }
 
+    // InputTraits.setKeyboardDismissMode INTERACTIVE at the start of a drag, false where the host cannot hand it over
+    static boolean keyboardFollowsFinger() {
+        return systemKeyboardFollowsFinger != null && systemKeyboardFollowsFinger.getAsBoolean();
+    }
+
+    // InputTraits.setKeyboardDismissMode INTERACTIVE where the drag moves the keyboard itself, null elsewhere
+    static Host.KeyboardScroll keyboardScroll() {
+        return systemKeyboardScroll;
+    }
+
     // null without a source
     static ObservableValue<Node> getSystemKeyboardOwner() {
         return systemKeyboardOwner;
@@ -814,6 +825,51 @@ public final class MobileTheme {
         }
 
         /**
+         * Hands the software keyboard to the finger of a drag that starts to scroll a container with
+         * {@link KeyboardDismissMode#INTERACTIVE}, which then moves the keyboard as UIScrollView's interactive mode,
+         * reported to {@link MobileRoot#applyKeyboard} in each frame (the host's on iOS, which MobileApplication of
+         * mobilefx-host passes on). Takes effect at once.
+         *
+         * @param follow whether it handed the keyboard over, null for none. INTERACTIVE puts the keyboard down as ON_DRAG
+         *               where it did not
+         */
+        public static void setSystemKeyboardFollowsFinger(BooleanSupplier follow) {
+            systemKeyboardFollowsFinger = follow;
+        }
+
+        /**
+         * Moves the software keyboard by what a drag in a container with {@link KeyboardDismissMode#INTERACTIVE} gives
+         * it, as Compose's imeNestedScroll: a drag down closes it before the content scrolls, a drag up that the
+         * content's end leaves opens it (the host's on Android 11 and later, which MobileApplication of mobilefx-host
+         * passes on). Takes effect at once.
+         *
+         * @param scroll null for none, INTERACTIVE then puts the keyboard down as ON_DRAG
+         */
+        public static void setSystemKeyboardScroll(KeyboardScroll scroll) {
+            systemKeyboardScroll = scroll;
+        }
+
+        /**
+         * The keyboard as Compose's WindowInsetsNestedScrollConnection moves it, in scene px, positive up
+         */
+        public interface KeyboardScroll {
+
+            /**
+             * @param pixels how far the finger moved it, positive toward shown
+             */
+            void scrolled(double pixels);
+
+            /**
+             * The finger let go, the keyboard settles shown or hidden
+             *
+             * @param pixelsPerSecond the finger's speed that the keyboard takes, positive toward shown, 0 to settle
+             *                        where it is nearer
+             */
+            void released(double pixelsPerSecond);
+
+        }
+
+        /**
          * The system's patterns of dates and times, which the controls take as UIKit's do: the medium date of an iOS
          * DatePicker and the order of the wheels of a {@link WheelDatePicker} and a {@link TimePicker}.
          * iOS's own table of the styles differs from the JDK's CLDR, e.g. "dd.MM.y" for the medium date of English
@@ -1064,6 +1120,8 @@ public final class MobileTheme {
     private static Consumer<Node> systemShowKeyboard;
     private static Consumer<Node> systemHideKeyboard;
     private static ObservableValue<Node> systemKeyboardOwner;
+    private static BooleanSupplier systemKeyboardFollowsFinger;
+    private static Host.KeyboardScroll systemKeyboardScroll;
     private static BiFunction<FormatStyle, FormatStyle, String> systemDateTimePatterns;
     private static Consumer<Haptic> systemHaptics;
     private static Consumer<ScreenOrientation> systemOrientationLock;

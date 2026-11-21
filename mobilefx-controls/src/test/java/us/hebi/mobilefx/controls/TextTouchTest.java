@@ -2022,7 +2022,7 @@ public class TextTouchTest {
                     box.setMinHeight(1200);
                     var pane = new ScrollPane(box);
                     // UIKit's keyboardDismissMode none, which these native captures had
-                    InputTraits.setDismissKeyboardOnScroll(pane, false);
+                    InputTraits.setKeyboardDismissMode(pane, KeyboardDismissMode.NONE);
                     pane.setFitToWidth(true);
                     return pane;
                 });
@@ -2638,7 +2638,7 @@ public class TextTouchTest {
                 box.setMinHeight(1200);
                 var pane = new ScrollPane(box);
                 // UIKit's keyboardDismissMode none, which these native captures had
-                InputTraits.setDismissKeyboardOnScroll(pane, false);
+                InputTraits.setKeyboardDismissMode(pane, KeyboardDismissMode.NONE);
                 pane.setFitToWidth(true);
                 return pane;
             });
@@ -2695,7 +2695,7 @@ public class TextTouchTest {
             box.setMinHeight(1200);
             var pane = new ScrollPane(box);
             // UIKit's keyboardDismissMode none, which these native captures had
-            InputTraits.setDismissKeyboardOnScroll(pane, false);
+            InputTraits.setKeyboardDismissMode(pane, KeyboardDismissMode.NONE);
             pane.setFitToWidth(true);
             return pane;
         });

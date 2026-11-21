@@ -624,19 +624,20 @@ public class ScrollingSkinsTest {
         }
     }
 
-    // A drag that scrolls a list hands a field's focus to the root, which takes the keyboard down, as a page's scroll
-    // does, and one whose list opted out leaves it
+    // A drag that scrolls a list set to ON_DRAG hands a field's focus to the root, which takes the keyboard down, as a
+    // page's scroll does, and one set to NONE leaves it
     @FxTest
     public void listScrollPutsTheKeyboardDown() throws Exception {
         for (MobileOs platform : PLATFORMS) {
-            for (boolean dismiss : new boolean[]{true, false}) {
-                var what = platform + (dismiss ? "" : " opted out");
+            for (KeyboardDismissMode mode : new KeyboardDismissMode[]{KeyboardDismissMode.ON_DRAG, KeyboardDismissMode.NONE}) {
+                boolean dismiss = mode == KeyboardDismissMode.ON_DRAG;
+                var what = platform + " " + mode;
                 var field = FxTester.runAndWait(() -> new TextField("Ada"));
                 var list = FxTester.runAndWait(() -> list(100));
                 var root = FxTester.runAndWait(() -> layOut(platform, field, list));
                 FxTester.showScene(root::getScene, 300, 1200);
                 FxTester.runAndWait(() -> {
-                    InputTraits.setDismissKeyboardOnScroll(list, dismiss);
+                    InputTraits.setKeyboardDismissMode(list, mode);
                     field.requestFocus();
                     drag(cell(list, 5), 300, 100);
                     assertTrue(((VirtualFlow<?>) list.lookup(".virtual-flow")).getPosition() > 0, what + " scrolled");

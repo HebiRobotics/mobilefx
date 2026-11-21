@@ -150,7 +150,8 @@ public class Scrolling {
 
     /**
      * Without an overscroll of its own on Android, what a drag or a fling leaves at an edge that the
-     * scroller around it cannot take goes nowhere, as a Compose text field's (TextFieldScroll.android.kt)
+     * scroller around it cannot take goes nowhere, as a Compose text field's (TextFieldScroll.android.kt). On iOS a
+     * text that fits does not bounce, as a UITextView's, whose alwaysBounceVertical is off
      */
     Scrolling asTextField() {
         textField = true;
@@ -354,11 +355,13 @@ public class Scrolling {
         stopKeepingTextFocus();
         stopResampling();
         fling.stop();
+        flingOn.stop();
         bounce.stop();
         settle.stop();
         toTop.stop();
         hideBar.stop();
         barFade.stop();
+        releaseKeyboard(0);
         if (overscrolled != null) {
             overscrolled.getTransforms().removeAll(shift, stretch);
             overscrolled = null;
@@ -386,12 +389,14 @@ public class Scrolling {
      */
     void stop() {
         fling.stop();
+        flingOn.stop();
         bounce.stop();
         settle.stop();
         toTop.stop();
         start = Double.NaN;
         stopResampling();
         dragging = false;
+        releaseKeyboard(0);
         past = 0;
         if (overscroll != 0) {
             showOverscroll(0);
@@ -461,6 +466,7 @@ public class Scrolling {
                 // content past an end is on its way back, however slow at its turn
                 || overscroll != 0;
         fling.stop();
+        flingOn.stop();
         // the finger catches a bounce where it is
         bounce.stop();
         settle.stop();
@@ -473,8 +479,9 @@ public class Scrolling {
         stopResampling();
         dragging = false;
         scrolled = wasFlinging;
-        // a pull whose release never came, e.g. the app went to the background under the finger
+        // a pull or a keyboard's drag whose release never came, e.g. the app went to the background under the finger
         cancelPull();
+        releaseKeyboard(0);
         pressNanos = nanoTime.getAsLong();
         finger.press(pressNanos, start, event.isSynthesized());
         touchClock = Long.MAX_VALUE;
@@ -506,16 +513,82 @@ public class Scrolling {
         }
     }
 
-    // InputTraits.setDismissKeyboardOnScroll: a native view resigns first responder, here the root takes the focus. Not
-    // for the scroll pane of a text area, which scrolls its text. A ScrollPane's, or a list's, set on its ListView.
+    // InputTraits.setKeyboardDismissMode: a native view resigns first responder, here the root takes the focus, unless
+    // the host hands the keyboard to the finger or the drag moves it. Not for the scroll pane of a text area, which
+    // scrolls its text. A ScrollPane's, or a list's, set on its ListView.
     private void dismissKeyboard(MouseEvent event) {
         var scene = scroll.getScene();
         var owner = scene == null ? null : scene.getFocusOwner();
         Node traits = scroll instanceof ScrollPane ? scroll : scroll instanceof ScrollingVirtualFlow<?> ? scroll.getParent() : null;
-        if (event.isSynthesized() && traits != null && InputTraits.isDismissKeyboardOnScroll(traits) && !isInText(scroll)
-                && owner != null && KeyboardLift.takesText(owner) && MobileTheme.hasKeyboard(owner)) {
+        var mode = traits == null ? KeyboardDismissMode.NONE : InputTraits.keyboardDismissMode(traits);
+        if (!event.isSynthesized() || mode == KeyboardDismissMode.NONE || isInText(scroll) || owner == null
+                || !KeyboardLift.takesText(owner)) {
+            return;
+        }
+        // Compose's imeNestedScroll also opens the keyboard that went down for the focused field
+        var root = MobileRoot.of(scroll);
+        if (mode == KeyboardDismissMode.INTERACTIVE && MobileTheme.keyboardScroll() != null && root != null) {
+            keyboardScroll = MobileTheme.keyboardScroll();
+            keyboardAt = root.getHostKeyboardOverlap();
+            keyboardShown = Math.max(keyboardAt, root.getHostKeyboardShown());
+            keyboardMoved = false;
+        } else if (MobileTheme.hasKeyboard(owner) && (mode != KeyboardDismissMode.INTERACTIVE || !MobileTheme.keyboardFollowsFinger())) {
             scene.getRoot().requestFocus();
         }
+    }
+
+    // Compose's WindowInsetsNestedScrollConnection: the whole step goes to the keyboard, also the part past its end
+    private void moveKeyboard(double pixels) {
+        keyboardAt = Math.max(0, Math.min(keyboardShown, keyboardAt + pixels));
+        keyboardMoved = true;
+        keyboardScroll.scrolled(pixels);
+    }
+
+    /**
+     * The keyboard that the drag moved takes the speed of a release toward hidden while it is up, and toward shown at
+     * the content's end, else it settles where it is nearer, as Compose's onPreFling and onPostFling
+     *
+     * @param velocity [px/s] of the content, positive toward the end
+     * @return what the content keeps
+     */
+    private double releaseKeyboard(double velocity) {
+        var released = keyboardScroll;
+        keyboardScroll = null;
+        if (released == null || !keyboardMoved) {
+            return velocity;
+        }
+        // Compose caps the release at maximumFlingVelocity before onPreFling, so the host's spline sees the same speed
+        velocity = Math.max(-MAX_FLING, Math.min(MAX_FLING, velocity));
+        boolean takes = velocity < 0 ? keyboardAt > 0 : !target.overflows() || target.atEdge(1);
+        released.released(takes || velocity < 0 ? velocity : 0);
+        if (takes && velocity < 0) {
+            flingPastKeyboard(velocity);
+        }
+        return takes ? 0 : velocity;
+    }
+
+    // Compose's onPreFling: a spline that takes the keyboard past hidden finishes it there, and the content flings on
+    // from then with the speed the spline still had, as the host's spline on the same curve
+    private void flingPastKeyboard(double velocity) {
+        double way = Motion.SCROLL_SPLINE.distance(velocity);
+        if (-way <= keyboardAt) {
+            return;
+        }
+        double before = 0;
+        double after = Motion.SCROLL_SPLINE.seconds(way);
+        for (int i = 0; i < 32; i++) {
+            double seconds = (before + after) / 2;
+            if (-Motion.SCROLL_SPLINE.position(way, seconds) < keyboardAt) {
+                before = seconds;
+            } else {
+                after = seconds;
+            }
+        }
+        // the spline's position clamps a time before the release, so a crossing sooner than that takes its own span
+        double from = Math.max(0, after - Coast.SPEED_SECONDS);
+        pastKeyboard = after == from ? velocity
+                : (Motion.SCROLL_SPLINE.position(way, after) - Motion.SCROLL_SPLINE.position(way, from)) / (after - from);
+        flingOn.start(Duration.seconds(after));
     }
 
     private static boolean isInText(Node node) {
@@ -712,7 +785,7 @@ public class Scrolling {
             }
         }
         // [px/s] of the content, positive when scrolling down
-        double velocity = -finger.lift(nanoTime.getAsLong(), android ? Motion.Scheme.ANDROID : Motion.Scheme.IOS);
+        double velocity = releaseKeyboard(-finger.lift(nanoTime.getAsLong(), android ? Motion.Scheme.ANDROID : Motion.Scheme.IOS));
         // the bars settle after a stretch too, Compose's applyToFling flings on into the edge, whose speed they get
         double intoEdge = velocity * overscroll > 0 ? velocity : 0;
         if (letGo(velocity)) {
@@ -901,6 +974,7 @@ public class Scrolling {
         start = Double.NaN;
         cancelPull();
         settleOverscroll(0);
+        releaseKeyboard(0);
         if (dragging) {
             stopResampling();
             dragging = false;
@@ -971,11 +1045,21 @@ public class Scrolling {
             showOverscroll(0);
             pixels = next;
         }
+        // Compose's onPreScroll of imeNestedScroll, down closes the keyboard first
+        if (finger && keyboardScroll != null && pixels < 0 && keyboardAt > 0) {
+            moveKeyboard(pixels);
+            return true;
+        }
         double before = target.position();
         // the pixels beyond the edge
         double rest = target.move(pixels);
         if (outer != null && rest != 0) {
             rest = outer.takeNested(rest);
+        }
+        // and its onPostScroll, up past the end opens it
+        if (finger && keyboardScroll != null && rest > 0 && keyboardAt < keyboardShown) {
+            moveKeyboard(rest);
+            return true;
         }
         if (finger && rest != 0 && bouncesAt(rest, true)) {
             past = rest;
@@ -993,8 +1077,8 @@ public class Scrolling {
         if (!Motion.isOn(scroll) || viewport() <= 0 || (finger && side < 0 && pull != null) || (textField && android)) {
             return false;
         }
-        // UIScrollView's alwaysBounceVertical, which lists set, but not where a pull owns the top
-        return target.overflows() || (!android && !horizontal && pull == null);
+        // UIScrollView's alwaysBounceVertical, which lists set, but not where a pull owns the top, nor UITextView
+        return target.overflows() || (!android && !horizontal && pull == null && !textField);
     }
 
     /**
@@ -1743,6 +1827,15 @@ public class Scrolling {
     // see asTextField
     private boolean textField;
     private boolean dragging;
+    // the keyboard that this drag moves, null without one
+    private MobileTheme.Host.KeyboardScroll keyboardScroll;
+    // [scene px] its overlap where this drag put it and at the end of its last show
+    private double keyboardAt;
+    private double keyboardShown;
+    private boolean keyboardMoved;
+    // [px/s] that the keyboard's spline leaves the content once it is down, see flingPastKeyboard
+    private double pastKeyboard;
+    private final Delay flingOn = new Delay(() -> fling.start(Math.max(-MAX_FLING, Math.min(MAX_FLING, pastKeyboard))));
     private boolean scrolled;
     // the pane's child that ends a press beside a focused text, see keepTextFocus
     private Node keptOn;

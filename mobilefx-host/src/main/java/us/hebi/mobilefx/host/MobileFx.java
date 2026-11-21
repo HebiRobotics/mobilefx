@@ -148,7 +148,8 @@ public final class MobileFx {
     }
 
     /**
-     * Changes when the keyboard starts to move, so the app can move along
+     * Changes when the keyboard starts to move, so the app can move along, and with a zero duration in each frame of a
+     * finger that moves it ({@code KeyboardDismissMode.INTERACTIVE})
      */
     public static ReadOnlyObjectProperty<Keyboard> keyboardOverlapProperty() {
         return keyboard.getReadOnlyProperty();

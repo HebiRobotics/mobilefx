@@ -410,6 +410,29 @@ void mobilefx_host_native_view_picked(int id) {
     callActivity("nativeViewPicked", "(I)V", id);
 }
 
+// Calls a static void method of FxActivity that takes one double from a thread of the image
+static void callActivityDouble(const char *method, jdouble argument) {
+    int attached;
+    JNIEnv *env = mobile_platform_attach_dalvik(&attached);
+    if (env == NULL) {
+        return;
+    }
+    jmethodID id = activityMethod(env, method, "(D)V");
+    if (id != NULL) {
+        (*env)->CallStaticVoidMethod(env, activityClass, id, argument);
+    }
+    mobile_platform_detach_dalvik(env, attached);
+}
+
+// HostBridge in the image calls these directly, on the FX thread, while a drag moves the keyboard
+void mobilefx_host_keyboard_scrolled(double dp) {
+    callActivityDouble("keyboardScrolled", dp);
+}
+
+void mobilefx_host_keyboard_released(double dpPerSecond) {
+    callActivityDouble("keyboardReleased", dpPerSecond);
+}
+
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_host_android_FxActivity_nativePickNativeView(JNIEnv *env, jclass type, jdouble x, jdouble y) {
     mobilefx_host_native_view_pick_later(mobile_platform_thread(), x, y);
 }

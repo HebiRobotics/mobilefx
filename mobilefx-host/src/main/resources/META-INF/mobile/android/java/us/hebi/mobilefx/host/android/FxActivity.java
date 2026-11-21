@@ -132,6 +132,9 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     @Override
     protected void onDestroy() {
         counter.close();
+        if (keyboardScroll != null) {
+            keyboardScroll.close();
+        }
         cover = null;
         if (instance == this && !isChangingConfigurations()) {
             instance = null;
@@ -308,12 +311,14 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 public void onPrepare(WindowInsetsAnimation animation) {
                     if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0) {
                         keyboardMoving = true;
+                        controlledShown = null;
                     }
                 }
 
                 @Override
                 public WindowInsetsAnimation.Bounds onStart(WindowInsetsAnimation animation, WindowInsetsAnimation.Bounds bounds) {
-                    if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0) {
+                    // FxKeyboardScroll's has no duration, its frames go one by one
+                    if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0 && animation.getDurationMillis() >= 0) {
                         sendKeyboard(decor.getRootWindowInsets(), animation.getDurationMillis() / 1000.0);
                     }
                     return bounds;
@@ -321,15 +326,30 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
 
                 @Override
                 public WindowInsets onProgress(WindowInsets insets, List<WindowInsetsAnimation> running) {
+                    for (WindowInsetsAnimation animation : running) {
+                        if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0 && animation.getDurationMillis() < 0) {
+                            sendKeyboard(insets, 0);
+                            break;
+                        }
+                    }
                     return insets;
                 }
 
                 @Override
                 public void onEnd(WindowInsetsAnimation animation) {
-                    if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0) {
-                        keyboardMoving = false;
-                        sendKeyboard(decor.getRootWindowInsets(), 0);
+                    if ((animation.getTypeMask() & WindowInsets.Type.ime()) == 0) {
+                        return;
                     }
+                    keyboardMoving = false;
+                    if (animation.getDurationMillis() >= 0) {
+                        sendKeyboard(decor.getRootWindowInsets(), 0);
+                        return;
+                    }
+                    // FxKeyboardScroll's: the root's insets have the keyboard hidden until its control gives the
+                    // visibility back, also when it finished shown, a message later on the S20 (Android 13) and
+                    // later still on the Android 16 phone. Its last frame stands until they agree with it.
+                    controlledShown = lastKeyboard > 0;
+                    sendRootKeyboard();
                 }
             });
             // After a rotation the keyboard comes back without an animation, and after the content's layout.
@@ -338,7 +358,7 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                 @Override
                 public void onGlobalLayout() {
                     if (!keyboardMoving) {
-                        sendKeyboard(decor.getRootWindowInsets(), 0);
+                        sendRootKeyboard();
                     }
                 }
             });
@@ -410,6 +430,18 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
                     + " mandatorySystemGestures " + insets.getInsets(WindowInsets.Type.mandatorySystemGestures()).bottom;
         }
         Log.i(TAG, "safe area dp top, right, bottom, left " + Arrays.toString(values) + bottoms);
+    }
+
+    // The root's keyboard, once it agrees with how FxKeyboardScroll's control finished
+    private void sendRootKeyboard() {
+        WindowInsets insets = getWindow().getDecorView().getRootWindowInsets();
+        if (controlledShown != null) {
+            if (insets == null || (insets.getInsets(WindowInsets.Type.ime()).bottom > 0) != controlledShown) {
+                return;
+            }
+            controlledShown = null;
+        }
+        sendKeyboard(insets, 0);
     }
 
     // The keyboard's overlap of the FxView in dp, the seconds and the control points of the
@@ -740,6 +772,49 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
         nativeTouch(count, actions, ids, xs, ys);
     }
 
+    // HostBridge in the image, from its FX thread on Android 11 and later: [dp] a drag moved the keyboard, positive
+    // toward shown
+    static void keyboardScrolled(final double dp) {
+        final FxActivity activity = instance;
+        if (activity == null || Build.VERSION.SDK_INT < 30) {
+            return;
+        }
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                // a step posted before onDestroy, whose close already gave the keyboard back
+                if (!activity.isDestroyed()) {
+                    activity.keyboardScroll().scrolled(dp);
+                }
+            }
+        });
+    }
+
+    // HostBridge in the image, from its FX thread: [dp/s] the drag that moved the keyboard let go, positive toward shown
+    static void keyboardReleased(final double dpPerSecond) {
+        final FxActivity activity = instance;
+        if (activity == null || Build.VERSION.SDK_INT < 30) {
+            return;
+        }
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                // a release posted before onDestroy, whose close already gave the keyboard back
+                if (!activity.isDestroyed()) {
+                    activity.keyboardScroll().released(dpPerSecond);
+                }
+            }
+        });
+    }
+
+    // UI thread only, Android 11 and later
+    private FxKeyboardScroll keyboardScroll() {
+        if (keyboardScroll == null) {
+            keyboardScroll = new FxKeyboardScroll(this);
+        }
+        return keyboardScroll;
+    }
+
     // HostBridge in the image, from its FX thread: the native view that the gesture waiting for it goes to, 0 for JavaFX
     static void nativeViewPicked(final int id) {
         final FxActivity activity = instance;
@@ -831,6 +906,8 @@ public class FxActivity extends Activity implements SurfaceHolder.Callback2 {
     double[] lastSafeArea;
     private double lastKeyboard;
     private boolean keyboardMoving;
+    private Boolean controlledShown; // how FxKeyboardScroll's control finished while the root's insets disagree, else null
+    private FxKeyboardScroll keyboardScroll; // UI thread only, Android 11 and later
     private int sampledPointer = MotionEvent.INVALID_POINTER_ID; // the id of the finger whose samples go to the image
 
     static final Handler MAIN = new Handler(Looper.getMainLooper());

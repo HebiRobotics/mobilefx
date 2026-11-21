@@ -250,21 +250,27 @@ public final class InputTraits {
     }
 
     /**
-     * Whether a finger that starts to scroll a ScrollPane or a ListView puts the software keyboard down, as
-     * UIScrollView's keyboardDismissMode onDrag: the field with the keyboard hands the focus to the scene's root and
-     * keeps its text. On by default, as SwiftUI's scrollDismissesKeyboard automatic of iOS 16 for its ScrollView and
-     * List, where UIKit's default is none. Read when the drag starts.
+     * What a finger that scrolls a ScrollPane or a ListView does to the software keyboard, as UIScrollView's
+     * keyboardDismissMode. ON_DRAG hands the focus of the field with the keyboard to the scene's root, which keeps its
+     * text. Null for the default: ON_DRAG on iOS, as SwiftUI's scrollDismissesKeyboard automatic of iOS 16 for its
+     * ScrollView and List, where UIKit's default is none; NONE on Android, as Compose's scrolling. Read when the drag
+     * starts.
      */
-    public static void setDismissKeyboardOnScroll(Node node, boolean dismiss) {
-        if (dismiss) {
-            node.getProperties().remove(DISMISS_KEYBOARD_ON_SCROLL);
+    public static void setKeyboardDismissMode(Node node, KeyboardDismissMode mode) {
+        if (mode != null) {
+            node.getProperties().put(KEYBOARD_DISMISS_MODE, mode);
         } else {
-            node.getProperties().put(DISMISS_KEYBOARD_ON_SCROLL, false);
+            node.getProperties().remove(KEYBOARD_DISMISS_MODE);
         }
     }
 
-    public static boolean isDismissKeyboardOnScroll(Node node) {
-        return !Boolean.FALSE.equals(node.getProperties().get(DISMISS_KEYBOARD_ON_SCROLL));
+    public static KeyboardDismissMode getKeyboardDismissMode(Node node) {
+        return node.getProperties().get(KEYBOARD_DISMISS_MODE) instanceof KeyboardDismissMode set ? set : null;
+    }
+
+    static KeyboardDismissMode keyboardDismissMode(Node node) {
+        KeyboardDismissMode set = getKeyboardDismissMode(node);
+        return set != null ? set : MobileTheme.getPlatform() == MobileOs.IOS ? KeyboardDismissMode.ON_DRAG : KeyboardDismissMode.NONE;
     }
 
     /**
@@ -325,7 +331,7 @@ public final class InputTraits {
     private static final Object KEYBOARD_ACCESSORY = new Object(); // in a node's properties
     private static final Object AUTOCORRECT = new Object();
     private static final Object BLUR_ON_KEYBOARD_HIDE = new Object();
-    private static final Object DISMISS_KEYBOARD_ON_SCROLL = new Object();
+    private static final Object KEYBOARD_DISMISS_MODE = new Object();
     private static final Object MAX_ROWS = new Object();
 
 }

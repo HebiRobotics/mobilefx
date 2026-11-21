@@ -31,6 +31,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Transform;
 import javafx.scene.transform.Translate;
+import javafx.util.Duration;
 import us.hebi.mobilefx.controls.motion.SpringTransition;
 import us.hebi.mobilefx.controls.motion.SpringTransitions;
 import us.hebi.mobilefx.testing.FxTest;
@@ -1760,34 +1761,440 @@ public class ScrollingTest {
     }
 
     // A drag that scrolls the page hands a field's focus to the root, which takes the keyboard down, and leaves its text,
-    // as SwiftUI's default of iOS 16. One that opted out keeps it, as UIKit's default does.
+    // by default on iOS as SwiftUI's of iOS 16. One set to NONE keeps it, as UIKit's default and Compose's scrolling do,
+    // the default on Android.
     @FxTest
     public void scrollPutsTheKeyboardDown() throws Exception {
         FxTester.startOrAttach();
         for (MobileOs platform : PLATFORMS) {
-            for (boolean dismiss : new boolean[]{true, false}) {
-                var what = platform + (dismiss ? "" : " opted out");
+            for (KeyboardDismissMode mode : new KeyboardDismissMode[]{null, KeyboardDismissMode.NONE, KeyboardDismissMode.ON_DRAG,
+                    KeyboardDismissMode.INTERACTIVE}) {
+                var what = platform + " " + mode;
+                boolean dismiss = mode == null ? platform == MobileOs.IOS : mode != KeyboardDismissMode.NONE;
                 var field = FxTester.runAndWait(() -> new TextField("Ada"));
                 var page = FxTester.runAndWait(() -> page(platform, field));
                 FxTester.showScene(page::getScene, 300, 400);
-                FxTester.runAndWait(() -> {
-                    InputTraits.setDismissKeyboardOnScroll(page, dismiss);
-                    field.requestFocus();
-                    long[] nanos = clock(page);
-                    var row = ((VBox) page.getContent()).getChildren().get(3);
-                    fire(row, MouseEvent.MOUSE_PRESSED, FINGER);
-                    for (double dy = 10; dy <= 100; dy += 10) {
-                        nanos[0] += TOUCH_NANOS;
-                        fire(row, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
-                    }
-                    nanos[0] += 1_000_000_000L;
-                    fire(row, MouseEvent.MOUSE_RELEASED, FINGER - 100);
-                    assertTrue(Scrolling.getOffset(page) > 50, what + " scrolled to " + Scrolling.getOffset(page));
-                    assertSame(dismiss ? page : field, page.getScene().getFocusOwner(), what);
-                    assertEquals("Ada", field.getText(), what + " text");
-                });
+                var before = MobileTheme.getPlatform();
+                FxTester.runAndWait(() -> MobileTheme.setPlatform(platform));
+                try {
+                    FxTester.runAndWait(() -> {
+                        InputTraits.setKeyboardDismissMode(page, mode);
+                        field.requestFocus();
+                        long[] nanos = clock(page);
+                        var row = ((VBox) page.getContent()).getChildren().get(3);
+                        fire(row, MouseEvent.MOUSE_PRESSED, FINGER);
+                        for (double dy = 10; dy <= 100; dy += 10) {
+                            nanos[0] += TOUCH_NANOS;
+                            fire(row, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
+                        }
+                        nanos[0] += 1_000_000_000L;
+                        fire(row, MouseEvent.MOUSE_RELEASED, FINGER - 100);
+                        assertTrue(Scrolling.getOffset(page) > 50, what + " scrolled to " + Scrolling.getOffset(page));
+                        assertSame(dismiss ? page : field, page.getScene().getFocusOwner(), what);
+                        assertEquals("Ada", field.getText(), what + " text");
+                    });
+                } finally {
+                    FxTester.runAndWait(() -> MobileTheme.setPlatform(before));
+                }
             }
         }
+    }
+
+    // INTERACTIVE hands the keyboard to the host once, at the start of the drag, and the field keeps the focus, which a
+    // dismiss at the lift takes. ON_DRAG still puts it down, and so does INTERACTIVE where the host cannot take it.
+    @FxTest
+    public void interactiveScrollHandsTheKeyboardToTheFinger() throws Exception {
+        FxTester.startOrAttach();
+        for (MobileOs platform : PLATFORMS) {
+            for (int run = 0; run < 3; run++) {
+                var mode = run < 2 ? KeyboardDismissMode.INTERACTIVE : KeyboardDismissMode.ON_DRAG;
+                boolean takes = run != 1;
+                var what = platform + " " + mode + (takes ? "" : " declined");
+                boolean follows = mode == KeyboardDismissMode.INTERACTIVE && takes;
+                var field = FxTester.runAndWait(() -> new TextField("Ada"));
+                var page = FxTester.runAndWait(() -> page(platform, field));
+                FxTester.showScene(page::getScene, 300, 400);
+                int[] handed = {0};
+                FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardFollowsFinger(() -> {
+                    handed[0]++;
+                    return takes;
+                }));
+                try {
+                    FxTester.runAndWait(() -> {
+                        InputTraits.setKeyboardDismissMode(page, mode);
+                        field.requestFocus();
+                        long[] nanos = clock(page);
+                        var row = ((VBox) page.getContent()).getChildren().get(3);
+                        fire(row, MouseEvent.MOUSE_PRESSED, FINGER);
+                        for (double dy = 10; dy <= 100; dy += 10) {
+                            nanos[0] += TOUCH_NANOS;
+                            fire(row, MouseEvent.MOUSE_DRAGGED, FINGER - dy);
+                        }
+                        nanos[0] += 1_000_000_000L;
+                        fire(row, MouseEvent.MOUSE_RELEASED, FINGER - 100);
+                        assertTrue(Scrolling.getOffset(page) > 50, what + " scrolled to " + Scrolling.getOffset(page));
+                        assertEquals(mode == KeyboardDismissMode.INTERACTIVE ? 1 : 0, handed[0], what + " handed over");
+                        assertSame(follows ? field : page, page.getScene().getFocusOwner(), what);
+                    });
+                } finally {
+                    FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardFollowsFinger(null));
+                }
+            }
+        }
+    }
+
+    // A keyboard's drag that never saw its release, under a stop or before the next press, still lets go of the keyboard,
+    // which the host would otherwise keep under its control half way
+    @FxTest
+    public void keyboardDragWithoutReleaseLetsGoOfTheKeyboard() throws Exception {
+        FxTester.startOrAttach();
+        double[] scrolled = {0};
+        List<Double> released = new ArrayList<>();
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardScroll(new MobileTheme.Host.KeyboardScroll() {
+            @Override
+            public void scrolled(double pixels) {
+                scrolled[0] += pixels;
+            }
+
+            @Override
+            public void released(double pixelsPerSecond) {
+                released.add(pixelsPerSecond);
+            }
+        }));
+        try {
+            FxTester.runAndWait(() -> {
+                var field = new TextField("Ada");
+                var page = page(MobileOs.ANDROID, field);
+                var scene = page.getScene();
+                var root = new MobileRoot(page);
+                scene.setRoot(root);
+                FxTester.layoutPulse(scene);
+                InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.INTERACTIVE);
+                field.requestFocus();
+                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
+                long[] nanos = clock(page);
+                var row = ((VBox) page.getContent()).getChildren().get(3);
+
+                dragWithoutRelease(row, nanos, 100);
+                assertEquals(-90, scrolled[0], 0.01, "down to the keyboard");
+                fire(row, MouseEvent.MOUSE_PRESSED, FINGER);
+                assertEquals(List.of(0.0), released, "the next press settles it");
+                fire(row, MouseEvent.MOUSE_RELEASED, FINGER);
+                assertEquals(List.of(0.0), released, "once");
+
+                scrolled[0] = 0;
+                released.clear();
+                // the tap's lift gave the focus to the pane
+                field.requestFocus();
+                dragWithoutRelease(row, nanos, 100);
+                assertEquals(-90, scrolled[0], 0.01, "down to the keyboard again");
+                ((Scrolling) page.getProperties().get(Scrolling.class)).stop();
+                assertEquals(List.of(0.0), released, "a stop settles it");
+
+                released.clear();
+                field.requestFocus();
+                dragWithoutRelease(row, nanos, 100);
+                ((Scrolling) page.getProperties().get(Scrolling.class)).uninstall();
+                assertEquals(List.of(0.0), released, "an uninstall settles it");
+            });
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardScroll(null));
+        }
+    }
+
+    // Android's INTERACTIVE as Compose's imeNestedScroll: a drag down goes to the keyboard while it is up and the content
+    // stays, a drag up at the content's end opens the keyboard that went down for the focused field, and each release
+    // hands it the rest. ON_DRAG still puts it down.
+    @FxTest
+    public void interactiveScrollMovesTheKeyboardOnAndroid() throws Exception {
+        FxTester.startOrAttach();
+        double[] scrolled = {0};
+        List<Double> released = new ArrayList<>();
+        FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardScroll(new MobileTheme.Host.KeyboardScroll() {
+            @Override
+            public void scrolled(double pixels) {
+                scrolled[0] += pixels;
+            }
+
+            @Override
+            public void released(double pixelsPerSecond) {
+                released.add(pixelsPerSecond);
+            }
+        }));
+        try {
+            FxTester.runAndWait(() -> {
+                var field = new TextField("Ada");
+                var page = page(MobileOs.ANDROID, field);
+                var scene = page.getScene();
+                var root = new MobileRoot(page);
+                scene.setRoot(root);
+                FxTester.layoutPulse(scene);
+                InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.INTERACTIVE);
+                field.requestFocus();
+                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
+                long[] nanos = clock(page);
+                var row = ((VBox) page.getContent()).getChildren().get(3);
+
+                drag(row, nanos, 100);
+                assertEquals(-90, scrolled[0], 0.01, "down to the keyboard, from the slop on");
+                assertEquals(0, Scrolling.getOffset(page), 0.01, "the content stays");
+                assertEquals(List.of(0.0), released, "settles where it is nearer");
+                assertSame(field, scene.getFocusOwner(), "keeps the focus");
+
+                scrolled[0] = 0;
+                released.clear();
+                root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                page.setVvalue(page.getVmax());
+                FxTester.layoutPulse(scene);
+                double end = Scrolling.getOffset(page);
+                drag(row, nanos, -100);
+                assertEquals(90, scrolled[0], 0.01, "up past the end to the keyboard");
+                assertEquals(end, Scrolling.getOffset(page), 0.01, "the content stays at its end");
+                assertEquals(1, released.size(), "released");
+
+                scrolled[0] = 0;
+                released.clear();
+                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
+                InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.ON_DRAG);
+                drag(row, nanos, 100);
+                assertEquals(0, scrolled[0], "ON_DRAG moves no keyboard");
+                assertEquals(List.of(), released);
+                assertSame(root, scene.getFocusOwner(), "ON_DRAG");
+            });
+        } finally {
+            FxTester.runAndWait(() -> MobileTheme.Host.setSystemKeyboardScroll(null));
+        }
+    }
+
+    // Compose's onPreFling and onPostFling of imeNestedScroll: a flick takes the keyboard toward hidden while it is up
+    // and toward shown at the content's end, else the content keeps the speed, and a canceled touch settles it
+    @FxTest
+    public void releaseHandsTheKeyboardTheFlickOnAndroid() throws Exception {
+        FxTester.startOrAttach();
+        List<Double> released = new ArrayList<>();
+        FxTester.runAndWait(() -> {
+            MobileTheme.Host.setSystemKeyboardScroll(new MobileTheme.Host.KeyboardScroll() {
+                @Override
+                public void scrolled(double pixels) {
+                }
+
+                @Override
+                public void released(double pixelsPerSecond) {
+                    released.add(pixelsPerSecond);
+                }
+            });
+            ControlClock.step(true);
+        });
+        try {
+            FxTester.runAndWait(() -> {
+                var field = new TextField("Ada");
+                var page = page(MobileOs.ANDROID, field);
+                var scene = page.getScene();
+                var root = new MobileRoot(page);
+                scene.setRoot(root);
+                FxTester.layoutPulse(scene);
+                InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.INTERACTIVE);
+                field.requestFocus();
+                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
+                FxTester.layoutPulse(scene);
+                page.setVvalue(page.getVmax());
+                long[] nanos = clock(page);
+                var fling = Scrolling.install(page).fling;
+                var row = ((VBox) page.getContent()).getChildren().get(3);
+                double end = Scrolling.getOffset(page);
+
+                flick(row, nanos, 100);
+                assertEquals(1, released.size(), "released");
+                assertTrue(released.get(0) < -1000, "toward hidden while up: " + released.get(0));
+                assertNotEquals(Animation.Status.RUNNING, fling.getStatus(), "the content keeps none");
+                assertEquals(end, Scrolling.getOffset(page), 0.01, "the content stays");
+
+                released.clear();
+                root.applyKeyboard(0, Duration.ZERO, Motion.STANDARD);
+                FxTester.layoutPulse(scene);
+                page.setVvalue(page.getVmax());
+                flick(row, nanos, -100);
+                assertEquals(1, released.size(), "released");
+                assertTrue(released.get(0) > 1000, "toward shown at the end: " + released.get(0));
+                assertNotEquals(Animation.Status.RUNNING, fling.getStatus(), "the content keeps none at its end");
+
+                released.clear();
+                root.applyKeyboard(50, Duration.ZERO, Motion.STANDARD);
+                FxTester.layoutPulse(scene);
+                page.setVvalue(page.getVmax());
+                flick(row, nanos, 100);
+                assertEquals(1, released.size(), "released");
+                assertTrue(released.get(0) < -1000, "down past hidden: " + released.get(0));
+                assertEquals(Animation.Status.RUNNING, fling.getStatus(), "the content keeps it once the keyboard is down");
+                assertEquals(released.get(0), fling.velocity, 0.01, "all of it");
+                fling.stop();
+
+                released.clear();
+                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
+                FxTester.layoutPulse(scene);
+                dragWithoutRelease(row, nanos, 100);
+                Event.fireEvent(row, new Event(Gestures.CANCELED));
+                assertEquals(List.of(0.0), released, "a canceled touch settles it");
+                fire(row, MouseEvent.MOUSE_RELEASED, FINGER + 100);
+                assertEquals(List.of(0.0), released, "once");
+            });
+        } finally {
+            FxTester.runAndWait(() -> {
+                ControlClock.step(false);
+                MobileTheme.Host.setSystemKeyboardScroll(null);
+            });
+        }
+    }
+
+    // Compose's onPreFling of imeNestedScroll: a flick down whose spline takes the keyboard past hidden finishes it there,
+    // and the list flings on from then with the speed the spline still had
+    @FxTest
+    public void flickThatClosesTheKeyboardFlingsTheListOnOnAndroid() throws Exception {
+        FxTester.startOrAttach();
+        List<Double> released = new ArrayList<>();
+        FxTester.runAndWait(() -> {
+            MobileTheme.Host.setSystemKeyboardScroll(new MobileTheme.Host.KeyboardScroll() {
+                @Override
+                public void scrolled(double pixels) {
+                }
+
+                @Override
+                public void released(double pixelsPerSecond) {
+                    released.add(pixelsPerSecond);
+                }
+            });
+            ControlClock.step(true);
+        });
+        try {
+            FxTester.runAndWait(() -> {
+                var field = new TextField("Ada");
+                var page = page(MobileOs.ANDROID, field);
+                var scene = page.getScene();
+                var root = new MobileRoot(page);
+                scene.setRoot(root);
+                FxTester.layoutPulse(scene);
+                InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.INTERACTIVE);
+                field.requestFocus();
+                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
+                page.setVvalue(page.getVmax());
+                FxTester.layoutPulse(scene);
+                long[] nanos = clock(page);
+                var fling = Scrolling.install(page).fling;
+                var content = page.getContent();
+
+                fire(content, MouseEvent.MOUSE_PRESSED, FINGER);
+                for (int i = 1; i <= 10; i++) {
+                    nanos[0] += TOUCH_NANOS;
+                    fire(content, MouseEvent.MOUSE_DRAGGED, FINGER + 10 * i);
+                }
+                fire(content, MouseEvent.MOUSE_RELEASED, FINGER + 100);
+                assertEquals(1, released.size(), "released");
+                double velocity = released.get(0);
+                assertTrue(velocity < -1000, "toward hidden: " + velocity);
+                assertNotEquals(Animation.Status.RUNNING, fling.getStatus(), "the keyboard takes the speed first");
+
+                // the 200 less the 90 that the drag took, in steps of a millisecond
+                double way = Motion.SCROLL_SPLINE.distance(velocity);
+                int millis = 0;
+                while (-Motion.SCROLL_SPLINE.position(way, millis / 1000.0) < 110) {
+                    millis++;
+                }
+                double leftover = (Motion.SCROLL_SPLINE.position(way, millis / 1000.0)
+                        - Motion.SCROLL_SPLINE.position(way, (millis - 1) / 1000.0)) * 1000;
+                ControlClock.advance((millis - 2) * 1_000_000L);
+                assertNotEquals(Animation.Status.RUNNING, fling.getStatus(), "while the keyboard goes down");
+                ControlClock.advance(4_000_000L);
+                assertEquals(Animation.Status.RUNNING, fling.getStatus(), "on once it is down");
+                assertEquals(leftover, fling.velocity, Math.abs(leftover) * 0.01, "with the spline's speed at hidden");
+                assertTrue(Math.abs(fling.velocity) < Math.abs(velocity), "slower than the release");
+
+                fling.stop();
+                root.applyKeyboard(200, Duration.ZERO, Motion.STANDARD);
+                flick(content, nanos, 100);
+                fire(content, MouseEvent.MOUSE_PRESSED, FINGER);
+                ControlClock.advance((millis + 2) * 1_000_000L);
+                assertNotEquals(Animation.Status.RUNNING, fling.getStatus(), "a press while the keyboard goes down stops it");
+                fire(content, MouseEvent.MOUSE_RELEASED, FINGER);
+            });
+        } finally {
+            FxTester.runAndWait(() -> {
+                ControlClock.step(false);
+                MobileTheme.Host.setSystemKeyboardScroll(null);
+            });
+        }
+    }
+
+    // the same with the keyboard a fraction of a pixel from hidden, which the spline passes before a millisecond
+    @FxTest
+    public void flickThatClosesTheKeyboardAtOnceFlingsTheListOnWithItsSpeed() throws Exception {
+        FxTester.startOrAttach();
+        List<Double> released = new ArrayList<>();
+        FxTester.runAndWait(() -> {
+            MobileTheme.Host.setSystemKeyboardScroll(new MobileTheme.Host.KeyboardScroll() {
+                @Override
+                public void scrolled(double pixels) {
+                }
+
+                @Override
+                public void released(double pixelsPerSecond) {
+                    released.add(pixelsPerSecond);
+                }
+            });
+            ControlClock.step(true);
+        });
+        try {
+            FxTester.runAndWait(() -> {
+                var field = new TextField("Ada");
+                var page = page(MobileOs.ANDROID, field);
+                var scene = page.getScene();
+                var root = new MobileRoot(page);
+                scene.setRoot(root);
+                FxTester.layoutPulse(scene);
+                InputTraits.setKeyboardDismissMode(page, KeyboardDismissMode.INTERACTIVE);
+                field.requestFocus();
+                root.applyKeyboard(90.5, Duration.ZERO, Motion.STANDARD);
+                FxTester.layoutPulse(scene);
+                page.setVvalue(page.getVmax());
+                long[] nanos = clock(page);
+                var fling = Scrolling.install(page).fling;
+                var row = ((VBox) page.getContent()).getChildren().get(3);
+
+                flick(row, nanos, 100);
+                assertEquals(1, released.size(), "released");
+                double velocity = released.get(0);
+                assertTrue(velocity < -1000, "toward hidden: " + velocity);
+                ControlClock.advance(1_000_000L);
+                assertEquals(Animation.Status.RUNNING, fling.getStatus(), "on once it is down");
+                assertEquals(velocity, fling.velocity, Math.abs(velocity) * 0.01, "with about the release's speed");
+            });
+        } finally {
+            FxTester.runAndWait(() -> {
+                ControlClock.step(false);
+                MobileTheme.Host.setSystemKeyboardScroll(null);
+            });
+        }
+    }
+
+    // [px] down, from the finger's usual start, without a release
+    private static void dragWithoutRelease(Node row, long[] nanos, double down) {
+        fire(row, MouseEvent.MOUSE_PRESSED, FINGER);
+        for (int i = 1; i <= 10; i++) {
+            nanos[0] += TOUCH_NANOS;
+            fire(row, MouseEvent.MOUSE_DRAGGED, FINGER + down * i / 10);
+        }
+    }
+
+    // [px] down, from the finger's usual start, and a release a second later
+    private static void drag(Node row, long[] nanos, double down) {
+        dragWithoutRelease(row, nanos, down);
+        nanos[0] += 1_000_000_000L;
+        fire(row, MouseEvent.MOUSE_RELEASED, FINGER + down);
+    }
+
+    // [px] down, from the finger's usual start, and a release at once
+    private static void flick(Node row, long[] nanos, double down) {
+        dragWithoutRelease(row, nanos, down);
+        fire(row, MouseEvent.MOUSE_RELEASED, FINGER + down);
     }
 
     // A text area that the caret scrolled, e.g. after a tap into its text, follows every drag inside its edges, as a
@@ -1826,6 +2233,56 @@ public class ScrollingTest {
                     area.setMaxHeight(90);
                     page.layout();
                     assertFollowsTheFinger(what + " shorter", page, area);
+                });
+            }
+        }
+    }
+
+    // A UITextView whose text fits does not bounce (alwaysBounceVertical is off, unlike a list's), nor does a Compose
+    // text field move: a one-row area that grows to six rows stays where it is under a drag either way
+    @FxTest
+    public void textAreaThatFitsStaysUnderADrag() throws Exception {
+        FxTester.startOrAttach();
+        for (MobileOs platform : PLATFORMS) {
+            for (String text : new String[]{"", "Hi"}) {
+                var area = FxTester.runAndWait(() -> {
+                    var created = new TextArea(text);
+                    created.setWrapText(true);
+                    created.setPrefRowCount(1);
+                    InputTraits.setMaxRows(created, 6);
+                    return created;
+                });
+                var scene = FxTester.showScene(() -> {
+                    var created = new Scene(new VBox(area), 300, 400);
+                    created.setUserAgentStylesheet(FontScaleSheet.of(platform, 1.0));
+                    created.getPreferences().setReducedMotion(false);
+                    return created;
+                }, 300, 400);
+                FxTester.waitForEvents();
+                FxTester.runAndWait(() -> {
+                    var inner = (ScrollPane) area.lookup(".scroll-pane");
+                    var content = inner.getContent();
+                    var scrolling = (Scrolling) inner.getProperties().get(Scrolling.class);
+                    for (var scheme : schemes(platform)) {
+                        var what = platform + " " + scheme + " '" + text + "'";
+                        MotionScenes.setAndroidMotion(scene, scheme);
+                        assertEquals(inner.getViewportBounds().getHeight(), content.getLayoutBounds().getHeight(), 0, what + " the text fits");
+                        for (double pixels : new double[]{60, -60}) {
+                            long[] nanos = {0};
+                            scrolling.nanoTime = () -> nanos[0];
+                            double y = centerY(area);
+                            fire(content, MouseEvent.MOUSE_PRESSED, y);
+                            for (double dy = 10; dy <= Math.abs(pixels); dy += 10) {
+                                nanos[0] += TOUCH_NANOS;
+                                fire(content, MouseEvent.MOUSE_DRAGGED, y + Math.signum(pixels) * dy);
+                                assertEquals(0, pastTheEdge(content), 0, what + " by " + dy * Math.signum(pixels) + " stays");
+                            }
+                            nanos[0] += 1_000_000_000L;
+                            fire(content, MouseEvent.MOUSE_RELEASED, y + pixels);
+                            assertEquals(0, Scrolling.getOffset(inner), 0, what + " at its top");
+                            assertEquals(Animation.Status.STOPPED, scrolling.bounce.getStatus(), what + " nothing to spring back");
+                        }
+                    }
                 });
             }
         }

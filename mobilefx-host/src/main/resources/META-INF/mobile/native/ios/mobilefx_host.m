@@ -28,6 +28,7 @@
 // Entry points of HostBridge.java, whose header does not exist yet when this compiles
 void mobilefx_host_safe_area(void *thread, double top, double right, double bottom, double left);
 void mobilefx_host_keyboard(void *thread, double height, double seconds, double x1, double y1, double x2, double y2);
+void mobilefx_host_keyboard_followed(void *thread, double height);
 void mobilefx_host_touch(void *thread, int phase, long long nanos, double x, double y);
 void mobilefx_host_scroll_to_top(void *thread);
 int mobilefx_host_native_view_pick(void *thread, double x, double y);
@@ -37,6 +38,10 @@ extern void *jEnv;
 void GlassScreenDidChangeScreenParameters(void *env);
 
 static UIEdgeInsets lastInsets;
+
+static void stopFollowingFinger(void);
+
+static void endKeyboardFollow(void);
 
 static UIWindow *glassWindow(void) {
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -85,10 +90,19 @@ static void sendKeyboard(NSNotification *notification) {
         return;
     }
     CGRect frame = [window convertRect:[info[UIKeyboardFrameEndUserInfoKey] CGRectValue] fromCoordinateSpace:window.screen.coordinateSpace];
+    // a rotation first reports a frame of no height while the window still has the old orientation, the real one
+    // follows. Any other empty frame is no keyboard to lift above
+    CGSize bounds = window.bounds.size;
+    CGSize screen = window.screen.bounds.size;
+    if (CGRectIsEmpty(frame) && (bounds.width > bounds.height) != (screen.width > screen.height)) {
+        return;
+    }
     // the iPad's floating keyboard covers only part of the width and moves around, nothing to lift above
     double overlap = CGRectGetWidth(frame) < CGRectGetWidth(window.bounds) ? 0
             : MAX(0, CGRectGetMaxY(window.bounds) - CGRectGetMinY(frame));
     double seconds = [info[UIKeyboardAnimationDurationUserInfoKey] doubleValue];
+    // the keyboard's move at the lift of a finger that moved it
+    endKeyboardFollow();
     double x1 = 0.38, y1 = 0.7, x2 = 0.125, y2 = 1.0;
     switch ([info[UIKeyboardAnimationCurveUserInfoKey] integerValue]) {
         case UIViewAnimationCurveEaseInOut: x1 = 0.42; y1 = 0; x2 = 0.58; y2 = 1; break;
@@ -712,6 +726,7 @@ __attribute__((constructor)) static void openUrlWithScene(void) {
 // glass's views, the one glass makes the mouse, with every sample that UIKit put into one move while the main
 // thread was busy.
 @interface MobileFxTouches : UIGestureRecognizer
+- (UIScrollView *)fingerView;
 @end
 
 @implementation MobileFxTouches {
@@ -725,6 +740,12 @@ __attribute__((constructor)) static void openUrlWithScene(void) {
     mobilefx_host_touch(mobile_platform_thread(), phase, llround(sample.timestamp * 1e9), place.x, place.y);
 }
 
+// glass's view under the finger, nil while it is not down
+- (UIScrollView *)fingerView {
+    UITouch *touch = finger;
+    return touch == nil || touch.phase == UITouchPhaseEnded || touch.phase == UITouchPhaseCancelled ? nil : (UIScrollView *) touch.view;
+}
+
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     // further fingers are not followed. One whose end never came here must not keep every later finger out
     UITouch *down = finger;
@@ -735,6 +756,9 @@ __attribute__((constructor)) static void openUrlWithScene(void) {
     for (UITouch *touch in touches) {
         if ([touch.view isKindOfClass:glassView]) {
             finger = touch;
+            // until the drag that starts with it hands the keyboard to the finger, mobilefx_host_keyboard_follows_finger
+            stopFollowingFinger();
+            ((UIScrollView *) touch.view).keyboardDismissMode = UIScrollViewKeyboardDismissModeNone;
             [self send:TOUCH_PRESS sample:touch of:touch];
             return;
         }
@@ -756,13 +780,30 @@ __attribute__((constructor)) static void openUrlWithScene(void) {
     }
 }
 
-// Glass lets go of the mouse for a canceled touch as well
+// whether a finger on the window other than the ending ones is still down, which UIKit's pan goes on with
+static BOOL fingersLeft(UIEvent *event, UIWindow *window, NSSet<UITouch *> *ending) {
+    for (UITouch *touch in [event touchesForWindow:window]) {
+        if (![ending containsObject:touch] && touch.phase != UITouchPhaseEnded && touch.phase != UITouchPhaseCancelled) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+// Glass lets go of the mouse for a canceled touch as well. The keyboard's frames go on while UIKit's pan still has a
+// finger to move it with
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     UITouch *touch = finger;
     if (touch == nil || ![touches containsObject:touch]) {
+        if (touch == nil && !fingersLeft(event, (UIWindow *) self.view, touches)) {
+            stopFollowingFinger();
+        }
         return;
     }
     finger = nil;
+    if (!fingersLeft(event, (UIWindow *) self.view, touches)) {
+        stopFollowingFinger();
+    }
     [self send:TOUCH_LIFT sample:touch of:touch];
 }
 
@@ -794,6 +835,84 @@ static void watchTouches(UIWindow *window) {
         touchWatcher.delaysTouchesEnded = NO;
     }
     [window addGestureRecognizer:touchWatcher];
+}
+
+/* The keyboard that follows the finger */
+
+// UIKit moves the keyboard with a finger that drags a scroll view with keyboardDismissMode interactive into it, and
+// puts it down or back up at the lift with a notification. Glass's views are scroll views whose pan cancels no touch,
+// so JavaFX keeps the finger. UIKit reads the mode on every move of its pan: each touch starts with none, and the
+// image hands the keyboard over from the start of a drag. No notification comes while the finger moves it, its layout
+// guide is read every frame until the lift.
+@interface MobileFxKeyboardFrames : NSObject
+@end
+
+static CADisplayLink *keyboardFrames;
+static double keyboardFollowed;
+
+// The guide's overlap of the window from its bottom edge in points, as sendKeyboard's
+static double keyboardGuideOverlap(UIWindow *window) {
+    UIView *root = window.rootViewController.view;
+    CGRect guide = [root convertRect:root.keyboardLayoutGuide.layoutFrame toView:window];
+    return CGRectGetWidth(guide) < CGRectGetWidth(window.bounds) ? 0 : MAX(0, CGRectGetMaxY(window.bounds) - CGRectGetMinY(guide));
+}
+
+@implementation MobileFxKeyboardFrames
+
+- (void)frame:(CADisplayLink *)link {
+    UIWindow *window = glassWindow();
+    if (window.rootViewController.view == nil) {
+        stopFollowingFinger();
+        return;
+    }
+    double overlap = keyboardGuideOverlap(window);
+    if (overlap != keyboardFollowed) {
+        keyboardFollowed = overlap;
+        mobilefx_host_keyboard_followed(mobile_platform_thread(), overlap);
+    }
+}
+
+@end
+
+static void stopFollowingFinger(void) {
+    keyboardFrames.paused = YES;
+}
+
+// glass's view that the last drag handed the keyboard to
+static __weak UIScrollView *keyboardFollowView;
+
+// No pan moves the keyboard after its notification, also not one of a further finger or without a touch
+static void endKeyboardFollow(void) {
+    stopFollowingFinger();
+    keyboardFollowView.keyboardDismissMode = UIScrollViewKeyboardDismissModeNone;
+    keyboardFollowView = nil;
+}
+
+// Scrolling in the image calls this on the FX thread, which is the main thread, when a drag starts with the keyboard up
+// in a container with KeyboardDismissMode INTERACTIVE. 0 where no finger on glass's view could take it
+int mobilefx_host_keyboard_follows_finger(void) {
+    UIScrollView *view = [touchWatcher fingerView];
+    UIWindow *window = glassWindow();
+    UIView *root = window.rootViewController.view;
+    if (view == nil || root == nil) {
+        return 0;
+    }
+    if (@available(iOS 17.0, *)) {
+        // down to the window's edge, not the home indicator's top
+        root.keyboardLayoutGuide.usesBottomSafeArea = NO;
+    }
+    view.keyboardDismissMode = UIScrollViewKeyboardDismissModeInteractive;
+    keyboardFollowView = view;
+    keyboardFollowed = keyboardGuideOverlap(window);
+    if (keyboardFrames == nil) {
+        // the link keeps its target
+        keyboardFrames = [CADisplayLink displayLinkWithTarget:[[MobileFxKeyboardFrames alloc] init] selector:@selector(frame:)];
+        float fastest = (window.windowScene.screen ?: UIScreen.mainScreen).maximumFramesPerSecond;
+        keyboardFrames.preferredFrameRateRange = CAFrameRateRangeMake(MAX(fastest / 2, 60), fastest, fastest);
+        [keyboardFrames addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+    }
+    keyboardFrames.paused = NO;
+    return 1;
 }
 
 /* Scroll to top */

@@ -1,6 +1,5 @@
 package us.hebi.mobilefx.sampler;
 
-import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.HBox;
@@ -9,7 +8,6 @@ import us.hebi.mobilefx.controls.Icon;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.InputTraits;
-import us.hebi.mobilefx.controls.MobileRoot;
 
 import java.util.function.Consumer;
 
@@ -54,16 +52,6 @@ final class ChatComposer extends HBox {
         }
         getChildren().addAll(add, box, send);
         update();
-
-        sceneProperty().addListener((obs, old, scene) -> {
-            if (keyboardRoot != null) {
-                keyboardRoot.keyboardOverlapProperty().removeListener(keyboardChanged);
-            }
-            keyboardRoot = scene == null ? null : MobileRoot.of(this);
-            if (keyboardRoot != null) {
-                keyboardRoot.keyboardOverlapProperty().addListener(keyboardChanged);
-            }
-        });
     }
 
     TextArea getField() {
@@ -101,14 +89,6 @@ final class ChatComposer extends HBox {
         pseudoClassStateChanged(EMPTY, empty);
     }
 
-    // The field keeps the focus only while the keyboard is up, as in the messengers: a back that hides it leaves no
-    // blinking caret behind, which costs a frame per blink
-    private void keyboardChanged(double old, double height) {
-        if (old > 0 && height <= 0) {
-            InputTraits.clearFocus(field);
-        }
-    }
-
     private static final int MAX_LINES = 6;
     private static final PseudoClass EMPTY = PseudoClass.getPseudoClass("empty");
     // the arrow of iOS Messages' send button, on the button's filled capsule, which Icons.ARROW_CIRCLE_UP draws as a ring
@@ -125,8 +105,6 @@ final class ChatComposer extends HBox {
     private final IconButton camera = new IconButton();
     private final IconButton inside = new IconButton(WAVEFORM, this::send);
     private final IconButton send = new IconButton(Icons.SEND, this::send);
-    private final ChangeListener<Number> keyboardChanged = (obs, old, height) -> keyboardChanged(old.doubleValue(), height.doubleValue());
-    private MobileRoot keyboardRoot;
     private Consumer<String> onSend;
 
     private static final String THUMBS_UP = "👍";

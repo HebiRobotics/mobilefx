@@ -10,6 +10,8 @@ import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobilefx.controls.Avatar;
 import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.InputTraits;
+import us.hebi.mobilefx.controls.KeyboardDismissMode;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Scrolling;
 import us.hebi.mobilefx.controls.Shell;
@@ -70,6 +72,7 @@ final class ChatPage extends Page {
         list.setSelectionModel(null);
         list.setFocusModel(null);
         list.setCellFactory(view -> new ChatCell());
+        InputTraits.setKeyboardDismissMode(list, KeyboardDismissMode.INTERACTIVE);
         Scrolling.setStackFromEnd(list, true);
         VBox.setVgrow(list, Priority.ALWAYS);
         content.getStyleClass().add("chat");

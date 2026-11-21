@@ -93,6 +93,26 @@ final class HostBridge {
     }
 
     /**
+     * Hands iOS's software keyboard to the finger of the drag that just started, which UIKit then moves along below the
+     * keyboard's top and puts down or back up at the lift, as keyboardDismissMode interactive. False where it did not,
+     * as without a finger on glass's view, and elsewhere
+     */
+    static boolean keyboardFollowsFinger() {
+        return keyboardFollowsFinger0() != 0;
+    }
+
+    // Build.VERSION.RELEASE, e.g. "13" or "8.1.0", which Android 11 and later start with their major version. A preview
+    // of the next version names it by its codename instead
+    private static boolean isAndroid11() {
+        String version = MobilePlatform.getOsVersion().orElse("");
+        int end = 0;
+        while (end < version.length() && Character.isDigit(version.charAt(end))) {
+            end++;
+        }
+        return end == 0 ? !version.isEmpty() : Integer.parseInt(version.substring(0, end)) >= 11;
+    }
+
+    /**
      * Lets the software keyboard edit a node that has its own text model while that node has the
      * focus, null takes it away again. JavaFX's text controls need none
      */
@@ -144,6 +164,10 @@ final class HostBridge {
         if (MobilePlatform.isIos()) {
             MobileTheme.Host.setSystemFrameNanos(HostBridge::getFrameNanos);
             MobileTheme.Host.setSystemStatusBarHidden(HostBridge::setStatusBarHidden);
+            MobileTheme.Host.setSystemKeyboardFollowsFinger(HostBridge::keyboardFollowsFinger);
+        }
+        if (MobilePlatform.isAndroid() && isAndroid11()) {
+            MobileTheme.Host.setSystemKeyboardScroll(KEYBOARD_SCROLL);
         }
         // TextInput watches the phones' scenes only, and only they have native views below the stage
         if (MobilePlatform.isAndroid() || MobilePlatform.isIos()) {
@@ -181,6 +205,17 @@ final class HostBridge {
     static void keyboard(IsolateThread thread, double height, double seconds, double x1, double y1, double x2, double y2) {
         Keyboard moved = new Keyboard(height, Duration.seconds(seconds), Interpolator.SPLINE(x1, y1, x2, y2));
         Platform.runLater(() -> MobileFx.keyboard.set(moved));
+    }
+
+    // The keyboard's overlap in each frame of the display while a finger moves it, on the FX thread (keyboardFollowsFinger)
+    @CEntryPoint(name = "mobilefx_host_keyboard_followed")
+    static void keyboardFollowed(IsolateThread thread, double height) {
+        Keyboard moved = new Keyboard(height, Duration.ZERO, Interpolator.LINEAR);
+        if (Platform.isFxApplicationThread()) {
+            MobileFx.keyboard.set(moved);
+        } else {
+            Platform.runLater(() -> MobileFx.keyboard.set(moved));
+        }
     }
 
     // A sample of the finger, before glass gets the event it is part of. iOS sends it on the FX thread. Android's
@@ -308,6 +343,20 @@ final class HostBridge {
     private HostBridge() {
     }
 
+    // Android's software keyboard as Compose's imeNestedScroll moves it, through WindowInsetsAnimationController of
+    // Android 11, in dp, which are JavaFX px on Android
+    private static final MobileTheme.Host.KeyboardScroll KEYBOARD_SCROLL = new MobileTheme.Host.KeyboardScroll() {
+        @Override
+        public void scrolled(double pixels) {
+            keyboardScrolled0(pixels);
+        }
+
+        @Override
+        public void released(double pixelsPerSecond) {
+            keyboardReleased0(pixelsPerSecond);
+        }
+    };
+
     // FxActivity and mobilefx_host.m, a move is 1
     private static final int TOUCH_PRESS = 0;
     private static final int TOUCH_LIFT = 2;
@@ -340,8 +389,21 @@ final class HostBridge {
     private static void statusBarHidden0(int hidden) {
     }
 
+    // mobilefx_host.m on iOS
+    private static int keyboardFollowsFinger0() {
+        return 0;
+    }
+
     // mobilefx_host.c on Android
     private static void nativeViewPicked0(int id) {
+    }
+
+    // mobilefx_host.c on Android
+    private static void keyboardScrolled0(double dp) {
+    }
+
+    // mobilefx_host.c on Android
+    private static void keyboardReleased0(double dpPerSecond) {
     }
 
 }
@@ -366,6 +428,14 @@ final class HostBridgeAndroid {
     @CFunction("mobilefx_host_native_view_picked")
     private static native void nativeViewPicked0(int id);
 
+    @Substitute
+    @CFunction("mobilefx_host_keyboard_scrolled")
+    private static native void keyboardScrolled0(double dp);
+
+    @Substitute
+    @CFunction("mobilefx_host_keyboard_released")
+    private static native void keyboardReleased0(double dpPerSecond);
+
 }
 
 // see META-INF/mobile/native/ios/mobilefx_host.m
@@ -380,5 +450,9 @@ final class HostBridgeIos {
     @Substitute
     @CFunction("mobilefx_host_status_bar_hidden")
     private static native void statusBarHidden0(int hidden);
+
+    @Substitute
+    @CFunction("mobilefx_host_keyboard_follows_finger")
+    private static native int keyboardFollowsFinger0();
 
 }
