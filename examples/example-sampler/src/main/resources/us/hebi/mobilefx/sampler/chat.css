@@ -77,12 +77,7 @@
 }
 
 .typing-dots > .dot {
-    -fx-min-width: 8px;
-    -fx-min-height: 8px;
-    -fx-max-width: 8px;
-    -fx-max-height: 8px;
-    -fx-background-color: -color-on-surface-variant;
-    -fx-background-radius: 4px;
+    -fx-fill: -color-on-surface-variant;
 }
 
 .chat-meta,
@@ -119,14 +114,14 @@
     -fx-min-height: 17px;
     -fx-pref-height: 17px;
     -fx-max-height: 17px;
-    -fx-shape: "M0 0H10C10 8 11.5 13.5 15 17C11 17.4 8 16.5 6 15C4.5 16.3 2.5 17 0 17Z";
+    -fx-shape: "M15 0H5C5 8 3.5 13.5 0 17C4 17.4 7 16.5 9 15C10.5 16.3 12.5 17 15 17Z";
     -fx-background-color: -color-surface-container-high;
-    -fx-scale-x: -1;
 }
 
+/* mirrored in the path, a mirroring scale would keep the shape from its image cache */
 .root:ios .chat-message:run-end:own .tail {
+    -fx-shape: "M0 0H10C10 8 11.5 13.5 15 17C11 17.4 8 16.5 6 15C4.5 16.3 2.5 17 0 17Z";
     -fx-background-color: -color-primary;
-    -fx-scale-x: 1;
 }
 
 .root:ios .chat-message:run-end:photo .tail {
@@ -149,36 +144,45 @@
 }
 
 .root:android .chat-bubble {
+    -chat-bubble-color: -color-surface-container-high;
+    -fx-background-color: -chat-bubble-color;
     -fx-background-radius: 20px;
     -fx-padding: 10px 14px 9px 14px;
 }
 
+/* the corners of 4 px as a second layer that stays clear of the ones of 20 px, as a fill of unequal radii is a path */
+.root:android .chat-message:grouped-above .chat-bubble,
+.root:android .chat-message:grouped-below .chat-bubble {
+    -fx-background-color: -chat-bubble-color, -chat-bubble-color;
+    -fx-background-radius: 20px, 4px;
+}
+
 .root:android .chat-message:grouped-above .chat-bubble {
-    -fx-background-radius: 4px 20px 20px 20px;
+    -fx-background-insets: 0, 0 20px 20px 0;
 }
 
 .root:android .chat-message:grouped-below .chat-bubble {
-    -fx-background-radius: 20px 20px 20px 4px;
+    -fx-background-insets: 0, 20px 20px 0 0;
 }
 
 .root:android .chat-message:grouped-above:grouped-below .chat-bubble {
-    -fx-background-radius: 4px 20px 20px 4px;
+    -fx-background-insets: 0, 0 20px 0 0;
 }
 
 .root:android .chat-message:own .chat-bubble {
-    -fx-background-color: -color-primary-container;
+    -chat-bubble-color: -color-primary-container;
 }
 
 .root:android .chat-message:own:grouped-above .chat-bubble {
-    -fx-background-radius: 20px 4px 20px 20px;
+    -fx-background-insets: 0, 0 0 20px 20px;
 }
 
 .root:android .chat-message:own:grouped-below .chat-bubble {
-    -fx-background-radius: 20px 20px 4px 20px;
+    -fx-background-insets: 0, 20px 0 0 20px;
 }
 
 .root:android .chat-message:own:grouped-above:grouped-below .chat-bubble {
-    -fx-background-radius: 20px 4px 4px 20px;
+    -fx-background-insets: 0, 0 0 0 20px;
 }
 
 .root:android .chat-message:own .chat-bubble > .body {

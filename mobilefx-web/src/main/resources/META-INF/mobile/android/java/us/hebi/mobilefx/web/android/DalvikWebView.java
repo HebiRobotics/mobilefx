@@ -136,8 +136,8 @@ public final class DalvikWebView {
         });
     }
 
-    // The content as UTF-8, relative URLs against baseUri, which may be null
-    static void loadContent(final int id, final String content, final String mimeType, final String baseUri) {
+    // The content as UTF-8, relative URLs against baseUrl, which may be null
+    static void loadContent(final int id, final String content, final String mimeType, final String baseUrl) {
         MAIN.post(new Runnable() {
             @Override
             public void run() {
@@ -149,9 +149,9 @@ public final class DalvikWebView {
                 state.lastHeaders = Collections.emptyMap();
                 if (state.view != null) {
                     state.ownLoad();
-                    state.view.loadDataWithBaseURL(baseUri, content, mimeType, "UTF-8", null);
+                    state.view.loadDataWithBaseURL(baseUrl, content, mimeType, "UTF-8", null);
                 } else {
-                    state.setPending(null, content, mimeType, baseUri);
+                    state.setPending(null, content, mimeType, baseUrl);
                 }
             }
         });
@@ -332,7 +332,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Whether the image answers the page's dialogs, nonzero for all three; read when the page raises one
+    // Whether the image answers the page's dialogs, nonzero for all three, read when the page raises one
     static void setDialogHandlers(final int id, final int mask) {
         MAIN.post(new Runnable() {
             @Override
@@ -345,7 +345,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Answers the page's open dialog, text only for a prompt with ok; nothing for an unknown or answered one
+    // Answers the page's open dialog, text only for a prompt with ok, nothing for an unknown or answered one
     static void dialogResult(final int id, final long call, final boolean ok, final String text) {
         MAIN.post(new Runnable() {
             @Override
@@ -368,7 +368,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Whether the image decides the page's main-frame navigations; read when the page starts one
+    // Whether the image decides the page's main-frame navigations, read when the page starts one
     static void setNavigationHandler(final int id, final boolean on) {
         MAIN.post(new Runnable() {
             @Override
@@ -381,7 +381,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Answers an open navigation, allow loads its url and a deny drops it; nothing for an unknown or answered one.
+    // Answers an open navigation, allow loads its url and a deny drops it. Nothing for an unknown or answered one.
     // A deny of a redirect of the image's own load ends that load as cancelled
     static void navigationResult(final int id, final long call, final boolean allow) {
         MAIN.post(new Runnable() {
@@ -402,7 +402,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Whether the image answers the page's camera, microphone and location requests; read when the page asks
+    // Whether the image answers the page's camera, microphone and location requests, read when the page asks
     static void setPermissionHandler(final int id, final boolean on) {
         MAIN.post(new Runnable() {
             @Override
@@ -415,7 +415,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Grants or denies an open permission request; nothing for an unknown or answered one
+    // Grants or denies an open permission request, nothing for an unknown or answered one
     static void permissionResult(final int id, final long call, final boolean granted) {
         MAIN.post(new Runnable() {
             @Override
@@ -429,7 +429,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Whether the image answers the servers' logins; read when a server asks
+    // Whether the image answers the servers' logins, read when a server asks
     static void setHttpAuthHandler(final int id, final boolean on) {
         MAIN.post(new Runnable() {
             @Override
@@ -442,7 +442,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Logs in or cancels an open login, user and password only with ok; nothing for an unknown or answered one
+    // Logs in or cancels an open login, user and password only with ok, nothing for an unknown or answered one
     static void httpAuthResult(final int id, final long call, final boolean ok, final String user,
             final String password) {
         MAIN.post(new Runnable() {
@@ -539,7 +539,7 @@ public final class DalvikWebView {
         });
     }
 
-    // Whether the image hears the page's console; read when the page logs
+    // Whether the image hears the page's console, read when the page logs
     static void setConsoleHandler(final int id, final boolean on) {
         MAIN.post(new Runnable() {
             @Override
@@ -568,7 +568,7 @@ public final class DalvikWebView {
         }
     }
 
-    // On the UI thread: the cache is the app's, so any live view clears it, else a temporary one; false without activity
+    // On the UI thread: the cache is the app's, so any live view clears it, else a temporary one. False without activity
     private static boolean clearCache() {
         for (State state : states.values()) {
             if (state.view != null) {
@@ -788,7 +788,7 @@ public final class DalvikWebView {
             } else if (url != null) {
                 view.loadUrl(url, lastHeaders);
             } else if (content != null) {
-                view.loadDataWithBaseURL(baseUri, content, mimeType, "UTF-8", null);
+                view.loadDataWithBaseURL(baseUrl, content, mimeType, "UTF-8", null);
             } else if (saved != null) {
                 view.restoreState(saved);
             } else if (lost && lastUrl != null) {
@@ -1050,11 +1050,11 @@ public final class DalvikWebView {
             nativePermission(id, call, trimOrigin(request.getOrigin().toString()), kinds);
         }
 
-        void setPending(String url, String content, String mimeType, String baseUri) {
+        void setPending(String url, String content, String mimeType, String baseUrl) {
             this.url = url;
             this.content = content;
             this.mimeType = mimeType;
-            this.baseUri = baseUri;
+            this.baseUrl = baseUrl;
             this.body = null;
         }
 
@@ -1075,7 +1075,7 @@ public final class DalvikWebView {
         String url;
         String content;
         String mimeType;
-        String baseUri;
+        String baseUrl;
         byte[] body; // of a pending post
         String lastUrl; // of the last load, null after a loadContent or post
         Map<String, String> lastHeaders = Collections.emptyMap(); // of the last load

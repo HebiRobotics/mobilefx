@@ -712,10 +712,10 @@ void mobilefx_web_post(int viewId, const char *url, const char *body, int length
 
 // WebEngine.loadContent0 in the image calls this from any thread: text/html as a string, anything else as
 // UTF-8 data, whose base URL may not be nil and is about:blank without one
-void mobilefx_web_load_content(int viewId, const char *content, const char *mimeType, const char *baseUri) {
+void mobilefx_web_load_content(int viewId, const char *content, const char *mimeType, const char *baseUrl) {
     NSString *contentString = copyString(content);
     NSString *mimeString = copyString(mimeType);
-    NSString *baseString = copyString(baseUri);
+    NSString *baseString = copyString(baseUrl);
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxWebDelegate *delegate = delegateOf(viewId);
         WKWebView *webView = delegate.webView;
@@ -857,7 +857,7 @@ void mobilefx_web_set_functions(int viewId, const char *script) {
     });
 }
 
-// WebEngine.functionResult0 in the image calls this from any thread, once per call, NULL for undefined; an
+// WebEngine.functionResult0 in the image calls this from any thread, once per call, NULL for undefined. An
 // unknown or answered call does nothing
 void mobilefx_web_function_result(int viewId, long long call, const char *reply) {
     NSString *string = copyString(reply);
@@ -875,7 +875,7 @@ void mobilefx_web_set_dialog_handlers(int viewId, int mask) {
 }
 
 // WebEngine.dialogResult0 in the image calls this from any thread, once per call, text only for a prompt's
-// OK; an unknown or answered call does nothing
+// OK. An unknown or answered call does nothing
 void mobilefx_web_dialog_result(int viewId, long long call, int ok, const char *text) {
     NSString *string = copyString(text);
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -891,7 +891,7 @@ void mobilefx_web_set_navigation_handler(int viewId, int on) {
     });
 }
 
-// WebEngine.navigationResult0 in the image calls this from any thread, once per call; an unknown or answered
+// WebEngine.navigationResult0 in the image calls this from any thread, once per call. An unknown or answered
 // call does nothing
 void mobilefx_web_navigation_result(int viewId, long long call, int allow) {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -907,7 +907,7 @@ void mobilefx_web_set_permission_handler(int viewId, int on) {
     });
 }
 
-// WebEngine.permissionResult0 in the image calls this from any thread, once per call; an unknown or answered
+// WebEngine.permissionResult0 in the image calls this from any thread, once per call. An unknown or answered
 // call does nothing
 void mobilefx_web_permission_result(int viewId, long long call, int granted) {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -924,7 +924,7 @@ void mobilefx_web_set_http_auth_handler(int viewId, int on) {
 }
 
 // WebEngine.httpAuthResult0 in the image calls this from any thread, once per call, user and password only with
-// ok; an unknown or answered call does nothing
+// ok. An unknown or answered call does nothing
 void mobilefx_web_http_auth_result(int viewId, long long call, int ok, const char *user, const char *password) {
     NSString *user0 = ok != 0 ? copyString(user) : nil;
     NSString *password0 = copyString(password);

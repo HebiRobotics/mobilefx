@@ -307,7 +307,7 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
     }
 }
 
-// A seek with a completion handler raises before the item is ready; AVPlayer applies the plain one once it is
+// A seek with a completion handler raises before the item is ready, AVPlayer applies the plain one once it is
 - (void)seek:(long long)positionMs {
     CMTime time = CMTimeMake(positionMs, 1000);
     if (_item.status != AVPlayerItemStatusReadyToPlay) {

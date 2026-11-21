@@ -77,6 +77,7 @@ public final class VideoPage extends Page {
         failed.setTitle("Cannot play");
         failed.setVisible(false);
         view.setFit(MediaView.Fit.FIT);
+        view.setAccessibleText("Video");
         open(CLIP);
 
         content.getStyleClass().add("video");

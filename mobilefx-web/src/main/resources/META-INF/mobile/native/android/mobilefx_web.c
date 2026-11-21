@@ -106,8 +106,8 @@ void mobilefx_web_post(int id, const char *url, const char *body, int length) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
-// Loads content of a MIME type as UTF-8, relative URLs against baseUri, which may be NULL. Called directly by the image
-void mobilefx_web_load_content(int id, const char *content, const char *mimeType, const char *baseUri) {
+// Loads content of a MIME type as UTF-8, relative URLs against baseUrl, which may be NULL. Called directly by the image
+void mobilefx_web_load_content(int id, const char *content, const char *mimeType, const char *baseUrl) {
     int attached;
     jmethodID method;
     JNIEnv *dalvikEnv = findDalvik("loadContent", "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
@@ -117,12 +117,12 @@ void mobilefx_web_load_content(int id, const char *content, const char *mimeType
     }
     jstring dalvikContent = mobile_platform_new_string(dalvikEnv, content);
     jstring dalvikMimeType = mobile_platform_new_string(dalvikEnv, mimeType);
-    jstring dalvikBaseUri = mobile_platform_new_string(dalvikEnv, baseUri);
+    jstring dalvikBaseUrl = mobile_platform_new_string(dalvikEnv, baseUrl);
     (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, webViewClass, method, (jint) id, dalvikContent, dalvikMimeType,
-            dalvikBaseUri);
+            dalvikBaseUrl);
     (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikContent);
     (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikMimeType);
-    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikBaseUri);
+    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikBaseUrl);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
@@ -502,7 +502,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeBac
     mobilefx_web_on_back_forward(thread, id, canGoBack, canGoForward);
 }
 
-// The page raised a dialog, kind 0 alert, 1 confirm, 2 prompt; mobilefx_web_dialog_result answers with the call
+// The page raised a dialog, kind 0 alert, 1 confirm, 2 prompt. mobilefx_web_dialog_result answers with the call
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeDialog(
         JNIEnv *env, jclass type, jint id, jlong call, jint kind, jstring message, jstring defaultValue) {
     void *thread = mobile_platform_thread();
@@ -516,7 +516,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeDia
     free(defaultValueChars);
 }
 
-// The page starts a main-frame navigation; mobilefx_web_navigation_result answers with the call
+// The page starts a main-frame navigation, mobilefx_web_navigation_result answers with the call
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeNavigation(
         JNIEnv *env, jclass type, jint id, jlong call, jstring url, jboolean userGesture) {
     void *thread = mobile_platform_thread();
@@ -528,7 +528,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeNav
     free(urlChars);
 }
 
-// The page asks for kinds 1 camera, 2 microphone, 4 location; mobilefx_web_permission_result answers with the call
+// The page asks for kinds 1 camera, 2 microphone, 4 location. mobilefx_web_permission_result answers with the call
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativePermission(
         JNIEnv *env, jclass type, jint id, jlong call, jstring origin, jint kinds) {
     void *thread = mobile_platform_thread();
@@ -540,7 +540,7 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativePer
     free(originChars);
 }
 
-// A server asks for a login; mobilefx_web_http_auth_result answers with the call
+// A server asks for a login, mobilefx_web_http_auth_result answers with the call
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_web_android_DalvikWebView_nativeHttpAuth(
         JNIEnv *env, jclass type, jint id, jlong call, jstring host, jstring realm) {
     void *thread = mobile_platform_thread();

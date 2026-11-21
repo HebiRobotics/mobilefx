@@ -1,4 +1,3 @@
-android | Chat - demo | fill-radii | .cell .chat-message VBox.chat-bubble x 6
 android | Date and time pickers + popup | opened
 android | Dialogs and snackbars + alert | opened
 android | Dialogs and snackbars + choice dialog | opened

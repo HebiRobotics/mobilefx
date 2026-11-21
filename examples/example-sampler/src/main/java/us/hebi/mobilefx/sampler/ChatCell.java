@@ -10,15 +10,14 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.Circle;
 import javafx.util.Duration;
 import us.hebi.mobilefx.controls.Gestures;
 import us.hebi.mobilefx.controls.Icons;
+import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.Nodes;
 import us.hebi.mobilefx.controls.PhotoViewer;
 import us.hebi.mobilefx.controls.TextRole;
@@ -48,21 +47,18 @@ final class ChatCell extends ListCell<Row> {
         dayLine.getStyleClass().add("chat-day");
         dayLine.setAlignment(Pos.CENTER);
 
-        photo.setPreserveRatio(false);
-        photoClip.setArcWidth(PHOTO_RADIUS * 2);
-        photoClip.setArcHeight(PHOTO_RADIUS * 2);
-        photo.setClip(photoClip);
-        photoBox.getStyleClass().add("photo");
-        Gestures.area(photoBox).onTap(() -> {
+        photo.getStyleClass().add("photo");
+        Gestures.area(photo).onTap(() -> {
             if (getItem() != null && getItem().message() != null && getItem().message().photo() != null) {
-                new PhotoViewer(List.of(getItem().message().photo())).show(photoBox);
+                new PhotoViewer(List.of(getItem().message().photo())).show(photo);
             }
         });
 
         body.getStyleClass().addAll("body", TextRole.BODY.getStyleClass());
         body.setWrapText(true);
         for (int i = 0; i < 3; i++) {
-            var dot = new Region();
+            // a circle, as opacity on a region draws it offscreen
+            var dot = new Circle(DOT_RADIUS);
             dot.getStyleClass().add("dot");
             dots.getChildren().add(dot);
             dotsMotion.getKeyFrames().addAll(
@@ -123,7 +119,7 @@ final class ChatCell extends ListCell<Row> {
             dotsMotion.stop();
         }
         boolean hasPhoto = !typing && message.photo() != null;
-        Nodes.setShown(photoBox, hasPhoto);
+        Nodes.setShown(photo, hasPhoto);
         if (hasPhoto) {
             showPhoto(message);
         } else {
@@ -144,13 +140,9 @@ final class ChatCell extends ListCell<Row> {
         double scale = Math.min(MAX_PHOTO / image.getWidth(), MAX_PHOTO / image.getHeight());
         double width = Math.round(image.getWidth() * scale);
         double height = Math.round(image.getHeight() * scale);
-        photoBox.setMinSize(width, height);
-        photoBox.setPrefSize(width, height);
-        photoBox.setMaxSize(width, height);
-        photo.setFitWidth(width);
-        photo.setFitHeight(height);
-        photoClip.setWidth(width);
-        photoClip.setHeight(height);
+        photo.setMinSize(width, height);
+        photo.setPrefSize(width, height);
+        photo.setMaxSize(width, height);
         photo.setImage(image);
     }
 
@@ -217,12 +209,12 @@ final class ChatCell extends ListCell<Row> {
     private static final double MAX_WIDTH = 0.75;
     // [px] a photo's largest side
     private static final double MAX_PHOTO = 240;
-    // [px] as the photo bubble's radius in the stylesheet
-    private static final double PHOTO_RADIUS = 18;
     // [px] how far the tail reaches out past the bubble's side
     private static final double TAIL_OUT = 5;
     private static final Duration DOT_STEP = Duration.millis(150);
     private static final double DOT_DIM = 0.35;
+    // [px]
+    private static final double DOT_RADIUS = 4;
 
     private static final PseudoClass OWN = PseudoClass.getPseudoClass("own");
     private static final PseudoClass GROUPED_ABOVE = PseudoClass.getPseudoClass("grouped-above");
@@ -237,9 +229,7 @@ final class ChatCell extends ListCell<Row> {
     private final Label day = new Label();
     private final Label dayTime = new Label();
     private final HBox dayLine = new HBox(day, dayTime);
-    private final ImageView photo = new ImageView();
-    private final Rectangle photoClip = new Rectangle();
-    private final StackPane photoBox = new StackPane(photo);
+    private final ImageRegion photo = new ImageRegion();
     private final Label body = new Label();
     private final HBox dots = new HBox();
     private final Timeline dotsMotion = new Timeline();
@@ -247,7 +237,7 @@ final class ChatCell extends ListCell<Row> {
     private final Node clock = Icons.SCHEDULE.create();
     private final Node ticks = Icons.DONE_ALL.create();
     private final HBox meta = new HBox(time, clock, ticks);
-    private final VBox bubble = new VBox(photoBox, body, dots, meta);
+    private final VBox bubble = new VBox(photo, body, dots, meta);
     private final Region tail = new Region();
     private final Label status = new Label();
     private final MessageRow row = new MessageRow();

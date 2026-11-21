@@ -119,6 +119,28 @@ public class MobilePackageFeatureTest {
     }
 
     @Test
+    public void queriesBlocksAroundTheApplicationAreJoined() {
+        String module = MobilePackageFeature.manifestChildren("module!file", """
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                    <queries>
+                        <package android:name="com.android.chrome" />
+                    </queries>
+                    <application>
+                        <meta-data android:name="us.hebi.test" android:value="one" />
+                    </application>
+                    <queries>
+                        <package android:name="org.mozilla.firefox" />
+                    </queries>
+                </manifest>
+                """);
+        assertEquals("""
+                <package android:name="com.android.chrome" />
+                <package android:name="org.mozilla.firefox" />""", MobilePackageFeature.queries("module!file", module));
+        assertEquals("<meta-data android:name=\"us.hebi.test\" android:value=\"one\" />",
+                MobilePackageFeature.applicationChildren("module!file", module));
+    }
+
+    @Test
     public void permissionsOfModulesGoIntoTheManifest() {
         String camera = MobilePackageFeature.manifestChildren("module!file", """
                 <?xml version="1.0" encoding="utf-8"?>
@@ -171,6 +193,21 @@ public class MobilePackageFeatureTest {
                 """));
         assertTrue(refused.getMessage().startsWith("module!file has more than xmlns:android on <manifest>"), refused.getMessage());
         assertTrue(refused.getMessage().endsWith("xmlns:tools=\"http://schemas.android.com/tools\""), refused.getMessage());
+    }
+
+    @Test
+    public void otherManifestChildrenAreRefused() {
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> applicationChildren("""
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                    <uses-permission android:name="android.permission.CAMERA" />
+                    <uses-feature android:name="android.hardware.camera" android:required="false" />
+                    <application>
+                    </application>
+                </manifest>
+                """));
+        assertTrue(refused.getMessage().startsWith("module!file has more than uses-permission, queries and application"), refused.getMessage());
+        assertTrue(refused.getMessage().endsWith("<uses-feature android:name=\"android.hardware.camera\" android:required=\"false\" />"),
+                refused.getMessage());
     }
 
     @Test

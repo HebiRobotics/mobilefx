@@ -183,7 +183,7 @@ final class WebChecksPage {
     // on the site's origin, a secure context, with the handler picked: none for the platform's own answer
     private static void permissions(Check check, String fixture) {
         var webView = check.webView;
-        var handler = new SegmentedControl("None", "Grant", "Deny", "Grant in 2 s");
+        var handler = new SegmentedControl("None", "Grant", "Deny", "Later");
         handler.setSelectedIndex(0);
         handler.selectedIndexProperty().addListener((obs, old, index) -> webView.setOnPermissionRequest(
                 index.intValue() <= 0 ? null : event -> answer(check, event, index.intValue())));

@@ -84,11 +84,12 @@ public class MobilePackageFeature implements Feature {
     private static final String MANIFEST_PART = "android/manifest.xml";
     private static final Pattern MANIFEST = Pattern.compile("<manifest\\b([^>]*)>(.*)</manifest>", Pattern.DOTALL);
     private static final Pattern APPLICATION = Pattern.compile("<application\\b([^>]*)>(.*)</application>", Pattern.DOTALL);
-    private static final Pattern QUERIES = Pattern.compile("<queries\\b([^>]*)>(.*)</queries>", Pattern.DOTALL);
+    private static final Pattern QUERIES = Pattern.compile("<queries\\b([^>]*)>(.*?)</queries>", Pattern.DOTALL);
     private static final Pattern ANDROID_NAMESPACE = Pattern.compile("(\\s+xmlns:android=\"[^\"]*\")?\\s*");
     private static final Pattern XML_COMMENT = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
     private static final String REQUEST_ACTIVITY = "us.hebi.mobile.platform.android.RequestActivity";
     private static final Pattern USES_PERMISSION = Pattern.compile("<uses-permission\\s[^>]*android:name=\"([^\"]+)\"");
+    private static final Pattern USES_PERMISSION_ELEMENT = Pattern.compile("<uses-permission\\s[^>]*>(\\s*</uses-permission>)?");
     private static final String IOS_HEADERS = "native/include/";
     private static final String PARTIAL_INFO_PLIST = "ios/Partial-Info.plist";
     private static final Pattern PLATFORM = Pattern.compile("android-(\\d+)(?:\\.(\\d+))?");
@@ -497,6 +498,12 @@ public class MobilePackageFeature implements Feature {
             throw new IllegalStateException(file + " has more than xmlns:android on <manifest>, whose attributes are the app's:"
                     + manifest.group(1));
         }
+        String other = APPLICATION.matcher(QUERIES.matcher(USES_PERMISSION_ELEMENT.matcher(manifest.group(2)).replaceAll(""))
+                .replaceAll("")).replaceAll("").strip();
+        if (!other.isEmpty()) {
+            throw new IllegalStateException(file + " has more than uses-permission, queries and application in <manifest>,"
+                    + " which the app's manifest would not carry: " + other);
+        }
         return manifest.group(2);
     }
 
@@ -525,17 +532,21 @@ public class MobilePackageFeature implements Feature {
         return application.group(2).stripTrailing().stripIndent().strip();
     }
 
-    // What a module's <manifest> has inside its <queries>, the other apps it needs to see, if it has one
+    // What a module's <manifest> has inside its <queries> blocks, the other apps it needs to see, if it has any
     static String queries(String file, String manifest) {
+        StringBuilder children = new StringBuilder();
         Matcher queries = QUERIES.matcher(manifest);
-        if (!queries.find()) {
-            return "";
+        while (queries.find()) {
+            if (!ANDROID_NAMESPACE.matcher(queries.group(1)).matches()) {
+                throw new IllegalStateException(file + " has more than xmlns:android on <queries>, which has no attributes:"
+                        + queries.group(1));
+            }
+            String block = queries.group(2).stripTrailing().stripIndent().strip();
+            if (!block.isEmpty()) {
+                children.append(children.isEmpty() ? "" : "\n").append(block);
+            }
         }
-        if (!ANDROID_NAMESPACE.matcher(queries.group(1)).matches()) {
-            throw new IllegalStateException(file + " has more than xmlns:android on <queries>, which has no attributes:"
-                    + queries.group(1));
-        }
-        return queries.group(2).stripTrailing().stripIndent().strip();
+        return children.toString();
     }
 
     // Native code finds these classes and their members by name, which R8 does not see. A source file has one top-level class

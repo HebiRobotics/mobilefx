@@ -146,7 +146,7 @@ public class WebView extends Region implements AutoCloseable {
         engine.removeFunction(name);
     }
 
-    /** Whether a page is loading, from the call that requests it until it finishes, fails or stops; links load too */
+    /** Whether a page is loading, from the call that requests it until it finishes, fails or stops, also for links */
     public final ReadOnlyBooleanProperty loadingProperty() {
         return loading.getReadOnlyProperty();
     }
