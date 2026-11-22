@@ -45,6 +45,28 @@ public class MobileBrowserTest {
     }
 
     @Test
+    public void optionsDefaultToEachSystem() {
+        MobileBrowser.Options options = MobileBrowser.Options.DEFAULT;
+        assertTrue(options.isBarCollapsing());
+        assertNull(options.getControlsColor());
+        assertEquals(MobileBrowser.Options.DismissButton.DONE, options.getDismissButton());
+        assertTrue(options.isShowShareButton());
+
+        MobileBrowser.Options changed = options.withBarCollapsing(false)
+                .withControlsColor(0xFF2B2B2B)
+                .withDismissButton(MobileBrowser.Options.DismissButton.CLOSE)
+                .withShowShareButton(false);
+        assertFalse(changed.isBarCollapsing());
+        assertEquals(0xFF2B2B2B, changed.getControlsColor());
+        assertEquals(MobileBrowser.Options.DismissButton.CLOSE, changed.getDismissButton());
+        assertFalse(changed.isShowShareButton());
+        assertNull(changed.getToolbarColor());
+        assertTrue(options.isBarCollapsing());
+        assertNull(changed.withControlsColor(null).getControlsColor());
+        assertThrows(NullPointerException.class, () -> options.withDismissButton(null));
+    }
+
+    @Test
     public void closedRunsOnTheExecutor() {
         List<String> calls = new ArrayList<>();
         MobileBrowser.setOnClosed(() -> calls.add("listener"), task -> {
@@ -58,5 +80,26 @@ public class MobileBrowserTest {
         }
         assertEquals(List.of("executor", "listener"), calls);
         assertThrows(NullPointerException.class, () -> MobileBrowser.setOnClosed(() -> {}, null));
+    }
+
+    @Test
+    public void desktopSignsNobodyIn() {
+        URI page = URI.create("https://example.com/authorize?client_id=42");
+        assertNull(MobileBrowser.authenticate(page, "com.example.app").getNow(URI.create("https://pending")));
+        // completed at once, so the next one is not refused
+        assertNull(MobileBrowser.authenticate(page, "x-app+v1.beta").getNow(URI.create("https://pending")));
+    }
+
+    @Test
+    public void onlyBareCallbackSchemes() {
+        URI page = URI.create("https://example.com/authorize");
+        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(URI.create("myapp://authorize"), "myapp"));
+        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "myapp://"));
+        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "1app"));
+        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "my app"));
+        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, ""));
+        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "HTTPS"));
+        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "http"));
+        assertThrows(NullPointerException.class, () -> MobileBrowser.authenticate(page, null));
     }
 }

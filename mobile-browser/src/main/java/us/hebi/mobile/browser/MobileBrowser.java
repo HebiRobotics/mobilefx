@@ -10,10 +10,14 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobileNatives;
+import us.hebi.mobile.platform.internal.PendingRequests;
 
 import java.net.URI;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Pattern;
 
 /**
  * The in-app browser, which shows a web page over the app and returns to it: SFSafariViewController
@@ -56,14 +60,17 @@ public final class MobileBrowser {
             throw new IllegalArgumentException("not an http or https URI: " + uri);
         }
         Integer color = options.getToolbarColor();
+        Integer controls = options.getControlsColor();
         try (CTypeConversion.CCharPointerHolder url = MobileNatives.toCString(uri.toASCIIString())) {
-            open0(url.get(), color != null ? 1 : 0, color != null ? color : 0, options.isShowTitle() ? 1 : 0, options.isReaderMode() ? 1 : 0);
+            open0(url.get(), color != null ? 1 : 0, color != null ? color : 0, options.isShowTitle() ? 1 : 0, options.isReaderMode() ? 1 : 0,
+                    options.isBarCollapsing() ? 1 : 0, controls != null ? 1 : 0, controls != null ? controls : 0,
+                    options.getDismissButton().ordinal(), options.isShowShareButton() ? 1 : 0);
         }
     }
 
     /**
-     * Dismisses the browser on iOS, from any thread. Does nothing on Android, whose Custom Tab
-     * only the user closes, and on the desktop
+     * Dismisses the browser that open showed, from any thread. On Android it brings the app's activity
+     * back over the Custom Tab. Does nothing when no browser is up and on the desktop
      */
     public static void close() {
         close0();
@@ -81,12 +88,57 @@ public final class MobileBrowser {
     }
 
     /**
+     * Signs the user in on the system's sheet, ASWebAuthenticationSession on iOS and Chrome's Auth
+     * Tab on Android, from any thread. The sheet shares the browser's cookies and closes itself
+     * once the page redirects to the callback scheme. On Android without an Auth Tab a Custom Tab
+     * shows the page, and the app declares the scheme with the build property mobile.browser.callbackScheme
+     *
+     * @param uri            an http or https URI, the sign-in page
+     * @param callbackScheme the bare scheme of the redirect, "com.example.app" for com.example.app://callback
+     * @return the full redirect URI, completed on the host's main thread. Null when the user closed the
+     * sheet, and completed already on the desktop. Fails with an IllegalStateException at once while
+     * another sign-in is showing, and later with the system's message when the sheet fails
+     * @throws IllegalArgumentException for a URI other than http or https, and for a callback scheme
+     *                                  that is not a bare scheme or is http or https
+     */
+    public static CompletableFuture<URI> authenticate(URI uri, String callbackScheme) {
+        Objects.requireNonNull(uri, "uri");
+        Objects.requireNonNull(callbackScheme, "callbackScheme");
+        String scheme = uri.getScheme();
+        if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
+            throw new IllegalArgumentException("not an http or https URI: " + uri);
+        }
+        if (!SCHEME.matcher(callbackScheme).matches() || "http".equalsIgnoreCase(callbackScheme) || "https".equalsIgnoreCase(callbackScheme)) {
+            throw new IllegalArgumentException("not a callback scheme: " + callbackScheme);
+        }
+        if (!signingIn.compareAndSet(false, true)) {
+            return CompletableFuture.failedFuture(new IllegalStateException("another sign-in is showing"));
+        }
+        CompletableFuture<URI> result = new CompletableFuture<>();
+        long request = requests.add(result);
+        int shown;
+        try (CTypeConversion.CCharPointerHolder url = MobileNatives.toCString(uri.toASCIIString());
+             CTypeConversion.CCharPointerHolder schemeChars = MobileNatives.toCString(callbackScheme)) {
+            shown = authenticate0(url.get(), schemeChars.get(), request);
+        }
+        if (shown == 0) {
+            authenticationDone(request, null, null);
+        }
+        return result;
+    }
+
+    /**
      * What the browser looks like. Immutable, each with method returns a copy.
      */
     public static final class Options {
 
-        /** The system's colors, no title and no reader mode */
-        public static final Options DEFAULT = new Options(null, false, false);
+        /** The system's colors, no title and no reader mode, collapsing bars, Done and a share button */
+        public static final Options DEFAULT = new Options(null, false, false, true, null, DismissButton.DONE, true);
+
+        /** The label of the iOS button that dismisses the browser, in the order of SFSafariViewControllerDismissButtonStyle */
+        public enum DismissButton {
+            DONE, CLOSE, CANCEL
+        }
 
         /**
          * @return the toolbar's color as 0xAARRGGBB, null for the system's
@@ -99,7 +151,7 @@ public final class MobileBrowser {
          * @param argb 0xAARRGGBB, null for the system's
          */
         public Options withToolbarColor(Integer argb) {
-            return new Options(argb, showTitle, readerMode);
+            return new Options(argb, showTitle, readerMode, barCollapsing, controlsColor, dismissButton, showShareButton);
         }
 
         /**
@@ -110,7 +162,7 @@ public final class MobileBrowser {
         }
 
         public Options withShowTitle(boolean showTitle) {
-            return new Options(toolbarColor, showTitle, readerMode);
+            return new Options(toolbarColor, showTitle, readerMode, barCollapsing, controlsColor, dismissButton, showShareButton);
         }
 
         /**
@@ -121,18 +173,75 @@ public final class MobileBrowser {
         }
 
         public Options withReaderMode(boolean readerMode) {
-            return new Options(toolbarColor, showTitle, readerMode);
+            return new Options(toolbarColor, showTitle, readerMode, barCollapsing, controlsColor, dismissButton, showShareButton);
         }
 
-        private Options(Integer toolbarColor, boolean showTitle, boolean readerMode) {
+        /**
+         * @return whether the bars collapse as the user scrolls down the page
+         */
+        public boolean isBarCollapsing() {
+            return barCollapsing;
+        }
+
+        public Options withBarCollapsing(boolean barCollapsing) {
+            return new Options(toolbarColor, showTitle, readerMode, barCollapsing, controlsColor, dismissButton, showShareButton);
+        }
+
+        /**
+         * @return the color of the iOS buttons as 0xAARRGGBB, null for the system's. Ignored on Android
+         */
+        public Integer getControlsColor() {
+            return controlsColor;
+        }
+
+        /**
+         * @param argb 0xAARRGGBB, null for the system's
+         */
+        public Options withControlsColor(Integer argb) {
+            return new Options(toolbarColor, showTitle, readerMode, barCollapsing, argb, dismissButton, showShareButton);
+        }
+
+        /**
+         * @return the label of the button that dismisses the browser on iOS. Ignored on Android
+         */
+        public DismissButton getDismissButton() {
+            return dismissButton;
+        }
+
+        public Options withDismissButton(DismissButton dismissButton) {
+            Objects.requireNonNull(dismissButton, "dismissButton");
+            return new Options(toolbarColor, showTitle, readerMode, barCollapsing, controlsColor, dismissButton, showShareButton);
+        }
+
+        /**
+         * @return whether Android offers to share the page. iOS always does
+         */
+        public boolean isShowShareButton() {
+            return showShareButton;
+        }
+
+        public Options withShowShareButton(boolean showShareButton) {
+            return new Options(toolbarColor, showTitle, readerMode, barCollapsing, controlsColor, dismissButton, showShareButton);
+        }
+
+        private Options(Integer toolbarColor, boolean showTitle, boolean readerMode, boolean barCollapsing, Integer controlsColor,
+                        DismissButton dismissButton, boolean showShareButton) {
             this.toolbarColor = toolbarColor;
             this.showTitle = showTitle;
             this.readerMode = readerMode;
+            this.barCollapsing = barCollapsing;
+            this.controlsColor = controlsColor;
+            this.dismissButton = dismissButton;
+            this.showShareButton = showShareButton;
         }
 
         private final Integer toolbarColor;
         private final boolean showTitle;
         private final boolean readerMode;
+        private final boolean barCollapsing;
+        private final Integer controlsColor;
+        private final DismissButton dismissButton;
+        private final boolean showShareButton;
 
     }
 
@@ -151,10 +260,43 @@ public final class MobileBrowser {
         }
     }
 
+    // A redirect the system hands over that java.net.URI rejects fails the sign-in
+    private static void authenticationDone(long request, String redirect, String error) {
+        CompletableFuture<URI> result = requests.remove(request);
+        if (result == null) {
+            return;
+        }
+        signingIn.set(false);
+        if (error != null) {
+            result.completeExceptionally(new IllegalStateException(error));
+            return;
+        }
+        if (redirect == null) {
+            result.complete(null);
+            return;
+        }
+        try {
+            result.complete(URI.create(redirect));
+        } catch (IllegalArgumentException e) {
+            result.completeExceptionally(new IllegalStateException("not a URI: " + redirect, e));
+        }
+    }
+
+    // Upcall on the host's main thread, once per authenticate0 that returned 1. Null for both is a closed sheet
+    @Platforms({Platform.ANDROID.class, Platform.IOS.class})
+    @CEntryPoint(name = "mobile_browser_on_authenticated")
+    static void authenticated(IsolateThread thread, long request, CCharPointer redirect, CCharPointer error) {
+        authenticationDone(request, redirect.isNull() ? null : CTypeConversion.toJavaString(redirect),
+                error.isNull() ? null : CTypeConversion.toJavaString(error));
+    }
+
     private MobileBrowser() {
     }
 
     private static volatile Runnable onClosed;
+    private static final PendingRequests<URI> requests = new PendingRequests<>();
+    private static final AtomicBoolean signingIn = new AtomicBoolean();
+    private static final Pattern SCHEME = Pattern.compile("[A-Za-z][A-Za-z0-9+.-]*");
 
     // ================== NATIVE SECTION ==================
 
@@ -163,12 +305,19 @@ public final class MobileBrowser {
         return 0;
     }
 
-    private static void open0(CCharPointer url, int hasToolbarColor, int toolbarArgb, int showTitle, int readerMode) {
+    private static void open0(CCharPointer url, int hasToolbarColor, int toolbarArgb, int showTitle, int readerMode,
+                              int barCollapsing, int hasControlsColor, int controlsArgb, int dismissButton, int showShareButton) {
         MobileNatives.missing();
     }
 
     private static void close0() {
         MobileNatives.missing();
+    }
+
+    // 0 when no sheet is shown, authenticated is not called then
+    private static int authenticate0(CCharPointer url, CCharPointer callbackScheme, long request) {
+        MobileNatives.missing();
+        return 0;
     }
 
 }
@@ -184,10 +333,15 @@ final class MobileBrowserSubstitutions {
 
     @Substitute
     @CFunction("mobile_browser_open")
-    private static native void open0(CCharPointer url, int hasToolbarColor, int toolbarArgb, int showTitle, int readerMode);
+    private static native void open0(CCharPointer url, int hasToolbarColor, int toolbarArgb, int showTitle, int readerMode,
+                                     int barCollapsing, int hasControlsColor, int controlsArgb, int dismissButton, int showShareButton);
 
     @Substitute
     @CFunction("mobile_browser_close")
     private static native void close0();
+
+    @Substitute
+    @CFunction("mobile_browser_authenticate")
+    private static native int authenticate0(CCharPointer url, CCharPointer callbackScheme, long request);
 
 }

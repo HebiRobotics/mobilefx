@@ -3,10 +3,12 @@
 
 #import <UIKit/UIKit.h>
 #import <SafariServices/SafariServices.h>
+#import <AuthenticationServices/AuthenticationServices.h>
 #include "mobile_platform.h"
 
 // Entry point of the image, whose header does not exist yet when this compiles
 void mobile_browser_on_closed(void *thread);
+void mobile_browser_on_authenticated(void *thread, long long request, const char *redirect, const char *error);
 
 static __weak SFSafariViewController *shownBrowser; // main thread
 
@@ -59,8 +61,17 @@ int mobile_browser_is_available(void) {
     return 1;
 }
 
+// Drops the alpha: the bars are opaque, and so are the buttons on them
+static UIColor *opaqueColor(int argb) {
+    return [UIColor colorWithRed:((argb >> 16) & 0xFF) / 255.0
+                           green:((argb >> 8) & 0xFF) / 255.0
+                            blue:(argb & 0xFF) / 255.0
+                           alpha:1.0];
+}
+
 // Main thread
-static void present(NSURL *url, BOOL hasToolbarColor, int toolbarArgb, BOOL readerMode) {
+static void present(NSURL *url, BOOL hasToolbarColor, int toolbarArgb, BOOL readerMode, BOOL barCollapsing,
+        BOOL hasControlsColor, int controlsArgb, int dismissButton) {
     UIViewController *front = frontViewController();
     if (front == nil) {
         NSLog(@"mobile-browser: no view controller to show %@ from", url);
@@ -68,14 +79,16 @@ static void present(NSURL *url, BOOL hasToolbarColor, int toolbarArgb, BOOL read
     }
     SFSafariViewControllerConfiguration *configuration = [[SFSafariViewControllerConfiguration alloc] init];
     configuration.entersReaderIfAvailable = readerMode;
+    configuration.barCollapsingEnabled = barCollapsing;
     SFSafariViewController *browser = [[SFSafariViewController alloc] initWithURL:url configuration:configuration];
     if (hasToolbarColor) {
-        // the bars are opaque, the alpha does not matter
-        browser.preferredBarTintColor = [UIColor colorWithRed:((toolbarArgb >> 16) & 0xFF) / 255.0
-                                                        green:((toolbarArgb >> 8) & 0xFF) / 255.0
-                                                         blue:(toolbarArgb & 0xFF) / 255.0
-                                                        alpha:1.0];
+        browser.preferredBarTintColor = opaqueColor(toolbarArgb);
     }
+    if (hasControlsColor) {
+        browser.preferredControlTintColor = opaqueColor(controlsArgb);
+    }
+    // MobileBrowser.Options.DismissButton has the order of SFSafariViewControllerDismissButtonStyle
+    browser.dismissButtonStyle = (SFSafariViewControllerDismissButtonStyle) dismissButton;
     if (browserDelegate == nil) {
         browserDelegate = [[MobileBrowserDelegate alloc] init];
     }
@@ -84,8 +97,9 @@ static void present(NSURL *url, BOOL hasToolbarColor, int toolbarArgb, BOOL read
     [front presentViewController:browser animated:YES completion:nil];
 }
 
-// MobileBrowser.open in the image calls this directly, from any thread. showTitle is Android's only
-void mobile_browser_open(const char *url, int hasToolbarColor, int toolbarArgb, int showTitle, int readerMode) {
+// MobileBrowser.open in the image calls this directly, from any thread. showTitle and showShareButton are Android's only
+void mobile_browser_open(const char *url, int hasToolbarColor, int toolbarArgb, int showTitle, int readerMode,
+        int barCollapsing, int hasControlsColor, int controlsArgb, int dismissButton, int showShareButton) {
     @autoreleasepool { // a thread of the image has none
         NSString *urlString = [NSString stringWithUTF8String:url];
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -100,11 +114,11 @@ void mobile_browser_open(const char *url, int hasToolbarColor, int toolbarArgb, 
             if (previous.presentingViewController != nil) {
                 shownBrowser = nil;
                 [previous.presentingViewController dismissViewControllerAnimated:NO completion:^{
-                    present(nsUrl, hasToolbarColor, toolbarArgb, readerMode);
+                    present(nsUrl, hasToolbarColor, toolbarArgb, readerMode, barCollapsing, hasControlsColor, controlsArgb, dismissButton);
                 }];
                 return;
             }
-            present(nsUrl, hasToolbarColor, toolbarArgb, readerMode);
+            present(nsUrl, hasToolbarColor, toolbarArgb, readerMode, barCollapsing, hasControlsColor, controlsArgb, dismissButton);
         });
     }
 }
@@ -120,4 +134,69 @@ void mobile_browser_close(void) {
             browserClosed(browser);
         }];
     });
+}
+
+// Shows the sign-in over the window of the view controller in front
+@interface MobileBrowserSignInPresenter : NSObject <ASWebAuthenticationPresentationContextProviding>
+@end
+
+@implementation MobileBrowserSignInPresenter
+
+- (ASPresentationAnchor)presentationAnchorForWebAuthenticationSession:(ASWebAuthenticationSession *)session {
+    return frontViewController().view.window;
+}
+
+@end
+
+static ASWebAuthenticationSession *shownSignIn; // main thread, held until its handler ran, which Apple asks for
+static MobileBrowserSignInPresenter *signInPresenter; // the session only keeps a weak reference
+
+// Main thread, once per request
+static void signedIn(long long request, NSURL *redirect, NSError *error) {
+    shownSignIn = nil;
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    if (error != nil && !([error.domain isEqualToString:ASWebAuthenticationSessionErrorDomain]
+                          && error.code == ASWebAuthenticationSessionErrorCodeCanceledLogin)) {
+        mobile_browser_on_authenticated(thread, request, NULL, error.localizedDescription.UTF8String);
+        return;
+    }
+    mobile_browser_on_authenticated(thread, request, error == nil ? redirect.absoluteString.UTF8String : NULL, NULL);
+}
+
+static NSError *failure(NSString *message) {
+    return [NSError errorWithDomain:@"mobile-browser" code:0 userInfo:@{NSLocalizedDescriptionKey: message}];
+}
+
+// MobileBrowser.authenticate in the image calls this directly, from any thread. The upcall always follows
+int mobile_browser_authenticate(const char *url, const char *callbackScheme, long long request) {
+    @autoreleasepool { // a thread of the image has none
+        NSString *urlString = [NSString stringWithUTF8String:url];
+        NSString *scheme = [NSString stringWithUTF8String:callbackScheme];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            NSURL *nsUrl = [NSURL URLWithString:urlString];
+            if (nsUrl == nil) {
+                signedIn(request, nil, failure([NSString stringWithFormat:@"not a URL: %@", urlString]));
+                return;
+            }
+            // the handler may run on another queue
+            ASWebAuthenticationSession *session = [[ASWebAuthenticationSession alloc] initWithURL:nsUrl callbackURLScheme:scheme
+                    completionHandler:^(NSURL *redirect, NSError *error) {
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            signedIn(request, redirect, error);
+                        });
+                    }];
+            if (signInPresenter == nil) {
+                signInPresenter = [[MobileBrowserSignInPresenter alloc] init];
+            }
+            session.presentationContextProvider = signInPresenter;
+            shownSignIn = session;
+            if (![session start]) {
+                signedIn(request, nil, failure(@"the sign-in could not start"));
+            }
+        });
+    }
+    return 1;
 }

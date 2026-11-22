@@ -6,4 +6,11 @@
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
     </queries>
+    <!-- Ends a sign-in in a plain Custom Tab. The build adds the intent filter of the app's callback scheme -->
+    <application>
+        <activity android:name="us.hebi.mobile.browser.android.RedirectActivity"
+                  android:theme="@android:style/Theme.Translucent.NoTitleBar"
+                  android:exported="true"
+                  android:launchMode="singleTask" />
+    </application>
 </manifest>

@@ -196,6 +196,8 @@ Only http and https URIs open. The options set the toolbar's color, whether Andr
 
 Good to know: on Android without a browser that offers Custom Tabs the default browser opens the page and `isAvailable()` is false. Only iOS can close the browser from the app, Android leaves that to the user.
 
+For a sign-in, `authenticate(uri, callbackScheme)` shows the page on the system's own sheet, ASWebAuthenticationSession on iOS and Chrome's Auth Tab on Android, and completes with the address the page redirects to on the app's scheme, or with null when the user closed it. One sign-in shows at a time. On Android with a browser that has no Auth Tab a plain Custom Tab shows the page, and the app names its scheme in the build property `mobile.browser.callbackScheme` so the redirect comes back to it. On the desktop it completes with null at once.
+
 On the desktop `isAvailable()` is false and `open` does nothing. A desktop build of the app uses `MobilePlatform.openUrl` there.
 
 ## MobileNetwork
