@@ -32,6 +32,18 @@ static const char *utf8(NSString *string) {
     return string == nil ? "" : string.UTF8String;
 }
 
+// The HTTP header fields of "Name: value" lines, empty for nil
+static NSDictionary<NSString *, NSString *> *headerFieldsOf(NSString *lines) {
+    NSMutableDictionary<NSString *, NSString *> *fields = [NSMutableDictionary dictionary];
+    for (NSString *line in [lines componentsSeparatedByString:@"\n"]) {
+        NSRange colon = [line rangeOfString:@": "];
+        if (colon.location != NSNotFound && colon.location > 0) {
+            fields[[line substringToIndex:colon.location]] = [line substringFromIndex:NSMaxRange(colon)];
+        }
+    }
+    return fields;
+}
+
 // A time in milliseconds, -1 for an invalid or indefinite one
 static long long millisOf(CMTime time) {
     return CMTIME_IS_NUMERIC(time) ? llround(CMTimeGetSeconds(time) * 1000) : -1;
@@ -150,10 +162,15 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
     long long _buffered;
 }
 
-- (instancetype)initWithHandle:(void *)handle url:(NSURL *)url {
+- (instancetype)initWithHandle:(void *)handle url:(NSURL *)url headers:(NSDictionary<NSString *, NSString *> *)headers {
     if ((self = [super init])) {
         _handle = handle;
-        _item = [AVPlayerItem playerItemWithURL:url];
+        if (headers.count == 0) {
+            _item = [AVPlayerItem playerItemWithURL:url];
+        } else {
+            AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:@{@"AVURLAssetHTTPHeaderFieldsKey": headers}];
+            _item = [AVPlayerItem playerItemWithAsset:asset];
+        }
         _player = [AVPlayer playerWithPlayerItem:_item];
         _player.actionAtItemEnd = AVPlayerActionAtItemEndPause;
         _buffered = -1;
@@ -370,9 +387,11 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
 @end
 
 // MediaPlayer in the image calls this from any thread: the id of a new paused player, which prepares on the main
-// queue and calls back with handle. A URL that does not parse fails as inaccessible
-int mobilefx_media_player_create(void *handle, const char *url) {
+// queue and calls back with handle. A URL that does not parse fails as inaccessible. The headers are "Name: value"
+// lines, empty for none
+int mobilefx_media_player_create(void *handle, const char *url, const char *headers) {
     NSString *string = copyString(url);
+    NSDictionary<NSString *, NSString *> *headerFields = headerFieldsOf(copyString(headers));
     int playerId = atomic_fetch_add(&lastPlayer, 1) + 1;
     dispatch_async(dispatch_get_main_queue(), ^{
         if (handles == nil) {
@@ -390,7 +409,7 @@ int mobilefx_media_player_create(void *handle, const char *url) {
         if (players == nil) {
             players = [NSMutableDictionary dictionary];
         }
-        players[@(playerId)] = [[MobilefxMediaPlayer alloc] initWithHandle:handle url:parsed];
+        players[@(playerId)] = [[MobilefxMediaPlayer alloc] initWithHandle:handle url:parsed headers:headerFields];
     });
     return playerId;
 }

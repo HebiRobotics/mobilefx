@@ -1,6 +1,7 @@
 package us.hebi.mobilefx.media.android;
 
 import android.app.Activity;
+import android.content.Context;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,7 +14,10 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.VideoSize;
+import androidx.media3.datasource.DefaultDataSource;
+import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import us.hebi.mobile.platform.android.MobileHost;
 
 import java.util.HashMap;
@@ -31,12 +35,14 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class DalvikMediaPlayer {
 
-    // A new paused player, its id in the image, whose upcalls pass the image's handle
-    static int create(long handle, final String url) {
+    // A new paused player, its id in the image, whose upcalls pass the image's handle. The headers are "Name: value"
+    // lines, empty for none
+    static int create(long handle, final String url, String headers) {
         final State state = new State();
         state.id = lastId.incrementAndGet();
         state.handle = handle;
         state.url = url;
+        state.headers = headerMap(headers);
         MAIN.post(new Runnable() {
             @Override
             public void run() {
@@ -245,8 +251,14 @@ public final class DalvikMediaPlayer {
         if (activity == null) {
             return; // waits for a later call
         }
-        ExoPlayer player = new ExoPlayer.Builder(activity.getApplicationContext()).build();
+        Context context = activity.getApplicationContext();
+        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+                .setDefaultRequestProperties(state.headers);
+        ExoPlayer player = new ExoPlayer.Builder(context)
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(new DefaultDataSource.Factory(context, http)))
+                .build();
         player.setAudioAttributes(MEDIA, !state.mixWithOthers);
+        player.setHandleAudioBecomingNoisy(true); // pauses when the headphones go away, as AVPlayer does
         player.setRepeatMode(state.looping ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
         player.setPlaybackParameters(new PlaybackParameters((float) state.rate));
         player.setVolume((float) state.volume);
@@ -269,6 +281,18 @@ public final class DalvikMediaPlayer {
             builder.setMimeType(MimeTypes.APPLICATION_M3U8);
         }
         return builder.build();
+    }
+
+    // The image's "Name: value" lines as the request properties of every http and https request
+    private static Map<String, String> headerMap(String headers) {
+        Map<String, String> map = new HashMap<>();
+        for (String line : headers.split("\n")) {
+            int colon = line.indexOf(": ");
+            if (colon > 0) {
+                map.put(line.substring(0, colon), line.substring(colon + 2));
+            }
+        }
+        return map;
     }
 
     // On the UI thread: the player on its view's surface, the screen kept on while it plays. The shutter stays until
@@ -425,6 +449,7 @@ public final class DalvikMediaPlayer {
         int id;
         long handle; // the image's, passed by every upcall
         String url;
+        Map<String, String> headers;
         ExoPlayer player;
         boolean playWhenReady;
         long seekMs = -1; // until the player exists

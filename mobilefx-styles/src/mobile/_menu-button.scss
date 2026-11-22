@@ -147,10 +147,6 @@ $separator-width:    0.75px;
     >.arrow-button {
       -fx-background-insets: cfg.$border-width;
       -fx-background-radius: cfg.$inner-border-radius;
-
-      >.arrow {
-        -fx-opacity: 1.0;
-      }
     }
   }
 

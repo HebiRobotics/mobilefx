@@ -5,6 +5,7 @@
 @use "type" as *;
 @use "shape";
 
+@use "controls";
 @use "platform";
 
 $ios: platform.$ios;
@@ -49,14 +50,6 @@ $action-padding-x: 24px !default;
   .action, .cancel {
     -fx-min-height: $action-height;
     @include type($action-role);
-
-    &:active {
-      -fx-background-color: -color-pressed;
-    }
-  }
-
-  .destructive {
-    -fx-text-fill: -color-error;
   }
 }
 
@@ -80,16 +73,23 @@ $action-padding-x: 24px !default;
       -fx-padding: $header-padding;
     }
 
+    // the alert's action capsules, a black or white label, and lighter while held with a fade in and out (measured on
+    // the iPhone, iOS 27, MotionRef)
     .action, .cancel {
       -fx-alignment: center;
       -fx-text-alignment: center;
-      -fx-text-fill: -color-primary;
-      -fx-background-color: -color-secondary-container;
+      -fx-text-fill: -color-on-secondary-container;
+      -fx-background-color: -color-alert-field-bg;
       -fx-background-radius: $action-radius;
+      transition: -fx-background-color controls.$alert-action-press;
+
+      &:active {
+        -fx-background-color: -color-alert-field-bg-pressed;
+      }
     }
 
     .destructive {
-      -fx-text-fill: -color-error;
+      -fx-text-fill: -color-alert-destructive-fg;
     }
 
     // a disabled action as a disabled alert action, the gray label on its capsule (measured on the iPhone, iOS 27,
@@ -126,6 +126,10 @@ $action-padding-x: 24px !default;
       -fx-alignment: center-left;
       -fx-padding: 0 $action-padding-x;
       -fx-text-fill: -color-on-surface;
+
+      &:active {
+        -fx-background-color: -color-pressed;
+      }
     }
 
     // Material dismisses by the scrim, a drag or back

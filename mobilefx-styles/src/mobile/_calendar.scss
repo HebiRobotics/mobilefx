@@ -58,8 +58,20 @@ $year-role: body !default;
       -fx-rotate: $chevron-rotate-expanded;
     }
 
-    &:active {
-      -fx-opacity: 0.6;
+    // a held UIButton's label in its own color and the tinted chevron at 0.75 on iOS, a TextButton's state layer behind them on Android
+    @if platform.$ios {
+      &:active {
+        -fx-text-fill: -color-button-gray-fg-pressed;
+      }
+
+      &:active > .icon {
+        -fx-border-color: -color-button-primary-pressed;
+      }
+    } @else {
+      &:active {
+        -fx-background-color: -color-pressed;
+        -fx-background-radius: shape.$radius-full;
+      }
     }
   }
 

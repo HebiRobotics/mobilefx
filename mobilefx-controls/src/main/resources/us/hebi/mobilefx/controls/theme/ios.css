@@ -1727,7 +1727,6 @@ Text {
   -fx-background-color: transparent;
   -fx-padding: 0;
   -fx-alignment: BASELINE_CENTER;
-  -fx-opacity: 1;
   -fx-text-fill: -color-date-day-fg;
   -fx-cell-size: 2.5em;
   -fx-font-size: 1em;
@@ -2085,9 +2084,6 @@ Text {
   -fx-background-insets: 1px;
   -fx-background-radius: 9px;
 }
-.split-menu-button:hover > .arrow-button > .arrow, .split-menu-button:focused:hover > .arrow-button > .arrow {
-  -fx-opacity: 1;
-}
 .split-menu-button.outlined:hover > .arrow-button, .split-menu-button.outlined:focused > .arrow-button {
   -color-button-fg: -color-on-surface;
 }
@@ -2423,7 +2419,6 @@ Text {
 .split-menu-button:hover > .arrow-button, .split-menu-button:focused:hover > .arrow-button, .split-menu-button:default:hover > .arrow-button, .split-menu-button.accent:hover > .arrow-button, .split-menu-button.success:hover > .arrow-button, .split-menu-button.destructive:hover > .arrow-button {
   -fx-background-color: transparent;
   -fx-border-color: -color-button-fg;
-  -fx-opacity: 1;
 }
 .split-menu-button:hover > .arrow-button > .arrow, .split-menu-button:focused:hover > .arrow-button > .arrow, .split-menu-button:default:hover > .arrow-button > .arrow, .split-menu-button.accent:hover > .arrow-button > .arrow, .split-menu-button.success:hover > .arrow-button > .arrow, .split-menu-button.destructive:hover > .arrow-button > .arrow {
   -fx-background-color: -color-button-fg;
@@ -4590,7 +4585,6 @@ Text {
 }
 .context-menu .menu-item.title {
   -fx-pref-height: 28px;
-  -fx-opacity: 1;
 }
 .context-menu .menu-item.title, .type-title-small {
   -fx-font-size: 13px;
@@ -4851,7 +4845,6 @@ Text {
   -fx-text-fill: -color-tooltip-fg;
   -fx-font-weight: normal;
   -fx-padding: 6px 10px;
-  -fx-opacity: 1;
   -fx-effect: none;
 }
 .tooltip, .type-footnote {
@@ -4891,7 +4884,6 @@ Text {
   -fx-background-radius: 8px;
   -fx-border-color: -color-segment-outline;
   -fx-effect: none;
-  -fx-opacity: 1;
   -fx-text-fill: -color-segment-fg;
 }
 .segmented-control > .segment:selected, .segmented-control > .segment:selected:focused {
@@ -4960,10 +4952,6 @@ Text {
 
 .segmented-control > .segment:armed .icon {
   transition: -fx-border-color 400ms ease-out;
-}
-
-.segmented-control:disabled > .segment, .segmented-control:disabled > .segment:armed, .segmented-control:disabled > .segment:selected:armed {
-  -fx-opacity: 1;
 }
 
 .tab-pane {
@@ -5204,13 +5192,6 @@ Text {
   -fx-font-size: 17px;
 }
 
-.action-sheet .action:active, .action-sheet .cancel:active {
-  -fx-background-color: -color-pressed;
-}
-.action-sheet .destructive {
-  -fx-text-fill: -color-error;
-}
-
 .action-sheet {
   -fx-alignment: center;
 }
@@ -5230,12 +5211,16 @@ Text {
 .action-sheet .action, .action-sheet .cancel {
   -fx-alignment: center;
   -fx-text-alignment: center;
-  -fx-text-fill: -color-primary;
-  -fx-background-color: -color-secondary-container;
+  -fx-text-fill: -color-on-secondary-container;
+  -fx-background-color: -color-alert-field-bg;
   -fx-background-radius: 999px;
+  transition: -fx-background-color 100ms cubic-bezier(0.42, 0, 0.58, 1);
+}
+.action-sheet .action:active, .action-sheet .cancel:active {
+  -fx-background-color: -color-alert-field-bg-pressed;
 }
 .action-sheet .destructive {
-  -fx-text-fill: -color-error;
+  -fx-text-fill: -color-alert-destructive-fg;
 }
 .action-sheet .action:disabled, .action-sheet .cancel:disabled {
   -fx-text-fill: -color-alert-action-fg-disabled;
@@ -5384,7 +5369,6 @@ Text {
   -fx-border-insets: 6px 0;
   -fx-border-radius: 999px;
   -fx-effect: none;
-  -fx-opacity: 1;
   -fx-text-fill: -color-chip-fg;
 }
 .toggle-button.chip:selected, .toggle-button.chip:selected:focused, .button.chip:selected, .button.chip:selected:focused, .menu-button.chip:selected, .menu-button.chip:selected:focused {
@@ -5775,7 +5759,10 @@ Text {
   -fx-rotate: 90;
 }
 .calendar-view > .title:active {
-  -fx-opacity: 0.6;
+  -fx-text-fill: -color-button-gray-fg-pressed;
+}
+.calendar-view > .title:active > .icon {
+  -fx-border-color: -color-button-primary-pressed;
 }
 .calendar-view > .title .icon, .calendar-view > .previous .icon, .calendar-view > .next .icon {
   -fx-border-color: -color-calendar-nav;

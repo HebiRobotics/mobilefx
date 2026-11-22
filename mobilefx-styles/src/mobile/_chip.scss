@@ -73,7 +73,6 @@ $inset: ($target - $height) * 0.5;
     -fx-border-insets: $inset 0;
     -fx-border-radius: $radius;
     -fx-effect: none;
-    -fx-opacity: 1;
     -fx-text-fill: -color-chip-fg;
   }
 

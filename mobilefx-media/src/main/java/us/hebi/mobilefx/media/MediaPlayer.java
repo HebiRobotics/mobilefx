@@ -33,6 +33,7 @@ import us.hebi.mobile.platform.internal.NativeHandles;
 import us.hebi.mobilefx.host.MobileFx;
 
 import java.io.IOException;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -42,9 +43,10 @@ import java.util.function.Consumer;
  * cleartext http by default. Use it from the FX thread only, other threads get an IllegalStateException. The
  * constructor prepares the media at once, paused, and copies a classpath source into the cache directory first. A
  * play() before the media is ready starts it once ready. Ready, playing and buffering follow the platform's player
- * rather than the calls, so a pause by the system (audio focus, a call) ends playing. The player pauses when the app
- * goes to the background, and at the end unless looping, where play() starts over. A player stays open until close().
- * On the desktop it plays nothing and fails with OPERATION_UNSUPPORTED right after construction.
+ * rather than the calls, so a pause by the system (audio focus, a call, headphones unplugged on both) ends playing.
+ * The player pauses when the app goes to the background, and at the end unless looping, where play() starts over. A
+ * player stays open until close(). On the desktop it plays nothing and fails with OPERATION_UNSUPPORTED right after
+ * construction.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -56,12 +58,27 @@ public final class MediaPlayer implements AutoCloseable {
      * @throws MediaException MEDIA_INACCESSIBLE when a classpath source cannot be copied
      */
     public MediaPlayer(String source) {
+        this(source, Map.of());
+    }
+
+    /**
+     * With HTTP request headers, such as a token for a protected stream, sent with every http and https request of the
+     * media, HLS playlists and segments included. File and classpath sources ignore them
+     *
+     * @throws IllegalArgumentException for a source as above, null names or values, or ones with a CR or LF
+     * @throws NullPointerException for null headers
+     * @throws MediaException MEDIA_INACCESSIBLE when a classpath source cannot be copied
+     */
+    public MediaPlayer(String source, Map<String, String> headers) {
         checkThread();
-        String url = toUrl(MediaSources.check(source));
+        MediaSources.check(source);
+        this.headers = MediaSources.checkHeaders(headers);
+        String url = toUrl(source);
         this.source = source;
         ObjectHandle player = PLAYERS.create(this);
-        try (var url0 = MobileNatives.toCString(url)) {
-            id = create0(player, url0.get());
+        try (var url0 = MobileNatives.toCString(url);
+             var headers0 = MobileNatives.toCString(MediaSources.headerLines(this.headers))) {
+            id = create0(player, url0.get(), headers0.get());
         }
         if (id == 0) {
             PLAYERS.destroy(player);
@@ -71,6 +88,11 @@ public final class MediaPlayer implements AutoCloseable {
 
     public String getSource() {
         return source;
+    }
+
+    /** The request headers as given, unmodifiable */
+    public Map<String, String> getHeaders() {
+        return headers;
     }
 
     /** Plays from the current time, from the start once the media ended without looping */
@@ -296,6 +318,7 @@ public final class MediaPlayer implements AutoCloseable {
     // with the id of a native player, a made up one in tests
     MediaPlayer(String source, int id) {
         this.source = source;
+        this.headers = Map.of();
         this.id = id;
     }
 
@@ -424,6 +447,7 @@ public final class MediaPlayer implements AutoCloseable {
     }
 
     private final String source;
+    private final Map<String, String> headers;
     private final int id;
     private boolean closed;
     // whether the native reported ready
@@ -572,8 +596,9 @@ public final class MediaPlayer implements AutoCloseable {
 
     // ================== NATIVE SECTION ==================
 
-    // the id of a new player that passes the handle to its upcalls, 0 on the desktop
-    private static int create0(ObjectHandle handle, CCharPointer url) {
+    // the id of a new player that passes the handle to its upcalls, 0 on the desktop. The headers are "Name: value"
+    // lines, empty for none
+    private static int create0(ObjectHandle handle, CCharPointer url, CCharPointer headers) {
         MobileNatives.missing();
         return 0;
     }
@@ -619,7 +644,7 @@ final class MediaPlayerSubstitutions {
 
     @Substitute
     @CFunction("mobilefx_media_player_create")
-    private static native int create0(ObjectHandle handle, CCharPointer url);
+    private static native int create0(ObjectHandle handle, CCharPointer url, CCharPointer headers);
 
     @Substitute
     @CFunction("mobilefx_media_player_play")

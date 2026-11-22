@@ -6,7 +6,12 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * The sources of Media: a URI the natives open (file, http, https) or one Java copies into the cache directory first,
@@ -32,6 +37,32 @@ final class MediaSources {
             throw new IllegalArgumentException("source has no scheme, a file path needs Path.toUri(): " + source);
         }
         return source;
+    }
+
+    // an unmodifiable copy in the given order, IllegalArgumentException for null names or values, line breaks in them
+    // and empty names or names with a colon, which the natives' "Name: value" lines could not carry
+    static Map<String, String> checkHeaders(Map<String, String> headers) {
+        Objects.requireNonNull(headers, "headers");
+        var copy = new LinkedHashMap<String, String>(headers);
+        copy.forEach((name, value) -> {
+            if (name == null || value == null) {
+                throw new IllegalArgumentException("header name or value is null: " + name + ": " + value);
+            }
+            if (hasLineBreak(name) || hasLineBreak(value)) {
+                throw new IllegalArgumentException("header has a line break: " + name);
+            }
+            if (name.isEmpty() || name.indexOf(':') >= 0) {
+                throw new IllegalArgumentException("not a header name: " + name);
+            }
+        });
+        return Collections.unmodifiableMap(copy);
+    }
+
+    // the headers as the natives take them, "Name: value" lines joined by \n, empty for none
+    static String headerLines(Map<String, String> headers) {
+        return headers.entrySet().stream()
+                .map(header -> header.getKey() + ": " + header.getValue())
+                .collect(Collectors.joining("\n"));
     }
 
     // whether the natives open the source themselves
@@ -66,6 +97,10 @@ final class MediaSources {
             }
             return file.toUri().toString();
         }
+    }
+
+    private static boolean hasLineBreak(String string) {
+        return string.indexOf('\r') >= 0 || string.indexOf('\n') >= 0;
     }
 
 }

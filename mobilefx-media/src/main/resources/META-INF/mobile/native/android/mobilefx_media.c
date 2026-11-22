@@ -54,17 +54,19 @@ static void callDouble(const char *name, int player, double value) {
 }
 
 // The player's create in the image calls this directly: the id of a new paused player, whose upcalls pass the
-// handle, 0 without Dalvik
-int mobilefx_media_player_create(void *handle, const char *url) {
+// handle, 0 without Dalvik. The headers are "Name: value" lines, empty for none
+int mobilefx_media_player_create(void *handle, const char *url, const char *headers) {
     int attached;
     jmethodID method;
-    JNIEnv *dalvikEnv = findPlayer("create", "(JLjava/lang/String;)I", &method, &attached);
+    JNIEnv *dalvikEnv = findPlayer("create", "(JLjava/lang/String;Ljava/lang/String;)I", &method, &attached);
     if (dalvikEnv == NULL) {
         return 0;
     }
     jstring dalvikUrl = mobile_platform_new_string(dalvikEnv, url);
+    jstring dalvikHeaders = mobile_platform_new_string(dalvikEnv, headers);
     jint player = (*dalvikEnv)->CallStaticIntMethod(dalvikEnv, playerClass, method, (jlong) (intptr_t) handle,
-            dalvikUrl);
+            dalvikUrl, dalvikHeaders);
+    (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikHeaders);
     (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikUrl);
     mobile_platform_detach_dalvik(dalvikEnv, attached);
     return player;

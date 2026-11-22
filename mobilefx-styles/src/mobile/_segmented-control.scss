@@ -64,7 +64,6 @@ $color-fg-disabled: -color-segment-fg !default;
       -fx-background-radius: $radius - $inset;
       -fx-border-color: -color-segment-outline;
       -fx-effect: none;
-      -fx-opacity: 1;
       -fx-text-fill: -color-segment-fg;
     }
 
@@ -242,22 +241,8 @@ $color-fg-disabled: -color-segment-fg !default;
       -color-segment-fg-selected: $color-fg-disabled;
     }
 
-    // by its colors, so the outline is not dimmed twice
-    > .segment {
-      &:disabled, &:disabled:armed, &:disabled:selected:armed {
-        -fx-opacity: 1;
-      }
-    }
-
     &:disabled > .check, > .check:dimmed {
       -fx-border-color: $color-fg-disabled;
     }
-  }
-}
-
-// a disabled control dims as a whole, its segments not again
-.segmented-control:disabled > .segment {
-  &, &:armed, &:selected:armed {
-    -fx-opacity: 1;
   }
 }

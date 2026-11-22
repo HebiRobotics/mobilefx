@@ -13,7 +13,10 @@ import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -21,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Ready, playing and buffering follow the native, every end is reported, and the player keeps to the FX thread. It
- * takes URIs with a scheme, and sources the natives cannot open are copied into the cache once
+ * takes URIs with a scheme and a checked copy of the request headers, and sources the natives cannot open are copied into the cache once
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -50,6 +53,44 @@ public class MediaPlayerTest {
             assertTrue(noScheme.getMessage().contains("Path.toUri()"), noScheme.getMessage());
             var malformed = assertThrows(IllegalArgumentException.class, () -> new MediaPlayer("C:\\clips\\clip.mp4"));
             assertTrue(malformed.getMessage().contains("Path.toUri()"), malformed.getMessage());
+        });
+    }
+
+    @Test
+    public void headersAreCopied() {
+        FxTester.runAndWait(() -> {
+            var headers = new LinkedHashMap<String, String>();
+            headers.put("Authorization", "Bearer abc");
+            headers.put("X-Client", "mobilefx");
+            try (var created = new MediaPlayer("https://example.com/live.m3u8", headers)) {
+                headers.put("X-Late", "1");
+                assertEquals(Map.of("Authorization", "Bearer abc", "X-Client", "mobilefx"), created.getHeaders());
+                assertThrows(UnsupportedOperationException.class, () -> created.getHeaders().put("X-Late", "1"));
+                assertEquals("Authorization: Bearer abc\nX-Client: mobilefx", MediaSources.headerLines(created.getHeaders()));
+            }
+            try (var created = new MediaPlayer("https://example.com/clip.mp4")) {
+                assertEquals(Map.of(), created.getHeaders());
+                assertEquals("", MediaSources.headerLines(created.getHeaders()));
+            }
+        });
+    }
+
+    @Test
+    public void headersAreChecked() {
+        FxTester.runAndWait(() -> {
+            String source = "https://example.com/clip.mp4";
+            assertThrows(NullPointerException.class, () -> new MediaPlayer(source, null));
+            var nullName = new HashMap<String, String>();
+            nullName.put(null, "value");
+            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, nullName));
+            var nullValue = new HashMap<String, String>();
+            nullValue.put("Name", null);
+            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, nullValue));
+            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Name", "a\r\nX-Injected: 1")));
+            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na\nme", "value")));
+            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("", "value")));
+            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na: me", "value")));
+            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(null, Map.of()), "the source first");
         });
     }
 
