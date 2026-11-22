@@ -1,0 +1,65 @@
+package us.hebi.mobilefx.maps;
+
+import java.util.Objects;
+
+/**
+ * MapCamera as Google's CameraPosition: the point at the map's center, Google's zoom level, where 0 shows the world in
+ * 256 points and each level doubles it, the bearing clockwise from north [deg] and the tilt from straight down [deg].
+ *
+ * @author Florian Enner
+ * @since 22 Nov 2026
+ */
+public final class MapCamera {
+
+    public MapCamera(LatLng target, double zoom, double bearing, double tilt) {
+        this.target = Objects.requireNonNull(target, "target");
+        this.zoom = zoom;
+        this.bearing = bearing;
+        this.tilt = tilt;
+    }
+
+    /** The point at the map's center */
+    public LatLng getTarget() {
+        return target;
+    }
+
+    /** Google's zoom level, 0 for the world in 256 points, twice as large per level */
+    public double getZoom() {
+        return zoom;
+    }
+
+    /** The direction up on the map, clockwise from north [deg] */
+    public double getBearing() {
+        return bearing;
+    }
+
+    /** The view's angle from straight down [deg] */
+    public double getTilt() {
+        return tilt;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof MapCamera other
+                && target.equals(other.target)
+                && Double.compare(zoom, other.zoom) == 0
+                && Double.compare(bearing, other.bearing) == 0
+                && Double.compare(tilt, other.tilt) == 0;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(target, zoom, bearing, tilt);
+    }
+
+    @Override
+    public String toString() {
+        return "MapCamera [target = " + target + ", zoom = " + zoom + ", bearing = " + bearing + ", tilt = " + tilt + "]";
+    }
+
+    private final LatLng target;
+    private final double zoom;
+    private final double bearing;
+    private final double tilt;
+
+}

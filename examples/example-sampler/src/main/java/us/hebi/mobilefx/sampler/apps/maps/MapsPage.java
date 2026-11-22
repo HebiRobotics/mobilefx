@@ -11,6 +11,7 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.location.MobileLocation;
 import us.hebi.mobile.location.MobileLocation.LocationListener;
@@ -22,11 +23,14 @@ import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileRoot;
-import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.SearchBar;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
+import us.hebi.mobilefx.maps.LatLng;
+import us.hebi.mobilefx.maps.MapCamera;
+import us.hebi.mobilefx.maps.MapView;
+import us.hebi.mobilefx.maps.MapView.MapType;
 import us.hebi.mobilefx.sampler.LookMenu;
 import us.hebi.mobilefx.sampler.SamplerPages;
 
@@ -47,6 +51,7 @@ public final class MapsPage extends Page {
     MapsPage() {
         super("Native Maps");
         map.setAccessibleText("Map of Pittsburgh");
+        map.moveCamera(camera(LATITUDE, LONGITUDE));
         search.setPromptText("Search Maps");
         search.setResults(Page.scrollPane(suggestions));
         search.textProperty().addListener(obs -> match());
@@ -63,9 +68,9 @@ public final class MapsPage extends Page {
         search.setLeading(back);
         search.getActions().addAll(look, settings);
 
-        var standard = type("Standard", MapView.STANDARD);
-        var satellite = type("Satellite", MapView.SATELLITE);
-        var hybrid = type("Hybrid", MapView.HYBRID);
+        var standard = type("Standard", MapType.STANDARD);
+        var satellite = type("Satellite", MapType.SATELLITE);
+        var hybrid = type("Hybrid", MapType.HYBRID);
         new ToggleGroup().getToggles().addAll(standard, satellite, hybrid);
         standard.setSelected(true);
         types.getItems().addAll(standard, satellite, hybrid, new SeparatorMenuItem(), underBars);
@@ -93,7 +98,7 @@ public final class MapsPage extends Page {
                 map.close();
             } else if (old == null) {
                 if (MobileLocation.checkPermission() == PermissionStatus.GRANTED) {
-                    map.showUserLocation();
+                    map.setShowsUserLocation(true);
                 }
             }
         });
@@ -154,7 +159,7 @@ public final class MapsPage extends Page {
     private void pick(Place place) {
         search.setExpanded(false);
         search.setText("");
-        map.center(place.latitude(), place.longitude());
+        map.animateCamera(camera(place.latitude(), place.longitude()), MOVE);
     }
 
     // asks for the location the first time, then shows the user's dot and moves the map to the next fix, a snackbar
@@ -167,7 +172,7 @@ public final class MapsPage extends Page {
             MobileLocation.addListener(located, Platform::runLater);
             if (status == PermissionStatus.GRANTED && MobileLocation.start()) {
                 locating = true;
-                map.showUserLocation();
+                map.setShowsUserLocation(true);
             } else {
                 MobileLocation.removeListener(located);
                 if (MobileLocation.isEnabled()) {
@@ -191,14 +196,26 @@ public final class MapsPage extends Page {
     private record Place(String name, double latitude, double longitude) {
     }
 
-    private RadioMenuItem type(String name, int type) {
+    // a city block around the point [deg]
+    private static MapCamera camera(double latitudeDeg, double longitudeDeg) {
+        return new MapCamera(new LatLng(latitudeDeg, longitudeDeg), ZOOM, 0, 0);
+    }
+
+    private RadioMenuItem type(String name, MapType type) {
         var item = new RadioMenuItem(name);
         item.setOnAction(event -> {
-            map.setType(type);
+            map.setMapType(type);
             item.setSelected(true);
         });
         return item;
     }
+
+    // HEBI's office at 3577 Bigelow Blvd, Pittsburgh (Census geocoder) [deg]
+    private static final double LATITUDE = 40.4589;
+    private static final double LONGITUDE = -79.9584;
+    // Google's zoom level of 600 m across a 393 pt wide phone at the office's latitude, as MapKit showed it before
+    private static final double ZOOM = 16.25;
+    private static final Duration MOVE = Duration.millis(500);
 
     // Material's location_on, SF Symbols' mappin
     public static final Icon PLACE = Icon.ofPath("place", "Place", "M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"
@@ -210,14 +227,14 @@ public final class MapsPage extends Page {
     private static final Icon LAYERS = Icon.ofPath("layers", "Map options", "M12 3l9 6-9 6-9-6zM3 14l9 6 9-6");
     private static final String STYLESHEET = MapsPage.class.getResource("maps.css").toExternalForm();
     private static final List<Place> PLACES = List.of(
-            new Place("HEBI Robotics", MapView.LATITUDE, MapView.LONGITUDE),
+            new Place("HEBI Robotics", LATITUDE, LONGITUDE),
             new Place("Point State Park", 40.4415, -80.0086),
             new Place("Carnegie Science Center", 40.4455, -80.0182));
 
     private final VBox suggestions = new VBox();
 
     private final StackPane content = new StackPane();
-    private final MapView map = new MapView(MobileTheme.isDark());
+    private final MapView map = new MapView();
     private final IconButton back = new IconButton(Icons.ARROW_BACK, button -> MobileRoot.of(button).back());
     private final SearchBar search = new SearchBar();
     private final MenuButton look = LookMenu.create();
@@ -229,7 +246,7 @@ public final class MapsPage extends Page {
     private final LocationListener located = fix -> {
         if (locating) {
             stopLocating();
-            map.center(fix.getLatitude(), fix.getLongitude());
+            map.animateCamera(camera(fix.getLatitude(), fix.getLongitude()), MOVE);
         }
     };
 

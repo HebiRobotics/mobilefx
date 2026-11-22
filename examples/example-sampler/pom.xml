@@ -91,6 +91,11 @@
             <groupId>us.hebi.mobilefx</groupId>
             <artifactId>mobilefx-media</artifactId>
         </dependency>
+        <!-- the Native Maps demo -->
+        <dependency>
+            <groupId>us.hebi.mobilefx</groupId>
+            <artifactId>mobilefx-maps</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>

@@ -1,2 +1,0 @@
-# The Maps app's Google map, which MapsView shows
-com.google.android.gms:play-services-maps:20.1.0

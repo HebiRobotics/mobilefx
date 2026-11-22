@@ -63,6 +63,7 @@
         <module>mobilefx-web</module>
         <module>mobilefx-media</module>
         <module>mobilefx-camera</module>
+        <module>mobilefx-maps</module>
         <module>examples</module>
     </modules>
 
@@ -137,6 +138,11 @@
             <dependency>
                 <groupId>us.hebi.mobilefx</groupId>
                 <artifactId>mobilefx-media</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>us.hebi.mobilefx</groupId>
+                <artifactId>mobilefx-maps</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

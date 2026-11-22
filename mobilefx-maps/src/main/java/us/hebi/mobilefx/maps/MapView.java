@@ -1,0 +1,679 @@
+package us.hebi.mobilefx.maps;
+
+import com.oracle.svm.core.annotate.Substitute;
+import com.oracle.svm.core.annotate.TargetClass;
+import javafx.application.Platform;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.event.EventHandler;
+import javafx.event.EventType;
+import javafx.geometry.Insets;
+import javafx.util.Duration;
+import org.graalvm.nativeimage.IsolateThread;
+import org.graalvm.nativeimage.ObjectHandle;
+import org.graalvm.nativeimage.Platform.ANDROID;
+import org.graalvm.nativeimage.Platform.IOS;
+import org.graalvm.nativeimage.Platforms;
+import org.graalvm.nativeimage.c.function.CEntryPoint;
+import org.graalvm.nativeimage.c.function.CFunction;
+import org.graalvm.nativeimage.c.type.CCharPointer;
+import us.hebi.mobile.platform.MobileNatives;
+import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobile.platform.NativeViewHandle;
+import us.hebi.mobile.platform.internal.NativeHandles;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.NativeView;
+import us.hebi.mobilefx.host.MobileFx;
+
+import java.util.Objects;
+import java.util.function.Consumer;
+
+/**
+ * MapView as MKMapView and Google's MapView: the platform's map, light or dark as the scene's appearance, a plain
+ * surface on Android without Play services or an API key (com.google.android.geo.API_KEY in the app's manifest).
+ * Screen readers enter the map, and its owner closes it. On the desktop it shows NativeView's placeholder.
+ *
+ * @author Florian Enner
+ * @since 18 Nov 2026
+ */
+public class MapView extends NativeView {
+
+    /** The map's look, MapKit's standard, imagery and hybrid configurations and Google's normal, satellite and hybrid */
+    public enum MapType {
+        STANDARD, SATELLITE, HYBRID,
+        /** Google's terrain, STANDARD on iOS, which has none */
+        TERRAIN
+    }
+
+    /** A new map of the whole world, at Google's zoom 2 over 0, 0 */
+    public MapView() {
+        var self = new MapView[1];
+        ObjectHandle upcalls = MAPS.create(self);
+        var map = NativeViewHandle.of(create0(upcalls, MobileTheme.isDark() ? 1 : 0));
+        if (map.getId() == 0) {
+            MAPS.destroy(upcalls);
+        }
+        map.setOnAppearance(appearance -> setDark(map, appearance == MobilePlatform.Appearance.DARK));
+        super(MobileFx.handleOf(map));
+        self[0] = this;
+        setNativeAccessibility(true);
+        accessibleTextProperty().addListener(observable -> setDescription());
+        moveCamera(WORLD);
+    }
+
+    /** Moves the map to the camera at once, nothing once it is closed */
+    public void moveCamera(MapCamera camera) {
+        setCamera(Objects.requireNonNull(camera, "camera"), 0);
+    }
+
+    /**
+     * Moves the map to the camera, animated for the duration on Android and in MapKit's own time on iOS, nothing once
+     * it is closed
+     */
+    public void animateCamera(MapCamera camera, Duration duration) {
+        Objects.requireNonNull(camera, "camera");
+        Objects.requireNonNull(duration, "duration");
+        setCamera(camera, (int) Math.max(1, Math.min(Integer.MAX_VALUE, Math.round(duration.toMillis()))));
+    }
+
+    public final MapCamera getCamera() {
+        return camera.get();
+    }
+
+    /**
+     * The camera the map shows, read back from the platform's map per frame while it moves and once it stops. On the
+     * desktop the camera of the last move
+     */
+    public final ReadOnlyObjectProperty<MapCamera> cameraProperty() {
+        return camera.getReadOnlyProperty();
+    }
+
+    public final EventHandler<? super MapCameraEvent> getOnCameraMoveStarted() {
+        return onCameraMoveStarted.get();
+    }
+
+    public final void setOnCameraMoveStarted(EventHandler<? super MapCameraEvent> value) {
+        onCameraMoveStarted.set(value);
+    }
+
+    /** Called when the camera starts to move, by the user's gesture or by the app */
+    public final ObjectProperty<EventHandler<? super MapCameraEvent>> onCameraMoveStartedProperty() {
+        return onCameraMoveStarted;
+    }
+
+    public final EventHandler<? super MapCameraEvent> getOnCameraMove() {
+        return onCameraMove.get();
+    }
+
+    public final void setOnCameraMove(EventHandler<? super MapCameraEvent> value) {
+        onCameraMove.set(value);
+    }
+
+    /** Called per frame while the camera moves */
+    public final ObjectProperty<EventHandler<? super MapCameraEvent>> onCameraMoveProperty() {
+        return onCameraMove;
+    }
+
+    public final EventHandler<? super MapCameraEvent> getOnCameraIdle() {
+        return onCameraIdle.get();
+    }
+
+    public final void setOnCameraIdle(EventHandler<? super MapCameraEvent> value) {
+        onCameraIdle.set(value);
+    }
+
+    /** Called once the camera stopped */
+    public final ObjectProperty<EventHandler<? super MapCameraEvent>> onCameraIdleProperty() {
+        return onCameraIdle;
+    }
+
+    public final EventHandler<? super MapEvent> getOnMapClicked() {
+        return onMapClicked.get();
+    }
+
+    public final void setOnMapClicked(EventHandler<? super MapEvent> value) {
+        onMapClicked.set(value);
+    }
+
+    /** Called when the user taps the map */
+    public final ObjectProperty<EventHandler<? super MapEvent>> onMapClickedProperty() {
+        return onMapClicked;
+    }
+
+    public final EventHandler<? super MapEvent> getOnMapLongPressed() {
+        return onMapLongPressed.get();
+    }
+
+    public final void setOnMapLongPressed(EventHandler<? super MapEvent> value) {
+        onMapLongPressed.set(value);
+    }
+
+    /** Called once when the user presses the map for long */
+    public final ObjectProperty<EventHandler<? super MapEvent>> onMapLongPressedProperty() {
+        return onMapLongPressed;
+    }
+
+    public final MapType getMapType() {
+        return mapType.get();
+    }
+
+    public final void setMapType(MapType value) {
+        mapType.set(value);
+    }
+
+    /** The map's look, STANDARD by default */
+    public final ObjectProperty<MapType> mapTypeProperty() {
+        return mapType;
+    }
+
+    public final boolean isShowsUserLocation() {
+        return showsUserLocation.get();
+    }
+
+    public final void setShowsUserLocation(boolean value) {
+        showsUserLocation.set(value);
+    }
+
+    /** The user's location as the platform's dot, false by default. It shows only once the app has the permission */
+    public final BooleanProperty showsUserLocationProperty() {
+        return showsUserLocation;
+    }
+
+    public final Insets getMapPadding() {
+        return mapPadding.get();
+    }
+
+    public final void setMapPadding(Insets value) {
+        mapPadding.set(value);
+    }
+
+    /**
+     * The insets [scene px] that keep the map's logo, attribution and controls off the view's edges, empty by default.
+     * On iOS they replace the map's own safe area once set
+     */
+    public final ObjectProperty<Insets> mapPaddingProperty() {
+        return mapPadding;
+    }
+
+    public final boolean isShowsCompass() {
+        return showsCompass.get();
+    }
+
+    public final void setShowsCompass(boolean value) {
+        showsCompass.set(value);
+    }
+
+    /** The platform's compass, true by default, which both platforms show only once the map is rotated */
+    public final BooleanProperty showsCompassProperty() {
+        return showsCompass;
+    }
+
+    public final boolean isShowsBuildings() {
+        return showsBuildings.get();
+    }
+
+    public final void setShowsBuildings(boolean value) {
+        showsBuildings.set(value);
+    }
+
+    /** The buildings' shapes, true by default */
+    public final BooleanProperty showsBuildingsProperty() {
+        return showsBuildings;
+    }
+
+    public final boolean isShowsTraffic() {
+        return showsTraffic.get();
+    }
+
+    public final void setShowsTraffic(boolean value) {
+        showsTraffic.set(value);
+    }
+
+    /** The traffic on the roads, false by default */
+    public final BooleanProperty showsTrafficProperty() {
+        return showsTraffic;
+    }
+
+    public final boolean isShowsPointsOfInterest() {
+        return showsPointsOfInterest.get();
+    }
+
+    public final void setShowsPointsOfInterest(boolean value) {
+        showsPointsOfInterest.set(value);
+    }
+
+    /** The shops, restaurants and other places of interest, true by default */
+    public final BooleanProperty showsPointsOfInterestProperty() {
+        return showsPointsOfInterest;
+    }
+
+    public final boolean isScrollGesturesEnabled() {
+        return scrollGesturesEnabled.get();
+    }
+
+    public final void setScrollGesturesEnabled(boolean value) {
+        scrollGesturesEnabled.set(value);
+    }
+
+    /** Whether the user's drag moves the map, true by default */
+    public final BooleanProperty scrollGesturesEnabledProperty() {
+        return scrollGesturesEnabled;
+    }
+
+    public final boolean isZoomGesturesEnabled() {
+        return zoomGesturesEnabled.get();
+    }
+
+    public final void setZoomGesturesEnabled(boolean value) {
+        zoomGesturesEnabled.set(value);
+    }
+
+    /** Whether the user's pinch and double tap zoom the map, true by default */
+    public final BooleanProperty zoomGesturesEnabledProperty() {
+        return zoomGesturesEnabled;
+    }
+
+    public final boolean isRotateGesturesEnabled() {
+        return rotateGesturesEnabled.get();
+    }
+
+    public final void setRotateGesturesEnabled(boolean value) {
+        rotateGesturesEnabled.set(value);
+    }
+
+    /** Whether the user's twist rotates the map, true by default */
+    public final BooleanProperty rotateGesturesEnabledProperty() {
+        return rotateGesturesEnabled;
+    }
+
+    public final boolean isTiltGesturesEnabled() {
+        return tiltGesturesEnabled.get();
+    }
+
+    public final void setTiltGesturesEnabled(boolean value) {
+        tiltGesturesEnabled.set(value);
+    }
+
+    /** Whether the user's two-finger drag tilts the map, true by default */
+    public final BooleanProperty tiltGesturesEnabledProperty() {
+        return tiltGesturesEnabled;
+    }
+
+    public final double getMinZoom() {
+        return minZoom.get();
+    }
+
+    public final void setMinZoom(double value) {
+        minZoom.set(value);
+    }
+
+    /**
+     * The smallest zoom level the camera takes, NaN by default for the platform's own. Approximate on iOS, which
+     * limits the camera's distance as converted at the current latitude and view size
+     */
+    public final DoubleProperty minZoomProperty() {
+        return minZoom;
+    }
+
+    public final double getMaxZoom() {
+        return maxZoom.get();
+    }
+
+    public final void setMaxZoom(double value) {
+        maxZoom.set(value);
+    }
+
+    /** The largest zoom level the camera takes, NaN by default for the platform's own. Approximate on iOS as minZoom */
+    public final DoubleProperty maxZoomProperty() {
+        return maxZoom;
+    }
+
+    public final LatLngBounds getCameraBounds() {
+        return cameraBounds.get();
+    }
+
+    public final void setCameraBounds(LatLngBounds value) {
+        cameraBounds.set(value);
+    }
+
+    /** The area the camera's target stays in, null by default for anywhere */
+    public final ObjectProperty<LatLngBounds> cameraBoundsProperty() {
+        return cameraBounds;
+    }
+
+    // moves for 0 [ms], animates above
+    private void setCamera(MapCamera camera, int durationMs) {
+        int id = getNativeId();
+        if (id != 0) {
+            LatLng target = camera.getTarget();
+            moveCamera0(id, target.getLatitude(), target.getLongitude(), camera.getZoom(), camera.getBearing(),
+                    camera.getTilt(), durationMs);
+        } else if (!isClosed()) {
+            this.camera.set(camera);
+        }
+    }
+
+    // The platform's camera, then its event: 0 move started, 1 move, 2 idle. Nothing once closed
+    void cameraChanged(int type, double latitude, double longitude, double zoom, double bearing, double tilt,
+            boolean gesture) {
+        if (isClosed()) {
+            return;
+        }
+        EventType<MapCameraEvent> eventType = switch (type) {
+            case 0 -> MapCameraEvent.CAMERA_MOVE_STARTED;
+            case 1 -> MapCameraEvent.CAMERA_MOVE;
+            default -> MapCameraEvent.CAMERA_IDLE;
+        };
+        camera.set(new MapCamera(new LatLng(latitude, longitude), zoom, bearing, tilt));
+        fireEvent(new MapCameraEvent(this, eventType, getCamera(), gesture && type == 0));
+    }
+
+    // The platform's tap or long press: 0 clicked, 1 long pressed. Nothing once closed
+    void pressed(int type, double latitude, double longitude) {
+        if (isClosed()) {
+            return;
+        }
+        EventType<MapEvent> eventType = type == 1 ? MapEvent.MAP_LONG_PRESSED : MapEvent.MAP_CLICKED;
+        fireEvent(new MapEvent(this, eventType, new LatLng(latitude, longitude)));
+    }
+
+    // the node's accessible text as the map's own description
+    private void setDescription() {
+        if (getNativeId() != 0) {
+            try (var text = MobileNatives.toCString(getAccessibleText() == null ? "" : getAccessibleText())) {
+                setDescription0(getNativeId(), text.get());
+            }
+        }
+    }
+
+    private void setZoomRange() {
+        if (getNativeId() != 0) {
+            setZoomRange0(getNativeId(), getMinZoom(), getMaxZoom());
+        }
+    }
+
+    // one of the options of setOption0, true or false
+    private BooleanProperty option(String name, int option, boolean initialValue) {
+        return new SimpleBooleanProperty(this, name, initialValue) {
+            @Override
+            protected void invalidated() {
+                if (getNativeId() != 0) {
+                    setOption0(getNativeId(), option, get() ? 1 : 0);
+                }
+            }
+        };
+    }
+
+    private static void setDark(NativeViewHandle map, boolean dark) {
+        int id = map.getId();
+        if (id != 0) {
+            setDark0(id, dark ? 1 : 0);
+        }
+    }
+
+    private final ReadOnlyObjectWrapper<MapCamera> camera = new ReadOnlyObjectWrapper<>(this, "camera", WORLD);
+    private final ObjectProperty<EventHandler<? super MapCameraEvent>> onCameraMoveStarted =
+            new SimpleObjectProperty<>(this, "onCameraMoveStarted") {
+                @Override
+                protected void invalidated() {
+                    setEventHandler(MapCameraEvent.CAMERA_MOVE_STARTED, get());
+                }
+            };
+    private final ObjectProperty<EventHandler<? super MapCameraEvent>> onCameraMove =
+            new SimpleObjectProperty<>(this, "onCameraMove") {
+                @Override
+                protected void invalidated() {
+                    setEventHandler(MapCameraEvent.CAMERA_MOVE, get());
+                }
+            };
+    private final ObjectProperty<EventHandler<? super MapCameraEvent>> onCameraIdle =
+            new SimpleObjectProperty<>(this, "onCameraIdle") {
+                @Override
+                protected void invalidated() {
+                    setEventHandler(MapCameraEvent.CAMERA_IDLE, get());
+                }
+            };
+    private final ObjectProperty<EventHandler<? super MapEvent>> onMapClicked =
+            new SimpleObjectProperty<>(this, "onMapClicked") {
+                @Override
+                protected void invalidated() {
+                    setEventHandler(MapEvent.MAP_CLICKED, get());
+                }
+            };
+    private final ObjectProperty<EventHandler<? super MapEvent>> onMapLongPressed =
+            new SimpleObjectProperty<>(this, "onMapLongPressed") {
+                @Override
+                protected void invalidated() {
+                    setEventHandler(MapEvent.MAP_LONG_PRESSED, get());
+                }
+            };
+    private final ObjectProperty<MapType> mapType = new SimpleObjectProperty<>(this, "mapType", MapType.STANDARD) {
+        @Override
+        protected void invalidated() {
+            MapType type = get() == null ? MapType.STANDARD : get();
+            if (getNativeId() != 0) {
+                setType0(getNativeId(), type.ordinal());
+            }
+        }
+    };
+    private final BooleanProperty showsUserLocation = new SimpleBooleanProperty(this, "showsUserLocation") {
+        @Override
+        protected void invalidated() {
+            if (getNativeId() != 0) {
+                showUserLocation0(getNativeId(), get() ? 1 : 0);
+            }
+        }
+    };
+    private final ObjectProperty<Insets> mapPadding = new SimpleObjectProperty<>(this, "mapPadding", Insets.EMPTY) {
+        @Override
+        protected void invalidated() {
+            Insets insets = get() == null ? Insets.EMPTY : get();
+            if (getNativeId() != 0) {
+                setPadding0(getNativeId(), insets.getTop(), insets.getRight(), insets.getBottom(), insets.getLeft());
+            }
+        }
+    };
+    private final BooleanProperty showsCompass = option("showsCompass", COMPASS, true);
+    private final BooleanProperty showsBuildings = option("showsBuildings", BUILDINGS, true);
+    private final BooleanProperty showsTraffic = option("showsTraffic", TRAFFIC, false);
+    private final BooleanProperty showsPointsOfInterest = option("showsPointsOfInterest", POINTS_OF_INTEREST, true);
+    private final BooleanProperty scrollGesturesEnabled = option("scrollGesturesEnabled", SCROLL_GESTURES, true);
+    private final BooleanProperty zoomGesturesEnabled = option("zoomGesturesEnabled", ZOOM_GESTURES, true);
+    private final BooleanProperty rotateGesturesEnabled = option("rotateGesturesEnabled", ROTATE_GESTURES, true);
+    private final BooleanProperty tiltGesturesEnabled = option("tiltGesturesEnabled", TILT_GESTURES, true);
+    private final DoubleProperty minZoom = new SimpleDoubleProperty(this, "minZoom", Double.NaN) {
+        @Override
+        protected void invalidated() {
+            setZoomRange();
+        }
+    };
+    private final DoubleProperty maxZoom = new SimpleDoubleProperty(this, "maxZoom", Double.NaN) {
+        @Override
+        protected void invalidated() {
+            setZoomRange();
+        }
+    };
+    private final ObjectProperty<LatLngBounds> cameraBounds = new SimpleObjectProperty<>(this, "cameraBounds") {
+        @Override
+        protected void invalidated() {
+            LatLngBounds bounds = get();
+            if (getNativeId() == 0) {
+                return;
+            }
+            if (bounds == null) {
+                setCameraBounds0(getNativeId(), Double.NaN, Double.NaN, Double.NaN, Double.NaN);
+            } else {
+                setCameraBounds0(getNativeId(), bounds.getSouthwest().getLatitude(),
+                        bounds.getSouthwest().getLongitude(), bounds.getNortheast().getLatitude(),
+                        bounds.getNortheast().getLongitude());
+            }
+        }
+    };
+
+    // the options of setOption0
+    private static final int COMPASS = 0;
+    private static final int BUILDINGS = 1;
+    private static final int TRAFFIC = 2;
+    private static final int POINTS_OF_INTEREST = 3;
+    private static final int SCROLL_GESTURES = 4;
+    private static final int ZOOM_GESTURES = 5;
+    private static final int ROTATE_GESTURES = 6;
+    private static final int TILT_GESTURES = 7;
+
+    // Google's zoom 2 over 0, 0
+    private static final MapCamera WORLD = new MapCamera(new LatLng(0, 0), 2, 0, 0);
+    // to a one-element holder per map, since the handle goes to create0 before the constructor's super
+    private static final NativeHandles<MapView[]> MAPS = new NativeHandles<>("map view");
+
+    // ================== UPCALLS ==================
+
+    // On the OS's main thread, which is the FX thread on iOS
+    private static void onFx(ObjectHandle handle, Consumer<MapView> event) {
+        MapView[] map = MAPS.get(handle);
+        onFx(() -> event.accept(map[0]));
+    }
+
+    private static void onFx(Runnable deliver) {
+        if (Platform.isFxApplicationThread()) {
+            try {
+                deliver.run();
+            } catch (Throwable e) {
+                Thread thread = Thread.currentThread();
+                thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+            }
+        } else {
+            Platform.runLater(deliver);
+        }
+    }
+
+    // 0 move started, 1 move, 2 idle, gesture 1 for a start by the user's gesture
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_maps_on_camera")
+    static void onCamera(IsolateThread thread, ObjectHandle handle, int type, double latitude, double longitude,
+            double zoom, double bearing, double tilt, int gesture) {
+        onFx(handle, map -> map.cameraChanged(type, latitude, longitude, zoom, bearing, tilt, gesture != 0));
+    }
+
+    // 0 clicked, 1 long pressed, at the point of the map under the finger
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_maps_on_press")
+    static void onPress(IsolateThread thread, ObjectHandle handle, int type, double latitude, double longitude) {
+        onFx(handle, map -> map.pressed(type, latitude, longitude));
+    }
+
+    // the native close's last step
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_maps_on_unregister")
+    static void onUnregister(IsolateThread thread, ObjectHandle handle) {
+        MAPS.destroy(handle);
+    }
+
+    // ================== NATIVE SECTION ==================
+
+    // the id of a new map that passes the handle to its upcalls, dark for 1, 0 on the desktop
+    private static int create0(ObjectHandle handle, int dark) {
+        MobileNatives.missing();
+        return 0;
+    }
+
+    // moves the map's camera at once for 0 [ms], else animated
+    private static void moveCamera0(int id, double latitude, double longitude, double zoom, double bearing,
+            double tilt, int durationMs) {
+        MobileNatives.missing();
+    }
+
+    // 0 standard, 1 satellite, 2 hybrid, 3 terrain
+    private static void setType0(int id, int type) {
+        MobileNatives.missing();
+    }
+
+    // dark for 1, else light
+    private static void setDark0(int id, int dark) {
+        MobileNatives.missing();
+    }
+
+    // the dot for 1, none for 0
+    private static void showUserLocation0(int id, int shown) {
+        MobileNatives.missing();
+    }
+
+    // Google's padding [dp] on Android, MapKit's layoutMargins [pt] on iOS
+    private static void setPadding0(int id, double top, double right, double bottom, double left) {
+        MobileNatives.missing();
+    }
+
+    // one of COMPASS to TILT_GESTURES on for 1, off for 0
+    private static void setOption0(int id, int option, int on) {
+        MobileNatives.missing();
+    }
+
+    // the zoom levels the camera stays in, NaN for the platform's own
+    private static void setZoomRange0(int id, double min, double max) {
+        MobileNatives.missing();
+    }
+
+    // the area [deg] the camera's target stays in, NaN for anywhere
+    private static void setCameraBounds0(int id, double south, double west, double north, double east) {
+        MobileNatives.missing();
+    }
+
+    // the map's description for screen readers, empty for none
+    private static void setDescription0(int id, CCharPointer text) {
+        MobileNatives.missing();
+    }
+
+}
+
+// see META-INF/mobile/native/android/mobilefx_maps.c and ios/mobilefx_maps.m
+@Platforms({ANDROID.class, IOS.class})
+@TargetClass(MapView.class)
+final class MapViewSubstitutions {
+
+    @Substitute
+    @CFunction("mobilefx_maps_create")
+    private static native int create0(ObjectHandle handle, int dark);
+
+    @Substitute
+    @CFunction("mobilefx_maps_move_camera")
+    private static native void moveCamera0(int id, double latitude, double longitude, double zoom, double bearing,
+            double tilt, int durationMs);
+
+    @Substitute
+    @CFunction("mobilefx_maps_set_type")
+    private static native void setType0(int id, int type);
+
+    @Substitute
+    @CFunction("mobilefx_maps_set_dark")
+    private static native void setDark0(int id, int dark);
+
+    @Substitute
+    @CFunction("mobilefx_maps_show_user_location")
+    private static native void showUserLocation0(int id, int shown);
+
+    @Substitute
+    @CFunction("mobilefx_maps_set_padding")
+    private static native void setPadding0(int id, double top, double right, double bottom, double left);
+
+    @Substitute
+    @CFunction("mobilefx_maps_set_option")
+    private static native void setOption0(int id, int option, int on);
+
+    @Substitute
+    @CFunction("mobilefx_maps_set_zoom_range")
+    private static native void setZoomRange0(int id, double min, double max);
+
+    @Substitute
+    @CFunction("mobilefx_maps_set_camera_bounds")
+    private static native void setCameraBounds0(int id, double south, double west, double north, double east);
+
+    @Substitute
+    @CFunction("mobilefx_maps_set_description")
+    private static native void setDescription0(int id, CCharPointer text);
+
+}
