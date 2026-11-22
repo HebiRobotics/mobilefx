@@ -6,11 +6,19 @@
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
     </queries>
-    <!-- Ends a sign-in in a plain Custom Tab. The build adds the intent filter of the app's callback scheme -->
+    <!-- Ends a sign-in in a plain Custom Tab. The build fills in -Dmobile.browser.callbackScheme, the app's scheme,
+         and leaves the intent filter out without it -->
     <application>
         <activity android:name="us.hebi.mobile.browser.android.RedirectActivity"
                   android:theme="@android:style/Theme.Translucent.NoTitleBar"
                   android:exported="true"
-                  android:launchMode="singleTask" />
+                  android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${mobile.browser.callbackScheme}" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

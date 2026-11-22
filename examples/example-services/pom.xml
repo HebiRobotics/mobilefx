@@ -54,6 +54,10 @@
             <artifactId>mobile-pictures</artifactId>
         </dependency>
         <dependency>
+            <groupId>us.hebi.mobile</groupId>
+            <artifactId>mobile-browser</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
         </dependency>
@@ -66,6 +70,10 @@
                 <artifactId>native-maven-plugin</artifactId>
                 <configuration>
                     <mainClass>us.hebi.mobilefx.example.services.ServicesApp</mainClass>
+                    <!-- the Browser page's sign-in on Android browsers without an Auth Tab -->
+                    <buildArgs combine.children="append">
+                        <buildArg>-Dmobile.browser.callbackScheme=us.hebi.services.signin</buildArg>
+                    </buildArgs>
                 </configuration>
             </plugin>
         </plugins>

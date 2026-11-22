@@ -164,7 +164,8 @@ $chrono-cell-padding: 0.083333em $cell-padding-x 0.083333em 0.333333em;
       }
 
       // a day the cell factory disables, in quaternaryLabel on iOS as UICalendarView's days outside its range
-      // (native-reference.md, "Disabled menus, tabs, calendars, wheels"), onSurface at 0.38 on Android as Compose's disabledDayContentColor (DatePicker.kt:528)
+      // (native-reference.md, "Disabled menus, tabs, calendars, wheels"), onSurface at 0.38 on Android as Compose's
+      // disabledDayContentColor (androidx-main 0fdef378, DatePicker.kt:604-606)
       &:disabled {
         @if platform.$ios {
           -fx-text-fill: -color-content-disabled-variant;

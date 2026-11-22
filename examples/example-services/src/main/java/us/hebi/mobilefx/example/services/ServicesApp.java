@@ -48,6 +48,7 @@ public class ServicesApp implements MobileApplication {
         pages.put("Pictures", PicturesPage::new);
         pages.put("Settings", SettingsPage::new);
         pages.put("Secure storage", SecureStoragePage::new);
+        pages.put("Browser", BrowserPage::new);
 
         pages.forEach((name, create) -> {
             Button open = new Button(name);

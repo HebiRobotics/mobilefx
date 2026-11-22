@@ -1,5 +1,6 @@
 // iOS natives of MobileBrowser, linked into the image: SFSafariViewController, presented on the main
-// thread from the view controller in front. Its delegate calls back into the image.
+// thread from the view controller in front, and ASWebAuthenticationSession for the sign-in. Their
+// delegate and handler call back into the image.
 
 #import <UIKit/UIKit.h>
 #import <SafariServices/SafariServices.h>
@@ -24,7 +25,8 @@ static void browserClosed(SFSafariViewController *browser) {
     }
 }
 
-static UIViewController *frontViewController(void) {
+// The key window of the foreground scene, otherwise a window of the last scene
+static UIWindow *frontWindow(void) {
     UIWindow *window = nil;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if ([scene isKindOfClass:UIWindowScene.class]) {
@@ -35,7 +37,11 @@ static UIViewController *frontViewController(void) {
             }
         }
     }
-    UIViewController *controller = window.rootViewController;
+    return window;
+}
+
+static UIViewController *frontViewController(void) {
+    UIViewController *controller = frontWindow().rootViewController;
     while (controller.presentedViewController != nil) {
         controller = controller.presentedViewController;
     }
@@ -136,14 +142,15 @@ void mobile_browser_close(void) {
     });
 }
 
-// Shows the sign-in over the window of the view controller in front
+// Shows the sign-in over the window of the view controller in front, the front window when that has none
 @interface MobileBrowserSignInPresenter : NSObject <ASWebAuthenticationPresentationContextProviding>
 @end
 
 @implementation MobileBrowserSignInPresenter
 
 - (ASPresentationAnchor)presentationAnchorForWebAuthenticationSession:(ASWebAuthenticationSession *)session {
-    return frontViewController().view.window;
+    UIWindow *window = frontViewController().view.window;
+    return window != nil ? window : frontWindow();
 }
 
 @end

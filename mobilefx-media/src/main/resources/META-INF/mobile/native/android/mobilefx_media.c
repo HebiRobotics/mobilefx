@@ -184,6 +184,18 @@ void mobilefx_media_view_set_bar_color(int view, int argb) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
+// Shows or hides media3's controls over the video, called directly by the image
+void mobilefx_media_view_set_controls(int view, int shown) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findView("setControls", "(IZ)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, viewClass, method, (jint) view, (jboolean) (shown != 0));
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
 // On Dalvik's main thread, as are the calls below. The duration in milliseconds, -1 unknown, -2 live
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_media_android_DalvikMediaPlayer_nativeReady(
         JNIEnv *env, jclass type, jlong handle, jlong durationMs) {

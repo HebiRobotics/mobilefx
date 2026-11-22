@@ -1,5 +1,5 @@
-// Android natives of MobileBrowser, linked into the image. The Custom Tab is Dalvik's (DalvikBrowser
-// in the dalvik directory), which reports the app's return on Android's main thread.
+// Android natives of MobileBrowser, linked into the image. The Custom Tab and the sign-in are Dalvik's
+// (DalvikBrowser in the dalvik directory), which reports the app's return and the redirect on Android's main thread.
 
 #include <jni.h>
 #include <stdlib.h>

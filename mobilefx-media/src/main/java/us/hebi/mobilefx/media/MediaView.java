@@ -3,7 +3,9 @@ package us.hebi.mobilefx.media;
 import com.oracle.svm.core.annotate.Substitute;
 import com.oracle.svm.core.annotate.TargetClass;
 import javafx.beans.InvalidationListener;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Orientation;
 import javafx.scene.layout.Background;
@@ -23,8 +25,8 @@ import us.hebi.mobilefx.host.MobileFx;
  * stretched by fit, and the pref size is the media's, padding only pads the pref size. The bars are the view's
  * background color when its first fill is a plain color, black otherwise (gradient fills are not supported). Taps go
  * to the nodes over it, as interactive is false by default. A player shows in one view at a time, so binding it here
- * sets the other view's mediaPlayer to null. close() frees the native view. On the desktop it shows NativeView's
- * placeholder.
+ * sets the other view's mediaPlayer to null. Captions show by the system's caption setting. close() frees the
+ * native view. On the desktop it shows NativeView's placeholder.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -42,6 +44,7 @@ public class MediaView extends NativeView {
         backgroundProperty().addListener(obs -> pushBarColor());
         pushBarColor();
         pushFit();
+        pushControls();
     }
 
     public MediaView(MediaPlayer mediaPlayer) {
@@ -73,6 +76,22 @@ public class MediaView extends NativeView {
     /** How the video fills the view, FIT by default. The native view letterboxes or crops it in its whole area */
     public final ObjectProperty<Fit> fitProperty() {
         return fit;
+    }
+
+    public final boolean isPlatformControls() {
+        return platformControls.get();
+    }
+
+    public final void setPlatformControls(boolean value) {
+        platformControls.set(value);
+    }
+
+    /**
+     * The platform's own controls over the video, false by default: play, seek and the caption and track menu, with
+     * fullscreen, picture in picture and AirPlay on iOS only. They take taps only while interactive is true
+     */
+    public final BooleanProperty platformControlsProperty() {
+        return platformControls;
     }
 
     /** Closes the native view, never the player, later calls do nothing */
@@ -115,6 +134,12 @@ public class MediaView extends NativeView {
         sentMode = mode;
         sentWidth = width;
         sentHeight = height;
+    }
+
+    private void pushControls() {
+        if (getNativeId() != 0) {
+            setControls0(getNativeId(), isPlatformControls() ? 1 : 0);
+        }
     }
 
     // the first fill's color for the bars if it is a plain color, else black
@@ -185,6 +210,12 @@ public class MediaView extends NativeView {
             requestLayout();
         }
     };
+    private final BooleanProperty platformControls = new SimpleBooleanProperty(this, "platformControls") {
+        @Override
+        protected void invalidated() {
+            pushControls();
+        }
+    };
 
     // ================== NATIVE SECTION ==================
 
@@ -204,6 +235,11 @@ public class MediaView extends NativeView {
     }
 
     private static void setBarColor0(int view, int argb) {
+        MobileNatives.missing();
+    }
+
+    // shows (1) or hides (0) the platform's controls over the video
+    private static void setControls0(int view, int shown) {
         MobileNatives.missing();
     }
 
@@ -229,5 +265,9 @@ final class MediaViewSubstitutions {
     @Substitute
     @CFunction("mobilefx_media_view_set_bar_color")
     private static native void setBarColor0(int view, int argb);
+
+    @Substitute
+    @CFunction("mobilefx_media_view_set_controls")
+    private static native void setControls0(int view, int shown);
 
 }

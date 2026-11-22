@@ -10,6 +10,7 @@ import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import us.hebi.mobile.platform.MobileNatives;
+import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.internal.PendingRequests;
 
 import java.net.URI;
@@ -70,7 +71,8 @@ public final class MobileBrowser {
 
     /**
      * Dismisses the browser that open showed, from any thread. On Android it brings the app's activity
-     * back over the Custom Tab. Does nothing when no browser is up and on the desktop
+     * back over the Custom Tab, and does nothing for the default browser that open used without Custom
+     * Tabs. Does nothing when no browser is up and on the desktop
      */
     public static void close() {
         close0();
@@ -97,9 +99,11 @@ public final class MobileBrowser {
      * @param callbackScheme the bare scheme of the redirect, "com.example.app" for com.example.app://callback
      * @return the full redirect URI, completed on the host's main thread. Null when the user closed the
      * sheet, and completed already on the desktop. Fails with an IllegalStateException at once while
-     * another sign-in is showing, and later with the system's message when the sheet fails
+     * another sign-in is showing or the phone cannot show one, and later with the system's message
+     * when the sheet fails
      * @throws IllegalArgumentException for a URI other than http or https, and for a callback scheme
-     *                                  that is not a bare scheme or is http or https
+     *                                  that is not a bare lower-case scheme or is http or https. Android
+     *                                  matches the scheme by case and browsers send it in lower case
      */
     public static CompletableFuture<URI> authenticate(URI uri, String callbackScheme) {
         Objects.requireNonNull(uri, "uri");
@@ -109,7 +113,7 @@ public final class MobileBrowser {
             throw new IllegalArgumentException("not an http or https URI: " + uri);
         }
         if (!SCHEME.matcher(callbackScheme).matches() || "http".equalsIgnoreCase(callbackScheme) || "https".equalsIgnoreCase(callbackScheme)) {
-            throw new IllegalArgumentException("not a callback scheme: " + callbackScheme);
+            throw new IllegalArgumentException("not a lower-case callback scheme: " + callbackScheme);
         }
         if (!signingIn.compareAndSet(false, true)) {
             return CompletableFuture.failedFuture(new IllegalStateException("another sign-in is showing"));
@@ -120,9 +124,13 @@ public final class MobileBrowser {
         try (CTypeConversion.CCharPointerHolder url = MobileNatives.toCString(uri.toASCIIString());
              CTypeConversion.CCharPointerHolder schemeChars = MobileNatives.toCString(callbackScheme)) {
             shown = authenticate0(url.get(), schemeChars.get(), request);
+        } catch (Throwable t) {
+            requests.remove(request);
+            signingIn.set(false);
+            throw t;
         }
         if (shown == 0) {
-            authenticationDone(request, null, null);
+            authenticationDone(request, null, MobilePlatform.isMobile() ? "the sign-in is not available" : null);
         }
         return result;
     }
@@ -141,7 +149,7 @@ public final class MobileBrowser {
         }
 
         /**
-         * @return the toolbar's color as 0xAARRGGBB, null for the system's
+         * @return the toolbar's color as 0xAARRGGBB, null for the system's. iOS 27 ignores it and keeps its glass bar
          */
         public Integer getToolbarColor() {
             return toolbarColor;
@@ -188,7 +196,8 @@ public final class MobileBrowser {
         }
 
         /**
-         * @return the color of the iOS buttons as 0xAARRGGBB, null for the system's. Ignored on Android
+         * @return the color of the iOS buttons as 0xAARRGGBB, null for the system's. Ignored on Android and
+         * on iOS 27
          */
         public Integer getControlsColor() {
             return controlsColor;
@@ -296,7 +305,7 @@ public final class MobileBrowser {
     private static volatile Runnable onClosed;
     private static final PendingRequests<URI> requests = new PendingRequests<>();
     private static final AtomicBoolean signingIn = new AtomicBoolean();
-    private static final Pattern SCHEME = Pattern.compile("[A-Za-z][A-Za-z0-9+.-]*");
+    private static final Pattern SCHEME = Pattern.compile("[a-z][a-z0-9+.-]*");
 
     // ================== NATIVE SECTION ==================
 

@@ -29,7 +29,8 @@ import java.util.Locale;
 /**
  * A clip of the app's own (clip.mp4) or Apple's HLS sample in the platform's video player, with a play button, a
  * position slider that seeks on release and the time over it (video.css), and a spinner while it buffers. The overflow
- * menu picks the source and loops it, and an error shows its message over the video
+ * menu picks the source, loops it and swaps these controls for the platform's, and an error shows its message over the
+ * video
  */
 @Reachable(resources = {"video.css", "clip.mp4"})
 public final class VideoPage extends Page {
@@ -44,8 +45,13 @@ public final class VideoPage extends Page {
         hls.setOnAction(event -> open(HLS));
         loop.selectedProperty().addListener(obs -> player.setLooping(loop.isSelected()));
         mix.selectedProperty().addListener(obs -> player.setMixWithOthers(mix.isSelected()));
+        platformControls.selectedProperty().addListener(obs -> {
+            view.setPlatformControls(platformControls.isSelected());
+            view.setInteractive(platformControls.isSelected());
+            controls.setVisible(!platformControls.isSelected());
+        });
         getTopAppBar().getOverflowItems().addAll(bundled, hls, new SeparatorMenuItem(), loop, mix,
-                new SeparatorMenuItem(), fit(MediaView.Fit.FIT, "Fit"), fit(MediaView.Fit.CROP, "Crop"),
+                platformControls, new SeparatorMenuItem(), fit(MediaView.Fit.FIT, "Fit"), fit(MediaView.Fit.CROP, "Crop"),
                 fit(MediaView.Fit.STRETCH, "Stretch"));
 
         // follows the player while not dragged and seeks once let go, also after a tap on the track
@@ -191,6 +197,7 @@ public final class VideoPage extends Page {
     private final RadioMenuItem hls = new RadioMenuItem("HLS stream");
     private final CheckMenuItem loop = new CheckMenuItem("Loop");
     private final CheckMenuItem mix = new CheckMenuItem("Mix with other audio");
+    private final CheckMenuItem platformControls = new CheckMenuItem("Platform controls");
     private final ToggleGroup fits = new ToggleGroup();
     private final InvalidationListener playingChanged = obs -> {
         play.setIcon(isPlaying() ? Icons.PAUSE : Icons.PLAY);

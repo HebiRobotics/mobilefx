@@ -90,6 +90,13 @@ public class MediaPlayerTest {
             assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na\nme", "value")));
             assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("", "value")));
             assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na: me", "value")));
+            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na me", "value")));
+            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("N\u00e4me", "value")));
+            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Na(me)", "value")));
+            assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(source, Map.of("Name", "a\0b")));
+            try (var token = new MediaPlayer(source, Map.of("X-a1!#$%&'*+-.^_`|~", "any value, even \"quoted\""))) {
+                assertEquals(1, token.getHeaders().size());
+            }
             assertThrows(IllegalArgumentException.class, () -> new MediaPlayer(null, Map.of()), "the source first");
         });
     }

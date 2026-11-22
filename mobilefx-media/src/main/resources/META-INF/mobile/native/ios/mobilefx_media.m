@@ -1,8 +1,10 @@
-// iOS natives of the media player and view, linked into the image: an AVPlayer per player and an AVPlayerLayer per
-// view, whose observers call back into the image on the main thread.
+// iOS natives of the media player and view, linked into the image: an AVPlayer per player, whose observers call back
+// into the image on the main thread, and an AVPlayerLayer per view, or an AVPlayerViewController while it shows the
+// platform's controls.
 
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
+#import <AVKit/AVKit.h>
 #include <stdatomic.h>
 #include "mobile_platform.h"
 
@@ -81,12 +83,16 @@ static int errorType(NSError *error) {
 @end
 
 // Main thread only: a view whose layer shows a player fitted, cropped or stretched to its frame, with the bars around
-// a fitted video in its background color
+// a fitted video in its background color. While it shows the platform's controls, an AVPlayerViewController over it
+// shows the player instead, as one player in two places would draw twice
 @interface MobilefxMediaView : UIView
 @property (nonatomic) int playerId;
 @end
 
-@implementation MobilefxMediaView
+@implementation MobilefxMediaView {
+    AVPlayer *_player;
+    AVPlayerViewController *_controller;
+}
 
 + (Class)layerClass {
     return AVPlayerLayer.class;
@@ -101,8 +107,89 @@ static int errorType(NSError *error) {
 }
 
 - (void)setPlayer:(AVPlayer *)player playerId:(int)playerId {
-    ((AVPlayerLayer *) self.layer).player = player;
+    _player = player;
     _playerId = playerId;
+    ((AVPlayerLayer *) self.layer).player = _controller == nil ? player : nil;
+    _controller.player = player;
+}
+
+- (void)setVideoGravity:(AVLayerVideoGravity)gravity {
+    ((AVPlayerLayer *) self.layer).videoGravity = gravity;
+    _controller.videoGravity = gravity;
+}
+
+- (void)setBackgroundColor:(UIColor *)color {
+    [super setBackgroundColor:color];
+    _controller.view.backgroundColor = color;
+}
+
+// showsPlaybackControls is not for a controller on screen, so each switch on makes a new one
+- (void)setControlsShown:(BOOL)shown {
+    if (shown == (_controller != nil)) {
+        return;
+    }
+    if (shown) {
+        AVPlayerLayer *layer = (AVPlayerLayer *) self.layer;
+        _controller = [[AVPlayerViewController alloc] init];
+        _controller.showsPlaybackControls = YES;
+        // The controller publishes now-playing info and lock-screen commands by default, which the player leaves out
+        _controller.updatesNowPlayingInfoCenter = NO;
+        _controller.videoGravity = layer.videoGravity;
+        _controller.view.backgroundColor = self.backgroundColor;
+        _controller.view.frame = self.bounds;
+        _controller.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        layer.player = nil;
+        _controller.player = _player;
+        [self addSubview:_controller.view];
+        [self adoptController];
+    } else {
+        AVPlayerViewController *controller = _controller;
+        _controller = nil;
+        [controller willMoveToParentViewController:nil];
+        [controller.view removeFromSuperview];
+        [controller removeFromParentViewController];
+        controller.player = nil;
+        ((AVPlayerLayer *) self.layer).player = _player;
+    }
+}
+
+// The controller is a child of the nearest view controller that owns this view, else of the window's root, and of
+// none once removed. The views table may move this view to another parent after it is created
+- (void)adoptController {
+    if (_controller == nil) {
+        return;
+    }
+    UIViewController *parent = nil;
+    for (UIResponder *responder = self.nextResponder; responder != nil; responder = responder.nextResponder) {
+        if ([responder isKindOfClass:UIViewController.class]) {
+            parent = (UIViewController *) responder;
+            break;
+        }
+    }
+    if (parent == nil) {
+        parent = self.window.rootViewController;
+    }
+    if (_controller.parentViewController == parent) {
+        return;
+    }
+    if (_controller.parentViewController != nil) {
+        [_controller willMoveToParentViewController:nil];
+        [_controller removeFromParentViewController];
+    }
+    if (parent != nil) {
+        [parent addChildViewController:_controller];
+        [_controller didMoveToParentViewController:parent];
+    }
+}
+
+- (void)didMoveToSuperview {
+    [super didMoveToSuperview];
+    [self adoptController];
+}
+
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    [self adoptController];
 }
 
 @end
@@ -168,6 +255,8 @@ static void updatePlaybackCategory(MobilefxMediaPlayer *starting) {
         if (headers.count == 0) {
             _item = [AVPlayerItem playerItemWithURL:url];
         } else {
+            // Not a public constant, but the key expo-video, react-native-video and Flutter's video_player use; the only
+            // public way to send headers is a resource loader delegate
             AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:@{@"AVURLAssetHTTPHeaderFieldsKey": headers}];
             _item = [AVPlayerItem playerItemWithAsset:asset];
         }
@@ -502,6 +591,7 @@ int mobilefx_media_view_create(void) {
         MobilefxMediaView *mediaView = (MobilefxMediaView *) view;
         playerOf(mediaView.playerId).viewId = 0;
         [mediaView setPlayer:nil playerId:0];
+        [mediaView setControlsShown:NO];
     });
 }
 
@@ -535,7 +625,15 @@ void mobilefx_media_view_set_fit(int view, int mode, int width, int height) {
         } else if (width > 0 && height > 0 && mode == 1) {
             gravity = AVLayerVideoGravityResizeAspectFill;
         }
-        ((AVPlayerLayer *) viewOf(view).layer).videoGravity = gravity;
+        [viewOf(view) setVideoGravity:gravity];
+    });
+}
+
+// MediaView's controls in the image calls this from any thread: the platform's player controls with fullscreen,
+// picture in picture, AirPlay and the caption menu, off by default
+void mobilefx_media_view_set_controls(int view, int shown) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [viewOf(view) setControlsShown:shown != 0];
     });
 }
 

@@ -18,7 +18,8 @@ import java.util.List;
 
 /**
  * The Android API calls of MobileBrowser, called by the image through JNI (mobile_browser.c): a
- * Custom Tab opened with a plain ACTION_VIEW intent, without the androidx.browser library.
+ * Custom Tab opened with a plain ACTION_VIEW intent, without the androidx.browser library, and the
+ * sign-in in an Auth Tab or that Custom Tab.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -145,31 +146,32 @@ public final class DalvikBrowser {
                 }
                 signIn = request;
                 signInActivity = activity.getClass();
+                signInScheme = callbackScheme;
                 signInApplication = activity.getApplication();
                 signInApplication.registerActivityLifecycleCallbacks(signInLifecycle);
             }
         });
     }
 
-    // RedirectActivity on the main thread. The app's activity comes back over the Custom Tab, which stays otherwise
+    // RedirectActivity on the main thread. The app's activity comes back over the Custom Tab, which stays otherwise.
+    // RedirectActivity is exported, so a start by another app or without a pending sign-in only finishes it
     static void redirected(Activity redirect, Uri data) {
+        if (signInApplication == null || data == null || !signInScheme.equals(data.getScheme())) {
+            return;
+        }
         Class<? extends Activity> target = signInActivity;
-        if (signInApplication != null) {
-            long request = signIn;
-            endSignIn();
-            nativeAuthenticated(request, data != null ? data.toString() : null, null);
-        }
-        Intent back = target != null ? new Intent(redirect, target)
-                : redirect.getPackageManager().getLaunchIntentForPackage(redirect.getPackageName());
-        if (back != null) {
-            redirect.startActivity(back.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
-        }
+        long request = signIn;
+        endSignIn();
+        nativeAuthenticated(request, data.toString(), null);
+        redirect.startActivity(new Intent(redirect, target).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
     private static void endSignIn() {
         signInApplication.unregisterActivityLifecycleCallbacks(signInLifecycle);
         signInApplication = null;
         signInActivity = null;
+        signInScheme = null;
+        signInCovered = false;
         signIn = 0;
     }
 
@@ -208,13 +210,16 @@ public final class DalvikBrowser {
     private static long signIn;
     private static Class<? extends Activity> signInActivity;
     private static Application signInApplication;
+    private static String signInScheme;
+    private static boolean signInCovered;
 
-    // An activity of the app that resumes without a redirect means the user closed the tab
+    // An activity of the app that resumes without a redirect, once the tab paused the app's, means the user closed the tab.
+    // A resume before that pause is the app's activity still on its way up when authenticate ran
     private static final Application.ActivityLifecycleCallbacks signInLifecycle = new Application.ActivityLifecycleCallbacks() {
 
         @Override
         public void onActivityResumed(Activity resumed) {
-            if (signInApplication != null && !(resumed instanceof RedirectActivity)) {
+            if (signInApplication != null && signInCovered && !(resumed instanceof RedirectActivity)) {
                 long request = signIn;
                 endSignIn();
                 nativeAuthenticated(request, null, null);
@@ -231,6 +236,9 @@ public final class DalvikBrowser {
 
         @Override
         public void onActivityPaused(Activity paused) {
+            if (paused.getClass() == signInActivity) {
+                signInCovered = true;
+            }
         }
 
         @Override

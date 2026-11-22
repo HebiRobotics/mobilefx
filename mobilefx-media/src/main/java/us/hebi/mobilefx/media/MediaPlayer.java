@@ -43,7 +43,7 @@ import java.util.function.Consumer;
  * cleartext http by default. Use it from the FX thread only, other threads get an IllegalStateException. The
  * constructor prepares the media at once, paused, and copies a classpath source into the cache directory first. A
  * play() before the media is ready starts it once ready. Ready, playing and buffering follow the platform's player
- * rather than the calls, so a pause by the system (audio focus, a call, headphones unplugged on both) ends playing.
+ * rather than the calls, so a pause by the system (audio focus, a call, headphones unplugged) ends playing.
  * The player pauses when the app goes to the background, and at the end unless looping, where play() starts over. A
  * player stays open until close(). On the desktop it plays nothing and fails with OPERATION_UNSUPPORTED right after
  * construction.
@@ -65,7 +65,8 @@ public final class MediaPlayer implements AutoCloseable {
      * With HTTP request headers, such as a token for a protected stream, sent with every http and https request of the
      * media, HLS playlists and segments included. File and classpath sources ignore them
      *
-     * @throws IllegalArgumentException for a source as above, null names or values, or ones with a CR or LF
+     * @throws IllegalArgumentException for a source as above, null names or values, names that are not HTTP tokens, or
+     *                                  values with a CR, LF or NUL
      * @throws NullPointerException for null headers
      * @throws MediaException MEDIA_INACCESSIBLE when a classpath source cannot be copied
      */

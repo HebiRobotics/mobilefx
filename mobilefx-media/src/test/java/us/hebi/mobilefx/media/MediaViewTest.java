@@ -94,6 +94,17 @@ public class MediaViewTest {
     }
 
     @Test
+    public void platformControlsAreOffByDefault() {
+        FxTester.runAndWait(() -> {
+            var view = new MediaView();
+            assertFalse(view.isPlatformControls());
+            view.setPlatformControls(true);
+            assertTrue(view.isPlatformControls());
+            assertFalse(view.isInteractive(), "taps stay with the nodes over it");
+        });
+    }
+
+    @Test
     public void wrongThreadThrows() {
         assertThrows(IllegalStateException.class, MediaView::new);
     }

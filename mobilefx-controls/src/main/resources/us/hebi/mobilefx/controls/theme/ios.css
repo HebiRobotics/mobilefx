@@ -674,7 +674,6 @@ Text {
 .button:hover {
   -fx-background-color: -color-button-border-hover, -color-button-bg-hover;
   -fx-text-fill: -color-button-fg-hover;
-  -fx-opacity: 1;
 }
 .button:hover:focused {
   -fx-background-color: -color-button-border-focused, -color-button-bg-hover;
@@ -1098,8 +1097,12 @@ Text {
   -fx-background-color: transparent;
 }
 
-.table-view:disabled .table-cell, .tree-view:disabled .tree-cell {
+.table-view:disabled .table-row-cell > .table-cell, .tree-view:disabled .tree-cell {
   -fx-text-fill: -color-content-disabled;
+}
+
+.tree-view:disabled .tree-cell > .tree-disclosure-node > .arrow {
+  -fx-background-color: -color-content-disabled;
 }
 
 .tree-cell {
@@ -1933,7 +1936,6 @@ Text {
 .menu-button:hover,
 .split-menu-button:hover {
   -fx-background-color: -color-button-border-hover, -color-button-bg-hover;
-  -fx-opacity: 1;
 }
 .menu-button:hover > .label,
 .split-menu-button:hover > .label {
@@ -3965,7 +3967,6 @@ Text {
   -fx-background-color: transparent;
   -fx-background-insets: 0;
   -fx-padding: 0;
-  -fx-opacity: 1;
 }
 .toggle-button.switch:disabled {
   -fx-opacity: 0.5;
@@ -4111,12 +4112,6 @@ Text {
 }
 .bottom-sheet .action:disabled .label, .bottom-sheet .action:disabled.destructive .label {
   -fx-text-fill: -color-content-disabled;
-}
-.bottom-sheet .action:disabled .hint {
-  -fx-text-fill: -color-on-surface-variant;
-}
-.bottom-sheet .action:disabled.destructive .hint {
-  -fx-text-fill: -color-error;
 }
 
 .sheet-scroll, .sheet-list {
@@ -5761,12 +5756,6 @@ Text {
 }
 .calendar-view > .title:expanded > .icon {
   -fx-rotate: 90;
-}
-.calendar-view > .title:active {
-  -fx-text-fill: -color-button-gray-fg-pressed;
-}
-.calendar-view > .title:active > .icon {
-  -fx-border-color: -color-button-primary-pressed;
 }
 .calendar-view > .title .icon, .calendar-view > .previous .icon, .calendar-view > .next .icon {
   -fx-border-color: -color-calendar-nav;

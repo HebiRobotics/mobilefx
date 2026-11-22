@@ -366,9 +366,14 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
   @include _base();
 }
 
-// no native table or tree, so disabled rows take a disabled list cell's text (-color-content-disabled)
-.table-view:disabled .table-cell, .tree-view:disabled .tree-cell {
+// no native table or tree, so disabled rows take a disabled list cell's text and disclosure (-color-content-disabled),
+// the column headers keep their color as headers do
+.table-view:disabled .table-row-cell > .table-cell, .tree-view:disabled .tree-cell {
   -fx-text-fill: -color-content-disabled;
+}
+
+.tree-view:disabled .tree-cell > .tree-disclosure-node > .arrow {
+  -fx-background-color: -color-content-disabled;
 }
 
 .tree-cell {

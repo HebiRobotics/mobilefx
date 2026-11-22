@@ -160,7 +160,7 @@ public final class SlowPaths {
                 continue;
             }
             var radii = normalized(fill.getRadii(), insets, width, height);
-            if (region.getShape() == null && !radii.isUniform() && !bands(fill.getFill(), radii, w, h)) {
+            if (region.getShape() == null && !radii.isUniform() && !bands(fill.getFill(), radii, w, h, region)) {
                 hit(hits, "fill-radii", region);
             }
             stops(fill.getFill(), region, hits);
@@ -187,17 +187,21 @@ public final class SlowPaths {
     }
 
     // RegionEdgeRadii: opaque colors whose radii pair up top and bottom, or left and right, as overlapping bands, clipped
-    // at their seam where too short for them
-    private static boolean bands(Paint paint, CornerRadii radii, double w, double h) {
+    // at their seam where too short for them and drawn axis-aligned
+    private static boolean bands(Paint paint, CornerRadii radii, double w, double h, Region region) {
         if (!(paint instanceof Color color) || color.getOpacity() < 1) {
             return false;
         }
+        var tx = region.getLocalToSceneTransform();
+        boolean aligned = tx.getMxy() == 0 && tx.getMyx() == 0;
         double top = radii.getTopLeftHorizontalRadius(), bottom = radii.getBottomLeftHorizontalRadius();
-        if (circular(radii, top, top, bottom, bottom) && 2 * Math.max(top, bottom) <= w && top + bottom <= h) {
+        if (circular(radii, top, top, bottom, bottom) && 2 * Math.max(top, bottom) <= w && top + bottom <= h
+                && (2 * top + bottom <= h && top + 2 * bottom <= h || Math.min(top, bottom) > 0 && aligned)) {
             return true;
         }
         double left = top, right = radii.getTopRightHorizontalRadius();
-        return circular(radii, left, right, right, left) && 2 * Math.max(left, right) <= h && left + right <= w;
+        return circular(radii, left, right, right, left) && 2 * Math.max(left, right) <= h && left + right <= w
+                && (2 * left + right <= w && left + 2 * right <= w || Math.min(left, right) > 0 && aligned);
     }
 
     private static boolean circular(CornerRadii radii, double topLeft, double topRight, double bottomRight, double bottomLeft) {

@@ -1856,9 +1856,7 @@ void mobilefx_host_reader_tree(const unichar *chars, int length) {
                 view.isAccessibilityElement = NO;
             } else {
                 view.isAccessibilityElement = YES;
-                if (label.length > 0) {
-                    view.accessibilityLabel = label;
-                }
+                view.accessibilityLabel = label.length > 0 ? label : nil;
             }
             [elements addObject:view];
             continue;

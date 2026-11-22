@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -47,7 +48,9 @@ import java.util.zip.ZipFile;
  *                              library name as the application meta-data us.hebi.mobile.library, the image's main
  *                              class as us.hebi.mobile.main, and what all android/manifest.xml have inside their
  *                              &lt;application&gt;: the providers, services and meta-data of a module, with
- *                              mobilefx-host the launcher activity FxActivity
+ *                              mobilefx-host the launcher activity FxActivity. A ${mobile.&lt;name&gt;} in them is
+ *                              the image build's -Dmobile.&lt;name&gt;, and an &lt;intent-filter&gt; with an unset one
+ *                              is left out, such as mobile-browser's for -Dmobile.browser.callbackScheme
  * </pre>
  * The app project that builds the app from that module goes to android/ in -Dmobile.bundle.dir, the app's directory:
  * settings.gradle.kts, build.gradle.kts, app/, the Gradle wrapper and gradle.properties with applicationId
@@ -90,6 +93,10 @@ public class MobilePackageFeature implements Feature {
     private static final String REQUEST_ACTIVITY = "us.hebi.mobile.platform.android.RequestActivity";
     private static final Pattern USES_PERMISSION = Pattern.compile("<uses-permission\\s[^>]*android:name=\"([^\"]+)\"");
     private static final Pattern USES_PERMISSION_ELEMENT = Pattern.compile("<uses-permission\\s[^>]*>(\\s*</uses-permission>)?");
+    private static final Pattern INTENT_FILTER = Pattern.compile("[ \\t]*<intent-filter\\b.*?</intent-filter>[ \\t]*\\R?", Pattern.DOTALL);
+    private static final Pattern PROPERTY = Pattern.compile("\\$\\{(mobile\\.[A-Za-z0-9_.]+)}");
+    private static final String CALLBACK_SCHEME = "mobile.browser.callbackScheme";
+    private static final Pattern SCHEME = Pattern.compile("[a-z][a-z0-9+.-]*");
     private static final String IOS_HEADERS = "native/include/";
     private static final String PARTIAL_INFO_PLIST = "ios/Partial-Info.plist";
     private static final Pattern PLATFORM = Pattern.compile("android-(\\d+)(?:\\.(\\d+))?");
@@ -215,7 +222,7 @@ public class MobilePackageFeature implements Feature {
             byte[] part = source.getValue().get(MANIFEST_PART);
             if (part != null) {
                 String file = source.getKey() + "!" + MOBILE + MANIFEST_PART;
-                String manifest = manifestChildren(file, new String(part, StandardCharsets.UTF_8));
+                String manifest = fillProperties(file, manifestChildren(file, new String(part, StandardCharsets.UTF_8)), System::getProperty);
                 permissions.addAll(permissions(manifest));
                 String visible = queries(file, manifest);
                 if (!visible.isEmpty()) {
@@ -505,6 +512,29 @@ public class MobilePackageFeature implements Feature {
                     + " which the app's manifest would not carry: " + other);
         }
         return manifest.group(2);
+    }
+
+    // The manifest with each ${mobile.<name>} as the image build's property of that name, an empty one counting as unset,
+    // without the <intent-filter>s whose property is unset. ${applicationId} stays for the app's build
+    static String fillProperties(String file, String manifest, Function<String, String> properties) {
+        Function<String, String> set = name -> Optional.ofNullable(properties.apply(name)).filter(value -> !value.isEmpty()).orElse(null);
+        String filters = INTENT_FILTER.matcher(manifest).replaceAll(filter -> PROPERTY.matcher(filter.group()).results()
+                .allMatch(property -> set.apply(property.group(1)) != null) ? Matcher.quoteReplacement(filter.group()) : "");
+        return PROPERTY.matcher(filters).replaceAll(property -> {
+            String name = property.group(1);
+            String value = set.apply(name);
+            if (value == null) {
+                throw new IllegalStateException(file + " needs -D" + name + "=<value> in the image's build arguments");
+            }
+            // mobile-browser's check, with a second module's property the checks would belong to the modules
+            if (name.equals(CALLBACK_SCHEME) && (!SCHEME.matcher(value).matches()
+                    || value.equalsIgnoreCase("http") || value.equalsIgnoreCase("https"))) {
+                throw new IllegalStateException("-D" + CALLBACK_SCHEME + " is the bare lower-case scheme of the app's redirect,"
+                        + " such as com.example.app for com.example.app://callback, and neither http nor https, instead of " + value
+                        + ". Android matches the scheme by case and browsers send it in lower case");
+            }
+            return Matcher.quoteReplacement(value);
+        });
     }
 
     // The uses-permission names of a manifest

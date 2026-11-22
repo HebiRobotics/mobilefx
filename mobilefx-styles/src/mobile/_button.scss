@@ -101,9 +101,6 @@ $color-success-outlined-bg-hover: $color-success-bg-hover;
 $color-danger-outlined-fg:        -color-error;
 $color-danger-outlined-bg-hover:  $color-danger-bg-hover;
 
-// opacity level for hover effect
-$opacity-hover: 1;
-
 // shadow
 $use-shadow:   false;
 $color-shadow: -color-shadow;
@@ -276,7 +273,6 @@ $color-shadow: -color-shadow;
   &:hover {
     -fx-background-color: -color-button-border-hover, -color-button-bg-hover;
     -fx-text-fill: -color-button-fg-hover;
-    -fx-opacity: $opacity-hover;
 
     &:focused {
       -fx-background-color: -color-button-border-focused, -color-button-bg-hover;

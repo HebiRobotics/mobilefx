@@ -9,9 +9,14 @@ import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import androidx.media3.common.Player;
+import androidx.media3.common.text.Cue;
+import androidx.media3.ui.PlayerControlView;
+import androidx.media3.ui.SubtitleView;
 import us.hebi.mobile.platform.android.MobileNativeViews;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -19,7 +24,11 @@ import java.util.Map;
  * shows one player, which DalvikMediaPlayer puts on the view's SurfaceView, stretched to the frame the image lays out,
  * fitted inside it over the container's bar color, or sized past it to crop, as media3's AspectRatioFrameLayout zooms,
  * clipped to the frame by its container and its own clip bounds.
- * A shutter in the bar color over the surface hides the last frame a SurfaceView keeps until the player renders its first one.
+ * The player's captions show over the surface, placed against a fitted video's rectangle as in media3's PlayerView and
+ * against the view frame otherwise, styled by the system's caption setting. A shutter in the bar color over both hides
+ * the last frame a SurfaceView keeps until the player renders its first one. media3's PlayerControlView over all of
+ * them shows while the controls are on, toggled by a tap on the video as in PlayerView, without a fullscreen button,
+ * which media3 leaves to the app.
  *
  * @author Florian Enner
  * @since 20 Nov 2026
@@ -55,6 +64,11 @@ public final class DalvikMediaView {
                             int y = (height - surfaceHeight) / 2;
                             state.surface.layout(x, y, x + surfaceWidth, y + surfaceHeight);
                             state.surface.setClipBounds(new Rect(-x, -y, width - x, height - y));
+                            if (state.mode == FIT) {
+                                state.subtitles.measure(MeasureSpec.makeMeasureSpec(surfaceWidth, MeasureSpec.EXACTLY),
+                                        MeasureSpec.makeMeasureSpec(surfaceHeight, MeasureSpec.EXACTLY));
+                                state.subtitles.layout(x, y, x + surfaceWidth, y + surfaceHeight);
+                            }
                         }
                     }
                 };
@@ -63,10 +77,21 @@ public final class DalvikMediaView {
                 state.surface = new SurfaceView(activity);
                 container.addView(state.surface, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                state.subtitles = new SubtitleView(activity);
+                state.subtitles.setUserDefaultStyle();
+                state.subtitles.setUserDefaultTextSize();
+                container.addView(state.subtitles, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 state.shutter = new View(activity);
                 state.shutter.setBackgroundColor(state.barColor);
                 container.addView(state.shutter, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                state.controls = new PlayerControlView(activity);
+                state.controls.setShowSubtitleButton(true);
+                state.controls.hideImmediately();
+                container.addView(state.controls, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                applyControls(state);
                 if (state.player != 0) {
                     DalvikMediaPlayer.viewCreated(state.player);
                 }
@@ -79,7 +104,9 @@ public final class DalvikMediaView {
                 states.remove(state.id);
                 state.container = null;
                 state.surface = null;
+                state.subtitles = null;
                 state.shutter = null;
+                state.controls = null;
             }
 
             @Override
@@ -87,7 +114,9 @@ public final class DalvikMediaView {
                 DalvikMediaPlayer.viewLost(state.player);
                 state.container = null;
                 state.surface = null;
+                state.subtitles = null;
                 state.shutter = null;
+                state.controls = null;
             }
         });
         MAIN.post(new Runnable() {
@@ -154,6 +183,21 @@ public final class DalvikMediaView {
         });
     }
 
+    // Shows or hides the controls over the video
+    static void setControls(final int view, final boolean shown) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = states.get(view);
+                if (state == null || state.controlsShown == shown) {
+                    return;
+                }
+                state.controlsShown = shown;
+                applyControls(state);
+            }
+        });
+    }
+
     // On the UI thread: the surface of a view, null for none and before the view was created
     static SurfaceView surface(int view) {
         State state = states.get(view);
@@ -168,6 +212,57 @@ public final class DalvikMediaView {
         }
     }
 
+    // On the UI thread: the captions to show, null for none, nothing before the view was created
+    static void setCues(int view, List<Cue> cues) {
+        State state = states.get(view);
+        if (state != null && state.subtitles != null) {
+            state.subtitles.setCues(cues);
+        }
+    }
+
+    // On the UI thread: the player the controls work, shown with them while they are on, or null for none, which hides
+    // them. Nothing before the view was created
+    static void setControlsPlayer(int view, Player player) {
+        State state = states.get(view);
+        if (state != null && state.controls != null) {
+            state.controls.setPlayer(player);
+            if (player == null) {
+                state.controls.hideImmediately();
+            } else if (state.controlsShown) {
+                state.controls.show();
+            }
+        }
+    }
+
+    // On the UI thread: the controls on, toggled by a tap on the video as in media3's PlayerView, or off and hidden
+    private static void applyControls(final State state) {
+        if (state.container == null) {
+            return;
+        }
+        if (!state.controlsShown) {
+            state.container.setOnClickListener(null);
+            state.container.setClickable(false);
+            state.controls.hideImmediately();
+            return;
+        }
+        state.container.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (state.controls == null || state.controls.getPlayer() == null) {
+                    return;
+                }
+                if (state.controls.isFullyVisible()) {
+                    state.controls.hide();
+                } else {
+                    state.controls.show();
+                }
+            }
+        });
+        if (state.controls.getPlayer() != null) {
+            state.controls.show();
+        }
+    }
+
     // On the UI thread: a player that moved to another view or closed no longer shows in this one
     static void forget(int view, int player) {
         State state = states.get(view);
@@ -176,17 +271,20 @@ public final class DalvikMediaView {
         }
     }
 
-    // One view's player, how it fits the video of its size, its bar color and, once created, its container, surface
-    // and the shutter over it
+    // One view's player, how it fits the video of its size, its bar color, whether its controls are on and, once
+    // created, its container, surface and the captions, shutter and controls over it
     private static final class State {
         int id;
         int player; // 0 for none
         int mode = FIT;
         int videoWidth, videoHeight; // 0 by 0 to stretch
         int barColor = Color.BLACK;
+        boolean controlsShown;
         FrameLayout container;
         SurfaceView surface;
+        SubtitleView subtitles;
         View shutter;
+        PlayerControlView controls;
     }
 
     private DalvikMediaView() {

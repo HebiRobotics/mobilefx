@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.SurfaceView;
+import android.view.accessibility.CaptioningManager;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
@@ -14,6 +15,7 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.VideoSize;
+import androidx.media3.common.text.CueGroup;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -257,6 +259,12 @@ public final class DalvikMediaPlayer {
         ExoPlayer player = new ExoPlayer.Builder(context)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(new DefaultDataSource.Factory(context, http)))
                 .build();
+        CaptioningManager captioning = (CaptioningManager) context.getSystemService(Context.CAPTIONING_SERVICE);
+        if (captioning == null || !captioning.isEnabled()) {
+            player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                    .setIgnoredTextSelectionFlags(C.SELECTION_FLAG_DEFAULT) // forced tracks still show, as on AVPlayer
+                    .build());
+        }
         player.setAudioAttributes(MEDIA, !state.mixWithOthers);
         player.setHandleAudioBecomingNoisy(true); // pauses when the headphones go away, as AVPlayer does
         player.setRepeatMode(state.looping ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
@@ -295,24 +303,29 @@ public final class DalvikMediaPlayer {
         return map;
     }
 
-    // On the UI thread: the player on its view's surface, the screen kept on while it plays. The shutter stays until
-    // the player renders a frame there, which ExoPlayer also does for a paused player on a new surface
+    // On the UI thread: the player and its current captions on its view's surface, with its controls, the screen kept on
+    // while it plays. The shutter stays until the player renders a frame there, which ExoPlayer also does for a paused player on a new
+    // surface
     private static void show(State state) {
         SurfaceView surface = DalvikMediaView.surface(state.view);
         if (state.player != null && surface != null) {
             DalvikMediaView.setShutter(state.view, true);
             state.player.setVideoSurfaceView(surface);
             surface.setKeepScreenOn(state.player.isPlaying());
+            DalvikMediaView.setCues(state.view, state.player.getCurrentCues().cues);
+            DalvikMediaView.setControlsPlayer(state.view, state.player);
         }
     }
 
-    // On the UI thread: the player off its view's surface, the view's id stays
+    // On the UI thread: the player, its captions and controls off its view's surface, the view's id stays
     private static void hide(State state) {
         SurfaceView surface = DalvikMediaView.surface(state.view);
         if (state.player != null && surface != null) {
             state.player.clearVideoSurfaceView(surface);
             surface.setKeepScreenOn(false);
             DalvikMediaView.setShutter(state.view, true);
+            DalvikMediaView.setCues(state.view, null);
+            DalvikMediaView.setControlsPlayer(state.view, null);
         }
     }
 
@@ -400,6 +413,11 @@ public final class DalvikMediaPlayer {
             @Override
             public void onRenderedFirstFrame() {
                 DalvikMediaView.setShutter(view, false);
+            }
+
+            @Override
+            public void onCues(CueGroup cueGroup) {
+                DalvikMediaView.setCues(view, cueGroup.cues);
             }
 
             @Override

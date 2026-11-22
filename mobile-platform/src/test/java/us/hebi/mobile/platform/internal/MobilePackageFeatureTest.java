@@ -141,6 +141,85 @@ public class MobilePackageFeatureTest {
     }
 
     @Test
+    public void callbackSchemeFillsTheIntentFilter() {
+        String browser = MobilePackageFeature.fillProperties("module!file", MobilePackageFeature.manifestChildren("module!file", REDIRECT),
+                Map.of("mobile.browser.callbackScheme", "com.example.app")::get);
+        assertEquals("""
+                <activity android:name="us.hebi.mobile.browser.android.RedirectActivity"
+                          android:exported="true"
+                          android:launchMode="singleTask">
+                    <intent-filter>
+                        <action android:name="android.intent.action.VIEW" />
+                        <category android:name="android.intent.category.DEFAULT" />
+                        <category android:name="android.intent.category.BROWSABLE" />
+                        <data android:scheme="com.example.app" />
+                    </intent-filter>
+                </activity>""", MobilePackageFeature.applicationChildren("module!file", browser));
+    }
+
+    @Test
+    public void intentFilterOfAnUnsetPropertyIsLeftOut() {
+        String browser = MobilePackageFeature.fillProperties("module!file", MobilePackageFeature.manifestChildren("module!file", REDIRECT),
+                Map.of("mobile.browser.callbackScheme", "")::get);
+        assertEquals("""
+                <activity android:name="us.hebi.mobile.browser.android.RedirectActivity"
+                          android:exported="true"
+                          android:launchMode="singleTask">
+                </activity>""", MobilePackageFeature.applicationChildren("module!file", browser));
+        assertEquals(browser, MobilePackageFeature.fillProperties("module!file",
+                MobilePackageFeature.manifestChildren("module!file", REDIRECT), name -> null));
+    }
+
+    @Test
+    public void unsetPropertyOutsideAnIntentFilterFails() {
+        String module = MobilePackageFeature.manifestChildren("module!file", """
+                <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                    <application>
+                        <meta-data android:name="us.hebi.test" android:value="${mobile.test.value}" />
+                        <provider android:authorities="${applicationId}.files" />
+                    </application>
+                </manifest>
+                """);
+        IllegalStateException unset = assertThrows(IllegalStateException.class,
+                () -> MobilePackageFeature.fillProperties("module!file", module, name -> null));
+        assertTrue(unset.getMessage().contains("module!file"), unset.getMessage());
+        assertTrue(unset.getMessage().contains("-Dmobile.test.value"), unset.getMessage());
+        assertEquals("""
+                <meta-data android:name="us.hebi.test" android:value="one" />
+                <provider android:authorities="${applicationId}.files" />""", MobilePackageFeature.applicationChildren("module!file",
+                MobilePackageFeature.fillProperties("module!file", module, Map.of("mobile.test.value", "one")::get)));
+    }
+
+    @Test
+    public void callbackSchemeIsABareSchemeOtherThanHttp() {
+        String browser = MobilePackageFeature.manifestChildren("module!file", REDIRECT);
+        for (String scheme : List.of("com.example.app://callback", "1app", "my_app", "https", "HTTP", "com.Example.app")) {
+            assertThrows(IllegalStateException.class, () -> MobilePackageFeature.fillProperties("module!file", browser,
+                    Map.of("mobile.browser.callbackScheme", scheme)::get), scheme);
+        }
+        assertTrue(MobilePackageFeature.fillProperties("module!file", browser,
+                Map.of("mobile.browser.callbackScheme", "app+test.v-2")::get).contains("android:scheme=\"app+test.v-2\""));
+    }
+
+    private static final String REDIRECT = """
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                <!-- Has the ${mobile.browser.callbackScheme} filter -->
+                <application>
+                    <activity android:name="us.hebi.mobile.browser.android.RedirectActivity"
+                              android:exported="true"
+                              android:launchMode="singleTask">
+                        <intent-filter>
+                            <action android:name="android.intent.action.VIEW" />
+                            <category android:name="android.intent.category.DEFAULT" />
+                            <category android:name="android.intent.category.BROWSABLE" />
+                            <data android:scheme="${mobile.browser.callbackScheme}" />
+                        </intent-filter>
+                    </activity>
+                </application>
+            </manifest>
+            """;
+
+    @Test
     public void permissionsOfModulesGoIntoTheManifest() {
         String camera = MobilePackageFeature.manifestChildren("module!file", """
                 <?xml version="1.0" encoding="utf-8"?>

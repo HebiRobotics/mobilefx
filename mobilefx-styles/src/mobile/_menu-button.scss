@@ -57,7 +57,6 @@ $separator-width:    0.75px;
 
   &:hover {
     -fx-background-color: -color-button-border-hover, -color-button-bg-hover;
-    -fx-opacity: button.$opacity-hover;
 
     >.label {
       -fx-text-fill: -color-button-fg-hover;

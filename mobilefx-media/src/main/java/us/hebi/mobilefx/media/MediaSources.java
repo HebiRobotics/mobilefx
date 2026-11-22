@@ -39,8 +39,8 @@ final class MediaSources {
         return source;
     }
 
-    // an unmodifiable copy in the given order, IllegalArgumentException for null names or values, line breaks in them
-    // and empty names or names with a colon, which the natives' "Name: value" lines could not carry
+    // an unmodifiable copy in the given order, IllegalArgumentException for null names or values, names that are not
+    // RFC 7230 tokens, which the players reject or send as is, and values with a CR, LF or NUL
     static Map<String, String> checkHeaders(Map<String, String> headers) {
         Objects.requireNonNull(headers, "headers");
         var copy = new LinkedHashMap<String, String>(headers);
@@ -48,11 +48,11 @@ final class MediaSources {
             if (name == null || value == null) {
                 throw new IllegalArgumentException("header name or value is null: " + name + ": " + value);
             }
-            if (hasLineBreak(name) || hasLineBreak(value)) {
-                throw new IllegalArgumentException("header has a line break: " + name);
-            }
-            if (name.isEmpty() || name.indexOf(':') >= 0) {
+            if (!isToken(name)) {
                 throw new IllegalArgumentException("not a header name: " + name);
+            }
+            if (value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0 || value.indexOf('\0') >= 0) {
+                throw new IllegalArgumentException("header value has a CR, LF or NUL: " + name);
             }
         });
         return Collections.unmodifiableMap(copy);
@@ -99,8 +99,18 @@ final class MediaSources {
         }
     }
 
-    private static boolean hasLineBreak(String string) {
-        return string.indexOf('\r') >= 0 || string.indexOf('\n') >= 0;
+    private static boolean isToken(String string) {
+        if (string.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < string.length(); i++) {
+            char c = string.charAt(i);
+            boolean alphanumeric = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+            if (!alphanumeric && "!#$%&'*+-.^_`|~".indexOf(c) < 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
 }

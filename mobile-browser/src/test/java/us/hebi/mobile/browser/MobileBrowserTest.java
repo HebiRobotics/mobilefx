@@ -99,6 +99,7 @@ public class MobileBrowserTest {
         assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "my app"));
         assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, ""));
         assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "HTTPS"));
+        assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "com.Example.app"));
         assertThrows(IllegalArgumentException.class, () -> MobileBrowser.authenticate(page, "http"));
         assertThrows(NullPointerException.class, () -> MobileBrowser.authenticate(page, null));
     }

@@ -3096,7 +3096,6 @@ $ios-safe-area-bottom: 34px !default;
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-padding: 0;
-    -fx-opacity: 1;
   }
 
   // UISwitch fades its visual element to 0.5, colors unchanged, measured on the iPhone, iOS 27 (native-reference.md,
@@ -3353,14 +3352,6 @@ $ios-safe-area-bottom: 34px !default;
 
         .label, &.destructive .label {
           -fx-text-fill: -color-content-disabled;
-        }
-
-        .hint {
-          -fx-text-fill: -color-on-surface-variant;
-        }
-
-        &.destructive .hint {
-          -fx-text-fill: -color-error;
         }
       } @else {
         .icon {

@@ -38,11 +38,9 @@ import static com.sun.javafx.logging.PulseLogger.PULSE_LOGGING_ENABLED;
  * and both bottom corners r (Android's M3 segmented rows) become a top round rect of height 2R, a bottom round rect
  * of height 2r and a plain rect in between that covers their inner rounded corners. Both left corners L and both
  * right corners r (M3 slider tracks) become the same bands from left to right. Where a band would reach past the other
- * one's corners (a slider track shorter than 2L + r near the slider's end) each band is clipped to its side of the
- * seam where the corners meet, at the nearest device pixel edge. A seam off by d draws the other band's corner there,
- * a sliver at most (d^2 / 2) * (1/r - 1/L) deep at its ends, with d at most half a device pixel: 0.02 px for the
- * 8 / 2 dp track at 2.625x. It also skips fully transparent color fills, the TODO at :1097. Everything else keeps the
- * path. This only fixes native images, JVM runs keep the bug.
+ * one's corners (a slider track shorter than 2L + r near the slider's end) and both radii are above 0, each band is
+ * clipped to its side of the seam where the corners meet, at the nearest device pixel edge. It also skips
+ * fully transparent color fills, the TODO at :1097. Everything else keeps the path. This only fixes native images, JVM runs keep the bug.
  * TODO: delete once fixed upstream or in the jfx fork
  *
  * @author Florian Enner
@@ -128,7 +126,7 @@ public final class RegionEdgeRadii {
         final double bottom = radii.getBottomLeftHorizontalRadius();
         final boolean narrow = 2 * top + bottom > h || top + 2 * bottom > h;
         if (!hasCircularCorners(radii, top, top, bottom, bottom) || 2 * Math.max(top, bottom) > w || top + bottom > h
-                || narrow && !isAxisAligned(g.getTransformNoClone())) {
+                || narrow && (Math.min(top, bottom) == 0 || !isAxisAligned(g.getTransformNoClone()))) {
             return false;
         }
         final float t = (float) top, b = (float) bottom;
@@ -147,7 +145,7 @@ public final class RegionEdgeRadii {
         final double right = radii.getTopRightHorizontalRadius();
         final boolean narrow = 2 * left + right > w || left + 2 * right > w;
         if (!hasCircularCorners(radii, left, right, right, left) || 2 * Math.max(left, right) > h || left + right > w
-                || narrow && !isAxisAligned(g.getTransformNoClone())) {
+                || narrow && (Math.min(left, right) == 0 || !isAxisAligned(g.getTransformNoClone()))) {
             return false;
         }
         final float l = (float) left, r = (float) right;
