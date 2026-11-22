@@ -137,13 +137,13 @@ public class TeleopAppTest {
         FxTester.runAndWait(() -> page.setLive(true));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
-            var handle = page.getPreviewHandle();
+            var preview = page.getPreview();
             root.getScene().setRoot(new Group());
             assertFalse(page.isLive());
             assertEquals(0, page.getLive().getSelectedIndex(), "back on Photo");
             assertSame(page.getPicture(), page.<Region>getContent().getChildrenUnmodifiable().getFirst());
-            assertTrue(handle.isClosed(), "the camera's view closed");
-            assertNull(page.getPreviewHandle());
+            assertTrue(preview.isClosed(), "the camera's view closed");
+            assertNull(page.getPreview());
         });
     }
 
@@ -153,14 +153,14 @@ public class TeleopAppTest {
         FxTester.runAndWait(() -> page.setLive(true));
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> {
-            var first = page.getPreviewHandle();
+            var first = page.getPreview();
             var view = page.<Region>getContent().getChildrenUnmodifiable().getFirst();
             page.getLive().setSelectedIndex(0);
             assertTrue(first.isClosed(), "closed on Photo");
-            assertNull(page.getPreviewHandle());
+            assertNull(page.getPreview());
             page.setLive(true);
-            assertNotSame(first, page.getPreviewHandle());
-            assertFalse(page.getPreviewHandle().isClosed());
+            assertNotSame(first, page.getPreview());
+            assertFalse(page.getPreview().isClosed());
             assertNotSame(view, page.<Region>getContent().getChildrenUnmodifiable().getFirst(), "a new view for it");
         });
     }

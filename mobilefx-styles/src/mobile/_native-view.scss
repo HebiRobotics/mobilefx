@@ -4,3 +4,7 @@ $color-bg: -color-secondary-container !default;
 .native-view {
   -fx-background-color: $color-bg;
 }
+
+.web-view {
+  -mobile-page-fill: -color-surface;
+}

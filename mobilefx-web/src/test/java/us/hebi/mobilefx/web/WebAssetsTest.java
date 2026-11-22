@@ -79,6 +79,16 @@ public class WebAssetsTest {
     }
 
     @Test
+    public void theClasspathRootIsNoFolder() {
+        setAssets("/us/hebi/mobilefx/web/assets");
+        assertThrows(IllegalArgumentException.class, () -> setAssets("/"));
+        assertThrows(IllegalArgumentException.class, () -> setAssets(""));
+        assertThrows(IllegalArgumentException.class, () -> setAssets("//"));
+        assertEquals("/us/hebi/mobilefx/web/assets", FxTester.runAndWait(view::getAssets));
+        assertEquals("<title>assets</title>", read("/index.html"));
+    }
+
+    @Test
     public void typesFollowTheExtension() {
         assertEquals("text/html", WebEngine.mimeType("/index.html"));
         assertEquals("text/javascript", WebEngine.mimeType("/a/app.js"));

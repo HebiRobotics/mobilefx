@@ -2,9 +2,7 @@ package us.hebi.mobilefx.sampler.apps.web;
 
 import javafx.beans.InvalidationListener;
 import javafx.scene.control.Button;
-import javafx.scene.paint.Color;
 import us.hebi.graalvm.reachability.annotations.Reachable;
-import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.Snackbar;
@@ -35,7 +33,6 @@ public final class HybridPage extends Page {
         ask.getStyleClass().add(Styles.FLAT);
         ask.setOnAction(event -> ask());
         getTopAppBar().getActions().add(ask);
-        webView.setPageFill(fill(MobileTheme.isDark()));
         webView.loadContent(read("page.html"));
 
         // follows the app's light or dark while the page shows and closes with the page, which the sampler makes anew
@@ -87,21 +84,11 @@ public final class HybridPage extends Page {
         }
     }
 
-    // the platform's page background, UIKit's systemBackground or Material's surface
-    private static Color fill(boolean dark) {
-        if (MobileTheme.getPlatform() == MobileOs.IOS) {
-            return dark ? Color.BLACK : Color.WHITE;
-        }
-        return dark ? Color.web("#141218") : Color.web("#fef7ff");
-    }
-
     private final WebView webView = new WebView();
     private final Button ask = new Button("Ask");
     private final InvalidationListener dark = obs -> {
-        boolean on = MobileTheme.isDark();
-        webView.setPageFill(fill(on));
         if (!webView.isLoading() && webView.getUrl() != null) {
-            webView.executeScript("setTheme(" + on + ")");
+            webView.executeScript("setTheme(" + MobileTheme.isDark() + ")");
         }
     };
 

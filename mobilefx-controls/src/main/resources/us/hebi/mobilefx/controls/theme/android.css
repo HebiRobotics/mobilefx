@@ -6521,6 +6521,10 @@ Text {
   -fx-background-color: -color-secondary-container;
 }
 
+.web-view {
+  -mobile-page-fill: -color-surface;
+}
+
 .page-indicator {
   -color-page-indicator-dot: -color-outline;
   -color-page-indicator-current: -color-on-surface;

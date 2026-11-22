@@ -14,13 +14,23 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.css.CssMetaData;
+import javafx.css.SimpleStyleableObjectProperty;
+import javafx.css.StyleConverter;
+import javafx.css.Styleable;
+import javafx.css.StyleableObjectProperty;
+import javafx.css.StyleableProperty;
 import javafx.event.EventHandler;
+import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.util.Callback;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.host.MobileFx;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -29,9 +39,9 @@ import java.util.concurrent.CompletableFuture;
  * web-view. The page fills the whole node, padding does not inset it. Create and use it on the FX thread only, other
  * threads get an IllegalStateException. The view is its own engine: loading, progress and the page handlers follow the
  * load, and canGoBack and canGoForward with goBack and goForward the history, as on both platforms. close() frees the
- * native view: an unclosed WebView stays alive with its web content process, timers and audio running. Its
- * properties are not CSS styleable. The page's prefers-color-scheme follows the app's light or dark appearance on both
- * platforms. On the desktop it shows NativeView's placeholder and loads nothing: its loads
+ * native view: an unclosed WebView stays alive with its web content process, timers and audio running. Of its
+ * properties only pageFill is CSS styleable. The page's prefers-color-scheme follows the app's light or dark
+ * appearance on both platforms. On the desktop it shows NativeView's placeholder and loads nothing: its loads
  * fire LOAD_FAILED on onError and its scripts complete exceptionally with UnsupportedOperationException. On Android a
  * page comes back after its activity is recreated, without its form and script state.
  * <p>
@@ -272,8 +282,10 @@ public class WebView extends NativeView {
     /**
      * The classpath folder that getAssetOrigin() serves, such as /us/hebi/app/web, null by default for none. Its files
      * must be in the image, as with @Reachable(resources = ...), and are sent whole with the MIME type of their
-     * extension, text as UTF-8; paths that are missing or leave the folder get a 404. On iOS a change recreates the
-     * native web view, which loads the current page again and starts its history over, so set it before the first load
+     * extension, text as UTF-8; paths that are missing or leave the folder get a 404. Files are sent whole without
+     * Range requests, so audio and video belong in a MediaPlayer or at a file or network url. The classpath root throws
+     * IllegalArgumentException. On iOS a change recreates the native web view, which loads the current page again and
+     * starts its history over, so set it before the first load
      */
     public final StringProperty assetsProperty() {
         return assets;
@@ -491,10 +503,20 @@ public class WebView extends NativeView {
 
     /**
      * The color behind the page, which a page's own background covers. Transparent shows what is behind the native
-     * view, null is white
+     * view, null is white. -mobile-page-fill in a stylesheet, which the theme sets to the page background (UIKit's
+     * systemBackground, Material's surface) in light and dark
      */
     public final ObjectProperty<Color> pageFillProperty() {
         return pageFill;
+    }
+
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return CSS_META_DATA;
+    }
+
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return CSS_META_DATA;
     }
 
     /** Closes the native view, which removes it, and cancels the load. Later calls and events do nothing */
@@ -546,6 +568,14 @@ public class WebView extends NativeView {
         }
     };
     private final StringProperty assets = new SimpleStringProperty(this, "assets") {
+        @Override
+        public void set(String folder) {
+            if (folder != null && folder.replace("/", "").isEmpty()) {
+                throw new IllegalArgumentException("not a folder below the classpath root: '" + folder + "'");
+            }
+            super.set(folder);
+        }
+
         @Override
         protected void invalidated() {
             engine.setAssets(get());
@@ -601,7 +631,7 @@ public class WebView extends NativeView {
             engine.setFontScale(get());
         }
     };
-    private final ObjectProperty<Color> pageFill = new SimpleObjectProperty<>(this, "pageFill", Color.WHITE) {
+    private final StyleableObjectProperty<Color> pageFill = new SimpleStyleableObjectProperty<>(PAGE_FILL, this, "pageFill", Color.WHITE) {
         @Override
         protected void invalidated() {
             engine.setPageFill(get());
@@ -609,5 +639,24 @@ public class WebView extends NativeView {
     };
 
     private static boolean inspectable; // FX thread only
+    private static final CssMetaData<WebView, Color> PAGE_FILL = new CssMetaData<>("-mobile-page-fill",
+            StyleConverter.getColorConverter(), Color.WHITE) {
+        @Override
+        public boolean isSettable(WebView view) {
+            return !view.pageFill.isBound();
+        }
+
+        @Override
+        public StyleableProperty<Color> getStyleableProperty(WebView view) {
+            return view.pageFill;
+        }
+    };
+    private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+    static {
+        var list = new ArrayList<>(Region.getClassCssMetaData());
+        list.add(PAGE_FILL);
+        CSS_META_DATA = Collections.unmodifiableList(list);
+    }
 
 }

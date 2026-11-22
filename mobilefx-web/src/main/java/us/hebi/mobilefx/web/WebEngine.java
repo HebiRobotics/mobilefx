@@ -564,12 +564,11 @@ final class WebEngine {
         }
     }
 
-    // the classpath folder of the asset origin's files, with a leading and no trailing slash, "" for the root
+    // the classpath folder of the asset origin's files, with a leading and no trailing slash
     void setAssets(String folder) {
         checkThread();
         if (folder != null) {
-            folder = folder.replaceAll("^/+|/+$", "");
-            folder = folder.isEmpty() ? "" : "/" + folder;
+            folder = "/" + folder.replaceAll("^/+|/+$", "");
         }
         assets = folder;
         if (!closed && id != 0) {

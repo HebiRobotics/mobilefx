@@ -204,6 +204,10 @@ public final class ThemeTokens {
             "-mobile-value-stacks",
             "-mobile-year-picker");
 
+    // the properties of views in other modules, whose CssMetaData this one cannot see, documented on the view
+    static final Set<String> VIEW_PROPERTIES = Set.of(
+            "-mobile-page-fill");
+
     private ThemeTokens() {
     }
 

@@ -1,15 +1,16 @@
 package us.hebi.mobilefx.example.services;
 
 import javafx.application.Platform;
-import javafx.geometry.Bounds;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import us.hebi.mobile.camera.MobileCamera;
 import us.hebi.mobile.camera.MobileCamera.RecordingListener;
 import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobilefx.camera.CameraView;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -19,8 +20,8 @@ import java.util.function.Consumer;
 /**
  * mobile-camera: asks for the camera and the microphone, runs the camera with its preview on a
  * gray region of the page and records it into the temp directory's camera.mp4, with or without
- * audio, showing the count of frame times and the gap between the last two. The camera stops
- * and the file goes when the page leaves the scene.
+ * audio, showing the count of frame times and the gap between the last two. The camera stops,
+ * its preview closes and the file goes when the page leaves the scene.
  *
  * @author Florian Enner
  * @since 13 Oct 2026
@@ -41,17 +42,14 @@ class CameraPage extends VBox {
                 say("camera not started, permission " + MobileCamera.checkPermission());
                 return;
             }
-            running = true;
-            placePreview();
-            MobileCamera.getPreview().setShown(true);
+            preview.setVisible(true);
             say("camera started");
         });
         Button stop = new Button("Stop");
         stop.setOnAction(event -> {
-            running = false;
             MobileCamera.stopRecording();
             MobileCamera.stopPreview();
-            MobileCamera.getPreview().setShown(false);
+            preview.setVisible(false);
             say("camera stopped");
         });
         Button record = new Button("Record");
@@ -68,19 +66,17 @@ class CameraPage extends VBox {
 
         placeholder.setMinHeight(240);
         placeholder.setStyle("-fx-background-color: gray;");
-        placeholder.layoutBoundsProperty().addListener(observable -> placePreview());
-        placeholder.localToSceneTransformProperty().addListener(observable -> placePreview());
+        preview.setVisible(false);
 
         said.setWrapText(true);
         said.setText(MobileCamera.isAvailable() ? "camera available" : "camera not available");
         getChildren().addAll(new FlowPane(12, 12, askCamera, askMicrophone, start, stop, record, recordAudio, stopRecording),
-                placeholder, said);
+                new StackPane(placeholder, preview), said);
         sceneProperty().addListener((property, old, scene) -> {
             if (scene == null) {
-                running = false;
                 MobileCamera.stopRecording();
                 MobileCamera.stopPreview();
-                MobileCamera.getPreview().setShown(false);
+                preview.close();
                 MobileCamera.removeFailureListener(failureListener);
                 try {
                     Files.deleteIfExists(file);
@@ -91,14 +87,6 @@ class CameraPage extends VBox {
                 MobileCamera.addFailureListener(failureListener, Platform::runLater);
             }
         });
-    }
-
-    private void placePreview() {
-        if (!running) {
-            return;
-        }
-        Bounds bounds = placeholder.localToScene(placeholder.getLayoutBounds());
-        MobileCamera.getPreview().setFrame(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight());
     }
 
     private void record(boolean audio) {
@@ -166,8 +154,8 @@ class CameraPage extends VBox {
     private final Path file = MobilePlatform.getTempDirectory().resolve("camera.mp4");
     private final Label said = new Label();
     private final Region placeholder = new Region();
+    private final CameraView preview = new CameraView();
     private final Consumer<MobileCamera.Failure> failureListener = failure -> say("camera failed: " + failure);
-    private boolean running;
     private Frames frames = new Frames();
 
 }

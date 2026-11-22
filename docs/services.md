@@ -115,19 +115,17 @@ On the desktop `isAvailable(sensor)` is false for every sensor, a start does not
 
 The back camera with a live preview and recordings into H.264 mp4 files (1920 by 1080), with sound from the microphone when asked for. For a single picture use `MobilePictures`.
 
-The preview is a view of the platform below the app's scene, not a JavaFX node. `getPreview()` hands out its handle, and `MobileFx.nativeView(handle)` of `mobilefx-host` turns it into a `NativeView` node that keeps the preview at its place in the layout and shows it through a hole in the scene, so the app's sheets, dialogs and menus draw over it:
+The preview is a view of the platform below the app's scene, not a JavaFX node. `CameraView` of `mobilefx-camera` is the node for it, a `NativeView` that keeps the preview at its place in the layout and shows it through a hole in the scene, so the app's sheets, dialogs and menus draw over it. Taps go to the nodes over it:
 
 ```java
 MobileCamera.requestPermission().thenAcceptAsync(status -> {
     if (status == PermissionStatus.GRANTED && MobileCamera.startPreview()) {
-        NativeView preview = MobileFx.nativeView(MobileCamera.getPreview());
-        preview.setInteractive(false);
-        content.getChildren().add(preview);
+        content.getChildren().add(new CameraView());
     }
 }, Platform::runLater);
 ```
 
-The preview shows the whole frame letterboxed, `setPreviewFill(true)` covers the view edge to edge instead. The handle is one view for the app's life: close it once the preview is no longer shown, and the next `getPreview()` makes a new one. Without `mobilefx-host` the app places the handle itself with `setFrame` in scene px and `setShown`.
+The preview shows the whole frame letterboxed, `setPreviewFill(true)` covers the view edge to edge instead. The platform's preview is one view for the app's life, so one `CameraView` shows at a time: close it once the preview is no longer shown, and the next `CameraView` gets a new one. Without JavaFX the app places the handle of `getPreview()` itself with `setFrame` in scene px and `setShown`, and closes it.
 
 `startRecording(file, fps, audio, listener)` records the running camera until `stopRecording()`, which returns once the file is complete. The listener hears every frame that is in the file with its capture time, on the system's camera thread, so it may not block. `addFailureListener` hears when the camera stops delivering: another app took it, the permission was taken away, or the app went to the background.
 

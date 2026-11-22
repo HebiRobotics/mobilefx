@@ -46,6 +46,10 @@
             <artifactId>mobile-camera</artifactId>
         </dependency>
         <dependency>
+            <groupId>us.hebi.mobilefx</groupId>
+            <artifactId>mobilefx-camera</artifactId>
+        </dependency>
+        <dependency>
             <groupId>us.hebi.mobile</groupId>
             <artifactId>mobile-pictures</artifactId>
         </dependency>

@@ -26,21 +26,19 @@ import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.camera.MobileCamera;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.PermissionStatus;
-import us.hebi.mobile.platform.NativeViewHandle;
+import us.hebi.mobilefx.camera.CameraView;
 import us.hebi.mobilefx.controls.IconButton;
 import us.hebi.mobilefx.controls.Icons;
 import us.hebi.mobilefx.controls.ImageRegion;
 import us.hebi.mobilefx.controls.Joystick;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
-import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.controls.Page;
 import us.hebi.mobilefx.controls.ScreenOrientation;
 import us.hebi.mobilefx.controls.SegmentedControl;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.controls.TextRole;
-import us.hebi.mobilefx.host.MobileFx;
 import us.hebi.mobilefx.sampler.SamplePhotos;
 import us.hebi.mobilefx.sampler.SamplerPages;
 
@@ -273,8 +271,8 @@ final class TeleopPage extends Page {
         return heading;
     }
 
-    NativeViewHandle getPreviewHandle() {
-        return previewHandle;
+    CameraView getPreview() {
+        return preview;
     }
 
     // the live camera with the ring under the controls, or the picture with the camera's view closed
@@ -283,14 +281,11 @@ final class TeleopPage extends Page {
             return;
         }
         if (value) {
-            previewHandle = MobileCamera.getPreview();
-            preview = MobileFx.nativeView(previewHandle);
-            preview.setInteractive(false);
+            preview = new CameraView();
             content.getChildren().setAll(preview, ring, flash, overlay);
         } else {
             content.getChildren().setAll(picture, flash, overlay);
-            previewHandle.close();
-            previewHandle = null;
+            preview.close();
             preview = null;
         }
         shutter.setVisible(value);
@@ -465,7 +460,6 @@ final class TeleopPage extends Page {
     private final Region flash = new Region();
     private final IconButton shutter = new IconButton(Icons.CAMERA, this::takeStill);
     private final BorderPane overlay = new BorderPane();
-    private NativeViewHandle previewHandle;
-    private NativeView preview;
+    private CameraView preview;
 
 }

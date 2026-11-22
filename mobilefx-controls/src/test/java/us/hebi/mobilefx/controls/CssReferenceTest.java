@@ -94,8 +94,9 @@ public class CssReferenceTest {
             }
         }
         for (String name : properties) {
-            assertTrue(ThemeTokens.PROPERTIES.contains(name) || ThemeTokens.INTERNAL_PROPERTIES.contains(name),
-                    name + " is in neither ThemeTokens.PROPERTIES nor ThemeTokens.INTERNAL_PROPERTIES");
+            assertTrue(ThemeTokens.PROPERTIES.contains(name) || ThemeTokens.INTERNAL_PROPERTIES.contains(name)
+                            || ThemeTokens.VIEW_PROPERTIES.contains(name),
+                    name + " is in none of ThemeTokens.PROPERTIES, INTERNAL_PROPERTIES and VIEW_PROPERTIES");
         }
         for (String name : rootColors) {
             assertTrue(publicColors().contains(name) || ThemeTokens.INTERNAL_ROOT_COLORS.contains(name),
@@ -103,6 +104,7 @@ public class CssReferenceTest {
         }
         var stale = new TreeSet<>(ThemeTokens.PROPERTIES);
         stale.addAll(ThemeTokens.INTERNAL_PROPERTIES);
+        stale.addAll(ThemeTokens.VIEW_PROPERTIES);
         stale.removeAll(properties);
         publicColors().stream().filter(name -> !colors.contains(name)).forEach(stale::add);
         ThemeTokens.INTERNAL_ROOT_COLORS.stream().filter(name -> !rootColors.contains(name)).forEach(stale::add);
