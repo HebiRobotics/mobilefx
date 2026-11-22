@@ -87,13 +87,6 @@ $size: (
       -fx-font-size: cfg.$font-small;
       -fx-fill: -color-on-surface;
     }
-
-    // not measured, faded on iOS
-    @if platform.$ios {
-      &:disabled {
-        -fx-opacity: 0.4;
-      }
-    }
   }
 
   &:indeterminate {

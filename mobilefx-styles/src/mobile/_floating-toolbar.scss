@@ -154,6 +154,11 @@ $vibrant: true !default;
       &:armed {
         -fx-background-color: -color-outline-variant, -color-floating-toolbar-bg, -color-pressed;
       }
+
+      // its glyph as a disabled button's on the toolbar's own fill
+      &:disabled {
+        -color-fab-fg: -color-button-fg-disabled;
+      }
     }
   }
 

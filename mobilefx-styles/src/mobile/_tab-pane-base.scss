@@ -138,10 +138,24 @@ $tab-float-width:           150px;
         &:disabled {
           -fx-background-color: $color-border, $color-bg;
 
-          // not measured, faded on iOS, Android's disabled look is in _tab-pane.scss
+          // a single disabled segment's label on iOS (measured on the iPhone, iOS 27, MotionRef), Android's disabled
+          // look is in _tab-pane.scss
           @if platform.$ios {
+            -color-tab-fg-selected: -color-segment-fg-disabled;
+
             >.tab-container {
-              -fx-opacity: 0.4;
+              >.tab-label {
+                -fx-text-fill: -color-segment-fg-disabled;
+
+                >* {
+                  -fx-fill: -color-segment-fg-disabled;
+                  -fx-icon-color: -color-segment-fg-disabled;
+                }
+              }
+
+              >.tab-close-button {
+                -fx-background-color: -color-segment-fg-disabled;
+              }
             }
           }
         }
@@ -202,10 +216,10 @@ $tab-float-width:           150px;
       >.tab-down-button {
         -fx-padding: 1em;
 
-        // not measured, faded on iOS
+        // a disabled UIButton's image (measured on the iPhone, iOS 27, MotionRef)
         @if platform.$ios {
-          &:disabled {
-            -fx-opacity: 0.4;
+          &:disabled > .arrow {
+            -fx-background-color: -color-content-disabled;
           }
         }
 

@@ -1129,8 +1129,8 @@ Text {
   -fx-background-color: transparent;
 }
 
-.table-view > .virtual-flow:disabled, .tree-view > .virtual-flow:disabled {
-  -fx-opacity: 0.4;
+.table-view:disabled .table-cell, .tree-view:disabled .tree-cell {
+  -fx-text-fill: -color-content-disabled;
 }
 
 .tree-cell {
@@ -1764,7 +1764,7 @@ Text {
   -fx-fill: -color-date-chrono-fg;
 }
 .date-picker-popup > .calendar-grid > .day-cell:disabled {
-  -fx-opacity: 0.4;
+  -fx-text-fill: -color-content-disabled;
 }
 .date-picker-popup > .calendar-grid .day-name-cell {
   -fx-padding: 8px 4px 8px 4px;

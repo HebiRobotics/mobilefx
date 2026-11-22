@@ -98,6 +98,9 @@ public class SlowPathsTest {
         // fills
         fixture.getChildren().add(filled("fill-radii", Color.RED, new CornerRadii(10, 0, 10, 0, false)));
         fixture.getChildren().add(filled("free-bands", Color.RED, new CornerRadii(16, 16, 4, 4, false)));
+        var shortBands = filled("free-short-bands", Color.RED, new CornerRadii(8, 2, 2, 8, false));
+        shortBands.setPrefSize(10, 16);
+        fixture.getChildren().add(shortBands);
         fixture.getChildren().add(filled("free-transparent", Color.TRANSPARENT, new CornerRadii(10, 0, 10, 0, false)));
         fixture.getChildren().add(filled("free-pill", Color.RED, new CornerRadii(999)));
         var stops = IntStream.range(0, 13).mapToObj(i -> new Stop(i / 12.0, i % 2 == 0 ? Color.RED : Color.BLUE)).toList();

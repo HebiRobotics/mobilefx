@@ -7,7 +7,6 @@ android | Dialogs and snackbars + popup | opened
 android | Dialogs and snackbars + prompt | opened
 android | Dialogs and snackbars + sheet with detents | opened
 android | Dialogs and snackbars + sheet | opened
-android | Live Charts - demo | fill-radii | .text .slider Region.active-track
 android | Open choice box + popup | opened
 android | Open combo box + popup | opened
 android | Open menu button + popup | opened
@@ -61,7 +60,6 @@ ios | Stacked overlays - demo + side sheet | opened
 ios | Swipe Lists - demo | opacity | .shell .frame Region.edge-fade
 ios | Tab bar list - demo | opacity | .shell .frame Region.edge-fade
 ios | Web checks - demo | opacity | .shell .frame Region.edge-fade
-ios | [disabled] | opacity | .headers-region .tab .tab-container
 ios | [disabled] | opacity | .list-item .text RangeSlider.range-slider
 ios | [disabled] | opacity | .list-item .text Slider.slider
 ios | [disabled] | opacity | .list-item .trailing Slider.slider
@@ -70,8 +68,6 @@ ios | [disabled] | opacity | .scroll-pane .viewport Joystick.joystick
 ios | [disabled] | opacity | .scroll-pane .viewport Joystick.joystick.large
 ios | [disabled] | opacity | .scroll-pane .viewport Slider.slider
 ios | [disabled] | opacity | .scroll-pane .viewport Switch.toggle-button.switch
-ios | [disabled] | opacity | .titled-pane .title Label.label.text.type-body
-ios | [disabled] | opacity | .titled-pane .title StackPane.arrow-button
 ios | [disabled] | opacity | .viewport .card Joystick.joystick
 ios | [pressed] | fill-radii | .trailing .spinner .decrement-arrow-button
 ios | [pressed] | fill-radii | .trailing .spinner .increment-arrow-button

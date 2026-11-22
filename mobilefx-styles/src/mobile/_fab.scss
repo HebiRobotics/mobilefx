@@ -47,10 +47,11 @@ $elevation: none !default;
     -fx-border-color: -color-fab-fg;
   }
 
-  // faded when disabled, where the iOS theme grays its buttons
+  // a disabled filled UIButton.Configuration's fill and label (native-reference.md), no opacity
   @if platform.$ios {
     &:disabled {
-      -fx-opacity: 0.4;
+      -color-fab-bg: -color-button-disabled;
+      -color-fab-fg: -color-button-fg-disabled;
     }
   }
 

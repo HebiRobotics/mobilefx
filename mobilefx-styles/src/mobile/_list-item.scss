@@ -582,14 +582,8 @@ $index-padding-y: 1px !default;
   }
 }
 
-@if not $ios {
-  // the letters in the disabled content color, onSurface at 0.38 (ColorScheme.kt:1544), as a disabled list's text
-  .section-index:disabled > .title {
-    -fx-text-fill: -color-content-disabled;
-  }
-} @else {
-  // not measured: the letters faded in the tint
-  .section-index:disabled > .title {
-    -fx-opacity: 0.4;
-  }
+// the letters as a disabled list cell's text, tertiaryLabel on iOS (measured on the iPhone, iOS 27, MotionRef) and
+// onSurface at 0.38 on Android (ColorScheme.kt:1544)
+.section-index:disabled > .title {
+  -fx-text-fill: -color-content-disabled;
 }

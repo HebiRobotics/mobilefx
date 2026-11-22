@@ -366,11 +366,9 @@ $tree-cell-indent: 1.2em; // default JavaFX values is 18px
   @include _base();
 }
 
-// neither platform has a table or a tree, their rows faded when disabled, not measured
-.table-view, .tree-view {
-  >.virtual-flow:disabled {
-    -fx-opacity: 0.4;
-  }
+// no native table or tree, so disabled rows take a disabled list cell's text (-color-content-disabled)
+.table-view:disabled .table-cell, .tree-view:disabled .tree-cell {
+  -fx-text-fill: -color-content-disabled;
 }
 
 .tree-cell {

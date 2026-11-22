@@ -3345,21 +3345,21 @@ $ios-safe-area-bottom: 34px !default;
     // (androidx-main 0fdef378, ColorScheme.kt:1544), as its sheet rows have no Compose twin.
     &:disabled {
       @if $ios {
-        .icon, .label {
-          -fx-opacity: 0.4;
+        // a disabled UIMenu row's colors, destructive too, the subtitle unchanged (measured on the iPhone, iOS 27,
+        // MotionRef)
+        .icon, &.destructive .icon, &.choice:selected .icon {
+          -fx-border-color: -color-content-disabled;
         }
 
-        // not measured, the labels in their own colors over the disabled label's
-        .label {
-          -fx-text-fill: -color-on-surface;
+        .label, &.destructive .label {
+          -fx-text-fill: -color-content-disabled;
         }
 
         .hint {
           -fx-text-fill: -color-on-surface-variant;
-          -fx-opacity: 1;
         }
 
-        &.destructive .label, &.destructive .hint {
+        &.destructive .hint {
           -fx-text-fill: -color-error;
         }
       } @else {

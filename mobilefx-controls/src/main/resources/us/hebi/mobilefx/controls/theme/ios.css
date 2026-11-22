@@ -1098,8 +1098,8 @@ Text {
   -fx-background-color: transparent;
 }
 
-.table-view > .virtual-flow:disabled, .tree-view > .virtual-flow:disabled {
-  -fx-opacity: 0.4;
+.table-view:disabled .table-cell, .tree-view:disabled .tree-cell {
+  -fx-text-fill: -color-content-disabled;
 }
 
 .tree-cell {
@@ -1482,9 +1482,17 @@ Text {
 }
 .tab-pane > .tab-header-area > .headers-region > .tab:disabled {
   -fx-background-color: -color-outline-variant, -color-surface;
+  -color-tab-fg-selected: -color-segment-fg-disabled;
 }
-.tab-pane > .tab-header-area > .headers-region > .tab:disabled > .tab-container {
-  -fx-opacity: 0.4;
+.tab-pane > .tab-header-area > .headers-region > .tab:disabled > .tab-container > .tab-label {
+  -fx-text-fill: -color-segment-fg-disabled;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab:disabled > .tab-container > .tab-label > * {
+  -fx-fill: -color-segment-fg-disabled;
+  -fx-icon-color: -color-segment-fg-disabled;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab:disabled > .tab-container > .tab-close-button {
+  -fx-background-color: -color-segment-fg-disabled;
 }
 .tab-pane > .tab-header-area > .headers-region > .tab:left > .tab-container > .tab-label, .tab-pane > .tab-header-area > .headers-region > .tab:right > .tab-container > .tab-label {
   -fx-padding: 0.2em 0.4em 0.2em 0.4em;
@@ -1518,8 +1526,8 @@ Text {
 .tab-pane > .tab-header-area > .control-buttons-tab > .container > .tab-down-button {
   -fx-padding: 1em;
 }
-.tab-pane > .tab-header-area > .control-buttons-tab > .container > .tab-down-button:disabled {
-  -fx-opacity: 0.4;
+.tab-pane > .tab-header-area > .control-buttons-tab > .container > .tab-down-button:disabled > .arrow {
+  -fx-background-color: -color-content-disabled;
 }
 .tab-pane > .tab-header-area > .control-buttons-tab > .container > .tab-down-button > .arrow {
   -fx-shape: "M7 10l5 5 5-5z";
@@ -2132,9 +2140,6 @@ Text {
 .progress-indicator > .determinate-indicator > .percentage {
   -fx-font-size: 0.8em;
   -fx-fill: -color-on-surface;
-}
-.progress-indicator > .determinate-indicator:disabled {
-  -fx-opacity: 0.4;
 }
 .progress-indicator:indeterminate > .spinner {
   -fx-background-color: transparent;
@@ -4101,17 +4106,16 @@ Text {
 .bottom-sheet .action.destructive .icon {
   -fx-border-color: -color-error;
 }
-.bottom-sheet .action:disabled .icon, .bottom-sheet .action:disabled .label {
-  -fx-opacity: 0.4;
+.bottom-sheet .action:disabled .icon, .bottom-sheet .action:disabled.destructive .icon, .bottom-sheet .action:disabled.choice:selected .icon {
+  -fx-border-color: -color-content-disabled;
 }
-.bottom-sheet .action:disabled .label {
-  -fx-text-fill: -color-on-surface;
+.bottom-sheet .action:disabled .label, .bottom-sheet .action:disabled.destructive .label {
+  -fx-text-fill: -color-content-disabled;
 }
 .bottom-sheet .action:disabled .hint {
   -fx-text-fill: -color-on-surface-variant;
-  -fx-opacity: 1;
 }
-.bottom-sheet .action:disabled.destructive .label, .bottom-sheet .action:disabled.destructive .hint {
+.bottom-sheet .action:disabled.destructive .hint {
   -fx-text-fill: -color-error;
 }
 
@@ -4528,7 +4532,7 @@ Text {
 }
 
 .section-index:disabled > .title {
-  -fx-opacity: 0.4;
+  -fx-text-fill: -color-content-disabled;
 }
 
 .context-menu, .combo-box-popup, .menu-surface, .scene-menu > .preview {
@@ -6246,8 +6250,11 @@ Text {
   -fx-border-width: 0 0 0.3333333333px 0;
 }
 
-.titled-pane:disabled > .title > * {
-  -fx-opacity: 0.4;
+.titled-pane:disabled > .title > .text {
+  -fx-text-fill: -color-content-disabled;
+}
+.titled-pane:disabled > .title > .arrow-button > .icon {
+  -fx-border-color: -color-content-disabled;
 }
 
 .button.fab {
@@ -6272,7 +6279,8 @@ Text {
   -fx-border-color: -color-fab-fg;
 }
 .button.fab:disabled {
-  -fx-opacity: 0.4;
+  -color-fab-bg: -color-button-disabled;
+  -color-fab-fg: -color-button-fg-disabled;
 }
 .button.fab.small {
   -fx-min-width: 44px;
@@ -6433,6 +6441,9 @@ Text {
 }
 .floating-toolbar > .button.fab:armed {
   -fx-background-color: -color-outline-variant, -color-floating-toolbar-bg, -color-pressed;
+}
+.floating-toolbar > .button.fab:disabled {
+  -color-fab-fg: -color-button-fg-disabled;
 }
 
 .floating-toolbar IconButton .icon, .floating-toolbar .menu-button.button-icon .icon {

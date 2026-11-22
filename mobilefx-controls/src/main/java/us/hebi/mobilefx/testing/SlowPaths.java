@@ -186,17 +186,18 @@ public final class SlowPaths {
         }
     }
 
-    // RegionEdgeRadii: opaque colors whose radii pair up top and bottom, or left and right, as overlapping bands
+    // RegionEdgeRadii: opaque colors whose radii pair up top and bottom, or left and right, as overlapping bands, clipped
+    // at their seam where too short for them
     private static boolean bands(Paint paint, CornerRadii radii, double w, double h) {
         if (!(paint instanceof Color color) || color.getOpacity() < 1) {
             return false;
         }
         double top = radii.getTopLeftHorizontalRadius(), bottom = radii.getBottomLeftHorizontalRadius();
-        if (circular(radii, top, top, bottom, bottom) && 2 * Math.max(top, bottom) <= w && 2 * top + bottom <= h && top + 2 * bottom <= h) {
+        if (circular(radii, top, top, bottom, bottom) && 2 * Math.max(top, bottom) <= w && top + bottom <= h) {
             return true;
         }
         double left = top, right = radii.getTopRightHorizontalRadius();
-        return circular(radii, left, right, right, left) && 2 * Math.max(left, right) <= h && 2 * left + right <= w && left + 2 * right <= w;
+        return circular(radii, left, right, right, left) && 2 * Math.max(left, right) <= h && left + right <= w;
     }
 
     private static boolean circular(CornerRadii radii, double topLeft, double topRight, double bottomRight, double bottomLeft) {
