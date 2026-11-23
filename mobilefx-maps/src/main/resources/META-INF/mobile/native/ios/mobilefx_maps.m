@@ -10,6 +10,22 @@ void mobilefx_maps_on_camera(void *thread, void *handle, int type, double latitu
         double bearing, double tilt, int gesture);
 void mobilefx_maps_on_press(void *thread, void *handle, int type, double latitude, double longitude);
 void mobilefx_maps_on_unregister(void *thread, void *handle);
+void mobilefx_maps_on_query(void *thread, void *handle, int64_t request, const double *values, int count);
+void mobilefx_maps_on_snapshot(void *thread, void *handle, int64_t request, const void *pixels, int width, int height);
+void mobilefx_maps_on_marker(void *thread, void *handle, int type, int marker, double latitude, double longitude);
+
+// A marker of the map: its id, the icon of the id or 0 for MapKit's pin, the anchor in fractions of the icon, and
+// whether it drags and is hidden, which takes it off the map
+@interface MobilefxMarker : MKPointAnnotation
+@property (nonatomic) int marker;
+@property (nonatomic) int icon;
+@property (nonatomic) CGPoint anchor;
+@property (nonatomic) BOOL draggable;
+@property (nonatomic) BOOL hidden;
+@end
+
+@implementation MobilefxMarker
+@end
 
 // Main thread only: MapKit's map with a camera in Google's zoom levels, kept until its first layout gives it a size.
 // Its own delegate, which reads the camera back into the image with handle: one move started, moves per frame and
@@ -23,6 +39,18 @@ void mobilefx_maps_on_unregister(void *thread, void *handle);
 - (void)showTraffic:(BOOL)shown;
 - (void)showPointsOfInterest:(BOOL)shown;
 - (void)limitZoomFrom:(double)min to:(double)max;
+// the queries, answered through mobilefx_maps_on_query and mobilefx_maps_on_snapshot until the close
+- (void)sendVisibleRegion:(int64_t)request;
+- (void)sendPointOf:(CLLocationCoordinate2D)position request:(int64_t)request;
+- (void)sendPositionAt:(CGPoint)point request:(int64_t)request;
+- (void)sendSnapshot:(int64_t)request;
+// the markers and their icons, whose clicks and drags go through mobilefx_maps_on_marker until the close
+- (void)addMarker:(int)marker at:(CLLocationCoordinate2D)position;
+- (void)removeMarker:(int)marker;
+- (void)setMarker:(int)marker property:(int)property a:(double)a b:(double)b;
+- (void)setMarker:(int)marker property:(int)property text:(NSString *)text;
+- (void)addIcon:(int)icon image:(UIImage *)image;
+- (void)removeIcon:(int)icon;
 @end
 
 // Whether one of the recognizers is in a touch, which only the user's gesture starts
@@ -47,9 +75,19 @@ static BOOL touching(NSArray<UIGestureRecognizer *> *recognizers) {
     return YES;
 }
 
+// By the touch's point in the visible annotations' frames, which catches the presses touch.view missed on iOS 27, and
+// by the accessible views over the map it lands in, such as the compass
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveTouch:(UITouch *)touch {
-    for (UIView *view = touch.view; view != nil && view != recognizer.view; view = view.superview) {
-        if ([view isKindOfClass:[MKAnnotationView class]]) {
+    MKMapView *map = (MKMapView *) recognizer.view;
+    for (UIView *view = touch.view; view != nil && view != map; view = view.superview) {
+        if (view.isAccessibilityElement) {
+            return NO;
+        }
+    }
+    CGPoint point = [touch locationInView:map];
+    for (id<MKAnnotation> annotation in [map annotationsInMapRect:map.visibleMapRect]) {
+        MKAnnotationView *view = [map viewForAnnotation:annotation];
+        if (view != nil && !view.hidden && CGRectContainsPoint([view convertRect:view.bounds toView:map], point)) {
             return NO;
         }
     }
@@ -82,11 +120,14 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     double _pitch;
     int _quiet; // inside the steps of a move, whose region changes are not the camera's
     BOOL _moving; // between a move started and its idle
+    BOOL _dragging; // a marker between its drag's start and end, whose touch is no press of the map's
     int _type; // 0 standard, 1 imagery, 2 hybrid, else standard
     BOOL _traffic;
     BOOL _hidesPointsOfInterest;
     double _minZoom; // NaN for MapKit's own
     double _maxZoom;
+    NSMutableDictionary<NSNumber *, MobilefxMarker *> *_markers;
+    NSMutableDictionary<NSNumber *, UIImage *> *_icons;
 }
 
 - (instancetype)initWithHandle:(void *)handle {
@@ -95,6 +136,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         _handle = handle;
         _minZoom = NAN;
         _maxZoom = NAN;
+        _markers = [NSMutableDictionary dictionary];
+        _icons = [NSMutableDictionary dictionary];
         self.delegate = self;
         _presses = [[MobilefxPressDelegate alloc] init];
         UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapped:)];
@@ -107,6 +150,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         press.cancelsTouchesInView = NO;
         press.delegate = _presses;
         [self addGestureRecognizer:press];
+        [tap requireGestureRecognizerToFail:press];
     }
     return self;
 }
@@ -116,13 +160,13 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 }
 
 - (void)tapped:(UITapGestureRecognizer *)recognizer {
-    if (recognizer.state == UIGestureRecognizerStateEnded) {
+    if (recognizer.state == UIGestureRecognizerStateEnded && !_dragging) {
         [self sendPress:0 at:[recognizer locationInView:self]];
     }
 }
 
 - (void)pressed:(UILongPressGestureRecognizer *)recognizer {
-    if (recognizer.state == UIGestureRecognizerStateBegan) {
+    if (recognizer.state == UIGestureRecognizerStateBegan && !_dragging) {
         [self sendPress:1 at:[recognizer locationInView:self]];
     }
 }
@@ -139,15 +183,20 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// The camera's zoom as Google's: from the meters per point across the center, which the heading does not change,
+// The center of the area inside the padding, where Google's camera target sits
+- (CGPoint)paddedCenter {
+    CGRect padded = UIEdgeInsetsInsetRect(self.bounds, self.layoutMargins);
+    return CGPointMake(CGRectGetMidX(padded), CGRectGetMidY(padded));
+}
+
+// The camera's zoom as Google's: from the meters per point across the target, which the heading does not change,
 // as 156543.03392 * cos(latitude) [m] per point at zoom 0
 - (double)currentZoom {
-    CGSize size = self.bounds.size;
-    CGPoint center = CGPointMake(size.width / 2, size.height / 2);
+    CGPoint center = [self paddedCenter];
     CLLocationCoordinate2D left = [self convertPoint:center toCoordinateFromView:self];
     CLLocationCoordinate2D right = [self convertPoint:CGPointMake(center.x + 100, center.y) toCoordinateFromView:self];
     double metersPerPoint = MKMetersBetweenMapPoints(MKMapPointForCoordinate(left), MKMapPointForCoordinate(right)) / 100;
-    return log2(156543.03392 * cos(self.camera.centerCoordinate.latitude * M_PI / 180) / metersPerPoint);
+    return log2(156543.03392 * cos(left.latitude * M_PI / 180) / metersPerPoint);
 }
 
 // The camera as Google's. Nothing while a move waits for a size
@@ -157,7 +206,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         return;
     }
     MKMapCamera *camera = self.camera;
-    CLLocationCoordinate2D target = camera.centerCoordinate;
+    CLLocationCoordinate2D target = [self convertPoint:[self paddedCenter] toCoordinateFromView:self];
     double zoom = [self currentZoom];
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
@@ -261,8 +310,9 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 }
 
 // The zoom as a map rect: a point spans 2^(20 - zoom) map points, since the world's 2^28 map points are 256 points
-// at zoom 0. MapKit only rotates and tilts a camera, so a flat camera takes the rect first and the heading [deg] and
-// pitch [deg] go on a copy of it
+// at zoom 0, over the area inside the padding, which MapKit fits the rect into. MapKit only rotates and tilts a
+// camera, so a flat camera takes the rect first, the heading [deg] and pitch [deg] go on a copy of it, and the copy
+// shifts by the target's offset from the padded center, about which the camera did not turn
 - (void)moveToCenter:(CLLocationCoordinate2D)center zoom:(double)zoom heading:(double)heading pitch:(double)pitch
             animated:(BOOL)animated {
     CGSize size = self.bounds.size;
@@ -275,11 +325,15 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         return;
     }
     _pending = NO;
+    CGSize padded = UIEdgeInsetsInsetRect(self.bounds, self.layoutMargins).size;
+    if (padded.width <= 0 || padded.height <= 0) {
+        padded = size;
+    }
     double mapPointsPerPoint = pow(2, 20 - zoom);
     MKMapPoint centerPoint = MKMapPointForCoordinate(center);
-    MKMapRect rect = MKMapRectMake(centerPoint.x - size.width * mapPointsPerPoint / 2,
-            centerPoint.y - size.height * mapPointsPerPoint / 2, size.width * mapPointsPerPoint,
-            size.height * mapPointsPerPoint);
+    MKMapRect rect = MKMapRectMake(centerPoint.x - padded.width * mapPointsPerPoint / 2,
+            centerPoint.y - padded.height * mapPointsPerPoint / 2, padded.width * mapPointsPerPoint,
+            padded.height * mapPointsPerPoint);
     MKMapCamera *from = [self.camera copy];
     MKMapCamera *flat = [from copy];
     flat.heading = 0;
@@ -290,6 +344,12 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     MKMapCamera *camera = [self.camera copy];
     camera.heading = heading;
     camera.pitch = pitch;
+    [self setCamera:camera animated:NO];
+    CGPoint at = [self convertCoordinate:center toPointToView:self];
+    CGPoint target = [self paddedCenter];
+    CGPoint middle = [self convertCoordinate:camera.centerCoordinate toPointToView:self];
+    camera.centerCoordinate = [self convertPoint:CGPointMake(middle.x + at.x - target.x, middle.y + at.y - target.y)
+                                toCoordinateFromView:self];
     if (animated) {
         [self setCamera:from animated:NO];
     }
@@ -301,6 +361,286 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     [super layoutSubviews];
     if (_pending) {
         [self moveToCenter:_center zoom:_zoom heading:_heading pitch:_pitch animated:NO];
+    }
+}
+
+// ================== QUERIES ==================
+
+// The numbers that answer the request, none for count 0. Nothing once closed
+- (void)sendAnswer:(int64_t)request values:(const double *)values count:(int)count {
+    if (_closed) {
+        return;
+    }
+    void *thread = mobile_platform_thread();
+    if (thread != NULL) {
+        mobilefx_maps_on_query(thread, _handle, request, values, count);
+    }
+}
+
+// Whether the map has its size and its camera, which a move waits for
+- (BOOL)hasSize {
+    CGSize size = self.bounds.size;
+    return !_pending && size.width > 0 && size.height > 0;
+}
+
+// The points of the map in the corners of the area inside the padding, as Google's, through the camera's heading and
+// pitch: near left, near right, far left and far right as latitude and longitude [deg]. None without a size or where a
+// corner shows no map
+- (void)sendVisibleRegion:(int64_t)request {
+    if (![self hasSize]) {
+        [self sendAnswer:request values:NULL count:0];
+        return;
+    }
+    CGRect padded = UIEdgeInsetsInsetRect(self.bounds, self.layoutMargins);
+    CGFloat left = CGRectGetMinX(padded), right = CGRectGetMaxX(padded);
+    CGFloat top = CGRectGetMinY(padded), bottom = CGRectGetMaxY(padded);
+    CGPoint corners[4] = {CGPointMake(left, bottom), CGPointMake(right, bottom), CGPointMake(left, top),
+            CGPointMake(right, top)};
+    double values[8];
+    for (int i = 0; i < 4; i++) {
+        CLLocationCoordinate2D corner = [self convertPoint:corners[i] toCoordinateFromView:self];
+        if (!CLLocationCoordinate2DIsValid(corner)) {
+            [self sendAnswer:request values:NULL count:0];
+            return;
+        }
+        values[2 * i] = corner.latitude;
+        values[2 * i + 1] = corner.longitude;
+    }
+    [self sendAnswer:request values:values count:8];
+}
+
+// The point [pt] that shows the position [deg]. None without a size
+- (void)sendPointOf:(CLLocationCoordinate2D)position request:(int64_t)request {
+    if (![self hasSize]) {
+        [self sendAnswer:request values:NULL count:0];
+        return;
+    }
+    CGPoint point = [self convertCoordinate:position toPointToView:self];
+    double values[2] = {point.x, point.y};
+    [self sendAnswer:request values:values count:2];
+}
+
+// The position [deg] at the point [pt]. None without a size or where the point shows no map
+- (void)sendPositionAt:(CGPoint)point request:(int64_t)request {
+    CLLocationCoordinate2D position = [self hasSize] ? [self convertPoint:point toCoordinateFromView:self]
+            : kCLLocationCoordinate2DInvalid;
+    if (!CLLocationCoordinate2DIsValid(position)) {
+        [self sendAnswer:request values:NULL count:0];
+        return;
+    }
+    double values[2] = {position.latitude, position.longitude};
+    [self sendAnswer:request values:values count:2];
+}
+
+// MKMapSnapshotter's image of the map's camera, size, look and configuration at the screen's scale, which draws no
+// annotations and overlays. None without a size or when the snapshot fails
+- (void)sendSnapshot:(int64_t)request {
+    if (![self hasSize]) {
+        [self sendImage:nil request:request];
+        return;
+    }
+    MKMapSnapshotOptions *options = [[MKMapSnapshotOptions alloc] init];
+    options.camera = [self.camera copy];
+    options.size = self.bounds.size;
+    options.traitCollection = self.traitCollection; // the look and the screen's scale
+    if (@available(iOS 17.0, *)) {
+        options.preferredConfiguration = self.preferredConfiguration;
+    } else {
+        options.mapType = _type == 1 ? MKMapTypeSatellite : _type == 2 ? MKMapTypeHybrid : MKMapTypeStandard;
+        options.showsBuildings = self.showsBuildings;
+        options.pointOfInterestFilter = _hidesPointsOfInterest
+                ? MKPointOfInterestFilter.filterExcludingAllCategories : nil;
+    }
+    MKMapSnapshotter *snapshotter = [[MKMapSnapshotter alloc] initWithOptions:options];
+    [snapshotter startWithCompletionHandler:^(MKMapSnapshot *snapshot, NSError *error) {
+        (void) snapshotter; // kept until it finished
+        [self sendImage:snapshot.image request:request];
+    }];
+}
+
+// The image's pixels as premultiplied BGRA, freed once the image copied them. None for nil. Nothing once closed
+- (void)sendImage:(UIImage *)image request:(int64_t)request {
+    if (_closed) {
+        return;
+    }
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    CGImageRef pixelImage = image.CGImage;
+    size_t width = pixelImage == NULL ? 0 : CGImageGetWidth(pixelImage);
+    size_t height = pixelImage == NULL ? 0 : CGImageGetHeight(pixelImage);
+    void *pixels = width == 0 || height == 0 ? NULL : malloc(width * height * 4);
+    CGContextRef context = NULL;
+    if (pixels != NULL) {
+        CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+        context = CGBitmapContextCreate(pixels, width, height, 8, width * 4, space,
+                kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
+        CGColorSpaceRelease(space);
+    }
+    if (context == NULL) {
+        free(pixels);
+        mobilefx_maps_on_snapshot(thread, _handle, request, NULL, 0, 0);
+        return;
+    }
+    CGContextDrawImage(context, CGRectMake(0, 0, width, height), pixelImage);
+    CGContextRelease(context);
+    mobilefx_maps_on_snapshot(thread, _handle, request, pixels, (int) width, (int) height);
+    free(pixels);
+}
+
+// ================== MARKERS ==================
+
+// A new marker at the position [deg] as Google's default: MapKit's pin anchored at its bottom center, shown
+- (void)addMarker:(int)marker at:(CLLocationCoordinate2D)position {
+    [self removeMarker:marker];
+    MobilefxMarker *annotation = [[MobilefxMarker alloc] init];
+    annotation.marker = marker;
+    annotation.coordinate = position;
+    annotation.anchor = CGPointMake(0.5, 1.0);
+    _markers[@(marker)] = annotation;
+    [self addAnnotation:annotation];
+}
+
+- (void)removeMarker:(int)marker {
+    MobilefxMarker *annotation = _markers[@(marker)];
+    if (annotation != nil) {
+        [_markers removeObjectForKey:@(marker)];
+        [self removeAnnotation:annotation];
+    }
+}
+
+// 0 position [deg] and 1 anchor in a and b, 2 draggable and 3 visible for a not 0, 4 the icon of the id a, MapKit's
+// pin for 0. A new icon or visibility takes the marker off the map and back for its view
+- (void)setMarker:(int)marker property:(int)property a:(double)a b:(double)b {
+    MobilefxMarker *annotation = _markers[@(marker)];
+    if (annotation == nil) {
+        return;
+    }
+    switch (property) {
+        case 0: annotation.coordinate = CLLocationCoordinate2DMake(a, b); return;
+        case 1: annotation.anchor = CGPointMake(a, b); break;
+        case 2: annotation.draggable = a != 0; break;
+        case 3: annotation.hidden = a == 0; [self show:annotation]; return;
+        case 4: annotation.icon = (int) a; [self show:annotation]; return;
+        default: return;
+    }
+    MKAnnotationView *view = [self viewForAnnotation:annotation];
+    if (view != nil) {
+        [self dress:view as:annotation];
+    }
+}
+
+// 5 title, whose label VoiceOver reads too, and 6 snippet, both in the callout, nil for none
+- (void)setMarker:(int)marker property:(int)property text:(NSString *)text {
+    MobilefxMarker *annotation = _markers[@(marker)];
+    if (annotation == nil) {
+        return;
+    }
+    if (property == 5) {
+        annotation.title = text;
+        [self viewForAnnotation:annotation].accessibilityLabel = text;
+    } else if (property == 6) {
+        annotation.subtitle = text;
+    }
+}
+
+- (void)addIcon:(int)icon image:(UIImage *)image {
+    _icons[@(icon)] = image;
+}
+
+- (void)removeIcon:(int)icon {
+    [_icons removeObjectForKey:@(icon)];
+}
+
+// The marker on the map unless hidden, again for a view of its current icon
+- (void)show:(MobilefxMarker *)annotation {
+    [self removeAnnotation:annotation];
+    if (!annotation.hidden) {
+        [self addAnnotation:annotation];
+    }
+}
+
+// The callout, drag and label of the marker on its view, and an icon's anchor as the offset of its center [pt]
+- (void)dress:(MKAnnotationView *)view as:(MobilefxMarker *)annotation {
+    view.canShowCallout = YES;
+    view.draggable = annotation.draggable;
+    view.accessibilityLabel = annotation.title;
+    if (![view isKindOfClass:[MKMarkerAnnotationView class]]) {
+        CGSize size = view.image.size;
+        view.centerOffset = CGPointMake((0.5 - annotation.anchor.x) * size.width,
+                (0.5 - annotation.anchor.y) * size.height);
+    }
+}
+
+// MapKit's pin for a marker without an icon, its image for one with, MapKit's own for the user's location
+- (MKAnnotationView *)mapView:(MKMapView *)mapView viewForAnnotation:(id<MKAnnotation>)annotation {
+    if (![annotation isKindOfClass:[MobilefxMarker class]]) {
+        return nil;
+    }
+    MobilefxMarker *marker = (MobilefxMarker *) annotation;
+    UIImage *image = marker.icon == 0 ? nil : _icons[@(marker.icon)];
+    NSString *identifier = image == nil ? @"pin" : @"icon";
+    MKAnnotationView *view = [mapView dequeueReusableAnnotationViewWithIdentifier:identifier];
+    if (view == nil) {
+        view = image == nil
+                ? [[MKMarkerAnnotationView alloc] initWithAnnotation:annotation reuseIdentifier:identifier]
+                : [[MKAnnotationView alloc] initWithAnnotation:annotation reuseIdentifier:identifier];
+    } else {
+        view.annotation = annotation;
+    }
+    if (image != nil) {
+        view.image = image;
+    }
+    [self dress:view as:marker];
+    return view;
+}
+
+// A click, which opens the callout too
+- (void)mapView:(MKMapView *)mapView didSelectAnnotationView:(MKAnnotationView *)view {
+    [self sendMarker:0 of:view.annotation];
+}
+
+// The drag as MapKit's states: started, one drag once it moves, ended or canceled, which MapKit needs set back to
+// none. A plain view goes on to dragging itself, as MapKit's pin does
+- (void)mapView:(MKMapView *)mapView annotationView:(MKAnnotationView *)view
+        didChangeDragState:(MKAnnotationViewDragState)newState fromOldState:(MKAnnotationViewDragState)oldState {
+    switch (newState) {
+        case MKAnnotationViewDragStateStarting:
+            if (![view isKindOfClass:[MKMarkerAnnotationView class]]) {
+                view.dragState = MKAnnotationViewDragStateDragging;
+            }
+            _dragging = YES;
+            [self sendMarker:1 of:view.annotation];
+            break;
+        case MKAnnotationViewDragStateDragging:
+            [self sendMarker:2 of:view.annotation];
+            break;
+        case MKAnnotationViewDragStateEnding:
+        case MKAnnotationViewDragStateCanceling:
+            view.dragState = MKAnnotationViewDragStateNone;
+            _dragging = NO;
+            [self sendMarker:3 of:view.annotation];
+            break;
+        default:
+            break;
+    }
+}
+
+// 0 clicked, 1 drag started, 2 drag, 3 drag ended at the marker's position [deg]. Nothing for the user's location,
+// a removed marker or once closed
+- (void)sendMarker:(int)type of:(id<MKAnnotation>)annotation {
+    if (_closed || ![annotation isKindOfClass:[MobilefxMarker class]]) {
+        return;
+    }
+    MobilefxMarker *marker = (MobilefxMarker *) annotation;
+    if (_markers[@(marker.marker)] != marker) {
+        return;
+    }
+    void *thread = mobile_platform_thread();
+    if (thread != NULL) {
+        mobilefx_maps_on_marker(thread, _handle, type, marker.marker, marker.coordinate.latitude,
+                marker.coordinate.longitude);
     }
 }
 
@@ -425,5 +765,109 @@ void mobilefx_maps_set_description(int viewId, const char *text) {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIView *map = mobile_platform_native_view_get(viewId);
         map.accessibilityLabel = label.length > 0 ? label : nil;
+    });
+}
+
+// ================== QUERIES ==================
+
+// MapView.visibleRegion0 in the image calls this from any thread, answered on the main thread, nothing once closed
+void mobilefx_maps_visible_region(int viewId, int64_t request) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map sendVisibleRegion:request];
+    });
+}
+
+// MapView.toLocal0 in the image calls this from any thread, answered on the main thread, nothing once closed
+void mobilefx_maps_to_local(int viewId, int64_t request, double latitude, double longitude) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map sendPointOf:CLLocationCoordinate2DMake(latitude, longitude) request:request];
+    });
+}
+
+// MapView.fromLocal0 in the image calls this from any thread with the point in points, which are scene px, answered
+// on the main thread, nothing once closed
+void mobilefx_maps_from_local(int viewId, int64_t request, double x, double y) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map sendPositionAt:CGPointMake(x, y) request:request];
+    });
+}
+
+// MapView.snapshot0 in the image calls this from any thread, answered on the main thread once MapKit drew it,
+// nothing once closed
+void mobilefx_maps_snapshot(int viewId, int64_t request) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map sendSnapshot:request];
+    });
+}
+
+// ================== MARKERS ==================
+
+// MapView.addMarker0 in the image calls this from any thread: the marker of the id at the position [deg], nothing
+// once closed
+void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double longitude) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map addMarker:marker at:CLLocationCoordinate2DMake(latitude, longitude)];
+    });
+}
+
+// MapView.removeMarker0 in the image calls this from any thread, nothing once closed
+void mobilefx_maps_remove_marker(int viewId, int marker) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map removeMarker:marker];
+    });
+}
+
+// MapView.setMarker0 in the image calls this from any thread: 0 position, 1 anchor, 2 draggable, 3 visible, 4 icon
+void mobilefx_maps_set_marker(int viewId, int marker, int property, double a, double b) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map setMarker:marker property:property a:a b:b];
+    });
+}
+
+// MapView.setMarkerText0 in the image calls this from any thread: 5 title, 6 snippet, none for NULL
+void mobilefx_maps_set_marker_text(int viewId, int marker, int property, const char *text) {
+    NSString *string = text == NULL ? nil : [NSString stringWithUTF8String:text];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map setMarker:marker property:property text:string];
+    });
+}
+
+// MapView.addIcon0 in the image calls this from any thread with non-premultiplied ARGB pixels, copied before it
+// returns into an image of one point per pixel, which are scene px
+void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width, int height) {
+    if (argb == NULL || width <= 0 || height <= 0) {
+        return;
+    }
+    NSData *data = [NSData dataWithBytes:argb length:(size_t) width * height * 4];
+    CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef) data);
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGImageRef pixels = CGImageCreate(width, height, 8, 32, (size_t) width * 4, space,
+            kCGImageAlphaFirst | kCGBitmapByteOrder32Little, provider, NULL, false, kCGRenderingIntentDefault);
+    CGColorSpaceRelease(space);
+    CGDataProviderRelease(provider);
+    if (pixels == NULL) {
+        return;
+    }
+    UIImage *image = [UIImage imageWithCGImage:pixels scale:1 orientation:UIImageOrientationUp];
+    CGImageRelease(pixels);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map addIcon:icon image:image];
+    });
+}
+
+// MapView.removeIcon0 in the image calls this from any thread once no marker shows the icon
+void mobilefx_maps_remove_icon(int viewId, int icon) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map removeIcon:icon];
     });
 }

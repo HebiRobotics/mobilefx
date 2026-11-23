@@ -1,9 +1,13 @@
 /* The Maps demo (MapsPage): a floating search bar and toolbar over the platform's map, the search at the top with the
-   back button in front and the look's palette and the gear inside its end, and a column of two icon buttons at the
-   bottom end. */
+   back button in front and the look's palette and the gear inside its end, the own compass below it at the end, and
+   at the bottom end the zoom buttons above a column of two icon buttons. */
 
 .maps-overlay {
     -fx-padding: 16px;
+}
+
+.maps-controls {
+    -fx-spacing: 12px;
 }
 
 /* Show layers: the JavaFX surfaces outlined in the accent, outside the layout */

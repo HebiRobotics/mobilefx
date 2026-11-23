@@ -11,18 +11,29 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.ModifiableObservableListBase;
+import javafx.collections.ObservableList;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
+import javafx.scene.image.Image;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.image.WritableImage;
+import javafx.scene.image.PixelReader;
 import javafx.util.Duration;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.ObjectHandle;
+import org.graalvm.nativeimage.PinnedObject;
 import org.graalvm.nativeimage.Platform.ANDROID;
 import org.graalvm.nativeimage.Platform.IOS;
 import org.graalvm.nativeimage.Platforms;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.function.CFunction;
 import org.graalvm.nativeimage.c.type.CCharPointer;
+import org.graalvm.nativeimage.c.type.CDoublePointer;
+import org.graalvm.nativeimage.c.type.CTypeConversion;
+import org.graalvm.nativeimage.c.type.CIntPointer;
 import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.NativeViewHandle;
@@ -31,8 +42,15 @@ import us.hebi.mobilefx.controls.MobileTheme;
 import us.hebi.mobilefx.controls.NativeView;
 import us.hebi.mobilefx.host.MobileFx;
 
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * MapView as MKMapView and Google's MapView: the platform's map, light or dark as the scene's appearance, a plain
@@ -154,7 +172,10 @@ public class MapView extends NativeView {
         onMapLongPressed.set(value);
     }
 
-    /** Called once when the user presses the map for long */
+    /**
+     * Called once when the user presses the map for long. On Android also over a marker that is not draggable, as
+     * Google's map does
+     */
     public final ObjectProperty<EventHandler<? super MapEvent>> onMapLongPressedProperty() {
         return onMapLongPressed;
     }
@@ -531,6 +552,427 @@ public class MapView extends NativeView {
     // to a one-element holder per map, since the handle goes to create0 before the constructor's super
     private static final NativeHandles<MapView[]> MAPS = new NativeHandles<>("map view");
 
+    // ================== QUERIES ==================
+
+    /**
+     * The points of the map in the corners of the area inside mapPadding, completed on the FX thread. Fails with an
+     * IllegalStateException at once when closed and on the desktop, and later when the map closes first or cannot
+     * answer
+     */
+    public final CompletableFuture<VisibleRegion> visibleRegion() {
+        return query(MapView::region, (id, request) -> visibleRegion0(id, request));
+    }
+
+    /** The point [local px] of the view that shows the position, completed and failed as visibleRegion */
+    public final CompletableFuture<Point2D> toLocal(LatLng position) {
+        Objects.requireNonNull(position, "position");
+        return query(MapView::point, (id, request) -> toLocal0(id, request, position.getLatitude(),
+                position.getLongitude()));
+    }
+
+    /**
+     * The position the view shows at the point [local px], completed and failed as visibleRegion, which also fails
+     * where the point shows no map, as the sky of a tilted map on iOS
+     */
+    public final CompletableFuture<LatLng> fromLocal(Point2D point) {
+        Objects.requireNonNull(point, "point");
+        return query(MapView::position, (id, request) -> fromLocal0(id, request, point.getX(), point.getY()));
+    }
+
+    /**
+     * The map as an image in device pixels, completed and failed as visibleRegion. On iOS without the markers and
+     * shapes, which MapKit's snapshots do not draw
+     */
+    public final CompletableFuture<Image> snapshot() {
+        return query(Image.class::cast, (id, request) -> snapshot0(id, request));
+    }
+
+    /** Closes the map as NativeView does and fails its pending queries */
+    @Override
+    public void close() {
+        super.close();
+        var pending = new ArrayList<>(queries.values());
+        queries.clear();
+        pending.forEach(query -> query.accept(new IllegalStateException("the map is closed")));
+    }
+
+    // The future that the platform's answer to the sent request completes. Failed at once without a map
+    private <T> CompletableFuture<T> query(Function<Object, T> value, QuerySender send) {
+        int id = getNativeId();
+        if (id == 0) {
+            return CompletableFuture.failedFuture(
+                    new IllegalStateException(isClosed() ? "the map is closed" : "no map on the desktop"));
+        }
+        var future = new CompletableFuture<T>();
+        send.send(id, pending(future, value));
+        return future;
+    }
+
+    // the request under which answered completes the future with the value of the answer
+    <T> long pending(CompletableFuture<T> future, Function<Object, T> value) {
+        long request = ++lastQuery;
+        queries.put(request, answer -> {
+            if (answer instanceof Throwable error) {
+                future.completeExceptionally(error);
+            } else {
+                future.complete(value.apply(answer));
+            }
+        });
+        return request;
+    }
+
+    // The platform's answer to the request, numbers or an image, null for none. Nothing once closed
+    void answered(long request, Object answer) {
+        Consumer<Object> query = queries.remove(request);
+        if (query != null) {
+            query.accept(answer == null ? new IllegalStateException("the map has no answer") : answer);
+        }
+    }
+
+    // near left, near right, far left and far right as latitude and longitude [deg]
+    static VisibleRegion region(Object answer) {
+        double[] corners = (double[]) answer;
+        return new VisibleRegion(new LatLng(corners[0], corners[1]), new LatLng(corners[2], corners[3]),
+                new LatLng(corners[4], corners[5]), new LatLng(corners[6], corners[7]));
+    }
+
+    // x and y [local px]
+    static Point2D point(Object answer) {
+        double[] point = (double[]) answer;
+        return new Point2D(point[0], point[1]);
+    }
+
+    // latitude and longitude [deg]
+    static LatLng position(Object answer) {
+        double[] position = (double[]) answer;
+        return new LatLng(position[0], position[1]);
+    }
+
+    // Android's ARGB ints as bytes, iOS's premultiplied BGRA
+    private static Image image(byte[] pixels, int width, int height) {
+        var image = new WritableImage(width, height);
+        PixelFormat<ByteBuffer> format = MobilePlatform.isIos()
+                ? PixelFormat.getByteBgraPreInstance() : PixelFormat.getByteBgraInstance();
+        image.getPixelWriter().setPixels(0, 0, width, height, format, pixels, 0, width * 4);
+        return image;
+    }
+
+    private interface QuerySender {
+        void send(int id, long request);
+    }
+
+    private final Map<Long, Consumer<Object>> queries = new HashMap<>(); // by request, on the FX thread
+    private long lastQuery;
+
+    // ================== MARKERS ==================
+
+    /**
+     * The markers on the map, each on one map at a time: adding one that is on a map throws IllegalArgumentException.
+     * Closing the map drops the platform's markers and keeps the list
+     */
+    public final ObservableList<MapMarker> getMarkers() {
+        return markers;
+    }
+
+    public final EventHandler<? super MapMarkerEvent> getOnMarkerClicked() {
+        return onMarkerClicked.get();
+    }
+
+    public final void setOnMarkerClicked(EventHandler<? super MapMarkerEvent> value) {
+        onMarkerClicked.set(value);
+    }
+
+    /** Called when the user taps a marker */
+    public final ObjectProperty<EventHandler<? super MapMarkerEvent>> onMarkerClickedProperty() {
+        return onMarkerClicked;
+    }
+
+    public final EventHandler<? super MapMarkerEvent> getOnMarkerDragStarted() {
+        return onMarkerDragStarted.get();
+    }
+
+    public final void setOnMarkerDragStarted(EventHandler<? super MapMarkerEvent> value) {
+        onMarkerDragStarted.set(value);
+    }
+
+    /** Called when the user picks a draggable marker up */
+    public final ObjectProperty<EventHandler<? super MapMarkerEvent>> onMarkerDragStartedProperty() {
+        return onMarkerDragStarted;
+    }
+
+    public final EventHandler<? super MapMarkerEvent> getOnMarkerDrag() {
+        return onMarkerDrag.get();
+    }
+
+    public final void setOnMarkerDrag(EventHandler<? super MapMarkerEvent> value) {
+        onMarkerDrag.set(value);
+    }
+
+    /** Called per frame while the user drags a marker */
+    public final ObjectProperty<EventHandler<? super MapMarkerEvent>> onMarkerDragProperty() {
+        return onMarkerDrag;
+    }
+
+    public final EventHandler<? super MapMarkerEvent> getOnMarkerDragEnded() {
+        return onMarkerDragEnded.get();
+    }
+
+    public final void setOnMarkerDragEnded(EventHandler<? super MapMarkerEvent> value) {
+        onMarkerDragEnded.set(value);
+    }
+
+    /** Called when the user puts a dragged marker down */
+    public final ObjectProperty<EventHandler<? super MapMarkerEvent>> onMarkerDragEndedProperty() {
+        return onMarkerDragEnded;
+    }
+
+    // The platform's marker event: 0 clicked, 1 drag started, 2 drag, 3 drag ended, a drag's at the marker's new
+    // position. Nothing once closed or for a marker that left the map
+    void markerEvent(int type, int markerId, double latitude, double longitude) {
+        MapMarker marker = markersById.get(markerId);
+        if (isClosed() || marker == null) {
+            return;
+        }
+        if (type != 0) {
+            dragged = marker;
+            try {
+                marker.setPosition(new LatLng(latitude, longitude));
+            } finally {
+                dragged = null;
+            }
+        }
+        EventType<MapMarkerEvent> eventType = switch (type) {
+            case 0 -> MapMarkerEvent.MARKER_CLICKED;
+            case 1 -> MapMarkerEvent.MARKER_DRAG_STARTED;
+            case 2 -> MapMarkerEvent.MARKER_DRAG;
+            default -> MapMarkerEvent.MARKER_DRAG_ENDED;
+        };
+        fireEvent(new MapMarkerEvent(this, eventType, marker));
+    }
+
+    // A property of a marker on the map changed, MARKER_POSITION to MARKER_SNIPPET
+    void markerChanged(MapMarker marker, int property) {
+        Icon old = marker.nativeIcon;
+        if (property == MARKER_ICON) {
+            marker.nativeIcon = acquireIcon(marker.getIcon());
+        }
+        if (getNativeId() != 0 && marker != dragged) {
+            sendMarker(marker, property);
+        }
+        if (property == MARKER_ICON) {
+            releaseIcon(old);
+        }
+    }
+
+    private void addMarker(MapMarker marker) {
+        marker.map = this;
+        marker.id = ++lastMarkerId;
+        marker.nativeIcon = acquireIcon(marker.getIcon());
+        markersById.put(marker.id, marker);
+        if (getNativeId() != 0) {
+            LatLng position = marker.getPosition();
+            addMarker0(getNativeId(), marker.id, position.getLatitude(), position.getLongitude());
+            if (!MapMarker.BOTTOM_CENTER.equals(marker.getAnchor())) {
+                sendMarker(marker, MARKER_ANCHOR);
+            }
+            if (marker.isDraggable()) {
+                sendMarker(marker, MARKER_DRAGGABLE);
+            }
+            if (!marker.isVisible()) {
+                sendMarker(marker, MARKER_VISIBLE);
+            }
+            if (marker.nativeIcon != null) {
+                sendMarker(marker, MARKER_ICON);
+            }
+            if (marker.getTitle() != null) {
+                sendMarker(marker, MARKER_TITLE);
+            }
+            if (marker.getSnippet() != null) {
+                sendMarker(marker, MARKER_SNIPPET);
+            }
+        }
+    }
+
+    private void requireOffMap(MapMarker marker) {
+        Objects.requireNonNull(marker, "marker");
+        Objects.requireNonNull(marker.getPosition(), "position");
+        if (marker.map != null) {
+            throw new IllegalArgumentException(marker.map == this ? "the marker is on this map already"
+                    : "the marker is on another map");
+        }
+    }
+
+    private void removeMarker(MapMarker marker) {
+        markersById.remove(marker.id);
+        if (getNativeId() != 0) {
+            removeMarker0(getNativeId(), marker.id);
+        }
+        releaseIcon(marker.nativeIcon);
+        marker.nativeIcon = null;
+        marker.map = null;
+        marker.id = 0;
+    }
+
+    // the property's value to the platform's marker
+    private void sendMarker(MapMarker marker, int property) {
+        int id = getNativeId();
+        switch (property) {
+            case MARKER_POSITION -> {
+                LatLng position = marker.getPosition();
+                setMarker0(id, marker.id, property, position.getLatitude(), position.getLongitude());
+            }
+            case MARKER_ANCHOR -> {
+                Point2D anchor = marker.getAnchor() == null ? MapMarker.BOTTOM_CENTER : marker.getAnchor();
+                setMarker0(id, marker.id, property, anchor.getX(), anchor.getY());
+            }
+            case MARKER_DRAGGABLE -> setMarker0(id, marker.id, property, marker.isDraggable() ? 1 : 0, 0);
+            case MARKER_VISIBLE -> setMarker0(id, marker.id, property, marker.isVisible() ? 1 : 0, 0);
+            case MARKER_ICON -> setMarker0(id, marker.id, property,
+                    marker.nativeIcon == null ? 0 : marker.nativeIcon.id, 0);
+            default -> {
+                String text = property == MARKER_TITLE ? marker.getTitle() : marker.getSnippet();
+                try (var chars = MobileNatives.toCString(text)) {
+                    setMarkerText0(id, marker.id, property, chars.get());
+                }
+            }
+        }
+    }
+
+    // The image's icon with one more marker on it, sent to the platform once. Null for none or one not loaded yet
+    private Icon acquireIcon(Image image) {
+        PixelReader reader = image == null ? null : image.getPixelReader();
+        int width = image == null ? 0 : (int) image.getWidth();
+        int height = image == null ? 0 : (int) image.getHeight();
+        if (reader == null || width == 0 || height == 0) {
+            return null;
+        }
+        Icon icon = icons.get(image);
+        if (icon == null) {
+            icon = new Icon(image, ++lastIconId);
+            icons.put(image, icon);
+            if (getNativeId() != 0) {
+                int[] argb = new int[width * height];
+                reader.getPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), argb, 0, width);
+                try (PinnedObject pinned = PinnedObject.create(argb)) {
+                    addIcon0(getNativeId(), icon.id, pinned.addressOfArrayElement(0), width, height);
+                }
+            }
+        }
+        icon.users++;
+        return icon;
+    }
+
+    // one marker less on the icon, which the platform drops after its last
+    private void releaseIcon(Icon icon) {
+        if (icon != null && --icon.users == 0) {
+            icons.remove(icon.image);
+            if (getNativeId() != 0) {
+                removeIcon0(getNativeId(), icon.id);
+            }
+        }
+    }
+
+    // An image as the platform's icon, by its id on this map, while markers are on it
+    static final class Icon {
+
+        Icon(Image image, int id) {
+            this.image = image;
+            this.id = id;
+        }
+
+        final Image image;
+        final int id;
+        int users;
+
+    }
+
+    // the markers that sync their adds, removes and replacements to the platform's map
+    private final class Markers extends ModifiableObservableListBase<MapMarker> {
+
+        @Override
+        public MapMarker get(int index) {
+            return list.get(index);
+        }
+
+        @Override
+        public int size() {
+            return list.size();
+        }
+
+        @Override
+        protected void doAdd(int index, MapMarker marker) {
+            requireOffMap(marker);
+            list.add(index, marker);
+            addMarker(marker);
+        }
+
+        @Override
+        protected MapMarker doSet(int index, MapMarker marker) {
+            MapMarker old = list.get(index);
+            if (marker != old) {
+                requireOffMap(marker);
+                removeMarker(old);
+                list.set(index, marker);
+                addMarker(marker);
+            }
+            return old;
+        }
+
+        @Override
+        protected MapMarker doRemove(int index) {
+            MapMarker marker = list.remove(index);
+            removeMarker(marker);
+            return marker;
+        }
+
+        private final List<MapMarker> list = new ArrayList<>();
+
+    }
+
+    private final Markers markers = new Markers();
+    private final Map<Integer, MapMarker> markersById = new HashMap<>();
+    private final Map<Image, Icon> icons = new HashMap<>(); // by instance, Image has no equals
+    private int lastMarkerId;
+    private int lastIconId;
+    private MapMarker dragged; // while it takes the drag's position, which the platform's marker has already
+    private final ObjectProperty<EventHandler<? super MapMarkerEvent>> onMarkerClicked =
+            new SimpleObjectProperty<>(this, "onMarkerClicked") {
+                @Override
+                protected void invalidated() {
+                    setEventHandler(MapMarkerEvent.MARKER_CLICKED, get());
+                }
+            };
+    private final ObjectProperty<EventHandler<? super MapMarkerEvent>> onMarkerDragStarted =
+            new SimpleObjectProperty<>(this, "onMarkerDragStarted") {
+                @Override
+                protected void invalidated() {
+                    setEventHandler(MapMarkerEvent.MARKER_DRAG_STARTED, get());
+                }
+            };
+    private final ObjectProperty<EventHandler<? super MapMarkerEvent>> onMarkerDrag =
+            new SimpleObjectProperty<>(this, "onMarkerDrag") {
+                @Override
+                protected void invalidated() {
+                    setEventHandler(MapMarkerEvent.MARKER_DRAG, get());
+                }
+            };
+    private final ObjectProperty<EventHandler<? super MapMarkerEvent>> onMarkerDragEnded =
+            new SimpleObjectProperty<>(this, "onMarkerDragEnded") {
+                @Override
+                protected void invalidated() {
+                    setEventHandler(MapMarkerEvent.MARKER_DRAG_ENDED, get());
+                }
+            };
+
+    // the marker properties of setMarker0, TITLE and SNIPPET of setMarkerText0
+    static final int MARKER_POSITION = 0;
+    static final int MARKER_ANCHOR = 1;
+    static final int MARKER_DRAGGABLE = 2;
+    static final int MARKER_VISIBLE = 3;
+    static final int MARKER_ICON = 4;
+    static final int MARKER_TITLE = 5;
+    static final int MARKER_SNIPPET = 6;
+
     // ================== UPCALLS ==================
 
     // On the OS's main thread, which is the FX thread on iOS
@@ -572,6 +1014,37 @@ public class MapView extends NativeView {
     @CEntryPoint(name = "mobilefx_maps_on_unregister")
     static void onUnregister(IsolateThread thread, ObjectHandle handle) {
         MAPS.destroy(handle);
+    }
+
+    // The numbers of the answer to a query, copied before the return, none for count 0
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_maps_on_query")
+    static void onQuery(IsolateThread thread, ObjectHandle handle, long request, CDoublePointer values, int count) {
+        double[] answer = count == 0 ? null : new double[count];
+        for (int i = 0; i < count; i++) {
+            answer[i] = values.read(i);
+        }
+        onFx(handle, map -> map.answered(request, answer));
+    }
+
+    // The pixels of a snapshot, copied before the return, none for null: Android's ARGB ints, iOS's premultiplied BGRA
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_maps_on_snapshot")
+    static void onSnapshot(IsolateThread thread, ObjectHandle handle, long request, CCharPointer pixels, int width,
+            int height) {
+        byte[] copy = pixels.isNull() ? null : new byte[width * height * 4];
+        if (copy != null) {
+            CTypeConversion.asByteBuffer(pixels, copy.length).get(copy);
+        }
+        onFx(handle, map -> map.answered(request, copy == null ? null : image(copy, width, height)));
+    }
+
+    // markers: 0 clicked, 1 drag started, 2 drag, 3 drag ended, at the marker's position
+    @Platforms({ANDROID.class, IOS.class})
+    @CEntryPoint(name = "mobilefx_maps_on_marker")
+    static void onMarker(IsolateThread thread, ObjectHandle handle, int type, int marker, double latitude,
+            double longitude) {
+        onFx(handle, map -> map.markerEvent(type, marker, latitude, longitude));
     }
 
     // ================== NATIVE SECTION ==================
@@ -628,6 +1101,56 @@ public class MapView extends NativeView {
         MobileNatives.missing();
     }
 
+    // answers the request with the corners of the map in the view
+    private static void visibleRegion0(int id, long request) {
+        MobileNatives.missing();
+    }
+
+    // answers the request with the view's point [local px] of the position [deg]
+    private static void toLocal0(int id, long request, double latitude, double longitude) {
+        MobileNatives.missing();
+    }
+
+    // answers the request with the position [deg] at the view's point [local px]
+    private static void fromLocal0(int id, long request, double x, double y) {
+        MobileNatives.missing();
+    }
+
+    // answers the request with the map's pixels
+    private static void snapshot0(int id, long request) {
+        MobileNatives.missing();
+    }
+
+    // markers: a new marker of the id at the point with the platform's defaults
+    private static void addMarker0(int id, int marker, double latitude, double longitude) {
+        MobileNatives.missing();
+    }
+
+    private static void removeMarker0(int id, int marker) {
+        MobileNatives.missing();
+    }
+
+    // MARKER_POSITION [deg] and MARKER_ANCHOR in a and b, MARKER_DRAGGABLE and MARKER_VISIBLE 1 or 0 and MARKER_ICON
+    // the icon's id, 0 for the platform's pin, in a
+    private static void setMarker0(int id, int marker, int property, double a, double b) {
+        MobileNatives.missing();
+    }
+
+    // MARKER_TITLE or MARKER_SNIPPET, null for none
+    private static void setMarkerText0(int id, int marker, int property, CCharPointer text) {
+        MobileNatives.missing();
+    }
+
+    // an icon of the id from the pixels [scene px] as ints of non-premultiplied ARGB, row by row, copied before it
+    // returns
+    private static void addIcon0(int id, int icon, CIntPointer argb, int width, int height) {
+        MobileNatives.missing();
+    }
+
+    private static void removeIcon0(int id, int icon) {
+        MobileNatives.missing();
+    }
+
 }
 
 // see META-INF/mobile/native/android/mobilefx_maps.c and ios/mobilefx_maps.m
@@ -675,5 +1198,46 @@ final class MapViewSubstitutions {
     @Substitute
     @CFunction("mobilefx_maps_set_description")
     private static native void setDescription0(int id, CCharPointer text);
+
+    @Substitute
+    @CFunction("mobilefx_maps_visible_region")
+    private static native void visibleRegion0(int id, long request);
+
+    @Substitute
+    @CFunction("mobilefx_maps_to_local")
+    private static native void toLocal0(int id, long request, double latitude, double longitude);
+
+    @Substitute
+    @CFunction("mobilefx_maps_from_local")
+    private static native void fromLocal0(int id, long request, double x, double y);
+
+    @Substitute
+    @CFunction("mobilefx_maps_snapshot")
+    private static native void snapshot0(int id, long request);
+
+    // markers
+    @Substitute
+    @CFunction("mobilefx_maps_add_marker")
+    private static native void addMarker0(int id, int marker, double latitude, double longitude);
+
+    @Substitute
+    @CFunction("mobilefx_maps_remove_marker")
+    private static native void removeMarker0(int id, int marker);
+
+    @Substitute
+    @CFunction("mobilefx_maps_set_marker")
+    private static native void setMarker0(int id, int marker, int property, double a, double b);
+
+    @Substitute
+    @CFunction("mobilefx_maps_set_marker_text")
+    private static native void setMarkerText0(int id, int marker, int property, CCharPointer text);
+
+    @Substitute
+    @CFunction("mobilefx_maps_add_icon")
+    private static native void addIcon0(int id, int icon, CIntPointer argb, int width, int height);
+
+    @Substitute
+    @CFunction("mobilefx_maps_remove_icon")
+    private static native void removeIcon0(int id, int icon);
 
 }

@@ -9,6 +9,9 @@ void mobilefx_maps_on_camera(void *thread, void *handle, int type, double latitu
         double bearing, double tilt, int gesture);
 void mobilefx_maps_on_press(void *thread, void *handle, int type, double latitude, double longitude);
 void mobilefx_maps_on_unregister(void *thread, void *handle);
+void mobilefx_maps_on_query(void *thread, void *handle, int64_t request, const double *values, int count);
+void mobilefx_maps_on_snapshot(void *thread, void *handle, int64_t request, const void *pixels, int width, int height);
+void mobilefx_maps_on_marker(void *thread, void *handle, int type, int marker, double latitude, double longitude);
 
 static jclass mapViewClass; // a global ref in Dalvik
 
@@ -144,6 +147,91 @@ void mobilefx_maps_set_description(int viewId, const char *text) {
     mobile_platform_detach_dalvik(dalvikEnv, attached);
 }
 
+// markers: MapView.addMarker0 in the image calls this directly
+void mobilefx_maps_add_marker(int viewId, int marker, double latitude, double longitude) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("addMarker", "(IIDD)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) marker, latitude,
+            longitude);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// MapView.removeMarker0 in the image calls this directly
+void mobilefx_maps_remove_marker(int viewId, int marker) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("removeMarker", "(II)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) marker);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// MapView.setMarker0 in the image calls this directly
+void mobilefx_maps_set_marker(int viewId, int marker, int property, double a, double b) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("setMarker", "(IIIDD)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) marker,
+            (jint) property, a, b);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// MapView.setMarkerText0 in the image calls this directly, NULL for none
+void mobilefx_maps_set_marker_text(int viewId, int marker, int property, const char *text) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("setMarkerText", "(IIILjava/lang/String;)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    jstring dalvikText = mobile_platform_new_string(dalvikEnv, text);
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) marker,
+            (jint) property, dalvikText);
+    if (dalvikText != NULL) {
+        (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikText);
+    }
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// MapView.addIcon0 in the image calls this directly: the pixels are copied before it returns
+void mobilefx_maps_add_icon(int viewId, int icon, const int32_t *argb, int width, int height) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("addIcon", "(II[III)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    jintArray dalvikArgb = (*dalvikEnv)->NewIntArray(dalvikEnv, width * height);
+    if (dalvikArgb != NULL) {
+        (*dalvikEnv)->SetIntArrayRegion(dalvikEnv, dalvikArgb, 0, width * height, (const jint *) argb);
+        (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) icon, dalvikArgb,
+                (jint) width, (jint) height);
+        (*dalvikEnv)->DeleteLocalRef(dalvikEnv, dalvikArgb);
+    }
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// MapView.removeIcon0 in the image calls this directly
+void mobilefx_maps_remove_icon(int viewId, int icon) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("removeIcon", "(II)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) icon);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
 // The camera of the map read back on the UI thread: 0 move started, 1 move, 2 idle
 JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeCamera(
         JNIEnv *env, jclass type, jlong handle, jint kind, jdouble latitude, jdouble longitude, jdouble zoom,
@@ -174,4 +262,98 @@ JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeUn
         return;
     }
     mobilefx_maps_on_unregister(thread, (void *) (intptr_t) handle);
+}
+
+// ================== QUERIES ==================
+
+// MapView.visibleRegion0 in the image calls this directly, answered through nativeQuery
+void mobilefx_maps_visible_region(int viewId, int64_t request) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("visibleRegion", "(IJ)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jlong) request);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// MapView.toLocal0 in the image calls this directly, answered through nativeQuery
+void mobilefx_maps_to_local(int viewId, int64_t request, double latitude, double longitude) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("toLocal", "(IJDD)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jlong) request, latitude,
+            longitude);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// MapView.fromLocal0 in the image calls this directly, answered through nativeQuery
+void mobilefx_maps_from_local(int viewId, int64_t request, double x, double y) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("fromLocal", "(IJDD)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jlong) request, x, y);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// MapView.snapshot0 in the image calls this directly, answered through nativeSnapshot
+void mobilefx_maps_snapshot(int viewId, int64_t request) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("snapshot", "(IJ)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jlong) request);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// The numbers that answer a query on the UI thread, none for null, released after the image copied them
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeQuery(
+        JNIEnv *env, jclass type, jlong handle, jlong request, jdoubleArray values) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    if (values == NULL) {
+        mobilefx_maps_on_query(thread, (void *) (intptr_t) handle, request, NULL, 0);
+        return;
+    }
+    jsize count = (*env)->GetArrayLength(env, values);
+    jdouble *numbers = (*env)->GetDoubleArrayElements(env, values, NULL);
+    mobilefx_maps_on_query(thread, (void *) (intptr_t) handle, request, numbers, count);
+    (*env)->ReleaseDoubleArrayElements(env, values, numbers, JNI_ABORT);
+}
+
+// The ARGB pixels of a snapshot on the UI thread, none for null, released after the image copied them
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeSnapshot(
+        JNIEnv *env, jclass type, jlong handle, jlong request, jintArray pixels, jint width, jint height) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    if (pixels == NULL) {
+        mobilefx_maps_on_snapshot(thread, (void *) (intptr_t) handle, request, NULL, 0, 0);
+        return;
+    }
+    jint *argb = (*env)->GetIntArrayElements(env, pixels, NULL);
+    mobilefx_maps_on_snapshot(thread, (void *) (intptr_t) handle, request, argb, width, height);
+    (*env)->ReleaseIntArrayElements(env, pixels, argb, JNI_ABORT);
+}
+
+// A tap or drag of a marker on the UI thread: 0 clicked, 1 drag started, 2 drag, 3 drag ended
+JNIEXPORT void JNICALL Java_us_hebi_mobilefx_maps_android_DalvikMapView_nativeMarker(
+        JNIEnv *env, jclass type, jlong handle, jint kind, jint marker, jdouble latitude, jdouble longitude) {
+    void *thread = mobile_platform_thread();
+    if (thread == NULL) {
+        return;
+    }
+    mobilefx_maps_on_marker(thread, (void *) (intptr_t) handle, kind, marker, latitude, longitude);
 }

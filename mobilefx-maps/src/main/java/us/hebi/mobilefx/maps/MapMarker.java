@@ -1,0 +1,178 @@
+package us.hebi.mobilefx.maps;
+
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.geometry.Point2D;
+import javafx.scene.image.Image;
+
+import java.util.Objects;
+
+/**
+ * MapMarker as Google's Marker and MapKit's annotation: a pin at a point of the map that moves with it, on one
+ * MapView's markers at a time. Its changes reach the platform's marker at once.
+ *
+ * @author Florian Enner
+ * @since 23 Nov 2026
+ */
+public class MapMarker {
+
+    public MapMarker(LatLng position) {
+        this.position.set(Objects.requireNonNull(position, "position"));
+    }
+
+    public final LatLng getPosition() {
+        return position.get();
+    }
+
+    public final void setPosition(LatLng value) {
+        position.set(value);
+    }
+
+    /** The point of the map the anchor sits on, required: a null leaves the platform's marker where it was */
+    public final ObjectProperty<LatLng> positionProperty() {
+        return position;
+    }
+
+    public final String getTitle() {
+        return title.get();
+    }
+
+    public final void setTitle(String value) {
+        title.set(value);
+    }
+
+    /** The title of the marker's info window or callout, null by default for none */
+    public final ObjectProperty<String> titleProperty() {
+        return title;
+    }
+
+    public final String getSnippet() {
+        return snippet.get();
+    }
+
+    public final void setSnippet(String value) {
+        snippet.set(value);
+    }
+
+    /** The text below the title, null by default for none */
+    public final ObjectProperty<String> snippetProperty() {
+        return snippet;
+    }
+
+    public final Image getIcon() {
+        return icon.get();
+    }
+
+    public final void setIcon(Image value) {
+        icon.set(value);
+    }
+
+    /**
+     * The image drawn instead of the platform's pin, one image pixel per scene px, null by default for the pin. An
+     * image that is not loaded yet shows the pin
+     */
+    public final ObjectProperty<Image> iconProperty() {
+        return icon;
+    }
+
+    public final Point2D getAnchor() {
+        return anchor.get();
+    }
+
+    public final void setAnchor(Point2D value) {
+        anchor.set(value);
+    }
+
+    /** The point of the icon on the position, as fractions of its width and height, (0.5, 1) by default */
+    public final ObjectProperty<Point2D> anchorProperty() {
+        return anchor;
+    }
+
+    public final boolean isDraggable() {
+        return draggable.get();
+    }
+
+    public final void setDraggable(boolean value) {
+        draggable.set(value);
+    }
+
+    /** Whether the user's long press picks the marker up to drag it, false by default */
+    public final BooleanProperty draggableProperty() {
+        return draggable;
+    }
+
+    public final boolean isVisible() {
+        return visible.get();
+    }
+
+    public final void setVisible(boolean value) {
+        visible.set(value);
+    }
+
+    /** Whether the map shows the marker, true by default */
+    public final BooleanProperty visibleProperty() {
+        return visible;
+    }
+
+    // the map's change of a property while the marker is on it
+    private void changed(int property) {
+        if (map != null) {
+            map.markerChanged(this, property);
+        }
+    }
+
+    private final ObjectProperty<LatLng> position = new SimpleObjectProperty<>(this, "position") {
+        @Override
+        protected void invalidated() {
+            if (get() != null) {
+                changed(MapView.MARKER_POSITION);
+            }
+        }
+    };
+    private final ObjectProperty<String> title = new SimpleObjectProperty<>(this, "title") {
+        @Override
+        protected void invalidated() {
+            changed(MapView.MARKER_TITLE);
+        }
+    };
+    private final ObjectProperty<String> snippet = new SimpleObjectProperty<>(this, "snippet") {
+        @Override
+        protected void invalidated() {
+            changed(MapView.MARKER_SNIPPET);
+        }
+    };
+    private final ObjectProperty<Image> icon = new SimpleObjectProperty<>(this, "icon") {
+        @Override
+        protected void invalidated() {
+            changed(MapView.MARKER_ICON);
+        }
+    };
+    private final ObjectProperty<Point2D> anchor = new SimpleObjectProperty<>(this, "anchor", BOTTOM_CENTER) {
+        @Override
+        protected void invalidated() {
+            changed(MapView.MARKER_ANCHOR);
+        }
+    };
+    private final BooleanProperty draggable = new SimpleBooleanProperty(this, "draggable") {
+        @Override
+        protected void invalidated() {
+            changed(MapView.MARKER_DRAGGABLE);
+        }
+    };
+    private final BooleanProperty visible = new SimpleBooleanProperty(this, "visible", true) {
+        @Override
+        protected void invalidated() {
+            changed(MapView.MARKER_VISIBLE);
+        }
+    };
+
+    static final Point2D BOTTOM_CENTER = new Point2D(0.5, 1);
+
+    // set by the map the marker is on, null and 0 off a map
+    MapView map;
+    int id;
+    MapView.Icon nativeIcon; // null for the platform's pin
+
+}

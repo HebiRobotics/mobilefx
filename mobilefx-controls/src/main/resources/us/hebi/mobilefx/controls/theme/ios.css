@@ -5057,7 +5057,8 @@ Text {
 }
 .search-row > .field > .trailing {
   -fx-alignment: center;
-  -fx-spacing: 8px;
+  -fx-spacing: 0;
+  -fx-translate-x: 6px;
 }
 .search-row > .cancel {
   -fx-min-height: 44px;

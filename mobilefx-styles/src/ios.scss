@@ -280,6 +280,9 @@ $elevation-card: dropshadow(gaussian, -color-shadow, 8, 0, 0, 2);
   $padding-x: 8px,
   $spacing: 8px,
   $clear-size: 28px,
+  // the app's 44 pt buttons side by side, the last icon's center 24 pt from the end as Apple Maps' mic (measured on
+  // the iPhone 14 Pro, iOS 27; two items in the field not measured)
+  $trailing-overlap: 6px,
   $cancel-gap: 11px,
   $cancel-size: 44px,
   // UISearchBarTextField's .SFUI-Medium 17, measured on the iPhone 14 Pro, iOS 27

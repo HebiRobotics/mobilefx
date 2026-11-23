@@ -19,6 +19,9 @@ $icon-size: 24px !default;
 $clear-size: 28px !default;
 // the clear button's target reaches this far into the field's end padding
 $clear-overlap: 0 !default;
+// between the app's trailing buttons, whose targets touch, and how far the last one reaches into the end padding
+$trailing-spacing: 0 !default;
+$trailing-overlap: 0 !default;
 // UISearchTextField's filled circle in the clear button
 $clear-circle: 17px !default;
 // the field's text and placeholder in the medium weight (_type's medium)
@@ -112,7 +115,10 @@ $floating-elevation: none !default;
 
     > .trailing {
       -fx-alignment: center;
-      -fx-spacing: $spacing;
+      -fx-spacing: $trailing-spacing;
+      @if $trailing-overlap != 0 {
+        -fx-translate-x: $trailing-overlap;
+      }
     }
   }
 

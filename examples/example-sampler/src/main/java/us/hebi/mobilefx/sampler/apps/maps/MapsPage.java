@@ -1,16 +1,25 @@
 package us.hebi.mobilefx.sampler.apps.maps;
 
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.location.MobileLocation;
@@ -29,6 +38,8 @@ import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.Styles;
 import us.hebi.mobilefx.maps.LatLng;
 import us.hebi.mobilefx.maps.MapCamera;
+import us.hebi.mobilefx.maps.MapMarker;
+import us.hebi.mobilefx.maps.MapMarkerEvent;
 import us.hebi.mobilefx.maps.MapView;
 import us.hebi.mobilefx.maps.MapView.MapType;
 import us.hebi.mobilefx.sampler.LookMenu;
@@ -40,10 +51,13 @@ import java.util.Locale;
 /**
  * The platform's map at the office under the system bars with a JavaFX search bar and toolbar floating over it
  * (maps.css): at the top one floating search bar with the back button in front and the look's palette and the gear
- * inside its end, which suggests three places and moves the map to the one picked, and at the bottom end a menu of the
- * map's types above a my location button. The
+ * inside its end, which suggests three places and moves the map to the one picked, and at the bottom end zoom in and
+ * out buttons above a menu of the map's types and a my location button. The
  * platform's dot shows right away when the location is allowed, and the button asks for it the first time and moves
- * the map to the next fix. The menu's switch keeps the map out of the system bars instead
+ * the map to the next fix. The menu's switches keep the map out of the system bars instead and swap the platform's
+ * compass for a JavaFX one below the search bar, which shows while the map is turned and turns it back north. The
+ * places carry markers, the science center a dot of its own, and a long press drops a pin to drag. The menu's
+ * queries show the visible region and a snapshot of the map, and the map's events go to the log
  */
 @Reachable(resources = "maps.css")
 public final class MapsPage extends Page {
@@ -52,6 +66,29 @@ public final class MapsPage extends Page {
         super("Native Maps");
         map.setAccessibleText("Map of Pittsburgh");
         map.moveCamera(camera(LATITUDE, LONGITUDE));
+        for (Place place : PLACES) {
+            var marker = new MapMarker(new LatLng(place.latitude(), place.longitude()));
+            marker.setTitle(place.name());
+            map.getMarkers().add(marker);
+        }
+        map.getMarkers().getFirst().setSnippet("3577 Bigelow Blvd");
+        map.getMarkers().getLast().setIcon(DOT);
+        map.getMarkers().getLast().setAnchor(new Point2D(0.5, 0.5));
+        map.setOnMapClicked(event -> System.out.println("maps clicked " + format(event.getLatLng())));
+        map.setOnMapLongPressed(event -> {
+            System.out.println("maps long pressed " + format(event.getLatLng()));
+            var pin = new MapMarker(event.getLatLng());
+            pin.setTitle("Dropped pin");
+            pin.setDraggable(true);
+            map.getMarkers().add(pin);
+        });
+        map.setOnMarkerClicked(event -> log("clicked", event));
+        map.setOnMarkerDragStarted(event -> log("drag started", event));
+        map.setOnMarkerDrag(event -> log("drag", event));
+        map.setOnMarkerDragEnded(event -> {
+            log("drag ended", event);
+            Snackbar.show(map, event.getMarker().getTitle() + " at " + format(event.getMarker().getPosition()));
+        });
         search.setPromptText("Search Maps");
         search.setResults(Page.scrollPane(suggestions));
         search.textProperty().addListener(obs -> match());
@@ -71,22 +108,52 @@ public final class MapsPage extends Page {
         var standard = type("Standard", MapType.STANDARD);
         var satellite = type("Satellite", MapType.SATELLITE);
         var hybrid = type("Hybrid", MapType.HYBRID);
-        new ToggleGroup().getToggles().addAll(standard, satellite, hybrid);
+        var terrain = type("Terrain", MapType.TERRAIN);
+        new ToggleGroup().getToggles().addAll(standard, satellite, hybrid, terrain);
         standard.setSelected(true);
-        types.getItems().addAll(standard, satellite, hybrid, new SeparatorMenuItem(), underBars);
+        types.getItems().addAll(standard, satellite, hybrid, terrain, new SeparatorMenuItem(), underBars, ownCompass,
+                new SeparatorMenuItem(), visibleRegion, snapshot);
+        visibleRegion.setOnAction(event -> showVisibleRegion());
+        snapshot.setOnAction(event -> showSnapshot());
         types.getStyleClass().add(Styles.BUTTON_ICON);
         types.setAccessibleText("Map options");
-        var bottom = new FloatingToolbar(types, myLocation);
-        bottom.setOrientation(Orientation.VERTICAL);
-        BorderPane.setAlignment(bottom, Pos.BOTTOM_RIGHT);
-        var overlay = new BorderPane(null, search, null, bottom, null);
+        var options = new FloatingToolbar(types, myLocation);
+        options.setOrientation(Orientation.VERTICAL);
+        // a pair of its own above the options, as Google's zoom controls
+        var zoom = new FloatingToolbar(zoomIn, zoomOut);
+        zoom.setOrientation(Orientation.VERTICAL);
+        var bottom = new VBox(zoom, options);
+        bottom.getStyleClass().add("maps-controls");
+        bottom.setAlignment(Pos.BOTTOM_RIGHT);
+        bottom.setFillWidth(false);
+        bottom.setPickOnBounds(false);
+
+        // turned with the map from its camera, hidden while it points north like the platforms' own
+        var compassBar = new FloatingToolbar(compass);
+        compassBar.setMaxHeight(Region.USE_PREF_SIZE);
+        compassBar.visibleProperty().bind(ownCompass.selectedProperty().and(compass.rotateProperty().isNotEqualTo(0, 0.5)));
+        BorderPane.setAlignment(compassBar, Pos.TOP_RIGHT);
+        BorderPane.setMargin(compassBar, new Insets(12, 0, 0, 0));
+        // the last snapshot for a moment at the bottom start, in the bottom row beside the controls
+        preview.setFitWidth(120);
+        preview.setPreserveRatio(true);
+        preview.setVisible(false);
+        BorderPane.setAlignment(preview, Pos.BOTTOM_LEFT);
+        var bottomRow = new BorderPane(null, null, bottom, null, preview);
+        bottomRow.setPickOnBounds(false);
+        map.cameraProperty().addListener((obs, old, camera) -> compass.setRotate(Math.IEEEremainder(-camera.getBearing(), 360)));
+        ownCompass.selectedProperty().addListener((obs, old, own) -> map.setShowsCompass(!own));
+        var overlay = new BorderPane(null, search, compassBar, bottomRow, null);
         overlay.getStyleClass().add("maps-overlay");
         overlay.setPickOnBounds(false);
-        // the map under the system bars, the bars and the map's logo out of them
+        // the map under the system bars, the bars and the map's logo out of them, its compass and camera below the
+        // search bar as in Google Maps
         safeAreaProperty().addListener((obs, old, insets) -> {
             StackPane.setMargin(overlay, insets);
-            map.setMapPadding(insets);
+            padMap();
         });
+        search.layoutBoundsProperty().addListener(obs -> padMap());
+        search.layoutYProperty().addListener(obs -> padMap());
 
         content.getStyleClass().add("maps");
         content.getStylesheets().add(STYLESHEET);
@@ -139,6 +206,41 @@ public final class MapsPage extends Page {
 
     CheckMenuItem getUnderBars() {
         return underBars;
+    }
+
+    IconButton getZoomIn() {
+        return zoomIn;
+    }
+
+    IconButton getZoomOut() {
+        return zoomOut;
+    }
+
+    CheckMenuItem getOwnCompass() {
+        return ownCompass;
+    }
+
+    IconButton getCompass() {
+        return compass;
+    }
+
+    MenuItem getVisibleRegion() {
+        return visibleRegion;
+    }
+
+    MenuItem getSnapshot() {
+        return snapshot;
+    }
+
+    ImageView getPreview() {
+        return preview;
+    }
+
+    // the safe area with the search bar's bottom in the overlay on top
+    private void padMap() {
+        var safe = getSafeArea();
+        double top = safe.getTop() + search.getLayoutY() + search.getLayoutBounds().getHeight();
+        map.setMapPadding(new Insets(top, safe.getRight(), safe.getBottom(), safe.getLeft()));
     }
 
     private List<Place> matches() {
@@ -201,6 +303,80 @@ public final class MapsPage extends Page {
         return new MapCamera(new LatLng(latitudeDeg, longitudeDeg), ZOOM, 0, 0);
     }
 
+    // the map's camera a zoom level closer or farther
+    private void zoom(double levels) {
+        var camera = map.getCamera();
+        map.animateCamera(new MapCamera(camera.getTarget(), camera.getZoom() + levels, camera.getBearing(), camera.getTilt()), MOVE);
+    }
+
+    // back to north and flat
+    private void north() {
+        var camera = map.getCamera();
+        map.animateCamera(new MapCamera(camera.getTarget(), camera.getZoom(), 0, 0), MOVE);
+    }
+
+    // the four corners in a snackbar, and the office and the center there and back in the log
+    private void showVisibleRegion() {
+        map.visibleRegion().whenComplete((region, error) -> {
+            if (error != null) {
+                Snackbar.show(map, error.getMessage());
+                return;
+            }
+            String corners = "near " + format(region.getNearLeft()) + " " + format(region.getNearRight())
+                    + ", far " + format(region.getFarLeft()) + " " + format(region.getFarRight());
+            System.out.println("maps visible region " + corners);
+            Snackbar.show(map, corners);
+        });
+        map.toLocal(new LatLng(LATITUDE, LONGITUDE)).thenAccept(point ->
+                System.out.println("maps office at " + format(point)));
+        var center = new Point2D(map.getWidth() / 2, map.getHeight() / 2);
+        map.fromLocal(center).thenAccept(position ->
+                System.out.println("maps center " + format(center) + " at " + format(position)));
+    }
+
+    // the map's image for a moment at the bottom start
+    private void showSnapshot() {
+        map.snapshot().whenComplete((image, error) -> {
+            if (error != null) {
+                Snackbar.show(map, error.getMessage());
+                return;
+            }
+            System.out.println("maps snapshot " + (int) image.getWidth() + "x" + (int) image.getHeight());
+            preview.setImage(image);
+            preview.setVisible(true);
+            var hide = new PauseTransition(Duration.seconds(3));
+            hide.setOnFinished(event -> preview.setVisible(false));
+            hide.play();
+        });
+    }
+
+    private static void log(String what, MapMarkerEvent event) {
+        System.out.println("maps marker " + what + " " + event.getMarker().getTitle() + " "
+                + format(event.getMarker().getPosition()));
+    }
+
+    private static String format(LatLng position) {
+        return String.format(Locale.ROOT, "%.4f,%.4f", position.getLatitude(), position.getLongitude());
+    }
+
+    private static String format(Point2D point) {
+        return String.format(Locale.ROOT, "%.1f,%.1f", point.getX(), point.getY());
+    }
+
+    // a round dot with a white rim [px]
+    private static Image dot(int size, Color color) {
+        var image = new WritableImage(size, size);
+        double radius = size / 2.0;
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                double distance = Math.hypot(x + 0.5 - radius, y + 0.5 - radius);
+                image.getPixelWriter().setColor(x, y, distance < radius - 3 ? color
+                        : distance < radius ? Color.WHITE : Color.TRANSPARENT);
+            }
+        }
+        return image;
+    }
+
     private RadioMenuItem type(String name, MapType type) {
         var item = new RadioMenuItem(name);
         item.setOnAction(event -> {
@@ -225,6 +401,13 @@ public final class MapsPage extends Page {
             + "M12 2v3M12 19v3M2 12h3M19 12h3M12 13.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z");
     // after Material's layers, two stacked sheets
     private static final Icon LAYERS = Icon.ofPath("layers", "Map options", "M12 3l9 6-9 6-9-6zM3 14l9 6 9-6");
+    // Material's add and remove, SF Symbols' plus and minus
+    private static final Icon ZOOM_IN = Icon.ofPath("zoom_in", "Zoom in", "M12 5v14M5 12h14");
+    private static final Icon ZOOM_OUT = Icon.ofPath("zoom_out", "Zoom out", "M5 12h14");
+    // a compass needle, its north half closed
+    private static final Icon COMPASS = Icon.ofPath("compass", "Compass", "M12 3l4 9H8zM9.5 12L12 20l2.5-8");
+    // HEBI's Field Orange
+    private static final Image DOT = dot(24, Color.web("#E96E38"));
     private static final String STYLESHEET = MapsPage.class.getResource("maps.css").toExternalForm();
     private static final List<Place> PLACES = List.of(
             new Place("HEBI Robotics", LATITUDE, LONGITUDE),
@@ -242,6 +425,13 @@ public final class MapsPage extends Page {
     private final IconButton myLocation = new IconButton(MY_LOCATION, this::locate);
     private final MenuButton types = new MenuButton(null, LAYERS.create());
     private final CheckMenuItem underBars = new CheckMenuItem("Map under system bars");
+    private final IconButton zoomIn = new IconButton(ZOOM_IN, () -> zoom(1));
+    private final IconButton zoomOut = new IconButton(ZOOM_OUT, () -> zoom(-1));
+    private final CheckMenuItem ownCompass = new CheckMenuItem("Own compass");
+    private final IconButton compass = new IconButton(COMPASS, this::north);
+    private final MenuItem visibleRegion = new MenuItem("Visible region");
+    private final MenuItem snapshot = new MenuItem("Snapshot");
+    private final ImageView preview = new ImageView();
     private boolean locating;
     private final LocationListener located = fix -> {
         if (locating) {

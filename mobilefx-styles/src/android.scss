@@ -323,6 +323,9 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
   // leading icon from its start (the text field's 12 dp and SearchBarIconOffsetX's 4)
   $clear-size: 48px,
   $clear-overlap: 12px,
+  // the app's IconButtons as the clear button, 48 dp apart with the last icon 16 dp from the end (Google Maps' mic
+  // and avatar, measured on the S20)
+  $trailing-overlap: 12px,
   $cancel-gap: 12px,
   // SearchBarTokens.ContainerColor (from memory)
   $bar-bg: -color-surface-container-high,

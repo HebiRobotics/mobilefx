@@ -24,6 +24,9 @@ import us.hebi.mobilefx.controls.MobileTheme.Animations;
 import us.hebi.mobilefx.controls.MobileTheme.Appearance;
 import us.hebi.mobilefx.controls.Snackbar;
 import us.hebi.mobilefx.controls.SnapshotWriter;
+import us.hebi.mobilefx.maps.MapCamera;
+import us.hebi.mobilefx.maps.MapMarker;
+import us.hebi.mobilefx.maps.MapView.MapType;
 import us.hebi.mobilefx.sampler.SamplerFonts;
 import us.hebi.mobilefx.testing.FxTester;
 import us.hebi.mobilefx.testing.Touch;
@@ -36,8 +39,10 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The Maps demo: the map fills the page under the system bars, the search bar with the back button, the look's palette
  * and the gear, the map type menu and the my location button float over it out of them, a touch beside them goes to
- * the map, and the menu checks the type picked last. Its switch keeps the map inside the safe area. Without a
- * location, as on the desktop, the my location button says so in a snackbar
+ * the map, and the menu checks the type picked last. Its switches keep the map inside the safe area and swap the
+ * platform's compass for the page's own. The zoom buttons move the camera a level. Without a
+ * location, as on the desktop, the my location button says so in a snackbar. Each place has a marker, and without a
+ * map the menu's queries say so in a snackbar
  *
  * @author Florian Enner
  * @since 18 Nov 2026
@@ -85,6 +90,11 @@ public class MapsAppTest {
             for (Bounds bar : new Bounds[]{search, types, myLocation}) {
                 assertTrue(inScene(page.getMap()).contains(bar), "over the map: " + bar);
             }
+            // the platform's compass and camera below the search bar, its logo above the home indicator
+            assertEquals(new Insets(search.getMaxY(), 0, 34, 0), page.getMap().getMapPadding());
+            var preview = inScene(page.getPreview());
+            assertEquals(16, preview.getMinX(), 1e-9, "the snapshot at the start");
+            assertEquals(myLocation.getMaxY(), preview.getMaxY(), 1e-9, "at the bottom with the controls");
         });
     }
 
@@ -185,7 +195,7 @@ public class MapsAppTest {
         var page = show(SAFE_AREA);
         FxTester.runAndWait(() -> {
             var items = page.getTypes().getItems().stream().filter(RadioMenuItem.class::isInstance).toList();
-            assertEquals(List.of("Standard", "Satellite", "Hybrid"), items.stream().map(MenuItem::getText).toList());
+            assertEquals(List.of("Standard", "Satellite", "Hybrid", "Terrain"), items.stream().map(MenuItem::getText).toList());
             assertEquals(List.of("Standard"), checked(items), "standard at first");
             items.get(1).fire();
             assertEquals(List.of("Satellite"), checked(items));
@@ -193,6 +203,53 @@ public class MapsAppTest {
             assertEquals(List.of("Hybrid"), checked(items));
             items.get(2).fire();
             assertEquals(List.of("Hybrid"), checked(items), "still checked when picked again");
+            items.get(3).fire();
+            assertEquals(List.of("Terrain"), checked(items));
+            assertEquals(MapType.TERRAIN, page.getMap().getMapType());
+        });
+    }
+
+    // the desktop's map takes each camera at once
+    @Test
+    public void theZoomButtonsMoveTheCameraALevel() throws Exception {
+        var page = show(SAFE_AREA);
+        FxTester.runAndWait(() -> {
+            var map = page.getMap();
+            double zoom = map.getCamera().getZoom();
+            assertEquals("Zoom in", page.getZoomIn().getIcon().getText());
+            page.getZoomIn().fire();
+            assertEquals(zoom + 1, map.getCamera().getZoom(), 1e-9);
+            page.getZoomOut().fire();
+            page.getZoomOut().fire();
+            assertEquals(zoom - 1, map.getCamera().getZoom(), 1e-9);
+        });
+    }
+
+    @Test
+    public void theOwnCompassReplacesThePlatformsWhileTheMapIsTurned() throws Exception {
+        var page = show(SAFE_AREA);
+        FxTester.runAndWait(() -> {
+            var map = page.getMap();
+            var own = page.getOwnCompass();
+            var compass = page.getCompass();
+            assertTrue(page.getTypes().getItems().contains(own), "in the map's menu");
+            assertFalse(own.isSelected(), "off at first");
+            assertTrue(map.isShowsCompass());
+
+            own.setSelected(true);
+            assertFalse(map.isShowsCompass(), "the platform's hidden");
+            assertFalse(isShown(compass), "hidden while the map points north");
+            var camera = map.getCamera();
+            map.moveCamera(new MapCamera(camera.getTarget(), camera.getZoom(), 90, 30));
+            assertTrue(isShown(compass), "shown while turned");
+            assertEquals(-90, compass.getRotate(), 1e-9);
+            compass.fire();
+            assertEquals(0, map.getCamera().getBearing());
+            assertEquals(0, map.getCamera().getTilt());
+            assertFalse(isShown(compass), "hidden again");
+
+            own.setSelected(false);
+            assertTrue(map.isShowsCompass(), "the platform's back");
         });
     }
 
@@ -203,6 +260,35 @@ public class MapsAppTest {
         FxTester.waitForEvents();
         FxTester.runAndWait(() -> assertEquals("Location is off",
                 ((Snackbar) root.getScene().getRoot().lookup(".snackbar")).getMessage()));
+    }
+
+    @Test
+    public void eachPlaceHasAMarker() throws Exception {
+        var page = show(SAFE_AREA);
+        FxTester.runAndWait(() -> {
+            var markers = page.getMap().getMarkers();
+            assertEquals(List.of("HEBI Robotics", "Point State Park", "Carnegie Science Center"),
+                    markers.stream().map(MapMarker::getTitle).toList());
+            assertEquals("3577 Bigelow Blvd", markers.getFirst().getSnippet());
+            assertNull(markers.get(1).getIcon(), "the platform's pin");
+            assertEquals(24, markers.getLast().getIcon().getWidth(), "a dot of its own");
+        });
+    }
+
+    // the desktop has no map to ask
+    @Test
+    public void theQueriesWithoutAMapShowASnackbar() throws Exception {
+        for (boolean region : new boolean[]{true, false}) {
+            var page = show(SAFE_AREA);
+            FxTester.runAndWait(() -> {
+                var item = region ? page.getVisibleRegion() : page.getSnapshot();
+                assertTrue(page.getTypes().getItems().contains(item), "in the map's menu");
+                item.fire();
+            });
+            FxTester.waitForEvents();
+            FxTester.runAndWait(() -> assertEquals("no map on the desktop",
+                    ((Snackbar) root.getScene().getRoot().lookup(".snackbar")).getMessage()));
+        }
     }
 
     @Test
@@ -262,6 +348,15 @@ public class MapsAppTest {
 
     private static Bounds inScene(Node node) {
         return node.localToScene(node.getLayoutBounds());
+    }
+
+    private static boolean isShown(Node node) {
+        for (; node != null; node = node.getParent()) {
+            if (!node.isVisible()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean isIn(Node node, Node ancestor) {
