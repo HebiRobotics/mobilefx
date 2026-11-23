@@ -1,8 +1,9 @@
 package us.hebi.mobilefx.maps;
 
 import javafx.beans.InvalidationListener;
-import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+
+import java.util.Objects;
 
 /**
  * MapPolyline as Google's Polyline and MapKit's MKPolyline: a line through points of the map.
@@ -17,11 +18,11 @@ public class MapPolyline extends MapShape {
         points.addListener((InvalidationListener) observable -> changed(true));
     }
 
-    /** The points the line runs through in order, as JavaFX Polyline's */
+    /** The points the line runs through in order, as JavaFX Polyline's. Adding null throws NullPointerException */
     public final ObservableList<LatLng> getPoints() {
         return points;
     }
 
-    private final ObservableList<LatLng> points = FXCollections.observableArrayList();
+    private final ObservableList<LatLng> points = new CheckedList<>(point -> Objects.requireNonNull(point, "point"));
 
 }

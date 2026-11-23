@@ -158,8 +158,11 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     BOOL _moving; // between a move started and its idle
     BOOL _dragging; // a marker between its drag's start and end, whose touch is no press of the map's
     CADisplayLink *_dragFrames; // the dragged marker's position per frame, nil without a drag
+    MobilefxMarker *_dragged; // the dragged marker, nil without a drag
     CLLocationCoordinate2D _dragAt; // the dragged marker's position last sent
     BOOL _selecting; // a selection from the app, whose didSelect is no click
+    BOOL _reshowing; // a selected marker taken off the map and back, whose deselection is none
+    BOOL _deselected; // a deselection seen while a marker was taken off the map
     int _type; // 0 standard, 1 imagery, 2 hybrid, else standard
     BOOL _traffic;
     BOOL _hidesPointsOfInterest;
@@ -202,6 +205,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     _closed = YES;
     [_dragFrames invalidate];
     _dragFrames = nil;
+    _dragged = nil;
     [_shapeOrder removeAllObjects];
     [_shapes removeAllObjects];
 }
@@ -218,12 +222,15 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// 0 clicked, 1 long pressed. Nothing once closed
+// 0 clicked, 1 long pressed. Nothing beside the map or once closed
 - (void)sendPress:(int)type at:(CGPoint)point {
     if (_closed) {
         return;
     }
     CLLocationCoordinate2D coordinate = [self convertPoint:point toCoordinateFromView:self];
+    if (!CLLocationCoordinate2DIsValid(coordinate)) {
+        return;
+    }
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
         mobilefx_maps_on_press(thread, _handle, type, coordinate.latitude, coordinate.longitude);
@@ -268,7 +275,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 }
 
 // The camera as Google's with the sequence of the last move applied and the padded corners, none where one shows no
-// map: 0 move started, 1 move, 2 idle, 3 a move applied. Nothing while a move waits for a size or once closed
+// map: 0 move started, 1 move, 2 idle, 3 a move applied. Nothing while a move waits for a size, while the target shows
+// no map or once closed
 - (void)sendCamera:(int)type gesture:(BOOL)gesture {
     CGSize size = self.bounds.size;
     if (_closed || _pending || _quiet > 0 || size.width <= 0 || size.height <= 0) {
@@ -277,6 +285,10 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     MKMapCamera *camera = self.camera;
     CLLocationCoordinate2D target = [self convertPoint:[self paddedCenter] toCoordinateFromView:self];
     double zoom = [self currentZoom];
+    if (!CLLocationCoordinate2DIsValid(target) || !isfinite(zoom) || !isfinite(camera.heading)
+            || !isfinite(camera.pitch)) {
+        return;
+    }
     double corners[16];
     BOOL valid = [self paddedCorners:corners];
     void *thread = mobile_platform_thread();
@@ -575,6 +587,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 - (void)removeMarker:(int)marker {
     MobilefxMarker *annotation = _markers[@(marker)];
     if (annotation != nil) {
+        [self endDragOf:annotation left:YES];
         [_markers removeObjectForKey:@(marker)];
         [self removeAnnotation:annotation];
     }
@@ -641,12 +654,25 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     [_icons removeObjectForKey:@(icon)];
 }
 
-// The marker on the map unless hidden, again for a view of its current icon
+// The marker on the map unless hidden, again for a view of its current icon. A selected one stays selected, or is
+// deselected once when hidden
 - (void)show:(MobilefxMarker *)annotation {
+    BOOL selected = [self.selectedAnnotations containsObject:annotation];
+    _reshowing = selected && !annotation.hidden;
+    _deselected = NO;
+    [self endDragOf:annotation left:YES];
     [self removeAnnotation:annotation];
     if (!annotation.hidden) {
         [self addAnnotation:annotation];
+        if (selected) {
+            _selecting = YES;
+            [self selectAnnotation:annotation animated:NO];
+            _selecting = NO;
+        }
+    } else if (selected && !_deselected) {
+        [self sendMarker:4 of:annotation];
     }
+    _reshowing = NO;
 }
 
 // The callout, drag and label of the marker on its view, and an icon's anchor as the offset of its center [pt]
@@ -691,9 +717,12 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// A deselection by the user, another selection or the app, whose callout closes
+// A deselection by the user, another selection or the app, whose callout closes, but not a marker's new view
 - (void)mapView:(MKMapView *)mapView didDeselectAnnotationView:(MKAnnotationView *)view {
-    [self sendMarker:4 of:view.annotation];
+    _deselected = YES;
+    if (!_reshowing) {
+        [self sendMarker:4 of:view.annotation];
+    }
 }
 
 // The drag as MapKit's states: started, ended or canceled, which MapKit needs set back to none. A plain view goes on
@@ -707,20 +736,34 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
                 view.dragState = MKAnnotationViewDragStateDragging;
             }
             _dragging = YES;
+            _dragged = (MobilefxMarker *) view.annotation;
             [self sendMarker:1 of:view.annotation];
             [self followDragOf:view];
             break;
         case MKAnnotationViewDragStateEnding:
         case MKAnnotationViewDragStateCanceling:
             view.dragState = MKAnnotationViewDragStateNone;
-            _dragging = NO;
-            [_dragFrames invalidate];
-            _dragFrames = nil;
-            [self sendMarker:3 of:view.annotation];
+            [self endDragOf:view.annotation left:NO];
             break;
         default:
             break;
     }
+}
+
+// The drag of the marker ended, once, by MapKit's drop or by the marker leaving the map, for which MapKit may end none
+// and which keeps the position last sent
+- (void)endDragOf:(id<MKAnnotation>)annotation left:(BOOL)left {
+    if (!_dragging || annotation != _dragged) {
+        return;
+    }
+    _dragging = NO;
+    [_dragFrames invalidate];
+    _dragFrames = nil;
+    _dragged = nil;
+    if (left) {
+        ((MobilefxMarker *) annotation).coordinate = _dragAt;
+    }
+    [self sendMarker:3 of:annotation];
 }
 
 // A drag each frame the view's anchor moved, from a display link on the main run loop until the drag's end or the
@@ -743,11 +786,16 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     [_dragFrames addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
 }
 
+// Nothing for a view no longer dragging the dragged marker, as a reused one
 - (void)sendDragOf:(MKAnnotationView *)view {
-    if (view == nil || view.superview == nil) {
+    if (view == nil || view.superview == nil || view.dragState == MKAnnotationViewDragStateNone
+            || view.annotation != _dragged) {
         return;
     }
     CLLocationCoordinate2D position = [self anchorOf:view];
+    if (!CLLocationCoordinate2DIsValid(position)) {
+        return;
+    }
     if (position.latitude != _dragAt.latitude || position.longitude != _dragAt.longitude) {
         _dragAt = position;
         [self sendMarker:2 of:view.annotation at:position];

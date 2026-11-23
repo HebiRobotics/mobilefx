@@ -115,11 +115,14 @@ public final class DalvikBrowser {
                     boolean started = MobileHost.startForResult(authTab, new MobileHost.ActivityResult() {
                         @Override
                         public void onResult(int resultCode, Intent data) {
+                            authTabRequest = 0;
                             Uri redirect = resultCode == Activity.RESULT_OK && data != null ? data.getData() : null;
                             nativeAuthenticated(request, redirect != null ? redirect.toString() : null, null);
                         }
                     });
-                    if (!started) {
+                    if (started) {
+                        authTabRequest = request;
+                    } else {
                         nativeAuthenticated(request, null, "could not start the Auth Tab");
                     }
                     return;
@@ -149,6 +152,24 @@ public final class DalvikBrowser {
                 signInScheme = callbackScheme;
                 signInApplication = activity.getApplication();
                 signInApplication.registerActivityLifecycleCallbacks(signInLifecycle);
+            }
+        });
+    }
+
+    // Neither tab can be closed from outside, so it pops them as close does. RequestActivity's end reports the
+    // Auth Tab closed, the app's resume the Custom Tab
+    static void cancelAuthentication(final long request) {
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                Activity activity = MobileHost.current();
+                boolean pending = authTabRequest == request || (signInApplication != null && signIn == request);
+                if (!pending || activity == null) {
+                    return;
+                }
+                Intent back = new Intent(activity, activity.getClass());
+                back.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                activity.startActivity(back);
             }
         });
     }
@@ -205,6 +226,9 @@ public final class DalvikBrowser {
 
     // Calls MobileBrowser.authenticated in the image (mobile_browser.c), on the main thread. Both null for a closed sheet
     private static native void nativeAuthenticated(long request, String redirect, String error);
+
+    // The Auth Tab's sign-in while it shows, 0 for none, main thread
+    private static long authTabRequest;
 
     // The Custom Tab's sign-in while it shows, main thread
     private static long signIn;

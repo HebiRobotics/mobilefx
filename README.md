@@ -235,7 +235,7 @@ Nearly all of it is the native image with JavaFX linked in, 39.6 MB for Android 
 
 ## Limitations
 
-There is no web view, no background execution and no image cache, right-to-left layouts are untested, and the screen reader bridge is not complete. Android builds need a Linux x86_64 host and iOS builds an Apple Silicon Mac. [docs/limitations.md](docs/limitations.md) has the full list and where the screen readers differ from native, [docs/components.md](docs/components.md#not-covered-yet) the components that are not covered yet.
+There is no background execution and no image cache, right-to-left layouts are untested, and the screen reader bridge is not complete. Android builds need a Linux x86_64 host and iOS builds an Apple Silicon Mac. [docs/limitations.md](docs/limitations.md) has the full list and where the screen readers differ from native, [docs/components.md](docs/components.md#not-covered-yet) the components that are not covered yet.
 
 ## Documentation
 

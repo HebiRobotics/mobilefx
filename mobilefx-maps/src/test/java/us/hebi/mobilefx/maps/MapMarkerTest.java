@@ -1,5 +1,6 @@
 package us.hebi.mobilefx.maps;
 
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Point2D;
 import javafx.scene.image.WritableImage;
 import org.junit.jupiter.api.BeforeAll;
@@ -178,6 +179,16 @@ public class MapMarkerTest {
             map.setSelectedMarker(stadium);
             map.getMarkers().remove(stadium);
             assertNull(map.getSelectedMarker(), "removed with its marker");
+
+            var other = new MapView();
+            var elsewhere = new MapMarker(STADIUM);
+            other.getMarkers().add(elsewhere);
+            map.setSelectedMarker(office);
+            var source = new SimpleObjectProperty<MapMarker>(office);
+            map.selectedMarkerProperty().bind(source);
+            source.set(elsewhere); // the binding's exception goes to the uncaught handler
+            assertFalse(map.selectedMarkerProperty().isBound(), "bound to another map's");
+            assertSame(office, map.getSelectedMarker());
         });
     }
 

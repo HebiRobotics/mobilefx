@@ -264,4 +264,4 @@ The controls cover what a phone app is commonly made of in both toolkits, not ev
 - The translucent materials of iOS. Shapes and sizes of the current iOS are followed, the glass is not.
 - Android's predictive back animation. The back gesture itself works.
 
-[Limitations](limitations.md) lists what lies outside the controls: a web view, an image cache, form validation, right-to-left layouts.
+[Limitations](limitations.md) lists what lies outside the controls: an image cache, form validation, right-to-left layouts.

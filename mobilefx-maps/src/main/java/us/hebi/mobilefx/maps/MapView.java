@@ -806,7 +806,8 @@ public class MapView extends NativeView {
 
     /**
      * The marker whose info window is open on Android and whose callout is open on iOS, set by the user's tap too, null
-     * for none
+     * for none. A marker of no or another map throws IllegalArgumentException; through a binding, as Node's clip, it is
+     * unbound and the last marker kept. The user's tap sets it, so a one-way binding throws then; bindBidirectional works
      */
     public final ObjectProperty<MapMarker> selectedMarkerProperty() {
         return selectedMarker;
@@ -1100,22 +1101,29 @@ public class MapView extends NativeView {
     private MapMarker dragged; // while it takes the drag's position, which the platform's marker has already
     private boolean selecting; // while it takes the platform's selection, which is not sent back
     private final ObjectProperty<MapMarker> selectedMarker = new SimpleObjectProperty<>(this, "selectedMarker") {
+        // As Node's clip: a marker of no or another map, also through a binding, unbinds, restores and throws
         @Override
-        public void set(MapMarker marker) {
+        protected void invalidated() {
+            MapMarker marker = get();
             if (marker != null && marker.map != MapView.this) {
+                if (isBound()) {
+                    unbind();
+                }
+                set(accepted);
                 throw new IllegalArgumentException(marker.map == null ? "the marker is on no map"
                         : "the marker is on another map");
             }
-            super.set(marker);
-        }
-
-        @Override
-        protected void invalidated() {
+            if (marker == accepted) {
+                return;
+            }
+            accepted = marker;
             if (getNativeId() != 0 && !selecting) {
                 unsentWrites.flush();
-                selectMarker0(getNativeId(), get() == null ? 0 : get().id);
+                selectMarker0(getNativeId(), marker == null ? 0 : marker.id);
             }
         }
+
+        private MapMarker accepted;
     };
     private final ObjectProperty<EventHandler<? super MapMarkerEvent>> onMarkerClicked =
             new SimpleObjectProperty<>(this, "onMarkerClicked") {

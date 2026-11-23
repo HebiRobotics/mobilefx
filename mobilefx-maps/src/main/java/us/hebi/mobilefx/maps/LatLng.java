@@ -4,7 +4,7 @@ import java.util.Objects;
 
 /**
  * LatLng as Google's LatLng and MapKit's CLLocationCoordinate2D: a point on the map in degrees, north and east
- * positive, the latitude clamped to -90 to 90 and the longitude wrapped to -180 to 180 as Google's, NaN refused.
+ * positive, the latitude clamped to -90 to 90 and the longitude wrapped to -180 to 180 as Google's, NaN and infinity refused.
  *
  * @author Florian Enner
  * @since 22 Nov 2026
@@ -12,8 +12,8 @@ import java.util.Objects;
 public final class LatLng {
 
     public LatLng(double latitude, double longitude) {
-        if (Double.isNaN(latitude) || Double.isNaN(longitude)) {
-            throw new IllegalArgumentException("not a number: " + latitude + ", " + longitude);
+        if (!Double.isFinite(latitude) || !Double.isFinite(longitude)) {
+            throw new IllegalArgumentException("not finite: " + latitude + ", " + longitude);
         }
         this.latitude = Math.max(-90, Math.min(90, latitude));
         this.longitude = longitude >= -180 && longitude < 180 ? longitude : ((longitude - 180) % 360 + 360) % 360 - 180;

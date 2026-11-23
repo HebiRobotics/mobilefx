@@ -5,13 +5,14 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.testing.FxTester;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Shapes start as black outlines without a fill, get an id per map that their removal drops, are on one map at a time,
- * and stay in the list of a closed map
+ * refuse null points where they are added, and stay in the list of a closed map
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -41,6 +42,22 @@ public class MapShapeTest {
         assertEquals(Color.TRANSPARENT, circle.getFill());
         assertEquals(Color.BLACK, circle.getStroke());
         assertThrows(NullPointerException.class, () -> new MapCircle(null, 250));
+    }
+
+    @Test
+    public void nullPointsThrowWhereTheyAreAdded() {
+        var line = new MapPolyline();
+        assertThrows(NullPointerException.class, () -> line.getPoints().add(null));
+        assertThrows(NullPointerException.class, () -> line.getPoints().setAll(OFFICE, null));
+        line.getPoints().add(OFFICE);
+        assertThrows(NullPointerException.class, () -> line.getPoints().set(0, null));
+        assertEquals(OFFICE, line.getPoints().getFirst());
+
+        var polygon = new MapPolygon();
+        assertThrows(NullPointerException.class, () -> polygon.getPoints().add(null));
+        assertThrows(NullPointerException.class, () -> polygon.getHoles().add(null));
+        assertThrows(NullPointerException.class, () -> polygon.getHoles().add(Arrays.asList(OFFICE, null)));
+        assertTrue(polygon.getHoles().isEmpty());
     }
 
     @Test

@@ -156,6 +156,7 @@ void mobile_browser_close(void) {
 @end
 
 static ASWebAuthenticationSession *shownSignIn; // main thread, held until its handler ran, which Apple asks for
+static long long shownSignInRequest; // main thread, the request of shownSignIn
 static MobileBrowserSignInPresenter *signInPresenter; // the session only keeps a weak reference
 
 // Main thread, once per request
@@ -200,10 +201,22 @@ int mobile_browser_authenticate(const char *url, const char *callbackScheme, lon
             }
             session.presentationContextProvider = signInPresenter;
             shownSignIn = session;
+            shownSignInRequest = request;
             if (![session start]) {
                 signedIn(request, nil, failure(@"the sign-in could not start"));
             }
         });
     }
     return 1;
+}
+
+// MobileBrowser.authenticate's cancelled future calls this directly, from any thread. The handler then
+// runs with ASWebAuthenticationSessionErrorCodeCanceledLogin, which signedIn reports as closed
+void mobile_browser_cancel_authentication(long long request) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (shownSignIn == nil || shownSignInRequest != request) {
+            return;
+        }
+        [shownSignIn cancel];
+    });
 }

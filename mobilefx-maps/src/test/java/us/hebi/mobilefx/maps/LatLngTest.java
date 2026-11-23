@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Out-of-range values clamp and wrap as Google's LatLng, NaN throws in LatLng and MapCamera
+ * Out-of-range values clamp and wrap as Google's LatLng, NaN and infinity throw in LatLng and MapCamera
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -24,13 +24,18 @@ public class LatLngTest {
     }
 
     @Test
-    public void refusesNaN() {
+    public void refusesNonFinite() {
         assertThrows(IllegalArgumentException.class, () -> new LatLng(Double.NaN, 0));
         assertThrows(IllegalArgumentException.class, () -> new LatLng(0, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> new LatLng(Double.NEGATIVE_INFINITY, 0));
+        assertThrows(IllegalArgumentException.class, () -> new LatLng(0, Double.POSITIVE_INFINITY));
         var target = new LatLng(0, 0);
         assertThrows(IllegalArgumentException.class, () -> new MapCamera(target, Double.NaN, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> new MapCamera(target, 2, Double.NaN, 0));
         assertThrows(IllegalArgumentException.class, () -> new MapCamera(target, 2, 0, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> new MapCamera(target, Double.POSITIVE_INFINITY, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> new MapCamera(target, 2, Double.NEGATIVE_INFINITY, 0));
+        assertThrows(IllegalArgumentException.class, () -> new MapCamera(target, 2, 0, Double.POSITIVE_INFINITY));
     }
 
 }

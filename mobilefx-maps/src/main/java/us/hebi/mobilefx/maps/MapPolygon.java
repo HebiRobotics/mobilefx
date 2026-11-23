@@ -2,7 +2,6 @@ package us.hebi.mobilefx.maps;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.ObjectProperty;
-import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
 import javafx.css.StyleConverter;
@@ -11,6 +10,7 @@ import javafx.css.StyleableObjectProperty;
 import javafx.scene.paint.Color;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * MapPolygon as Google's Polygon and MapKit's MKPolygon: a filled area of the map inside an outline, without its holes.
@@ -26,12 +26,15 @@ public class MapPolygon extends MapShape {
         holes.addListener((InvalidationListener) observable -> changed(true));
     }
 
-    /** The points of the outline in order, closed from the last to the first */
+    /** The points of the outline in order, closed from the last to the first. Adding null throws NullPointerException */
     public final ObservableList<LatLng> getPoints() {
         return points;
     }
 
-    /** The outlines of the holes, read when the list changes: a changed hole is set again */
+    /**
+     * The outlines of the holes, read when the list changes: a changed hole is set again. Adding null or a hole with a
+     * null point throws NullPointerException
+     */
     public final ObservableList<List<LatLng>> getHoles() {
         return holes;
     }
@@ -57,8 +60,12 @@ public class MapPolygon extends MapShape {
     private static final CssMetaData<Styleable, Color> FILL = cssMetaData("-map-fill",
             StyleConverter.getColorConverter(), Color.TRANSPARENT, shape -> ((MapPolygon) shape).fill);
 
-    private final ObservableList<LatLng> points = FXCollections.observableArrayList();
-    private final ObservableList<List<LatLng>> holes = FXCollections.observableArrayList();
+    private final ObservableList<LatLng> points = new CheckedList<>(point -> Objects.requireNonNull(point, "point"));
+    private final ObservableList<List<LatLng>> holes = new CheckedList<>(hole -> {
+        for (LatLng point : Objects.requireNonNull(hole, "hole")) {
+            Objects.requireNonNull(point, "point");
+        }
+    });
     private final StyleableObjectProperty<Color> fill = colorProperty("fill", FILL);
 
 }

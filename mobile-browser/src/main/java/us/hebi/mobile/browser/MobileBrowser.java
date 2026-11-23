@@ -100,7 +100,9 @@ public final class MobileBrowser {
      * @return the full redirect URI, completed on the host's main thread. Null when the user closed the
      * sheet, and completed already on the desktop. Fails with an IllegalStateException at once while
      * another sign-in is showing or the phone cannot show one, and later with the system's message
-     * when the sheet fails
+     * when the sheet fails. Cancelling it closes the sheet, ASWebAuthenticationSession.cancel on iOS and
+     * the app's activity brought back as close does on Android. It stays cancelled, and the next sign-in
+     * can start once the sheet is gone
      * @throws IllegalArgumentException for a URI other than http or https, and for a callback scheme
      *                                  that is not a bare lower-case scheme or is http or https. Android
      *                                  matches the scheme by case and browsers send it in lower case
@@ -131,6 +133,12 @@ public final class MobileBrowser {
         }
         if (shown == 0) {
             authenticationDone(request, null, MobilePlatform.isMobile() ? "the sign-in is not available" : null);
+        } else {
+            result.whenComplete((redirect, error) -> {
+                if (result.isCancelled()) {
+                    cancelAuthentication0(request);
+                }
+            });
         }
         return result;
     }
@@ -329,6 +337,11 @@ public final class MobileBrowser {
         return 0;
     }
 
+    // Closes the sheet of that request, authenticated then reports it closed
+    private static void cancelAuthentication0(long request) {
+        MobileNatives.missing();
+    }
+
 }
 
 // see META-INF/mobile/native/android/mobile_browser.c and ios/mobile_browser.m
@@ -352,5 +365,9 @@ final class MobileBrowserSubstitutions {
     @Substitute
     @CFunction("mobile_browser_authenticate")
     private static native int authenticate0(CCharPointer url, CCharPointer callbackScheme, long request);
+
+    @Substitute
+    @CFunction("mobile_browser_cancel_authentication")
+    private static native void cancelAuthentication0(long request);
 
 }

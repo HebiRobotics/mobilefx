@@ -85,6 +85,18 @@ int mobile_browser_authenticate(const char *url, const char *callbackScheme, lon
     return shown;
 }
 
+// MobileBrowser.authenticate's cancelled future calls this directly. The sheet's end reports it closed
+void mobile_browser_cancel_authentication(long long request) {
+    int attached;
+    jmethodID id;
+    JNIEnv *dalvikEnv = findDalvik("cancelAuthentication", "(J)V", &id, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, dalvikBrowserClass, id, (jlong) request);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
 // Called by Dalvik on Android's main thread, so env is Dalvik's. Both NULL when the user closed the sheet
 JNIEXPORT void JNICALL Java_us_hebi_mobile_browser_android_DalvikBrowser_nativeAuthenticated(
         JNIEnv *env, jclass type, jlong request, jstring redirect, jstring error) {

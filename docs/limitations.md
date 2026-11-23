@@ -12,7 +12,7 @@ The bridge to the screen reader is not complete. VoiceOver and TalkBack read the
 
 The app runs while it is on the screen. There is no background service or background fetch. iOS suspends the app soon after the user left it, and Android may stop it.
 
-There is no web view, since JavaFX's web module is not built for the phones. `MobilePlatform.openUrl` opens a page in the browser instead.
+JavaFX's web module is not built for the phones. `mobilefx-web` has a `WebView` on the platform's own, WKWebView on iOS and Android's WebView, and `MobilePlatform.openUrl` opens a page in the browser.
 
 The text follows the system's text size, Dynamic Type on iOS and the font scale on Android, as far as it takes a `TextRole`. The layouts are checked up to iOS's xxxLarge and Android's largest setting, where they make room for the text as Compose's do: the top app bar's title takes up to two lines, the navigation rail widens and a dialog's buttons stack; at iOS's larger accessibility sizes the text grows, but not every layout follows yet.
 
