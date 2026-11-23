@@ -149,7 +149,7 @@ public final class ThemeTokens {
             "-color-button-success-pressed", "-color-button-on-success-pressed",
             "-color-button-error-pressed", "-color-button-on-error-pressed", "-color-hyperlink-text-pressed",
             "-color-segment-fg-pressed",
-            "-color-joystick-fill-active",
+            "-color-joystick-fill-active", "-color-map-fill",
             "-color-sidebar", "-color-sidebar-selected", "-color-sidebar-button", "-color-sidebar-button-rim",
             "-color-on-secondary",
             "-color-rich-tooltip-bg",

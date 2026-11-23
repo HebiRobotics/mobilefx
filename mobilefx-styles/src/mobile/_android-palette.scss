@@ -58,6 +58,7 @@ $light: map.merge((
   button-gray-fill: -color-surface, // iOS's gray and bordered buttons' fill
   joystick-fill: rgba(29, 27, 32, 0.12), // onSurface at a state layer's alpha, translucent on a card, not measured
   joystick-fill-active: rgba(29, 27, 32, 0.16),
+  map-fill: rgba(103, 80, 164, 0.25), // a map shape's default fill, the primary at 25 %; neither SDK has a default fill
   segment-border-disabled: rgba(121, 116, 126, 0.12), // outline at DisabledOutlineOpacity
   segment-fg-disabled: rgba(29, 27, 32, 0.38), // onSurface at DisabledLabelTextOpacity
   stepper-fg-disabled: rgba(29, 27, 32, 0.38), // onSurface at 38 % of disabled content
@@ -156,6 +157,7 @@ $dark: (
   button-gray-fill: -color-surface,
   joystick-fill: rgba(230, 224, 233, 0.16),
   joystick-fill-active: rgba(230, 224, 233, 0.24),
+  map-fill: rgba(208, 188, 255, 0.25),
   segment-border-disabled: rgba(147, 143, 153, 0.12),
   segment-fg-disabled: rgba(230, 224, 233, 0.38),
   stepper-fg-disabled: rgba(230, 224, 233, 0.38),

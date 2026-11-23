@@ -7,7 +7,7 @@
 
 // Entry points of the image, whose header does not exist yet when this compiles
 void mobilefx_maps_on_camera(void *thread, void *handle, int type, double latitude, double longitude, double zoom,
-        double bearing, double tilt, int gesture);
+        double bearing, double tilt, int gesture, int64_t sequence, const double *corners, int count);
 void mobilefx_maps_on_press(void *thread, void *handle, int type, double latitude, double longitude);
 void mobilefx_maps_on_unregister(void *thread, void *handle);
 void mobilefx_maps_on_query(void *thread, void *handle, int64_t request, const double *values, int count);
@@ -27,6 +27,20 @@ void mobilefx_maps_on_marker(void *thread, void *handle, int type, int marker, d
 @implementation MobilefxMarker
 @end
 
+// A shape of the map: its kind, 0 polyline, 1 polygon, 2 circle, its overlay, nil before its points, and its style
+// once set, colors as 0xAARRGGBB, alpha 0 for none, and the stroke's width [pt]
+@interface MobilefxShape : NSObject
+@property (nonatomic) int kind;
+@property (nonatomic, strong) id<MKOverlay> overlay;
+@property (nonatomic) BOOL styled;
+@property (nonatomic) int stroke;
+@property (nonatomic) double strokeWidth;
+@property (nonatomic) int fill;
+@end
+
+@implementation MobilefxShape
+@end
+
 // Main thread only: MapKit's map with a camera in Google's zoom levels, kept until its first layout gives it a size.
 // Its own delegate, which reads the camera back into the image with handle: one move started, moves per frame and
 // one idle per change of the region. Its taps and long presses go to the image until the close
@@ -34,7 +48,7 @@ void mobilefx_maps_on_marker(void *thread, void *handle, int type, int marker, d
 - (instancetype)initWithHandle:(void *)handle;
 - (void)close;
 - (void)moveToCenter:(CLLocationCoordinate2D)center zoom:(double)zoom heading:(double)heading pitch:(double)pitch
-            animated:(BOOL)animated;
+            animated:(BOOL)animated sequence:(int64_t)sequence;
 - (void)showType:(int)type;
 - (void)showTraffic:(BOOL)shown;
 - (void)showPointsOfInterest:(BOOL)shown;
@@ -51,6 +65,12 @@ void mobilefx_maps_on_marker(void *thread, void *handle, int type, int marker, d
 - (void)setMarker:(int)marker property:(int)property text:(NSString *)text;
 - (void)addIcon:(int)icon image:(UIImage *)image;
 - (void)removeIcon:(int)icon;
+// the shapes, drawn above the roads in their order, the first lowest
+- (void)addShape:(int)shape kind:(int)kind at:(int)index;
+- (void)removeShape:(int)shape;
+- (void)setShape:(int)shape points:(NSData *)latLon ringSizes:(NSData *)ringSizes;
+- (void)setShape:(int)shape center:(CLLocationCoordinate2D)center radius:(double)radius;
+- (void)setShape:(int)shape stroke:(int)stroke width:(double)width fill:(int)fill;
 @end
 
 // Whether one of the recognizers is in a touch, which only the user's gesture starts
@@ -118,6 +138,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     double _zoom;
     double _heading;
     double _pitch;
+    int64_t _pendingSequence; // the sequence of the move that waits for a size
+    int64_t _sequence; // the sequence of the last move applied, 0 before any
     int _quiet; // inside the steps of a move, whose region changes are not the camera's
     BOOL _moving; // between a move started and its idle
     BOOL _dragging; // a marker between its drag's start and end, whose touch is no press of the map's
@@ -128,6 +150,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     double _maxZoom;
     NSMutableDictionary<NSNumber *, MobilefxMarker *> *_markers;
     NSMutableDictionary<NSNumber *, UIImage *> *_icons;
+    NSMutableArray<NSNumber *> *_shapeOrder; // the shapes' ids, the first lowest
+    NSMutableDictionary<NSNumber *, MobilefxShape *> *_shapes;
 }
 
 - (instancetype)initWithHandle:(void *)handle {
@@ -138,6 +162,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         _maxZoom = NAN;
         _markers = [NSMutableDictionary dictionary];
         _icons = [NSMutableDictionary dictionary];
+        _shapeOrder = [NSMutableArray array];
+        _shapes = [NSMutableDictionary dictionary];
         self.delegate = self;
         _presses = [[MobilefxPressDelegate alloc] init];
         UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapped:)];
@@ -157,6 +183,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 
 - (void)close {
     _closed = YES;
+    [_shapeOrder removeAllObjects];
+    [_shapes removeAllObjects];
 }
 
 - (void)tapped:(UITapGestureRecognizer *)recognizer {
@@ -199,19 +227,43 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     return log2(156543.03392 * cos(left.latitude * M_PI / 180) / metersPerPoint);
 }
 
-// The camera as Google's. Nothing while a move waits for a size
+// The corners of the area inside the padding, as Google's, through the camera's heading and pitch: near left, near
+// right, far left and far right as x [pt], y [pt], latitude and longitude [deg]. Whether each corner shows the map
+- (BOOL)paddedCorners:(double *)values {
+    CGRect padded = UIEdgeInsetsInsetRect(self.bounds, self.layoutMargins);
+    CGFloat left = CGRectGetMinX(padded), right = CGRectGetMaxX(padded);
+    CGFloat top = CGRectGetMinY(padded), bottom = CGRectGetMaxY(padded);
+    CGPoint points[4] = {CGPointMake(left, bottom), CGPointMake(right, bottom), CGPointMake(left, top),
+            CGPointMake(right, top)};
+    for (int i = 0; i < 4; i++) {
+        CLLocationCoordinate2D corner = [self convertPoint:points[i] toCoordinateFromView:self];
+        if (!CLLocationCoordinate2DIsValid(corner)) {
+            return NO;
+        }
+        values[4 * i] = points[i].x;
+        values[4 * i + 1] = points[i].y;
+        values[4 * i + 2] = corner.latitude;
+        values[4 * i + 3] = corner.longitude;
+    }
+    return YES;
+}
+
+// The camera as Google's with the sequence of the last move applied and the padded corners, none where one shows no
+// map: 0 move started, 1 move, 2 idle, 3 a move applied. Nothing while a move waits for a size or once closed
 - (void)sendCamera:(int)type gesture:(BOOL)gesture {
     CGSize size = self.bounds.size;
-    if (_pending || _quiet > 0 || size.width <= 0 || size.height <= 0) {
+    if (_closed || _pending || _quiet > 0 || size.width <= 0 || size.height <= 0) {
         return;
     }
     MKMapCamera *camera = self.camera;
     CLLocationCoordinate2D target = [self convertPoint:[self paddedCenter] toCoordinateFromView:self];
     double zoom = [self currentZoom];
+    double corners[16];
+    BOOL valid = [self paddedCorners:corners];
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
         mobilefx_maps_on_camera(thread, _handle, type, target.latitude, target.longitude, zoom, camera.heading,
-                camera.pitch, gesture ? 1 : 0);
+                camera.pitch, gesture ? 1 : 0, _sequence, valid ? corners : NULL, valid ? 16 : 0);
     }
 }
 
@@ -312,9 +364,10 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 // The zoom as a map rect: a point spans 2^(20 - zoom) map points, since the world's 2^28 map points are 256 points
 // at zoom 0, over the area inside the padding, which MapKit fits the rect into. MapKit only rotates and tilts a
 // camera, so a flat camera takes the rect first, the heading [deg] and pitch [deg] go on a copy of it, and the copy
-// shifts by the target's offset from the padded center, about which the camera did not turn
+// shifts by the target's offset from the padded center, about which the camera did not turn. The applied move's
+// sequence goes out with the camera read back right after
 - (void)moveToCenter:(CLLocationCoordinate2D)center zoom:(double)zoom heading:(double)heading pitch:(double)pitch
-            animated:(BOOL)animated {
+            animated:(BOOL)animated sequence:(int64_t)sequence {
     CGSize size = self.bounds.size;
     if (size.width <= 0 || size.height <= 0) {
         _pending = YES;
@@ -322,9 +375,11 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         _zoom = zoom;
         _heading = heading;
         _pitch = pitch;
+        _pendingSequence = sequence;
         return;
     }
     _pending = NO;
+    _sequence = sequence;
     CGSize padded = UIEdgeInsetsInsetRect(self.bounds, self.layoutMargins).size;
     if (padded.width <= 0 || padded.height <= 0) {
         padded = size;
@@ -355,12 +410,13 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
     _quiet--;
     [self setCamera:camera animated:animated];
+    [self sendCamera:3 gesture:NO];
 }
 
 - (void)layoutSubviews {
     [super layoutSubviews];
     if (_pending) {
-        [self moveToCenter:_center zoom:_zoom heading:_heading pitch:_pitch animated:NO];
+        [self moveToCenter:_center zoom:_zoom heading:_heading pitch:_pitch animated:NO sequence:_pendingSequence];
     }
 }
 
@@ -391,20 +447,15 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         [self sendAnswer:request values:NULL count:0];
         return;
     }
-    CGRect padded = UIEdgeInsetsInsetRect(self.bounds, self.layoutMargins);
-    CGFloat left = CGRectGetMinX(padded), right = CGRectGetMaxX(padded);
-    CGFloat top = CGRectGetMinY(padded), bottom = CGRectGetMaxY(padded);
-    CGPoint corners[4] = {CGPointMake(left, bottom), CGPointMake(right, bottom), CGPointMake(left, top),
-            CGPointMake(right, top)};
+    double corners[16];
+    if (![self paddedCorners:corners]) {
+        [self sendAnswer:request values:NULL count:0];
+        return;
+    }
     double values[8];
     for (int i = 0; i < 4; i++) {
-        CLLocationCoordinate2D corner = [self convertPoint:corners[i] toCoordinateFromView:self];
-        if (!CLLocationCoordinate2DIsValid(corner)) {
-            [self sendAnswer:request values:NULL count:0];
-            return;
-        }
-        values[2 * i] = corner.latitude;
-        values[2 * i + 1] = corner.longitude;
+        values[2 * i] = corners[4 * i + 2];
+        values[2 * i + 1] = corners[4 * i + 3];
     }
     [self sendAnswer:request values:values count:8];
 }
@@ -644,6 +695,143 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
+// ================== SHAPES ==================
+
+// A new shape of the kind at the index of the shapes, without an overlay until its points or circle arrive
+- (void)addShape:(int)shape kind:(int)kind at:(int)index {
+    [self removeShape:shape];
+    MobilefxShape *holder = [[MobilefxShape alloc] init];
+    holder.kind = kind;
+    _shapes[@(shape)] = holder;
+    [_shapeOrder insertObject:@(shape) atIndex:MIN((NSUInteger) MAX(index, 0), _shapeOrder.count)];
+}
+
+- (void)removeShape:(int)shape {
+    MobilefxShape *holder = _shapes[@(shape)];
+    if (holder == nil) {
+        return;
+    }
+    if (holder.overlay != nil) {
+        [self removeOverlay:holder.overlay];
+    }
+    [_shapes removeObjectForKey:@(shape)];
+    [_shapeOrder removeObject:@(shape)];
+}
+
+// A polyline's one ring or a polygon's outline and then its holes, as latitude, longitude pairs [deg]
+- (void)setShape:(int)shape points:(NSData *)latLon ringSizes:(NSData *)ringSizes {
+    MobilefxShape *holder = _shapes[@(shape)];
+    NSUInteger rings = ringSizes.length / sizeof(int);
+    if (holder == nil || holder.kind == 2 || rings == 0) {
+        return;
+    }
+    const int *sizes = ringSizes.bytes;
+    NSUInteger count = latLon.length / sizeof(CLLocationCoordinate2D);
+    CLLocationCoordinate2D *coordinates = malloc(MAX(count, 1) * sizeof(CLLocationCoordinate2D));
+    const double *values = latLon.bytes;
+    for (NSUInteger i = 0; i < count; i++) {
+        coordinates[i] = CLLocationCoordinate2DMake(values[2 * i], values[2 * i + 1]);
+    }
+    if (holder.kind == 0) {
+        [self place:holder overlay:[MKPolyline polylineWithCoordinates:coordinates count:(NSUInteger) sizes[0]]];
+    } else {
+        NSMutableArray<MKPolygon *> *holes = [NSMutableArray array];
+        NSUInteger start = (NSUInteger) sizes[0];
+        for (NSUInteger r = 1; r < rings; r++) {
+            [holes addObject:[MKPolygon polygonWithCoordinates:coordinates + start count:(NSUInteger) sizes[r]]];
+            start += (NSUInteger) sizes[r];
+        }
+        [self place:holder overlay:[MKPolygon polygonWithCoordinates:coordinates count:(NSUInteger) sizes[0]
+                                                    interiorPolygons:holes]];
+    }
+    free(coordinates);
+}
+
+// A circle's center [deg] and radius [m]
+- (void)setShape:(int)shape center:(CLLocationCoordinate2D)center radius:(double)radius {
+    MobilefxShape *holder = _shapes[@(shape)];
+    if (holder != nil && holder.kind == 2) {
+        [self place:holder overlay:[MKCircle circleWithCenterCoordinate:center radius:radius]];
+    }
+}
+
+// The style on the shape's live renderer, which draws again
+- (void)setShape:(int)shape stroke:(int)stroke width:(double)width fill:(int)fill {
+    MobilefxShape *holder = _shapes[@(shape)];
+    if (holder == nil) {
+        return;
+    }
+    holder.styled = YES;
+    holder.stroke = stroke;
+    holder.strokeWidth = width;
+    holder.fill = fill;
+    MKOverlayRenderer *renderer = holder.overlay == nil ? nil : [self rendererForOverlay:holder.overlay];
+    if ([renderer isKindOfClass:[MKOverlayPathRenderer class]]) {
+        [self style:(MKOverlayPathRenderer *) renderer as:holder];
+        [renderer setNeedsDisplay];
+    }
+}
+
+// The overlay in place of the shape's old one, which MapKit cannot change, at the shape's position among ours
+- (void)place:(MobilefxShape *)holder overlay:(id<MKOverlay>)overlay {
+    if (holder.overlay != nil) {
+        [self removeOverlay:holder.overlay];
+    }
+    holder.overlay = overlay;
+    NSUInteger index = 0;
+    for (NSNumber *shape in _shapeOrder) {
+        MobilefxShape *other = _shapes[shape];
+        if (other == holder) {
+            break;
+        }
+        if (other.overlay != nil) {
+            index++;
+        }
+    }
+    [self insertOverlay:overlay atIndex:index level:MKOverlayLevelAboveRoads];
+}
+
+// 0xAARRGGBB as a color, nil for alpha 0
+static UIColor *color(int argb) {
+    int alpha = (argb >> 24) & 0xFF;
+    if (alpha == 0) {
+        return nil;
+    }
+    return [UIColor colorWithRed:((argb >> 16) & 0xFF) / 255.0 green:((argb >> 8) & 0xFF) / 255.0
+                            blue:(argb & 0xFF) / 255.0 alpha:alpha / 255.0];
+}
+
+// The shape's style on its renderer, MapKit's own until one is set
+- (void)style:(MKOverlayPathRenderer *)renderer as:(MobilefxShape *)holder {
+    if (!holder.styled) {
+        return;
+    }
+    renderer.strokeColor = color(holder.stroke);
+    renderer.lineWidth = holder.strokeWidth;
+    renderer.fillColor = color(holder.fill);
+}
+
+// The renderer of a shape's overlay in the shape's style
+- (MKOverlayRenderer *)mapView:(MKMapView *)mapView rendererForOverlay:(id<MKOverlay>)overlay {
+    MKOverlayPathRenderer *renderer;
+    if ([overlay isKindOfClass:[MKPolyline class]]) {
+        renderer = [[MKPolylineRenderer alloc] initWithPolyline:(MKPolyline *) overlay];
+    } else if ([overlay isKindOfClass:[MKPolygon class]]) {
+        renderer = [[MKPolygonRenderer alloc] initWithPolygon:(MKPolygon *) overlay];
+    } else if ([overlay isKindOfClass:[MKCircle class]]) {
+        renderer = [[MKCircleRenderer alloc] initWithCircle:(MKCircle *) overlay];
+    } else {
+        return [[MKOverlayRenderer alloc] initWithOverlay:overlay];
+    }
+    for (MobilefxShape *holder in _shapes.objectEnumerator) {
+        if (holder.overlay == overlay) {
+            [self style:renderer as:holder];
+            break;
+        }
+    }
+    return renderer;
+}
+
 @end
 
 // MapView.create0 in the image calls this from any thread: the id of a new map, dark for 1, that calls back with
@@ -668,13 +856,13 @@ int mobilefx_maps_create(void *handle, int dark) {
 }
 
 // MapView.moveCamera0 in the image calls this from any thread, after the add's block, animated for a duration [ms]
-// above 0 in MapKit's own time, nothing once the map is closed
+// above 0 in MapKit's own time, its sequence echoed with the camera once applied, nothing once the map is closed
 void mobilefx_maps_move_camera(int viewId, double latitudeDeg, double longitudeDeg, double zoom, double bearingDeg,
-        double tiltDeg, int durationMs) {
+        double tiltDeg, int durationMs, int64_t sequence) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
         [map moveToCenter:CLLocationCoordinate2DMake(latitudeDeg, longitudeDeg) zoom:zoom heading:bearingDeg
-                    pitch:tiltDeg animated:durationMs > 0];
+                    pitch:tiltDeg animated:durationMs > 0 sequence:sequence];
     });
 }
 
@@ -869,5 +1057,56 @@ void mobilefx_maps_remove_icon(int viewId, int icon) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
         [map removeIcon:icon];
+    });
+}
+
+// ================== SHAPES ==================
+
+// MapView.addShape0 in the image calls this from any thread: a new shape of the id and kind, 0 polyline, 1 polygon,
+// 2 circle, at the index of the shapes, the first lowest, nothing once closed
+void mobilefx_maps_add_shape(int viewId, int shape, int kind, int index) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map addShape:shape kind:kind at:index];
+    });
+}
+
+// MapView.removeShape0 in the image calls this from any thread, nothing once closed
+void mobilefx_maps_remove_shape(int viewId, int shape) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map removeShape:shape];
+    });
+}
+
+// MapView.setShapePoints0 in the image calls this from any thread: latitude, longitude pairs [deg] of all rings in a
+// row, ringSizes[r] points in ring r, copied before it returns, nothing once closed
+void mobilefx_maps_set_shape_points(int viewId, int shape, const double *latLon, const int *ringSizes, int rings) {
+    size_t points = 0;
+    for (int r = 0; r < rings; r++) {
+        points += (size_t) ringSizes[r];
+    }
+    NSData *values = [NSData dataWithBytes:latLon length:points * 2 * sizeof(double)];
+    NSData *sizes = [NSData dataWithBytes:ringSizes length:(size_t) MAX(rings, 0) * sizeof(int)];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map setShape:shape points:values ringSizes:sizes];
+    });
+}
+
+// MapView.setCircle0 in the image calls this from any thread: the center [deg] and radius [m], nothing once closed
+void mobilefx_maps_set_circle(int viewId, int shape, double latitude, double longitude, double radius) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map setShape:shape center:CLLocationCoordinate2DMake(latitude, longitude) radius:radius];
+    });
+}
+
+// MapView.setShapeStyle0 in the image calls this from any thread: colors as 0xAARRGGBB, alpha 0 for none, and the
+// stroke's width [pt], which are scene px, nothing once closed
+void mobilefx_maps_set_shape_style(int viewId, int shape, int stroke, double strokeWidth, int fill) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map setShape:shape stroke:stroke width:strokeWidth fill:fill];
     });
 }

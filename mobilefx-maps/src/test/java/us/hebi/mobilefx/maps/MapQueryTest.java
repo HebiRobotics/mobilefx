@@ -55,17 +55,17 @@ public class MapQueryTest {
         FxTester.runAndWait(() -> {
             var map = new MapView();
             var office = new LatLng(40.4589, -79.9584);
-            assertFailed(map.visibleRegion(), "no map on the desktop");
-            assertFailed(map.toLocal(office), "no map on the desktop");
-            assertFailed(map.fromLocal(new Point2D(10, 20)), "no map on the desktop");
+            assertFailed(map.queryVisibleRegion(), "no map on the desktop");
+            assertFailed(map.queryLocal(office), "no map on the desktop");
+            assertFailed(map.queryPosition(new Point2D(10, 20)), "no map on the desktop");
             assertFailed(map.snapshot(), "no map on the desktop");
-            assertThrows(NullPointerException.class, () -> map.toLocal(null));
-            assertThrows(NullPointerException.class, () -> map.fromLocal(null));
+            assertThrows(NullPointerException.class, () -> map.queryLocal(null));
+            assertThrows(NullPointerException.class, () -> map.queryPosition(null));
 
             map.close();
-            assertFailed(map.visibleRegion(), "the map is closed");
-            assertFailed(map.toLocal(office), "the map is closed");
-            assertFailed(map.fromLocal(new Point2D(10, 20)), "the map is closed");
+            assertFailed(map.queryVisibleRegion(), "the map is closed");
+            assertFailed(map.queryLocal(office), "the map is closed");
+            assertFailed(map.queryPosition(new Point2D(10, 20)), "the map is closed");
             assertFailed(map.snapshot(), "the map is closed");
         });
     }

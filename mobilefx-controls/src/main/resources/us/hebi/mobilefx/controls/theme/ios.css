@@ -228,6 +228,7 @@ Text {
   -color-segment-fg-pressed: rgba(0, 0, 0, 0.2);
   -color-joystick-fill: -color-secondary-container;
   -color-joystick-fill-active: rgba(118, 118, 128, 0.2);
+  -color-map-fill: rgba(0, 136, 255, 0.25);
   -color-segment-border-disabled: transparent;
   -color-segment-fg-disabled: rgba(134, 134, 134, 0.45);
   -color-stepper-fg-disabled: rgba(0, 0, 0, 0.3);
@@ -365,6 +366,7 @@ Text {
     -color-hyperlink-text-pressed: #3a9dff;
     -color-segment-fg-pressed: rgba(255, 255, 255, 0.4);
     -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
+    -color-map-fill: rgba(0, 145, 255, 0.25);
     -color-segment-fg-disabled: rgba(140, 140, 140, 0.35);
     -color-stepper-fg-disabled: rgba(255, 255, 255, 0.3);
     -color-content-disabled: rgba(235, 235, 245, 0.298);
@@ -459,6 +461,7 @@ Text {
   -color-hyperlink-text-pressed: #3a9dff;
   -color-segment-fg-pressed: rgba(255, 255, 255, 0.4);
   -color-joystick-fill-active: rgba(118, 118, 128, 0.36);
+  -color-map-fill: rgba(0, 145, 255, 0.25);
   -color-segment-fg-disabled: rgba(140, 140, 140, 0.35);
   -color-stepper-fg-disabled: rgba(255, 255, 255, 0.3);
   -color-content-disabled: rgba(235, 235, 245, 0.298);
@@ -564,6 +567,7 @@ Text {
   -color-segment-fg-pressed: rgba(0, 0, 0, 0.2);
   -color-joystick-fill: -color-secondary-container;
   -color-joystick-fill-active: rgba(118, 118, 128, 0.2);
+  -color-map-fill: rgba(0, 136, 255, 0.25);
   -color-segment-border-disabled: transparent;
   -color-segment-fg-disabled: rgba(134, 134, 134, 0.45);
   -color-stepper-fg-disabled: rgba(0, 0, 0, 0.3);

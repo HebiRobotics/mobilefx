@@ -38,6 +38,26 @@ public final class MapCamera {
         return tilt;
     }
 
+    /** This camera on another point */
+    public MapCamera withTarget(LatLng target) {
+        return new MapCamera(target, zoom, bearing, tilt);
+    }
+
+    /** This camera at another zoom level */
+    public MapCamera withZoom(double zoom) {
+        return new MapCamera(target, zoom, bearing, tilt);
+    }
+
+    /** This camera turned to another bearing */
+    public MapCamera withBearing(double bearing) {
+        return new MapCamera(target, zoom, bearing, tilt);
+    }
+
+    /** This camera at another tilt */
+    public MapCamera withTilt(double tilt) {
+        return new MapCamera(target, zoom, bearing, tilt);
+    }
+
     @Override
     public boolean equals(Object obj) {
         return obj instanceof MapCamera other

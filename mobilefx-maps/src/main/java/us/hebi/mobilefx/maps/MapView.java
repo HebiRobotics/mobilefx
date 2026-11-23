@@ -21,6 +21,7 @@ import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.image.PixelReader;
+import javafx.scene.paint.Color;
 import javafx.util.Duration;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.ObjectHandle;
@@ -34,6 +35,7 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CDoublePointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import org.graalvm.nativeimage.c.type.CIntPointer;
+import us.hebi.graalvm.reachability.annotations.Reachable;
 import us.hebi.mobile.platform.MobileNatives;
 import us.hebi.mobile.platform.MobilePlatform;
 import us.hebi.mobile.platform.NativeViewHandle;
@@ -60,6 +62,7 @@ import java.util.function.Function;
  * @author Florian Enner
  * @since 18 Nov 2026
  */
+@Reachable(condition = Object.class, resources = "map-view.css")
 public class MapView extends NativeView {
 
     /** The map's look, MapKit's standard, imagery and hybrid configurations and Google's normal, satellite and hybrid */
@@ -82,17 +85,23 @@ public class MapView extends NativeView {
         self[0] = this;
         setNativeAccessibility(true);
         accessibleTextProperty().addListener(observable -> setDescription());
+        widthProperty().addListener(observable -> cornerProjection = null);
+        heightProperty().addListener(observable -> cornerProjection = null);
+        mapPadding.addListener(observable -> cornerProjection = null);
         moveCamera(WORLD);
     }
 
-    /** Moves the map to the camera at once, nothing once it is closed */
+    /**
+     * Moves the map to the camera at once; getCamera() returns it right away, then what the map shows (zoom range and
+     * cameraBounds applied), nothing once closed
+     */
     public void moveCamera(MapCamera camera) {
         setCamera(Objects.requireNonNull(camera, "camera"), 0);
     }
 
     /**
-     * Moves the map to the camera, animated for the duration on Android and in MapKit's own time on iOS, nothing once
-     * it is closed
+     * Animates to the camera, for the duration on Android and in MapKit's own time on iOS; getCamera() returns it
+     * right away, then what the map shows once it stops. Nothing once closed
      */
     public void animateCamera(MapCamera camera, Duration duration) {
         Objects.requireNonNull(camera, "camera");
@@ -105,8 +114,8 @@ public class MapView extends NativeView {
     }
 
     /**
-     * The camera the map shows, read back from the platform's map per frame while it moves and once it stops. On the
-     * desktop the camera of the last move
+     * The last move's or animation's camera at once, then the camera the map shows, read back per frame while the
+     * user moves it
      */
     public final ReadOnlyObjectProperty<MapCamera> cameraProperty() {
         return camera.getReadOnlyProperty();
@@ -368,22 +377,43 @@ public class MapView extends NativeView {
         return cameraBounds;
     }
 
-    // moves for 0 [ms], animates above
+    // the next move of the sequence, the property set at once: moves for 0 [ms], animates above
     private void setCamera(MapCamera camera, int durationMs) {
+        if (isClosed()) {
+            return;
+        }
+        sequence++;
+        cornerProjection = null;
+        animating = durationMs > 0;
+        this.camera.set(camera);
         int id = getNativeId();
         if (id != 0) {
             LatLng target = camera.getTarget();
             moveCamera0(id, target.getLatitude(), target.getLongitude(), camera.getZoom(), camera.getBearing(),
-                    camera.getTilt(), durationMs);
-        } else if (!isClosed()) {
-            this.camera.set(camera);
+                    camera.getTilt(), durationMs, sequence);
         }
     }
 
-    // The platform's camera, then its event: 0 move started, 1 move, 2 idle. Nothing once closed
+    // The platform's camera and corners after its last applied move, kept only from the last move sent, the camera
+    // during an animation only once it stops or the user takes over, then its event: 0 move started, 1 move, 2 idle,
+    // none for 3 a move applied. Nothing once closed
     void cameraChanged(int type, double latitude, double longitude, double zoom, double bearing, double tilt,
-            boolean gesture) {
+            boolean gesture, long sequence, double[] corners) {
         if (isClosed()) {
+            return;
+        }
+        var reported = new MapCamera(new LatLng(latitude, longitude), zoom, bearing, tilt);
+        if (sequence >= this.sequence) {
+            cornerProjection = corners == null ? null : MapProjection.ofCorners(corners);
+            if (animating && (type == 2 || type == 0 && gesture)) {
+                animating = false;
+            }
+            if (!animating) {
+                camera.set(reported);
+                reported = getCamera();
+            }
+        }
+        if (type == 3) {
             return;
         }
         EventType<MapCameraEvent> eventType = switch (type) {
@@ -391,8 +421,14 @@ public class MapView extends NativeView {
             case 1 -> MapCameraEvent.CAMERA_MOVE;
             default -> MapCameraEvent.CAMERA_IDLE;
         };
-        camera.set(new MapCamera(new LatLng(latitude, longitude), zoom, bearing, tilt));
-        fireEvent(new MapCameraEvent(this, eventType, getCamera(), gesture && type == 0));
+        fireEvent(new MapCameraEvent(this, eventType, reported, gesture && type == 0));
+    }
+
+    private final CameraMailbox cameraMailbox = new CameraMailbox(this::cameraChanged); // the platform's camera
+
+    // the last move sent
+    long getMoveSequence() {
+        return sequence;
     }
 
     // The platform's tap or long press: 0 clicked, 1 long pressed. Nothing once closed
@@ -439,6 +475,9 @@ public class MapView extends NativeView {
     }
 
     private final ReadOnlyObjectWrapper<MapCamera> camera = new ReadOnlyObjectWrapper<>(this, "camera", WORLD);
+    private long sequence;
+    private boolean animating; // the last move animates and has not stopped
+    private MapProjection cornerProjection;
     private final ObjectProperty<EventHandler<? super MapCameraEvent>> onCameraMoveStarted =
             new SimpleObjectProperty<>(this, "onCameraMoveStarted") {
                 @Override
@@ -555,36 +594,88 @@ public class MapView extends NativeView {
     // ================== QUERIES ==================
 
     /**
-     * The points of the map in the corners of the area inside mapPadding, completed on the FX thread. Fails with an
-     * IllegalStateException at once when closed and on the desktop, and later when the map closes first or cannot
-     * answer
+     * The point [local px] that shows the position, exact on a flat map, null where none shows it or before the map has
+     * a size
      */
-    public final CompletableFuture<VisibleRegion> visibleRegion() {
+    public final Point2D toLocal(LatLng position) {
+        Objects.requireNonNull(position, "position");
+        MapProjection projection = projection();
+        return projection == null ? null : projection.toLocal(position.getLatitude(), position.getLongitude());
+    }
+
+    /** The position shown at the point [local px], null where it shows no map */
+    public final LatLng fromLocal(Point2D point) {
+        Objects.requireNonNull(point, "point");
+        MapProjection projection = projection();
+        return projection == null ? null : projection.fromLocal(point.getX(), point.getY());
+    }
+
+    /** The corners of the area inside mapPadding, null as fromLocal */
+    public final VisibleRegion getVisibleRegion() {
+        MapProjection projection = projection();
+        if (projection == null) {
+            return null;
+        }
+        Insets padding = padding();
+        double left = padding.getLeft();
+        double right = getWidth() - padding.getRight();
+        double top = padding.getTop();
+        double bottom = getHeight() - padding.getBottom();
+        LatLng nearLeft = projection.fromLocal(left, bottom);
+        LatLng nearRight = projection.fromLocal(right, bottom);
+        LatLng farLeft = projection.fromLocal(left, top);
+        LatLng farRight = projection.fromLocal(right, top);
+        return nearLeft == null || nearRight == null || farLeft == null || farRight == null ? null
+                : new VisibleRegion(nearLeft, nearRight, farLeft, farRight);
+    }
+
+    /**
+     * The points of the map in the corners of the area inside mapPadding, answered by the phone, exact under tilt,
+     * completed on the FX thread. Fails with an IllegalStateException at once when closed and on the desktop, and
+     * later when the map closes first or cannot answer
+     */
+    public final CompletableFuture<VisibleRegion> queryVisibleRegion() {
         return query(MapView::region, (id, request) -> visibleRegion0(id, request));
     }
 
-    /** The point [local px] of the view that shows the position, completed and failed as visibleRegion */
-    public final CompletableFuture<Point2D> toLocal(LatLng position) {
+    /**
+     * The point [local px] of the view that shows the position, answered by the phone, exact under tilt, completed
+     * and failed as queryVisibleRegion
+     */
+    public final CompletableFuture<Point2D> queryLocal(LatLng position) {
         Objects.requireNonNull(position, "position");
         return query(MapView::point, (id, request) -> toLocal0(id, request, position.getLatitude(),
                 position.getLongitude()));
     }
 
     /**
-     * The position the view shows at the point [local px], completed and failed as visibleRegion, which also fails
-     * where the point shows no map, as the sky of a tilted map on iOS
+     * The position the view shows at the point [local px], answered by the phone, exact under tilt, completed and
+     * failed as queryVisibleRegion, which also fails where the point shows no map, as the sky of a tilted map on iOS
      */
-    public final CompletableFuture<LatLng> fromLocal(Point2D point) {
+    public final CompletableFuture<LatLng> queryPosition(Point2D point) {
         Objects.requireNonNull(point, "point");
         return query(MapView::position, (id, request) -> fromLocal0(id, request, point.getX(), point.getY()));
     }
 
     /**
-     * The map as an image in device pixels, completed and failed as visibleRegion. On iOS without the markers and
+     * The map as an image in device pixels, completed and failed as queryVisibleRegion. On iOS without the markers and
      * shapes, which MapKit's snapshots do not draw
      */
     public final CompletableFuture<Image> snapshot() {
         return query(Image.class::cast, (id, request) -> snapshot0(id, request));
+    }
+
+    // the corners' projection, else the camera's untilted one, null before the map has a size
+    private MapProjection projection() {
+        if (!(getWidth() > 0 && getHeight() > 0)) {
+            return null;
+        }
+        return cornerProjection != null ? cornerProjection
+                : MapProjection.of(getCamera(), getWidth(), getHeight(), padding());
+    }
+
+    private Insets padding() {
+        return getMapPadding() == null ? Insets.EMPTY : getMapPadding();
     }
 
     /** Closes the map as NativeView does and fails its pending queries */
@@ -973,6 +1064,164 @@ public class MapView extends NativeView {
     static final int MARKER_TITLE = 5;
     static final int MARKER_SNIPPET = 6;
 
+    // ================== SHAPES ==================
+
+    /**
+     * The shapes on the map in drawing order, the first lowest, each on one map at a time: adding one that is on a map
+     * throws IllegalArgumentException. Closing the map drops the platform's shapes and keeps the list
+     */
+    public final ObservableList<MapShape> getShapes() {
+        return shapes;
+    }
+
+    /** The shapes' defaults in the theme's primary color */
+    @Override
+    public String getUserAgentStylesheet() {
+        return STYLESHEET;
+    }
+
+    // The points or the style of a shape on the map changed, sent again as a whole
+    void shapeChanged(MapShape shape, boolean geometry) {
+        if (getNativeId() != 0) {
+            if (geometry) {
+                sendShapeGeometry(shape);
+            } else {
+                sendShapeStyle(shape);
+            }
+        }
+    }
+
+    private void addShape(int index, MapShape shape) {
+        shape.map = this;
+        shape.id = ++lastShapeId;
+        getChildren().add(shape.styleNode);
+        if (getNativeId() != 0) {
+            addShape0(getNativeId(), shape.id, shape.kind, index);
+            sendShapeGeometry(shape);
+            sendShapeStyle(shape);
+        }
+    }
+
+    private void requireOffMap(MapShape shape) {
+        Objects.requireNonNull(shape, "shape");
+        if (shape instanceof MapCircle circle) {
+            Objects.requireNonNull(circle.getCenter(), "center");
+        }
+        if (shape.map != null) {
+            throw new IllegalArgumentException(shape.map == this ? "the shape is on this map already"
+                    : "the shape is on another map");
+        }
+    }
+
+    private void removeShape(MapShape shape) {
+        if (getNativeId() != 0) {
+            removeShape0(getNativeId(), shape.id);
+        }
+        getChildren().remove(shape.styleNode);
+        shape.map = null;
+        shape.id = 0;
+    }
+
+    // the circle's center and radius, or the points of all rings in a row
+    private void sendShapeGeometry(MapShape shape) {
+        if (shape instanceof MapCircle circle) {
+            LatLng center = circle.getCenter();
+            setCircle0(getNativeId(), shape.id, center.getLatitude(), center.getLongitude(), circle.getRadius());
+            return;
+        }
+        List<List<LatLng>> rings = new ArrayList<>();
+        if (shape instanceof MapPolygon polygon) {
+            rings.add(polygon.getPoints());
+            rings.addAll(polygon.getHoles());
+        } else {
+            rings.add(((MapPolyline) shape).getPoints());
+        }
+        int[] ringSizes = new int[rings.size()];
+        for (int r = 0; r < ringSizes.length; r++) {
+            ringSizes[r] = rings.get(r).size();
+        }
+        double[] latLon = new double[Math.max(1, 2 * rings.stream().mapToInt(List::size).sum())]; // never empty to pin
+        int i = 0;
+        for (List<LatLng> ring : rings) {
+            for (LatLng point : ring) {
+                latLon[i++] = point.getLatitude();
+                latLon[i++] = point.getLongitude();
+            }
+        }
+        try (PinnedObject pinnedLatLon = PinnedObject.create(latLon);
+             PinnedObject pinnedSizes = PinnedObject.create(ringSizes)) {
+            setShapePoints0(getNativeId(), shape.id, pinnedLatLon.addressOfArrayElement(0),
+                    pinnedSizes.addressOfArrayElement(0), ringSizes.length);
+        }
+    }
+
+    private void sendShapeStyle(MapShape shape) {
+        Color fill = shape instanceof MapPolygon polygon ? polygon.getFill()
+                : shape instanceof MapCircle circle ? circle.getFill() : null;
+        setShapeStyle0(getNativeId(), shape.id, argb(shape.getStroke()), shape.getStrokeWidth(), argb(fill));
+    }
+
+    // 0xAARRGGBB, 0 for none
+    private static int argb(Color color) {
+        if (color == null) {
+            return 0;
+        }
+        return (int) Math.round(color.getOpacity() * 255) << 24 | (int) Math.round(color.getRed() * 255) << 16
+                | (int) Math.round(color.getGreen() * 255) << 8 | (int) Math.round(color.getBlue() * 255);
+    }
+
+    // the shapes that sync their adds, removes and replacements to the platform's map, at their index
+    private final class Shapes extends ModifiableObservableListBase<MapShape> {
+
+        @Override
+        public MapShape get(int index) {
+            return list.get(index);
+        }
+
+        @Override
+        public int size() {
+            return list.size();
+        }
+
+        @Override
+        protected void doAdd(int index, MapShape shape) {
+            requireOffMap(shape);
+            list.add(index, shape);
+            addShape(index, shape);
+        }
+
+        @Override
+        protected MapShape doSet(int index, MapShape shape) {
+            MapShape old = list.get(index);
+            if (shape != old) {
+                requireOffMap(shape);
+                removeShape(old);
+                list.set(index, shape);
+                addShape(index, shape);
+            }
+            return old;
+        }
+
+        @Override
+        protected MapShape doRemove(int index) {
+            MapShape shape = list.remove(index);
+            removeShape(shape);
+            return shape;
+        }
+
+        private final List<MapShape> list = new ArrayList<>();
+
+    }
+
+    private static final String STYLESHEET = MapView.class.getResource("map-view.css").toExternalForm();
+    private final Shapes shapes = new Shapes();
+    private int lastShapeId;
+
+    // the kinds of addShape0
+    static final int SHAPE_POLYLINE = 0;
+    static final int SHAPE_POLYGON = 1;
+    static final int SHAPE_CIRCLE = 2;
+
     // ================== UPCALLS ==================
 
     // On the OS's main thread, which is the FX thread on iOS
@@ -994,12 +1243,24 @@ public class MapView extends NativeView {
         }
     }
 
-    // 0 move started, 1 move, 2 idle, gesture 1 for a start by the user's gesture
+    // 0 move started, 1 move, 2 idle, 3 a move applied, gesture 1 for a start by the user's gesture, after the
+    // sequence's last applied move, the corners copied before the return, none for count 0
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_maps_on_camera")
     static void onCamera(IsolateThread thread, ObjectHandle handle, int type, double latitude, double longitude,
-            double zoom, double bearing, double tilt, int gesture) {
-        onFx(handle, map -> map.cameraChanged(type, latitude, longitude, zoom, bearing, tilt, gesture != 0));
+            double zoom, double bearing, double tilt, int gesture, long sequence, CDoublePointer corners, int count) {
+        MapView map = MAPS.get(handle)[0];
+        if (map == null) {
+            return;
+        }
+        CameraMailbox mailbox = map.cameraMailbox;
+        synchronized (mailbox) {
+            mailbox.post(type, latitude, longitude, zoom, bearing, tilt, gesture != 0, sequence, count);
+            for (int i = 0; i < count; i++) {
+                mailbox.corner(i, corners.read(i));
+            }
+        }
+        mailbox.send();
     }
 
     // 0 clicked, 1 long pressed, at the point of the map under the finger
@@ -1055,9 +1316,9 @@ public class MapView extends NativeView {
         return 0;
     }
 
-    // moves the map's camera at once for 0 [ms], else animated
+    // moves the map's camera at once for 0 [ms], else animated, as the move of the sequence
     private static void moveCamera0(int id, double latitude, double longitude, double zoom, double bearing,
-            double tilt, int durationMs) {
+            double tilt, int durationMs, long sequence) {
         MobileNatives.missing();
     }
 
@@ -1151,6 +1412,31 @@ public class MapView extends NativeView {
         MobileNatives.missing();
     }
 
+    // shapes: a new shape of the id and kind at the index of the map's shapes, the first lowest, with the platform's
+    // defaults
+    private static void addShape0(int id, int shape, int kind, int index) {
+        MobileNatives.missing();
+    }
+
+    private static void removeShape0(int id, int shape) {
+        MobileNatives.missing();
+    }
+
+    // latitude, longitude pairs [deg] of all rings in a row, ringSizes[r] points in ring r: a polyline's one, a
+    // polygon's outline and then its holes
+    private static void setShapePoints0(int id, int shape, CDoublePointer latLon, CIntPointer ringSizes, int rings) {
+        MobileNatives.missing();
+    }
+
+    private static void setCircle0(int id, int shape, double latitude, double longitude, double radius) {
+        MobileNatives.missing();
+    }
+
+    // colors as 0xAARRGGBB, alpha 0 for none, a polyline's fill 0
+    private static void setShapeStyle0(int id, int shape, int stroke, double strokeWidth, int fill) {
+        MobileNatives.missing();
+    }
+
 }
 
 // see META-INF/mobile/native/android/mobilefx_maps.c and ios/mobilefx_maps.m
@@ -1165,7 +1451,7 @@ final class MapViewSubstitutions {
     @Substitute
     @CFunction("mobilefx_maps_move_camera")
     private static native void moveCamera0(int id, double latitude, double longitude, double zoom, double bearing,
-            double tilt, int durationMs);
+            double tilt, int durationMs, long sequence);
 
     @Substitute
     @CFunction("mobilefx_maps_set_type")
@@ -1239,5 +1525,27 @@ final class MapViewSubstitutions {
     @Substitute
     @CFunction("mobilefx_maps_remove_icon")
     private static native void removeIcon0(int id, int icon);
+
+    // shapes
+    @Substitute
+    @CFunction("mobilefx_maps_add_shape")
+    private static native void addShape0(int id, int shape, int kind, int index);
+
+    @Substitute
+    @CFunction("mobilefx_maps_remove_shape")
+    private static native void removeShape0(int id, int shape);
+
+    @Substitute
+    @CFunction("mobilefx_maps_set_shape_points")
+    private static native void setShapePoints0(int id, int shape, CDoublePointer latLon, CIntPointer ringSizes,
+            int rings);
+
+    @Substitute
+    @CFunction("mobilefx_maps_set_circle")
+    private static native void setCircle0(int id, int shape, double latitude, double longitude, double radius);
+
+    @Substitute
+    @CFunction("mobilefx_maps_set_shape_style")
+    private static native void setShapeStyle0(int id, int shape, int stroke, double strokeWidth, int fill);
 
 }

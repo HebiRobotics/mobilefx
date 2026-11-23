@@ -25,6 +25,8 @@ import com.google.android.gms.maps.OnMapReadyCallback;
 import com.google.android.gms.maps.model.BitmapDescriptor;
 import com.google.android.gms.maps.model.BitmapDescriptorFactory;
 import com.google.android.gms.maps.model.CameraPosition;
+import com.google.android.gms.maps.model.Circle;
+import com.google.android.gms.maps.model.CircleOptions;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.LatLngBounds;
 import com.google.android.gms.maps.model.MapColorScheme;
@@ -32,6 +34,10 @@ import com.google.android.gms.maps.model.MapStyleOptions;
 import com.google.android.gms.maps.model.VisibleRegion;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
+import com.google.android.gms.maps.model.Polygon;
+import com.google.android.gms.maps.model.PolygonOptions;
+import com.google.android.gms.maps.model.Polyline;
+import com.google.android.gms.maps.model.PolylineOptions;
 import us.hebi.mobile.platform.android.MobileNativeViews;
 
 import java.util.ArrayList;
@@ -68,6 +74,7 @@ public final class DalvikMapView {
                 }
                 MapView view = new MapView(activity, new GoogleMapOptions().mapColorScheme(colorScheme(state.dark)));
                 follow(activity, view);
+                state.view = view;
                 view.getMapAsync(state);
                 return view;
             }
@@ -82,6 +89,7 @@ public final class DalvikMapView {
             public void lost(View view) {
                 state.lost = true;
                 state.markersLost();
+                state.shapesLost();
             }
         });
         STATES.put(id, state);
@@ -89,13 +97,14 @@ public final class DalvikMapView {
     }
 
     // Moves the camera of the map of the id once it is ready, on any thread, animated for a duration [ms] above 0, the
-    // tilt within Google's 0 to 90 [deg]. Nothing for a surface or once closed
+    // tilt within Google's 0 to 90 [deg], then sends the camera as type 3 with the move's sequence. Nothing for a
+    // surface or once closed
     static void moveCamera(final int id, final double latitudeDeg, final double longitudeDeg, final double zoom,
-            final double bearingDeg, final double tiltDeg, final int durationMs) {
+            final double bearingDeg, final double tiltDeg, final int durationMs, final long sequence) {
         MAIN.post(new Runnable() {
             @Override
             public void run() {
-                State state = STATES.get(id);
+                final State state = STATES.get(id);
                 if (state == null) {
                     return;
                 }
@@ -109,11 +118,13 @@ public final class DalvikMapView {
                         @Override
                         public void onMapReady(GoogleMap map) {
                             CameraUpdate update = CameraUpdateFactory.newCameraPosition(camera);
+                            state.sequence = sequence; // before the call, whose events may come inside it
                             if (durationMs > 0) {
                                 map.animateCamera(update, durationMs, null);
                             } else {
                                 map.moveCamera(update);
                             }
+                            state.send(3, false);
                         }
                     });
                 }
@@ -182,12 +193,16 @@ public final class DalvikMapView {
             @Override
             public void onMapReady(GoogleMap map) {
                 View view = MobileNativeViews.get(id); // the current view in a replay
-                if (view == null) {
+                State state = STATES.get(id);
+                if (view == null || state == null) {
                     return;
                 }
                 float density = view.getResources().getDisplayMetrics().density;
-                map.setPadding((int) Math.round(left * density), (int) Math.round(top * density),
-                        (int) Math.round(right * density), (int) Math.round(bottom * density));
+                state.paddingLeft = (int) Math.round(left * density);
+                state.paddingTop = (int) Math.round(top * density);
+                state.paddingRight = (int) Math.round(right * density);
+                state.paddingBottom = (int) Math.round(bottom * density);
+                map.setPadding(state.paddingLeft, state.paddingTop, state.paddingRight, state.paddingBottom);
             }
         });
     }
@@ -430,6 +445,217 @@ public final class DalvikMapView {
         });
     }
 
+    // ================== SHAPES ==================
+
+    // Adds a shape of the id, 0 polyline, 1 polygon or 2 circle, at the index of the shapes of the map of the id, the
+    // first lowest, with Google's defaults, on any thread, kept for a view created again. Nothing once closed
+    static void addShape(final int id, final int shape, final int kind, final int index) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = STATES.get(id);
+                if (state == null) {
+                    return;
+                }
+                Shape added = new Shape(kind);
+                state.shapes.put(shape, added);
+                state.shapeOrder.add(Math.max(0, Math.min(index, state.shapeOrder.size())), shape);
+                state.addShape(added);
+                state.orderShapes();
+            }
+        });
+    }
+
+    // Removes the shape of the id from the map of the id, on any thread. Nothing once closed
+    static void removeShape(final int id, final int shape) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = STATES.get(id);
+                Shape removed = state == null ? null : state.shapes.remove(shape);
+                if (removed == null) {
+                    return;
+                }
+                state.shapeOrder.remove(Integer.valueOf(shape));
+                removed.remove();
+                state.orderShapes();
+            }
+        });
+    }
+
+    // Sets the points of the polyline or polygon of the id on the map of the id, on any thread: latitude, longitude
+    // pairs [deg] of all rings in a row, ringSizes[r] points in ring r, the outline first, then each hole. Nothing once
+    // closed
+    static void setShapePoints(final int id, final int shape, double[] latLon, int[] ringSizes) {
+        final List<List<LatLng>> rings = new ArrayList<>();
+        int point = 0;
+        for (int size : ringSizes) {
+            List<LatLng> ring = new ArrayList<>(size);
+            for (int i = 0; i < size; i++, point++) {
+                ring.add(new LatLng(latLon[2 * point], latLon[2 * point + 1]));
+            }
+            rings.add(ring);
+        }
+        changeShape(id, shape, new ShapeChange() {
+            @Override
+            void apply(Shape changed) {
+                changed.rings = rings;
+            }
+        });
+    }
+
+    // Sets the center [deg] and radius [m] of the circle of the id on the map of the id, on any thread. Nothing once
+    // closed
+    static void setCircle(final int id, final int shape, final double latitude, final double longitude,
+            final double radius) {
+        changeShape(id, shape, new ShapeChange() {
+            @Override
+            void apply(Shape changed) {
+                changed.center = new LatLng(latitude, longitude);
+                changed.radius = radius;
+            }
+        });
+    }
+
+    // Sets the stroke and fill colors (0xAARRGGBB) and stroke width [dp] of the shape of the id on the map of the id,
+    // on any thread. Nothing once closed
+    static void setShapeStyle(final int id, final int shape, final int stroke, final double strokeWidth,
+            final int fill) {
+        changeShape(id, shape, new ShapeChange() {
+            @Override
+            void apply(Shape changed) {
+                changed.styled = true;
+                changed.stroke = stroke;
+                changed.strokeWidth = (float) strokeWidth;
+                changed.fill = fill;
+            }
+        });
+    }
+
+    // The change to the shape of the id on the map of the id, then shown on its Google shape once the map is ready, on
+    // the UI thread. Nothing once closed or for a removed shape
+    private static void changeShape(final int id, final int shape, final ShapeChange change) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = STATES.get(id);
+                Shape changed = state == null ? null : state.shapes.get(shape);
+                if (changed != null) {
+                    change.apply(changed);
+                    changed.update();
+                }
+            }
+        });
+    }
+
+    private abstract static class ShapeChange {
+
+        abstract void apply(Shape shape);
+
+    }
+
+    // A shape's kind, geometry and style, kept current for a view created again, and its Google shape once a map is
+    // ready, on the UI thread
+    private static final class Shape {
+
+        Shape(int kind) {
+            this.kind = kind;
+        }
+
+        // the Google shape of the kind on the map at the z-index
+        void add(GoogleMap map, int zIndex) {
+            this.map = map;
+            this.zIndex = zIndex;
+            update();
+        }
+
+        // The geometry and style on the Google shape once it is on a map, the stroke width scaled by the density. A
+        // polygon without points has none, since Google rejects it
+        void update() {
+            float width = strokeWidth * Resources.getSystem().getDisplayMetrics().density;
+            List<LatLng> outline = rings.isEmpty() ? new ArrayList<LatLng>() : rings.get(0);
+            if (kind == 1 && outline.isEmpty()) {
+                GoogleMap kept = map;
+                remove();
+                map = kept;
+                return;
+            }
+            if (google == null && map != null) {
+                if (kind == 0) {
+                    google = map.addPolyline(new PolylineOptions().zIndex(zIndex));
+                } else if (kind == 1) {
+                    google = map.addPolygon(new PolygonOptions().addAll(outline).zIndex(zIndex));
+                } else {
+                    google = map.addCircle(new CircleOptions().center(center).radius(radius).zIndex(zIndex));
+                }
+            }
+            if (google instanceof Polyline) {
+                Polyline polyline = (Polyline) google;
+                polyline.setPoints(outline);
+                if (styled) {
+                    polyline.setColor(stroke);
+                    polyline.setWidth(width);
+                }
+            } else if (google instanceof Polygon) {
+                Polygon polygon = (Polygon) google;
+                polygon.setPoints(outline);
+                polygon.setHoles(rings.subList(Math.min(1, rings.size()), rings.size()));
+                if (styled) {
+                    polygon.setStrokeColor(stroke);
+                    polygon.setStrokeWidth(width);
+                    polygon.setFillColor(fill);
+                }
+            } else if (google instanceof Circle) {
+                Circle circle = (Circle) google;
+                circle.setCenter(center);
+                circle.setRadius(radius);
+                if (styled) {
+                    circle.setStrokeColor(stroke);
+                    circle.setStrokeWidth(width);
+                    circle.setFillColor(fill);
+                }
+            }
+        }
+
+        // the z-index of the Google shape once it is on a map
+        void order(int zIndex) {
+            this.zIndex = zIndex;
+            if (google instanceof Polyline) {
+                ((Polyline) google).setZIndex(zIndex);
+            } else if (google instanceof Polygon) {
+                ((Polygon) google).setZIndex(zIndex);
+            } else if (google instanceof Circle) {
+                ((Circle) google).setZIndex(zIndex);
+            }
+        }
+
+        // the Google shape off its map
+        void remove() {
+            if (google instanceof Polyline) {
+                ((Polyline) google).remove();
+            } else if (google instanceof Polygon) {
+                ((Polygon) google).remove();
+            } else if (google instanceof Circle) {
+                ((Circle) google).remove();
+            }
+            google = null;
+            map = null;
+        }
+
+        private final int kind; // 0 polyline, 1 polygon, 2 circle
+        private List<List<LatLng>> rings = new ArrayList<>(); // polyline and polygon: the outline, then each hole
+        private LatLng center = new LatLng(0, 0); // circle
+        private double radius; // circle [m]
+        private boolean styled; // Google's defaults until set
+        private int stroke; // 0xAARRGGBB
+        private float strokeWidth; // [dp]
+        private int fill; // 0xAARRGGBB
+        private Object google; // the Polyline, Polygon or Circle, null until a map is ready and once its view went
+        private GoogleMap map; // the ready map the shape is on, null before and once removed
+        private int zIndex;
+
+    }
+
     // ================== QUERIES ==================
 
     // Answers the request with the corners [deg] of the map of the id once it is ready, on any thread: near left, near
@@ -634,12 +860,14 @@ public final class DalvikMapView {
             map.setOnMarkerClickListener(this);
             map.setOnMarkerDragListener(this);
             addMarkers(map);
+            addShapes(map);
             if (lost) { // the first view gets the setters' callbacks from the setters
                 for (OnMapReadyCallback change : changes.values()) {
                     change.onMapReady(map);
                 }
                 if (camera != null) {
                     map.moveCamera(CameraUpdateFactory.newCameraPosition(camera));
+                    send(3, false);
                 }
             }
         }
@@ -673,14 +901,40 @@ public final class DalvikMapView {
             }
         }
 
-        // 0 move started, 1 move, 2 idle
+        // 0 move started, 1 move, 2 idle, 3 a move applied, with the last move's sequence and the corners of the area
+        // inside the padding, none without a size
         private void send(int type, boolean gesture) {
             if (closed || map == null) {
                 return;
             }
             camera = map.getCameraPosition();
             nativeCamera(handle, type, camera.target.latitude, camera.target.longitude, camera.zoom, camera.bearing,
-                    camera.tilt, gesture);
+                    camera.tilt, gesture, sequence, corners());
+        }
+
+        // near left, near right, far left and far right, each x and y [dp], latitude and longitude, null without a size
+        private double[] corners() {
+            if (view == null || view.getWidth() <= 0 || view.getHeight() <= 0) {
+                return null;
+            }
+            float density = view.getResources().getDisplayMetrics().density;
+            int left = paddingLeft;
+            int right = view.getWidth() - paddingRight;
+            int top = paddingTop;
+            int bottom = view.getHeight() - paddingBottom;
+            corner(0, left, bottom, density);
+            corner(1, right, bottom, density);
+            corner(2, left, top, density);
+            corner(3, right, top, density);
+            return corners;
+        }
+
+        private void corner(int index, int x, int y, float density) {
+            LatLng position = map.getProjection().fromScreenLocation(new Point(x, y));
+            corners[4 * index] = x / density;
+            corners[4 * index + 1] = y / density;
+            corners[4 * index + 2] = position.latitude;
+            corners[4 * index + 3] = position.longitude;
         }
 
         // markers
@@ -760,6 +1014,39 @@ public final class DalvikMapView {
             descriptors.clear();
         }
 
+        // shapes
+
+        // The shapes on the map that is ready in their order, all of them again on a view created again
+        private void addShapes(GoogleMap map) {
+            shapeMap = map;
+            for (int i = 0; i < shapeOrder.size(); i++) {
+                shapes.get(shapeOrder.get(i)).add(map, i);
+            }
+        }
+
+        // the shape on the map once it is ready, ordered by orderShapes
+        void addShape(Shape shape) {
+            if (shapeMap != null) {
+                shape.add(shapeMap, 0);
+            }
+        }
+
+        // the z-index of each shape as its position, after an add or remove
+        void orderShapes() {
+            for (int i = 0; i < shapeOrder.size(); i++) {
+                shapes.get(shapeOrder.get(i)).order(i);
+            }
+        }
+
+        // the view's shapes went with it, the next one adds them again
+        void shapesLost() {
+            shapeMap = null;
+            for (Shape shape : shapes.values()) {
+                shape.google = null;
+                shape.map = null;
+            }
+        }
+
         // The close hook: no upcall passes the handle after the unregister
         void close() {
             closed = true;
@@ -775,6 +1062,13 @@ public final class DalvikMapView {
         private boolean lost; // a view went with its activity
         private boolean dark;
         private CameraPosition camera; // set by moveCamera, then read back
+        private long sequence; // the last move applied, sent with every camera
+        private MapView view; // the current view, null for a surface
+        private int paddingLeft; // [px], as last set
+        private int paddingTop; // [px]
+        private int paddingRight; // [px]
+        private int paddingBottom; // [px]
+        private final double[] corners = new double[16]; // reused, JNI copies it inside each send
         private final Map<String, OnMapReadyCallback> changes = new LinkedHashMap<>(); // the setters' last, by key
         private GoogleMap markerMap; // the map the markers are on, null until it is ready and once its view went
         private final Map<Integer, MarkerOptions> markerOptions = new LinkedHashMap<>(); // by marker id, kept current
@@ -782,6 +1076,9 @@ public final class DalvikMapView {
         private final Map<Integer, Marker> markers = new HashMap<>(); // markerMap's, by marker id
         private final Map<Integer, Bitmap> icons = new HashMap<>(); // by icon id
         private final Map<Integer, BitmapDescriptor> descriptors = new HashMap<>(); // markerMap's, by icon id
+        private GoogleMap shapeMap; // the map the shapes are on, null until it is ready and once its view went
+        private final Map<Integer, Shape> shapes = new HashMap<>(); // by shape id
+        private final List<Integer> shapeOrder = new ArrayList<>(); // shape ids, the lowest first
 
     }
 
@@ -888,9 +1185,10 @@ public final class DalvikMapView {
     private DalvikMapView() {
     }
 
-    // 0 move started, 1 move, 2 idle, gesture only for a start by the user's gesture
+    // 0 move started, 1 move, 2 idle, 3 a move applied, gesture only for a start by the user's gesture, with the last
+    // move's sequence and the 16 numbers of the corners, none for null
     private static native void nativeCamera(long handle, int type, double latitude, double longitude, double zoom,
-            double bearing, double tilt, boolean gesture);
+            double bearing, double tilt, boolean gesture, long sequence, double[] corners);
 
     // 0 clicked, 1 long pressed, at the point of the map under the finger
     private static native void nativePress(long handle, int type, double latitude, double longitude);

@@ -40,8 +40,12 @@ import us.hebi.mobilefx.maps.LatLng;
 import us.hebi.mobilefx.maps.MapCamera;
 import us.hebi.mobilefx.maps.MapMarker;
 import us.hebi.mobilefx.maps.MapMarkerEvent;
+import us.hebi.mobilefx.maps.MapPolygon;
+import us.hebi.mobilefx.maps.MapPolyline;
+import us.hebi.mobilefx.maps.MapShape;
 import us.hebi.mobilefx.maps.MapView;
 import us.hebi.mobilefx.maps.MapView.MapType;
+import us.hebi.mobilefx.maps.VisibleRegion;
 import us.hebi.mobilefx.sampler.LookMenu;
 import us.hebi.mobilefx.sampler.SamplerPages;
 
@@ -56,7 +60,8 @@ import java.util.Locale;
  * platform's dot shows right away when the location is allowed, and the button asks for it the first time and moves
  * the map to the next fix. The menu's switches keep the map out of the system bars instead and swap the platform's
  * compass for a JavaFX one below the search bar, which shows while the map is turned and turns it back north. The
- * places carry markers, the science center a dot of its own, and a long press drops a pin to drag. The menu's
+ * places carry markers, the science center a dot of its own, an arrow points from the park to the office, and a long
+ * press drops a pin to drag. The menu's
  * queries show the visible region and a snapshot of the map, and the map's events go to the log
  */
 @Reachable(resources = "maps.css")
@@ -74,6 +79,7 @@ public final class MapsPage extends Page {
         map.getMarkers().getFirst().setSnippet("3577 Bigelow Blvd");
         map.getMarkers().getLast().setIcon(DOT);
         map.getMarkers().getLast().setAnchor(new Point2D(0.5, 0.5));
+        map.getShapes().addAll(arrow(PLACES.get(1), PLACES.getFirst()));
         map.setOnMapClicked(event -> System.out.println("maps clicked " + format(event.getLatLng())));
         map.setOnMapLongPressed(event -> {
             System.out.println("maps long pressed " + format(event.getLatLng()));
@@ -306,32 +312,35 @@ public final class MapsPage extends Page {
     // the map's camera a zoom level closer or farther
     private void zoom(double levels) {
         var camera = map.getCamera();
-        map.animateCamera(new MapCamera(camera.getTarget(), camera.getZoom() + levels, camera.getBearing(), camera.getTilt()), MOVE);
+        map.animateCamera(camera.withZoom(camera.getZoom() + levels), MOVE);
     }
 
     // back to north and flat
     private void north() {
         var camera = map.getCamera();
-        map.animateCamera(new MapCamera(camera.getTarget(), camera.getZoom(), 0, 0), MOVE);
+        map.animateCamera(camera.withBearing(0).withTilt(0), MOVE);
     }
 
-    // the four corners in a snackbar, and the office and the center there and back in the log
+    // the four corners in a snackbar, and the office and the center there and back in the log, synced and queried
     private void showVisibleRegion() {
-        map.visibleRegion().whenComplete((region, error) -> {
+        VisibleRegion synced = map.getVisibleRegion();
+        map.queryVisibleRegion().whenComplete((region, error) -> {
             if (error != null) {
                 Snackbar.show(map, error.getMessage());
                 return;
             }
-            String corners = "near " + format(region.getNearLeft()) + " " + format(region.getNearRight())
-                    + ", far " + format(region.getFarLeft()) + " " + format(region.getFarRight());
-            System.out.println("maps visible region " + corners);
+            String corners = format(region);
+            System.out.println("maps visible region " + format(synced) + " queried " + corners);
             Snackbar.show(map, corners);
         });
-        map.toLocal(new LatLng(LATITUDE, LONGITUDE)).thenAccept(point ->
-                System.out.println("maps office at " + format(point)));
+        var office = new LatLng(LATITUDE, LONGITUDE);
+        Point2D point = map.toLocal(office);
+        map.queryLocal(office).thenAccept(queried ->
+                System.out.println("maps office at " + format(point) + " queried " + format(queried)));
         var center = new Point2D(map.getWidth() / 2, map.getHeight() / 2);
-        map.fromLocal(center).thenAccept(position ->
-                System.out.println("maps center " + format(center) + " at " + format(position)));
+        LatLng position = map.fromLocal(center);
+        map.queryPosition(center).thenAccept(queried -> System.out.println("maps center " + format(center) + " at "
+                + format(position) + " queried " + format(queried)));
     }
 
     // the map's image for a moment at the bottom start
@@ -355,12 +364,39 @@ public final class MapsPage extends Page {
                 + format(event.getMarker().getPosition()));
     }
 
+    private static String format(VisibleRegion region) {
+        return region == null ? "none" : "near " + format(region.getNearLeft()) + " " + format(region.getNearRight())
+                + ", far " + format(region.getFarLeft()) + " " + format(region.getFarRight());
+    }
+
     private static String format(LatLng position) {
-        return String.format(Locale.ROOT, "%.4f,%.4f", position.getLatitude(), position.getLongitude());
+        return position == null ? "none"
+                : String.format(Locale.ROOT, "%.4f,%.4f", position.getLatitude(), position.getLongitude());
     }
 
     private static String format(Point2D point) {
-        return String.format(Locale.ROOT, "%.1f,%.1f", point.getX(), point.getY());
+        return point == null ? "none" : String.format(Locale.ROOT, "%.1f,%.1f", point.getX(), point.getY());
+    }
+
+    // a line from one place to the other with a head of HEAD meters at its end, drawn by the map
+    private static List<MapShape> arrow(Place from, Place to) {
+        var line = new MapPolyline();
+        var end = new LatLng(to.latitude(), to.longitude());
+        line.getPoints().addAll(new LatLng(from.latitude(), from.longitude()), end);
+        // the end's meters east and north per degree, which a few kilometers keep flat
+        double north = 111_320;
+        double east = north * Math.cos(Math.toRadians(to.latitude()));
+        double angle = Math.atan2((to.latitude() - from.latitude()) * north,
+                (to.longitude() - from.longitude()) * east);
+        var head = new MapPolygon();
+        head.getStyleClass().add("maps-arrow-head");
+        head.getPoints().add(end);
+        for (double side : new double[]{-1, 1}) {
+            double back = angle + Math.PI + side * Math.PI / 7;
+            head.getPoints().add(new LatLng(to.latitude() + HEAD * Math.sin(back) / north,
+                    to.longitude() + HEAD * Math.cos(back) / east));
+        }
+        return List.of(line, head);
     }
 
     // a round dot with a white rim [px]
@@ -392,6 +428,8 @@ public final class MapsPage extends Page {
     // Google's zoom level of 600 m across a 393 pt wide phone at the office's latitude, as MapKit showed it before
     private static final double ZOOM = 16.25;
     private static final Duration MOVE = Duration.millis(500);
+    // the arrow head's sides [m]
+    private static final double HEAD = 120;
 
     // Material's location_on, SF Symbols' mappin
     public static final Icon PLACE = Icon.ofPath("place", "Place", "M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"

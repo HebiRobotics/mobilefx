@@ -1,0 +1,13 @@
+.root {
+    -color-primary: #6750a4;
+    -color-map-fill: #6750a440;
+}
+
+.route {
+    -map-stroke: #ff0000;
+    -map-stroke-width: 6;
+}
+
+#home {
+    -map-fill: #0000ff40;
+}

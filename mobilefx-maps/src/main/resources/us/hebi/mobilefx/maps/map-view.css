@@ -1,0 +1,12 @@
+/* The shapes' defaults: the platform draws them, CSS resolves their colors and widths */
+.map-polyline,
+.map-polygon,
+.map-circle {
+    -map-stroke: -color-primary;
+    -map-stroke-width: 4;
+}
+
+.map-polygon,
+.map-circle {
+    -map-fill: -color-map-fill;
+}

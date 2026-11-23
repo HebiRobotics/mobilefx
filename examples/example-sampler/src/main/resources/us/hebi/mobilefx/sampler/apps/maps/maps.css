@@ -17,3 +17,8 @@
     -fx-border-insets: -2px;
     -fx-border-radius: 99px;
 }
+
+/* The arrow from Point State Park to the office: the map's own stroke, its head filled in the same color */
+.maps-arrow-head {
+    -map-fill: -color-primary;
+}

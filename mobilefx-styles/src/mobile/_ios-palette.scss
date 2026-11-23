@@ -72,6 +72,7 @@ $light: map.merge((
   segment-fg-pressed: rgba(0, 0, 0, 0.2),
   joystick-fill: -color-secondary-container, // the joystick's base, tertiarySystemFill
   joystick-fill-active: rgba(118, 118, 128, 0.2), // a held joystick's base, one step over tertiarySystemFill, not measured
+  map-fill: rgba(0, 136, 255, 0.25), // a map shape's default fill, the tint at 25 %; neither SDK has a default fill
   segment-border-disabled: transparent, // UISegmentedControl has no outline
   // a disabled segment's label, UISegmentedControl's private color, measured on the iPhone, iOS 27
   segment-fg-disabled: rgba(134, 134, 134, 0.45),
@@ -174,6 +175,7 @@ $dark: (
   hyperlink-text-pressed: #3a9dff,
   segment-fg-pressed: rgba(255, 255, 255, 0.4), // measured, round 7
   joystick-fill-active: rgba(118, 118, 128, 0.36),
+  map-fill: rgba(0, 145, 255, 0.25),
   segment-fg-disabled: rgba(140, 140, 140, 0.35),
   stepper-fg-disabled: rgba(255, 255, 255, 0.3),
   content-disabled: rgba(235, 235, 245, 0.298),

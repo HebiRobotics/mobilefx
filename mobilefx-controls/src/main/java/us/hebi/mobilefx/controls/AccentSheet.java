@@ -116,6 +116,7 @@ final class AccentSheet {
         int onSurface = n.tone(dark ? 90 : 10);
         tokens.put("joystick-fill", rgba(onSurface, dark ? 0.16 : 0.12));
         tokens.put("joystick-fill-active", rgba(onSurface, dark ? 0.24 : 0.16));
+        tokens.put("map-fill", rgba(p.tone(dark ? 80 : 40), 0.25));
         tokens.put("button-disabled", rgba(onSurface, 0.1));
         tokens.put("button-fg-disabled", rgba(nv.tone(dark ? 80 : 30), 0.38));
         tokens.put("button-tonal-disabled", rgba(onSurface, 0.12));
@@ -149,6 +150,7 @@ final class AccentSheet {
         tokens.put("button-on-primary-pressed", rgba(onPrimary, 0.75));
         tokens.put("button-primary-container-pressed", hex(blend(seed, dark ? BLACK : WHITE, dark ? 0.175 : 0.117)));
         tokens.put("button-on-primary-container-pressed", dark ? hex(blend(WHITE, seed, 0.1)) : rgba(seed, 0.75));
+        tokens.put("map-fill", rgba(seed, 0.25));
         return tokens;
     }
 
