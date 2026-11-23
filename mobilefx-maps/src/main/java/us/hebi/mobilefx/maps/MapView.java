@@ -431,6 +431,29 @@ public class MapView extends NativeView {
     }
 
     private final CameraMailbox cameraMailbox = new CameraMailbox(this::cameraChanged); // the platform's camera
+    private final UnsentWrites unsentWrites = new UnsentWrites(this, new UnsentWrites.Sender() {
+        @Override
+        public boolean hasView() {
+            return getNativeId() != 0;
+        }
+
+        @Override
+        public void sendMarker(MapMarker marker, int property) {
+            if (property != MARKER_POSITION || marker.getPosition() != null) {
+                MapView.this.sendMarker(marker, property);
+            }
+        }
+
+        @Override
+        public void sendShape(MapShape shape, boolean geometry, boolean style) {
+            if (geometry && !(shape instanceof MapCircle circle && circle.getCenter() == null)) {
+                sendShapeGeometry(shape);
+            }
+            if (style) {
+                sendShapeStyle(shape);
+            }
+        }
+    });
 
     // the last move sent
     long getMoveSequence() {
@@ -669,6 +692,7 @@ public class MapView extends NativeView {
      * while the user keeps moving the map it stays open until the close
      */
     public final CompletableFuture<Image> snapshot() {
+        unsentWrites.flush();
         return query(Image.class::cast, (id, request) -> snapshot0(id, request));
     }
 
@@ -878,7 +902,12 @@ public class MapView extends NativeView {
             marker.nativeIcon = acquireIcon(marker.getIcon());
         }
         if (getNativeId() != 0 && marker != dragged) {
-            sendMarker(marker, property);
+            if (property == MARKER_ICON) {
+                unsentWrites.flush();
+                sendMarker(marker, property);
+            } else {
+                unsentWrites.markerChanged(marker, property);
+            }
         }
         if (property == MARKER_ICON) {
             releaseIcon(old);
@@ -942,6 +971,7 @@ public class MapView extends NativeView {
         }
         releaseIcon(marker.nativeIcon);
         marker.nativeIcon = null;
+        marker.unsent = 0;
         marker.map = null;
         marker.id = 0;
     }
@@ -1082,6 +1112,7 @@ public class MapView extends NativeView {
         @Override
         protected void invalidated() {
             if (getNativeId() != 0 && !selecting) {
+                unsentWrites.flush();
                 selectMarker0(getNativeId(), get() == null ? 0 : get().id);
             }
         }
@@ -1143,11 +1174,7 @@ public class MapView extends NativeView {
     // The points or the style of a shape on the map changed, sent again as a whole
     void shapeChanged(MapShape shape, boolean geometry) {
         if (getNativeId() != 0) {
-            if (geometry) {
-                sendShapeGeometry(shape);
-            } else {
-                sendShapeStyle(shape);
-            }
+            unsentWrites.shapeChanged(shape, geometry);
         }
     }
 
@@ -1178,6 +1205,7 @@ public class MapView extends NativeView {
             removeShape0(getNativeId(), shape.id);
         }
         getChildren().remove(shape.styleNode);
+        shape.unsent = 0;
         shape.map = null;
         shape.id = 0;
     }

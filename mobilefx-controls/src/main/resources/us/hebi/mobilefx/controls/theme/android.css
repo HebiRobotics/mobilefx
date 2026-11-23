@@ -1,6 +1,5 @@
 /* generated from mobilefx-styles/src/android.scss by the build, do not edit */
 .text {
-  -fx-font-smoothing-type: lcd;
   -fx-bounds-type: logical_vertical_center;
 }
 

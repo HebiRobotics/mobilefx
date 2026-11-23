@@ -11,7 +11,7 @@ import java.util.Objects;
 
 /**
  * MapMarker as Google's Marker and MapKit's annotation: a pin at a point of the map that moves with it, on one
- * MapView's markers at a time. Its changes reach the platform's marker at once.
+ * MapView's markers at a time. Its changes reach the platform's marker once per burst.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -174,5 +174,6 @@ public class MapMarker {
     MapView map;
     int id;
     MapView.Icon nativeIcon; // null for the platform's pin
+    int unsent; // the properties UnsentWrites holds, a bit each
 
 }

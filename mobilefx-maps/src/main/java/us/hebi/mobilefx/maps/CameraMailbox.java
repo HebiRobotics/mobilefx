@@ -20,6 +20,7 @@ final class CameraMailbox {
 
     CameraMailbox(Receiver receiver) {
         this.receiver = receiver;
+        fill(0);
     }
 
     /**
@@ -28,28 +29,28 @@ final class CameraMailbox {
      */
     void post(int type, double latitude, double longitude, double zoom, double bearing, double tilt,
             boolean gesture, long sequence, int count) {
-        int slot = size - 1;
-        if (!(type == 1 && slot >= next && types[slot] == 1)) {
-            if (size == types.length) {
+        int index = size - 1;
+        if (!(type == 1 && index >= next && slots[index].type == 1)) {
+            if (size == slots.length) {
                 makeRoom();
             }
-            slot = size++;
+            index = size++;
         }
-        types[slot] = type;
-        values[5 * slot] = latitude;
-        values[5 * slot + 1] = longitude;
-        values[5 * slot + 2] = zoom;
-        values[5 * slot + 3] = bearing;
-        values[5 * slot + 4] = tilt;
-        gestures[slot] = gesture;
-        sequences[slot] = sequence;
-        counts[slot] = Math.min(count, CORNERS);
-        filling = slot;
+        Slot slot = filling = slots[index];
+        slot.type = type;
+        slot.latitude = latitude;
+        slot.longitude = longitude;
+        slot.zoom = zoom;
+        slot.bearing = bearing;
+        slot.tilt = tilt;
+        slot.gesture = gesture;
+        slot.sequence = sequence;
+        slot.count = Math.min(count, CORNERS);
     }
 
     /** The last posted camera's corner value, while holding this lock */
     void corner(int index, double value) {
-        corners[CORNERS * filling + index] = value;
+        filling.corners[index] = value;
     }
 
     /** Delivers the posted slots inline on the FX thread, or schedules one drain */
@@ -68,32 +69,19 @@ final class CameraMailbox {
     }
 
     private void drain() {
+        Slot out = delivered;
         while (true) {
-            int type, count;
-            double latitude, longitude, zoom, bearing, tilt;
-            boolean gesture;
-            long sequence;
             synchronized (this) {
                 if (next == size) {
                     next = size = 0;
                     pending = false;
                     return;
                 }
-                int slot = next++;
-                type = types[slot];
-                latitude = values[5 * slot];
-                longitude = values[5 * slot + 1];
-                zoom = values[5 * slot + 2];
-                bearing = values[5 * slot + 3];
-                tilt = values[5 * slot + 4];
-                gesture = gestures[slot];
-                sequence = sequences[slot];
-                count = counts[slot];
-                System.arraycopy(corners, CORNERS * slot, delivered, 0, count);
+                out.copy(slots[next++]);
             }
             try {
-                receiver.cameraChanged(type, latitude, longitude, zoom, bearing, tilt, gesture, sequence,
-                        count == 0 ? null : delivered);
+                receiver.cameraChanged(out.type, out.latitude, out.longitude, out.zoom, out.bearing, out.tilt,
+                        out.gesture, out.sequence, out.count == 0 ? null : out.corners);
             } catch (Throwable e) {
                 Thread thread = Thread.currentThread();
                 thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
@@ -108,50 +96,71 @@ final class CameraMailbox {
             return;
         }
         int move = 0;
-        while (move < size && types[move] != 1) {
+        while (move < size && slots[move].type != 1) {
             move++;
         }
         if (move == size) {
-            grow();
+            int capacity = slots.length;
+            slots = Arrays.copyOf(slots, 2 * capacity);
+            fill(capacity);
         } else {
             shift(move + 1, move);
         }
     }
 
+    // moves the slots [from, size) to [to, ...) and rotates the dropped ones behind them for reuse
     private void shift(int from, int to) {
-        int moved = size - from;
-        System.arraycopy(types, from, types, to, moved);
-        System.arraycopy(values, 5 * from, values, 5 * to, 5 * moved);
-        System.arraycopy(gestures, from, gestures, to, moved);
-        System.arraycopy(sequences, from, sequences, to, moved);
-        System.arraycopy(counts, from, counts, to, moved);
-        System.arraycopy(corners, CORNERS * from, corners, CORNERS * to, CORNERS * moved);
-        size = to + moved;
+        reverse(to, from);
+        reverse(from, size);
+        reverse(to, size);
+        size -= from - to;
         next = 0;
     }
 
-    private void grow() {
-        int capacity = 2 * types.length;
-        types = Arrays.copyOf(types, capacity);
-        values = Arrays.copyOf(values, 5 * capacity);
-        gestures = Arrays.copyOf(gestures, capacity);
-        sequences = Arrays.copyOf(sequences, capacity);
-        counts = Arrays.copyOf(counts, capacity);
-        corners = Arrays.copyOf(corners, CORNERS * capacity);
+    private void reverse(int from, int to) {
+        for (int i = from, j = to - 1; i < j; i++, j--) {
+            Slot slot = slots[i];
+            slots[i] = slots[j];
+            slots[j] = slot;
+        }
+    }
+
+    private void fill(int from) {
+        for (int i = from; i < slots.length; i++) {
+            slots[i] = new Slot();
+        }
+    }
+
+    private static final class Slot {
+
+        void copy(Slot slot) {
+            type = slot.type;
+            latitude = slot.latitude;
+            longitude = slot.longitude;
+            zoom = slot.zoom;
+            bearing = slot.bearing;
+            tilt = slot.tilt;
+            gesture = slot.gesture;
+            sequence = slot.sequence;
+            count = slot.count;
+            System.arraycopy(slot.corners, 0, corners, 0, count);
+        }
+
+        int type, count;
+        double latitude, longitude, zoom, bearing, tilt;
+        boolean gesture;
+        long sequence;
+        final double[] corners = new double[CORNERS];
+
     }
 
     private static final int CORNERS = 16;
     private final Receiver receiver;
     private final Runnable drainer = this::drain;
-    private final double[] delivered = new double[CORNERS]; // on the FX thread, passed to the receiver
+    private final Slot delivered = new Slot(); // on the FX thread, its corners passed to the receiver
     private boolean pending; // a drain scheduled
     private int next, size; // the slots [next, size) queued
-    private int filling; // the last posted slot
-    private int[] types = new int[8];
-    private double[] values = new double[5 * 8];
-    private boolean[] gestures = new boolean[8];
-    private long[] sequences = new long[8];
-    private int[] counts = new int[8];
-    private double[] corners = new double[CORNERS * 8];
+    private Slot filling; // the last posted slot
+    private Slot[] slots = new Slot[8];
 
 }

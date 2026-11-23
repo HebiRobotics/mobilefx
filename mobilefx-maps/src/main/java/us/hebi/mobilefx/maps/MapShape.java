@@ -24,9 +24,9 @@ import java.util.function.Function;
 
 /**
  * MapShape as Google's shapes and MapKit's overlays: an outline on the map, drawn in the order of one MapView's shapes
- * at a time. Its changes reach the platform's shape at once. CSS styles it as a child of its map with -map-stroke,
- * -map-stroke-width and the polygon's and circle's -map-fill, in the theme's primary color by default, the fill
- * translucent.
+ * at a time. Its changes reach the platform's shape once per burst. CSS styles it as a child of its map with
+ * -map-stroke, -map-stroke-width and the polygon's and circle's -map-fill, in the theme's primary color by default,
+ * the fill translucent.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -230,5 +230,6 @@ public abstract class MapShape implements Styleable {
     // set by the map the shape is on, null and 0 off a map
     MapView map;
     int id;
+    int unsent; // UnsentWrites' GEOMETRY and STYLE
 
 }
