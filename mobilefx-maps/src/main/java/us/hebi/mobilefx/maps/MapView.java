@@ -56,7 +56,8 @@ import java.util.function.Function;
 
 /**
  * MapView as MKMapView and Google's MapView: the platform's map, light or dark as the scene's appearance, a plain
- * surface on Android without Play services or an API key (com.google.android.geo.API_KEY in the app's manifest).
+ * surface on Android without Play services or an API key (com.google.android.geo.API_KEY in the app's manifest), as
+ * isAvailable() tells.
  * Screen readers enter the map, and its owner closes it. On the desktop it shows NativeView's placeholder.
  *
  * @author Florian Enner
@@ -89,6 +90,11 @@ public class MapView extends NativeView {
         heightProperty().addListener(observable -> cornerProjection = null);
         mapPadding.addListener(observable -> cornerProjection = null);
         moveCamera(WORLD);
+    }
+
+    /** Whether the platform draws maps: always on iOS, on Android with an API key and Play services, never elsewhere */
+    public static boolean isAvailable() {
+        return available0() != 0;
     }
 
     /**
@@ -659,7 +665,8 @@ public class MapView extends NativeView {
 
     /**
      * The map as an image in device pixels, completed and failed as queryVisibleRegion. On iOS without the markers and
-     * shapes, which MapKit's snapshots do not draw
+     * shapes, which MapKit's snapshots do not draw. On Android it waits for the tiles, so without a connection or
+     * while the user keeps moving the map it stays open until the close
      */
     public final CompletableFuture<Image> snapshot() {
         return query(Image.class::cast, (id, request) -> snapshot0(id, request));
@@ -765,6 +772,22 @@ public class MapView extends NativeView {
         return markers;
     }
 
+    public final MapMarker getSelectedMarker() {
+        return selectedMarker.get();
+    }
+
+    public final void setSelectedMarker(MapMarker value) {
+        selectedMarker.set(value);
+    }
+
+    /**
+     * The marker whose info window is open on Android and whose callout is open on iOS, set by the user's tap too, null
+     * for none
+     */
+    public final ObjectProperty<MapMarker> selectedMarkerProperty() {
+        return selectedMarker;
+    }
+
     public final EventHandler<? super MapMarkerEvent> getOnMarkerClicked() {
         return onMarkerClicked.get();
     }
@@ -818,13 +841,20 @@ public class MapView extends NativeView {
     }
 
     // The platform's marker event: 0 clicked, 1 drag started, 2 drag, 3 drag ended, a drag's at the marker's new
-    // position. Nothing once closed or for a marker that left the map
+    // position, 4 deselected without an event. Nothing once closed or for a marker that left the map
     void markerEvent(int type, int markerId, double latitude, double longitude) {
         MapMarker marker = markersById.get(markerId);
         if (isClosed() || marker == null) {
             return;
         }
-        if (type != 0) {
+        if (type == 0) {
+            selectFromPlatform(marker);
+        } else if (type == 4) {
+            if (getSelectedMarker() == marker) {
+                selectFromPlatform(null);
+            }
+            return;
+        } else {
             dragged = marker;
             try {
                 marker.setPosition(new LatLng(latitude, longitude));
@@ -893,7 +923,19 @@ public class MapView extends NativeView {
         }
     }
 
+    private void selectFromPlatform(MapMarker marker) {
+        selecting = true;
+        try {
+            setSelectedMarker(marker);
+        } finally {
+            selecting = false;
+        }
+    }
+
     private void removeMarker(MapMarker marker) {
+        if (getSelectedMarker() == marker) {
+            selectFromPlatform(null);
+        }
         markersById.remove(marker.id);
         if (getNativeId() != 0) {
             removeMarker0(getNativeId(), marker.id);
@@ -1026,6 +1068,24 @@ public class MapView extends NativeView {
     private int lastMarkerId;
     private int lastIconId;
     private MapMarker dragged; // while it takes the drag's position, which the platform's marker has already
+    private boolean selecting; // while it takes the platform's selection, which is not sent back
+    private final ObjectProperty<MapMarker> selectedMarker = new SimpleObjectProperty<>(this, "selectedMarker") {
+        @Override
+        public void set(MapMarker marker) {
+            if (marker != null && marker.map != MapView.this) {
+                throw new IllegalArgumentException(marker.map == null ? "the marker is on no map"
+                        : "the marker is on another map");
+            }
+            super.set(marker);
+        }
+
+        @Override
+        protected void invalidated() {
+            if (getNativeId() != 0 && !selecting) {
+                selectMarker0(getNativeId(), get() == null ? 0 : get().id);
+            }
+        }
+    };
     private final ObjectProperty<EventHandler<? super MapMarkerEvent>> onMarkerClicked =
             new SimpleObjectProperty<>(this, "onMarkerClicked") {
                 @Override
@@ -1300,7 +1360,7 @@ public class MapView extends NativeView {
         onFx(handle, map -> map.answered(request, copy == null ? null : image(copy, width, height)));
     }
 
-    // markers: 0 clicked, 1 drag started, 2 drag, 3 drag ended, at the marker's position
+    // markers: 0 clicked, 1 drag started, 2 drag, 3 drag ended, 4 deselected, at the marker's position
     @Platforms({ANDROID.class, IOS.class})
     @CEntryPoint(name = "mobilefx_maps_on_marker")
     static void onMarker(IsolateThread thread, ObjectHandle handle, int type, int marker, double latitude,
@@ -1309,6 +1369,12 @@ public class MapView extends NativeView {
     }
 
     // ================== NATIVE SECTION ==================
+
+    // 1 when the platform draws maps, 0 on the desktop
+    private static int available0() {
+        MobileNatives.missing();
+        return 0;
+    }
 
     // the id of a new map that passes the handle to its upcalls, dark for 1, 0 on the desktop
     private static int create0(ObjectHandle handle, int dark) {
@@ -1391,6 +1457,10 @@ public class MapView extends NativeView {
         MobileNatives.missing();
     }
 
+    private static void selectMarker0(int id, int marker) {
+        MobileNatives.missing();
+    }
+
     // MARKER_POSITION [deg] and MARKER_ANCHOR in a and b, MARKER_DRAGGABLE and MARKER_VISIBLE 1 or 0 and MARKER_ICON
     // the icon's id, 0 for the platform's pin, in a
     private static void setMarker0(int id, int marker, int property, double a, double b) {
@@ -1443,6 +1513,10 @@ public class MapView extends NativeView {
 @Platforms({ANDROID.class, IOS.class})
 @TargetClass(MapView.class)
 final class MapViewSubstitutions {
+
+    @Substitute
+    @CFunction("mobilefx_maps_available")
+    private static native int available0();
 
     @Substitute
     @CFunction("mobilefx_maps_create")
@@ -1509,6 +1583,10 @@ final class MapViewSubstitutions {
     @Substitute
     @CFunction("mobilefx_maps_remove_marker")
     private static native void removeMarker0(int id, int marker);
+
+    @Substitute
+    @CFunction("mobilefx_maps_select_marker")
+    private static native void selectMarker0(int id, int marker);
 
     @Substitute
     @CFunction("mobilefx_maps_set_marker")

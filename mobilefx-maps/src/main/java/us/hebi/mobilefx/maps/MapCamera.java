@@ -5,6 +5,7 @@ import java.util.Objects;
 /**
  * MapCamera as Google's CameraPosition: the point at the map's center, Google's zoom level, where 0 shows the world in
  * 256 points and each level doubles it, the bearing clockwise from north [deg] and the tilt from straight down [deg].
+ * NaN is refused.
  *
  * @author Florian Enner
  * @since 22 Nov 2026
@@ -13,6 +14,10 @@ public final class MapCamera {
 
     public MapCamera(LatLng target, double zoom, double bearing, double tilt) {
         this.target = Objects.requireNonNull(target, "target");
+        if (Double.isNaN(zoom) || Double.isNaN(bearing) || Double.isNaN(tilt)) {
+            throw new IllegalArgumentException(
+                    "not a number: zoom " + zoom + ", bearing " + bearing + ", tilt " + tilt);
+        }
         this.zoom = zoom;
         this.bearing = bearing;
         this.tilt = tilt;

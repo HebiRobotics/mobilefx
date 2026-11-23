@@ -61,6 +61,7 @@ void mobilefx_maps_on_marker(void *thread, void *handle, int type, int marker, d
 // the markers and their icons, whose clicks and drags go through mobilefx_maps_on_marker until the close
 - (void)addMarker:(int)marker at:(CLLocationCoordinate2D)position;
 - (void)removeMarker:(int)marker;
+- (void)selectMarker:(int)marker;
 - (void)setMarker:(int)marker property:(int)property a:(double)a b:(double)b;
 - (void)setMarker:(int)marker property:(int)property text:(NSString *)text;
 - (void)addIcon:(int)icon image:(UIImage *)image;
@@ -129,6 +130,19 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
+// The target of a marker drag's display link, which the link holds strongly, while its tick holds the map weakly
+@interface MobilefxFrames : NSObject
+@property (nonatomic, copy) void (^tick)(CADisplayLink *link);
+@end
+
+@implementation MobilefxFrames
+
+- (void)ticked:(CADisplayLink *)link {
+    self.tick(link);
+}
+
+@end
+
 @implementation MobilefxMapView {
     void *_handle;
     BOOL _closed;
@@ -143,6 +157,9 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     int _quiet; // inside the steps of a move, whose region changes are not the camera's
     BOOL _moving; // between a move started and its idle
     BOOL _dragging; // a marker between its drag's start and end, whose touch is no press of the map's
+    CADisplayLink *_dragFrames; // the dragged marker's position per frame, nil without a drag
+    CLLocationCoordinate2D _dragAt; // the dragged marker's position last sent
+    BOOL _selecting; // a selection from the app, whose didSelect is no click
     int _type; // 0 standard, 1 imagery, 2 hybrid, else standard
     BOOL _traffic;
     BOOL _hidesPointsOfInterest;
@@ -183,6 +200,8 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 
 - (void)close {
     _closed = YES;
+    [_dragFrames invalidate];
+    _dragFrames = nil;
     [_shapeOrder removeAllObjects];
     [_shapes removeAllObjects];
 }
@@ -561,6 +580,24 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
+// The marker's annotation selected with its callout open, which MapKit skips for one without a view, or for 0 none
+- (void)selectMarker:(int)marker {
+    if (marker == 0) {
+        for (id<MKAnnotation> annotation in self.selectedAnnotations) {
+            if ([annotation isKindOfClass:[MobilefxMarker class]]) {
+                [self deselectAnnotation:annotation animated:YES];
+            }
+        }
+        return;
+    }
+    MobilefxMarker *annotation = _markers[@(marker)];
+    if (annotation != nil) {
+        _selecting = YES;
+        [self selectAnnotation:annotation animated:YES];
+        _selecting = NO;
+    }
+}
+
 // 0 position [deg] and 1 anchor in a and b, 2 draggable and 3 visible for a not 0, 4 the icon of the id a, MapKit's
 // pin for 0. A new icon or visibility takes the marker off the map and back for its view
 - (void)setMarker:(int)marker property:(int)property a:(double)a b:(double)b {
@@ -647,13 +684,21 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     return view;
 }
 
-// A click, which opens the callout too
+// A click, which opens the callout too, but not a selection from the app
 - (void)mapView:(MKMapView *)mapView didSelectAnnotationView:(MKAnnotationView *)view {
-    [self sendMarker:0 of:view.annotation];
+    if (!_selecting) {
+        [self sendMarker:0 of:view.annotation];
+    }
 }
 
-// The drag as MapKit's states: started, one drag once it moves, ended or canceled, which MapKit needs set back to
-// none. A plain view goes on to dragging itself, as MapKit's pin does
+// A deselection by the user, another selection or the app, whose callout closes
+- (void)mapView:(MKMapView *)mapView didDeselectAnnotationView:(MKAnnotationView *)view {
+    [self sendMarker:4 of:view.annotation];
+}
+
+// The drag as MapKit's states: started, ended or canceled, which MapKit needs set back to none. A plain view goes on
+// to dragging itself, as MapKit's pin does. The drags per frame come from the view's position, as MapKit's single
+// dragging state only moves the marker on the drop
 - (void)mapView:(MKMapView *)mapView annotationView:(MKAnnotationView *)view
         didChangeDragState:(MKAnnotationViewDragState)newState fromOldState:(MKAnnotationViewDragState)oldState {
     switch (newState) {
@@ -663,14 +708,14 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
             }
             _dragging = YES;
             [self sendMarker:1 of:view.annotation];
-            break;
-        case MKAnnotationViewDragStateDragging:
-            [self sendMarker:2 of:view.annotation];
+            [self followDragOf:view];
             break;
         case MKAnnotationViewDragStateEnding:
         case MKAnnotationViewDragStateCanceling:
             view.dragState = MKAnnotationViewDragStateNone;
             _dragging = NO;
+            [_dragFrames invalidate];
+            _dragFrames = nil;
             [self sendMarker:3 of:view.annotation];
             break;
         default:
@@ -678,9 +723,51 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
 }
 
-// 0 clicked, 1 drag started, 2 drag, 3 drag ended at the marker's position [deg]. Nothing for the user's location,
-// a removed marker or once closed
+// A drag each frame the view's anchor moved, from a display link on the main run loop until the drag's end or the
+// close. The link holds neither the map nor the view, and stops itself once the map is gone
+- (void)followDragOf:(MKAnnotationView *)view {
+    [_dragFrames invalidate];
+    _dragAt = [self anchorOf:view];
+    MobilefxFrames *frames = [[MobilefxFrames alloc] init];
+    __weak MobilefxMapView *weakSelf = self;
+    __weak MKAnnotationView *weakView = view;
+    frames.tick = ^(CADisplayLink *link) {
+        MobilefxMapView *map = weakSelf;
+        if (map == nil) {
+            [link invalidate];
+        } else {
+            [map sendDragOf:weakView];
+        }
+    };
+    _dragFrames = [CADisplayLink displayLinkWithTarget:frames selector:@selector(ticked:)];
+    [_dragFrames addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
+}
+
+- (void)sendDragOf:(MKAnnotationView *)view {
+    if (view == nil || view.superview == nil) {
+        return;
+    }
+    CLLocationCoordinate2D position = [self anchorOf:view];
+    if (position.latitude != _dragAt.latitude || position.longitude != _dragAt.longitude) {
+        _dragAt = position;
+        [self sendMarker:2 of:view.annotation at:position];
+    }
+}
+
+// The position under the view's anchor, which sits centerOffset away from its center
+- (CLLocationCoordinate2D)anchorOf:(MKAnnotationView *)view {
+    CGPoint point = CGPointMake(view.center.x - view.centerOffset.x, view.center.y - view.centerOffset.y);
+    return [self convertPoint:point toCoordinateFromView:view.superview];
+}
+
+// 0 clicked, 1 drag started, 3 drag ended, 4 deselected at the marker's position [deg]
 - (void)sendMarker:(int)type of:(id<MKAnnotation>)annotation {
+    [self sendMarker:type of:annotation at:annotation.coordinate];
+}
+
+// The marker event of the type at the position, 2 for a drag. Nothing for the user's location, a removed marker or
+// once closed
+- (void)sendMarker:(int)type of:(id<MKAnnotation>)annotation at:(CLLocationCoordinate2D)position {
     if (_closed || ![annotation isKindOfClass:[MobilefxMarker class]]) {
         return;
     }
@@ -690,8 +777,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     }
     void *thread = mobile_platform_thread();
     if (thread != NULL) {
-        mobilefx_maps_on_marker(thread, _handle, type, marker.marker, marker.coordinate.latitude,
-                marker.coordinate.longitude);
+        mobilefx_maps_on_marker(thread, _handle, type, marker.marker, position.latitude, position.longitude);
     }
 }
 
@@ -833,6 +919,11 @@ static UIColor *color(int argb) {
 }
 
 @end
+
+// MapView.available0 in the image calls this: MapKit always draws its map
+int mobilefx_maps_available(void) {
+    return 1;
+}
 
 // MapView.create0 in the image calls this from any thread: the id of a new map, dark for 1, that calls back with
 // handle. Closing it drops the delegate and the presses before the view goes and ends with the unregister of handle
@@ -1008,6 +1099,15 @@ void mobilefx_maps_remove_marker(int viewId, int marker) {
     dispatch_async(dispatch_get_main_queue(), ^{
         MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
         [map removeMarker:marker];
+    });
+}
+
+// MapView.selectMarker0 in the image calls this from any thread: the marker of the id selected, 0 for none, nothing
+// once closed
+void mobilefx_maps_select_marker(int viewId, int marker) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MobilefxMapView *map = (MobilefxMapView *) mobile_platform_native_view_get(viewId);
+        [map selectMarker:marker];
     });
 }
 

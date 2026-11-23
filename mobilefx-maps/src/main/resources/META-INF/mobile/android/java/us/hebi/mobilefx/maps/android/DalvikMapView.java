@@ -15,6 +15,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.View;
+import com.google.android.gms.common.ConnectionResult;
+import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.android.gms.maps.CameraUpdate;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
@@ -57,6 +59,12 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class DalvikMapView {
 
+    // Whether a new map is Google's rather than the plain surface: the app has an API key and the device Play services
+    static boolean available(Context context) {
+        return hasKey(context) && GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
+                == ConnectionResult.SUCCESS;
+    }
+
     // A new map, light or dark, the id of its NativeViewHandle in the image, whose upcalls pass the image's handle
     static int create(long handle, boolean dark) {
         final State state = new State(handle, dark);
@@ -73,7 +81,7 @@ public final class DalvikMapView {
                     return surface(activity, state.dark);
                 }
                 MapView view = new MapView(activity, new GoogleMapOptions().mapColorScheme(colorScheme(state.dark)));
-                follow(activity, view);
+                follow(activity, view, state);
                 state.view = view;
                 view.getMapAsync(state);
                 return view;
@@ -127,6 +135,9 @@ public final class DalvikMapView {
                             state.send(3, false);
                         }
                     });
+                } else {
+                    state.sequence = sequence;
+                    state.unapplied = true;
                 }
             }
         });
@@ -171,16 +182,24 @@ public final class DalvikMapView {
     }
 
     // Shows or hides the user's location as Google's dot on the map of the id once it is ready, on any thread, without
-    // Google's button. Only once the location is permitted, nothing for a surface or once closed
+    // Google's button. Only once the location is permitted, tried again when the activity resumes, nothing for a
+    // surface or once closed
     static void showUserLocation(final int id, final boolean shown) {
         whenReady(id, "userLocation", new OnMapReadyCallback() {
             @Override
             public void onMapReady(GoogleMap map) {
                 map.getUiSettings().setMyLocationButtonEnabled(false);
+                State state = STATES.get(id);
                 try {
                     map.setMyLocationEnabled(shown);
+                    if (state != null) {
+                        state.locationRefused = false;
+                    }
                 } catch (SecurityException e) {
                     Log.i(TAG, "no location permission for the map's dot");
+                    if (state != null) {
+                        state.locationRefused = true;
+                    }
                 }
             }
         });
@@ -300,9 +319,36 @@ public final class DalvikMapView {
                 }
                 state.markerOptions.remove(marker);
                 state.markerIcons.remove(marker);
+                if (state.selected == marker) {
+                    state.selected = 0;
+                }
                 Marker removed = state.markers.remove(marker);
                 if (removed != null) {
                     removed.remove();
+                }
+            }
+        });
+    }
+
+    // Opens the info window of the marker of the id on the map of the id, on any thread, 0 closes the open one. A
+    // marker not on a ready map yet opens once it is added. Nothing once closed
+    static void selectMarker(final int id, final int marker) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                State state = STATES.get(id);
+                if (state == null) {
+                    return;
+                }
+                Marker previous = state.markers.get(state.selected);
+                state.selected = marker;
+                if (marker != 0) {
+                    Marker selected = state.markers.get(marker);
+                    if (selected != null) {
+                        selected.showInfoWindow(); // closes any other window
+                    }
+                } else if (previous != null) {
+                    previous.hideInfoWindow();
                 }
             }
         });
@@ -440,6 +486,8 @@ public final class DalvikMapView {
                 View view = MobileNativeViews.get(id);
                 if (view instanceof MapView) {
                     ((MapView) view).getMapAsync(callback);
+                } else {
+                    state.unapplied = true;
                 }
             }
         });
@@ -781,12 +829,12 @@ public final class DalvikMapView {
 
     // The view starts in the activity's current state, resumed, and follows it until it leaves its window, which a
     // close does, or the activity is destroyed
-    private static void follow(final Activity activity, final MapView view) {
+    private static void follow(final Activity activity, final MapView view, final State state) {
         view.onCreate(null);
         view.onStart();
         view.onResume();
         final Application application = activity.getApplication();
-        final Lifecycle lifecycle = new Lifecycle(activity, view);
+        final Lifecycle lifecycle = new Lifecycle(activity, view, state);
         application.registerActivityLifecycleCallbacks(lifecycle);
         application.registerComponentCallbacks(lifecycle);
         view.addOnAttachStateChangeListener(lifecycle);
@@ -823,7 +871,8 @@ public final class DalvikMapView {
     // the image until the map's close. On the UI thread
     private static final class State implements OnMapReadyCallback, GoogleMap.OnCameraMoveStartedListener,
             GoogleMap.OnCameraMoveListener, GoogleMap.OnCameraIdleListener, GoogleMap.OnMapClickListener,
-            GoogleMap.OnMapLongClickListener, GoogleMap.OnMarkerClickListener, GoogleMap.OnMarkerDragListener {
+            GoogleMap.OnMapLongClickListener, GoogleMap.OnMarkerClickListener, GoogleMap.OnMarkerDragListener,
+            GoogleMap.OnInfoWindowCloseListener {
 
         State(long handle, boolean dark) {
             this.handle = handle;
@@ -851,6 +900,7 @@ public final class DalvikMapView {
                 }
             });
             map.getUiSettings().setZoomControlsEnabled(false);
+            map.getUiSettings().setMapToolbarEnabled(false);
             map.getUiSettings().setMyLocationButtonEnabled(false);
             map.setOnCameraMoveStartedListener(this);
             map.setOnCameraMoveListener(this);
@@ -858,10 +908,12 @@ public final class DalvikMapView {
             map.setOnMapClickListener(this);
             map.setOnMapLongClickListener(this);
             map.setOnMarkerClickListener(this);
+            map.setOnInfoWindowCloseListener(this);
             map.setOnMarkerDragListener(this);
             addMarkers(map);
             addShapes(map);
-            if (lost) { // the first view gets the setters' callbacks from the setters
+            if (lost || unapplied) { // a view gets the setters' callbacks from the setters, unless it came after them
+                unapplied = false;
                 for (OnMapReadyCallback change : changes.values()) {
                     change.onMapReady(map);
                 }
@@ -890,6 +942,7 @@ public final class DalvikMapView {
         @Override
         public void onMapClick(LatLng point) {
             if (!closed) {
+                deselect(); // a marker without a title has no window that Google would close
                 nativePress(handle, 0, point.latitude, point.longitude);
             }
         }
@@ -941,8 +994,13 @@ public final class DalvikMapView {
 
         @Override
         public boolean onMarkerClick(Marker marker) {
+            Object id = marker.getTag();
+            if (id instanceof Integer) {
+                selected = (Integer) id;
+            }
             sendMarker(0, marker);
-            return false; // Google's info window still opens
+            marker.showInfoWindow(); // Google's own click would also move the camera and show the toolbar
+            return true;
         }
 
         @Override
@@ -960,7 +1018,27 @@ public final class DalvikMapView {
             sendMarker(3, marker);
         }
 
-        // 0 clicked, 1 drag started, 2 drag, 3 drag ended, a drag's position kept in the options
+        @Override
+        public void onInfoWindowClose(Marker marker) {
+            Object id = marker.getTag();
+            if (id instanceof Integer && (Integer) id == selected) {
+                deselect();
+            }
+        }
+
+        // the selected marker deselected, nothing without one
+        private void deselect() {
+            if (selected == 0) {
+                return;
+            }
+            Marker marker = markers.get(selected);
+            selected = 0;
+            if (marker != null) {
+                sendMarker(4, marker);
+            }
+        }
+
+        // 0 clicked, 1 drag started, 2 drag, 3 drag ended, 4 deselected, a drag's position kept in the options
         private void sendMarker(int type, Marker marker) {
             Object id = marker.getTag();
             MarkerOptions options = id instanceof Integer ? markerOptions.get(id) : null;
@@ -968,7 +1046,7 @@ public final class DalvikMapView {
                 return;
             }
             LatLng position = marker.getPosition();
-            if (type != 0) {
+            if (type >= 1 && type <= 3) {
                 options.position(position);
             }
             nativeMarker(handle, type, (Integer) id, position.latitude, position.longitude);
@@ -993,6 +1071,9 @@ public final class DalvikMapView {
             if (marker != null) {
                 marker.setTag(id);
                 markers.put(id, marker);
+                if (id == selected) {
+                    marker.showInfoWindow();
+                }
             }
         }
 
@@ -1060,6 +1141,8 @@ public final class DalvikMapView {
         private final List<GoogleMap.SnapshotReadyCallback> snapshots = new ArrayList<>(); // asked before it loaded
         private boolean closed;
         private boolean lost; // a view went with its activity
+        private boolean unapplied; // a change recorded while no view was there
+        private boolean locationRefused; // the dot waits for the permission
         private boolean dark;
         private CameraPosition camera; // set by moveCamera, then read back
         private long sequence; // the last move applied, sent with every camera
@@ -1074,6 +1157,7 @@ public final class DalvikMapView {
         private final Map<Integer, MarkerOptions> markerOptions = new LinkedHashMap<>(); // by marker id, kept current
         private final Map<Integer, Integer> markerIcons = new HashMap<>(); // icon ids by marker id, none for the pin
         private final Map<Integer, Marker> markers = new HashMap<>(); // markerMap's, by marker id
+        private int selected; // the marker whose info window is open, 0 for none
         private final Map<Integer, Bitmap> icons = new HashMap<>(); // by icon id
         private final Map<Integer, BitmapDescriptor> descriptors = new HashMap<>(); // markerMap's, by icon id
         private GoogleMap shapeMap; // the map the shapes are on, null until it is ready and once its view went
@@ -1086,9 +1170,10 @@ public final class DalvikMapView {
     private static final class Lifecycle implements Application.ActivityLifecycleCallbacks, ComponentCallbacks,
             View.OnAttachStateChangeListener {
 
-        Lifecycle(Activity activity, MapView view) {
+        Lifecycle(Activity activity, MapView view, State state) {
             this.activity = activity;
             this.view = view;
+            this.state = state;
         }
 
         @Override
@@ -1108,6 +1193,10 @@ public final class DalvikMapView {
             if (activity == this.activity) {
                 view.onResume();
                 resumed = true;
+                OnMapReadyCallback userLocation = state.changes.get("userLocation");
+                if (state.locationRefused && userLocation != null) {
+                    view.getMapAsync(userLocation);
+                }
             }
         }
 
@@ -1176,6 +1265,7 @@ public final class DalvikMapView {
 
         private final Activity activity;
         private final MapView view;
+        private final State state;
         private boolean started = true;
         private boolean resumed = true;
         private boolean destroyed;
@@ -1193,7 +1283,7 @@ public final class DalvikMapView {
     // 0 clicked, 1 long pressed, at the point of the map under the finger
     private static native void nativePress(long handle, int type, double latitude, double longitude);
 
-    // markers: 0 clicked, 1 drag started, 2 drag, 3 drag ended, at the marker's position
+    // markers: 0 clicked, 1 drag started, 2 drag, 3 drag ended, 4 deselected, at the marker's position
     private static native void nativeMarker(long handle, int type, int marker, double latitude, double longitude);
 
     // The close's last step: the image releases the handle

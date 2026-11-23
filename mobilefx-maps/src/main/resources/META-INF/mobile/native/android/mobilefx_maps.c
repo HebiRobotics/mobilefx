@@ -20,6 +20,20 @@ static JNIEnv *findDalvik(const char *method, const char *signature, jmethodID *
             signature, id, attached);
 }
 
+// MapView.available0 in the image calls this directly: 1 with an API key and Play services, 0 without Dalvik
+int mobilefx_maps_available(void) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("available", "(Landroid/content/Context;)Z", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return 0;
+    }
+    jboolean result = (*dalvikEnv)->CallStaticBooleanMethod(dalvikEnv, mapViewClass, method,
+            mobile_platform_context());
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+    return result;
+}
+
 // MapView.create0 in the image calls this directly: the id of a new map that calls back with handle, 0 without Dalvik
 int mobilefx_maps_create(void *handle, int dark) {
     int attached;
@@ -165,6 +179,18 @@ void mobilefx_maps_remove_marker(int viewId, int marker) {
     int attached;
     jmethodID method;
     JNIEnv *dalvikEnv = findDalvik("removeMarker", "(II)V", &method, &attached);
+    if (dalvikEnv == NULL) {
+        return;
+    }
+    (*dalvikEnv)->CallStaticVoidMethod(dalvikEnv, mapViewClass, method, (jint) viewId, (jint) marker);
+    mobile_platform_detach_dalvik(dalvikEnv, attached);
+}
+
+// MapView.selectMarker0 in the image calls this directly: opens the marker's info window, 0 closes the open one
+void mobilefx_maps_select_marker(int viewId, int marker) {
+    int attached;
+    jmethodID method;
+    JNIEnv *dalvikEnv = findDalvik("selectMarker", "(II)V", &method, &attached);
     if (dalvikEnv == NULL) {
         return;
     }

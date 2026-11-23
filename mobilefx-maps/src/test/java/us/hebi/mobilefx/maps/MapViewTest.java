@@ -284,4 +284,9 @@ public class MapViewTest {
         });
     }
 
+    @Test
+    public void theDesktopDrawsNoMaps() {
+        assertFalse(MapView.isAvailable());
+    }
+
 }

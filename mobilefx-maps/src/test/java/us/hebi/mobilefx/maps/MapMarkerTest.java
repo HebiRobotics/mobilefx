@@ -13,7 +13,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Markers start as the platforms' markers, get an id per map that their removal drops, share one icon per image, are
- * on one map at a time, and their taps and drags reach the handlers after the drag's position until the close
+ * on one map at a time, and their taps and drags reach the handlers after the drag's position until the close. The
+ * selected marker is one on the map, which the platform's taps select and its deselections clear
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -157,6 +158,48 @@ public class MapMarkerTest {
             marker.setTitle("Office");
             map.getMarkers().remove(marker);
             assertNull(marker.map);
+        });
+    }
+
+    @Test
+    public void theSelectedMarkerIsOneOnTheMap() {
+        FxTester.runAndWait(() -> {
+            var map = new MapView();
+            var office = new MapMarker(OFFICE);
+            var stadium = new MapMarker(STADIUM);
+            map.getMarkers().addAll(office, stadium);
+            map.setSelectedMarker(office);
+            assertSame(office, map.getSelectedMarker());
+            assertThrows(IllegalArgumentException.class, () -> map.setSelectedMarker(new MapMarker(OFFICE)));
+            assertSame(office, map.getSelectedMarker());
+            map.setSelectedMarker(null);
+            assertNull(map.getSelectedMarker());
+
+            map.setSelectedMarker(stadium);
+            map.getMarkers().remove(stadium);
+            assertNull(map.getSelectedMarker(), "removed with its marker");
+        });
+    }
+
+    @Test
+    public void thePlatformsTapsSelectAndItsDeselectionsClear() {
+        FxTester.runAndWait(() -> {
+            var map = new MapView();
+            var office = new MapMarker(OFFICE);
+            var stadium = new MapMarker(STADIUM);
+            map.getMarkers().addAll(office, stadium);
+            var handled = new ArrayList<String>();
+            map.addEventHandler(MapMarkerEvent.ANY, event -> handled.add(event.getEventType() + " "
+                    + (map.getSelectedMarker() == event.getMarker())));
+
+            map.markerEvent(0, office.id, 0, 0);
+            assertSame(office, map.getSelectedMarker());
+            map.markerEvent(4, stadium.id, 0, 0);
+            assertSame(office, map.getSelectedMarker(), "another marker's deselection");
+            map.markerEvent(4, office.id, 0, 0);
+            assertNull(map.getSelectedMarker());
+            assertEquals(List.of("MARKER_CLICKED true"), handled, "selected before the click, no deselection event");
+            assertEquals(OFFICE, office.getPosition());
         });
     }
 

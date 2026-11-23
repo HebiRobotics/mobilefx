@@ -53,7 +53,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The platform's map at the office under the system bars with a JavaFX search bar and toolbar floating over it
+ * The platform's map around the arrow under the system bars with a JavaFX search bar and toolbar floating over it
  * (maps.css): at the top one floating search bar with the back button in front and the look's palette and the gear
  * inside its end, which suggests three places and moves the map to the one picked, and at the bottom end zoom in and
  * out buttons above a menu of the map's types and a my location button. The
@@ -70,7 +70,7 @@ public final class MapsPage extends Page {
     MapsPage() {
         super("Native Maps");
         map.setAccessibleText("Map of Pittsburgh");
-        map.moveCamera(camera(LATITUDE, LONGITUDE));
+        map.moveCamera(around(PLACES.get(1), PLACES.getFirst()));
         for (Place place : PLACES) {
             var marker = new MapMarker(new LatLng(place.latitude(), place.longitude()));
             marker.setTitle(place.name());
@@ -180,6 +180,16 @@ public final class MapsPage extends Page {
         setTabBarVisible(false);
         setExtendsUnderSystemBars(true);
         underBars.selectedProperty().bindBidirectional(extendsUnderSystemBarsProperty());
+    }
+
+    // back closes the selected marker's info window or callout first
+    @Override
+    public boolean onBack() {
+        if (map.getSelectedMarker() != null) {
+            map.setSelectedMarker(null);
+            return true;
+        }
+        return false;
     }
 
     MapView getMap() {
@@ -307,6 +317,17 @@ public final class MapsPage extends Page {
     // a city block around the point [deg]
     private static MapCamera camera(double latitudeDeg, double longitudeDeg) {
         return new MapCamera(new LatLng(latitudeDeg, longitudeDeg), ZOOM, 0, 0);
+    }
+
+    // both places in the middle of a 393 pt wide phone with 15 % margins, in Web Mercator's 256 points per world at
+    // zoom 0
+    private static MapCamera around(Place one, Place other) {
+        double latitude = (one.latitude() + other.latitude()) / 2;
+        double longitude = (one.longitude() + other.longitude()) / 2;
+        double span = Math.max(Math.abs(one.longitude() - other.longitude()),
+                Math.abs(one.latitude() - other.latitude()) / Math.cos(Math.toRadians(latitude)));
+        double zoom = Math.log(0.7 * 393 * 360 / (256 * span)) / Math.log(2);
+        return new MapCamera(new LatLng(latitude, longitude), zoom, 0, 0);
     }
 
     // the map's camera a zoom level closer or farther
