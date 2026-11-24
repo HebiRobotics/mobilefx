@@ -1,0 +1,201 @@
+package us.hebi.mobilefx.host;
+
+import javafx.animation.Interpolator;
+import javafx.geometry.Insets;
+import javafx.scene.input.KeyCode;
+import javafx.util.Duration;
+import us.hebi.mobile.platform.MobilePlatform;
+import us.hebi.mobilefx.controls.InputTraits.Capitalization;
+import us.hebi.mobilefx.controls.InputTraits.Keys;
+import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
+import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.host.MobileFx.Keyboard;
+
+import java.text.BreakIterator;
+
+/**
+ * The desktop's software keyboard with -Dmobilefx.enableKeyboard=true, TextInput's native section in Java: it keeps a
+ * copy of the node's text and selection as the phones' editors do, edits it with the keys of its view and sends the
+ * states and Enter back as they do, and reports its overlap with the duration and curve of the theme's phone, so that
+ * the root, sheets and the scroll to the field move as there. A hardware keyboard still types into the node.
+ *
+ * @author Florian Enner
+ * @since 23 Nov 2026
+ */
+final class DesktopKeyboard {
+
+    static boolean isEnabled() {
+        return !MobilePlatform.isAndroid() && !MobilePlatform.isIos() && Boolean.getBoolean(ENABLE_PROPERTY);
+    }
+
+    // textInput0's, NONE hides it
+    static void textInput(int keys, int returnKey, int capitalization, int accessory, int multiLine) {
+        Keys type = keysOf(keys);
+        if (type == Keys.NONE) {
+            hide();
+            return;
+        }
+        layout = type;
+        DesktopKeyboard.returnKey = returnKeyOf(returnKey);
+        DesktopKeyboard.capitalization = capitalizationOf(capitalization);
+        DesktopKeyboard.accessory = accessory != 0;
+        DesktopKeyboard.multiLine = multiLine != 0;
+        show();
+    }
+
+    // textShow0's
+    static void textShow() {
+        if (layout != Keys.NONE) {
+            show();
+        }
+    }
+
+    // textState0's
+    static void textState(int version, String text, int start, int end) {
+        DesktopKeyboard.version = version;
+        DesktopKeyboard.text = text;
+        DesktopKeyboard.start = start;
+        DesktopKeyboard.end = end;
+    }
+
+    // Over the selection, as a key tap
+    static void type(String typed) {
+        edit(text.substring(0, start) + typed + text.substring(end), start + typed.length());
+    }
+
+    // The selection, or else the character before the caret. At the start the node gets Backspace, as from Android's
+    // and iOS's editors, e.g. to go back to a previous field
+    static void delete() {
+        if (start < end) {
+            edit(text.substring(0, start) + text.substring(end), start);
+        } else if (start > 0) {
+            var characters = BreakIterator.getCharacterInstance();
+            characters.setText(text);
+            int from = characters.preceding(start);
+            edit(text.substring(0, from) + text.substring(start), from);
+        } else {
+            TextInput.key(KeyCode.BACK_SPACE);
+        }
+    }
+
+    // The return key, which goes down on one line unless it is Next, as iOS's host does
+    static void enter() {
+        TextInput.key(KeyCode.ENTER);
+        if (!multiLine && returnKey != ReturnKey.NEXT) {
+            hide();
+        }
+    }
+
+    // iOS's accessory Done, as mobilefx_host.m's: the keyboard goes, the focus stays as the root says
+    static void done() {
+        hide();
+    }
+
+    private static void edit(String target, int caret) {
+        text = target;
+        start = caret;
+        end = caret;
+        TextInput.edited(version, target, caret, caret, -1, -1);
+    }
+
+    // The text before the caret, which the view's shift follows
+    static String beforeCaret() {
+        return text.substring(0, start);
+    }
+
+    // Again when the view's height changes, e.g. in its first layout or as the window turns
+    static void resized() {
+        if (shown) {
+            lift();
+        }
+    }
+
+    private static void show() {
+        if (!shown) {
+            shown = true;
+            shownOverlap = 0;
+            ios = MobileTheme.getPlatform() == MobileOs.IOS;
+        }
+        view.show(layout, returnKey, capitalization, accessory);
+        lift();
+    }
+
+    // A view without a height has not been laid out yet and calls resized once it is
+    private static void lift() {
+        double height = view.height();
+        // iOS's measured frames reach the screen's bottom edge, Gboard's keys end above the navigation bar
+        Insets safeArea = MobileTheme.getSystemSafeArea();
+        double overlap = height + (ios || safeArea == null ? 0 : safeArea.getBottom());
+        if (height > 0 && overlap != shownOverlap) {
+            shownOverlap = overlap;
+            post(overlap, ios ? IOS_SECONDS : ANDROID_SHOW_SECONDS);
+        }
+    }
+
+    private static void hide() {
+        if (shown) {
+            shown = false;
+            view.hide();
+            post(0, ios ? IOS_SECONDS : ANDROID_HIDE_SECONDS);
+        }
+    }
+
+    // as mobilefx_host.m and FxActivity send it
+    private static void post(double overlap, double seconds) {
+        Interpolator curve = ios ? Interpolator.SPLINE(0.38, 0.7, 0.125, 1.0) : Interpolator.SPLINE(0.2, 0, 0, 1);
+        MobileFx.keyboard.set(new Keyboard(overlap, Duration.seconds(seconds), curve));
+    }
+
+    private static Keys keysOf(int code) {
+        for (Keys type : Keys.values()) {
+            if (TextInput.code(type) == code) {
+                return type;
+            }
+        }
+        throw new IllegalArgumentException("no keys " + code);
+    }
+
+    private static ReturnKey returnKeyOf(int code) {
+        for (ReturnKey key : ReturnKey.values()) {
+            if (TextInput.code(key) == code) {
+                return key;
+            }
+        }
+        throw new IllegalArgumentException("no return key " + code);
+    }
+
+    private static Capitalization capitalizationOf(int code) {
+        for (Capitalization capitalization : Capitalization.values()) {
+            if (TextInput.code(capitalization) == code) {
+                return capitalization;
+            }
+        }
+        throw new IllegalArgumentException("no capitalization " + code);
+    }
+
+    private DesktopKeyboard() {
+    }
+
+    static final String ENABLE_PROPERTY = "mobilefx.enableKeyboard";
+    // [s] measured: the iPhone's and iPad's notification, Gboard's ime inset on the S20
+    private static final double IOS_SECONDS = 0.3833;
+    private static final double ANDROID_SHOW_SECONDS = 0.282;
+    private static final double ANDROID_HIDE_SECONDS = 0.273;
+
+    // FX thread only
+    static KeyboardView view = new OnScreenKeyboardView();
+    private static Keys layout = Keys.NONE; // the last that a node asked for
+    private static ReturnKey returnKey = ReturnKey.DEFAULT;
+    private static Capitalization capitalization = Capitalization.NONE;
+    private static boolean accessory;
+    private static boolean multiLine;
+    private static boolean shown;
+    private static double shownOverlap; // [scene px] the last posted since the show
+    private static boolean ios; // the theme's platform at the show
+    private static int version; // of the state the copy is
+    private static String text = "";
+    private static int start;
+    private static int end;
+
+}

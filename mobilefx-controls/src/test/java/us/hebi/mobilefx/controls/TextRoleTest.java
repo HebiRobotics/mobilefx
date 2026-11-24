@@ -195,8 +195,19 @@ public class TextRoleTest {
     }
 
     // AtlantaFX's own at its default size, the arrows of the iOS pagination, whose size makes 8 px dots, and an
-    // avatar's three letters, sized to fit its circle, which keeps its size at any text size
+    // avatar's three letters, sized to fit its circle, which keeps its size at any text size, and the on-screen
+    // keyboard's keys and callout, whose sizes the phones' keyboards keep at any text size too
     private static final Set<String> NOT_TEXT = Set.of(
+            ".on-screen-keyboard .key > .glyph",
+            ".on-screen-keyboard .key.special > .glyph",
+            ".on-screen-keyboard .key.space > .glyph",
+            ".on-screen-keyboard .key.pad > .glyph",
+            ".on-screen-keyboard .key.pad > .sub",
+            ".on-screen-keyboard .key > .sub",
+            ".on-screen-keyboard:landscape .key.letter > .glyph",
+            ".on-screen-keyboard:landscape .key.pad > .glyph",
+            ".on-screen-keyboard > .callout > .glyph",
+            ".on-screen-keyboard:landscape > .callout > .glyph",
             ".avatar.small > .initials",
             ".avatar.medium > .initials",
             ".avatar.large > .initials",

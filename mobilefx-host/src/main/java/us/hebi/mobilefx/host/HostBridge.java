@@ -170,9 +170,7 @@ final class HostBridge {
         }
         // TextInput watches the phones' scenes only, and only they have native views below the stage
         if (MobilePlatform.isAndroid() || MobilePlatform.isIos()) {
-            MobileTheme.Host.setSystemShowKeyboard(HostBridge::showKeyboard);
-            MobileTheme.Host.setSystemHideKeyboard(HostBridge::hideKeyboard);
-            MobileTheme.Host.setSystemKeyboardOwner(keyboardOwnerProperty());
+            setSystemKeyboard();
             MobileTheme.Host.setSystemHole(NativeViewHole::new, NativeViewCut::new);
         }
         MobileTheme.Host.setSystemDateTimePatterns(MobilePlatform::getDateTimePattern);
@@ -191,6 +189,13 @@ final class HostBridge {
             case ALL -> MobilePlatform.OrientationLock.ALL;
         }));
         MobileTheme.Host.setSystemKeepScreenOn(MobilePlatform::setKeepScreenOn);
+    }
+
+    // the phones', and the desktop's with DesktopKeyboard, ahead of the theme and the first scene
+    static void setSystemKeyboard() {
+        MobileTheme.Host.setSystemShowKeyboard(HostBridge::showKeyboard);
+        MobileTheme.Host.setSystemHideKeyboard(HostBridge::hideKeyboard);
+        MobileTheme.Host.setSystemKeyboardOwner(keyboardOwnerProperty());
     }
 
     @CEntryPoint(name = "mobilefx_host_safe_area")

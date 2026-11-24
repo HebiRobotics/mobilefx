@@ -667,3 +667,5 @@ $elevation-card: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 3, 0, 0, 1);
 @use "mobile/chart";
 // SystemBarsPreview for screenshots, in the system's colors
 @use "mobile/system-bars-preview";
+// OnScreenKeyboard, the phone's keyboard on the desktop, in the keyboard's colors
+@use "mobile/on-screen-keyboard";

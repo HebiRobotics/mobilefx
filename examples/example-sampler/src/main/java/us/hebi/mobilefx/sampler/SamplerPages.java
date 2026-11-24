@@ -266,6 +266,8 @@ public class SamplerPages {
                 new SamplerPage(CONTROLS, "Pickers", "Combo box, spinner, wheels, colors", PickersPage::create),
                 new SamplerPage(CONTROLS, "Date and time", "Time and date pickers, calendar", DateAndTimePage::create),
                 new SamplerPage(CONTROLS, "Sliders and joysticks", "Sliders, range slider, joysticks", SlidersPage::create),
+                new SamplerPage(CONTROLS, "Keyboard", "The on-screen keyboard of each keys", OnScreenKeyboardPage::create),
+                new SamplerPage(CONTROLS, "Keyboard looks", "Return keys, Done strip, a held key", OnScreenKeyboardLooksPage::create),
                 new SamplerPage(CONTENT, "Lists", "Rows, sections, swipe, reorder", ListsPage::create),
                 new SamplerPage(CONTENT, "Avatars and tags", "Avatars, avatar group, status tags", AvatarsPage::create),
                 new SamplerPage(CONTENT, "Cards and sections", "Cards, titled panes, accordion", CardsPage::create),

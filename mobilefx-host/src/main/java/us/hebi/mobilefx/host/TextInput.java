@@ -37,6 +37,8 @@ import us.hebi.mobilefx.controls.InputTraits.Capitalization;
 import us.hebi.mobilefx.controls.InputTraits.ContentType;
 import us.hebi.mobilefx.controls.InputTraits.Keys;
 import us.hebi.mobilefx.controls.InputTraits.ReturnKey;
+import us.hebi.mobilefx.controls.MobileOs;
+import us.hebi.mobilefx.controls.MobileTheme;
 
 import java.util.function.IntConsumer;
 
@@ -276,8 +278,10 @@ final class TextInput {
         return set != null ? set : owner.getAccessibleRole() == AccessibleRole.PASSWORD_FIELD ? Keys.PASSWORD : Keys.TEXT;
     }
 
+    // The desktop's keyboard capitalizes as the theme's phone
     private static void textInput(Keys type) {
-        textInput0(code(type), code(returnKeyOf(node)), autocorrects(node, type) ? 1 : 0, code(capitalizationOf(node, type, MobilePlatform.isIos())),
+        boolean ios = DesktopKeyboard.isEnabled() ? MobileTheme.getPlatform() == MobileOs.IOS : MobilePlatform.isIos();
+        textInput0(code(type), code(returnKeyOf(node)), autocorrects(node, type) ? 1 : 0, code(capitalizationOf(node, type, ios)),
                 code(contentTypeOf(node, type)), hasAccessory(node, type) ? 1 : 0, isMultiLine(node) ? 1 : 0);
     }
 
@@ -480,7 +484,7 @@ final class TextInput {
 
     // A state the keyboard's editor reached. One that was made before the host had the node's latest
     // state is left out, the host starts over from that state anyway.
-    private static void edited(int basedOn, String target, int selectionStart, int selectionEnd, int composingStart, int composingEnd) {
+    static void edited(int basedOn, String target, int selectionStart, int selectionEnd, int composingStart, int composingEnd) {
         if (node == null || basedOn != version) {
             return;
         }
@@ -561,9 +565,12 @@ final class TextInput {
         return same > 0 && Character.isLowSurrogate(a.charAt(a.length() - same)) ? same - 1 : same;
     }
 
-    // Not on the JVM, which has no keyboard and cannot pin
+    // Not on the JVM, which has no keyboard and cannot pin, unless the desktop's keyboard is on
     private static void send() {
         if (!MobilePlatform.isAndroid() && !MobilePlatform.isIos()) {
+            if (DesktopKeyboard.isEnabled()) {
+                DesktopKeyboard.textState(++version, text, start, end);
+            }
             return;
         }
         char[] chars = text.toCharArray();
@@ -586,11 +593,14 @@ final class TextInput {
     // What the keyboard does not edit the text with. Android's host sends these to glass as the keys they are
     @CEntryPoint(name = "mobilefx_host_text_key")
     static void key(IsolateThread thread, int key) {
-        Platform.runLater(() -> {
-            if (node != null) {
-                press(node, key == ENTER ? KeyCode.ENTER : KeyCode.BACK_SPACE);
-            }
-        });
+        Platform.runLater(() -> key(key == ENTER ? KeyCode.ENTER : KeyCode.BACK_SPACE));
+    }
+
+    // on the FX thread
+    static void key(KeyCode key) {
+        if (node != null) {
+            press(node, key);
+        }
     }
 
     // Android's back ahead of the keyboard, which the host sends while the node has a selection, as TextView's
@@ -676,6 +686,10 @@ final class TextInput {
     // Starts the keyboard of that Keys on the state sent before, NONE hides it. The return key, 1 for corrections,
     // the capitalization and the content type, 1 for iOS's bar with Done over it, 1 for a multi-line node
     private static void textInput0(int keys, int returnKey, int autocorrect, int capitalization, int contentType, int accessory, int multiLine) {
+        if (DesktopKeyboard.isEnabled()) {
+            DesktopKeyboard.textInput(keys, returnKey, capitalization, accessory, multiLine);
+            return;
+        }
         MobileNatives.missing();
         if (jvmKeyboard != null) {
             jvmKeyboard.accept(keys);
@@ -684,6 +698,10 @@ final class TextInput {
 
     // Shows the keyboard again as it was
     private static void textShow0() {
+        if (DesktopKeyboard.isEnabled()) {
+            DesktopKeyboard.textShow();
+            return;
+        }
         MobileNatives.missing();
     }
 

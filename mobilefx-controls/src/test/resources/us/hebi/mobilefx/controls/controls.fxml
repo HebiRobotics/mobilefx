@@ -134,6 +134,7 @@
         <topBar><Label text="1 of 1"/></topBar>
     </PhotoViewer>
     <SystemBarsPreview fx:id="systemBarsPreview" statusBarVisible="true" navigationMode="THREE_BUTTON"/>
+    <OnScreenKeyboard fx:id="onScreenKeyboard" keys="EMAIL" returnKey="GO"/>
     <SwipeRow fx:id="swipeRow">
         <ListItem/>
     </SwipeRow>

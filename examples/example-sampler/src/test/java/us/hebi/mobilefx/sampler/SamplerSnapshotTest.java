@@ -17,6 +17,8 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -34,6 +36,7 @@ import us.hebi.mobilefx.controls.ListItem;
 import us.hebi.mobilefx.controls.MobileOs;
 import us.hebi.mobilefx.controls.MobileRoot;
 import us.hebi.mobilefx.controls.MobileTheme;
+import us.hebi.mobilefx.controls.OnScreenKeyboard;
 import us.hebi.mobilefx.controls.RichTooltip;
 import us.hebi.mobilefx.controls.Shell;
 import us.hebi.mobilefx.controls.SnapshotWriter;
@@ -295,9 +298,21 @@ public class SamplerSnapshotTest {
             button.show();
         } else if (node instanceof Control control && control.getTooltip() instanceof RichTooltip tooltip) {
             tooltip.showInScene(control);
+        } else if (node instanceof OnScreenKeyboard keyboard) {
+            hold(keyboard, "g");
         } else if (node != null) {
             throw new IllegalArgumentException("cannot open " + node);
         }
+    }
+
+    // Presses a letter key without releasing it, which shows its held look
+    private static void hold(OnScreenKeyboard keyboard, String letter) {
+        var key = keyboard.lookupAll(".key").stream()
+                .filter(node -> node instanceof Parent parent && parent.getChildrenUnmodifiable().stream()
+                        .anyMatch(child -> child instanceof Text text && letter.equalsIgnoreCase(text.getText())))
+                .findFirst().orElseThrow();
+        key.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, false, false, false, null));
     }
 
     // The names of a shell's tabs after the first, on its tab bar or on Material's rail

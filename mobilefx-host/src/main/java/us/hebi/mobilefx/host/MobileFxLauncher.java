@@ -26,6 +26,10 @@ public final class MobileFxLauncher {
         AppLanguages.setDefaultLocale();
         HostApplication.app = app;
         HostApplication.systemSettings = HostBridge::setSystemSettings;
+        if (DesktopKeyboard.isEnabled()) {
+            HostBridge.setSystemKeyboard();
+            TextInput.watch();
+        }
         Application.launch(HostApplication.class, args);
     }
 
