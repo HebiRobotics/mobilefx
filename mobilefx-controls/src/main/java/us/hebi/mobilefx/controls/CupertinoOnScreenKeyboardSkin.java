@@ -186,9 +186,7 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return 0.375;
     }
 
-    // [s] measured round 5: 1, 1, 1 and 5, 7, 10, 15 and 27 deleted after holds of 0.6, 0.8, 1.0, 1.2, 1.5, 2 and 3 s
-    // (~0.2 s jitter), least squares of "1 at the touch, the first repeat after d, one each i": d 0.827-0.872 and
-    // i 0.082-0.087 equally good, residuals 0, 0, +2 and -2, -1, -1, 0, 0
+    // [s] round 5, measured: first repeat ~0.85, then one each ~0.085
     @Override
     double deleteRepeatDelay() {
         return 0.85;
@@ -197,6 +195,12 @@ public class CupertinoOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     @Override
     double deleteRepeatInterval() {
         return 0.085;
+    }
+
+    // measured: iPhone 14 Pro, iOS 27, scratch/parity/keyboard/caps-carry
+    @Override
+    boolean keepsCapsLock() {
+        return true;
     }
 
     // [pt] round 4: a bar of 10 entries 374.7 x 67.7 at a pitch of 36.3 under a 36.3 x 47.3 highlight, 3.3 above the

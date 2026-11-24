@@ -189,6 +189,12 @@ public class MapMarkerTest {
             source.set(elsewhere); // the binding's exception goes to the uncaught handler
             assertFalse(map.selectedMarkerProperty().isBound(), "bound to another map's");
             assertSame(office, map.getSelectedMarker());
+
+            map.selectedMarkerProperty().bind(new SimpleObjectProperty<>(office));
+            map.getMarkers().remove(office);
+            assertFalse(map.selectedMarkerProperty().isBound(), "removed while bound to it");
+            assertNull(map.getSelectedMarker());
+            assertFalse(map.getMarkers().contains(office));
         });
     }
 

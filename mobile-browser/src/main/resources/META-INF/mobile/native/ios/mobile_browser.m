@@ -161,7 +161,9 @@ static MobileBrowserSignInPresenter *signInPresenter; // the session only keeps 
 
 // Main thread, once per request
 static void signedIn(long long request, NSURL *redirect, NSError *error) {
-    shownSignIn = nil;
+    if (request == shownSignInRequest) {
+        shownSignIn = nil; // a cancelled session's late handler keeps the next one
+    }
     void *thread = mobile_platform_thread();
     if (thread == NULL) {
         return;

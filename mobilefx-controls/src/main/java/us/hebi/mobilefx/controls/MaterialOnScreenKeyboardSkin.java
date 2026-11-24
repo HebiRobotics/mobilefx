@@ -37,7 +37,7 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
         return switch (keys) {
             case NONE -> List.of();
             case TEXT, PASSWORD, CHARACTERS, EMAIL, URL, DATE -> switch (page) {
-                case LETTERS -> form.tablet() ? tabletLetters(keys, letterRows(), language())
+                case LETTERS -> form.tablet() ? tabletLetters(keys, letterRows(), language(), switchesLanguage())
                         : letters(keys, letterRows(), language(), switchesLanguage());
                 case NUMBERS -> form.tablet() ? tabletPage(numbers(currency())) : numbers(currency());
                 case SYMBOLS -> form.tablet() ? tabletPage(symbols()) : symbols();
@@ -240,8 +240,9 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
     // there. [pitch] 12.4 a row: tab and delete 1.2, caps lock (a shift) 1.4 and enter 2, the shifts 1.9 and 1.5, ?123
     // and emoji 1.45, space 6.5, the arrows and the second ?123 1; tab and emoji show the letters again, as no kind
     // shows a label and types nothing
-    // unmeasured: a row's extra letters, in the room of its English letters
-    private static List<List<Key>> tabletLetters(Keys keys, List<List<Key>> letters, String language) {
+    // unmeasured: a row's extra letters, in the room of its English letters, and the globe of several languages where
+    // the emoji key is, as on the phone
+    private static List<List<Key>> tabletLetters(Keys keys, List<List<Key>> letters, String language, boolean globe) {
         var symbol = switch (keys) {
             case EMAIL -> text("@");
             case URL -> text("/");
@@ -254,7 +255,8 @@ public class MaterialOnScreenKeyboardSkin extends OnScreenKeyboardSkin {
                         List.of(enter().wide(2).look("special pill"))),
                 join(List.of(shift().wide(1.9)), share(letters.get(2), 7),
                         List.of(symbol, text("."), shift().wide(1.5))),
-                List.of(page(Page.NUMBERS, "?123").wide(1.45), inert("emoji").wide(1.45),
+                List.of(page(Page.NUMBERS, "?123").wide(1.45),
+                        (globe ? globe().look("special") : inert("emoji")).wide(1.45),
                         space(language).wide(6.5), text("<"), text(">"), page(Page.NUMBERS, "?123")));
     }
 

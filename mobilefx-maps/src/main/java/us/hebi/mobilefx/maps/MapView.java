@@ -968,6 +968,9 @@ public class MapView extends NativeView {
 
     private void removeMarker(MapMarker marker) {
         if (getSelectedMarker() == marker) {
+            if (selectedMarkerProperty().isBound()) {
+                selectedMarkerProperty().unbind();
+            }
             selectFromPlatform(null);
         }
         markersById.remove(marker.id);

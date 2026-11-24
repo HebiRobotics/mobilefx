@@ -364,6 +364,9 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         });
         registerChangeListener(control.sceneProperty(), obs -> follow(control.getScene()));
         registerChangeListener(control.ownerNodeProperty(), obs -> {
+            if (!(control.isCapsLock() && keepsCapsLock())) {
+                control.setShifted(false);
+            }
             followOwner(control.getOwnerNode());
             aimed = false;
             updatePopover();
@@ -423,6 +426,13 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     abstract double deleteRepeatDelay();
 
     abstract double deleteRepeatInterval();
+
+    /**
+     * Whether a caps lock stays on for a new owner node, which drops a single shift either way
+     */
+    boolean keepsCapsLock() {
+        return false;
+    }
 
     /**
      * The letter layout of the language on this platform, LatinIME's by default
@@ -691,6 +701,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
     private void dismissPopover() {
         var control = getSkinnable();
         hold.stop();
+        repeat.stop();
         showAccents(false);
         press(null);
         if (presenting != null) {
@@ -841,7 +852,7 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         }
     }
 
-    // each time it comes into a scene its popover shows anew
+    // each time it comes into a scene its popover shows anew, out of one its held key lets go
     private void follow(Scene scene) {
         unfollow();
         followed = scene;
@@ -853,6 +864,9 @@ abstract class OnScreenKeyboardSkin extends SkinBase<OnScreenKeyboard> {
         if (scene != null) {
             present();
         } else {
+            hold.stop();
+            repeat.stop();
+            press(null);
             stopPresenting();
         }
     }

@@ -109,21 +109,31 @@ final class DesktopKeyboard {
         hide();
     }
 
-    // Escape as Android's system back, which puts the keys down before the app sees it, false with none up
+    // Escape as Android's system back, which puts the keys down before the app sees it, false with none up. The iPad's
+    // popover pad comes back for a tap on the node, as only a tap outside it was measured to keep it away
     static boolean back() {
         if (!shown) {
             return false;
         }
-        done();
+        hide();
         return true;
     }
 
     // A still tap beside the node and its keys puts them down as Done does, also in a text area, whose Return types a
-    // new line
+    // new line. The node's edit menu and handles on the root's layers keep them, as a context menu over the text does
     static void tapOutside(EventTarget target) {
-        if (shown && !(target instanceof Node node && view.holds(node))) {
+        if (shown && !(target instanceof Node node && (view.holds(node) || isOnTextLayer(node)))) {
             done();
         }
+    }
+
+    private static boolean isOnTextLayer(Node node) {
+        for (Node at = node; at != null; at = at.getParent()) {
+            if (at.getStyleClass().contains("text-menu") || at.getStyleClass().contains("text-handle")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void edit(String target, int caret) {

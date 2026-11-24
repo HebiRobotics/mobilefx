@@ -162,7 +162,6 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     CLLocationCoordinate2D _dragAt; // the dragged marker's position last sent
     BOOL _selecting; // a selection from the app, whose didSelect is no click
     BOOL _reshowing; // a selected marker taken off the map and back, whose deselection is none
-    BOOL _deselected; // a deselection seen while a marker was taken off the map
     int _type; // 0 standard, 1 imagery, 2 hybrid, else standard
     BOOL _traffic;
     BOOL _hidesPointsOfInterest;
@@ -604,7 +603,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         return;
     }
     MobilefxMarker *annotation = _markers[@(marker)];
-    if (annotation != nil) {
+    if (annotation != nil && !annotation.hidden) {
         _selecting = YES;
         [self selectAnnotation:annotation animated:YES];
         _selecting = NO;
@@ -612,7 +611,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 }
 
 // 0 position [deg] and 1 anchor in a and b, 2 draggable and 3 visible for a not 0, 4 the icon of the id a, MapKit's
-// pin for 0. A new icon or visibility takes the marker off the map and back for its view
+// pin for 0. Both change the marker's view in place, only a change between pin and icon needs another view
 - (void)setMarker:(int)marker property:(int)property a:(double)a b:(double)b {
     MobilefxMarker *annotation = _markers[@(marker)];
     if (annotation == nil) {
@@ -622,11 +621,21 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
         case 0: annotation.coordinate = CLLocationCoordinate2DMake(a, b); return;
         case 1: annotation.anchor = CGPointMake(a, b); break;
         case 2: annotation.draggable = a != 0; break;
-        case 3: annotation.hidden = a == 0; [self show:annotation]; return;
-        case 4: annotation.icon = (int) a; [self show:annotation]; return;
+        case 3: annotation.hidden = a == 0; [self hide:annotation]; return;
+        case 4: annotation.icon = (int) a; break;
         default: return;
     }
     MKAnnotationView *view = [self viewForAnnotation:annotation];
+    if (property == 4 && view != nil) {
+        UIImage *image = annotation.icon == 0 ? nil : _icons[@(annotation.icon)];
+        if ((image == nil) != [view isKindOfClass:[MKMarkerAnnotationView class]]) {
+            [self reshow:annotation];
+            return;
+        }
+        if (image != nil) {
+            view.image = image;
+        }
+    }
     if (view != nil) {
         [self dress:view as:annotation];
     }
@@ -654,23 +663,26 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     [_icons removeObjectForKey:@(icon)];
 }
 
-// The marker on the map unless hidden, again for a view of its current icon. A selected one stays selected, or is
-// deselected once when hidden
-- (void)show:(MobilefxMarker *)annotation {
+// The marker's view hidden or shown, which ends its drag and deselects it once when hidden
+- (void)hide:(MobilefxMarker *)annotation {
+    [self viewForAnnotation:annotation].hidden = annotation.hidden;
+    if (annotation.hidden) {
+        [self endDragOf:annotation left:YES];
+        [self deselectAnnotation:annotation animated:NO];
+    }
+}
+
+// The marker off the map and back for a view of the other kind, which ends its drag. A selected one stays selected
+- (void)reshow:(MobilefxMarker *)annotation {
     BOOL selected = [self.selectedAnnotations containsObject:annotation];
-    _reshowing = selected && !annotation.hidden;
-    _deselected = NO;
+    _reshowing = selected;
     [self endDragOf:annotation left:YES];
     [self removeAnnotation:annotation];
-    if (!annotation.hidden) {
-        [self addAnnotation:annotation];
-        if (selected) {
-            _selecting = YES;
-            [self selectAnnotation:annotation animated:NO];
-            _selecting = NO;
-        }
-    } else if (selected && !_deselected) {
-        [self sendMarker:4 of:annotation];
+    [self addAnnotation:annotation];
+    if (selected) {
+        _selecting = YES;
+        [self selectAnnotation:annotation animated:NO];
+        _selecting = NO;
     }
     _reshowing = NO;
 }
@@ -706,6 +718,7 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
     if (image != nil) {
         view.image = image;
     }
+    view.hidden = marker.hidden;
     [self dress:view as:marker];
     return view;
 }
@@ -719,7 +732,6 @@ static void requireDoubleTapsToFail(UITapGestureRecognizer *tap, UIView *view) {
 
 // A deselection by the user, another selection or the app, whose callout closes, but not a marker's new view
 - (void)mapView:(MKMapView *)mapView didDeselectAnnotationView:(MKAnnotationView *)view {
-    _deselected = YES;
     if (!_reshowing) {
         [self sendMarker:4 of:view.annotation];
     }

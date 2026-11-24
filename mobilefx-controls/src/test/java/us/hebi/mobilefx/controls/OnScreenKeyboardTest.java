@@ -731,7 +731,8 @@ public class OnScreenKeyboardTest {
         return node.localToScene(node.getLayoutBounds());
     }
 
-    // the survey's Tab S8: tab, caps lock and enter beside the letters, a shift each side, no globe, 39% of the screen
+    // the survey's Tab S8: tab, caps lock and enter beside the letters, a shift each side, 39% of the screen; unmeasured:
+    // the globe of several languages where its emoji key is
     @FxTest
     public void showsGboardsTabletRowsOnATablet() {
         var android = keyboard(MobileOs.ANDROID, 1536, 960);
@@ -742,8 +743,10 @@ public class OnScreenKeyboardTest {
         assertEquals(List.of("l", "done"), rows.get(1).subList(9, 11));
         assertEquals("shift", rows.get(2).get(0));
         assertEquals("shift", rows.get(2).get(rows.get(2).size() - 1));
-        assertTrue(rows.stream().noneMatch(row -> row.contains("globe")));
+        assertEquals(List.of("?123", "globe"), rows.get(3).subList(0, 2));
         assertEquals(0.39, android.prefHeight(1536) / 960, 0.05);
+        android.getLocales().setAll(Locale.US);
+        assertEquals(List.of("?123", "emoji"), rows(android).get(3).subList(0, 2), "one language");
 
         android = keyboard(MobileOs.ANDROID, 412, 915);
         android.getLocales().setAll(Locale.US, Locale.GERMANY);
@@ -1220,6 +1223,55 @@ public class OnScreenKeyboardTest {
                         ? new MaterialOnScreenKeyboardSkin(keyboard) : new CupertinoOnScreenKeyboardSkin(keyboard));
                 ControlClock.advance(1_000_000_000L);
                 assertEquals(14, deletes.size(), "none with the old skin " + platform);
+            }
+        } finally {
+            ControlClock.step(false);
+        }
+    }
+
+    // the iPad's number pad held into the repeat: none after it shrinks away with its owner node
+    @FxTest
+    public void stopsTheDeleteRepeatWhenThePopoverGoes() {
+        ControlClock.step(true);
+        try {
+            var field = new Region();
+            field.setManaged(false);
+            field.resizeRelocate(400, 100, 300, 40);
+            var keyboard = keyboard(MobileOs.IOS, 1210, 834, new Pane(field));
+            keyboard.setKeys(Keys.NUMBER);
+            keyboard.setOwnerNode(field);
+            FxTester.advance(Duration.millis(210));
+            var deletes = new ArrayList<String>();
+            keyboard.setOnDelete(() -> deletes.add("delete"));
+            var delete = bounds(key(keyboard, "delete"));
+            Touch.press(keyboard.getScene(), delete.getCenterX(), delete.getCenterY());
+            ControlClock.advance(900_000_000L);
+            assertEquals(2, deletes.size(), "repeating");
+            keyboard.setOwnerNode(null);
+            ControlClock.advance(1_000_000_000L);
+            assertEquals(2, deletes.size(), "none after the dismiss");
+        } finally {
+            ControlClock.step(false);
+        }
+    }
+
+    // the held delete: none after the keyboard leaves its scene
+    @FxTest
+    public void stopsTheDeleteRepeatOutOfTheScene() {
+        ControlClock.step(true);
+        try {
+            for (var platform : PLATFORMS) {
+                var keyboard = keyboard(platform, 393, 852);
+                keyboard.setKeys(Keys.TEXT);
+                var scene = keyboard.getScene();
+                var deletes = new ArrayList<String>();
+                keyboard.setOnDelete(() -> deletes.add("delete"));
+                var delete = bounds(key(keyboard, "delete"));
+                Touch.press(scene, delete.getCenterX(), delete.getCenterY());
+                scene.setRoot(new StackPane());
+                ControlClock.advance(1_000_000_000L);
+                assertEquals(1, deletes.size(), platform.name());
+                assertFalse(keyboard.lookup(".press").isVisible(), platform.name());
             }
         } finally {
             ControlClock.step(false);

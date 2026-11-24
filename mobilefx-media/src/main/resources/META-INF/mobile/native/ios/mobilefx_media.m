@@ -1,6 +1,5 @@
 // iOS natives of the media player and view, linked into the image: an AVPlayer per player, whose observers call back
-// into the image on the main thread, and an AVPlayerLayer per view, or an AVPlayerViewController while it shows the
-// platform's controls.
+// into the image on the main thread, and an AVPlayerViewController per view.
 
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
@@ -87,9 +86,9 @@ static int errorType(NSError *error) {
 - (void)close;
 @end
 
-// Main thread only: a view whose layer shows a player fitted, cropped or stretched to its frame, with the bars around
-// a fitted video in its background color. While it shows the platform's controls or fullscreen, an
-// AVPlayerViewController over it shows the player instead, as one player in two places would draw twice
+// Main thread only: a view whose AVPlayerViewController shows a player fitted, cropped or stretched to its frame,
+// with the bars around a fitted video in its background color, and the platform's controls while they are on or
+// fullscreen. One controller for the view's life, as expo-video and react-native-video switch its controls
 @interface MobilefxMediaView : UIView <AVPlayerViewControllerDelegate>
 @property (nonatomic) int playerId;
 @property (nonatomic) void *handle; // the image's, passed by every upcall, NULL once closed
@@ -97,33 +96,41 @@ static int errorType(NSError *error) {
 
 @implementation MobilefxMediaView {
     AVPlayer *_player;
-    AVPlayerViewController *_controller;
+    AVPlayerViewController *_controller; // nil once closed
     BOOL _controlsShown;
     BOOL _fullscreenPending;
     BOOL _fullscreen;
 }
 
-+ (Class)layerClass {
-    return AVPlayerLayer.class;
-}
-
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
-        ((AVPlayerLayer *) self.layer).videoGravity = AVLayerVideoGravityResize;
+        _controller = [[AVPlayerViewController alloc] init];
+        _controller.showsPlaybackControls = NO;
+        // The controller publishes now-playing info and lock-screen commands by default, which the player leaves out
+        _controller.updatesNowPlayingInfoCenter = NO;
+        // VisionKit's subject highlight over the video takes its touches
+        if (@available(iOS 16.0, *)) {
+            _controller.allowsVideoFrameAnalysis = NO;
+        }
+        _controller.videoGravity = AVLayerVideoGravityResize;
+        _controller.view.frame = self.bounds;
+        _controller.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        _controller.delegate = self;
+        [self addSubview:_controller.view];
         self.backgroundColor = UIColor.blackColor;
     }
     return self;
 }
 
+// A new player drops an enter that waits for the old one's frame
 - (void)setPlayer:(AVPlayer *)player playerId:(int)playerId {
+    [self endFullscreenPending];
     _player = player;
     _playerId = playerId;
-    ((AVPlayerLayer *) self.layer).player = _controller == nil ? player : nil;
     _controller.player = player;
 }
 
 - (void)setVideoGravity:(AVLayerVideoGravity)gravity {
-    ((AVPlayerLayer *) self.layer).videoGravity = gravity;
     _controller.videoGravity = gravity;
 }
 
@@ -132,70 +139,54 @@ static int errorType(NSError *error) {
     _controller.view.backgroundColor = color;
 }
 
-// showsPlaybackControls is not for a controller on screen, so each switch on makes a new one. A switch off while
-// fullscreen keeps the controller, which UIKit would not end the fullscreen of, until the end removes it
+// A switch off while fullscreen applies once it ends
 - (void)setControlsShown:(BOOL)shown {
     _controlsShown = shown;
-    if (shown && _controller == nil) {
-        [self addController];
-    } else if (!shown && _controller != nil && !_fullscreen) {
-        [self removeController];
-    }
+    _controller.showsPlaybackControls = _controlsShown || _fullscreen;
 }
 
-- (void)addController {
-    AVPlayerLayer *layer = (AVPlayerLayer *) self.layer;
-    _controller = [[AVPlayerViewController alloc] init];
-    _controller.showsPlaybackControls = YES;
-    // The controller publishes now-playing info and lock-screen commands by default, which the player leaves out
-    _controller.updatesNowPlayingInfoCenter = NO;
-    _controller.videoGravity = layer.videoGravity;
-    _controller.view.backgroundColor = self.backgroundColor;
-    _controller.view.frame = self.bounds;
-    _controller.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    _controller.delegate = self;
-    layer.player = nil;
-    _controller.player = _player;
-    [self addSubview:_controller.view];
-    [self adoptController];
-}
-
+// Ends a fullscreen at once, as the controller's presentation outlives its removal, and releases the controller
 - (void)removeController {
     [self endFullscreenPending];
     AVPlayerViewController *controller = _controller;
+    if (controller == nil) {
+        return;
+    }
+    SEL exit = NSSelectorFromString(@"exitFullScreenAnimated:completionHandler:");
+    if (_fullscreen && [controller respondsToSelector:exit]) {
+        ((void (*)(id, SEL, BOOL, id)) [controller methodForSelector:exit])(controller, exit, NO, nil);
+    }
     _controller = nil;
     [controller willMoveToParentViewController:nil];
     [controller.view removeFromSuperview];
     [controller removeFromParentViewController];
     controller.player = nil;
-    ((AVPlayerLayer *) self.layer).player = _player;
 }
 
-// Fullscreen is the controller's private selectors, as in react-native-video and expo-video, and none without them.
-// While the controls are off, a controller comes for it and goes when it ends
+// Fullscreen is the controller's private selectors, as in react-native-video and expo-video, and none without them,
+// with the controls on until it ends
 - (void)setFullscreen:(BOOL)fullscreen {
     SEL selector = NSSelectorFromString(fullscreen ? @"enterFullScreenAnimated:completionHandler:"
             : @"exitFullScreenAnimated:completionHandler:");
-    if (![AVPlayerViewController instancesRespondToSelector:selector] || (_controller == nil && !fullscreen)) {
+    if (![AVPlayerViewController instancesRespondToSelector:selector] || _controller == nil) {
         return;
     }
-    if (!fullscreen && _fullscreenPending) {
+    if (!fullscreen) {
         [self endFullscreenPending];
-        if (!_controlsShown) {
-            [self removeController];
+        if (!_fullscreen) {
+            return;
         }
-        return;
-    }
-    if (_controller == nil) {
-        [self addController];
-    }
-    // A controller enters only once it shows a frame, which a new one does some frames after it gets the player
-    if (fullscreen && !_controller.readyForDisplay) {
+    } else if (_player == nil) {
+        return; // nothing to show
+    } else if (!_controller.readyForDisplay) {
+        // A controller enters only once it shows a frame, some frames after it gets the player
         if (!_fullscreenPending) {
             _fullscreenPending = YES;
             [_controller addObserver:self forKeyPath:@"readyForDisplay" options:0 context:FULLSCREEN_PENDING];
         }
         return;
+    } else {
+        _controller.showsPlaybackControls = YES;
     }
     ((void (*)(id, SEL, BOOL, id)) [_controller methodForSelector:selector])(_controller, selector, YES, nil);
 }
@@ -229,9 +220,6 @@ static int errorType(NSError *error) {
     [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
         if (context.isCancelled) {
             [self sendFullscreen:NO];
-            if (!self->_controlsShown && self->_controller == playerViewController) {
-                [self removeController];
-            }
         }
     }];
 }
@@ -239,18 +227,15 @@ static int errorType(NSError *error) {
 - (void)playerViewController:(AVPlayerViewController *)playerViewController
         willEndFullScreenPresentationWithAnimationCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
     [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
-        if (context.isCancelled) {
-            return;
-        }
-        [self sendFullscreen:NO];
-        if (!self->_controlsShown && self->_controller == playerViewController) {
-            [self removeController];
+        if (!context.isCancelled) {
+            [self sendFullscreen:NO];
         }
     }];
 }
 
 - (void)sendFullscreen:(BOOL)fullscreen {
     _fullscreen = fullscreen;
+    _controller.showsPlaybackControls = _controlsShown || _fullscreen;
     void *thread = mobile_platform_thread();
     if (_handle != NULL && thread != NULL) {
         mobilefx_media_view_on_fullscreen(thread, _handle, fullscreen ? 1 : 0);

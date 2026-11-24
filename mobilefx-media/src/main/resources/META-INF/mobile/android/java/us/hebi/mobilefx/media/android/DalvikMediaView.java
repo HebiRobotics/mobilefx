@@ -92,6 +92,19 @@ public final class DalvikMediaView {
                         }
                         super.setLayoutParams(params);
                     }
+
+                    // hidden by the image leaves the fullscreen, which would show nothing, an enter before it showed
+                    // waits for it
+                    @Override
+                    public void setVisibility(int visibility) {
+                        if (visibility != VISIBLE && state.fullscreen) {
+                            leaveFullscreen(state);
+                        }
+                        super.setVisibility(visibility);
+                        if (visibility == VISIBLE && state.pendingFullscreen) {
+                            enterFullscreen(state);
+                        }
+                    }
                 };
                 state.container = container;
                 state.surface = new SurfaceView(activity);
@@ -121,6 +134,7 @@ public final class DalvikMediaView {
         }, new MobileNativeViews.Closer() {
             @Override
             public void close(View view) {
+                state.pendingFullscreen = false;
                 leaveFullscreen(state);
                 DalvikMediaPlayer.unbind(state.player, state.id);
                 states.remove(state.id);
@@ -217,13 +231,17 @@ public final class DalvikMediaView {
         });
     }
 
-    // Enters or leaves the fullscreen, nothing before the view was created
+    // Enters or leaves the fullscreen, an enter before the view shows once it does
     static void setFullscreen(final int view, final boolean fullscreen) {
         MAIN.post(new Runnable() {
             @Override
             public void run() {
                 State state = states.get(view);
-                if (state == null || state.container == null) {
+                if (state == null) {
+                    return;
+                }
+                state.pendingFullscreen = fullscreen;
+                if (state.container == null || state.container.getVisibility() != View.VISIBLE) {
                     return;
                 }
                 if (fullscreen) {
@@ -236,9 +254,10 @@ public final class DalvikMediaView {
     }
 
     // On the UI thread: the container in black over its content frame, with the views beside it gone, as are the
-    // system bars until a swipe, and the controls on. Back leaves it on Android 13 and later. A view that is fullscreen
-    // leaves first, as back is a single override, and hands over the bars it hid
+    // system bars until a swipe, and the controls on, until back. A view that is fullscreen leaves first, as back is a
+    // single override, and hands over the bars it hid
     private static void enterFullscreen(final State state) {
+        state.pendingFullscreen = false;
         if (state.fullscreen) {
             return;
         }
@@ -266,7 +285,6 @@ public final class DalvikMediaView {
         state.fullscreen = true;
         state.controls.updateIsFullscreen(true);
         applyBarColor(state);
-        container.setKeepScreenOn(true);
         applyControls(state);
         Activity activity = (Activity) container.getContext();
         Window window = activity.getWindow();
@@ -320,7 +338,6 @@ public final class DalvikMediaView {
         }
         state.hidden = null;
         applyBarColor(state);
-        container.setKeepScreenOn(false);
         applyControls(state);
         Activity activity = (Activity) container.getContext();
         Window window = activity.getWindow();
@@ -465,6 +482,7 @@ public final class DalvikMediaView {
         View shutter;
         PlayerControlView controls;
         boolean fullscreen;
+        boolean pendingFullscreen; // entered before the view showed
         FrameLayout.LayoutParams frame;
         List<View> hidden;
         int barsShown; // the status and navigation bars shown before, Android 11 and later

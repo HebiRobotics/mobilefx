@@ -8,8 +8,10 @@ import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -21,6 +23,7 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.Test;
 import us.hebi.mobilefx.controls.BottomSheet;
+import us.hebi.mobilefx.controls.CaretTextFieldSkin;
 import us.hebi.mobilefx.controls.ControlClock;
 import us.hebi.mobilefx.controls.InputTraits;
 import us.hebi.mobilefx.controls.InputTraits.Capitalization;
@@ -38,6 +41,7 @@ import us.hebi.mobilefx.testing.FxTester;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.ResourceBundle;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -51,8 +55,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * Gboard's keys span the safe area across.
  * -Dmobilefx.keyboardLocale gives its keys a language, also as LANG's de_CH, or several that its globe cycles. On an
  * iOS tablet the pads are a popover at the field that overlaps nothing and shrinks away with a tap outside it, the
- * field keeping the focus and a tap on it not bringing the pad back until the focus left. Escape and a tap beside the
- * field put the keys down, also a text area's, Escape before it goes back. Without the flag the desktop has no keyboard.
+ * field keeping the focus and a tap on it not bringing the pad back until the focus left, one after Escape does. Escape and a tap beside the
+ * field put the keys down, also a text area's, Escape before it goes back, a tap on its edit menu or handles does not.
+ * Without the flag the desktop has no keyboard.
  *
  * @author Florian Enner
  * @since 23 Nov 2026
@@ -358,28 +363,41 @@ public class DesktopKeyboardTest {
         }
     }
 
-    // a caps lock stays with its field: the next one, starting a sentence, has the shift on but not locked
+    // a single shift stays with its field on both, a caps lock goes along to the next one on iOS only (iPhone and S20,
+    // scratch/parity/keyboard/caps-carry): the next field, starting a sentence, has the shift on but not locked
     @Test
-    public void aNewFieldTakesNoCapsLock() throws Exception {
-        var name = ControlTextTest.fx(TextField::new);
-        var note = ControlTextTest.fx(TextField::new);
-        InputTraits.setCapitalization(name, Capitalization.NONE);
-        InputTraits.setCapitalization(note, Capitalization.SENTENCES);
-        var root = startInRoot(name, note);
+    public void onlyIosTakesTheCapsLockToANewField() throws Exception {
+        var previous = MobileTheme.getPlatform();
         try {
-            tap(name);
-            FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
-            var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
-            tap(key(keyboard, "shift"));
-            tap(key(keyboard, "shift-on"), 2);
-            assertFalse(ControlTextTest.fx(() -> keyboard.lookupAll(".key .symbol.caps-lock").isEmpty()), "locked");
+            for (var platform : List.of(MobileOs.IOS, MobileOs.ANDROID)) {
+                ControlTextTest.run(() -> MobileTheme.setPlatform(platform));
+                var name = ControlTextTest.fx(TextField::new);
+                var note = ControlTextTest.fx(TextField::new);
+                InputTraits.setCapitalization(name, Capitalization.NONE);
+                InputTraits.setCapitalization(note, Capitalization.SENTENCES);
+                var root = startInRoot(name, note);
+                try {
+                    tap(name);
+                    FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                    var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
+                    tap(key(keyboard, "shift"));
+                    tap(key(keyboard, "shift-on"), 2);
+                    assertTrue(locks(keyboard), platform + " locked");
 
-            tap(note);
-            assertTrue(ControlTextTest.fx(keyboard::isShifted), "a sentence starts");
-            assertTrue(ControlTextTest.fx(() -> keyboard.lookupAll(".key .symbol.caps-lock").isEmpty()), "not locked");
+                    tap(note);
+                    assertTrue(ControlTextTest.fx(keyboard::isShifted), platform + " a sentence starts");
+                    assertEquals(platform == MobileOs.IOS, locks(keyboard), platform + " locked in the next");
+                } finally {
+                    stop(name);
+                }
+            }
         } finally {
-            stop(name);
+            ControlTextTest.run(() -> MobileTheme.setPlatform(previous));
         }
+    }
+
+    private static boolean locks(OnScreenKeyboard keyboard) throws Exception {
+        return !ControlTextTest.fx(() -> keyboard.lookupAll(".key .symbol.caps-lock").isEmpty());
     }
 
     // round 5's S20 in landscape: Gboard's 726 dp between the 26 dp cutout and the 48 dp navigation bar, g 68 dp wide
@@ -581,6 +599,37 @@ public class DesktopKeyboardTest {
         }
     }
 
+    // only a tap outside the pad keeps it away for the same field, not Escape
+    @Test
+    public void iosTabletPadComesBackAfterEscape() throws Exception {
+        ControlTextTest.startToolkit();
+        var previous = MobileTheme.getPlatform();
+        try {
+            ControlTextTest.run(() -> MobileTheme.setPlatform(MobileOs.IOS));
+            var number = ControlTextTest.fx(TextField::new);
+            InputTraits.setKeyboard(number, Keys.NUMBER);
+            var root = startInRoot(1210, 834, number);
+            try {
+                tap(number);
+                var keyboard = ControlTextTest.fx(() -> (OnScreenKeyboard) root.lookup(".on-screen-keyboard"));
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(keyboard::isPopupShowing));
+
+                assertTrue(ControlTextTest.fx(DesktopKeyboard::back));
+                settle();
+                assertNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")), "gone");
+                assertSame(number, ControlTextTest.fx(() -> number.getScene().getFocusOwner()), "keeps the focus");
+
+                tap(number);
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(keyboard::isPopupShowing));
+                assertNotNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")), "back for the same field");
+            } finally {
+                stop(number);
+            }
+        } finally {
+            ControlTextTest.run(() -> MobileTheme.setPlatform(previous));
+        }
+    }
+
     // with motion the pad stays in the root while it shrinks into its arrow's tip, then goes
     @Test
     public void iosTabletPadShrinksAwayBeforeItGoes() throws Exception {
@@ -660,6 +709,53 @@ public class DesktopKeyboardTest {
             assertSame(area, ControlTextTest.fx(() -> root.getScene().getFocusOwner()), "keeps the focus");
         } finally {
             stop(area);
+        }
+    }
+
+    // the field's edit menu and handles on the root's layers are no tap beside it
+    @Test
+    public void aTapOnTheEditMenuOrAHandleKeepsTheKeys() throws Exception {
+        ControlTextTest.startToolkit();
+        var previous = MobileTheme.getPlatform();
+        try {
+            ControlTextTest.run(() -> MobileTheme.setPlatform(MobileOs.IOS));
+            var field = ControlTextTest.fx(() -> {
+                var text = new TextField("Ada Lovelace");
+                text.setSkin(new CaretTextFieldSkin(text));
+                return text;
+            });
+            var root = startInRoot(field);
+            try {
+                tap(field);
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> overlap() > 0);
+                ControlTextTest.run(() -> Event.fireEvent(field, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED,
+                        0, 0, 0, 0, true, null)));
+                settle();
+                String label = ResourceBundle.getBundle("us.hebi.mobilefx.controls.Strings").getString("edit.select-all.ios");
+                var selectAll = ControlTextTest.fx(() -> root.lookupAll(".text-menu .item").stream()
+                        .filter(item -> item instanceof Labeled labeled && label.equals(labeled.getText()))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("no Select All")));
+                tap(selectAll);
+                assertEquals("Ada Lovelace", ControlTextTest.fx(field::getSelectedText));
+                assertTrue(overlap() > 0, "an item");
+
+                // the selection's menu on its bar between the items, as the row's that hide it go with the lift, then a handle
+                FxTester.waitFor(5, TimeUnit.SECONDS, () -> ControlTextTest.fx(() -> root.lookup(".text-menu")) != null);
+                tap(ControlTextTest.fx(() -> root.lookup(".text-menu")));
+                assertTrue(overlap() > 0, "the menu");
+                var handle = ControlTextTest.fx(() -> root.lookupAll(".text-handle.end").stream()
+                        .filter(Node::isVisible)
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("no handle")));
+                tap(ControlTextTest.fx(() -> handle.lookup(".knob")));
+                assertTrue(overlap() > 0, "a handle");
+                assertNotNull(ControlTextTest.fx(() -> root.lookup(".on-screen-keyboard")));
+            } finally {
+                stop(field);
+            }
+        } finally {
+            ControlTextTest.run(() -> MobileTheme.setPlatform(previous));
         }
     }
 

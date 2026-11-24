@@ -49,9 +49,12 @@ public class MapShapeTest {
         var line = new MapPolyline();
         assertThrows(NullPointerException.class, () -> line.getPoints().add(null));
         assertThrows(NullPointerException.class, () -> line.getPoints().setAll(OFFICE, null));
+        assertTrue(line.getPoints().isEmpty());
         line.getPoints().add(OFFICE);
         assertThrows(NullPointerException.class, () -> line.getPoints().set(0, null));
-        assertEquals(OFFICE, line.getPoints().getFirst());
+        assertThrows(NullPointerException.class, () -> line.getPoints().addAll(OFFICE, null));
+        assertThrows(NullPointerException.class, () -> line.getPoints().setAll(OFFICE, null));
+        assertEquals(List.of(OFFICE), line.getPoints());
 
         var polygon = new MapPolygon();
         assertThrows(NullPointerException.class, () -> polygon.getPoints().add(null));

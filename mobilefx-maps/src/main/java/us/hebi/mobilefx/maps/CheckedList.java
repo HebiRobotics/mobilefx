@@ -3,6 +3,7 @@ package us.hebi.mobilefx.maps;
 import javafx.collections.ModifiableObservableListBase;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -27,6 +28,25 @@ final class CheckedList<E> extends ModifiableObservableListBase<E> {
     @Override
     public int size() {
         return list.size();
+    }
+
+    // the whole collection first, so a refused element leaves the list as it was
+    @Override
+    public boolean addAll(Collection<? extends E> elements) {
+        elements.forEach(check);
+        return super.addAll(elements);
+    }
+
+    @Override
+    public boolean addAll(int index, Collection<? extends E> elements) {
+        elements.forEach(check);
+        return super.addAll(index, elements);
+    }
+
+    @Override
+    public boolean setAll(Collection<? extends E> elements) {
+        elements.forEach(check);
+        return super.setAll(elements);
     }
 
     @Override

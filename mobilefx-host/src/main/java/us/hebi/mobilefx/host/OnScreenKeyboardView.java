@@ -127,13 +127,12 @@ final class OnScreenKeyboardView implements KeyboardView {
 
         void show(Node owner, Keys keys, ReturnKey returnKey, Capitalization capitalization, boolean accessory) {
             this.capitalization = capitalization;
-            // a new field starts from its capitalization, without the last one's caps lock, a tap on the same one keeps
-            // the user's shift
+            // a new field starts from its capitalization, with only the caps lock the skin keeps, a tap on the same one
+            // keeps the user's shift
             if (owner != keyboard.getOwnerNode()) {
-                keyboard.setShifted(false);
-                userShifted = false;
+                keyboard.setOwnerNode(owner);
+                userShifted = keyboard.isShifted();
             }
-            keyboard.setOwnerNode(owner);
             hiding = false;
             // before the keys, which lock the shift for CHARACTERS
             shiftAfterEdit();

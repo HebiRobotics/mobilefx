@@ -101,8 +101,8 @@ public final class MobileBrowser {
      * sheet, and completed already on the desktop. Fails with an IllegalStateException at once while
      * another sign-in is showing or the phone cannot show one, and later with the system's message
      * when the sheet fails. Cancelling it closes the sheet, ASWebAuthenticationSession.cancel on iOS and
-     * the app's activity brought back as close does on Android. It stays cancelled, and the next sign-in
-     * can start once the sheet is gone
+     * the app's activity brought back as close does on Android, there only while the app is in front.
+     * It stays cancelled, and the next sign-in can start once the sheet is gone
      * @throws IllegalArgumentException for a URI other than http or https, and for a callback scheme
      *                                  that is not a bare lower-case scheme or is http or https. Android
      *                                  matches the scheme by case and browsers send it in lower case
